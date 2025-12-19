@@ -1,0 +1,55 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuthStore } from './stores/authStore';
+import Layout from './components/Layout';
+import Dashboard from './pages/Dashboard';
+import { CanvasPage as Canvas } from './pages/Canvas';
+import Domains from './pages/Domains';
+import TraefikInstances from './pages/TraefikInstances';
+import OvhCredentials from './pages/OvhCredentials';
+import Settings from './pages/Settings';
+import Services from './pages/Services';
+import Login from './pages/Login';
+
+function ProtectedRoute({ children }) {
+  const { isAuthenticated, isLoading } = useAuthStore();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-500"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" />;
+  }
+
+  return children;
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="canvas" element={<Canvas />} />
+        <Route path="domains" element={<Domains />} />
+        <Route path="traefik" element={<TraefikInstances />} />
+        <Route path="services" element={<Services />} />
+        <Route path="ovh" element={<OvhCredentials />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;

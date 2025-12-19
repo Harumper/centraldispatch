@@ -1,0 +1,877 @@
+import fs from 'fs/promises';
+import path from 'path';
+import yaml from 'js-yaml';
+import Docker from 'dockerode';
+import prisma from '../config/database.js';
+
+const docker = new Docker({ socketPath: '/var/run/docker.sock' });
+
+class TraefikService {
+  constructor() {
+    // Path inside this container
+    this.configBasePath = process.env.TRAEFIK_CONFIG_PATH || '/app/traefik-instances';
+    // Actual host path for mounting in Traefik containers
+    this.hostConfigPath = process.env.HOST_CONFIG_PATH || '/var/lib/docker/volumes/traefik_manager_instances/_data';
+    // Certs path on host
+    this.hostCertsPath = process.env.HOST_CERTS_PATH || '/docker_server/traefik_manager/certs';
+  }
+
+  async generateConfig(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId },
+      include: {
+        domains: {
+          include: {
+            routes: { where: { enabled: true } },
+            records: { where: { traefikEnabled: true } },
+            localCertificate: true
+          }
+        },
+        children: {
+          include: {
+            domains: true  // Include domains of children for Master routing
+          }
+        },
+        config: true,
+        entryPoints: true
+      }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    // Generate static config
+    const staticConfig = this.generateStaticConfig(instance);
+
+    // Generate dynamic config
+    const dynamicConfig = this.generateDynamicConfig(instance);
+
+    // Save configs
+    const configPath = path.join(this.configBasePath, instance.containerName);
+    await fs.mkdir(configPath, { recursive: true });
+
+    await fs.writeFile(
+      path.join(configPath, 'traefik.yml'),
+      yaml.dump(staticConfig)
+    );
+
+    await fs.writeFile(
+      path.join(configPath, 'dynamic.yml'),
+      yaml.dump(dynamicConfig)
+    );
+
+    // Update config in database
+    await prisma.traefikConfig.update({
+      where: { instanceId },
+      data: {
+        staticConfig,
+        dynamicConfig,
+        version: { increment: 1 }
+      }
+    });
+
+    return { staticConfig, dynamicConfig };
+  }
+
+  generateStaticConfig(instance) {
+    const config = {
+      api: {
+        dashboard: true,
+        insecure: instance.dashboardPort ? true : false
+      },
+      entryPoints: {},
+      providers: {
+        file: {
+          filename: '/etc/traefik/dynamic.yml',
+          watch: true
+        }
+      },
+      log: {
+        level: 'INFO'
+      }
+    };
+
+    // Generate entry points from database
+    if (instance.entryPoints && instance.entryPoints.length > 0) {
+      for (const ep of instance.entryPoints) {
+        const address = ep.transport === 'UDP'
+          ? `:${ep.port}/udp`
+          : `:${ep.port}`;
+
+        config.entryPoints[ep.name] = { address };
+
+        // Add proxy protocol if enabled
+        if (ep.proxyProtocol) {
+          config.entryPoints[ep.name].proxyProtocol = {
+            trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+          };
+        }
+
+        // Add forwarded headers for HTTP/HTTPS
+        if (ep.forwardedHeaders && (ep.routingMode === 'HTTP' || ep.routingMode === 'HTTPS')) {
+          config.entryPoints[ep.name].forwardedHeaders = {
+            trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+          };
+        }
+      }
+    } else {
+      // Fallback to legacy ports if no entry points defined
+      config.entryPoints.web = { address: `:${instance.httpPort}` };
+      config.entryPoints.websecure = { address: `:${instance.httpsPort}` };
+    }
+
+    // Add Let's Encrypt certificate resolver only for instances that handle TLS:
+    // - MASTER: always handles TLS from public
+    // - DISPATCHER without parent: standalone dispatcher, handles its own TLS
+    // - DISPATCHER with parent: receives HTTP from Master, NO certificate resolver needed
+    const isInternalDispatcher = instance.role === 'DISPATCHER' && instance.parentId;
+    const hasHttpsEntryPoint = instance.entryPoints?.some(ep => ep.routingMode === 'HTTPS' && ep.certResolver);
+
+    if (!isInternalDispatcher && (instance.role === 'MASTER' || hasHttpsEntryPoint)) {
+      // Find HTTP entry point for ACME challenge
+      const httpEntryPoint = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP')?.name || 'web';
+
+      config.certificatesResolvers = {
+        letsencrypt: {
+          acme: {
+            email: instance.config?.acmeEmail || 'admin@example.com',
+            storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
+            httpChallenge: {
+              entryPoint: httpEntryPoint
+            }
+          }
+        }
+      };
+    }
+
+    return config;
+  }
+
+  generateDynamicConfig(instance) {
+    const config = {
+      http: {
+        routers: {},
+        services: {},
+        middlewares: {
+          'secure-headers': {
+            headers: {
+              frameDeny: true,
+              sslRedirect: true,
+              browserXssFilter: true,
+              contentTypeNosniff: true,
+              stsIncludeSubdomains: true,
+              stsPreload: true,
+              stsSeconds: 31536000
+            }
+          },
+          'redirect-to-https': {
+            redirectScheme: {
+              scheme: 'https',
+              permanent: true
+            }
+          }
+        }
+      },
+      tcp: {
+        routers: {},
+        services: {}
+      },
+      udp: {
+        routers: {},
+        services: {}
+      },
+      tls: {
+        certificates: []
+      }
+    };
+
+    // Collect mkcert certificates for TLS section
+    const mkcertDomains = instance.domains.filter(
+      d => d.certificateType === 'MKCERT' && d.localCertificate
+    );
+
+    for (const domain of mkcertDomains) {
+      config.tls.certificates.push({
+        certFile: domain.localCertificate.certPath,
+        keyFile: domain.localCertificate.keyPath
+      });
+    }
+
+    // Get entry points by routing mode for easier lookup
+    const httpEntryPoints = instance.entryPoints
+      ?.filter(ep => ep.routingMode === 'HTTP')
+      .map(ep => ep.name) || ['web'];
+    const httpsEntryPoints = instance.entryPoints
+      ?.filter(ep => ep.routingMode === 'HTTPS')
+      .map(ep => ep.name) || ['websecure'];
+    const tcpEntryPoints = instance.entryPoints
+      ?.filter(ep => ep.routingMode === 'TCP_PASSTHROUGH')
+      .map(ep => ep.name) || [];
+    const udpEntryPoints = instance.entryPoints
+      ?.filter(ep => ep.routingMode === 'UDP_PASSTHROUGH')
+      .map(ep => ep.name) || [];
+
+    // If this is a master, route to children based on their domains
+    if (instance.role === 'MASTER' && instance.children.length > 0) {
+      for (const child of instance.children) {
+        // Get domains assigned to this child
+        const childDomains = child.domains || [];
+
+        // Create a service for this child dispatcher
+        const childServiceName = `service-dispatcher-${child.containerName}`;
+        config.http.services[childServiceName] = {
+          loadBalancer: {
+            servers: [
+              { url: `http://${child.containerName}:80` }  // Internal port 80
+            ]
+          }
+        };
+
+        // Create routes for each domain assigned to this child
+        for (const domain of childDomains) {
+          const domainSlug = domain.name.replace(/\./g, '-');
+
+          // Route for root domain
+          const rootRouterName = `router-${domainSlug}-root`;
+          config.http.routers[rootRouterName] = {
+            rule: `Host(\`${domain.name}\`)`,
+            service: childServiceName,
+            entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+            priority: 1
+          };
+          // Add TLS for HTTPS
+          if (httpsEntryPoints.length > 0) {
+            config.http.routers[rootRouterName].tls = {
+              certResolver: 'letsencrypt'
+            };
+          }
+
+          // Route for all subdomains
+          const subRouterName = `router-${domainSlug}-wildcard`;
+          config.http.routers[subRouterName] = {
+            rule: `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)`,
+            service: childServiceName,
+            entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+            priority: 0
+          };
+          if (httpsEntryPoints.length > 0) {
+            config.http.routers[subRouterName].tls = {
+              certResolver: 'letsencrypt'
+            };
+          }
+
+          // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
+          if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
+            // Redirect root domain
+            config.http.routers[`redirect-${domainSlug}-root`] = {
+              rule: `Host(\`${domain.name}\`)`,
+              entryPoints: httpEntryPoints,
+              middlewares: ['redirect-to-https'],
+              service: childServiceName,
+              priority: 1
+            };
+            // Redirect subdomains
+            config.http.routers[`redirect-${domainSlug}-wildcard`] = {
+              rule: `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)`,
+              entryPoints: httpEntryPoints,
+              middlewares: ['redirect-to-https'],
+              service: childServiceName,
+              priority: 0
+            };
+          }
+        }
+      }
+    }
+
+    // Generate routes for domains
+    for (const domain of instance.domains) {
+      for (const route of domain.routes) {
+        const routerName = `router-${route.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+        const serviceName = `service-${route.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+
+        // Handle different route types
+        if (route.type === 'TCP') {
+          // TCP passthrough routing (uses SNI for TLS)
+          config.tcp.routers[routerName] = {
+            rule: route.subdomain === '@'
+              ? `HostSNI(\`${domain.name}\`)`
+              : `HostSNI(\`${route.subdomain}.${domain.name}\`)`,
+            service: serviceName,
+            entryPoints: tcpEntryPoints.length > 0 ? tcpEntryPoints : ['websecure']
+          };
+
+          if (route.tlsEnabled) {
+            config.tcp.routers[routerName].tls = {
+              passthrough: true  // Don't terminate TLS, pass to backend
+            };
+          }
+
+          // Extract host:port from serviceUrl
+          const urlMatch = route.serviceUrl.match(/(?:tcp:\/\/)?([^:]+):(\d+)/);
+          if (urlMatch) {
+            config.tcp.services[serviceName] = {
+              loadBalancer: {
+                servers: [{ address: `${urlMatch[1]}:${urlMatch[2]}` }]
+              }
+            };
+          }
+
+        } else if (route.type === 'UDP') {
+          // UDP routing
+          config.udp.routers[routerName] = {
+            service: serviceName,
+            entryPoints: udpEntryPoints
+          };
+
+          // Extract host:port from serviceUrl
+          const urlMatch = route.serviceUrl.match(/(?:udp:\/\/)?([^:]+):(\d+)/);
+          if (urlMatch) {
+            config.udp.services[serviceName] = {
+              loadBalancer: {
+                servers: [{ address: `${urlMatch[1]}:${urlMatch[2]}` }]
+              }
+            };
+          }
+
+        } else {
+          // HTTP/HTTPS routing (default)
+          let rule = '';
+          if (route.subdomain === '@') {
+            rule = `Host(\`${domain.name}\`)`;
+          } else if (route.subdomain === '*') {
+            rule = `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)`;
+          } else {
+            rule = `Host(\`${route.subdomain}.${domain.name}\`)`;
+          }
+
+          if (route.pathPrefix) {
+            rule += ` && PathPrefix(\`${route.pathPrefix}\`)`;
+          }
+
+          // Internal dispatchers (with parent) receive HTTP from Master (TLS already terminated)
+          const isInternalDispatcher = instance.role === 'DISPATCHER' && instance.parentId;
+          const useTls = route.tlsEnabled && !isInternalDispatcher;
+
+          // Router config
+          config.http.routers[routerName] = {
+            rule,
+            service: serviceName,
+            // Internal dispatchers always use HTTP (port 80), others depend on tlsEnabled
+            entryPoints: isInternalDispatcher
+              ? (httpEntryPoints.length > 0 ? httpEntryPoints : ['web'])
+              : (useTls
+                ? (httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'])
+                : (httpEntryPoints.length > 0 ? httpEntryPoints : ['web'])),
+            priority: route.priority || 0
+          };
+
+          // Add TLS if enabled (but not for internal dispatchers - Master handles TLS)
+          if (useTls) {
+            // Check if domain uses mkcert certificate
+            if (domain.certificateType === 'MKCERT' && domain.localCertificate) {
+              // Use file-based certificate (no certResolver)
+              config.http.routers[routerName].tls = {};
+            } else {
+              // Use Let's Encrypt or other resolver
+              config.http.routers[routerName].tls = {
+                certResolver: route.certResolver || 'letsencrypt'
+              };
+            }
+          }
+
+          // Build middlewares list for this route
+          const routeMiddlewares = Array.isArray(route.middlewares) ? [...route.middlewares] : [];
+
+          // Strip prefix middleware
+          if (route.stripPrefix && route.pathPrefix) {
+            const stripMwName = `strip-${routerName}`;
+            config.http.middlewares[stripMwName] = {
+              stripPrefix: {
+                prefixes: [route.pathPrefix]
+              }
+            };
+            routeMiddlewares.push(stripMwName);
+          }
+
+          // Custom headers middleware
+          if (route.customHeaders && Object.keys(route.customHeaders).length > 0) {
+            const headersMwName = `headers-${routerName}`;
+            config.http.middlewares[headersMwName] = {
+              headers: {
+                customRequestHeaders: route.customHeaders
+              }
+            };
+            routeMiddlewares.push(headersMwName);
+          }
+
+          // IP whitelist middleware
+          if (route.ipWhitelist && route.ipWhitelist.length > 0) {
+            const ipMwName = `ipwhitelist-${routerName}`;
+            config.http.middlewares[ipMwName] = {
+              ipAllowList: {
+                sourceRange: route.ipWhitelist
+              }
+            };
+            routeMiddlewares.push(ipMwName);
+          }
+
+          // Basic auth middleware
+          if (route.basicAuth) {
+            const authMwName = `basicauth-${routerName}`;
+            config.http.middlewares[authMwName] = {
+              basicAuth: {
+                users: [route.basicAuth]
+              }
+            };
+            routeMiddlewares.push(authMwName);
+          }
+
+          // Add middlewares to router
+          if (routeMiddlewares.length > 0) {
+            config.http.routers[routerName].middlewares = routeMiddlewares;
+          }
+
+          // Service config with advanced options
+          const serviceConfig = {
+            loadBalancer: {
+              servers: [{ url: route.serviceUrl }],
+              passHostHeader: route.passHostHeader !== false
+            }
+          };
+
+          // Response timeout for long connections / WebSocket
+          if (route.websocket || route.responseTimeout > 0) {
+            serviceConfig.loadBalancer.responseForwarding = {
+              flushInterval: '100ms'  // Important for WebSocket/SSE
+            };
+          }
+
+          config.http.services[serviceName] = serviceConfig;
+        }
+      }
+    }
+
+    // Clean up empty sections (Traefik v3 doesn't accept empty definitions)
+    if (Object.keys(config.http.routers).length === 0) {
+      delete config.http.routers;
+    }
+    if (Object.keys(config.http.services).length === 0) {
+      delete config.http.services;
+    }
+    if (Object.keys(config.http.middlewares).length === 0) {
+      delete config.http.middlewares;
+    }
+    // Remove http section entirely if empty
+    if (Object.keys(config.http).length === 0) {
+      delete config.http;
+    }
+    // Clean up TCP section - check both routers and services
+    if (Object.keys(config.tcp.routers).length === 0 && Object.keys(config.tcp.services).length === 0) {
+      delete config.tcp;
+    } else {
+      // Remove empty sub-sections
+      if (Object.keys(config.tcp.routers).length === 0) delete config.tcp.routers;
+      if (Object.keys(config.tcp.services).length === 0) delete config.tcp.services;
+    }
+    // Clean up UDP section - check both routers and services
+    if (Object.keys(config.udp.routers).length === 0 && Object.keys(config.udp.services).length === 0) {
+      delete config.udp;
+    } else {
+      if (Object.keys(config.udp.routers).length === 0) delete config.udp.routers;
+      if (Object.keys(config.udp.services).length === 0) delete config.udp.services;
+    }
+    if (config.tls.certificates.length === 0) {
+      delete config.tls;
+    }
+
+    return config;
+  }
+
+  async deployInstance(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId },
+      include: { config: true, entryPoints: true }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    // Generate config first
+    await this.generateConfig(instanceId);
+
+    const configPath = path.join(this.configBasePath, instance.containerName);
+
+    // Create docker-compose for this instance
+    const composeContent = this.generateDockerCompose(instance, configPath);
+
+    await fs.writeFile(
+      path.join(configPath, 'docker-compose.yml'),
+      yaml.dump(composeContent)
+    );
+
+    // Try to create/start container
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length > 0) {
+        const container = docker.getContainer(containers[0].Id);
+        if (containers[0].State !== 'running') {
+          await container.start();
+        }
+      } else {
+        // Create new container
+        await this.createContainer(instance, configPath);
+      }
+
+      return { success: true, message: 'Instance deployed' };
+    } catch (error) {
+      console.error('Deploy error:', error);
+      throw new Error(`Failed to deploy: ${error.message}`);
+    }
+  }
+
+  generateDockerCompose(instance, configPath) {
+    // Host path for volume mounts
+    const hostPath = path.join(this.hostConfigPath, instance.containerName);
+
+    // Dispatchers with a parent don't expose ports to host (internal only)
+    const isInternalOnly = instance.role === 'DISPATCHER' && instance.parentId;
+
+    // Generate ports from entry points
+    const ports = [];
+
+    if (!isInternalOnly) {
+      // Only expose ports for MASTER or standalone DISPATCHER
+      if (instance.entryPoints && instance.entryPoints.length > 0) {
+        for (const ep of instance.entryPoints) {
+          if (ep.transport === 'UDP') {
+            ports.push(`${ep.port}:${ep.port}/udp`);
+          } else {
+            ports.push(`${ep.port}:${ep.port}`);
+          }
+        }
+      } else {
+        // Fallback to legacy ports
+        ports.push(`${instance.httpPort}:80`);
+        ports.push(`${instance.httpsPort}:443`);
+      }
+
+      // Add dashboard port if configured
+      if (instance.dashboardPort) {
+        ports.push(`${instance.dashboardPort}:8080`);
+      }
+    }
+
+    const serviceConfig = {
+      image: 'traefik:latest',
+      container_name: instance.containerName,
+      restart: 'unless-stopped',
+      // Expose internal port 80 for dispatchers (accessible via Docker network)
+      expose: isInternalOnly ? ['80', '443'] : undefined,
+      ports: ports.length > 0 ? ports : undefined,
+      volumes: [
+        '/var/run/docker.sock:/var/run/docker.sock:ro',
+        `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
+        `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`,
+        `${hostPath}/letsencrypt:/letsencrypt`,
+        `${this.hostCertsPath}:/certs:ro`
+      ],
+      networks: ['traefik_network']
+    };
+
+    // Remove undefined keys
+    Object.keys(serviceConfig).forEach(key => {
+      if (serviceConfig[key] === undefined) delete serviceConfig[key];
+    });
+
+    return {
+      version: '3.8',
+      services: {
+        [instance.containerName]: serviceConfig
+      },
+      networks: {
+        traefik_network: {
+          external: true
+        }
+      }
+    };
+  }
+
+  async createContainer(instance, configPath) {
+    // Host path for volume mounts
+    const hostPath = path.join(this.hostConfigPath, instance.containerName);
+
+    // Dispatchers with a parent don't expose ports to host (internal only)
+    const isInternalOnly = instance.role === 'DISPATCHER' && instance.parentId;
+
+    // Build exposed ports and port bindings
+    const ExposedPorts = {};
+    const PortBindings = {};
+
+    if (isInternalOnly) {
+      // Internal dispatchers only expose ports within Docker network
+      ExposedPorts['80/tcp'] = {};
+      ExposedPorts['443/tcp'] = {};
+      // No PortBindings = no host port mapping
+    } else if (instance.entryPoints && instance.entryPoints.length > 0) {
+      for (const ep of instance.entryPoints) {
+        const protocol = ep.transport === 'UDP' ? 'udp' : 'tcp';
+        const portKey = `${ep.port}/${protocol}`;
+        ExposedPorts[portKey] = {};
+        PortBindings[portKey] = [{ HostPort: ep.port.toString() }];
+      }
+    } else {
+      // Fallback to legacy ports for MASTER
+      ExposedPorts['80/tcp'] = {};
+      ExposedPorts['443/tcp'] = {};
+      PortBindings['80/tcp'] = [{ HostPort: instance.httpPort.toString() }];
+      PortBindings['443/tcp'] = [{ HostPort: instance.httpsPort.toString() }];
+    }
+
+    // Add dashboard port (only if not internal-only)
+    if (instance.dashboardPort && !isInternalOnly) {
+      ExposedPorts['8080/tcp'] = {};
+      PortBindings['8080/tcp'] = [{ HostPort: instance.dashboardPort.toString() }];
+    }
+
+    const containerConfig = {
+      Image: 'traefik:latest',
+      name: instance.containerName,
+      ExposedPorts,
+      HostConfig: {
+        Binds: [
+          '/var/run/docker.sock:/var/run/docker.sock:ro',
+          `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
+          `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`,
+          `${hostPath}/letsencrypt:/letsencrypt`,
+          `${this.hostCertsPath}:/certs:ro`
+        ],
+        RestartPolicy: { Name: 'unless-stopped' },
+        NetworkMode: 'traefik_network'
+      }
+    };
+
+    // Only add PortBindings if not internal-only
+    if (Object.keys(PortBindings).length > 0) {
+      containerConfig.HostConfig.PortBindings = PortBindings;
+    }
+
+    const container = await docker.createContainer(containerConfig);
+
+    await container.start();
+    return container;
+  }
+
+  async stopInstance(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    try {
+      const containers = await docker.listContainers({
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length > 0) {
+        const container = docker.getContainer(containers[0].Id);
+        await container.stop();
+      }
+
+      return { success: true };
+    } catch (error) {
+      throw new Error(`Failed to stop: ${error.message}`);
+    }
+  }
+
+  async startInstance(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length > 0) {
+        const container = docker.getContainer(containers[0].Id);
+        await container.start();
+      } else {
+        throw new Error('Container not found, deploy first');
+      }
+
+      return { success: true };
+    } catch (error) {
+      throw new Error(`Failed to start: ${error.message}`);
+    }
+  }
+
+  async getInstanceStatus(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length === 0) {
+        return { status: 'NOT_DEPLOYED' };
+      }
+
+      const container = containers[0];
+      return {
+        status: container.State.toUpperCase(),
+        containerId: container.Id,
+        created: container.Created,
+        ports: container.Ports
+      };
+    } catch (error) {
+      return { status: 'ERROR', error: error.message };
+    }
+  }
+
+  async updateInstance(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId },
+      include: { config: true, entryPoints: true }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    const imageName = 'traefik:latest';
+
+    try {
+      // 1. Pull the latest image
+      console.log(`Pulling latest image for ${instance.containerName}...`);
+      await new Promise((resolve, reject) => {
+        docker.pull(imageName, (err, stream) => {
+          if (err) return reject(err);
+          docker.modem.followProgress(stream, (err, output) => {
+            if (err) return reject(err);
+            resolve(output);
+          });
+        });
+      });
+
+      // 2. Find and stop the container
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length === 0) {
+        throw new Error('Container not found, deploy first');
+      }
+
+      const containerInfo = containers[0];
+      const container = docker.getContainer(containerInfo.Id);
+
+      // 3. Stop if running
+      if (containerInfo.State === 'running') {
+        console.log(`Stopping container ${instance.containerName}...`);
+        await container.stop();
+      }
+
+      // 4. Remove the old container
+      console.log(`Removing old container ${instance.containerName}...`);
+      await container.remove();
+
+      // 5. Regenerate config and create new container
+      console.log(`Creating new container ${instance.containerName}...`);
+      const configPath = path.join(this.configBasePath, instance.containerName);
+      await this.createContainer(instance, configPath);
+
+      // 6. Update status in database
+      await prisma.traefikInstance.update({
+        where: { id: instanceId },
+        data: { status: 'RUNNING' }
+      });
+
+      console.log(`Container ${instance.containerName} updated successfully`);
+      return {
+        success: true,
+        message: `Instance ${instance.name} updated to latest Traefik version`
+      };
+    } catch (error) {
+      console.error('Update error:', error);
+
+      // Try to update status to ERROR
+      await prisma.traefikInstance.update({
+        where: { id: instanceId },
+        data: { status: 'ERROR' }
+      }).catch(() => {});
+
+      throw new Error(`Failed to update: ${error.message}`);
+    }
+  }
+
+  async getTraefikVersion(instanceId) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length === 0) {
+        return { version: null, status: 'NOT_DEPLOYED' };
+      }
+
+      const containerInfo = containers[0];
+      const container = docker.getContainer(containerInfo.Id);
+      const inspect = await container.inspect();
+
+      // Extract version from image tag
+      const image = inspect.Config.Image;
+      const imageInspect = await docker.getImage(image).inspect();
+
+      // Get labels which often contain version info
+      const labels = imageInspect.Config?.Labels || {};
+      const version = labels['org.opencontainers.image.version'] ||
+                      image.split(':')[1] ||
+                      'unknown';
+
+      return {
+        version,
+        image: inspect.Config.Image,
+        imageId: inspect.Image,
+        created: inspect.Created,
+        status: containerInfo.State.toUpperCase()
+      };
+    } catch (error) {
+      return { version: null, error: error.message };
+    }
+  }
+}
+
+export default new TraefikService();

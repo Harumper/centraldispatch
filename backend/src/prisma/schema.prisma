@@ -1,0 +1,525 @@
+// ===========================================
+// Traefik Manager - Database Schema
+// ===========================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===========================================
+// Traefik Instances
+// ===========================================
+
+enum TraefikRole {
+  MASTER
+  DISPATCHER
+}
+
+enum TraefikStatus {
+  RUNNING
+  STOPPED
+  ERROR
+  PENDING
+}
+
+// Transport protocol (Layer 4)
+enum TransportProtocol {
+  TCP
+  UDP
+}
+
+// Routing mode - how traffic is handled
+enum RoutingMode {
+  HTTP           // Layer 7 - HTTP routing (Host, Path, Headers) - uses TCP transport
+  HTTPS          // Layer 7 - HTTPS with TLS termination - uses TCP transport
+  TCP_PASSTHROUGH  // Layer 4 - TCP passthrough (SNI routing possible) - uses TCP transport
+  UDP_PASSTHROUGH  // Layer 4 - UDP passthrough - uses UDP transport
+}
+
+model TraefikInstance {
+  id          String        @id @default(uuid())
+  name        String        @unique
+  description String?
+  role        TraefikRole   @default(DISPATCHER)
+  status      TraefikStatus @default(PENDING)
+
+  containerName   String    @unique
+
+  // Legacy ports - kept for backwards compatibility
+  httpPort        Int       @default(80)
+  httpsPort       Int       @default(443)
+  dashboardPort   Int?
+
+  positionX   Float         @default(0)
+  positionY   Float         @default(0)
+
+  // Config sync tracking
+  configDirty     Boolean   @default(true)
+  lastConfigAppliedAt DateTime?
+
+  parentId    String?
+  parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
+  children    TraefikInstance[] @relation("TraefikHierarchy")
+
+  domains     Domain[]
+  config      TraefikConfig?
+  entryPoints EntryPoint[]
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([role])
+  @@index([status])
+  @@index([configDirty])
+}
+
+// ===========================================
+// Entry Points (Ports & Protocols)
+// ===========================================
+
+model EntryPoint {
+  id              String              @id @default(uuid())
+
+  traefikId       String
+  traefik         TraefikInstance     @relation(fields: [traefikId], references: [id], onDelete: Cascade)
+
+  name            String              // e.g., "web", "websecure", "netbird", "ssh"
+  port            Int                 // Port number
+
+  // Transport layer (L4)
+  transport       TransportProtocol   @default(TCP)
+
+  // Routing mode - determines how Traefik handles traffic
+  routingMode     RoutingMode         @default(HTTP)
+
+  // For HTTPS/TLS (only for HTTP/HTTPS modes or TCP with TLS passthrough)
+  tlsEnabled      Boolean             @default(false)
+  certResolver    String?             // e.g., "letsencrypt"
+
+  // Advanced settings
+  proxyProtocol   Boolean             @default(false)  // Enable PROXY protocol (L4)
+  forwardedHeaders Boolean            @default(true)   // Trust forwarded headers (L7)
+
+  // Description for UI
+  description     String?
+
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@unique([traefikId, name])
+  @@unique([traefikId, port, transport])
+  @@index([traefikId])
+}
+
+model TraefikConfig {
+  id              String          @id @default(uuid())
+  instanceId      String          @unique
+  instance        TraefikInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  staticConfig    Json            @default("{}")
+  dynamicConfig   Json            @default("{}")
+  entrypoints     Json            @default("[]")
+
+  acmeEmail       String?
+  acmeStorage     String          @default("/letsencrypt/acme.json")
+  version         Int             @default(1)
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+// ===========================================
+// Domains & DNS
+// ===========================================
+
+enum DomainProvider {
+  OVH
+  CLOUDFLARE
+  MANUAL
+  LOCAL
+}
+
+enum DomainStatus {
+  ACTIVE
+  INACTIVE
+  ERROR
+  PENDING_SYNC
+}
+
+model Domain {
+  id              String          @id @default(uuid())
+  name            String          @unique
+  description     String?
+  provider        DomainProvider  @default(MANUAL)
+  status          DomainStatus    @default(ACTIVE)
+
+  traefikId       String?
+  traefik         TraefikInstance? @relation(fields: [traefikId], references: [id])
+
+  positionX       Float           @default(0)
+  positionY       Float           @default(0)
+
+  autoSync        Boolean         @default(false)
+  lastSyncAt      DateTime?
+  syncError       String?
+
+  // HTTPS redirect configuration
+  forceHttps      Boolean         @default(true)
+
+  // Certificate configuration
+  certificateType CertificateType @default(LETSENCRYPT)
+  localCertificate LocalCertificate?
+
+  // DynHost configuration
+  dynHost         DynHostConfig?
+
+  records         DnsRecord[]
+  routes          Route[]
+
+  ovhCredentialId String?
+  ovhCredential   OvhCredential?  @relation(fields: [ovhCredentialId], references: [id])
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([provider])
+  @@index([status])
+  @@index([traefikId])
+  @@index([certificateType])
+}
+
+enum DnsRecordType {
+  A
+  AAAA
+  CNAME
+  TXT
+  MX
+  SRV
+  NS
+  PTR
+  CAA
+}
+
+enum DnsRecordStatus {
+  SYNCED
+  PENDING
+  ERROR
+  LOCAL_ONLY
+}
+
+model DnsRecord {
+  id          String          @id @default(uuid())
+  domainId    String
+  domain      Domain          @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  subdomain   String          @default("@")
+  type        DnsRecordType
+  value       String
+  ttl         Int             @default(3600)
+  priority    Int?
+
+  ovhRecordId String?
+  status      DnsRecordStatus @default(LOCAL_ONLY)
+  traefikEnabled  Boolean     @default(false)
+
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([domainId, subdomain, type])
+  @@index([domainId])
+  @@index([type])
+}
+
+// ===========================================
+// Backend Services
+// ===========================================
+
+enum ServiceStatus {
+  ONLINE
+  OFFLINE
+  UNKNOWN
+  MAINTENANCE
+}
+
+enum ServiceType {
+  HTTP
+  HTTPS
+  TCP
+  UDP
+}
+
+enum HealthCheckMethod {
+  TCP           // Just check if port is open (lightest)
+  HEAD          // HTTP HEAD request (no body)
+  GET           // Full HTTP GET request
+  NONE          // Disable health check
+}
+
+model Service {
+  id              String        @id @default(uuid())
+  name            String
+  description     String?
+
+  host            String
+  port            Int           @default(80)
+  type            ServiceType   @default(HTTP)
+  protocol        String        @default("http")
+
+  status          ServiceStatus @default(UNKNOWN)
+  lastCheckedAt   DateTime?
+  healthEndpoint  String?
+  healthCheckMethod HealthCheckMethod @default(TCP)
+  healthCheckInterval Int       @default(60)  // seconds between checks
+
+  positionX       Float         @default(0)
+  positionY       Float         @default(0)
+
+  tags            String[]      @default([])
+  environment     String?
+
+  routes          Route[]
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([host, port])
+  @@index([status])
+}
+
+// ===========================================
+// Routes (Traefik Routing)
+// ===========================================
+
+enum RouteType {
+  HTTP
+  TCP
+  UDP
+}
+
+model Route {
+  id              String      @id @default(uuid())
+  name            String
+
+  domainId        String
+  domain          Domain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  serviceId       String?
+  service         Service?    @relation(fields: [serviceId], references: [id])
+
+  type            RouteType   @default(HTTP)
+  subdomain       String      @default("@")
+  pathPrefix      String?
+
+  serviceUrl      String
+  serviceName     String?
+
+  middlewares     Json        @default("[]")
+
+  tlsEnabled      Boolean     @default(true)
+  certResolver    String      @default("letsencrypt")
+
+  priority        Int         @default(0)
+  enabled         Boolean     @default(true)
+
+  // Advanced options
+  stripPrefix     Boolean     @default(false)
+  passHostHeader  Boolean     @default(true)
+
+  // WebSocket / Long connections
+  websocket       Boolean     @default(false)
+
+  // Custom headers (JSON object)
+  customHeaders   Json?
+
+  // Security options
+  basicAuth       String?     // user:password (hashed)
+  ipWhitelist     String[]    @default([])
+
+  // Timeouts (milliseconds, 0 = default)
+  responseTimeout Int         @default(0)
+  idleTimeout     Int         @default(0)
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([domainId])
+  @@index([serviceId])
+  @@index([enabled])
+}
+
+// ===========================================
+// Middleware Presets (for special apps)
+// ===========================================
+
+model MiddlewarePreset {
+  id              String      @id @default(uuid())
+  name            String      @unique
+  description     String?
+
+  // Traefik middleware configuration (JSON)
+  config          Json
+
+  // Whether this is a system preset (cannot be deleted)
+  isSystem        Boolean     @default(false)
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+// ===========================================
+// DynHost (Dynamic DNS)
+// ===========================================
+
+enum DynHostProvider {
+  OVH
+  NOIP
+  DYNDNS
+  CLOUDFLARE
+}
+
+model DynHostConfig {
+  id              String           @id @default(uuid())
+  domainId        String           @unique
+  domain          Domain           @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  provider        DynHostProvider
+  hostname        String           // Sous-domaine à mettre à jour (ex: home.example.com)
+  username        String           // Chiffré
+  password        String           // Chiffré
+
+  enabled         Boolean          @default(true)
+  lastIp          String?
+  lastUpdate      DateTime?
+  lastError       String?
+  checkInterval   Int              @default(300)  // Secondes (5 min par défaut)
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+// ===========================================
+// Certificates (mkcert / Local)
+// ===========================================
+
+enum CertificateType {
+  LETSENCRYPT
+  MKCERT
+  MANUAL
+  NONE
+}
+
+model LocalCertificate {
+  id              String    @id @default(uuid())
+  domainId        String    @unique
+  domain          Domain    @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  certPath        String    // /app/certs/example.local/cert.pem
+  keyPath         String    // /app/certs/example.local/key.pem
+
+  expiresAt       DateTime
+  generatedAt     DateTime  @default(now())
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+// ===========================================
+// OVH Integration
+// ===========================================
+
+model OvhCredential {
+  id              String      @id @default(uuid())
+  name            String      @unique
+
+  appKey          String
+  appSecret       String
+  consumerKey     String
+  endpoint        String      @default("ovh-eu")
+
+  isActive        Boolean     @default(true)
+  lastUsedAt      DateTime?
+  lastError       String?
+
+  domains         Domain[]
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+// ===========================================
+// Audit & Logs
+// ===========================================
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  SYNC
+  DEPLOY
+  START
+  STOP
+  ERROR
+}
+
+enum AuditCategory {
+  TRAEFIK
+  DOMAIN
+  ROUTE
+  DNS
+  OVH
+  SYSTEM
+  AUTH
+  SERVICE
+}
+
+model AuditLog {
+  id          String        @id @default(uuid())
+
+  action      AuditAction
+  category    AuditCategory
+
+  resourceType    String
+  resourceId      String
+  resourceName    String?
+
+  previousState   Json?
+  newState        Json?
+
+  userId          String?
+  userEmail       String?
+  userIp          String?
+
+  message         String?
+  error           String?
+
+  createdAt       DateTime    @default(now())
+
+  @@index([category])
+  @@index([action])
+  @@index([resourceId])
+  @@index([createdAt])
+}
+
+// ===========================================
+// User Preferences
+// ===========================================
+
+model UserPreference {
+  id          String      @id @default(uuid())
+  userId      String      @unique
+
+  canvasZoom      Float   @default(1)
+  canvasPositionX Float   @default(0)
+  canvasPositionY Float   @default(0)
+
+  theme           String  @default("dark")
+  sidebarCollapsed Boolean @default(false)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

@@ -1,0 +1,871 @@
+import { Router } from 'express';
+import yaml from 'js-yaml';
+import prisma from '../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
+import traefikService from '../services/traefikService.js';
+
+const router = Router();
+
+// Get all Traefik instances
+router.get('/instances', async (req, res) => {
+  try {
+    const instances = await prisma.traefikInstance.findMany({
+      include: {
+        domains: true,
+        children: true,
+        config: true,
+        entryPoints: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    res.json(instances);
+  } catch (error) {
+    console.error('Error fetching instances:', error);
+    res.status(500).json({ error: 'Failed to fetch instances' });
+  }
+});
+
+// Get instance by ID
+router.get('/instances/:id', async (req, res) => {
+  try {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: req.params.id },
+      include: {
+        domains: {
+          include: { routes: true }
+        },
+        children: true,
+        parent: true,
+        config: true,
+        entryPoints: {
+          orderBy: { port: 'asc' }
+        }
+      }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error fetching instance:', error);
+    res.status(500).json({ error: 'Failed to fetch instance' });
+  }
+});
+
+// Create new Traefik instance
+router.post('/instances', async (req, res) => {
+  try {
+    const {
+      name,
+      description,
+      role,
+      parentId,
+      httpPort,
+      httpsPort,
+      dashboardPort,
+      positionX,
+      positionY
+    } = req.body;
+
+    // Generate container name
+    const containerName = `traefik-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+
+    const instance = await prisma.traefikInstance.create({
+      data: {
+        name,
+        description,
+        role: role || 'DISPATCHER',
+        parentId,
+        containerName,
+        httpPort: httpPort || 80,
+        httpsPort: httpsPort || 443,
+        dashboardPort,
+        positionX: positionX || 0,
+        positionY: positionY || 0,
+        config: {
+          create: {
+            staticConfig: {},
+            dynamicConfig: {},
+            entrypoints: [
+              { name: 'web', address: ':80' },
+              { name: 'websecure', address: ':443' }
+            ]
+          }
+        }
+      },
+      include: { config: true }
+    });
+
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: instance.id,
+      resourceName: instance.name,
+      newState: instance,
+      userId: req.session?.user?.id,
+      userEmail: req.session?.user?.email
+    });
+
+    res.status(201).json(instance);
+  } catch (error) {
+    console.error('Error creating instance:', error);
+    res.status(500).json({ error: 'Failed to create instance' });
+  }
+});
+
+// Update instance
+router.put('/instances/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    const previous = await prisma.traefikInstance.findUnique({ where: { id } });
+
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        name: updates.name,
+        description: updates.description,
+        role: updates.role,
+        parentId: updates.parentId,
+        httpPort: updates.httpPort,
+        httpsPort: updates.httpsPort,
+        dashboardPort: updates.dashboardPort,
+        positionX: updates.positionX,
+        positionY: updates.positionY
+      },
+      include: { config: true }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: instance.id,
+      resourceName: instance.name,
+      previousState: previous,
+      newState: instance,
+      userId: req.session?.user?.id
+    });
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error updating instance:', error);
+    res.status(500).json({ error: 'Failed to update instance' });
+  }
+});
+
+// Update instance position (for drag & drop)
+router.patch('/instances/:id/position', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { positionX, positionY } = req.body;
+
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: { positionX, positionY }
+    });
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error updating position:', error);
+    res.status(500).json({ error: 'Failed to update position' });
+  }
+});
+
+// Update ACME email for certificate resolver
+router.patch('/instances/:id/acme-email', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { email } = req.body;
+
+    if (!email || !email.includes('@') || email.includes('example.com')) {
+      return res.status(400).json({ error: 'Valid email required (not example.com)' });
+    }
+
+    // Update or create TraefikConfig
+    const config = await prisma.traefikConfig.upsert({
+      where: { instanceId: id },
+      update: { acmeEmail: email },
+      create: {
+        instanceId: id,
+        acmeEmail: email
+      }
+    });
+
+    // Mark instance as dirty to regenerate config
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: { configDirty: true }
+    });
+
+    res.json({ success: true, acmeEmail: email });
+  } catch (error) {
+    console.error('Error updating ACME email:', error);
+    res.status(500).json({ error: 'Failed to update ACME email' });
+  }
+});
+
+// Set parent instance (for hierarchy connections)
+router.patch('/instances/:id/parent', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { parentId } = req.body;
+
+    // Prevent self-reference
+    if (id === parentId) {
+      return res.status(400).json({ error: 'Instance cannot be its own parent' });
+    }
+
+    // Verify parent exists if provided
+    if (parentId) {
+      const parent = await prisma.traefikInstance.findUnique({
+        where: { id: parentId }
+      });
+      if (!parent) {
+        return res.status(404).json({ error: 'Parent instance not found' });
+      }
+    }
+
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        parentId: parentId || null,
+        configDirty: true  // Mark as dirty when hierarchy changes
+      },
+      include: {
+        parent: true,
+        children: true,
+        domains: true
+      }
+    });
+
+    // Also mark parent as dirty if it exists
+    if (parentId) {
+      await prisma.traefikInstance.update({
+        where: { id: parentId },
+        data: { configDirty: true }
+      });
+    }
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error setting parent:', error);
+    res.status(500).json({ error: 'Failed to set parent' });
+  }
+});
+
+// Delete instance
+router.delete('/instances/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { domains: true, children: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    // Check if has children
+    if (instance.children.length > 0) {
+      return res.status(400).json({
+        error: 'Cannot delete instance with child instances'
+      });
+    }
+
+    // Detach domains first
+    await prisma.domain.updateMany({
+      where: { traefikId: id },
+      data: { traefikId: null }
+    });
+
+    // Delete config and instance
+    await prisma.traefikConfig.deleteMany({ where: { instanceId: id } });
+    await prisma.traefikInstance.delete({ where: { id } });
+
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      resourceName: instance.name,
+      previousState: instance,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting instance:', error);
+    res.status(500).json({ error: 'Failed to delete instance' });
+  }
+});
+
+// Generate config for instance
+router.post('/instances/:id/generate-config', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const config = await traefikService.generateConfig(id);
+    res.json(config);
+  } catch (error) {
+    console.error('Error generating config:', error);
+    res.status(500).json({ error: 'Failed to generate config' });
+  }
+});
+
+// Deploy instance (create/start Docker container)
+router.post('/instances/:id/deploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await traefikService.deployInstance(id);
+
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: { status: 'RUNNING' }
+    });
+
+    await logAudit({
+      action: AuditAction.DEPLOY,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      message: 'Instance deployed',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error deploying instance:', error);
+    res.status(500).json({ error: 'Failed to deploy instance' });
+  }
+});
+
+// Stop instance
+router.post('/instances/:id/stop', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await traefikService.stopInstance(id);
+
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: { status: 'STOPPED' }
+    });
+
+    await logAudit({
+      action: AuditAction.STOP,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error stopping instance:', error);
+    res.status(500).json({ error: 'Failed to stop instance' });
+  }
+});
+
+// Start instance
+router.post('/instances/:id/start', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await traefikService.startInstance(id);
+
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: { status: 'RUNNING' }
+    });
+
+    await logAudit({
+      action: AuditAction.START,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error starting instance:', error);
+    res.status(500).json({ error: 'Failed to start instance' });
+  }
+});
+
+// Update instance (pull latest image, recreate container)
+router.post('/instances/:id/update', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await traefikService.updateInstance(id);
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      message: 'Instance updated to latest Traefik version',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating instance:', error);
+    res.status(500).json({ error: error.message || 'Failed to update instance' });
+  }
+});
+
+// Get Traefik version for an instance
+router.get('/instances/:id/version', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const versionInfo = await traefikService.getTraefikVersion(id);
+    res.json(versionInfo);
+  } catch (error) {
+    console.error('Error getting version:', error);
+    res.status(500).json({ error: 'Failed to get version info' });
+  }
+});
+
+// Get hierarchy (for visualization)
+router.get('/hierarchy', async (req, res) => {
+  try {
+    const instances = await prisma.traefikInstance.findMany({
+      include: {
+        domains: {
+          select: { id: true, name: true, positionX: true, positionY: true }
+        },
+        children: {
+          select: { id: true, name: true }
+        },
+        entryPoints: true
+      }
+    });
+
+    // Build tree structure
+    const buildTree = (parentId = null) => {
+      return instances
+        .filter(i => i.parentId === parentId)
+        .map(instance => ({
+          ...instance,
+          children: buildTree(instance.id)
+        }));
+    };
+
+    const tree = buildTree();
+    res.json(tree);
+  } catch (error) {
+    console.error('Error fetching hierarchy:', error);
+    res.status(500).json({ error: 'Failed to fetch hierarchy' });
+  }
+});
+
+// ===========================================
+// Entry Points CRUD
+// ===========================================
+
+// Get all entry points for an instance
+router.get('/instances/:id/entrypoints', async (req, res) => {
+  try {
+    const entryPoints = await prisma.entryPoint.findMany({
+      where: { traefikId: req.params.id },
+      orderBy: { port: 'asc' }
+    });
+    res.json(entryPoints);
+  } catch (error) {
+    console.error('Error fetching entry points:', error);
+    res.status(500).json({ error: 'Failed to fetch entry points' });
+  }
+});
+
+// Create entry point
+router.post('/instances/:id/entrypoints', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      name,
+      port,
+      transport,
+      routingMode,
+      tlsEnabled,
+      certResolver,
+      proxyProtocol,
+      forwardedHeaders,
+      description
+    } = req.body;
+
+    // Validate required fields
+    if (!name || !port) {
+      return res.status(400).json({ error: 'Name and port are required' });
+    }
+
+    // Check if instance exists
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    const entryPoint = await prisma.entryPoint.create({
+      data: {
+        traefikId: id,
+        name,
+        port: parseInt(port),
+        transport: transport || 'TCP',
+        routingMode: routingMode || 'HTTP',
+        tlsEnabled: tlsEnabled || false,
+        certResolver,
+        proxyProtocol: proxyProtocol || false,
+        forwardedHeaders: forwardedHeaders !== false,
+        description
+      }
+    });
+
+    // Mark instance as dirty
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: { configDirty: true }
+    });
+
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'EntryPoint',
+      resourceId: entryPoint.id,
+      resourceName: `${instance.name}:${name}`,
+      newState: entryPoint,
+      userId: req.session?.user?.id
+    });
+
+    res.status(201).json(entryPoint);
+  } catch (error) {
+    console.error('Error creating entry point:', error);
+    if (error.code === 'P2002') {
+      res.status(400).json({ error: 'Entry point name or port already exists for this instance' });
+    } else {
+      res.status(500).json({ error: 'Failed to create entry point' });
+    }
+  }
+});
+
+// Update entry point
+router.put('/instances/:id/entrypoints/:epId', async (req, res) => {
+  try {
+    const { epId } = req.params;
+    const updates = req.body;
+
+    const previous = await prisma.entryPoint.findUnique({ where: { id: epId } });
+
+    if (!previous) {
+      return res.status(404).json({ error: 'Entry point not found' });
+    }
+
+    const entryPoint = await prisma.entryPoint.update({
+      where: { id: epId },
+      data: {
+        name: updates.name,
+        port: updates.port ? parseInt(updates.port) : undefined,
+        transport: updates.transport,
+        routingMode: updates.routingMode,
+        tlsEnabled: updates.tlsEnabled,
+        certResolver: updates.certResolver,
+        proxyProtocol: updates.proxyProtocol,
+        forwardedHeaders: updates.forwardedHeaders,
+        description: updates.description
+      }
+    });
+
+    // Mark instance as dirty
+    await prisma.traefikInstance.update({
+      where: { id: entryPoint.traefikId },
+      data: { configDirty: true }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'EntryPoint',
+      resourceId: entryPoint.id,
+      resourceName: entryPoint.name,
+      previousState: previous,
+      newState: entryPoint,
+      userId: req.session?.user?.id
+    });
+
+    res.json(entryPoint);
+  } catch (error) {
+    console.error('Error updating entry point:', error);
+    if (error.code === 'P2002') {
+      res.status(400).json({ error: 'Entry point name or port already exists' });
+    } else {
+      res.status(500).json({ error: 'Failed to update entry point' });
+    }
+  }
+});
+
+// Delete entry point
+router.delete('/instances/:id/entrypoints/:epId', async (req, res) => {
+  try {
+    const { epId } = req.params;
+
+    const entryPoint = await prisma.entryPoint.findUnique({
+      where: { id: epId }
+    });
+
+    if (!entryPoint) {
+      return res.status(404).json({ error: 'Entry point not found' });
+    }
+
+    await prisma.entryPoint.delete({ where: { id: epId } });
+
+    // Mark instance as dirty
+    await prisma.traefikInstance.update({
+      where: { id: entryPoint.traefikId },
+      data: { configDirty: true }
+    });
+
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'EntryPoint',
+      resourceId: epId,
+      resourceName: entryPoint.name,
+      previousState: entryPoint,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting entry point:', error);
+    res.status(500).json({ error: 'Failed to delete entry point' });
+  }
+});
+
+// Bulk create default entry points for an instance
+router.post('/instances/:id/entrypoints/defaults', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Check if instance exists
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { entryPoints: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    // Only create if no entry points exist
+    if (instance.entryPoints.length > 0) {
+      return res.status(400).json({ error: 'Entry points already exist for this instance' });
+    }
+
+    // Create default HTTP and HTTPS entry points
+    const defaults = await prisma.entryPoint.createMany({
+      data: [
+        {
+          traefikId: id,
+          name: 'web',
+          port: instance.httpPort || 80,
+          transport: 'TCP',
+          routingMode: 'HTTP',
+          description: 'HTTP traffic'
+        },
+        {
+          traefikId: id,
+          name: 'websecure',
+          port: instance.httpsPort || 443,
+          transport: 'TCP',
+          routingMode: 'HTTPS',
+          tlsEnabled: true,
+          certResolver: 'letsencrypt',
+          description: 'HTTPS traffic with TLS'
+        }
+      ]
+    });
+
+    const entryPoints = await prisma.entryPoint.findMany({
+      where: { traefikId: id },
+      orderBy: { port: 'asc' }
+    });
+
+    res.status(201).json(entryPoints);
+  } catch (error) {
+    console.error('Error creating default entry points:', error);
+    res.status(500).json({ error: 'Failed to create default entry points' });
+  }
+});
+
+// Get generated config preview (without saving) - returns YAML strings
+router.get('/instances/:id/config-preview', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { config: true, entryPoints: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    const config = await traefikService.generateConfig(id);
+
+    // Generate docker-compose preview
+    const path = await import('path');
+    const configPath = path.join(traefikService.configBasePath, instance.containerName);
+    const dockerCompose = traefikService.generateDockerCompose(instance, configPath);
+
+    // Return as YAML strings for display
+    res.json({
+      staticConfig: yaml.dump(config.staticConfig),
+      dynamicConfig: yaml.dump(config.dynamicConfig),
+      dockerCompose: yaml.dump(dockerCompose)
+    });
+  } catch (error) {
+    console.error('Error generating config preview:', error);
+    res.status(500).json({ error: 'Failed to generate config preview' });
+  }
+});
+
+// ===========================================
+// Pending Changes Management
+// ===========================================
+
+// Get all instances with pending changes
+router.get('/pending-changes', async (req, res) => {
+  try {
+    const dirtyInstances = await prisma.traefikInstance.findMany({
+      where: { configDirty: true },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        status: true,
+        configDirty: true,
+        lastConfigAppliedAt: true,
+        updatedAt: true
+      }
+    });
+    res.json({
+      count: dirtyInstances.length,
+      instances: dirtyInstances
+    });
+  } catch (error) {
+    console.error('Error fetching pending changes:', error);
+    res.status(500).json({ error: 'Failed to fetch pending changes' });
+  }
+});
+
+// Mark instance as dirty (config needs regeneration)
+router.patch('/instances/:id/mark-dirty', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: { configDirty: true }
+    });
+    res.json(instance);
+  } catch (error) {
+    console.error('Error marking instance dirty:', error);
+    res.status(500).json({ error: 'Failed to mark instance' });
+  }
+});
+
+// Apply changes to a single instance (generate config + hot reload)
+router.post('/instances/:id/apply', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Generate config
+    const config = await traefikService.generateConfig(id);
+
+    // Mark as clean
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        configDirty: false,
+        lastConfigAppliedAt: new Date()
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      message: 'Config applied',
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true, config });
+  } catch (error) {
+    console.error('Error applying config:', error);
+    res.status(500).json({ error: 'Failed to apply config' });
+  }
+});
+
+// Apply all pending changes (bulk operation)
+router.post('/apply-all', async (req, res) => {
+  try {
+    const dirtyInstances = await prisma.traefikInstance.findMany({
+      where: { configDirty: true }
+    });
+
+    if (dirtyInstances.length === 0) {
+      return res.json({ success: true, applied: 0, message: 'No pending changes' });
+    }
+
+    const results = [];
+    const errors = [];
+
+    for (const instance of dirtyInstances) {
+      try {
+        // Generate config for this instance
+        await traefikService.generateConfig(instance.id);
+
+        // Mark as clean
+        await prisma.traefikInstance.update({
+          where: { id: instance.id },
+          data: {
+            configDirty: false,
+            lastConfigAppliedAt: new Date()
+          }
+        });
+
+        results.push({ id: instance.id, name: instance.name, success: true });
+      } catch (err) {
+        console.error(`Error applying config for ${instance.name}:`, err);
+        errors.push({ id: instance.id, name: instance.name, error: err.message });
+      }
+    }
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      message: `Bulk config apply: ${results.length} succeeded, ${errors.length} failed`,
+      userId: req.session?.user?.id
+    });
+
+    res.json({
+      success: errors.length === 0,
+      applied: results.length,
+      failed: errors.length,
+      results,
+      errors
+    });
+  } catch (error) {
+    console.error('Error applying all configs:', error);
+    res.status(500).json({ error: 'Failed to apply configs' });
+  }
+});
+
+export default router;

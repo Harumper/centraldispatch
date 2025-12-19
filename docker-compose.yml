@@ -1,0 +1,160 @@
+# ===========================================
+# Traefik Manager - Docker Compose
+# ===========================================
+# Ports:
+#   - 23000: Backend API
+#   - 23001: Frontend
+#   - 23002: PostgreSQL
+#   - 23053: DNS (TCP/UDP)
+#   - 23080: DNS Admin UI
+# ===========================================
+
+version: '3.8'
+
+services:
+  # ===========================================
+  # PostgreSQL Database
+  # ===========================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: traefik-manager-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-traefik_manager}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}
+      POSTGRES_DB: ${POSTGRES_DB:-traefik_manager}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-23002}:5432"
+    networks:
+      - traefik_manager_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-traefik_manager}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===========================================
+  # Backend API
+  # ===========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: traefik-manager-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-traefik_manager}:${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}@postgres:5432/${POSTGRES_DB:-traefik_manager}
+      JWT_SECRET: ${JWT_SECRET:-tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-tr43f1k_3ncrypt10n_k3y_32ch4rs}
+      SESSION_SECRET: ${SESSION_SECRET:-traefik-manager-session-secret}
+      KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      SERVER_HOST: ${SERVER_HOST:-localhost}
+      API_PORT: ${API_PORT:-23000}
+      FRONTEND_PORT: ${FRONTEND_PORT:-23001}
+      FRONTEND_URL: http://${SERVER_HOST:-localhost}:${FRONTEND_PORT:-23001}
+      VITE_API_URL: http://${SERVER_HOST:-localhost}:${API_PORT:-23000}
+      TRAEFIK_CONFIG_PATH: /app/traefik-instances
+      CERTS_DIR: /app/certs
+      MKCERT_CA_DIR: /root/.local/share/mkcert
+      # DNS Server Configuration
+      DNS_SERVER_URL: http://dns:5380
+      DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
+      DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.40}
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - traefik_instances:/app/traefik-instances
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./certs:/app/certs
+      - ./mkcert-ca:/root/.local/share/mkcert
+    ports:
+      - "${API_PORT:-23000}:3000"
+    networks:
+      - traefik_manager_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ===========================================
+  # Frontend
+  # ===========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: traefik-manager-ui
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://${SERVER_HOST:-localhost}:${API_PORT:-23000}
+      VITE_APP_NAME: ${VITE_APP_NAME:-Traefik Manager}
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "${FRONTEND_PORT:-23001}:5173"
+    networks:
+      - traefik_manager_net
+    depends_on:
+      - backend
+
+  # ===========================================
+  # Technitium DNS Server
+  # ===========================================
+  dns:
+    image: technitium/dns-server:latest
+    container_name: traefik-manager-dns
+    restart: unless-stopped
+    environment:
+      DNS_SERVER_DOMAIN: dns.local
+      DNS_SERVER_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
+      DNS_SERVER_PREFER_IPV6: "false"
+      DNS_SERVER_RECURSION: Deny
+      DNS_SERVER_FORWARDERS: "8.8.8.8,1.1.1.1"
+      DNS_SERVER_FORWARDER_PROTOCOL: Udp
+      DNS_SERVER_LOG_USING_LOCAL_TIME: "true"
+    volumes:
+      - dns_data:/etc/dns
+    ports:
+      - "${DNS_PORT:-23053}:53/udp"
+      - "${DNS_PORT:-23053}:53/tcp"
+      - "${DNS_ADMIN_PORT:-23080}:5380/tcp"
+    networks:
+      - traefik_manager_net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5380/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+# ===========================================
+# Networks
+# ===========================================
+networks:
+  traefik_manager_net:
+    driver: bridge
+    name: traefik_manager_net
+
+# ===========================================
+# Volumes
+# ===========================================
+volumes:
+  postgres_data:
+    name: traefik_manager_postgres_data
+  traefik_instances:
+    name: traefik_manager_instances
+  dns_data:
+    name: traefik_manager_dns_data

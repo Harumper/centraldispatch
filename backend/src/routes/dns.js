@@ -1,0 +1,231 @@
+import { Router } from 'express';
+import dnsService from '../services/dnsService.js';
+import { logAudit, AuditAction } from '../utils/audit.js';
+
+const router = Router();
+
+// Get DNS server status
+router.get('/status', async (req, res) => {
+  try {
+    const status = await dnsService.getStatus();
+    res.json(status);
+  } catch (error) {
+    console.error('Error getting DNS status:', error);
+    res.status(500).json({ error: 'Failed to get DNS status' });
+  }
+});
+
+// List all DNS zones
+router.get('/zones', async (req, res) => {
+  try {
+    const zones = await dnsService.listZones();
+    res.json(zones);
+  } catch (error) {
+    console.error('Error listing zones:', error);
+    res.status(500).json({ error: 'Failed to list DNS zones' });
+  }
+});
+
+// Create a new DNS zone
+router.post('/zones', async (req, res) => {
+  try {
+    const { zone } = req.body;
+    if (!zone) {
+      return res.status(400).json({ error: 'Zone name is required' });
+    }
+    const result = await dnsService.createZone(zone);
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: 'DNS',
+      resourceType: 'Zone',
+      resourceId: zone,
+      resourceName: zone,
+      newState: { zone },
+      userId: req.session?.user?.id
+    });
+    res.json(result);
+  } catch (error) {
+    console.error('Error creating zone:', error);
+    res.status(500).json({ error: error.message || 'Failed to create DNS zone' });
+  }
+});
+
+// Delete a DNS zone
+router.delete('/zones/:zone', async (req, res) => {
+  try {
+    const { zone } = req.params;
+    await dnsService.deleteZone(zone);
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: 'DNS',
+      resourceType: 'Zone',
+      resourceId: zone,
+      resourceName: zone,
+      userId: req.session?.user?.id
+    });
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting zone:', error);
+    res.status(500).json({ error: error.message || 'Failed to delete DNS zone' });
+  }
+});
+
+// Get records for a zone
+router.get('/zones/:zone/records', async (req, res) => {
+  try {
+    const { zone } = req.params;
+    const { subdomain } = req.query;
+    const records = await dnsService.getRecords(zone, subdomain || '@');
+    res.json(records);
+  } catch (error) {
+    console.error('Error getting records:', error);
+    res.status(500).json({ error: 'Failed to get DNS records' });
+  }
+});
+
+// Add a DNS record
+router.post('/zones/:zone/records', async (req, res) => {
+  try {
+    const { zone } = req.params;
+    const { subdomain, type, value, ttl, priority } = req.body;
+    if (!type || !value) {
+      return res.status(400).json({ error: 'Type and value are required' });
+    }
+    const result = await dnsService.addRecord(zone, {
+      subdomain: subdomain || '@',
+      type,
+      value,
+      ttl: ttl || 3600,
+      priority
+    });
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: 'DNS',
+      resourceType: 'Record',
+      resourceId: zone + ':' + (subdomain || '@') + ':' + type,
+      resourceName: (subdomain || '@') + '.' + zone,
+      newState: { zone, subdomain, type, value, ttl },
+      userId: req.session?.user?.id
+    });
+    res.json(result);
+  } catch (error) {
+    console.error('Error adding record:', error);
+    res.status(500).json({ error: error.message || 'Failed to add DNS record' });
+  }
+});
+
+// Delete a DNS record
+router.delete('/zones/:zone/records', async (req, res) => {
+  try {
+    const { zone } = req.params;
+    const { subdomain, type, value } = req.body;
+    if (!type) {
+      return res.status(400).json({ error: 'Type is required' });
+    }
+    await dnsService.deleteRecord(zone, {
+      subdomain: subdomain || '@',
+      type,
+      value
+    });
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: 'DNS',
+      resourceType: 'Record',
+      resourceId: zone + ':' + (subdomain || '@') + ':' + type,
+      resourceName: (subdomain || '@') + '.' + zone,
+      userId: req.session?.user?.id
+    });
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting record:', error);
+    res.status(500).json({ error: error.message || 'Failed to delete DNS record' });
+  }
+});
+
+// Setup a local domain (create zone + A record + wildcard)
+router.post('/local/setup', async (req, res) => {
+  try {
+    const { domain, serverIp } = req.body;
+    if (!domain) {
+      return res.status(400).json({ error: 'Domain is required' });
+    }
+    if (!dnsService.isLocalDomain(domain)) {
+      return res.status(400).json({
+        error: 'Domain must end with a local suffix (.local, .lan, .home, .internal, .test, .localhost)'
+      });
+    }
+    const result = await dnsService.setupLocalDomain(domain, serverIp);
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: 'DNS',
+      resourceType: 'LocalDomain',
+      resourceId: domain,
+      resourceName: domain,
+      newState: result,
+      userId: req.session?.user?.id
+    });
+    res.json(result);
+  } catch (error) {
+    console.error('Error setting up local domain:', error);
+    res.status(500).json({ error: error.message || 'Failed to setup local domain' });
+  }
+});
+
+// Remove a local domain setup
+router.delete('/local/:domain', async (req, res) => {
+  try {
+    const domain = req.params.domain;
+    const result = await dnsService.removeLocalDomain(domain);
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: 'DNS',
+      resourceType: 'LocalDomain',
+      resourceId: domain,
+      resourceName: domain,
+      userId: req.session?.user?.id
+    });
+    res.json(result);
+  } catch (error) {
+    console.error('Error removing local domain:', error);
+    res.status(500).json({ error: error.message || 'Failed to remove local domain' });
+  }
+});
+
+// Check if a domain is considered local
+router.get('/local/check/:domain', (req, res) => {
+  const domain = req.params.domain;
+  const isLocal = dnsService.isLocalDomain(domain);
+  res.json({
+    domain,
+    isLocal,
+    localSuffixes: ['.local', '.lan', '.home', '.internal', '.test', '.localhost']
+  });
+});
+
+// Get DNS settings
+router.get('/settings', async (req, res) => {
+  try {
+    const settings = await dnsService.getSettings();
+    res.json(settings);
+  } catch (error) {
+    console.error('Error getting DNS settings:', error);
+    res.status(500).json({ error: 'Failed to get DNS settings' });
+  }
+});
+
+// Update forwarders
+router.put('/settings/forwarders', async (req, res) => {
+  try {
+    const { forwarders } = req.body;
+    if (!Array.isArray(forwarders) || forwarders.length === 0) {
+      return res.status(400).json({ error: 'Forwarders array is required' });
+    }
+    const result = await dnsService.setForwarders(forwarders);
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating forwarders:', error);
+    res.status(500).json({ error: 'Failed to update forwarders' });
+  }
+});
+
+export default router;

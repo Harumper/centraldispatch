@@ -1,0 +1,184 @@
+import { Router } from 'express';
+import prisma from '../config/database.js';
+
+const router = Router();
+
+// Get system stats
+router.get('/stats', async (req, res) => {
+  try {
+    const [
+      traefikCount,
+      domainCount,
+      routeCount,
+      recordCount
+    ] = await Promise.all([
+      prisma.traefikInstance.count(),
+      prisma.domain.count(),
+      prisma.route.count(),
+      prisma.dnsRecord.count()
+    ]);
+
+    const runningInstances = await prisma.traefikInstance.count({
+      where: { status: 'RUNNING' }
+    });
+
+    const activeDomains = await prisma.domain.count({
+      where: { status: 'ACTIVE' }
+    });
+
+    res.json({
+      traefik: {
+        total: traefikCount,
+        running: runningInstances
+      },
+      domains: {
+        total: domainCount,
+        active: activeDomains
+      },
+      routes: routeCount,
+      dnsRecords: recordCount
+    });
+  } catch (error) {
+    console.error('Error fetching stats:', error);
+    res.status(500).json({ error: 'Failed to fetch stats' });
+  }
+});
+
+// Get audit logs
+router.get('/audit', async (req, res) => {
+  try {
+    const { category, action, limit = 50, offset = 0 } = req.query;
+
+    const where = {};
+    if (category) where.category = category;
+    if (action) where.action = action;
+
+    const [logs, total] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: parseInt(limit),
+        skip: parseInt(offset)
+      }),
+      prisma.auditLog.count({ where })
+    ]);
+
+    res.json({
+      logs,
+      total,
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
+  } catch (error) {
+    console.error('Error fetching audit logs:', error);
+    res.status(500).json({ error: 'Failed to fetch audit logs' });
+  }
+});
+
+// Get database info
+router.get('/database', async (req, res) => {
+  try {
+    // Get table counts
+    const counts = await Promise.all([
+      prisma.traefikInstance.count(),
+      prisma.traefikConfig.count(),
+      prisma.domain.count(),
+      prisma.dnsRecord.count(),
+      prisma.route.count(),
+      prisma.ovhCredential.count(),
+      prisma.auditLog.count(),
+      prisma.userPreference.count()
+    ]);
+
+    res.json({
+      tables: {
+        traefikInstance: counts[0],
+        traefikConfig: counts[1],
+        domain: counts[2],
+        dnsRecord: counts[3],
+        route: counts[4],
+        ovhCredential: counts[5],
+        auditLog: counts[6],
+        userPreference: counts[7]
+      },
+      totalRecords: counts.reduce((a, b) => a + b, 0)
+    });
+  } catch (error) {
+    console.error('Error fetching database info:', error);
+    res.status(500).json({ error: 'Failed to fetch database info' });
+  }
+});
+
+// User preferences
+router.get('/preferences', async (req, res) => {
+  try {
+    const userId = req.session?.user?.id || 'anonymous';
+
+    let preferences = await prisma.userPreference.findUnique({
+      where: { userId }
+    });
+
+    if (!preferences) {
+      preferences = await prisma.userPreference.create({
+        data: { userId }
+      });
+    }
+
+    res.json(preferences);
+  } catch (error) {
+    console.error('Error fetching preferences:', error);
+    res.status(500).json({ error: 'Failed to fetch preferences' });
+  }
+});
+
+router.put('/preferences', async (req, res) => {
+  try {
+    const userId = req.session?.user?.id || 'anonymous';
+    const { canvasZoom, canvasPositionX, canvasPositionY, theme, sidebarCollapsed } = req.body;
+
+    const preferences = await prisma.userPreference.upsert({
+      where: { userId },
+      update: {
+        canvasZoom,
+        canvasPositionX,
+        canvasPositionY,
+        theme,
+        sidebarCollapsed
+      },
+      create: {
+        userId,
+        canvasZoom,
+        canvasPositionX,
+        canvasPositionY,
+        theme,
+        sidebarCollapsed
+      }
+    });
+
+    res.json(preferences);
+  } catch (error) {
+    console.error('Error updating preferences:', error);
+    res.status(500).json({ error: 'Failed to update preferences' });
+  }
+});
+
+// Clear audit logs (admin only)
+router.delete('/audit', async (req, res) => {
+  try {
+    const { olderThan } = req.query;
+
+    const where = {};
+    if (olderThan) {
+      where.createdAt = { lt: new Date(olderThan) };
+    }
+
+    const result = await prisma.auditLog.deleteMany({ where });
+
+    res.json({ deleted: result.count });
+  } catch (error) {
+    console.error('Error clearing audit logs:', error);
+    res.status(500).json({ error: 'Failed to clear audit logs' });
+  }
+});
+
+export default router;

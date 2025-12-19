@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* React Flow custom styles */
+.react-flow__node {
+  @apply rounded-lg shadow-lg;
+}
+
+.react-flow__edge-path {
+  @apply stroke-2;
+}
+
+.react-flow__controls {
+  @apply bg-gray-800 border-gray-700 rounded-lg shadow-lg;
+}
+
+.react-flow__controls-button {
+  @apply bg-gray-700 border-gray-600 text-gray-300;
+}
+
+.react-flow__controls-button:hover {
+  @apply bg-gray-600;
+}
+
+.react-flow__minimap {
+  @apply bg-gray-800 border-gray-700 rounded-lg;
+}
+
+.react-flow__background {
+  @apply bg-gray-900;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-800;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-600 rounded;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-500;
+}
+
+/* Animations */
+@keyframes pulse-border {
+  0%, 100% {
+    border-color: theme('colors.primary.500');
+  }
+  50% {
+    border-color: theme('colors.primary.300');
+  }
+}
+
+.animate-pulse-border {
+  animation: pulse-border 2s ease-in-out infinite;
+}

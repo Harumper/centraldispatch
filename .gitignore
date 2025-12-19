@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Database
+postgres-data/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Traefik generated configs
+traefik-instances/*/config/
+!traefik-instances/*/config/.gitkeep
+
+# Certificates
+certs/
+mkcert-ca/
+*.pem
+*.key
+*.crt
+
+# Let's Encrypt
+letsencrypt/
+acme.json
+
+# Test coverage
+coverage/
+
+# Generated configs
+traefik-config/active/

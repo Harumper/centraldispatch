@@ -1,0 +1,211 @@
+# ===========================================
+# Traefik Manager - GitLab CI/CD Pipeline
+# ===========================================
+
+stages:
+  - build
+  - deploy
+
+variables:
+  # Configuration Node.js
+  NODE_VERSION: "20"
+  # Configuration Docker
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  # Configuration NPM
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+
+# ===========================================
+# Build Docker Images
+# ===========================================
+build-images:
+  stage: build
+  image: docker:24.0
+  services:
+    - docker:24.0-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "/certs/client"
+  before_script:
+    - docker version
+    - docker info
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - echo "Building Docker images for commit $CI_COMMIT_SHA"
+
+    # Build Backend API image
+    - echo "Building Backend API image..."
+    - |
+      docker build -f backend/Dockerfile.prod \
+                   -t $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA \
+                   -t $CI_REGISTRY_IMAGE/api:latest \
+                   ./backend
+    - docker push $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA && echo "API SHA image pushed"
+    - docker push $CI_REGISTRY_IMAGE/api:latest && echo "API latest image pushed"
+    - echo "Backend API image built and pushed"
+
+    # Build Frontend UI image
+    - echo "Building Frontend UI image..."
+    - |
+      docker build -f frontend/Dockerfile.prod \
+                   -t $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHA \
+                   -t $CI_REGISTRY_IMAGE/ui:latest \
+                   ./frontend
+    - docker push $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHA && echo "UI SHA image pushed"
+    - docker push $CI_REGISTRY_IMAGE/ui:latest && echo "UI latest image pushed"
+    - echo "Frontend UI image built and pushed"
+
+    - echo "All images built successfully!"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+# ===========================================
+# Deploy Development
+# ===========================================
+deploy_dev:
+  stage: deploy
+  image: alpine:latest
+  environment:
+    name: development
+    url: http://${DEV_SERVER_HOST}:23001
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - |
+      if [ -z "$DEV_SSH_PRIVATE_KEY" ]; then
+        echo "DEV_SSH_PRIVATE_KEY is not defined"
+        exit 1
+      fi
+      if [ -z "$DEV_SERVER_HOST" ]; then
+        echo "DEV_SERVER_HOST is not defined"
+        exit 1
+      fi
+      if [ -z "$DEV_SERVER_USER" ]; then
+        echo "DEV_SERVER_USER is not defined"
+        exit 1
+      fi
+    - echo "$DEV_SSH_PRIVATE_KEY" > /tmp/ssh_key
+    - chmod 600 /tmp/ssh_key
+    - ssh-add /tmp/ssh_key || (
+        echo "Converting OpenSSH key to PEM format..." &&
+        ssh-keygen -p -m PEM -f /tmp/ssh_key -N "" &&
+        ssh-add /tmp/ssh_key
+      )
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $DEV_SERVER_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Deploying to development server..."
+    - echo "Copying docker-compose.prod.yml..."
+    - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/
+    - echo "Logging into registry..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
+    - echo "Pulling images..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml pull"
+    - echo "Stopping containers..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml down || true"
+    - echo "Starting containers..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml up -d"
+    - echo "Deployment complete!"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  needs:
+    - build-images
+  when: manual
+
+# ===========================================
+# Deploy Production
+# ===========================================
+deploy_prod:
+  stage: deploy
+  image: alpine:latest
+  environment:
+    name: production
+    url: http://${PROD_SERVER_HOST}:23001
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "Checking environment variables..."
+    - echo "PROD_SERVER_HOST is set:" $(if [ -n "$PROD_SERVER_HOST" ]; then echo 'YES'; else echo 'NO'; fi)
+    - echo "PROD_SERVER_USER is set:" $(if [ -n "$PROD_SERVER_USER" ]; then echo 'YES'; else echo 'NO'; fi)
+    - echo "PROD_SSH_PRIVATE_KEY is set:" $(if [ -n "$PROD_SSH_PRIVATE_KEY" ]; then echo 'YES'; else echo 'NO'; fi)
+    - if [ -z "$PROD_SSH_PRIVATE_KEY" ]; then echo "PROD_SSH_PRIVATE_KEY not defined" && exit 1; fi
+    - if [ -z "$PROD_SERVER_HOST" ]; then echo "PROD_SERVER_HOST not defined" && exit 1; fi
+    - if [ -z "$PROD_SERVER_USER" ]; then echo "PROD_SERVER_USER not defined" && exit 1; fi
+    - echo "$PROD_SSH_PRIVATE_KEY" > /tmp/ssh_key
+    - chmod 600 /tmp/ssh_key
+    - ssh-add /tmp/ssh_key || (
+        echo "Converting OpenSSH key to PEM format..." &&
+        ssh-keygen -p -m PEM -f /tmp/ssh_key -N "" &&
+        ssh-add /tmp/ssh_key
+      )
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $PROD_SERVER_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Deploying to production server..."
+    - echo "Copying docker-compose.prod.yml..."
+    - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/
+    - echo "Logging into registry..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
+    - echo "Pulling images..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml pull"
+    - echo "Running database migrations..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml run --rm api npx prisma db push --schema=./src/prisma/schema.prisma --accept-data-loss || true"
+    - echo "Stopping containers..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml down || true"
+    - echo "Starting containers..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml up -d"
+    - echo "Production deployment complete!"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+  needs:
+    - build-images
+  when: manual
+
+# ===========================================
+# Notifications
+# ===========================================
+notify-success:
+  stage: .post
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - |
+      if [ -n "$SLACK_WEBHOOK_URL" ]; then
+        curl -X POST -H 'Content-type: application/json' \
+          --data "{\"text\":\"Traefik Manager deployed successfully on branch $CI_COMMIT_BRANCH\"}" \
+          $SLACK_WEBHOOK_URL
+      else
+        echo "SLACK_WEBHOOK_URL not configured, skipping notification"
+      fi
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  when: on_success
+
+notify-failure:
+  stage: .post
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - |
+      if [ -n "$SLACK_WEBHOOK_URL" ]; then
+        curl -X POST -H 'Content-type: application/json' \
+          --data "{\"text\":\"Pipeline failed for Traefik Manager on branch $CI_COMMIT_BRANCH\"}" \
+          $SLACK_WEBHOOK_URL
+      else
+        echo "SLACK_WEBHOOK_URL not configured, skipping notification"
+      fi
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  when: on_failure

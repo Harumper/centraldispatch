@@ -1,0 +1,146 @@
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api`
+    : '/api',
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Response interceptor for error handling
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;
+
+// API functions
+export const traefikApi = {
+  getInstances: () => api.get('/traefik/instances'),
+  getInstance: (id) => api.get(`/traefik/instances/${id}`),
+  createInstance: (data) => api.post('/traefik/instances', data),
+  updateInstance: (id, data) => api.put(`/traefik/instances/${id}`, data),
+  updatePosition: (id, position) => api.patch(`/traefik/instances/${id}/position`, position),
+  setParent: (id, parentId) => api.patch(`/traefik/instances/${id}/parent`, { parentId }),
+  deleteInstance: (id) => api.delete(`/traefik/instances/${id}`),
+  generateConfig: (id) => api.post(`/traefik/instances/${id}/generate-config`),
+  deploy: (id) => api.post(`/traefik/instances/${id}/deploy`),
+  start: (id) => api.post(`/traefik/instances/${id}/start`),
+  stop: (id) => api.post(`/traefik/instances/${id}/stop`),
+  // Update (pull latest image, recreate container)
+  update: (id) => api.post(`/traefik/instances/${id}/update`),
+  getVersion: (id) => api.get(`/traefik/instances/${id}/version`),
+  getHierarchy: () => api.get('/traefik/hierarchy'),
+  // Entry Points
+  getEntryPoints: (id) => api.get(`/traefik/instances/${id}/entrypoints`),
+  createEntryPoint: (id, data) => api.post(`/traefik/instances/${id}/entrypoints`, data),
+  updateEntryPoint: (id, epId, data) => api.put(`/traefik/instances/${id}/entrypoints/${epId}`, data),
+  deleteEntryPoint: (id, epId) => api.delete(`/traefik/instances/${id}/entrypoints/${epId}`),
+  createDefaultEntryPoints: (id) => api.post(`/traefik/instances/${id}/entrypoints/defaults`),
+  getConfigPreview: (id) => api.get(`/traefik/instances/${id}/config-preview`),
+  // Pending changes
+  getPendingChanges: () => api.get('/traefik/pending-changes'),
+  applyInstance: (id) => api.post(`/traefik/instances/${id}/apply`),
+  applyAll: () => api.post('/traefik/apply-all'),
+};
+
+export const domainApi = {
+  getDomains: (params) => api.get('/domains', { params }),
+  getDomain: (id) => api.get(`/domains/${id}`),
+  createDomain: (data) => api.post('/domains', data),
+  updateDomain: (id, data) => api.put(`/domains/${id}`, data),
+  updatePosition: (id, position) => api.patch(`/domains/${id}/position`, position),
+  assignToTraefik: (id, traefikId) => api.patch(`/domains/${id}/assign`, { traefikId }),
+  deleteDomain: (id) => api.delete(`/domains/${id}`),
+};
+
+export const routeApi = {
+  getRoutes: (params) => api.get('/routes', { params }),
+  getRoute: (id) => api.get(`/routes/${id}`),
+  createRoute: (data) => api.post('/routes', data),
+  updateRoute: (id, data) => api.put(`/routes/${id}`, data),
+  toggleRoute: (id) => api.patch(`/routes/${id}/toggle`),
+  deleteRoute: (id) => api.delete(`/routes/${id}`),
+};
+
+export const serviceApi = {
+  getServices: (params) => api.get('/services', { params }),
+  getService: (id) => api.get(`/services/${id}`),
+  createService: (data) => api.post('/services', data),
+  updateService: (id, data) => api.put(`/services/${id}`, data),
+  updatePosition: (id, position) => api.patch(`/services/${id}/position`, position),
+  deleteService: (id) => api.delete(`/services/${id}`),
+  checkHealth: (id) => api.post(`/services/${id}/health`),
+  checkAllHealth: () => api.post('/services/health/all'),
+};
+
+export const ovhApi = {
+  getCredentials: () => api.get('/ovh/credentials'),
+  getCredential: (id) => api.get(`/ovh/credentials/${id}`),
+  createCredential: (data) => api.post('/ovh/credentials', data),
+  updateCredential: (id, data) => api.put(`/ovh/credentials/${id}`, data),
+  deleteCredential: (id) => api.delete(`/ovh/credentials/${id}`),
+  testConnection: (id) => api.post(`/ovh/credentials/${id}/test`),
+  listDomains: (id) => api.get(`/ovh/credentials/${id}/domains`),
+  syncDomain: (domainId) => api.post(`/ovh/sync/${domainId}`),
+};
+
+export const dnsApi = {
+  getRecords: (domainId) => api.get(`/dns/domain/${domainId}`),
+  createRecord: (data) => api.post('/dns', data),
+  updateRecord: (id, data) => api.put(`/dns/${id}`, data),
+  deleteRecord: (id) => api.delete(`/dns/${id}`),
+  toggleTraefik: (id) => api.patch(`/dns/${id}/traefik`),
+};
+
+export const systemApi = {
+  getStats: () => api.get('/system/stats'),
+  getAuditLogs: (params) => api.get('/system/audit', { params }),
+  getPreferences: () => api.get('/system/preferences'),
+  updatePreferences: (data) => api.put('/system/preferences', data),
+};
+
+export const dynhostApi = {
+  getPublicIp: () => api.get('/dynhost/ip'),
+  getSchedulerStatus: () => api.get('/dynhost/scheduler/status'),
+  getAll: () => api.get('/dynhost'),
+  getConfig: (domainId) => api.get(`/dynhost/domain/${domainId}`),
+  saveConfig: (domainId, data) => api.post(`/dynhost/domain/${domainId}`, data),
+  deleteConfig: (domainId) => api.delete(`/dynhost/domain/${domainId}`),
+  testUpdate: (domainId) => api.post(`/dynhost/domain/${domainId}/test`),
+};
+
+export const certificateApi = {
+  getStatus: () => api.get('/certificates/status'),
+  initMkcert: () => api.post('/certificates/init'),
+  getCaRootInfo: () => api.get('/certificates/ca-root/info'),
+  downloadCaRoot: () => api.get('/certificates/ca-root', { responseType: 'blob' }),
+  getAll: () => api.get('/certificates'),
+  getCertificate: (domainId) => api.get(`/certificates/domain/${domainId}`),
+  generateCertificate: (domainId) => api.post(`/certificates/domain/${domainId}/generate`),
+  deleteCertificate: (domainId) => api.delete(`/certificates/domain/${domainId}`),
+  checkLocal: (domainName) => api.get(`/certificates/check-local/${domainName}`),
+};
+
+export const importApi = {
+  preview: (config, traefikId) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
+  import: (config, traefikId) => api.post('/import/yaml', { config, traefikId, dryRun: false }),
+  export: (traefikId) => api.get('/import/yaml/export', { params: { traefikId } }),
+};
+
+export const middlewareApi = {
+  getPresets: () => api.get('/middlewares/presets'),
+  getPreset: (name) => api.get(`/middlewares/presets/${name}`),
+  createPreset: (data) => api.post('/middlewares/presets', data),
+  updatePreset: (name, data) => api.put(`/middlewares/presets/${name}`, data),
+  deletePreset: (name) => api.delete(`/middlewares/presets/${name}`),
+};

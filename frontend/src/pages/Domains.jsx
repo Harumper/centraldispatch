@@ -1,0 +1,950 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { domainApi, traefikApi, ovhApi, dynhostApi, certificateApi } from '../services/api';
+import {
+  PlusIcon,
+  TrashIcon,
+  CogIcon,
+  ArrowPathIcon,
+  GlobeAltIcon,
+  LinkIcon,
+  ShieldCheckIcon,
+  SignalIcon,
+  ArrowDownTrayIcon,
+} from '@heroicons/react/24/outline';
+
+const DYNHOST_PROVIDERS = [
+  { value: 'OVH', label: 'OVH DynHost' },
+  { value: 'NOIP', label: 'No-IP' },
+  { value: 'DYNDNS', label: 'DynDNS' },
+  { value: 'CLOUDFLARE', label: 'Cloudflare' },
+];
+
+const CERTIFICATE_TYPES = [
+  { value: 'LETSENCRYPT', label: "Let's Encrypt", description: 'Certificat automatique (domaines publics)' },
+  { value: 'MKCERT', label: 'mkcert (Local)', description: 'Certificat local pour dev (.local, .test)' },
+  { value: 'MANUAL', label: 'Manuel', description: 'Certificat fourni manuellement' },
+  { value: 'NONE', label: 'Aucun', description: 'Pas de certificat TLS' },
+];
+
+export default function Domains() {
+  const queryClient = useQueryClient();
+  const [showModal, setShowModal] = useState(false);
+  const [editingDomain, setEditingDomain] = useState(null);
+  const [activeTab, setActiveTab] = useState('general');
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    provider: 'MANUAL',
+    traefikId: '',
+    autoSync: false,
+    certificateType: 'LETSENCRYPT',
+    ovhCredentialId: '',
+  });
+  const [dynhostForm, setDynhostForm] = useState({
+    enabled: false,
+    provider: 'OVH',
+    hostname: '',
+    username: '',
+    password: '',
+    checkInterval: 300,
+  });
+  const [dynhostConfig, setDynhostConfig] = useState(null);
+  const [certInfo, setCertInfo] = useState(null);
+
+  const { data: domains, isLoading } = useQuery({
+    queryKey: ['domains'],
+    queryFn: () => domainApi.getDomains().then((res) => res.data),
+  });
+
+  const { data: instances } = useQuery({
+    queryKey: ['traefik-instances'],
+    queryFn: () => traefikApi.getInstances().then((res) => res.data),
+  });
+
+  const { data: ovhCredentials } = useQuery({
+    queryKey: ['ovh-credentials'],
+    queryFn: () => ovhApi.getCredentials().then((res) => res.data),
+  });
+
+  const { data: publicIp } = useQuery({
+    queryKey: ['public-ip'],
+    queryFn: () => dynhostApi.getPublicIp().then((res) => res.data.ip),
+    refetchInterval: 60000,
+  });
+
+  // Load DynHost config when editing
+  useEffect(() => {
+    if (editingDomain?.id) {
+      dynhostApi.getConfig(editingDomain.id)
+        .then(res => {
+          setDynhostConfig(res.data);
+          if (res.data && !res.data.error) {
+            setDynhostForm({
+              enabled: res.data.enabled,
+              provider: res.data.provider,
+              hostname: res.data.hostname,
+              username: '',
+              password: '',
+              checkInterval: res.data.checkInterval,
+            });
+          }
+        })
+        .catch(() => setDynhostConfig(null));
+
+      certificateApi.getCertificate(editingDomain.id)
+        .then(res => setCertInfo(res.data))
+        .catch(() => setCertInfo(null));
+    }
+  }, [editingDomain?.id]);
+
+  const createMutation = useMutation({
+    mutationFn: (data) => domainApi.createDomain(data),
+    onSuccess: () => {
+      toast.success('Domain created');
+      queryClient.invalidateQueries(['domains']);
+      setShowModal(false);
+      resetForm();
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to create');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => domainApi.updateDomain(id, data),
+    onSuccess: () => {
+      toast.success('Domain updated');
+      queryClient.invalidateQueries(['domains']);
+      setShowModal(false);
+      resetForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => domainApi.deleteDomain(id),
+    onSuccess: () => {
+      toast.success('Domain deleted');
+      queryClient.invalidateQueries(['domains']);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to delete');
+    },
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: (id) => ovhApi.syncDomain(id),
+    onSuccess: () => {
+      toast.success('Sync completed');
+      queryClient.invalidateQueries(['domains']);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Sync failed');
+    },
+  });
+
+  const saveDynhostMutation = useMutation({
+    mutationFn: ({ domainId, data }) => dynhostApi.saveConfig(domainId, data),
+    onSuccess: () => {
+      toast.success('DynHost configuration saved');
+      queryClient.invalidateQueries(['domains']);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to save DynHost config');
+    },
+  });
+
+  const deleteDynhostMutation = useMutation({
+    mutationFn: (domainId) => dynhostApi.deleteConfig(domainId),
+    onSuccess: () => {
+      toast.success('DynHost configuration deleted');
+      setDynhostConfig(null);
+      setDynhostForm({
+        enabled: false,
+        provider: 'OVH',
+        hostname: '',
+        username: '',
+        password: '',
+        checkInterval: 300,
+      });
+    },
+  });
+
+  const testDynhostMutation = useMutation({
+    mutationFn: (domainId) => dynhostApi.testUpdate(domainId),
+    onSuccess: (res) => {
+      if (res.data.success) {
+        toast.success(`DynHost updated: ${res.data.message}`);
+      } else {
+        toast.error(res.data.error || 'Update failed');
+      }
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Test failed');
+    },
+  });
+
+  const generateCertMutation = useMutation({
+    mutationFn: (domainId) => certificateApi.generateCertificate(domainId),
+    onSuccess: () => {
+      toast.success('Certificate generated');
+      queryClient.invalidateQueries(['domains']);
+      if (editingDomain) {
+        certificateApi.getCertificate(editingDomain.id)
+          .then(res => setCertInfo(res.data))
+          .catch(() => {});
+      }
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to generate certificate');
+    },
+  });
+
+  const deleteCertMutation = useMutation({
+    mutationFn: (domainId) => certificateApi.deleteCertificate(domainId),
+    onSuccess: () => {
+      toast.success('Certificate deleted');
+      setCertInfo(null);
+    },
+  });
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      description: '',
+      provider: 'MANUAL',
+      traefikId: '',
+      autoSync: false,
+      certificateType: 'LETSENCRYPT',
+      ovhCredentialId: '',
+    });
+    setDynhostForm({
+      enabled: false,
+      provider: 'OVH',
+      hostname: '',
+      username: '',
+      password: '',
+      checkInterval: 300,
+    });
+    setDynhostConfig(null);
+    setCertInfo(null);
+    setEditingDomain(null);
+    setActiveTab('general');
+  };
+
+  const handleEdit = (domain) => {
+    setEditingDomain(domain);
+    setFormData({
+      name: domain.name,
+      description: domain.description || '',
+      provider: domain.provider,
+      traefikId: domain.traefikId || '',
+      autoSync: domain.autoSync,
+      certificateType: domain.certificateType || 'LETSENCRYPT',
+      ovhCredentialId: domain.ovhCredentialId || '',
+    });
+    setShowModal(true);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const data = {
+      ...formData,
+      traefikId: formData.traefikId || null,
+      ovhCredentialId: formData.ovhCredentialId || null,
+    };
+
+    if (editingDomain) {
+      updateMutation.mutate({ id: editingDomain.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleSaveDynhost = () => {
+    if (!editingDomain) return;
+
+    const data = {
+      provider: dynhostForm.provider,
+      hostname: dynhostForm.hostname || `${editingDomain.name}`,
+      enabled: dynhostForm.enabled,
+      checkInterval: parseInt(dynhostForm.checkInterval) || 300,
+    };
+
+    if (dynhostForm.username && dynhostForm.password) {
+      data.username = dynhostForm.username;
+      data.password = dynhostForm.password;
+    }
+
+    saveDynhostMutation.mutate({ domainId: editingDomain.id, data });
+  };
+
+  const downloadCaRoot = async () => {
+    try {
+      const response = await certificateApi.downloadCaRoot();
+      const blob = new Blob([response.data], { type: 'application/x-pem-file' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'traefik-manager-ca.pem';
+      a.click();
+      window.URL.revokeObjectURL(url);
+      toast.success('CA root downloaded');
+    } catch (error) {
+      toast.error('Failed to download CA root');
+    }
+  };
+
+  const statusColors = {
+    ACTIVE: 'bg-green-500/20 text-green-300',
+    INACTIVE: 'bg-gray-500/20 text-gray-300',
+    ERROR: 'bg-red-500/20 text-red-300',
+    PENDING_SYNC: 'bg-yellow-500/20 text-yellow-300',
+  };
+
+  const providerLabels = {
+    OVH: { label: 'OVH', color: 'bg-blue-500/20 text-blue-300' },
+    CLOUDFLARE: { label: 'Cloudflare', color: 'bg-orange-500/20 text-orange-300' },
+    MANUAL: { label: 'Manual', color: 'bg-gray-500/20 text-gray-300' },
+    LOCAL: { label: 'Local', color: 'bg-purple-500/20 text-purple-300' },
+  };
+
+  const certTypeLabels = {
+    LETSENCRYPT: { label: "Let's Encrypt", color: 'bg-green-500/20 text-green-300' },
+    MKCERT: { label: 'mkcert', color: 'bg-purple-500/20 text-purple-300' },
+    MANUAL: { label: 'Manual', color: 'bg-gray-500/20 text-gray-300' },
+    NONE: { label: 'None', color: 'bg-red-500/20 text-red-300' },
+  };
+
+  return (
+    <div className="p-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Domains</h1>
+          <p className="text-gray-400 mt-1">Manage your domains, DynHost and certificates</p>
+          {publicIp && (
+            <p className="text-sm text-gray-500 mt-1">
+              Public IP: <span className="text-primary-400 font-mono">{publicIp}</span>
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={downloadCaRoot}
+            className="flex items-center px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white"
+            title="Download CA root certificate for local SSL"
+          >
+            <ArrowDownTrayIcon className="h-5 w-5 mr-2" />
+            CA Root
+          </button>
+          <button
+            onClick={() => {
+              resetForm();
+              setShowModal(true);
+            }}
+            className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+          >
+            <PlusIcon className="h-5 w-5 mr-2" />
+            Add Domain
+          </button>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
+        </div>
+      ) : domains?.length > 0 ? (
+        <div className="grid gap-4">
+          {domains.map((domain) => (
+            <div
+              key={domain.id}
+              className="bg-gray-800 rounded-xl p-6 border border-gray-700"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start">
+                  <div className="p-3 bg-green-500/20 rounded-lg mr-4">
+                    <GlobeAltIcon className="h-6 w-6 text-green-400" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <h3 className="text-lg font-semibold text-white">
+                        {domain.name}
+                      </h3>
+                      <span
+                        className={`text-xs px-2 py-1 rounded ${
+                          providerLabels[domain.provider]?.color
+                        }`}
+                      >
+                        {providerLabels[domain.provider]?.label}
+                      </span>
+                      <span
+                        className={`text-xs px-2 py-1 rounded ${
+                          statusColors[domain.status]
+                        }`}
+                      >
+                        {domain.status}
+                      </span>
+                      {domain.certificateType && (
+                        <span
+                          className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${
+                            certTypeLabels[domain.certificateType]?.color
+                          }`}
+                        >
+                          <ShieldCheckIcon className="h-3 w-3" />
+                          {certTypeLabels[domain.certificateType]?.label}
+                        </span>
+                      )}
+                      {domain.dynHost?.enabled && (
+                        <span className="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 flex items-center gap-1">
+                          <SignalIcon className="h-3 w-3" />
+                          DynHost
+                        </span>
+                      )}
+                    </div>
+                    {domain.description && (
+                      <p className="text-gray-400 text-sm mt-1">
+                        {domain.description}
+                      </p>
+                    )}
+                    <div className="flex gap-4 mt-2 text-sm text-gray-400 flex-wrap">
+                      {domain.traefik && (
+                        <span className="flex items-center">
+                          <LinkIcon className="h-4 w-4 mr-1" />
+                          {domain.traefik.name}
+                        </span>
+                      )}
+                      <span>{domain._count?.routes || 0} routes</span>
+                      <span>{domain._count?.records || 0} DNS records</span>
+                      {domain.dynHost?.lastIp && (
+                        <span className="text-cyan-400">
+                          Last IP: {domain.dynHost.lastIp}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {domain.provider === 'OVH' && domain.ovhCredentialId && (
+                    <button
+                      onClick={() => syncMutation.mutate(domain.id)}
+                      className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+                      title="Sync with OVH"
+                    >
+                      <ArrowPathIcon className="h-5 w-5" />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => handleEdit(domain)}
+                    className="p-2 text-gray-400 hover:bg-gray-700 rounded-lg transition-colors"
+                    title="Edit"
+                  >
+                    <CogIcon className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (confirm('Delete this domain?')) {
+                        deleteMutation.mutate(domain.id);
+                      }
+                    }}
+                    className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                    title="Delete"
+                  >
+                    <TrashIcon className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
+          <GlobeAltIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
+          <p className="text-gray-400">No domains yet</p>
+          <button
+            onClick={() => setShowModal(true)}
+            className="mt-4 text-primary-400 hover:text-primary-300"
+          >
+            Add your first domain
+          </button>
+        </div>
+      )}
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl w-full max-w-2xl border border-gray-700 max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-6 border-b border-gray-700">
+              <h2 className="text-xl font-semibold text-white">
+                {editingDomain ? 'Edit Domain' : 'New Domain'}
+              </h2>
+              {editingDomain && (
+                <div className="flex gap-2 mt-4">
+                  {['general', 'dynhost', 'certificate'].map((tab) => (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className={`px-4 py-2 rounded-lg text-sm transition-colors ${
+                        activeTab === tab
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {tab === 'general' && 'General'}
+                      {tab === 'dynhost' && 'DynHost'}
+                      {tab === 'certificate' && 'Certificate'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 overflow-y-auto flex-1">
+              {/* General Tab */}
+              {activeTab === 'general' && (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      Domain Name
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
+                      placeholder="example.com"
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      required
+                      disabled={editingDomain}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      Description
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.description}
+                      onChange={(e) =>
+                        setFormData({ ...formData, description: e.target.value })
+                      }
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Provider</label>
+                      <select
+                        value={formData.provider}
+                        onChange={(e) =>
+                          setFormData({ ...formData, provider: e.target.value })
+                        }
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      >
+                        <option value="MANUAL">Manual</option>
+                        <option value="OVH">OVH</option>
+                        <option value="CLOUDFLARE">Cloudflare</option>
+                        <option value="LOCAL">Local</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">
+                        Certificate Type
+                      </label>
+                      <select
+                        value={formData.certificateType}
+                        onChange={(e) =>
+                          setFormData({ ...formData, certificateType: e.target.value })
+                        }
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      >
+                        {CERTIFICATE_TYPES.map((type) => (
+                          <option key={type.value} value={type.value}>
+                            {type.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {CERTIFICATE_TYPES.find(t => t.value === formData.certificateType)?.description}
+                      </p>
+                    </div>
+                  </div>
+                  {formData.provider === 'OVH' && ovhCredentials?.length > 0 && (
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">
+                        OVH Credential
+                      </label>
+                      <select
+                        value={formData.ovhCredentialId}
+                        onChange={(e) =>
+                          setFormData({ ...formData, ovhCredentialId: e.target.value })
+                        }
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      >
+                        <option value="">Select credential</option>
+                        {ovhCredentials.map((cred) => (
+                          <option key={cred.id} value={cred.id}>
+                            {cred.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      Traefik Instance
+                    </label>
+                    <select
+                      value={formData.traefikId}
+                      onChange={(e) =>
+                        setFormData({ ...formData, traefikId: e.target.value })
+                      }
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    >
+                      <option value="">Not assigned</option>
+                      {instances?.map((instance) => (
+                        <option key={instance.id} value={instance.id}>
+                          {instance.name} ({instance.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-center">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={formData.autoSync}
+                        onChange={(e) =>
+                          setFormData({ ...formData, autoSync: e.target.checked })
+                        }
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-400">Auto-sync DNS</span>
+                    </label>
+                  </div>
+                  <div className="flex justify-end gap-3 mt-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowModal(false);
+                        resetForm();
+                      }}
+                      className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+                    >
+                      {editingDomain ? 'Update' : 'Create'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* DynHost Tab */}
+              {activeTab === 'dynhost' && editingDomain && (
+                <div className="space-y-4">
+                  <div className="bg-gray-700/50 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-400">Current Public IP</span>
+                      <span className="font-mono text-primary-400">{publicIp || 'Loading...'}</span>
+                    </div>
+                    {dynhostConfig?.lastIp && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-400">Last Recorded IP</span>
+                        <span className="font-mono text-green-400">{dynhostConfig.lastIp}</span>
+                      </div>
+                    )}
+                    {dynhostConfig?.lastUpdate && (
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-sm text-gray-400">Last Update</span>
+                        <span className="text-gray-300">
+                          {new Date(dynhostConfig.lastUpdate).toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {dynhostConfig?.lastError && (
+                      <div className="mt-2 p-2 bg-red-500/20 rounded text-red-300 text-sm">
+                        {dynhostConfig.lastError}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={dynhostForm.enabled}
+                        onChange={(e) =>
+                          setDynhostForm({ ...dynhostForm, enabled: e.target.checked })
+                        }
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-400">Enable DynHost</span>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">Provider</label>
+                    <select
+                      value={dynhostForm.provider}
+                      onChange={(e) =>
+                        setDynhostForm({ ...dynhostForm, provider: e.target.value })
+                      }
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    >
+                      {DYNHOST_PROVIDERS.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">Hostname</label>
+                    <input
+                      type="text"
+                      value={dynhostForm.hostname}
+                      onChange={(e) =>
+                        setDynhostForm({ ...dynhostForm, hostname: e.target.value })
+                      }
+                      placeholder={editingDomain.name}
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      The hostname to update (default: domain name)
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">
+                        Username {dynhostConfig?.hasCredentials && '(saved)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={dynhostForm.username}
+                        onChange={(e) =>
+                          setDynhostForm({ ...dynhostForm, username: e.target.value })
+                        }
+                        placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'username'}
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">
+                        Password {dynhostConfig?.hasCredentials && '(saved)'}
+                      </label>
+                      <input
+                        type="password"
+                        value={dynhostForm.password}
+                        onChange={(e) =>
+                          setDynhostForm({ ...dynhostForm, password: e.target.value })
+                        }
+                        placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'password'}
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      Check Interval (seconds)
+                    </label>
+                    <input
+                      type="number"
+                      value={dynhostForm.checkInterval}
+                      onChange={(e) =>
+                        setDynhostForm({ ...dynhostForm, checkInterval: e.target.value })
+                      }
+                      min="60"
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Minimum: 60 seconds (to avoid rate limiting)
+                    </p>
+                  </div>
+
+                  <div className="flex justify-between gap-3 mt-6">
+                    <div className="flex gap-2">
+                      {dynhostConfig && !dynhostConfig.error && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => testDynhostMutation.mutate(editingDomain.id)}
+                            className="px-4 py-2 bg-cyan-600 rounded-lg hover:bg-cyan-700 transition-colors text-white"
+                            disabled={testDynhostMutation.isLoading}
+                          >
+                            {testDynhostMutation.isLoading ? 'Testing...' : 'Test Update'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm('Delete DynHost configuration?')) {
+                                deleteDynhostMutation.mutate(editingDomain.id);
+                              }
+                            }}
+                            className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveDynhost}
+                      className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+                      disabled={saveDynhostMutation.isLoading}
+                    >
+                      {saveDynhostMutation.isLoading ? 'Saving...' : 'Save DynHost'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Certificate Tab */}
+              {activeTab === 'certificate' && editingDomain && (
+                <div className="space-y-4">
+                  <div className="bg-gray-700/50 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-400">Certificate Type</span>
+                      <span className={`px-2 py-1 rounded text-sm ${
+                        certTypeLabels[editingDomain.certificateType]?.color
+                      }`}>
+                        {certTypeLabels[editingDomain.certificateType]?.label}
+                      </span>
+                    </div>
+                    {certInfo?.exists && certInfo.certificate && (
+                      <>
+                        <div className="flex items-center justify-between mt-2">
+                          <span className="text-sm text-gray-400">Generated At</span>
+                          <span className="text-gray-300">
+                            {new Date(certInfo.certificate.generatedAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                          <span className="text-sm text-gray-400">Expires At</span>
+                          <span className="text-gray-300">
+                            {new Date(certInfo.certificate.expiresAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                          <span className="text-sm text-gray-400">Files Exist</span>
+                          <span className={certInfo.filesExist ? 'text-green-400' : 'text-red-400'}>
+                            {certInfo.filesExist ? 'Yes' : 'No'}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {editingDomain.certificateType === 'MKCERT' && (
+                    <div className="space-y-4">
+                      <p className="text-sm text-gray-400">
+                        mkcert generates locally-trusted SSL certificates for development.
+                        Install the CA root certificate on your devices to trust these certificates.
+                      </p>
+
+                      <div className="flex gap-3">
+                        {!certInfo?.exists ? (
+                          <button
+                            type="button"
+                            onClick={() => generateCertMutation.mutate(editingDomain.id)}
+                            className="px-4 py-2 bg-green-600 rounded-lg hover:bg-green-700 transition-colors text-white"
+                            disabled={generateCertMutation.isLoading}
+                          >
+                            {generateCertMutation.isLoading ? 'Generating...' : 'Generate Certificate'}
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => generateCertMutation.mutate(editingDomain.id)}
+                              className="px-4 py-2 bg-yellow-600 rounded-lg hover:bg-yellow-700 transition-colors text-white"
+                              disabled={generateCertMutation.isLoading}
+                            >
+                              {generateCertMutation.isLoading ? 'Regenerating...' : 'Regenerate'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirm('Delete this certificate?')) {
+                                  deleteCertMutation.mutate(editingDomain.id);
+                                }
+                              }}
+                              className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white"
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={downloadCaRoot}
+                          className="px-4 py-2 bg-gray-600 rounded-lg hover:bg-gray-500 transition-colors text-white flex items-center"
+                        >
+                          <ArrowDownTrayIcon className="h-4 w-4 mr-2" />
+                          Download CA Root
+                        </button>
+                      </div>
+
+                      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
+                        <h4 className="text-blue-400 font-medium mb-2">How to trust certificates</h4>
+                        <ol className="text-sm text-gray-400 list-decimal list-inside space-y-1">
+                          <li>Download the CA root certificate</li>
+                          <li>Install it in your OS/browser trust store</li>
+                          <li>Generate certificate for this domain</li>
+                          <li>Deploy Traefik config to use the certificate</li>
+                        </ol>
+                      </div>
+                    </div>
+                  )}
+
+                  {editingDomain.certificateType === 'LETSENCRYPT' && (
+                    <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4">
+                      <h4 className="text-green-400 font-medium mb-2">Let's Encrypt</h4>
+                      <p className="text-sm text-gray-400">
+                        Certificates are automatically obtained and renewed by Traefik.
+                        Make sure DNS is properly configured and the domain is accessible from the internet.
+                      </p>
+                    </div>
+                  )}
+
+                  {editingDomain.certificateType === 'NONE' && (
+                    <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
+                      <h4 className="text-yellow-400 font-medium mb-2">No TLS</h4>
+                      <p className="text-sm text-gray-400">
+                        This domain will not use TLS/SSL. Traffic will be unencrypted.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-gray-700 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowModal(false);
+                  resetForm();
+                }}
+                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
