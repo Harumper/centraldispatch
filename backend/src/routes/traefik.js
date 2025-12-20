@@ -299,6 +299,13 @@ router.patch('/instances/:id/parent', async (req, res) => {
       return res.status(400).json({ error: 'Instance cannot be its own parent' });
     }
 
+    // Get current instance to find old parent BEFORE update
+    const currentInstance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    const oldParentId = currentInstance?.parentId;
+
     // Verify parent exists and validate role (Bug #9)
     if (parentId) {
       const parent = await prisma.traefikInstance.findUnique({
@@ -328,11 +335,22 @@ router.patch('/instances/:id/parent', async (req, res) => {
       }
     });
 
-    // Also mark parent as dirty if it exists
+    // Auto-apply config for the child instance
+    traefikService.autoApplyConfig(id).catch(err => {
+      console.error('[Parent Change] Auto-apply child failed:', err);
+    });
+
+    // Auto-apply config for new parent if it exists
     if (parentId) {
-      await prisma.traefikInstance.update({
-        where: { id: parentId },
-        data: { configDirty: true }
+      traefikService.autoApplyConfig(parentId).catch(err => {
+        console.error('[Parent Change] Auto-apply new parent failed:', err);
+      });
+    }
+
+    // Also update old parent if there was one and it's different from new parent
+    if (oldParentId && oldParentId !== parentId) {
+      traefikService.autoApplyConfig(oldParentId).catch(err => {
+        console.error('[Parent Change] Auto-apply old parent failed:', err);
       });
     }
 
@@ -739,12 +757,6 @@ router.post('/instances/:id/entrypoints', async (req, res) => {
       }
     });
 
-    // Mark instance as dirty
-    await prisma.traefikInstance.update({
-      where: { id },
-      data: { configDirty: true }
-    });
-
     await logAudit({
       action: AuditAction.CREATE,
       category: AuditCategory.TRAEFIK,
@@ -753,6 +765,11 @@ router.post('/instances/:id/entrypoints', async (req, res) => {
       resourceName: `${instance.name}:${name}`,
       newState: entryPoint,
       userId: req.session?.user?.id
+    });
+
+    // Auto-apply config
+    traefikService.autoApplyConfig(id).catch(err => {
+      console.error('[EntryPoint Create] Auto-apply failed:', err);
     });
 
     res.status(201).json(entryPoint);
@@ -793,12 +810,6 @@ router.put('/instances/:id/entrypoints/:epId', async (req, res) => {
       }
     });
 
-    // Mark instance as dirty
-    await prisma.traefikInstance.update({
-      where: { id: entryPoint.traefikId },
-      data: { configDirty: true }
-    });
-
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.TRAEFIK,
@@ -808,6 +819,11 @@ router.put('/instances/:id/entrypoints/:epId', async (req, res) => {
       previousState: previous,
       newState: entryPoint,
       userId: req.session?.user?.id
+    });
+
+    // Auto-apply config
+    traefikService.autoApplyConfig(entryPoint.traefikId).catch(err => {
+      console.error('[EntryPoint Update] Auto-apply failed:', err);
     });
 
     res.json(entryPoint);
@@ -834,13 +850,9 @@ router.delete('/instances/:id/entrypoints/:epId', async (req, res) => {
       return res.status(404).json({ error: 'Entry point not found' });
     }
 
-    await prisma.entryPoint.delete({ where: { id: epId } });
+    const traefikIdToUpdate = entryPoint.traefikId;
 
-    // Mark instance as dirty
-    await prisma.traefikInstance.update({
-      where: { id: entryPoint.traefikId },
-      data: { configDirty: true }
-    });
+    await prisma.entryPoint.delete({ where: { id: epId } });
 
     await logAudit({
       action: AuditAction.DELETE,
@@ -850,6 +862,11 @@ router.delete('/instances/:id/entrypoints/:epId', async (req, res) => {
       resourceName: entryPoint.name,
       previousState: entryPoint,
       userId: req.session?.user?.id
+    });
+
+    // Auto-apply config
+    traefikService.autoApplyConfig(traefikIdToUpdate).catch(err => {
+      console.error('[EntryPoint Delete] Auto-apply failed:', err);
     });
 
     res.json({ success: true });
@@ -915,6 +932,11 @@ router.post('/instances/:id/entrypoints/defaults', async (req, res) => {
     const entryPoints = await prisma.entryPoint.findMany({
       where: { traefikId: id },
       orderBy: { port: 'asc' }
+    });
+
+    // Auto-apply config
+    traefikService.autoApplyConfig(id).catch(err => {
+      console.error('[EntryPoint Defaults] Auto-apply failed:', err);
     });
 
     res.status(201).json(entryPoints);

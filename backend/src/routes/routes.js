@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
+import traefikService from '../services/traefikService.js';
 
 const router = Router();
 
@@ -126,14 +127,6 @@ router.post('/', async (req, res) => {
       }
     });
 
-    // Mark associated Traefik instance as dirty
-    if (route.domain?.traefikId) {
-      await prisma.traefikInstance.update({
-        where: { id: route.domain.traefikId },
-        data: { configDirty: true }
-      });
-    }
-
     await logAudit({
       action: AuditAction.CREATE,
       category: AuditCategory.ROUTE,
@@ -143,6 +136,13 @@ router.post('/', async (req, res) => {
       newState: route,
       userId: req.session?.user?.id
     });
+
+    // Auto-apply config if route's domain is assigned to a Traefik instance
+    if (route.domain?.traefikId) {
+      traefikService.autoApplyConfig(route.domain.traefikId).catch(err => {
+        console.error('[Route Create] Auto-apply failed:', err);
+      });
+    }
 
     res.status(201).json(route);
   } catch (error) {
@@ -204,14 +204,6 @@ router.put('/:id', async (req, res) => {
       }
     });
 
-    // Mark associated Traefik instance as dirty
-    if (route.domain?.traefikId) {
-      await prisma.traefikInstance.update({
-        where: { id: route.domain.traefikId },
-        data: { configDirty: true }
-      });
-    }
-
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.ROUTE,
@@ -222,6 +214,13 @@ router.put('/:id', async (req, res) => {
       newState: route,
       userId: req.session?.user?.id
     });
+
+    // Auto-apply config if route's domain is assigned to a Traefik instance
+    if (route.domain?.traefikId) {
+      traefikService.autoApplyConfig(route.domain.traefikId).catch(err => {
+        console.error('[Route Update] Auto-apply failed:', err);
+      });
+    }
 
     res.json(route);
   } catch (error) {
@@ -248,11 +247,10 @@ router.patch('/:id/toggle', async (req, res) => {
       data: { enabled: !current.enabled }
     });
 
-    // Mark associated Traefik instance as dirty
+    // Auto-apply config if route's domain is assigned to a Traefik instance
     if (current.domain?.traefikId) {
-      await prisma.traefikInstance.update({
-        where: { id: current.domain.traefikId },
-        data: { configDirty: true }
+      traefikService.autoApplyConfig(current.domain.traefikId).catch(err => {
+        console.error('[Route Toggle] Auto-apply failed:', err);
       });
     }
 
@@ -276,15 +274,9 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Route not found' });
     }
 
-    await prisma.route.delete({ where: { id } });
+    const traefikIdToUpdate = route.domain?.traefikId;
 
-    // Mark associated Traefik instance as dirty
-    if (route.domain?.traefikId) {
-      await prisma.traefikInstance.update({
-        where: { id: route.domain.traefikId },
-        data: { configDirty: true }
-      });
-    }
+    await prisma.route.delete({ where: { id } });
 
     await logAudit({
       action: AuditAction.DELETE,
@@ -295,6 +287,13 @@ router.delete('/:id', async (req, res) => {
       previousState: route,
       userId: req.session?.user?.id
     });
+
+    // Auto-apply config if route's domain was assigned to a Traefik instance
+    if (traefikIdToUpdate) {
+      traefikService.autoApplyConfig(traefikIdToUpdate).catch(err => {
+        console.error('[Route Delete] Auto-apply failed:', err);
+      });
+    }
 
     res.json({ success: true });
   } catch (error) {
@@ -312,6 +311,12 @@ router.post('/bulk', async (req, res) => {
       return res.status(400).json({ error: 'Invalid request' });
     }
 
+    // Get domain to find associated Traefik instance
+    const domain = await prisma.domain.findUnique({
+      where: { id: domainId },
+      select: { traefikId: true }
+    });
+
     const created = await prisma.route.createMany({
       data: routes.map(r => ({
         name: r.name || `route-${Date.now()}`,
@@ -328,6 +333,13 @@ router.post('/bulk', async (req, res) => {
         enabled: r.enabled !== false
       }))
     });
+
+    // Auto-apply config if domain is assigned to a Traefik instance
+    if (domain?.traefikId) {
+      traefikService.autoApplyConfig(domain.traefikId).catch(err => {
+        console.error('[Route Bulk Create] Auto-apply failed:', err);
+      });
+    }
 
     res.status(201).json({ count: created.count });
   } catch (error) {

@@ -31,7 +31,12 @@ class TraefikService {
           },
           children: {
             include: {
-              domains: true  // Include domains of children for Master routing
+              domains: {
+                include: {
+                  routes: { where: { enabled: true } }  // Include routes to check if domain has active routes
+                }
+              },
+              entryPoints: true  // Include entry points to determine child's internal port
             }
           },
           config: true,
@@ -82,11 +87,15 @@ class TraefikService {
   }
 
   generateStaticConfig(instance) {
+    const isInternalDispatcher = instance.role === 'DISPATCHER' && instance.parentId;
+
     const config = {
       api: {
         dashboard: true,
         insecure: instance.dashboardPort ? true : false
       },
+      // Enable ping endpoint for health checks (especially for internal dispatchers)
+      ping: isInternalDispatcher ? {} : undefined,
       entryPoints: {},
       providers: {
         file: {
@@ -98,6 +107,9 @@ class TraefikService {
         level: 'INFO'
       }
     };
+
+    // Remove undefined keys
+    if (!config.ping) delete config.ping;
 
     // Generate entry points from database
     if (instance.entryPoints && instance.entryPoints.length > 0) {
@@ -124,18 +136,34 @@ class TraefikService {
       }
     } else {
       // Fallback to legacy ports if no entry points defined
-      config.entryPoints.web = { address: `:${instance.httpPort}` };
-      config.entryPoints.websecure = { address: `:${instance.httpsPort}` };
+      const isInternalDispatcher = instance.role === 'DISPATCHER' && instance.parentId;
+
+      if (isInternalDispatcher) {
+        // Internal dispatchers only need HTTP entry point (Master handles TLS)
+        // Add forwardedHeaders to trust X-Forwarded-* from Master
+        config.entryPoints.web = {
+          address: ':80',
+          forwardedHeaders: {
+            trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+          }
+        };
+        // NO websecure entry point - Master terminates TLS
+      } else {
+        // Master or standalone dispatcher needs both HTTP and HTTPS
+        config.entryPoints.web = { address: `:${instance.httpPort}` };
+        config.entryPoints.websecure = { address: `:${instance.httpsPort}` };
+      }
     }
 
     // Add Let's Encrypt certificate resolver only for instances that handle TLS:
     // - MASTER: always handles TLS from public
     // - DISPATCHER without parent: standalone dispatcher, handles its own TLS
     // - DISPATCHER with parent: receives HTTP from Master, NO certificate resolver needed
-    const isInternalDispatcher = instance.role === 'DISPATCHER' && instance.parentId;
+    // Note: isInternalDispatcher already defined above in fallback logic
+    const isInternalDispatcherForAcme = instance.role === 'DISPATCHER' && instance.parentId;
     const hasHttpsEntryPoint = instance.entryPoints?.some(ep => ep.routingMode === 'HTTPS' && ep.certResolver);
 
-    if (!isInternalDispatcher && (instance.role === 'MASTER' || hasHttpsEntryPoint)) {
+    if (!isInternalDispatcherForAcme && (instance.role === 'MASTER' || hasHttpsEntryPoint)) {
       // Find HTTP entry point for ACME challenge
       const httpEntryPoint = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP')?.name || 'web';
 
@@ -164,6 +192,41 @@ class TraefikService {
     }
 
     return config;
+  }
+
+  /**
+   * Normalize certificate path from storage path to Traefik container path
+   * Storage uses /app/certs/... but Traefik container mounts to /certs/...
+   */
+  normalizeCertPath(certPath) {
+    if (!certPath) return certPath;
+    // Replace /app/certs/ with /certs/ (container mount point)
+    return certPath.replace(/^\/app\/certs\//, '/certs/');
+  }
+
+  /**
+   * Parse TCP/UDP service URL and extract host:port
+   * Returns { host, port } or null if invalid
+   */
+  parseServiceAddress(serviceUrl, protocol = 'tcp') {
+    if (!serviceUrl) return null;
+
+    // Try to match protocol://host:port or just host:port
+    const urlMatch = serviceUrl.match(/(?:(?:tcp|udp|http|https):\/\/)?([^:\/\s]+):(\d+)/);
+    if (!urlMatch) {
+      console.warn(`[TraefikService] Invalid service URL format: ${serviceUrl}`);
+      return null;
+    }
+
+    const host = urlMatch[1];
+    const port = parseInt(urlMatch[2], 10);
+
+    if (isNaN(port) || port < 1 || port > 65535) {
+      console.warn(`[TraefikService] Invalid port in URL: ${serviceUrl}`);
+      return null;
+    }
+
+    return { host, port, address: `${host}:${port}` };
   }
 
   generateDynamicConfig(instance) {
@@ -204,16 +267,23 @@ class TraefikService {
       }
     };
 
-    // Collect mkcert certificates for TLS section
+    // Collect mkcert certificates for TLS section with normalized paths
     const mkcertDomains = instance.domains.filter(
       d => d.certificateType === 'MKCERT' && d.localCertificate
     );
 
     for (const domain of mkcertDomains) {
-      config.tls.certificates.push({
-        certFile: domain.localCertificate.certPath,
-        keyFile: domain.localCertificate.keyPath
-      });
+      const certFile = this.normalizeCertPath(domain.localCertificate.certPath);
+      const keyFile = this.normalizeCertPath(domain.localCertificate.keyPath);
+
+      if (certFile && keyFile) {
+        config.tls.certificates.push({
+          certFile,
+          keyFile
+        });
+      } else {
+        console.warn(`[TraefikService] Missing cert/key path for domain ${domain.name}`);
+      }
     }
 
     // Get entry points by routing mode for easier lookup
@@ -236,20 +306,48 @@ class TraefikService {
         // Get domains assigned to this child
         const childDomains = child.domains || [];
 
+        // Skip children with no domains assigned
+        if (childDomains.length === 0) {
+          console.warn(`[TraefikService] Child ${child.name} has no domains assigned, skipping`);
+          continue;
+        }
+
+        // Determine child's internal HTTP port (from entry points or fallback to 80)
+        const childHttpEntryPoint = child.entryPoints?.find(ep => ep.routingMode === 'HTTP');
+        const childInternalPort = childHttpEntryPoint?.port || 80;
+
         // Create a service for this child dispatcher
         const childServiceName = `service-dispatcher-${child.containerName}`;
         config.http.services[childServiceName] = {
           loadBalancer: {
             servers: [
-              { url: `http://${child.containerName}:80` }  // Internal port 80
+              { url: `http://${child.containerName}:${childInternalPort}` }
             ],
-            passHostHeader: true  // IMPORTANT: Forward Host header to dispatcher
+            passHostHeader: true,  // IMPORTANT: Forward Host header to dispatcher
+            healthCheck: {
+              path: '/ping',
+              interval: '10s',
+              timeout: '3s'
+            }
           }
         };
 
         // Create routes for each domain assigned to this child
         for (const domain of childDomains) {
+          // Skip domains without any enabled routes - no point routing to empty dispatcher
+          const hasRoutes = domain.routes && domain.routes.length > 0;
+          if (!hasRoutes) {
+            console.warn(`[TraefikService] Domain ${domain.name} has no enabled routes, skipping Master route`);
+            continue;
+          }
+
           const domainSlug = domain.name.replace(/\./g, '-');
+
+          // Determine TLS configuration based on domain's certificate type
+          const isMkcert = domain.certificateType === 'MKCERT';
+          const tlsConfig = isMkcert
+            ? {}  // Empty = use certificate from tls.certificates section
+            : { certResolver: 'letsencrypt' };
 
           // Route for root domain
           const rootRouterName = `router-${domainSlug}-root`;
@@ -261,9 +359,7 @@ class TraefikService {
           };
           // Add TLS for HTTPS
           if (httpsEntryPoints.length > 0) {
-            config.http.routers[rootRouterName].tls = {
-              certResolver: 'letsencrypt'
-            };
+            config.http.routers[rootRouterName].tls = tlsConfig;
           }
 
           // Route for all subdomains
@@ -275,16 +371,18 @@ class TraefikService {
             priority: 0
           };
           if (httpsEntryPoints.length > 0) {
-            config.http.routers[subRouterName].tls = {
-              certResolver: 'letsencrypt'
-            };
+            config.http.routers[subRouterName].tls = tlsConfig;
           }
 
           // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
+          // IMPORTANT: Exclude ACME challenge path to allow Let's Encrypt HTTP-01 validation
+          // Note: ACME challenge exclusion not needed for MKCERT domains
           if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
+            const acmeExclusion = isMkcert ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+
             // Redirect root domain
             config.http.routers[`redirect-${domainSlug}-root`] = {
-              rule: `Host(\`${domain.name}\`)`,
+              rule: `Host(\`${domain.name}\`)${acmeExclusion}`,
               entryPoints: httpEntryPoints,
               middlewares: ['redirect-to-https'],
               service: childServiceName,
@@ -292,7 +390,7 @@ class TraefikService {
             };
             // Redirect subdomains
             config.http.routers[`redirect-${domainSlug}-wildcard`] = {
-              rule: `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)`,
+              rule: `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)${acmeExclusion}`,
               entryPoints: httpEntryPoints,
               middlewares: ['redirect-to-https'],
               service: childServiceName,
@@ -311,6 +409,13 @@ class TraefikService {
 
         // Handle different route types
         if (route.type === 'TCP') {
+          // Parse and validate service URL
+          const tcpAddress = this.parseServiceAddress(route.serviceUrl, 'tcp');
+          if (!tcpAddress) {
+            console.error(`[TraefikService] Skipping TCP route ${route.name}: invalid serviceUrl "${route.serviceUrl}"`);
+            continue;
+          }
+
           // TCP passthrough routing (uses SNI for TLS)
           config.tcp.routers[routerName] = {
             rule: route.subdomain === '@'
@@ -326,32 +431,31 @@ class TraefikService {
             };
           }
 
-          // Extract host:port from serviceUrl
-          const urlMatch = route.serviceUrl.match(/(?:tcp:\/\/)?([^:]+):(\d+)/);
-          if (urlMatch) {
-            config.tcp.services[serviceName] = {
-              loadBalancer: {
-                servers: [{ address: `${urlMatch[1]}:${urlMatch[2]}` }]
-              }
-            };
-          }
+          config.tcp.services[serviceName] = {
+            loadBalancer: {
+              servers: [{ address: tcpAddress.address }]
+            }
+          };
 
         } else if (route.type === 'UDP') {
-          // UDP routing
+          // Parse and validate service URL
+          const udpAddress = this.parseServiceAddress(route.serviceUrl, 'udp');
+          if (!udpAddress) {
+            console.error(`[TraefikService] Skipping UDP route ${route.name}: invalid serviceUrl "${route.serviceUrl}"`);
+            continue;
+          }
+
+          // UDP routing (no routing rules, just entry points)
           config.udp.routers[routerName] = {
             service: serviceName,
             entryPoints: udpEntryPoints
           };
 
-          // Extract host:port from serviceUrl
-          const urlMatch = route.serviceUrl.match(/(?:udp:\/\/)?([^:]+):(\d+)/);
-          if (urlMatch) {
-            config.udp.services[serviceName] = {
-              loadBalancer: {
-                servers: [{ address: `${urlMatch[1]}:${urlMatch[2]}` }]
-              }
-            };
-          }
+          config.udp.services[serviceName] = {
+            loadBalancer: {
+              servers: [{ address: udpAddress.address }]
+            }
+          };
 
         } else {
           // HTTP/HTTPS routing (default)
@@ -591,7 +695,8 @@ class TraefikService {
       container_name: instance.containerName,
       restart: 'unless-stopped',
       // Expose internal port 80 for dispatchers (accessible via Docker network)
-      expose: isInternalOnly ? ['80', '443'] : undefined,
+      // Note: Only port 80 needed - Master handles TLS termination, dispatchers receive HTTP
+      expose: isInternalOnly ? ['80'] : undefined,
       ports: ports.length > 0 ? ports : undefined,
       volumes: [
         '/var/run/docker.sock:/var/run/docker.sock:ro',
@@ -633,9 +738,10 @@ class TraefikService {
     const PortBindings = {};
 
     if (isInternalOnly) {
-      // Internal dispatchers only expose ports within Docker network
+      // Internal dispatchers only expose HTTP port within Docker network
+      // They receive plain HTTP from Master (TLS is terminated by Master)
       ExposedPorts['80/tcp'] = {};
-      ExposedPorts['443/tcp'] = {};
+      // Note: 443 not needed - Master handles TLS termination
       // No PortBindings = no host port mapping
     } else if (instance.entryPoints && instance.entryPoints.length > 0) {
       for (const ep of instance.entryPoints) {
@@ -1020,6 +1126,86 @@ class TraefikService {
       };
     } catch (error) {
       throw new Error(`Failed to stream logs: ${error.message}`);
+    }
+  }
+
+  /**
+   * Auto-apply configuration for an instance
+   * Called after modifications to domains, routes, etc.
+   * Regenerates the config and marks the instance as clean
+   */
+  async autoApplyConfig(instanceId) {
+    try {
+      // Check if instance exists and is deployed
+      const instance = await prisma.traefikInstance.findUnique({
+        where: { id: instanceId },
+        select: { id: true, name: true, status: true, containerName: true, parentId: true }
+      });
+
+      if (!instance) {
+        console.warn(`[AutoApply] Instance ${instanceId} not found`);
+        return { applied: false, reason: 'Instance not found' };
+      }
+
+      // Generate new config
+      console.log(`[AutoApply] Regenerating config for ${instance.name}...`);
+      await this.generateConfig(instanceId);
+
+      // Mark as clean
+      await prisma.traefikInstance.update({
+        where: { id: instanceId },
+        data: {
+          configDirty: false,
+          lastConfigAppliedAt: new Date()
+        }
+      });
+
+      console.log(`[AutoApply] Config applied for ${instance.name}`);
+
+      // If this instance has a parent, also regenerate parent's config
+      // (because Master routes to children based on their domains)
+      if (instance.parentId) {
+        console.log(`[AutoApply] Also updating parent config...`);
+        await this.autoApplyConfig(instance.parentId);
+      }
+
+      return { applied: true, instanceName: instance.name };
+    } catch (error) {
+      console.error(`[AutoApply] Error applying config for ${instanceId}:`, error);
+      return { applied: false, error: error.message };
+    }
+  }
+
+  /**
+   * Auto-apply configuration for all dirty instances
+   * Can be called periodically or after bulk operations
+   */
+  async autoApplyAllDirty() {
+    try {
+      const dirtyInstances = await prisma.traefikInstance.findMany({
+        where: { configDirty: true },
+        select: { id: true, name: true }
+      });
+
+      if (dirtyInstances.length === 0) {
+        return { applied: 0, message: 'No dirty instances' };
+      }
+
+      console.log(`[AutoApply] Found ${dirtyInstances.length} dirty instances`);
+
+      const results = [];
+      for (const instance of dirtyInstances) {
+        const result = await this.autoApplyConfig(instance.id);
+        results.push({ ...result, id: instance.id });
+      }
+
+      const successCount = results.filter(r => r.applied).length;
+      console.log(`[AutoApply] Applied ${successCount}/${dirtyInstances.length} configs`);
+
+      return { applied: successCount, total: dirtyInstances.length, results };
+    } catch (error) {
+      console.error('[AutoApply] Error applying all configs:', error);
+      return { applied: 0, error: error.message };
     }
   }
 }

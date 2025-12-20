@@ -6,6 +6,9 @@ import cookieParser from 'cookie-parser';
 import session from 'express-session';
 import dotenv from 'dotenv';
 
+// Middleware
+import { devModeAuth } from './middleware/auth.js';
+
 // Routes
 import authRoutes from './routes/auth.js';
 import traefikRoutes from './routes/traefik.js';
@@ -32,6 +35,7 @@ dotenv.config();
 const app = express();
 // Internal port (inside container) - different from API_PORT which is external
 const PORT = process.env.INTERNAL_PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production';
 
 // ===========================================
 // Middleware
@@ -40,7 +44,7 @@ const PORT = process.env.INTERNAL_PORT || 3000;
 // Security headers (relaxed for development)
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
-  crossOriginOpenerPolicy: process.env.NODE_ENV === 'development' ? false : { policy: "same-origin" },
+  crossOriginOpenerPolicy: isProduction ? { policy: "same-origin" } : false,
   crossOriginEmbedderPolicy: false,
   contentSecurityPolicy: false
 }));
@@ -59,40 +63,52 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: false, // Set to true when using HTTPS
+    secure: isProduction, // true in production (requires HTTPS)
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: 'lax'
+    sameSite: isProduction ? 'strict' : 'lax'
   }
 }));
 
 // ===========================================
-// Routes
+// Public Routes (no auth required)
 // ===========================================
 
+// Auth routes - must be public for login/logout
 app.use('/api/auth', authRoutes);
-app.use('/api/traefik', traefikRoutes);
-app.use('/api/domains', domainRoutes);
-app.use('/api/routes', routeRoutes);
-app.use('/api/ovh', ovhRoutes);
-app.use('/api/dns', dnsRoutes);
-app.use('/api/system', systemRoutes);
-app.use('/api/services', serviceRoutes);
-app.use('/api/dynhost', dynhostRoutes);
-app.use('/api/certificates', certificateRoutes);
-app.use('/api/import', importRoutes);
-app.use('/api/middlewares', middlewareRoutes);
-app.use('/api/canvas', canvasRoutes);
-app.use('/api/settings', settingsRoutes);
 
-// Health check
+// Health check - for monitoring
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    version: '2.0.0'
+    version: '2.0.0',
+    auth: process.env.KEYCLOAK_ENABLED === 'true' ? 'keycloak' : 'dev-mode'
   });
 });
+
+// ===========================================
+// Protected Routes (auth required)
+// ===========================================
+
+// Apply authentication middleware to all protected routes
+app.use('/api/traefik', devModeAuth, traefikRoutes);
+app.use('/api/domains', devModeAuth, domainRoutes);
+app.use('/api/routes', devModeAuth, routeRoutes);
+app.use('/api/ovh', devModeAuth, ovhRoutes);
+app.use('/api/dns', devModeAuth, dnsRoutes);
+app.use('/api/system', devModeAuth, systemRoutes);
+app.use('/api/services', devModeAuth, serviceRoutes);
+app.use('/api/dynhost', devModeAuth, dynhostRoutes);
+app.use('/api/certificates', devModeAuth, certificateRoutes);
+app.use('/api/import', devModeAuth, importRoutes);
+app.use('/api/middlewares', devModeAuth, middlewareRoutes);
+app.use('/api/canvas', devModeAuth, canvasRoutes);
+app.use('/api/settings', devModeAuth, settingsRoutes);
+
+// ===========================================
+// Error Handlers
+// ===========================================
 
 // 404 handler
 app.use((req, res) => {
@@ -113,10 +129,13 @@ app.use((err, req, res, next) => {
 // ===========================================
 
 app.listen(PORT, '0.0.0.0', async () => {
+  const authMode = process.env.KEYCLOAK_ENABLED === 'true' ? 'Keycloak SSO' : 'Dev Mode (auto-login)';
+
   console.log(`
 ╔═══════════════════════════════════════════╗
 ║     Traefik Manager API v2.0.0            ║
 ║     Running on port ${PORT}                  ║
+║     Auth: ${authMode.padEnd(29)}║
 ╚═══════════════════════════════════════════╝
   `);
 

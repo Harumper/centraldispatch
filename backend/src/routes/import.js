@@ -253,6 +253,9 @@ router.post('/yaml', async (req, res) => {
 
         if (!dryRun && domain) {
           // Create route
+          // Note: TLS is enabled for ALL domains:
+          // - Public domains use certResolver (Let's Encrypt)
+          // - Local domains use file-based mkcert certificates (no certResolver)
           const routeData = {
             name: entry.name,
             domainId: domain.id,
@@ -260,11 +263,11 @@ router.post('/yaml', async (req, res) => {
             subdomain: entry.subdomain || '@',
             serviceUrl: entry.target,
             serviceName: entry.name,
-            tlsEnabled: !isLocal, // TLS for public domains
+            tlsEnabled: true, // TLS enabled for both local (mkcert) and public (Let's Encrypt)
             websocket: entry.websocket || false
           };
 
-          // Only set certResolver for public domains (local domains use file-based certs)
+          // Only set certResolver for public domains (local domains use file-based mkcert certs)
           if (!isLocal) {
             routeData.certResolver = 'letsencrypt';
           }
