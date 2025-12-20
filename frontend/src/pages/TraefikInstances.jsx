@@ -645,8 +645,8 @@ export default function TraefikInstances() {
                         setFormData({ ...formData, httpsPort: e.target.value })
                       }
                       className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                  />
-                </div>
+                    />
+                  </div>
                 <div>
                   <label className="block text-sm text-gray-400 mb-1">
                     Dashboard
@@ -769,71 +769,71 @@ export default function TraefikInstances() {
                       </button>
                     </div>
 
-                {entryPoints.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400">
-                    <BoltIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                    <p>No entry points configured</p>
-                    <p className="text-sm mt-1">Add entry points to define how traffic enters Traefik</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {entryPoints.map((ep) => (
-                      <div
-                        key={ep.id}
-                        className="bg-gray-700/50 rounded-lg p-4 border border-gray-600"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="font-semibold text-white">{ep.name}</div>
-                            <span className={`text-xs px-2 py-0.5 rounded ${getTransportColor(ep.transport)}`}>
-                              {ep.transport}
-                            </span>
-                            <span className={`text-xs px-2 py-0.5 rounded ${getRoutingColor(ep.routingMode)}`}>
-                              {getRoutingModeLabel(ep.routingMode)}
-                            </span>
-                            {ep.tlsEnabled && (
-                              <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">
-                                TLS
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-gray-400 font-mono">:{ep.port}</span>
-                            <button
-                              onClick={() => handleEditEntryPoint(ep)}
-                              className="p-1 text-gray-400 hover:text-white"
-                            >
-                              <PencilIcon className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => {
-                                if (confirm('Delete this entry point?')) {
-                                  deleteEntryPointMutation.mutate({
-                                    instanceId: selectedInstance.id,
-                                    epId: ep.id,
-                                  });
-                                }
-                              }}
-                              className="p-1 text-red-400 hover:text-red-300"
-                            >
-                              <TrashIcon className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                        {ep.description && (
-                          <p className="text-gray-400 text-sm mt-2">{ep.description}</p>
-                        )}
-                        <div className="flex gap-4 mt-2 text-xs text-gray-500">
-                          {ep.proxyProtocol && <span>Proxy Protocol</span>}
-                          {ep.forwardedHeaders && <span>Forwarded Headers</span>}
-                          {ep.certResolver && <span>Cert: {ep.certResolver}</span>}
-                        </div>
+                    {entryPoints.length === 0 ? (
+                      <div className="text-center py-8 text-gray-400">
+                        <BoltIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                        <p>No entry points configured</p>
+                        <p className="text-sm mt-1">Add entry points to define how traffic enters Traefik</p>
                       </div>
-                    ))}
-                  </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {entryPoints.map((ep) => (
+                          <div
+                            key={ep.id}
+                            className="bg-gray-700/50 rounded-lg p-4 border border-gray-600"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="font-semibold text-white">{ep.name}</div>
+                                <span className={`text-xs px-2 py-0.5 rounded ${getTransportColor(ep.transport)}`}>
+                                  {ep.transport}
+                                </span>
+                                <span className={`text-xs px-2 py-0.5 rounded ${getRoutingColor(ep.routingMode)}`}>
+                                  {getRoutingModeLabel(ep.routingMode)}
+                                </span>
+                                {ep.tlsEnabled && (
+                                  <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">
+                                    TLS
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-gray-400 font-mono">:{ep.port}</span>
+                                <button
+                                  onClick={() => handleEditEntryPoint(ep)}
+                                  className="p-1 text-gray-400 hover:text-white"
+                                >
+                                  <PencilIcon className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (confirm('Delete this entry point?')) {
+                                      deleteEntryPointMutation.mutate({
+                                        instanceId: selectedInstance.id,
+                                        epId: ep.id,
+                                      });
+                                    }
+                                  }}
+                                  className="p-1 text-red-400 hover:text-red-300"
+                                >
+                                  <TrashIcon className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                            {ep.description && (
+                              <p className="text-gray-400 text-sm mt-2">{ep.description}</p>
+                            )}
+                            <div className="flex gap-4 mt-2 text-xs text-gray-500">
+                              {ep.proxyProtocol && <span>Proxy Protocol</span>}
+                              {ep.forwardedHeaders && <span>Forwarded Headers</span>}
+                              {ep.certResolver && <span>Cert: {ep.certResolver}</span>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
 
             {/* Entry Point Form */}
             {showEntryPointForm && (
