@@ -151,8 +151,6 @@ deploy_prod:
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose pull"
     - echo "Creating traefik network if not exists..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker network create traefik_network || true"
-    - echo "Running database migrations..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose run --rm api npx prisma db push --schema=./src/prisma/schema.prisma --accept-data-loss || true"
     - echo "Stopping containers..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose down || true"
     - echo "Starting containers..."
