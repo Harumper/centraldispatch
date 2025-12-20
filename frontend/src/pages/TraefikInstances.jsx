@@ -617,31 +617,34 @@ export default function TraefikInstances() {
                   </select>
                 </div>
               )}
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">
-                    HTTP Port
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.httpPort}
-                    onChange={(e) =>
-                      setFormData({ ...formData, httpPort: e.target.value })
-                    }
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">
-                    HTTPS Port
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.httpsPort}
-                    onChange={(e) =>
-                      setFormData({ ...formData, httpsPort: e.target.value })
-                    }
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+
+              {/* Show ports only for MASTER or DISPATCHER without parent */}
+              {!(formData.role === 'DISPATCHER' && formData.parentId) ? (
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      HTTP Port
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.httpPort}
+                      onChange={(e) =>
+                        setFormData({ ...formData, httpPort: e.target.value })
+                      }
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      HTTPS Port
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.httpsPort}
+                      onChange={(e) =>
+                        setFormData({ ...formData, httpsPort: e.target.value })
+                      }
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                   />
                 </div>
                 <div>
@@ -659,6 +662,25 @@ export default function TraefikInstances() {
                   />
                 </div>
               </div>
+              ) : (
+                <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <svg className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div className="flex-1">
+                      <h4 className="text-blue-400 font-semibold mb-1">Internal Dispatcher</h4>
+                      <p className="text-sm text-gray-300">
+                        This dispatcher is connected to a Master instance. It doesn't need public ports or entry points.
+                      </p>
+                      <p className="text-sm text-gray-400 mt-2">
+                        <strong>How it works:</strong> The Master handles TLS termination and Let's Encrypt certificates for all domains, then routes HTTP traffic internally to this dispatcher on port 80.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   type="button"
@@ -706,21 +728,46 @@ export default function TraefikInstances() {
             {/* Entry Points List */}
             {!showEntryPointForm && (
               <>
-                <div className="flex gap-2 mb-4">
-                  <button
-                    onClick={() => setShowEntryPointForm(true)}
-                    className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white text-sm"
-                  >
-                    <PlusIcon className="h-4 w-4 mr-2" />
-                    Add Entry Point
-                  </button>
-                  <button
-                    onClick={() => createDefaultEpMutation.mutate(selectedInstance.id)}
-                    className="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white text-sm"
-                  >
-                    Create Defaults (web/websecure)
-                  </button>
-                </div>
+                {/* Show info message for internal dispatchers */}
+                {selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
+                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6">
+                    <div className="flex items-start gap-4">
+                      <svg className="h-6 w-6 text-blue-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <div className="flex-1">
+                        <h3 className="text-blue-400 font-semibold text-lg mb-2">Internal Dispatcher - No Entry Points Needed</h3>
+                        <p className="text-gray-300 mb-3">
+                          This dispatcher is connected to a <strong>Master instance</strong>. Entry points are not needed because:
+                        </p>
+                        <ul className="list-disc list-inside text-gray-300 space-y-2 mb-4">
+                          <li>The Master instance handles all TLS termination and Let's Encrypt certificates</li>
+                          <li>Traffic is routed internally via HTTP (no public ports exposed)</li>
+                          <li>All domains assigned to this dispatcher are managed by the Master</li>
+                        </ul>
+                        <div className="bg-gray-800/50 rounded p-3 text-sm text-gray-400">
+                          <strong className="text-gray-300">Architecture:</strong> Internet → Master:443 (TLS) → Dispatcher:80 (HTTP internal)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex gap-2 mb-4">
+                      <button
+                        onClick={() => setShowEntryPointForm(true)}
+                        className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white text-sm"
+                      >
+                        <PlusIcon className="h-4 w-4 mr-2" />
+                        Add Entry Point
+                      </button>
+                      <button
+                        onClick={() => createDefaultEpMutation.mutate(selectedInstance.id)}
+                        className="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white text-sm"
+                      >
+                        Create Defaults (web/websecure)
+                      </button>
+                    </div>
 
                 {entryPoints.length === 0 ? (
                   <div className="text-center py-8 text-gray-400">
