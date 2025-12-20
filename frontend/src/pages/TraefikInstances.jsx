@@ -834,6 +834,8 @@ export default function TraefikInstances() {
                     )}
                   </>
                 )}
+              </>
+            )}
 
             {/* Entry Point Form */}
             {showEntryPointForm && (
