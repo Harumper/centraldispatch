@@ -5,6 +5,7 @@ import { ovhApi } from '../services/api';
 import {
   PlusIcon,
   TrashIcon,
+  PencilIcon,
   CheckCircleIcon,
   XCircleIcon,
   CloudIcon,
@@ -13,6 +14,7 @@ import {
 export default function OvhCredentials() {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [testingId, setTestingId] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -28,15 +30,18 @@ export default function OvhCredentials() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data) => ovhApi.createCredential(data),
+    mutationFn: (data) =>
+      editingId
+        ? ovhApi.updateCredential(editingId, data)
+        : ovhApi.createCredential(data),
     onSuccess: () => {
-      toast.success('Credential added');
+      toast.success(editingId ? 'Credential updated' : 'Credential added');
       queryClient.invalidateQueries(['ovh-credentials']);
       setShowModal(false);
       resetForm();
     },
     onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to add credential');
+      toast.error(error.response?.data?.error || `Failed to ${editingId ? 'update' : 'add'} credential`);
     },
   });
 
@@ -79,6 +84,19 @@ export default function OvhCredentials() {
       consumerKey: '',
       endpoint: 'ovh-eu',
     });
+    setEditingId(null);
+  };
+
+  const handleEdit = (cred) => {
+    setEditingId(cred.id);
+    setFormData({
+      name: cred.name,
+      appKey: '',
+      appSecret: '',
+      consumerKey: '',
+      endpoint: cred.endpoint,
+    });
+    setShowModal(true);
   };
 
   const handleSubmit = (e) => {
@@ -183,6 +201,13 @@ export default function OvhCredentials() {
                     {testingId === cred.id ? 'Testing...' : 'Test Connection'}
                   </button>
                   <button
+                    onClick={() => handleEdit(cred)}
+                    className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+                    title="Edit"
+                  >
+                    <PencilIcon className="h-5 w-5" />
+                  </button>
+                  <button
                     onClick={() => {
                       if (confirm('Delete this credential?')) {
                         deleteMutation.mutate(cred.id);
@@ -216,7 +241,7 @@ export default function OvhCredentials() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700">
             <h2 className="text-xl font-semibold text-white mb-4">
-              Add OVH Credential
+              {editingId ? 'Edit OVH Credential' : 'Add OVH Credential'}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -250,7 +275,7 @@ export default function OvhCredentials() {
               </div>
               <div>
                 <label className="block text-sm text-gray-400 mb-1">
-                  Application Key
+                  Application Key {editingId && <span className="text-xs">(leave empty to keep current)</span>}
                 </label>
                 <input
                   type="text"
@@ -258,13 +283,14 @@ export default function OvhCredentials() {
                   onChange={(e) =>
                     setFormData({ ...formData, appKey: e.target.value })
                   }
+                  placeholder={editingId ? "Leave empty to keep current" : ""}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500 font-mono"
-                  required
+                  required={!editingId}
                 />
               </div>
               <div>
                 <label className="block text-sm text-gray-400 mb-1">
-                  Application Secret
+                  Application Secret {editingId && <span className="text-xs">(leave empty to keep current)</span>}
                 </label>
                 <input
                   type="password"
@@ -272,13 +298,14 @@ export default function OvhCredentials() {
                   onChange={(e) =>
                     setFormData({ ...formData, appSecret: e.target.value })
                   }
+                  placeholder={editingId ? "Leave empty to keep current" : ""}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500 font-mono"
-                  required
+                  required={!editingId}
                 />
               </div>
               <div>
                 <label className="block text-sm text-gray-400 mb-1">
-                  Consumer Key
+                  Consumer Key {editingId && <span className="text-xs">(leave empty to keep current)</span>}
                 </label>
                 <input
                   type="password"
@@ -286,8 +313,9 @@ export default function OvhCredentials() {
                   onChange={(e) =>
                     setFormData({ ...formData, consumerKey: e.target.value })
                   }
+                  placeholder={editingId ? "Leave empty to keep current" : ""}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500 font-mono"
-                  required
+                  required={!editingId}
                 />
               </div>
               <div className="flex justify-end gap-3 mt-6">
@@ -305,7 +333,7 @@ export default function OvhCredentials() {
                   type="submit"
                   className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
                 >
-                  Add Credential
+                  {editingId ? 'Update Credential' : 'Add Credential'}
                 </button>
               </div>
             </form>
