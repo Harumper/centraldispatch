@@ -69,6 +69,34 @@ router.post('/instances', async (req, res) => {
       positionY
     } = req.body;
 
+    // Validate port ranges (Bug #6)
+    const validatePort = (port, portName) => {
+      if (port !== undefined && port !== null && port !== '') {
+        const portNum = parseInt(port);
+        if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
+          throw new Error(`${portName} must be between 1 and 65535`);
+        }
+      }
+    };
+    validatePort(httpPort, 'HTTP port');
+    validatePort(httpsPort, 'HTTPS port');
+    validatePort(dashboardPort, 'Dashboard port');
+
+    // Validate parent if provided (Bug #9)
+    if (parentId) {
+      const parent = await prisma.traefikInstance.findUnique({
+        where: { id: parentId }
+      });
+      if (!parent) {
+        return res.status(404).json({ error: 'Parent instance not found' });
+      }
+      if (parent.role !== 'MASTER') {
+        return res.status(400).json({
+          error: 'Parent instance must have MASTER role. Only a Master can route to child dispatchers.'
+        });
+      }
+    }
+
     // Generate container name
     const containerName = `traefik-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 
@@ -122,7 +150,58 @@ router.put('/instances/:id', async (req, res) => {
     const { id } = req.params;
     const updates = req.body;
 
-    const previous = await prisma.traefikInstance.findUnique({ where: { id } });
+    const previous = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { children: true }
+    });
+
+    if (!previous) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    // Validate port ranges if being updated (Bug #6)
+    const validatePort = (port, portName) => {
+      if (port !== undefined && port !== null && port !== '') {
+        const portNum = parseInt(port);
+        if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
+          throw new Error(`${portName} must be between 1 and 65535`);
+        }
+      }
+    };
+    if (updates.httpPort) validatePort(updates.httpPort, 'HTTP port');
+    if (updates.httpsPort) validatePort(updates.httpsPort, 'HTTPS port');
+    if (updates.dashboardPort) validatePort(updates.dashboardPort, 'Dashboard port');
+
+    // Validate role change (Bug #3)
+    if (updates.role && updates.role !== previous.role) {
+      // Cannot change from MASTER to DISPATCHER if has children
+      if (previous.role === 'MASTER' && previous.children.length > 0) {
+        return res.status(400).json({
+          error: 'Cannot change role from MASTER to DISPATCHER: instance has child dispatchers. Remove children first.'
+        });
+      }
+      // Cannot change to MASTER if has parent
+      if (updates.role === 'MASTER' && previous.parentId) {
+        return res.status(400).json({
+          error: 'Cannot change role to MASTER: instance has a parent. A Master cannot have a parent.'
+        });
+      }
+    }
+
+    // Validate parent change (Bug #9)
+    if (updates.parentId && updates.parentId !== previous.parentId) {
+      const parent = await prisma.traefikInstance.findUnique({
+        where: { id: updates.parentId }
+      });
+      if (!parent) {
+        return res.status(404).json({ error: 'Parent instance not found' });
+      }
+      if (parent.role !== 'MASTER') {
+        return res.status(400).json({
+          error: 'Parent instance must have MASTER role. Only a Master can route to child dispatchers.'
+        });
+      }
+    }
 
     const instance = await prisma.traefikInstance.update({
       where: { id },
@@ -220,13 +299,19 @@ router.patch('/instances/:id/parent', async (req, res) => {
       return res.status(400).json({ error: 'Instance cannot be its own parent' });
     }
 
-    // Verify parent exists if provided
+    // Verify parent exists and validate role (Bug #9)
     if (parentId) {
       const parent = await prisma.traefikInstance.findUnique({
         where: { id: parentId }
       });
       if (!parent) {
         return res.status(404).json({ error: 'Parent instance not found' });
+      }
+      // Parent must be MASTER role to route to children
+      if (parent.role !== 'MASTER') {
+        return res.status(400).json({
+          error: 'Parent instance must have MASTER role. Only a Master can route traffic to child dispatchers.'
+        });
       }
     }
 
@@ -265,7 +350,7 @@ router.delete('/instances/:id', async (req, res) => {
 
     const instance = await prisma.traefikInstance.findUnique({
       where: { id },
-      include: { domains: true, children: true }
+      include: { domains: true, children: true, parent: true }
     });
 
     if (!instance) {
@@ -284,6 +369,14 @@ router.delete('/instances/:id', async (req, res) => {
       where: { traefikId: id },
       data: { traefikId: null }
     });
+
+    // Mark parent as dirty if this instance was a child (Bug #12)
+    if (instance.parent) {
+      await prisma.traefikInstance.update({
+        where: { id: instance.parent.id },
+        data: { configDirty: true }
+      });
+    }
 
     // Delete config and instance
     await prisma.traefikConfig.deleteMany({ where: { instanceId: id } });
@@ -503,13 +596,28 @@ router.post('/instances/:id/entrypoints', async (req, res) => {
       return res.status(400).json({ error: 'Name and port are required' });
     }
 
+    // Validate port range (Bug #6)
+    const portNum = parseInt(port);
+    if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
+      return res.status(400).json({ error: 'Port must be between 1 and 65535' });
+    }
+
     // Check if instance exists
     const instance = await prisma.traefikInstance.findUnique({
-      where: { id }
+      where: { id },
+      include: { parent: true }
     });
 
     if (!instance) {
       return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    // Prevent entry points for internal dispatchers (Bug #2 - CRITICAL)
+    if (instance.role === 'DISPATCHER' && instance.parentId) {
+      return res.status(400).json({
+        error: 'Cannot add entry points to a dispatcher with a parent Master. ' +
+               'Entry points are managed by the parent Master instance, which handles TLS termination and routing.'
+      });
     }
 
     const entryPoint = await prisma.entryPoint.create({
@@ -655,11 +763,20 @@ router.post('/instances/:id/entrypoints/defaults', async (req, res) => {
     // Check if instance exists
     const instance = await prisma.traefikInstance.findUnique({
       where: { id },
-      include: { entryPoints: true }
+      include: { entryPoints: true, parent: true }
     });
 
     if (!instance) {
       return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    // Prevent default entry points for internal dispatchers (Bug #4)
+    if (instance.role === 'DISPATCHER' && instance.parentId) {
+      return res.status(400).json({
+        error: 'Cannot create default entry points for a dispatcher with a parent Master. ' +
+               'Internal dispatchers receive HTTP traffic from the Master, which handles all TLS termination and routing. ' +
+               'Configure entry points on the parent Master instead.'
+      });
     }
 
     // Only create if no entry points exist
