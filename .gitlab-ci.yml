@@ -94,18 +94,18 @@ deploy_dev:
     - ssh-keyscan -H $DEV_SERVER_HOST >> ~/.ssh/known_hosts
   script:
     - echo "Deploying to development server..."
-    - echo "Copying docker-compose.prod.yml..."
-    - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/
+    - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
+    - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
     - echo "Logging into registry..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml pull"
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose pull"
     - echo "Creating traefik network if not exists..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "docker network create traefik_network || true"
     - echo "Stopping containers..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml down || true"
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose down || true"
     - echo "Starting containers..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml up -d"
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose up -d"
     - echo "Deployment complete!"
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
@@ -143,20 +143,20 @@ deploy_prod:
     - ssh-keyscan -H $PROD_SERVER_HOST >> ~/.ssh/known_hosts
   script:
     - echo "Deploying to production server..."
-    - echo "Copying docker-compose.prod.yml..."
-    - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/
+    - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
+    - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
     - echo "Logging into registry..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml pull"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose pull"
     - echo "Creating traefik network if not exists..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker network create traefik_network || true"
     - echo "Running database migrations..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml run --rm api npx prisma db push --schema=./src/prisma/schema.prisma --accept-data-loss || true"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose run --rm api npx prisma db push --schema=./src/prisma/schema.prisma --accept-data-loss || true"
     - echo "Stopping containers..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml down || true"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose down || true"
     - echo "Starting containers..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose -f docker-compose.prod.yml up -d"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose up -d"
     - echo "Production deployment complete!"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
