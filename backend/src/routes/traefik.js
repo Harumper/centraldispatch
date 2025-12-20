@@ -415,6 +415,51 @@ router.post('/instances/:id/generate-config', async (req, res) => {
 router.post('/instances/:id/deploy', async (req, res) => {
   try {
     const { id } = req.params;
+
+    // Check if ACME email is configured before deploying with Let's Encrypt
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: {
+        config: true,
+        entryPoints: true,
+        domains: { include: { routes: true } }
+      }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    // Check if this instance needs ACME (Let's Encrypt)
+    const needsAcme = instance.role === 'MASTER' ||
+      instance.entryPoints?.some(ep => ep.routingMode === 'HTTPS' && ep.certResolver === 'letsencrypt') ||
+      instance.domains?.some(d => d.certificateType === 'LETSENCRYPT');
+
+    if (needsAcme) {
+      // Check instance-level email first, then global settings
+      const instanceEmail = instance.config?.acmeEmail;
+      const globalSettings = await prisma.appSettings.findUnique({ where: { id: 'default' } });
+      const globalEmail = globalSettings?.acmeEmail;
+
+      const acmeEmail = instanceEmail || globalEmail;
+
+      if (!acmeEmail) {
+        return res.status(400).json({
+          error: 'ACME email is required for Let\'s Encrypt certificates',
+          details: 'Please configure an email address in Settings > ACME Configuration before deploying.',
+          code: 'ACME_EMAIL_REQUIRED'
+        });
+      }
+
+      if (acmeEmail.endsWith('@example.com')) {
+        return res.status(400).json({
+          error: 'Invalid ACME email address',
+          details: 'Please use a real email address, not @example.com',
+          code: 'ACME_EMAIL_INVALID'
+        });
+      }
+    }
+
     const result = await traefikService.deployInstance(id);
 
     await prisma.traefikInstance.update({

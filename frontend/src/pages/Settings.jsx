@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { systemApi, importApi, traefikApi } from '../services/api';
+import { systemApi, importApi, traefikApi, settingsApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import {
   ArrowUpTrayIcon,
@@ -10,6 +10,8 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   XCircleIcon,
+  ShieldCheckIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 
 export default function Settings() {
@@ -22,10 +24,45 @@ export default function Settings() {
   const [previewResult, setPreviewResult] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
 
+  // ACME state
+  const [acmeEmail, setAcmeEmail] = useState('');
+  const [acmeEmailEditing, setAcmeEmailEditing] = useState(false);
+
   // Get Traefik instances for dropdown
   const { data: traefikInstances } = useQuery({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
+  });
+
+  // Get application settings (ACME config)
+  const { data: appSettings, isLoading: settingsLoading } = useQuery({
+    queryKey: ['app-settings'],
+    queryFn: () => settingsApi.getSettings().then((res) => res.data),
+    onSuccess: (data) => {
+      if (data?.acmeEmail && !acmeEmailEditing) {
+        setAcmeEmail(data.acmeEmail);
+      }
+    },
+  });
+
+  // Get ACME status
+  const { data: acmeStatus } = useQuery({
+    queryKey: ['acme-status'],
+    queryFn: () => settingsApi.getAcmeStatus().then((res) => res.data),
+  });
+
+  // Update ACME email mutation
+  const updateAcmeEmailMutation = useMutation({
+    mutationFn: (email) => settingsApi.updateAcmeEmail(email),
+    onSuccess: () => {
+      toast.success('ACME email updated successfully');
+      setAcmeEmailEditing(false);
+      queryClient.invalidateQueries(['app-settings']);
+      queryClient.invalidateQueries(['acme-status']);
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || 'Failed to update ACME email');
+    },
   });
 
   const { data: preferences } = useQuery({
@@ -121,6 +158,83 @@ export default function Settings() {
           <div className="flex items-center justify-between py-2">
             <span className="text-gray-400">User ID</span>
             <span className="text-white font-mono text-sm">{user?.id || 'N/A'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ACME / Let's Encrypt Configuration */}
+      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+        <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
+          <ShieldCheckIcon className="h-5 w-5 mr-2 text-green-400" />
+          ACME / Let's Encrypt Configuration
+        </h2>
+
+        {/* Status indicator */}
+        <div className={`mb-4 p-3 rounded-lg flex items-center ${
+          acmeStatus?.configured
+            ? 'bg-green-500/10 border border-green-500/30'
+            : 'bg-yellow-500/10 border border-yellow-500/30'
+        }`}>
+          {acmeStatus?.configured ? (
+            <>
+              <CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" />
+              <span className="text-green-400">ACME is configured and ready for Let's Encrypt certificates</span>
+            </>
+          ) : (
+            <>
+              <ExclamationTriangleIcon className="h-5 w-5 text-yellow-400 mr-2" />
+              <span className="text-yellow-400">
+                Please configure an email address to use Let's Encrypt certificates
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* ACME Email */}
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm text-gray-400 mb-2 flex items-center">
+              <EnvelopeIcon className="h-4 w-4 mr-1" />
+              ACME Email Address
+            </label>
+            <p className="text-xs text-gray-500 mb-2">
+              This email will be used for Let's Encrypt certificate registration and expiration notifications.
+            </p>
+            <div className="flex gap-3">
+              <input
+                type="email"
+                value={acmeEmail}
+                onChange={(e) => {
+                  setAcmeEmail(e.target.value);
+                  setAcmeEmailEditing(true);
+                }}
+                placeholder="admin@yourdomain.com"
+                className="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+              <button
+                onClick={() => updateAcmeEmailMutation.mutate(acmeEmail)}
+                disabled={!acmeEmail || updateAcmeEmailMutation.isPending || acmeEmail === appSettings?.acmeEmail}
+                className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors"
+              >
+                {updateAcmeEmailMutation.isPending ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+
+          {/* Current ACME Server */}
+          <div className="pt-3 border-t border-gray-700">
+            <div className="flex items-center justify-between py-2">
+              <span className="text-gray-400 text-sm">ACME Server</span>
+              <span className="text-white text-sm font-mono">
+                {appSettings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-gray-400 text-sm">Default Cert Resolver</span>
+              <span className="text-white text-sm">
+                {appSettings?.defaultCertResolver || 'letsencrypt'}
+              </span>
+            </div>
           </div>
         </div>
       </div>

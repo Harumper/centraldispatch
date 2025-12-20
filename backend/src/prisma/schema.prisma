@@ -524,3 +524,21 @@ model UserPreference {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
+
+// ===========================================
+// Application Settings (Global Configuration)
+// ===========================================
+
+model AppSettings {
+  id          String      @id @default("default")
+
+  // ACME / Let's Encrypt configuration
+  acmeEmail       String?     // Global email for Let's Encrypt certificates
+  acmeServer      String      @default("https://acme-v02.api.letsencrypt.org/directory") // Production by default
+
+  // General settings
+  defaultCertResolver String  @default("letsencrypt")
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}

@@ -17,25 +17,32 @@ class TraefikService {
   }
 
   async generateConfig(instanceId) {
-    const instance = await prisma.traefikInstance.findUnique({
-      where: { id: instanceId },
-      include: {
-        domains: {
-          include: {
-            routes: { where: { enabled: true } },
-            records: { where: { traefikEnabled: true } },
-            localCertificate: true
-          }
-        },
-        children: {
-          include: {
-            domains: true  // Include domains of children for Master routing
-          }
-        },
-        config: true,
-        entryPoints: true
-      }
-    });
+    // Fetch instance and global settings in parallel
+    const [instance, globalSettings] = await Promise.all([
+      prisma.traefikInstance.findUnique({
+        where: { id: instanceId },
+        include: {
+          domains: {
+            include: {
+              routes: { where: { enabled: true } },
+              records: { where: { traefikEnabled: true } },
+              localCertificate: true
+            }
+          },
+          children: {
+            include: {
+              domains: true  // Include domains of children for Master routing
+            }
+          },
+          config: true,
+          entryPoints: true
+        }
+      }),
+      prisma.appSettings.findUnique({ where: { id: 'default' } })
+    ]);
+
+    // Store global settings for use in generateStaticConfig
+    this._globalSettings = globalSettings;
 
     if (!instance) {
       throw new Error('Instance not found');
@@ -132,17 +139,28 @@ class TraefikService {
       // Find HTTP entry point for ACME challenge
       const httpEntryPoint = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP')?.name || 'web';
 
-      config.certificatesResolvers = {
-        letsencrypt: {
-          acme: {
-            email: instance.config?.acmeEmail || 'admin@example.com',
-            storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
-            httpChallenge: {
-              entryPoint: httpEntryPoint
+      // Priority: Instance email > Global settings email > null (will cause validation error)
+      const acmeEmail = instance.config?.acmeEmail || this._globalSettings?.acmeEmail || null;
+      const acmeServer = this._globalSettings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory';
+
+      // Only add certificate resolver if email is configured
+      if (acmeEmail) {
+        config.certificatesResolvers = {
+          letsencrypt: {
+            acme: {
+              email: acmeEmail,
+              storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
+              caServer: acmeServer,
+              httpChallenge: {
+                entryPoint: httpEntryPoint
+              }
             }
           }
-        }
-      };
+        };
+      } else {
+        // Log warning but don't add invalid config
+        console.warn(`[TraefikService] No ACME email configured for instance ${instance.name}. Let's Encrypt will not work.`);
+      }
     }
 
     return config;
@@ -224,7 +242,8 @@ class TraefikService {
           loadBalancer: {
             servers: [
               { url: `http://${child.containerName}:80` }  // Internal port 80
-            ]
+            ],
+            passHostHeader: true  // IMPORTANT: Forward Host header to dispatcher
           }
         };
 

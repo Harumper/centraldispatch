@@ -161,3 +161,14 @@ export const canvasApi = {
   // Update internet node settings
   updateInternetNode: (data) => api.put('/canvas/internet', data),
 };
+
+export const settingsApi = {
+  // Get application settings
+  getSettings: () => api.get('/settings'),
+  // Update application settings
+  updateSettings: (data) => api.put('/settings', data),
+  // Update ACME email specifically
+  updateAcmeEmail: (email) => api.patch('/settings/acme-email', { email }),
+  // Check ACME configuration status
+  getAcmeStatus: () => api.get('/settings/acme-status'),
+};

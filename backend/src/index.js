@@ -20,6 +20,7 @@ import certificateRoutes from './routes/certificates.js';
 import importRoutes from './routes/import.js';
 import middlewareRoutes from './routes/middlewares.js';
 import canvasRoutes from './routes/canvas.js';
+import settingsRoutes from './routes/settings.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -82,6 +83,7 @@ app.use('/api/certificates', certificateRoutes);
 app.use('/api/import', importRoutes);
 app.use('/api/middlewares', middlewareRoutes);
 app.use('/api/canvas', canvasRoutes);
+app.use('/api/settings', settingsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
