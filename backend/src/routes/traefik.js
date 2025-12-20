@@ -524,6 +524,65 @@ router.get('/instances/:id/version', async (req, res) => {
   }
 });
 
+// Get container logs (static)
+router.get('/instances/:id/logs', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { tail = 100 } = req.query;
+    const logs = await traefikService.getContainerLogs(id, { tail: parseInt(tail) });
+    res.json(logs);
+  } catch (error) {
+    console.error('Error getting logs:', error);
+    res.status(500).json({ error: error.message || 'Failed to get logs' });
+  }
+});
+
+// Stream container logs (SSE)
+router.get('/instances/:id/logs/stream', async (req, res) => {
+  const { id } = req.params;
+
+  // Set SSE headers
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
+
+  // Send initial connection message
+  res.write(`data: ${JSON.stringify({ type: 'connected', message: 'Log stream connected' })}\n\n`);
+
+  let stopStream = null;
+
+  try {
+    stopStream = await traefikService.streamContainerLogs(
+      id,
+      // onData
+      (logEntry) => {
+        res.write(`data: ${JSON.stringify(logEntry)}\n\n`);
+      },
+      // onError
+      (error) => {
+        res.write(`data: ${JSON.stringify({ type: 'error', message: error.message })}\n\n`);
+      },
+      // onEnd
+      () => {
+        res.write(`data: ${JSON.stringify({ type: 'end', message: 'Stream ended' })}\n\n`);
+        res.end();
+      }
+    );
+  } catch (error) {
+    res.write(`data: ${JSON.stringify({ type: 'error', message: error.message })}\n\n`);
+    res.end();
+    return;
+  }
+
+  // Handle client disconnect
+  req.on('close', () => {
+    if (stopStream) {
+      stopStream();
+    }
+  });
+});
+
 // Get hierarchy (for visualization)
 router.get('/hierarchy', async (req, res) => {
   try {

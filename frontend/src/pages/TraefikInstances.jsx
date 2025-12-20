@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../services/api';
+import LogsModal from '../components/LogsModal';
 import {
   PlusIcon,
   PlayIcon,
@@ -13,6 +14,7 @@ import {
   ServerStackIcon,
   BoltIcon,
   DocumentTextIcon,
+  CommandLineIcon,
   XMarkIcon,
   PencilIcon,
 } from '@heroicons/react/24/outline';
@@ -34,6 +36,10 @@ export default function TraefikInstances() {
   // Entry Points state
   const [showEntryPointsModal, setShowEntryPointsModal] = useState(false);
   const [selectedInstance, setSelectedInstance] = useState(null);
+
+  // Logs modal state
+  const [showLogsModal, setShowLogsModal] = useState(false);
+  const [logsInstance, setLogsInstance] = useState(null);
   const [entryPoints, setEntryPoints] = useState([]);
   const [showEntryPointForm, setShowEntryPointForm] = useState(false);
   const [editingEntryPoint, setEditingEntryPoint] = useState(null);
@@ -440,10 +446,14 @@ export default function TraefikInstances() {
                       </p>
                     )}
                     <div className="flex gap-4 mt-2 text-sm text-gray-400">
-                      <span>HTTP: {instance.httpPort}</span>
-                      <span>HTTPS: {instance.httpsPort}</span>
-                      {instance.dashboardPort && (
-                        <span>Dashboard: {instance.dashboardPort}</span>
+                      {instance.role === 'MASTER' && (
+                        <>
+                          <span>HTTP: {instance.httpPort}</span>
+                          <span>HTTPS: {instance.httpsPort}</span>
+                          {instance.dashboardPort && (
+                            <span>Dashboard: {instance.dashboardPort}</span>
+                          )}
+                        </>
                       )}
                       <span>Domains: {instance.domains?.length || 0}</span>
                     </div>
@@ -477,6 +487,16 @@ export default function TraefikInstances() {
                     title="Entry Points"
                   >
                     <BoltIcon className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setLogsInstance(instance);
+                      setShowLogsModal(true);
+                    }}
+                    className="p-2 text-orange-400 hover:bg-orange-500/20 rounded-lg transition-colors"
+                    title="View Logs"
+                  >
+                    <CommandLineIcon className="h-5 w-5" />
                   </button>
                   <button
                     onClick={() => loadConfigPreview(instance)}
@@ -618,8 +638,8 @@ export default function TraefikInstances() {
                 </div>
               )}
 
-              {/* Show ports only for MASTER or DISPATCHER without parent */}
-              {!(formData.role === 'DISPATCHER' && formData.parentId) ? (
+              {/* Show ports only for MASTER role */}
+              {formData.role === 'MASTER' ? (
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm text-gray-400 mb-1">
@@ -647,21 +667,21 @@ export default function TraefikInstances() {
                       className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                     />
                   </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">
-                    Dashboard
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.dashboardPort}
-                    onChange={(e) =>
-                      setFormData({ ...formData, dashboardPort: e.target.value })
-                    }
-                    placeholder="Optional"
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                  />
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      Dashboard
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.dashboardPort}
+                      onChange={(e) =>
+                        setFormData({ ...formData, dashboardPort: e.target.value })
+                      }
+                      placeholder="Optional"
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    />
+                  </div>
                 </div>
-              </div>
               ) : (
                 <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
                   <div className="flex items-start gap-3">
@@ -1038,6 +1058,17 @@ export default function TraefikInstances() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Logs Modal */}
+      {showLogsModal && logsInstance && (
+        <LogsModal
+          instance={logsInstance}
+          onClose={() => {
+            setShowLogsModal(false);
+            setLogsInstance(null);
+          }}
+        />
       )}
     </div>
   );

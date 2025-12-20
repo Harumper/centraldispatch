@@ -872,6 +872,137 @@ class TraefikService {
       return { version: null, error: error.message };
     }
   }
+
+  async getContainerLogs(instanceId, options = {}) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    const { tail = 100, since = 0 } = options;
+
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length === 0) {
+        throw new Error('Container not deployed');
+      }
+
+      const container = docker.getContainer(containers[0].Id);
+      const logs = await container.logs({
+        stdout: true,
+        stderr: true,
+        tail,
+        since,
+        timestamps: true
+      });
+
+      // Parse the logs buffer - Docker adds 8-byte header per line
+      const lines = [];
+      let offset = 0;
+      const buffer = Buffer.isBuffer(logs) ? logs : Buffer.from(logs);
+
+      while (offset < buffer.length) {
+        // First byte indicates stream type (1=stdout, 2=stderr)
+        const streamType = buffer[offset];
+        // Bytes 4-7 are the size (big-endian)
+        const size = buffer.readUInt32BE(offset + 4);
+        // Extract the actual log message
+        const message = buffer.slice(offset + 8, offset + 8 + size).toString('utf8');
+
+        if (message.trim()) {
+          lines.push({
+            type: streamType === 2 ? 'stderr' : 'stdout',
+            message: message.trim()
+          });
+        }
+
+        offset += 8 + size;
+      }
+
+      return lines;
+    } catch (error) {
+      throw new Error(`Failed to get logs: ${error.message}`);
+    }
+  }
+
+  async streamContainerLogs(instanceId, onData, onError, onEnd) {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId }
+    });
+
+    if (!instance) {
+      throw new Error('Instance not found');
+    }
+
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [instance.containerName] }
+      });
+
+      if (containers.length === 0) {
+        throw new Error('Container not deployed');
+      }
+
+      const container = docker.getContainer(containers[0].Id);
+
+      const stream = await container.logs({
+        stdout: true,
+        stderr: true,
+        follow: true,
+        tail: 50,
+        timestamps: true
+      });
+
+      // Parse Docker stream format
+      let buffer = Buffer.alloc(0);
+
+      stream.on('data', (chunk) => {
+        buffer = Buffer.concat([buffer, chunk]);
+
+        // Process complete frames
+        while (buffer.length >= 8) {
+          const size = buffer.readUInt32BE(4);
+          if (buffer.length < 8 + size) break;
+
+          const streamType = buffer[0];
+          const message = buffer.slice(8, 8 + size).toString('utf8').trim();
+
+          if (message) {
+            onData({
+              type: streamType === 2 ? 'stderr' : 'stdout',
+              message,
+              timestamp: new Date().toISOString()
+            });
+          }
+
+          buffer = buffer.slice(8 + size);
+        }
+      });
+
+      stream.on('error', (err) => {
+        onError(err);
+      });
+
+      stream.on('end', () => {
+        onEnd();
+      });
+
+      // Return a function to stop the stream
+      return () => {
+        stream.destroy();
+      };
+    } catch (error) {
+      throw new Error(`Failed to stream logs: ${error.message}`);
+    }
+  }
 }
 
 export default new TraefikService();
