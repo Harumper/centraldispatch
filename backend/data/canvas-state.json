@@ -1,0 +1,23 @@
+{
+  "internetNode": {
+    "enabled": true,
+    "position": {
+      "x": 89.929650042974,
+      "y": -420.8298916597761
+    }
+  },
+  "connections": {
+    "edge-internet-traefik-ab162c58-af0a-4d0a-a475-958e3c11b830": {
+      "enabled": true,
+      "lastToggled": "2025-12-20T11:53:27.541Z"
+    }
+  },
+  "serviceGroups": {
+    "service-group-8d14b0b2-e494-4bc9-90d0-cdce26e8b3b9": {
+      "position": {
+        "x": -541.1644835754619,
+        "y": 650.2376922413805
+      }
+    }
+  }
+}

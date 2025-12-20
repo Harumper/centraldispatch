@@ -144,3 +144,20 @@ export const middlewareApi = {
   updatePreset: (name, data) => api.put(`/middlewares/presets/${name}`, data),
   deletePreset: (name) => api.delete(`/middlewares/presets/${name}`),
 };
+
+export const canvasApi = {
+  // Get full canvas state
+  getState: () => api.get('/canvas/state'),
+  // Update full canvas state
+  updateState: (state) => api.put('/canvas/state', state),
+  // Get all connection states
+  getConnections: () => api.get('/canvas/connections'),
+  // Toggle a connection
+  toggleConnection: (edgeId, enabled) => api.put(`/canvas/connections/${edgeId}`, { enabled }),
+  // Remove a connection state
+  removeConnection: (edgeId) => api.delete(`/canvas/connections/${edgeId}`),
+  // Get internet node settings
+  getInternetNode: () => api.get('/canvas/internet'),
+  // Update internet node settings
+  updateInternetNode: (data) => api.put('/canvas/internet', data),
+};

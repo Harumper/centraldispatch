@@ -19,6 +19,7 @@ import dynhostRoutes from './routes/dynhost.js';
 import certificateRoutes from './routes/certificates.js';
 import importRoutes from './routes/import.js';
 import middlewareRoutes from './routes/middlewares.js';
+import canvasRoutes from './routes/canvas.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -79,6 +80,7 @@ app.use('/api/dynhost', dynhostRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/import', importRoutes);
 app.use('/api/middlewares', middlewareRoutes);
+app.use('/api/canvas', canvasRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

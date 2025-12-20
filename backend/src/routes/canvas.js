@@ -1,0 +1,160 @@
+import express from 'express';
+import fs from 'fs/promises';
+import path from 'path';
+
+const router = express.Router();
+
+// Path for canvas state storage
+const CANVAS_STATE_PATH = process.env.CANVAS_STATE_PATH || '/app/data/canvas-state.json';
+
+// Default canvas state
+const defaultState = {
+  internetNode: {
+    enabled: true,
+    position: { x: 100, y: -100 }
+  },
+  connections: {} // edgeId -> { enabled: boolean, lastToggled: timestamp }
+};
+
+// Helper to ensure directory exists
+async function ensureDir(filePath) {
+  const dir = path.dirname(filePath);
+  try {
+    await fs.mkdir(dir, { recursive: true });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+}
+
+// Helper to read state
+async function readState() {
+  try {
+    const data = await fs.readFile(CANVAS_STATE_PATH, 'utf-8');
+    return { ...defaultState, ...JSON.parse(data) };
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return defaultState;
+    }
+    throw error;
+  }
+}
+
+// Helper to write state
+async function writeState(state) {
+  await ensureDir(CANVAS_STATE_PATH);
+  await fs.writeFile(CANVAS_STATE_PATH, JSON.stringify(state, null, 2));
+}
+
+// GET /api/canvas/state - Get full canvas state
+router.get('/state', async (req, res) => {
+  try {
+    const state = await readState();
+    res.json(state);
+  } catch (error) {
+    console.error('Error reading canvas state:', error);
+    res.status(500).json({ error: 'Failed to read canvas state' });
+  }
+});
+
+// PUT /api/canvas/state - Update full canvas state
+router.put('/state', async (req, res) => {
+  try {
+    const currentState = await readState();
+    const newState = { ...currentState, ...req.body };
+    await writeState(newState);
+    res.json(newState);
+  } catch (error) {
+    console.error('Error writing canvas state:', error);
+    res.status(500).json({ error: 'Failed to write canvas state' });
+  }
+});
+
+// GET /api/canvas/connections - Get all connection states
+router.get('/connections', async (req, res) => {
+  try {
+    const state = await readState();
+    res.json(state.connections || {});
+  } catch (error) {
+    console.error('Error reading connections:', error);
+    res.status(500).json({ error: 'Failed to read connections' });
+  }
+});
+
+// PUT /api/canvas/connections/:edgeId - Toggle connection state
+router.put('/connections/:edgeId', async (req, res) => {
+  try {
+    const { edgeId } = req.params;
+    const { enabled } = req.body;
+
+    const state = await readState();
+
+    if (!state.connections) {
+      state.connections = {};
+    }
+
+    state.connections[edgeId] = {
+      enabled: enabled !== undefined ? enabled : !(state.connections[edgeId]?.enabled ?? true),
+      lastToggled: new Date().toISOString()
+    };
+
+    await writeState(state);
+
+    res.json({
+      edgeId,
+      ...state.connections[edgeId]
+    });
+  } catch (error) {
+    console.error('Error toggling connection:', error);
+    res.status(500).json({ error: 'Failed to toggle connection' });
+  }
+});
+
+// DELETE /api/canvas/connections/:edgeId - Remove connection state
+router.delete('/connections/:edgeId', async (req, res) => {
+  try {
+    const { edgeId } = req.params;
+    const state = await readState();
+
+    if (state.connections && state.connections[edgeId]) {
+      delete state.connections[edgeId];
+      await writeState(state);
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error removing connection:', error);
+    res.status(500).json({ error: 'Failed to remove connection' });
+  }
+});
+
+// PUT /api/canvas/internet - Update internet node settings
+router.put('/internet', async (req, res) => {
+  try {
+    const state = await readState();
+
+    state.internetNode = {
+      ...state.internetNode,
+      ...req.body
+    };
+
+    await writeState(state);
+
+    res.json(state.internetNode);
+  } catch (error) {
+    console.error('Error updating internet node:', error);
+    res.status(500).json({ error: 'Failed to update internet node' });
+  }
+});
+
+// GET /api/canvas/internet - Get internet node settings
+router.get('/internet', async (req, res) => {
+  try {
+    const state = await readState();
+    res.json(state.internetNode || defaultState.internetNode);
+  } catch (error) {
+    console.error('Error reading internet node:', error);
+    res.status(500).json({ error: 'Failed to read internet node' });
+  }
+});
+
+export default router;

@@ -20,11 +20,11 @@ function DomainNode({ data, selected }) {
     PENDING_SYNC: 'border-yellow-500 bg-yellow-500/10',
   };
 
-  const providerIcons = {
-    OVH: '🇫🇷',
-    CLOUDFLARE: '☁️',
-    MANUAL: '✏️',
-    LOCAL: '🏠',
+  const providerLabels = {
+    OVH: { text: 'OVH', color: 'text-blue-400' },
+    CLOUDFLARE: { text: 'CF', color: 'text-orange-400' },
+    MANUAL: { text: 'DNS', color: 'text-gray-400' },
+    LOCAL: { text: 'LCL', color: 'text-purple-400' },
   };
 
   const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-green-500';
@@ -63,7 +63,12 @@ function DomainNode({ data, selected }) {
             <GlobeAltIcon className="h-5 w-5 text-green-400 mr-2" />
             <span className="font-semibold text-white text-sm">{data.name}</span>
           </div>
-          <span className="text-lg">{providerIcons[data.provider] || '🌐'}</span>
+          <span className={clsx(
+            'text-xs font-bold px-1.5 py-0.5 rounded bg-gray-800',
+            providerLabels[data.provider]?.color || 'text-gray-400'
+          )}>
+            {providerLabels[data.provider]?.text || data.provider}
+          </span>
         </div>
 
         {/* Badges */}

@@ -10,11 +10,13 @@ import 'reactflow/dist/style.css';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useCanvasStore } from '../stores/canvasStore';
-import { traefikApi, domainApi, serviceApi, routeApi } from '../services/api';
+import { traefikApi, domainApi, serviceApi, routeApi, canvasApi } from '../services/api';
 import TraefikNode from '../components/nodes/TraefikNode';
 import DomainNode from '../components/nodes/DomainNode';
 import ServiceNode from '../components/nodes/ServiceNode';
 import ServiceGroupNode from '../components/nodes/ServiceGroupNode';
+import InternetNode from '../components/nodes/InternetNode';
+import SwitchEdge from '../components/edges/SwitchEdge';
 import RoutesTable from '../components/RoutesTable';
 import {
   PlusIcon,
@@ -26,6 +28,7 @@ import {
   TableCellsIcon,
   EyeIcon,
   EyeSlashIcon,
+  GlobeAltIcon,
 } from '@heroicons/react/24/outline';
 
 const nodeTypes = {
@@ -33,6 +36,11 @@ const nodeTypes = {
   domainNode: DomainNode,
   serviceNode: ServiceNode,
   serviceGroupNode: ServiceGroupNode,
+  internetNode: InternetNode,
+};
+
+const edgeTypes = {
+  switchEdge: SwitchEdge,
 };
 
 export default function Canvas() {
@@ -44,6 +52,8 @@ export default function Canvas() {
   const [viewMode, setViewMode] = useState('canvas');
   // Show/hide service nodes (compact mode)
   const [showServices, setShowServices] = useState(true);
+  // Show/hide Internet node
+  const [showInternet, setShowInternet] = useState(true);
 
   // Route creation modal state
   const [showRouteModal, setShowRouteModal] = useState(false);
@@ -63,22 +73,32 @@ export default function Canvas() {
     onConnect,
     loadFromApi,
     updateNodePosition,
+    addInternetNode,
+    removeInternetNode,
+    connectInternetToTraefik,
+    toggleEdge,
   } = useCanvasStore();
 
-  // Fetch data
+  // Fetch data - refetch on window focus to get latest positions
   const { data: instances, refetch: refetchInstances } = useQuery({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 
   const { data: domains, refetch: refetchDomains } = useQuery({
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((res) => res.data),
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 
   const { data: services, refetch: refetchServices } = useQuery({
     queryKey: ['services'],
     queryFn: () => serviceApi.getServices().then((res) => res.data),
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 
   // Fetch pending changes
@@ -88,12 +108,72 @@ export default function Canvas() {
     refetchInterval: 10000, // Refresh every 10 seconds
   });
 
+  // Fetch full canvas state (connections, service group positions, etc.)
+  const { data: canvasState } = useQuery({
+    queryKey: ['canvas-state'],
+    queryFn: () => canvasApi.getState().then((res) => res.data),
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+
   // Load data into canvas
   useEffect(() => {
     if (instances && domains) {
-      loadFromApi(instances, domains, services || []);
+      loadFromApi(instances, domains, services || [], canvasState);
     }
-  }, [instances, domains, services, loadFromApi]);
+  }, [instances, domains, services, canvasState, loadFromApi]);
+
+  // Apply persisted connection states to edges
+  useEffect(() => {
+    if (canvasState?.connections && edges.length > 0) {
+      const { setEdges } = useCanvasStore.getState();
+      setEdges(
+        edges.map((edge) => {
+          const savedState = canvasState.connections[edge.id];
+          if (savedState) {
+            return {
+              ...edge,
+              animated: savedState.enabled,
+              data: { ...edge.data, enabled: savedState.enabled },
+            };
+          }
+          return edge;
+        })
+      );
+    }
+  }, [canvasState?.connections]); // Only run when connections change
+
+  // Manage Internet node visibility
+  useEffect(() => {
+    const hasInternetNode = nodes.some((n) => n.type === 'internetNode');
+    if (showInternet && !hasInternetNode && instances?.length > 0) {
+      // Find the topmost Traefik node to position Internet above it
+      const traefikNodes = nodes.filter((n) => n.type === 'traefikNode');
+      if (traefikNodes.length > 0) {
+        // Use saved position if available, otherwise calculate default
+        let position;
+        if (canvasState?.internetNode?.position) {
+          position = canvasState.internetNode.position;
+        } else {
+          const minY = Math.min(...traefikNodes.map((n) => n.position.y));
+          const avgX = traefikNodes.reduce((sum, n) => sum + n.position.x, 0) / traefikNodes.length;
+          position = { x: avgX, y: minY - 150 };
+        }
+        addInternetNode(position);
+
+        // Auto-connect to master Traefik instances
+        setTimeout(() => {
+          traefikNodes.forEach((node) => {
+            if (node.data.role === 'MASTER') {
+              connectInternetToTraefik(node.id);
+            }
+          });
+        }, 100);
+      }
+    } else if (!showInternet && hasInternetNode) {
+      removeInternetNode();
+    }
+  }, [showInternet, instances, nodes, addInternetNode, removeInternetNode, connectInternetToTraefik, canvasState]);
 
   // Position update mutations
   const updateTraefikPosition = useMutation({
@@ -179,13 +259,31 @@ export default function Canvas() {
 
   // Handle node drag end
   const onNodeDragStop = useCallback(
-    (event, node) => {
+    async (event, node) => {
       const position = {
         positionX: node.position.x,
         positionY: node.position.y,
       };
 
-      if (node.id.startsWith('traefik-')) {
+      if (node.id === 'internet-main') {
+        // Save Internet node position
+        try {
+          await canvasApi.updateInternetNode({ position: node.position });
+        } catch (error) {
+          console.error('Failed to save Internet node position:', error);
+        }
+      } else if (node.id.startsWith('service-group-')) {
+        // Service groups are virtual - save position in canvas state
+        try {
+          await canvasApi.updateState({
+            serviceGroups: {
+              [node.id]: { position: node.position }
+            }
+          });
+        } catch (error) {
+          console.error('Failed to save service group position:', error);
+        }
+      } else if (node.id.startsWith('traefik-')) {
         const id = node.id.replace('traefik-', '');
         updateTraefikPosition.mutate({ id, position });
       } else if (node.id.startsWith('domain-')) {
@@ -202,6 +300,15 @@ export default function Canvas() {
   // Handle connection (traefik -> domain assignment, domain -> service route)
   const handleConnect = useCallback(
     (params) => {
+      // Internet → Traefik connections (entrypoint)
+      if (params.source === 'internet-main' && params.target.startsWith('traefik-')) {
+        const success = connectInternetToTraefik(params.target);
+        if (success) {
+          toast.success('Internet entrypoint connected');
+        }
+        return;
+      }
+
       // Traefik → Domain connections trigger domain assignment
       if (
         params.source.startsWith('traefik-') &&
@@ -260,7 +367,7 @@ export default function Canvas() {
         }
       }
     },
-    [assignDomain, onConnect, nodes, setTraefikParent]
+    [assignDomain, onConnect, nodes, setTraefikParent, connectInternetToTraefik]
   );
 
   // Handle route creation from modal
@@ -382,6 +489,7 @@ export default function Canvas() {
         onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         connectionMode="loose"
         fitView
         className="bg-gray-900"
@@ -394,6 +502,9 @@ export default function Canvas() {
         <Controls className="bg-gray-800 border-gray-700" />
         <MiniMap
           nodeColor={(node) => {
+            if (node.type === 'internetNode') {
+              return '#10b981'; // Emerald for Internet
+            }
             if (node.type === 'traefikNode') {
               return node.data.role === 'MASTER' ? '#a855f7' : '#3b82f6';
             }
@@ -440,6 +551,22 @@ export default function Canvas() {
               Table
             </button>
           </div>
+
+          {/* Show/Hide Internet Toggle */}
+          {viewMode === 'canvas' && (
+            <button
+              onClick={() => setShowInternet(!showInternet)}
+              className={`flex items-center px-3 py-2 rounded-lg border transition-colors ${
+                showInternet
+                  ? 'bg-emerald-600/20 border-emerald-600/50 text-emerald-400'
+                  : 'bg-gray-800 border-gray-700 text-gray-300 hover:text-white'
+              }`}
+              title={showInternet ? 'Hide Internet' : 'Show Internet'}
+            >
+              <GlobeAltIcon className="h-4 w-4 mr-1" />
+              Internet
+            </button>
+          )}
 
           {/* Show/Hide Services Toggle */}
           {viewMode === 'canvas' && (
@@ -526,6 +653,10 @@ export default function Canvas() {
             <h3 className="text-white text-sm font-semibold mb-3">Legend</h3>
             <div className="space-y-2 text-xs">
               <div className="flex items-center">
+                <div className="w-4 h-4 rounded bg-emerald-500 mr-2" />
+                <span className="text-gray-300">Internet</span>
+              </div>
+              <div className="flex items-center">
                 <div className="w-4 h-4 rounded bg-purple-500 mr-2" />
                 <span className="text-gray-300">Master Traefik</span>
               </div>
@@ -545,6 +676,10 @@ export default function Canvas() {
             <div className="mt-3 pt-3 border-t border-gray-700 space-y-2 text-xs">
               <p className="text-gray-400 font-medium">Connections</p>
               <div className="flex items-center">
+                <div className="w-6 h-0.5 bg-emerald-500 mr-2" />
+                <span className="text-gray-400">Internet → Traefik</span>
+              </div>
+              <div className="flex items-center">
                 <div className="w-6 h-0.5 bg-cyan-500 mr-2" />
                 <span className="text-gray-400">Traefik → Domain</span>
               </div>
@@ -557,10 +692,13 @@ export default function Canvas() {
                 <span className="text-gray-400">Traefik → Traefik</span>
               </div>
             </div>
-            <div className="mt-3 pt-3 border-t border-gray-700 text-xs">
-              <span className="text-gray-400">
+            <div className="mt-3 pt-3 border-t border-gray-700 text-xs space-y-1">
+              <p className="text-gray-400">
                 Drag from handles to connect
-              </span>
+              </p>
+              <p className="text-emerald-400/80">
+                Click switches to toggle connections
+              </p>
             </div>
           </div>
         </Panel>
@@ -570,7 +708,7 @@ export default function Canvas() {
           <Panel position="bottom-right">
             <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 w-64">
               <h3 className="text-white font-semibold mb-2">
-                {selectedNode.data.name}
+                {selectedNode.data.name || 'Internet'}
               </h3>
               <div className="space-y-1 text-sm text-gray-400">
                 <p>Type: {selectedNode.type.replace('Node', '')}</p>
@@ -584,15 +722,20 @@ export default function Canvas() {
                     {selectedNode.data.protocol}://{selectedNode.data.host}:{selectedNode.data.port}
                   </p>
                 )}
+                {selectedNode.type === 'internetNode' && (
+                  <p className="text-emerald-400 text-xs">External traffic entrypoint</p>
+                )}
               </div>
-              <div className="mt-3 pt-3 border-t border-gray-700">
-                <a
-                  href={getNodeLink(selectedNode)}
-                  className="text-primary-400 hover:text-primary-300 text-sm"
-                >
-                  View details →
-                </a>
-              </div>
+              {selectedNode.type !== 'internetNode' && (
+                <div className="mt-3 pt-3 border-t border-gray-700">
+                  <a
+                    href={getNodeLink(selectedNode)}
+                    className="text-primary-400 hover:text-primary-300 text-sm"
+                  >
+                    View details →
+                  </a>
+                </div>
+              )}
             </div>
           </Panel>
         )}

@@ -45,10 +45,125 @@ export const useCanvasStore = create((set, get) => ({
   nodes: [],
   edges: [],
   selectedNode: null,
+  internetNode: null, // Track the internet node separately
 
   setNodes: (nodes) => set({ nodes }),
   setEdges: (edges) => set({ edges }),
   setSelectedNode: (node) => set({ selectedNode: node }),
+
+  // Toggle edge enabled state
+  toggleEdge: (edgeId) => {
+    const edges = get().edges;
+    const updatedEdges = edges.map((edge) => {
+      if (edge.id === edgeId) {
+        const newEnabled = edge.data?.enabled !== false ? false : true;
+        return {
+          ...edge,
+          animated: newEnabled,
+          data: { ...edge.data, enabled: newEnabled },
+        };
+      }
+      return edge;
+    });
+    set({ edges: updatedEdges });
+    return updatedEdges.find((e) => e.id === edgeId)?.data?.enabled;
+  },
+
+  // Set edge enabled state explicitly
+  setEdgeEnabled: (edgeId, enabled) => {
+    const edges = get().edges;
+    const updatedEdges = edges.map((edge) => {
+      if (edge.id === edgeId) {
+        return {
+          ...edge,
+          animated: enabled,
+          data: { ...edge.data, enabled },
+        };
+      }
+      return edge;
+    });
+    set({ edges: updatedEdges });
+  },
+
+  // Add the Internet node to the canvas
+  addInternetNode: (position = { x: 100, y: -100 }) => {
+    const existingInternet = get().nodes.find((n) => n.type === 'internetNode');
+    if (existingInternet) {
+      return existingInternet; // Already exists
+    }
+
+    const internetNode = {
+      id: 'internet-main',
+      type: 'internetNode',
+      position,
+      data: {
+        name: 'Internet',
+        status: 'ONLINE',
+      },
+      draggable: true,
+    };
+
+    set({
+      nodes: [internetNode, ...get().nodes],
+      internetNode,
+    });
+    return internetNode;
+  },
+
+  // Remove the Internet node
+  removeInternetNode: () => {
+    set({
+      nodes: get().nodes.filter((n) => n.type !== 'internetNode'),
+      edges: get().edges.filter((e) => e.source !== 'internet-main' && e.target !== 'internet-main'),
+      internetNode: null,
+    });
+  },
+
+  // Connect Internet to a Traefik instance (main entrypoint)
+  connectInternetToTraefik: (traefikNodeId) => {
+    const nodes = get().nodes;
+    const edges = get().edges;
+
+    const internetNode = nodes.find((n) => n.id === 'internet-main');
+    const traefikNode = nodes.find((n) => n.id === traefikNodeId);
+
+    if (!internetNode || !traefikNode) return false;
+
+    // Check if connection already exists
+    const existingEdge = edges.find(
+      (e) => e.source === 'internet-main' && e.target === traefikNodeId
+    );
+    if (existingEdge) return false;
+
+    const { sourceHandle, targetHandle } = getBestHandles(
+      internetNode.position,
+      traefikNode.position
+    );
+
+    const newEdge = {
+      id: `edge-internet-${traefikNodeId}`,
+      source: 'internet-main',
+      target: traefikNodeId,
+      sourceHandle,
+      targetHandle,
+      type: 'switchEdge', // Use our custom switch edge
+      animated: true,
+      data: { enabled: true, label: 'Entrypoint' },
+      style: { stroke: '#22c55e', strokeWidth: 2 },
+    };
+
+    set({ edges: [...edges, newEdge] });
+    return true;
+  },
+
+  // Disconnect Internet from a Traefik instance
+  disconnectInternetFromTraefik: (traefikNodeId) => {
+    set({
+      edges: get().edges.filter(
+        (e) => !(e.source === 'internet-main' && e.target === traefikNodeId)
+      ),
+    });
+  },
 
   onNodesChange: (changes) => {
     const newNodes = applyNodeChanges(changes, get().nodes);
@@ -249,7 +364,7 @@ export const useCanvasStore = create((set, get) => ({
   SERVICE_GROUP_THRESHOLD: 5,
 
   // Load data from API and create nodes/edges
-  loadFromApi: (traefikInstances, domains, services = []) => {
+  loadFromApi: (traefikInstances, domains, services = [], canvasState = null) => {
     const nodes = [];
     const edges = [];
     const SERVICE_GROUP_THRESHOLD = 5;
@@ -295,6 +410,7 @@ export const useCanvasStore = create((set, get) => ({
     // Add Domain nodes
     domains.forEach((domain) => {
       const position = { x: domain.positionX || 400, y: domain.positionY || 100 };
+      console.log(`[Canvas] Loading domain ${domain.name}: x=${domain.positionX}, y=${domain.positionY} -> position:`, position);
       domainPositions[domain.id] = position;
       nodes.push({
         id: `domain-${domain.id}`,
@@ -351,9 +467,10 @@ export const useCanvasStore = create((set, get) => ({
         const domain = domains.find((d) => d.id === domainId);
         const groupId = `service-group-${domainId}`;
 
-        // Calculate average position of services or use domain position offset
+        // Use saved position from canvasState, or calculate from domain position
+        const savedGroupPos = canvasState?.serviceGroups?.[groupId]?.position;
         const domainPos = domainPositions[domainId] || { x: 400, y: 100 };
-        const position = { x: domainPos.x + 300, y: domainPos.y };
+        const position = savedGroupPos || { x: domainPos.x + 300, y: domainPos.y };
 
         serviceGroupPositions[groupId] = position;
         processedDomainGroups.add(domainId);
