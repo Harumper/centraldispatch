@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import session from 'express-session';
+import connectPgSimple from 'connect-pg-simple';
+import pg from 'pg';
 import dotenv from 'dotenv';
 
 // Middleware
@@ -37,6 +39,12 @@ const app = express();
 const PORT = process.env.INTERNAL_PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
+// PostgreSQL session store
+const PgSession = connectPgSimple(session);
+const pgPool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL
+});
+
 // ===========================================
 // Middleware
 // ===========================================
@@ -59,6 +67,11 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use(session({
+  store: new PgSession({
+    pool: pgPool,
+    tableName: 'user_sessions',
+    createTableIfMissing: true
+  }),
   secret: process.env.SESSION_SECRET || 'traefik-manager-session-secret',
   resave: false,
   saveUninitialized: false,
@@ -66,7 +79,7 @@ app.use(session({
     secure: isProduction, // true in production (requires HTTPS)
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: isProduction ? 'strict' : 'lax'
+    sameSite: 'lax' // Allow cookies on OAuth redirects
   }
 }));
 
