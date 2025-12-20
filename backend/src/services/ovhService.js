@@ -15,14 +15,13 @@ class OvhService {
   async testConnection(credential) {
     try {
       const client = this.getClient(credential);
-      const me = await client.requestPromised('GET', '/me');
+      // Test with /domain/zone instead of /me to avoid permission issues
+      const domains = await client.requestPromised('GET', '/domain/zone');
       return {
         success: true,
         account: {
-          nichandle: me.nichandle,
-          email: me.email,
-          firstname: me.firstname,
-          name: me.name
+          nichandle: credential.name,
+          domains: domains.length
         }
       };
     } catch (error) {
