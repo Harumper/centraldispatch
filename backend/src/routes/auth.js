@@ -43,10 +43,16 @@ async function getKeycloakClient() {
 // Login - redirect to Keycloak
 router.get('/login', async (req, res) => {
   try {
+    console.log('[Auth Login] Starting login flow...');
+    console.log('[Auth Login] Session ID:', req.sessionID);
+    console.log('[Auth Login] API URL:', getApiUrl());
+    console.log('[Auth Login] Frontend URL:', getFrontendUrl());
+
     const client = await getKeycloakClient();
 
     if (!client) {
       // Dev mode - auto login
+      console.log('[Auth Login] No Keycloak client, using dev mode');
       req.session.user = {
         id: 'dev-user',
         email: 'dev@local',
@@ -60,15 +66,29 @@ router.get('/login', async (req, res) => {
 
     req.session.codeVerifier = codeVerifier;
 
+    // Explicitly save session before redirect
+    await new Promise((resolve, reject) => {
+      req.session.save((err) => {
+        if (err) {
+          console.error('[Auth Login] Session save error:', err);
+          reject(err);
+        } else {
+          console.log('[Auth Login] Session saved with codeVerifier');
+          resolve();
+        }
+      });
+    });
+
     const authUrl = client.authorizationUrl({
       scope: 'openid email profile',
       code_challenge: codeChallenge,
       code_challenge_method: 'S256'
     });
 
+    console.log('[Auth Login] Redirecting to Keycloak...');
     res.redirect(authUrl);
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('[Auth Login] Error:', error);
     res.status(500).json({ error: 'Authentication failed' });
   }
 });
@@ -76,20 +96,37 @@ router.get('/login', async (req, res) => {
 // OAuth callback
 router.get('/callback', async (req, res) => {
   try {
+    console.log('[Auth Callback] Starting callback processing...');
+    console.log('[Auth Callback] Session ID:', req.sessionID);
+    console.log('[Auth Callback] Has codeVerifier:', !!req.session?.codeVerifier);
+
     const client = await getKeycloakClient();
 
     if (!client) {
+      console.log('[Auth Callback] No Keycloak client, redirecting to frontend');
       return res.redirect(getFrontendUrl());
     }
 
     const params = client.callbackParams(req);
+    console.log('[Auth Callback] Callback params:', Object.keys(params));
+
+    if (!req.session?.codeVerifier) {
+      console.error('[Auth Callback] No codeVerifier in session! Session may have been lost.');
+      return res.redirect(`${getFrontendUrl()}/login?error=session_lost`);
+    }
+
+    const callbackUrl = `${getApiUrl()}/api/auth/callback`;
+    console.log('[Auth Callback] Using callback URL:', callbackUrl);
+
     const tokenSet = await client.callback(
-      `${getApiUrl()}/api/auth/callback`,
+      callbackUrl,
       params,
       { code_verifier: req.session.codeVerifier }
     );
 
+    console.log('[Auth Callback] Token received, fetching user info...');
     const userinfo = await client.userinfo(tokenSet.access_token);
+    console.log('[Auth Callback] User:', userinfo.email || userinfo.preferred_username);
 
     req.session.user = {
       id: userinfo.sub,
@@ -105,8 +142,15 @@ router.get('/callback', async (req, res) => {
 
     res.redirect(getFrontendUrl());
   } catch (error) {
-    console.error('Callback error:', error);
-    res.redirect(`${getFrontendUrl()}/login?error=auth_failed`);
+    console.error('[Auth Callback] Error:', error.message);
+    console.error('[Auth Callback] Error name:', error.name);
+    if (error.error) console.error('[Auth Callback] OAuth error:', error.error);
+    if (error.error_description) console.error('[Auth Callback] OAuth error desc:', error.error_description);
+    console.error('[Auth Callback] Full error:', error);
+
+    // Include more detail in error redirect
+    const errorType = error.error || 'auth_failed';
+    res.redirect(`${getFrontendUrl()}/login?error=${errorType}`);
   }
 });
 
