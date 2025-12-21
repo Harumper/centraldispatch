@@ -41,6 +41,7 @@ export default function Domains() {
     autoSync: false,
     certificateType: 'LETSENCRYPT',
     ovhCredentialId: '',
+    wildcardSans: [],
   });
   const [dynhostForm, setDynhostForm] = useState({
     enabled: false,
@@ -218,6 +219,7 @@ export default function Domains() {
       autoSync: false,
       certificateType: 'LETSENCRYPT',
       ovhCredentialId: '',
+      wildcardSans: [],
     });
     setDynhostForm({
       enabled: false,
@@ -243,6 +245,7 @@ export default function Domains() {
       autoSync: domain.autoSync,
       certificateType: domain.certificateType || 'LETSENCRYPT',
       ovhCredentialId: domain.ovhCredentialId || '',
+      wildcardSans: domain.wildcardSans || [],
     });
     setShowModal(true);
   };
@@ -572,6 +575,58 @@ export default function Domains() {
                       </p>
                     </div>
                   </div>
+
+                  {/* Wildcard SANs for multi-level subdomains - only for Let's Encrypt */}
+                  {formData.certificateType === 'LETSENCRYPT' && (
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">
+                        Wildcard SANs (sous-domaines multi-niveaux)
+                      </label>
+                      <div className="space-y-2">
+                        {(formData.wildcardSans || []).map((san, index) => (
+                          <div key={index} className="flex gap-2">
+                            <input
+                              type="text"
+                              value={san}
+                              onChange={(e) => {
+                                const newSans = [...formData.wildcardSans];
+                                newSans[index] = e.target.value;
+                                setFormData({ ...formData, wildcardSans: newSans });
+                              }}
+                              placeholder="*.api.example.com"
+                              className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newSans = formData.wildcardSans.filter((_, i) => i !== index);
+                                setFormData({ ...formData, wildcardSans: newSans });
+                              }}
+                              className="px-3 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormData({
+                              ...formData,
+                              wildcardSans: [...(formData.wildcardSans || []), `*.api.${formData.name || 'example.com'}`]
+                            });
+                          }}
+                          className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-primary-400"
+                        >
+                          + Ajouter un wildcard SAN
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Pour les sous-sous-domaines (ex: dev.api.example.com), ajoutez *.api.example.com
+                      </p>
+                    </div>
+                  )}
+
                   {formData.provider === 'OVH' && ovhCredentials?.length > 0 && (
                     <div>
                       <label className="block text-sm text-gray-400 mb-1">

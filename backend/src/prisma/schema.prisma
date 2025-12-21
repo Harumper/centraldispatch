@@ -176,6 +176,9 @@ model Domain {
   certificateType CertificateType @default(LETSENCRYPT)
   localCertificate LocalCertificate?
 
+  // Additional wildcard SANs for multi-level subdomains (e.g., ["*.api.example.com", "*.dev.example.com"])
+  wildcardSans    String[]        @default([])
+
   // DynHost configuration
   dynHost         DynHostConfig?
 

@@ -381,9 +381,13 @@ class TraefikService {
             : {
                 certResolver: 'letsencrypt',
                 // Request wildcard certificate covering root + all subdomains
+                // Include additional wildcardSans for multi-level subdomains (e.g., *.api.example.com)
                 domains: [{
                   main: domain.name,
-                  sans: [`*.${domain.name}`]
+                  sans: [
+                    `*.${domain.name}`,
+                    ...(domain.wildcardSans || [])
+                  ]
                 }]
               };
 
@@ -404,7 +408,7 @@ class TraefikService {
           const subRouterName = `router-${domainSlug}-wildcard`;
           const escapedDomain = domain.name.replace(/\./g, '[.]');
           config.http.routers[subRouterName] = {
-            rule: `HostRegexp(\`[a-z0-9-]+[.]${escapedDomain}\`)`,
+            rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)`,
             service: childServiceName,
             entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
             priority: 0
@@ -429,7 +433,7 @@ class TraefikService {
             };
             // Redirect subdomains (Traefik v3 regex syntax)
             config.http.routers[`redirect-${domainSlug}-wildcard`] = {
-              rule: `HostRegexp(\`[a-z0-9-]+[.]${escapedDomain}\`)${acmeExclusion}`,
+              rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)${acmeExclusion}`,
               entryPoints: httpEntryPoints,
               middlewares: ['redirect-to-https'],
               service: childServiceName,
@@ -504,7 +508,7 @@ class TraefikService {
           } else if (route.subdomain === '*') {
             // Traefik v3 regex syntax - use [.] instead of \\.
             const escapedDomainName = domain.name.replace(/\./g, '[.]');
-            rule = `HostRegexp(\`[a-z0-9-]+[.]${escapedDomainName}\`)`;
+            rule = `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomainName}\`)`;
           } else {
             rule = `Host(\`${route.subdomain}.${domain.name}\`)`;
           }
