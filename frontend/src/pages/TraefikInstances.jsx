@@ -35,6 +35,8 @@ export default function TraefikInstances() {
     dockerEnabled: false,
     dockerNetwork: '',
     dockerExposedByDefault: false,
+    // WAF Plugin (Coraza)
+    wafPluginEnabled: false,
   });
 
   // Entry Points state
@@ -218,6 +220,7 @@ export default function TraefikInstances() {
       dockerEnabled: false,
       dockerNetwork: '',
       dockerExposedByDefault: false,
+      wafPluginEnabled: false,
     });
     setEditingInstance(null);
   };
@@ -235,6 +238,7 @@ export default function TraefikInstances() {
       dockerEnabled: instance.dockerEnabled || false,
       dockerNetwork: instance.dockerNetwork || '',
       dockerExposedByDefault: instance.dockerExposedByDefault || false,
+      wafPluginEnabled: instance.wafPluginEnabled || false,
     });
     setShowModal(true);
   };
@@ -470,6 +474,11 @@ export default function TraefikInstances() {
                       {instance.dockerEnabled && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
                           🐳 Docker: {instance.dockerNetwork || 'default'}
+                        </span>
+                      )}
+                      {instance.wafPluginEnabled && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                          🛡️ WAF
                         </span>
                       )}
                     </div>
@@ -822,6 +831,34 @@ export default function TraefikInstances() {
                   )}
                 </div>
               )}
+
+              {/* WAF Plugin (Coraza) Section */}
+              <div className="border-t border-gray-700 pt-4 mt-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                      <span className="text-xl">🛡️</span> WAF Plugin (Coraza)
+                    </h4>
+                    <p className="text-xs text-gray-500">Web Application Firewall - Protection OWASP CRS</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.wafPluginEnabled}
+                      onChange={(e) => setFormData({ ...formData, wafPluginEnabled: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                  </label>
+                </div>
+                {formData.wafPluginEnabled && (
+                  <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-sm text-amber-200">
+                    <strong>Coraza WAF enabled</strong> - You can enable WAF protection per-route in the Services page.
+                    <br />
+                    <span className="text-xs text-gray-400">Uses OWASP Core Rule Set (CRS) for protection against SQL injection, XSS, and other attacks.</span>
+                  </div>
+                )}
+              </div>
 
               <div className="flex justify-end gap-3 mt-6">
                 <button

@@ -200,7 +200,12 @@ router.put('/:id', async (req, res) => {
         enabled: updates.enabled,
         websocket: updates.websocket,
         stripPrefix: updates.stripPrefix,
-        passHostHeader: updates.passHostHeader
+        passHostHeader: updates.passHostHeader,
+        // WAF settings
+        wafEnabled: updates.wafEnabled,
+        wafMode: updates.wafMode,
+        wafLevel: updates.wafLevel,
+        wafCustomRules: updates.wafCustomRules
       },
       include: {
         domain: { select: { id: true, name: true, traefikId: true } }

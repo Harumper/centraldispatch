@@ -19,6 +19,7 @@ import {
   PencilIcon,
   XMarkIcon,
   ScaleIcon,
+  ShieldExclamationIcon,
 } from '@heroicons/react/24/outline';
 
 // Composant Accordéon pour un groupe de services
@@ -198,6 +199,12 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
                               disabled
                             </span>
                           )}
+                          {route.wafEnabled && (
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 flex items-center gap-1" title={`WAF: ${route.wafMode} (${route.wafLevel})`}>
+                              <ShieldExclamationIcon className="h-3 w-3" />
+                              WAF
+                            </span>
+                          )}
                         </div>
                         <button
                           onClick={(e) => {
@@ -294,6 +301,10 @@ export default function Services() {
     tlsEnabled: true,
     websocket: false,
     stripPrefix: false,
+    // WAF settings
+    wafEnabled: false,
+    wafMode: 'BLOCK',
+    wafLevel: 'MEDIUM',
   });
 
   // Fetch services with routes included
@@ -456,6 +467,10 @@ export default function Services() {
       tlsEnabled: route.tlsEnabled !== false,
       websocket: route.websocket || false,
       stripPrefix: route.stripPrefix || false,
+      // WAF settings
+      wafEnabled: route.wafEnabled || false,
+      wafMode: route.wafMode || 'BLOCK',
+      wafLevel: route.wafLevel || 'MEDIUM',
     });
     setEditingRoute(route);
   };
@@ -1091,6 +1106,63 @@ export default function Services() {
                   <span className="text-sm text-gray-300">Strip Prefix</span>
                 </label>
               </div>
+
+              {/* WAF (Web Application Firewall) */}
+              {routeForm.type === 'HTTP' && (
+                <div className="border-t border-gray-700 pt-4 mt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <ShieldExclamationIcon className="h-5 w-5 text-amber-500" />
+                      <span className="text-sm font-medium text-gray-300">Web Application Firewall (WAF)</span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={routeForm.wafEnabled}
+                        onChange={(e) => setRouteForm({ ...routeForm, wafEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                    </label>
+                  </div>
+
+                  {routeForm.wafEnabled && (
+                    <div className="grid grid-cols-2 gap-3 pl-7">
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">Mode</label>
+                        <select
+                          value={routeForm.wafMode}
+                          onChange={(e) => setRouteForm({ ...routeForm, wafMode: e.target.value })}
+                          className="w-full px-2 py-1.5 bg-gray-700 border border-gray-600 rounded text-sm text-white focus:outline-none focus:border-amber-500"
+                        >
+                          <option value="BLOCK">Block</option>
+                          <option value="DETECT">Detect Only</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">Security Level</label>
+                        <select
+                          value={routeForm.wafLevel}
+                          onChange={(e) => setRouteForm({ ...routeForm, wafLevel: e.target.value })}
+                          className="w-full px-2 py-1.5 bg-gray-700 border border-gray-600 rounded text-sm text-white focus:outline-none focus:border-amber-500"
+                        >
+                          <option value="LOW">Low (PL1)</option>
+                          <option value="MEDIUM">Medium (PL2)</option>
+                          <option value="HIGH">High (PL3)</option>
+                          <option value="PARANOID">Paranoid (PL4)</option>
+                        </select>
+                      </div>
+                      <div className="col-span-2">
+                        <p className="text-xs text-gray-500">
+                          {routeForm.wafMode === 'BLOCK'
+                            ? 'Malicious requests will be blocked.'
+                            : 'Threats will be logged but not blocked.'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Preview */}
               <div className="p-3 bg-gray-900 rounded-lg">

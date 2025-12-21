@@ -68,6 +68,9 @@ model TraefikInstance {
   dockerNetwork         String?   // e.g., "traefik_default", "traefik_network"
   dockerExposedByDefault Boolean  @default(false)
 
+  // WAF Plugin (Coraza) - enables the plugin for this instance
+  wafPluginEnabled      Boolean   @default(false)
+
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")
@@ -352,6 +355,19 @@ enum RouteType {
   UDP
 }
 
+// WAF (Web Application Firewall) Configuration
+enum WafMode {
+  BLOCK           // Block malicious requests (SecRuleEngine On)
+  DETECT          // Log only, don't block (SecRuleEngine DetectionOnly)
+}
+
+enum WafLevel {
+  LOW             // Paranoia Level 1 - Minimal false positives
+  MEDIUM          // Paranoia Level 2 - Balanced (recommended)
+  HIGH            // Paranoia Level 3 - More aggressive
+  PARANOID        // Paranoia Level 4 - Maximum security
+}
+
 model Route {
   id              String      @id @default(uuid())
   name            String
@@ -390,6 +406,12 @@ model Route {
   // Security options
   basicAuth       String?     // user:password (hashed)
   ipWhitelist     String[]    @default([])
+
+  // WAF (Web Application Firewall) - Coraza
+  wafEnabled      Boolean     @default(false)
+  wafMode         WafMode     @default(BLOCK)           // Block or DetectionOnly
+  wafLevel        WafLevel    @default(MEDIUM)          // Security level (affects CRS paranoia)
+  wafCustomRules  String[]    @default([])              // Custom SecRule directives
 
   // Timeouts (milliseconds, 0 = default)
   responseTimeout Int         @default(0)

@@ -69,7 +69,8 @@ router.post('/instances', async (req, res) => {
       positionY,
       dockerEnabled,
       dockerNetwork,
-      dockerExposedByDefault
+      dockerExposedByDefault,
+      wafPluginEnabled
     } = req.body;
 
     // Validate port ranges (Bug #6)
@@ -118,6 +119,7 @@ router.post('/instances', async (req, res) => {
         dockerEnabled: dockerEnabled || false,
         dockerNetwork: dockerNetwork || null,
         dockerExposedByDefault: dockerExposedByDefault || false,
+        wafPluginEnabled: wafPluginEnabled || false,
         config: {
           create: {
             staticConfig: {},
@@ -223,6 +225,7 @@ router.put('/instances/:id', async (req, res) => {
         positionY: updates.positionY,
         dockerEnabled: updates.dockerEnabled,
         dockerNetwork: updates.dockerNetwork,
+        wafPluginEnabled: updates.wafPluginEnabled,
         dockerExposedByDefault: updates.dockerExposedByDefault
       },
       include: { config: true }

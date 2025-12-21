@@ -243,6 +243,19 @@ class TraefikService {
       }
     }
 
+    // Add Coraza WAF plugin if enabled
+    if (instance.wafPluginEnabled) {
+      config.experimental = {
+        plugins: {
+          coraza: {
+            moduleName: 'github.com/jcchavezs/coraza-http-wasm-traefik',
+            version: 'v0.3.0'
+          }
+        }
+      };
+      console.log(`[TraefikService] WAF plugin (Coraza) enabled for instance ${instance.name}`);
+    }
+
     return config;
   }
 
@@ -616,6 +629,21 @@ class TraefikService {
               }
             };
             routeMiddlewares.push(authMwName);
+          }
+
+          // WAF (Coraza) middleware - only for HTTP routes
+          if (route.wafEnabled && route.type !== 'TCP' && route.type !== 'UDP') {
+            const wafMwName = `waf-${routerName}`;
+            const wafDirectives = this.generateWafDirectives(route);
+            config.http.middlewares[wafMwName] = {
+              plugin: {
+                coraza: {
+                  directives: wafDirectives
+                }
+              }
+            };
+            // WAF should be first in the chain for security
+            routeMiddlewares.unshift(wafMwName);
           }
 
           // Add middlewares to router
@@ -1429,6 +1457,93 @@ class TraefikService {
       console.error('[getDockerRoutes] Error:', error);
       throw new Error(`Failed to get Docker routes: ${error.message}`);
     }
+  }
+
+  /**
+   * Generate WAF (Coraza) directives based on route configuration
+   * @param {Object} route - Route with WAF settings
+   * @returns {string[]} Array of SecRule directives
+   */
+  generateWafDirectives(route) {
+    const directives = [];
+
+    // Engine mode: On (block) or DetectionOnly (log only)
+    const engineMode = route.wafMode === 'DETECT' ? 'DetectionOnly' : 'On';
+    directives.push(`SecRuleEngine ${engineMode}`);
+
+    // Debug logging (minimal in production)
+    directives.push('SecDebugLog /dev/stdout');
+    directives.push('SecDebugLogLevel 1');
+
+    // Request body access
+    directives.push('SecRequestBodyAccess On');
+    directives.push('SecRequestBodyLimit 13107200'); // 12.5 MB
+    directives.push('SecRequestBodyNoFilesLimit 131072'); // 128 KB
+
+    // Response body (disabled for performance)
+    directives.push('SecResponseBodyAccess Off');
+
+    // Anomaly scoring thresholds based on WAF level
+    const paranoiaLevel = this.getParanoiaLevel(route.wafLevel);
+    const anomalyThreshold = this.getAnomalyThreshold(route.wafLevel);
+
+    // Set paranoia level and thresholds
+    directives.push(`SecAction "id:900000,phase:1,pass,t:none,nolog,setvar:tx.blocking_paranoia_level=${paranoiaLevel}"`);
+    directives.push(`SecAction "id:900110,phase:1,pass,t:none,nolog,setvar:tx.inbound_anomaly_score_threshold=${anomalyThreshold}"`);
+    directives.push(`SecAction "id:900120,phase:1,pass,t:none,nolog,setvar:tx.outbound_anomaly_score_threshold=${anomalyThreshold}"`);
+
+    // Default actions for blocking/logging
+    if (route.wafMode === 'BLOCK') {
+      directives.push('SecDefaultAction "phase:1,log,auditlog,deny,status:403"');
+      directives.push('SecDefaultAction "phase:2,log,auditlog,deny,status:403"');
+    } else {
+      directives.push('SecDefaultAction "phase:1,log,auditlog,pass"');
+      directives.push('SecDefaultAction "phase:2,log,auditlog,pass"');
+    }
+
+    // Include OWASP CRS rules (the core protection)
+    // Note: These are included via @owasp_crs paths in Coraza
+    directives.push('Include @coraza.conf-recommended');
+    directives.push('Include @crs-setup.conf.example');
+    directives.push('Include @owasp_crs/*.conf');
+
+    // Add custom rules from user
+    if (route.wafCustomRules && route.wafCustomRules.length > 0) {
+      route.wafCustomRules.forEach(rule => {
+        if (rule && rule.trim()) {
+          directives.push(rule.trim());
+        }
+      });
+    }
+
+    return directives;
+  }
+
+  /**
+   * Map WAF level to OWASP CRS paranoia level (1-4)
+   */
+  getParanoiaLevel(wafLevel) {
+    const levels = {
+      LOW: 1,
+      MEDIUM: 2,
+      HIGH: 3,
+      PARANOID: 4
+    };
+    return levels[wafLevel] || 2;
+  }
+
+  /**
+   * Map WAF level to anomaly score threshold
+   * Lower = more strict, higher = more permissive
+   */
+  getAnomalyThreshold(wafLevel) {
+    const thresholds = {
+      LOW: 10,      // Very permissive
+      MEDIUM: 5,    // Balanced
+      HIGH: 3,      // Strict
+      PARANOID: 1   // Block on first sign of attack
+    };
+    return thresholds[wafLevel] || 5;
   }
 }
 
