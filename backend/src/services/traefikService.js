@@ -978,12 +978,16 @@ class TraefikService {
       console.log(`Removing old container ${instance.containerName}...`);
       await container.remove();
 
-      // 5. Regenerate config and create new container
+      // 5. Regenerate config (this loads global settings and OVH credentials)
+      console.log(`Regenerating config for ${instance.containerName}...`);
+      await this.generateConfig(instanceId);
+
+      // 6. Create new container with updated config and environment
       console.log(`Creating new container ${instance.containerName}...`);
       const configPath = path.join(this.configBasePath, instance.containerName);
       await this.createContainer(instance, configPath);
 
-      // 6. Update status in database
+      // 7. Update status in database
       await prisma.traefikInstance.update({
         where: { id: instanceId },
         data: { status: 'RUNNING' }
