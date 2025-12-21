@@ -9,6 +9,7 @@ import OvhCredentials from './pages/OvhCredentials';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
 import Login from './pages/Login';
+import Documentation from './pages/Documentation';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuthStore();
@@ -47,6 +48,7 @@ function App() {
         <Route path="services" element={<Services />} />
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="docs" element={<Documentation />} />
       </Route>
     </Routes>
   );

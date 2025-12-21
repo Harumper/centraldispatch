@@ -9,6 +9,7 @@ import {
   Squares2X2Icon,
   ArrowRightOnRectangleIcon,
   CubeIcon,
+  BookOpenIcon,
 } from '@heroicons/react/24/outline';
 
 const navigation = [
@@ -19,6 +20,7 @@ const navigation = [
   { name: 'Services', href: '/services', icon: CubeIcon },
   { name: 'OVH Credentials', href: '/ovh', icon: CloudIcon },
   { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
+  { name: 'Documentation', href: '/docs', icon: BookOpenIcon },
 ];
 
 export default function Layout() {
