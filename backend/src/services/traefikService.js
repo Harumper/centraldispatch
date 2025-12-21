@@ -25,7 +25,16 @@ class TraefikService {
         include: {
           domains: {
             include: {
-              routes: { where: { enabled: true } },
+              routes: {
+                where: { enabled: true },
+                include: {
+                  service: {
+                    include: {
+                      backends: true
+                    }
+                  }
+                }
+              },
               records: { where: { traefikEnabled: true } },
               localCertificate: true
             }
@@ -616,11 +625,49 @@ class TraefikService {
 
           // Service config with advanced options
           const serviceConfig = {
-            loadBalancer: {
-              servers: [{ url: route.serviceUrl }],
-              passHostHeader: route.passHostHeader !== false
-            }
+            loadBalancer: {}
           };
+
+          // Check if route has a linked service with load balancer enabled
+          const linkedService = route.service;
+          if (linkedService?.loadBalancer && linkedService.backends?.length > 0) {
+            // Use multiple backends from the service
+            serviceConfig.loadBalancer.servers = linkedService.backends.map(backend => {
+              const server = { url: backend.url };
+              // Add weight for weighted load balancing
+              if (linkedService.lbStrategy === 'WEIGHTED' && backend.weight) {
+                server.weight = backend.weight;
+              }
+              return server;
+            });
+
+            // Pass host header setting
+            serviceConfig.loadBalancer.passHostHeader = linkedService.lbPassHostHeader !== false;
+
+            // Sticky sessions configuration
+            if (linkedService.lbStickySessions) {
+              serviceConfig.loadBalancer.sticky = {
+                cookie: {
+                  name: linkedService.lbCookieName || 'traefik_sticky',
+                  secure: true,
+                  httpOnly: true
+                }
+              };
+            }
+
+            // Health check configuration for Traefik
+            if (linkedService.lbHealthCheck) {
+              serviceConfig.loadBalancer.healthCheck = {
+                path: linkedService.lbHealthPath || '/',
+                interval: linkedService.lbHealthInterval || '10s',
+                timeout: linkedService.lbHealthTimeout || '3s'
+              };
+            }
+          } else {
+            // Single backend (legacy mode or no service linked)
+            serviceConfig.loadBalancer.servers = [{ url: route.serviceUrl }];
+            serviceConfig.loadBalancer.passHostHeader = route.passHostHeader !== false;
+          }
 
           // Response timeout for long connections / WebSocket
           if (route.websocket || route.responseTimeout > 0) {

@@ -269,15 +269,36 @@ enum HealthCheckMethod {
   NONE          // Disable health check
 }
 
+enum LoadBalancerStrategy {
+  ROUND_ROBIN       // Default - distribute evenly across all backends
+  WEIGHTED          // Distribute based on backend weight
+  FAILOVER          // Use first healthy backend, failover to next if down
+}
+
 model Service {
   id              String        @id @default(uuid())
   name            String
   description     String?
 
-  host            String
-  port            Int           @default(80)
+  // Legacy single-backend fields (kept for backwards compatibility)
+  host            String?
+  port            Int?          @default(80)
   type            ServiceType   @default(HTTP)
   protocol        String        @default("http")
+
+  // Load Balancer settings
+  loadBalancer        Boolean               @default(false)
+  lbStrategy          LoadBalancerStrategy  @default(ROUND_ROBIN)
+  lbStickySessions    Boolean               @default(false)      // Session affinity
+  lbCookieName        String?                                     // Cookie name for sticky sessions
+  lbHealthCheck       Boolean               @default(true)        // Enable LB health checks
+  lbHealthPath        String?                                     // Health check path (e.g., "/health")
+  lbHealthInterval    String                @default("10s")       // Check interval (e.g., "10s", "30s")
+  lbHealthTimeout     String                @default("3s")        // Health check timeout
+  lbPassHostHeader    Boolean               @default(true)        // Pass original Host header
+
+  // Multiple backends for load balancing
+  backends        ServiceBackend[]
 
   status          ServiceStatus @default(UNKNOWN)
   lastCheckedAt   DateTime?
@@ -296,8 +317,29 @@ model Service {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  @@unique([host, port])
   @@index([status])
+  @@index([loadBalancer])
+}
+
+// Service backend for load balancing (multiple servers per service)
+model ServiceBackend {
+  id              String        @id @default(uuid())
+  serviceId       String
+  service         Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  url             String        // Full URL: http://server1:3000
+  weight          Int           @default(1)  // Weight for weighted load balancing
+
+  // Health status (tracked by health checker)
+  healthy         Boolean       @default(true)
+  lastHealthCheck DateTime?
+  healthError     String?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([serviceId])
+  @@index([healthy])
 }
 
 // ===========================================

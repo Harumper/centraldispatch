@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Handle, Position } from 'reactflow';
 import { ServerIcon, SignalIcon, SignalSlashIcon, ChevronDownIcon, ChevronUpIcon, GlobeAltIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/solid';
-import { LockOpenIcon } from '@heroicons/react/24/outline';
+import { LockOpenIcon, ScaleIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 
 function ServiceNode({ data, selected }) {
@@ -25,7 +25,10 @@ function ServiceNode({ data, selected }) {
   const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-orange-500';
 
   const routes = data.routes || [];
+  const backends = data.backends || [];
   const hasRoutes = routes.length > 0;
+  const hasBackends = data.loadBalancer && backends.length > 0;
+  const canExpand = hasRoutes || hasBackends;
 
   // Check TLS status
   const hasSecureRoutes = routes.some(r => r.tlsEnabled);
@@ -78,14 +81,14 @@ function ServiceNode({ data, selected }) {
           </div>
           <div className="flex items-center gap-2">
             <div className={clsx('w-3 h-3 rounded-full', statusColors[data.status])} />
-            {hasRoutes && (
+            {canExpand && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsExpanded(!isExpanded);
                 }}
                 className="p-0.5 hover:bg-gray-700 rounded transition-colors"
-                title={isExpanded ? 'Collapse routes' : 'Expand routes'}
+                title={isExpanded ? 'Réduire' : 'Développer'}
               >
                 {isExpanded ? (
                   <ChevronUpIcon className="h-4 w-4 text-gray-400" />
@@ -106,30 +109,63 @@ function ServiceNode({ data, selected }) {
           </div>
         )}
 
-        {/* Backend URL */}
+        {/* Backend URL or Load Balancer info */}
         <div className="text-xs text-gray-400 space-y-1">
-          <div className="flex items-center">
-            {data.status === 'ONLINE' ? (
-              <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
-            ) : (
-              <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
-            )}
-            <span className="font-mono">{data.protocol}://{data.host}:{data.port}</span>
-          </div>
+          {data.loadBalancer ? (
+            <>
+              <div className="flex items-center gap-1.5">
+                <ScaleIcon className="h-3.5 w-3.5 text-purple-400" />
+                <span className="text-purple-300 font-medium">Load Balancer</span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-500">
+                <span className="capitalize">{data.lbStrategy?.toLowerCase().replace('_', ' ') || 'round robin'}</span>
+                <span>•</span>
+                <span>{data.backends?.length || 0} backends</span>
+              </div>
+              {data.lbStickySessions && (
+                <div className="text-purple-400/70 text-[10px]">🍪 Sticky sessions</div>
+              )}
+            </>
+          ) : (
+            <div className="flex items-center">
+              {data.status === 'ONLINE' ? (
+                <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
+              ) : (
+                <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
+              )}
+              <span className="font-mono">{data.protocol}://{data.host}:{data.port}</span>
+            </div>
+          )}
         </div>
 
-        {/* Collapsed: Show route count as clickable badge */}
-        {!isExpanded && hasRoutes && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsExpanded(true);
-            }}
-            className="mt-2 flex items-center gap-1 px-2 py-1 bg-orange-500/20 hover:bg-orange-500/30 rounded text-orange-300 text-xs transition-colors"
-          >
-            <GlobeAltIcon className="h-3 w-3" />
-            {routes.length} sous-domaine{routes.length > 1 ? 's' : ''}
-          </button>
+        {/* Collapsed: Show route/backend count as clickable badges */}
+        {!isExpanded && canExpand && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {hasBackends && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsExpanded(true);
+                }}
+                className="flex items-center gap-1 px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 rounded text-purple-300 text-xs transition-colors"
+              >
+                <ScaleIcon className="h-3 w-3" />
+                {backends.length} backend{backends.length > 1 ? 's' : ''}
+              </button>
+            )}
+            {hasRoutes && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsExpanded(true);
+                }}
+                className="flex items-center gap-1 px-2 py-1 bg-orange-500/20 hover:bg-orange-500/30 rounded text-orange-300 text-xs transition-colors"
+              >
+                <GlobeAltIcon className="h-3 w-3" />
+                {routes.length} route{routes.length > 1 ? 's' : ''}
+              </button>
+            )}
+          </div>
         )}
 
         {/* Tags (only when collapsed) */}
@@ -150,9 +186,47 @@ function ServiceNode({ data, selected }) {
         )}
       </div>
 
+      {/* Expanded: Load Balancer Backends */}
+      {isExpanded && data.loadBalancer && data.backends?.length > 0 && (
+        <div className="border-t border-purple-500/30 bg-purple-500/5 rounded-b-lg">
+          <div className="px-3 py-2">
+            <div className="text-xs text-purple-400 uppercase tracking-wide mb-2 flex items-center gap-1">
+              <ScaleIcon className="h-3 w-3" />
+              Backends ({data.backends.length})
+            </div>
+            <div className="space-y-1.5 max-h-[150px] overflow-y-auto">
+              {data.backends.map((backend, idx) => (
+                <div
+                  key={backend.id || idx}
+                  className="flex items-center justify-between p-2 bg-gray-900/50 rounded text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span
+                      className={clsx(
+                        'w-2 h-2 rounded-full flex-shrink-0',
+                        backend.healthy !== false ? 'bg-green-500' : 'bg-red-500'
+                      )}
+                    />
+                    <span className="text-white font-mono truncate" title={backend.url}>
+                      {backend.url}
+                    </span>
+                  </div>
+                  {data.lbStrategy === 'WEIGHTED' && (
+                    <span className="text-purple-400 ml-2 flex-shrink-0">w:{backend.weight}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Expanded: Routes/Subdomains list */}
       {isExpanded && hasRoutes && (
-        <div className="border-t border-gray-700 bg-gray-800/50 rounded-b-lg">
+        <div className={clsx(
+          "border-t border-gray-700 bg-gray-800/50",
+          !data.loadBalancer && "rounded-b-lg"
+        )}>
           <div className="px-3 py-2">
             <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 flex items-center gap-1">
               <GlobeAltIcon className="h-3 w-3" />

@@ -103,13 +103,16 @@ router.get('/', async (req, res) => {
     const services = await prisma.service.findMany({
       where,
       include: {
+        backends: {
+          orderBy: { weight: 'desc' }
+        },
         routes: {
           include: {
             domain: { select: { id: true, name: true, certificateType: true } }
           }
         },
         _count: {
-          select: { routes: true }
+          select: { routes: true, backends: true }
         }
       },
       orderBy: { name: 'asc' }
@@ -128,6 +131,9 @@ router.get('/:id', async (req, res) => {
     const service = await prisma.service.findUnique({
       where: { id: req.params.id },
       include: {
+        backends: {
+          orderBy: { weight: 'desc' }
+        },
         routes: {
           include: {
             domain: { select: { id: true, name: true } }
@@ -163,19 +169,40 @@ router.post('/', async (req, res) => {
       tags,
       environment,
       positionX,
-      positionY
+      positionY,
+      // Load balancer settings
+      loadBalancer,
+      lbStrategy,
+      lbStickySessions,
+      lbCookieName,
+      lbHealthCheck,
+      lbHealthPath,
+      lbHealthInterval,
+      lbHealthTimeout,
+      lbPassHostHeader,
+      backends
     } = req.body;
 
-    if (!name || !host) {
-      return res.status(400).json({ error: 'name and host are required' });
+    if (!name) {
+      return res.status(400).json({ error: 'name is required' });
+    }
+
+    // If not using load balancer, host is required
+    if (!loadBalancer && !host) {
+      return res.status(400).json({ error: 'host is required for non-load-balanced services' });
+    }
+
+    // If using load balancer, at least one backend is required
+    if (loadBalancer && (!backends || backends.length === 0)) {
+      return res.status(400).json({ error: 'At least one backend is required for load-balanced services' });
     }
 
     const service = await prisma.service.create({
       data: {
         name,
         description,
-        host,
-        port: port || 80,
+        host: loadBalancer ? null : host,
+        port: loadBalancer ? null : (port || 80),
         type: type || 'HTTP',
         protocol: protocol || 'http',
         healthEndpoint,
@@ -184,7 +211,27 @@ router.post('/', async (req, res) => {
         tags: tags || [],
         environment,
         positionX: positionX || 0,
-        positionY: positionY || 0
+        positionY: positionY || 0,
+        // Load balancer settings
+        loadBalancer: loadBalancer || false,
+        lbStrategy: lbStrategy || 'ROUND_ROBIN',
+        lbStickySessions: lbStickySessions || false,
+        lbCookieName: lbCookieName || null,
+        lbHealthCheck: lbHealthCheck !== false,
+        lbHealthPath: lbHealthPath || null,
+        lbHealthInterval: lbHealthInterval || '10s',
+        lbHealthTimeout: lbHealthTimeout || '3s',
+        lbPassHostHeader: lbPassHostHeader !== false,
+        // Create backends if load balancer is enabled
+        backends: loadBalancer && backends ? {
+          create: backends.map(b => ({
+            url: b.url,
+            weight: b.weight || 1
+          }))
+        } : undefined
+      },
+      include: {
+        backends: true
       }
     });
 
@@ -214,15 +261,37 @@ router.put('/:id', async (req, res) => {
     const { id } = req.params;
     const updates = req.body;
 
-    const previous = await prisma.service.findUnique({ where: { id } });
+    const previous = await prisma.service.findUnique({
+      where: { id },
+      include: { backends: true }
+    });
+
+    // Handle backends update if provided
+    if (updates.backends !== undefined) {
+      // Delete existing backends
+      await prisma.serviceBackend.deleteMany({
+        where: { serviceId: id }
+      });
+
+      // Create new backends if load balancer is enabled
+      if (updates.loadBalancer && updates.backends && updates.backends.length > 0) {
+        await prisma.serviceBackend.createMany({
+          data: updates.backends.map(b => ({
+            serviceId: id,
+            url: b.url,
+            weight: b.weight || 1
+          }))
+        });
+      }
+    }
 
     const service = await prisma.service.update({
       where: { id },
       data: {
         name: updates.name,
         description: updates.description,
-        host: updates.host,
-        port: updates.port,
+        host: updates.loadBalancer ? null : updates.host,
+        port: updates.loadBalancer ? null : updates.port,
         type: updates.type,
         protocol: updates.protocol,
         healthEndpoint: updates.healthEndpoint,
@@ -232,7 +301,20 @@ router.put('/:id', async (req, res) => {
         environment: updates.environment,
         status: updates.status,
         positionX: updates.positionX,
-        positionY: updates.positionY
+        positionY: updates.positionY,
+        // Load balancer settings
+        loadBalancer: updates.loadBalancer,
+        lbStrategy: updates.lbStrategy,
+        lbStickySessions: updates.lbStickySessions,
+        lbCookieName: updates.lbCookieName,
+        lbHealthCheck: updates.lbHealthCheck,
+        lbHealthPath: updates.lbHealthPath,
+        lbHealthInterval: updates.lbHealthInterval,
+        lbHealthTimeout: updates.lbHealthTimeout,
+        lbPassHostHeader: updates.lbPassHostHeader
+      },
+      include: {
+        backends: true
       }
     });
 
@@ -375,6 +457,163 @@ router.post('/health/all', async (req, res) => {
   } catch (error) {
     console.error('Error checking all health:', error);
     res.status(500).json({ error: 'Failed to check health' });
+  }
+});
+
+// ===========================================
+// Service Backend Management (for Load Balancing)
+// ===========================================
+
+// Add backend to service
+router.post('/:id/backends', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { url, weight } = req.body;
+
+    if (!url) {
+      return res.status(400).json({ error: 'Backend URL is required' });
+    }
+
+    const service = await prisma.service.findUnique({ where: { id } });
+    if (!service) {
+      return res.status(404).json({ error: 'Service not found' });
+    }
+
+    if (!service.loadBalancer) {
+      return res.status(400).json({ error: 'Service must have load balancer enabled to add backends' });
+    }
+
+    const backend = await prisma.serviceBackend.create({
+      data: {
+        serviceId: id,
+        url,
+        weight: weight || 1
+      }
+    });
+
+    res.status(201).json(backend);
+  } catch (error) {
+    console.error('Error adding backend:', error);
+    res.status(500).json({ error: 'Failed to add backend' });
+  }
+});
+
+// Update backend
+router.put('/:id/backends/:backendId', async (req, res) => {
+  try {
+    const { backendId } = req.params;
+    const { url, weight } = req.body;
+
+    const backend = await prisma.serviceBackend.update({
+      where: { id: backendId },
+      data: {
+        url,
+        weight
+      }
+    });
+
+    res.json(backend);
+  } catch (error) {
+    console.error('Error updating backend:', error);
+    res.status(500).json({ error: 'Failed to update backend' });
+  }
+});
+
+// Delete backend
+router.delete('/:id/backends/:backendId', async (req, res) => {
+  try {
+    const { id, backendId } = req.params;
+
+    // Check minimum backends requirement
+    const backendCount = await prisma.serviceBackend.count({
+      where: { serviceId: id }
+    });
+
+    if (backendCount <= 1) {
+      return res.status(400).json({ error: 'Cannot delete the last backend. Disable load balancer first.' });
+    }
+
+    await prisma.serviceBackend.delete({
+      where: { id: backendId }
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting backend:', error);
+    res.status(500).json({ error: 'Failed to delete backend' });
+  }
+});
+
+// Check health of all backends for a service
+router.post('/:id/backends/health', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const service = await prisma.service.findUnique({
+      where: { id },
+      include: { backends: true }
+    });
+
+    if (!service) {
+      return res.status(404).json({ error: 'Service not found' });
+    }
+
+    if (!service.loadBalancer || service.backends.length === 0) {
+      return res.json({ message: 'No backends to check', backends: [] });
+    }
+
+    const results = await Promise.all(
+      service.backends.map(async (backend) => {
+        try {
+          // Parse URL to get host and port
+          const url = new URL(backend.url);
+          const host = url.hostname;
+          const port = parseInt(url.port) || (url.protocol === 'https:' ? 443 : 80);
+
+          const { online, responseTime } = await checkTcpConnection(host, port);
+
+          // Update backend health status
+          await prisma.serviceBackend.update({
+            where: { id: backend.id },
+            data: {
+              healthy: online,
+              lastHealthCheck: new Date(),
+              healthError: online ? null : 'Connection failed'
+            }
+          });
+
+          return {
+            id: backend.id,
+            url: backend.url,
+            healthy: online,
+            responseTime,
+            checkedAt: new Date()
+          };
+        } catch (e) {
+          await prisma.serviceBackend.update({
+            where: { id: backend.id },
+            data: {
+              healthy: false,
+              lastHealthCheck: new Date(),
+              healthError: e.message
+            }
+          });
+
+          return {
+            id: backend.id,
+            url: backend.url,
+            healthy: false,
+            error: e.message,
+            checkedAt: new Date()
+          };
+        }
+      })
+    );
+
+    res.json({ backends: results });
+  } catch (error) {
+    console.error('Error checking backends health:', error);
+    res.status(500).json({ error: 'Failed to check backends health' });
   }
 });
 

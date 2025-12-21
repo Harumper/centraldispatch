@@ -18,6 +18,7 @@ import {
   ShieldCheckIcon,
   PencilIcon,
   XMarkIcon,
+  ScaleIcon,
 } from '@heroicons/react/24/outline';
 
 // Composant Accordéon pour un groupe de services
@@ -117,14 +118,23 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
               <p className="text-gray-400 text-sm mt-0.5">{service.description}</p>
             )}
             <div className="flex gap-4 mt-2 text-sm text-gray-400">
-              <span className="flex items-center font-mono text-xs">
-                {service.status === 'ONLINE' ? (
-                  <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
-                ) : (
-                  <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
-                )}
-                {service.protocol}://{service.host}:{service.port}
-              </span>
+              {service.loadBalancer ? (
+                <span className="flex items-center gap-1">
+                  <ScaleIcon className="h-3 w-3 text-purple-400" />
+                  <span className="text-xs text-purple-400">
+                    {service.backends?.length || 0} backends ({service.lbStrategy?.toLowerCase().replace('_', ' ')})
+                  </span>
+                </span>
+              ) : (
+                <span className="flex items-center font-mono text-xs">
+                  {service.status === 'ONLINE' ? (
+                    <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
+                  ) : (
+                    <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
+                  )}
+                  {service.protocol}://{service.host}:{service.port}
+                </span>
+              )}
               {service.environment && (
                 <span className="px-2 py-0.5 bg-gray-700 rounded text-xs">
                   {service.environment}
@@ -132,6 +142,20 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
               )}
               <span className="text-xs">{service._count?.routes || service.routes?.length || 0} routes</span>
             </div>
+            {/* Load balancer backends */}
+            {service.loadBalancer && service.backends?.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {service.backends.map((backend, idx) => (
+                  <div key={backend.id || idx} className="flex items-center gap-2 text-xs font-mono">
+                    <span className={`w-2 h-2 rounded-full ${backend.healthy !== false ? 'bg-green-400' : 'bg-red-400'}`} />
+                    <span className="text-gray-400">{backend.url}</span>
+                    {service.lbStrategy === 'WEIGHTED' && backend.weight && (
+                      <span className="text-gray-500">w:{backend.weight}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             {service.tags?.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">
                 {service.tags.map((tag, idx) => (
@@ -246,6 +270,17 @@ export default function Services() {
     healthEndpoint: '',
     environment: '',
     tags: '',
+    // Load balancer settings
+    loadBalancer: false,
+    lbStrategy: 'ROUND_ROBIN',
+    lbStickySessions: false,
+    lbCookieName: '',
+    lbHealthCheck: true,
+    lbHealthPath: '/health',
+    lbHealthInterval: '10s',
+    lbHealthTimeout: '3s',
+    lbPassHostHeader: true,
+    backends: [{ url: '', weight: 1 }],
   });
 
   // Route editing state
@@ -444,6 +479,17 @@ export default function Services() {
       healthEndpoint: '',
       environment: '',
       tags: '',
+      // Load balancer settings
+      loadBalancer: false,
+      lbStrategy: 'ROUND_ROBIN',
+      lbStickySessions: false,
+      lbCookieName: '',
+      lbHealthCheck: true,
+      lbHealthPath: '/health',
+      lbHealthInterval: '10s',
+      lbHealthTimeout: '3s',
+      lbPassHostHeader: true,
+      backends: [{ url: '', weight: 1 }],
     });
     setEditingService(null);
   };
@@ -453,12 +499,25 @@ export default function Services() {
     setFormData({
       name: service.name,
       description: service.description || '',
-      host: service.host,
-      port: service.port,
+      host: service.host || '',
+      port: service.port || 80,
       protocol: service.protocol,
       healthEndpoint: service.healthEndpoint || '',
       environment: service.environment || '',
       tags: service.tags?.join(', ') || '',
+      // Load balancer settings
+      loadBalancer: service.loadBalancer || false,
+      lbStrategy: service.lbStrategy || 'ROUND_ROBIN',
+      lbStickySessions: service.lbStickySessions || false,
+      lbCookieName: service.lbCookieName || '',
+      lbHealthCheck: service.lbHealthCheck !== false,
+      lbHealthPath: service.lbHealthPath || '/health',
+      lbHealthInterval: service.lbHealthInterval || '10s',
+      lbHealthTimeout: service.lbHealthTimeout || '3s',
+      lbPassHostHeader: service.lbPassHostHeader !== false,
+      backends: service.backends?.length > 0
+        ? service.backends.map(b => ({ url: b.url, weight: b.weight || 1 }))
+        : [{ url: '', weight: 1 }],
     });
     setShowModal(true);
   };
@@ -466,12 +525,33 @@ export default function Services() {
   const handleSubmit = (e) => {
     e.preventDefault();
     const data = {
-      ...formData,
-      port: parseInt(formData.port, 10),
+      name: formData.name,
+      description: formData.description,
+      protocol: formData.protocol,
+      healthEndpoint: formData.healthEndpoint,
+      environment: formData.environment,
       tags: formData.tags
         ? formData.tags.split(',').map((t) => t.trim()).filter(Boolean)
         : [],
+      // Load balancer settings
+      loadBalancer: formData.loadBalancer,
+      lbStrategy: formData.lbStrategy,
+      lbStickySessions: formData.lbStickySessions,
+      lbCookieName: formData.lbCookieName || null,
+      lbHealthCheck: formData.lbHealthCheck,
+      lbHealthPath: formData.lbHealthPath || null,
+      lbHealthInterval: formData.lbHealthInterval,
+      lbHealthTimeout: formData.lbHealthTimeout,
+      lbPassHostHeader: formData.lbPassHostHeader,
     };
+
+    // Add host/port for single backend or backends for LB
+    if (formData.loadBalancer) {
+      data.backends = formData.backends.filter(b => b.url.trim());
+    } else {
+      data.host = formData.host;
+      data.port = parseInt(formData.port, 10);
+    }
 
     if (editingService) {
       updateMutation.mutate({ id: editingService.id, data });
@@ -592,7 +672,7 @@ export default function Services() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700 max-h-[90vh] overflow-y-auto">
+          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-xl border border-gray-700 max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-semibold text-white mb-4">
               {editingService ? 'Edit Service' : 'New Service'}
             </h2>
@@ -617,29 +697,198 @@ export default function Services() {
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Host</label>
+
+              {/* Load Balancer Toggle */}
+              <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700">
+                <label className="flex items-center gap-3 cursor-pointer">
                   <input
-                    type="text"
-                    value={formData.host}
-                    onChange={(e) => setFormData({ ...formData, host: e.target.value })}
-                    placeholder="192.168.1.100"
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                    required
+                    type="checkbox"
+                    checked={formData.loadBalancer}
+                    onChange={(e) => setFormData({ ...formData, loadBalancer: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
                   />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Port</label>
-                  <input
-                    type="number"
-                    value={formData.port}
-                    onChange={(e) => setFormData({ ...formData, port: e.target.value })}
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                    required
-                  />
-                </div>
+                  <div className="flex items-center gap-2">
+                    <ScaleIcon className="h-5 w-5 text-purple-400" />
+                    <span className="text-white font-medium">Enable Load Balancer</span>
+                  </div>
+                </label>
+                <p className="text-xs text-gray-500 mt-2 ml-7">
+                  Distribute traffic across multiple backend servers
+                </p>
               </div>
+
+              {/* Single Backend Mode */}
+              {!formData.loadBalancer && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">Host</label>
+                    <input
+                      type="text"
+                      value={formData.host}
+                      onChange={(e) => setFormData({ ...formData, host: e.target.value })}
+                      placeholder="192.168.1.100"
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      required={!formData.loadBalancer}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">Port</label>
+                    <input
+                      type="number"
+                      value={formData.port}
+                      onChange={(e) => setFormData({ ...formData, port: e.target.value })}
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                      required={!formData.loadBalancer}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Load Balancer Configuration */}
+              {formData.loadBalancer && (
+                <div className="space-y-4 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg">
+                  {/* LB Strategy */}
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">Load Balancing Strategy</label>
+                    <select
+                      value={formData.lbStrategy}
+                      onChange={(e) => setFormData({ ...formData, lbStrategy: e.target.value })}
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-purple-500"
+                    >
+                      <option value="ROUND_ROBIN">Round Robin</option>
+                      <option value="WEIGHTED">Weighted</option>
+                      <option value="FAILOVER">Failover</option>
+                    </select>
+                  </div>
+
+                  {/* Backends List */}
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-2">Backend Servers</label>
+                    <div className="space-y-2">
+                      {formData.backends.map((backend, index) => (
+                        <div key={index} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={backend.url}
+                            onChange={(e) => {
+                              const newBackends = [...formData.backends];
+                              newBackends[index].url = e.target.value;
+                              setFormData({ ...formData, backends: newBackends });
+                            }}
+                            placeholder="http://server:8080"
+                            className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
+                          />
+                          {formData.lbStrategy === 'WEIGHTED' && (
+                            <input
+                              type="number"
+                              value={backend.weight}
+                              onChange={(e) => {
+                                const newBackends = [...formData.backends];
+                                newBackends[index].weight = parseInt(e.target.value, 10) || 1;
+                                setFormData({ ...formData, backends: newBackends });
+                              }}
+                              min="1"
+                              max="100"
+                              className="w-20 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
+                              title="Weight"
+                            />
+                          )}
+                          {formData.backends.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newBackends = formData.backends.filter((_, i) => i !== index);
+                                setFormData({ ...formData, backends: newBackends });
+                              }}
+                              className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg"
+                            >
+                              <TrashIcon className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData({
+                          ...formData,
+                          backends: [...formData.backends, { url: '', weight: 1 }]
+                        });
+                      }}
+                      className="mt-2 flex items-center gap-1 text-sm text-purple-400 hover:text-purple-300"
+                    >
+                      <PlusIcon className="h-4 w-4" /> Add Backend
+                    </button>
+                  </div>
+
+                  {/* Sticky Sessions */}
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.lbStickySessions}
+                        onChange={(e) => setFormData({ ...formData, lbStickySessions: e.target.checked })}
+                        className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+                      />
+                      <span className="text-sm text-gray-300">Sticky Sessions</span>
+                    </label>
+                    {formData.lbStickySessions && (
+                      <input
+                        type="text"
+                        value={formData.lbCookieName}
+                        onChange={(e) => setFormData({ ...formData, lbCookieName: e.target.value })}
+                        placeholder="Cookie name"
+                        className="flex-1 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:border-purple-500"
+                      />
+                    )}
+                  </div>
+
+                  {/* Health Check */}
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.lbHealthCheck}
+                        onChange={(e) => setFormData({ ...formData, lbHealthCheck: e.target.checked })}
+                        className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+                      />
+                      <span className="text-sm text-gray-300">Health Check</span>
+                    </label>
+                    {formData.lbHealthCheck && (
+                      <div className="flex-1 flex gap-2">
+                        <input
+                          type="text"
+                          value={formData.lbHealthPath}
+                          onChange={(e) => setFormData({ ...formData, lbHealthPath: e.target.value })}
+                          placeholder="/health"
+                          className="flex-1 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:border-purple-500"
+                        />
+                        <input
+                          type="text"
+                          value={formData.lbHealthInterval}
+                          onChange={(e) => setFormData({ ...formData, lbHealthInterval: e.target.value })}
+                          placeholder="10s"
+                          className="w-20 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:border-purple-500"
+                          title="Interval (e.g., 10s, 30s)"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Pass Host Header */}
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.lbPassHostHeader}
+                      onChange={(e) => setFormData({ ...formData, lbPassHostHeader: e.target.checked })}
+                      className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+                    />
+                    <span className="text-sm text-gray-300">Pass Host Header</span>
+                  </label>
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm text-gray-400 mb-1">Backend Protocol</label>
                 <select
