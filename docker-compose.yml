@@ -50,6 +50,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-tr43f1k_3ncrypt10n_k3y_32ch4rs}
       SESSION_SECRET: ${SESSION_SECRET:-traefik-manager-session-secret}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}

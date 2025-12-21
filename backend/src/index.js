@@ -38,6 +38,7 @@ const app = express();
 // Internal port (inside container) - different from API_PORT which is external
 const PORT = process.env.INTERNAL_PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
+const useSecureCookies = process.env.SECURE_COOKIES === 'true'; // Explicit opt-in for HTTPS
 
 // PostgreSQL session store
 const PgSession = connectPgSimple(session);
@@ -76,7 +77,7 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: isProduction, // true in production (requires HTTPS)
+    secure: useSecureCookies, // Only true when HTTPS is configured (SECURE_COOKIES=true)
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
     sameSite: 'lax' // Allow cookies on OAuth redirects
