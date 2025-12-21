@@ -120,6 +120,18 @@ class TraefikService {
       }
     };
 
+    // Add Docker provider if enabled (for auto-discovery of containers)
+    if (instance.dockerEnabled) {
+      config.providers.docker = {
+        exposedByDefault: instance.dockerExposedByDefault || false,
+        watch: true
+      };
+      // Add specific network if configured
+      if (instance.dockerNetwork) {
+        config.providers.docker.network = instance.dockerNetwork;
+      }
+    }
+
     // Remove undefined keys
     if (!config.ping) delete config.ping;
 
@@ -764,21 +776,36 @@ class TraefikService {
       networks: ['traefik_network']
     };
 
+    // Add Docker provider network if configured and different from traefik_network
+    if (instance.dockerEnabled && instance.dockerNetwork && instance.dockerNetwork !== 'traefik_network') {
+      serviceConfig.networks.push(instance.dockerNetwork);
+    }
+
     // Remove undefined keys
     Object.keys(serviceConfig).forEach(key => {
       if (serviceConfig[key] === undefined) delete serviceConfig[key];
     });
+
+    // Build networks configuration
+    const networksConfig = {
+      traefik_network: {
+        external: true
+      }
+    };
+
+    // Add Docker provider network if configured
+    if (instance.dockerEnabled && instance.dockerNetwork && instance.dockerNetwork !== 'traefik_network') {
+      networksConfig[instance.dockerNetwork] = {
+        external: true
+      };
+    }
 
     return {
       version: '3.8',
       services: {
         [instance.containerName]: serviceConfig
       },
-      networks: {
-        traefik_network: {
-          external: true
-        }
-      }
+      networks: networksConfig
     };
   }
 

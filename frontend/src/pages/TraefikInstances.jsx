@@ -31,6 +31,10 @@ export default function TraefikInstances() {
     httpPort: 80,
     httpsPort: 443,
     dashboardPort: '',
+    // Docker provider settings
+    dockerEnabled: false,
+    dockerNetwork: '',
+    dockerExposedByDefault: false,
   });
 
   // Entry Points state
@@ -211,6 +215,9 @@ export default function TraefikInstances() {
       httpPort: 80,
       httpsPort: 443,
       dashboardPort: '',
+      dockerEnabled: false,
+      dockerNetwork: '',
+      dockerExposedByDefault: false,
     });
     setEditingInstance(null);
   };
@@ -225,6 +232,9 @@ export default function TraefikInstances() {
       httpPort: instance.httpPort,
       httpsPort: instance.httpsPort,
       dashboardPort: instance.dashboardPort || '',
+      dockerEnabled: instance.dockerEnabled || false,
+      dockerNetwork: instance.dockerNetwork || '',
+      dockerExposedByDefault: instance.dockerExposedByDefault || false,
     });
     setShowModal(true);
   };
@@ -237,6 +247,7 @@ export default function TraefikInstances() {
       httpsPort: parseInt(formData.httpsPort),
       dashboardPort: formData.dashboardPort ? parseInt(formData.dashboardPort) : null,
       parentId: formData.parentId || null,
+      dockerNetwork: formData.dockerNetwork || null,
     };
 
     if (editingInstance) {
@@ -456,6 +467,11 @@ export default function TraefikInstances() {
                         </>
                       )}
                       <span>Domains: {instance.domains?.length || 0}</span>
+                      {instance.dockerEnabled && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
+                          🐳 Docker: {instance.dockerNetwork || 'default'}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -682,6 +698,57 @@ export default function TraefikInstances() {
                     />
                   </div>
                 </div>
+
+                {/* Docker Provider Section */}
+                <div className="border-t border-gray-700 pt-4 mt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                        <span className="text-xl">🐳</span> Docker Provider
+                      </h4>
+                      <p className="text-xs text-gray-500">Auto-découverte des conteneurs via labels Docker</p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.dockerEnabled}
+                        onChange={(e) => setFormData({ ...formData, dockerEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                    </label>
+                  </div>
+
+                  {formData.dockerEnabled && (
+                    <div className="space-y-3 bg-gray-800/50 rounded-lg p-4">
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">
+                          Réseau Docker
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.dockerNetwork}
+                          onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
+                          placeholder="traefik_default, traefik_network, etc."
+                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">
+                          Le réseau Docker où se trouvent les conteneurs à découvrir
+                        </p>
+                      </div>
+                      <label className="flex items-center gap-2 text-sm text-gray-300">
+                        <input
+                          type="checkbox"
+                          checked={formData.dockerExposedByDefault}
+                          onChange={(e) => setFormData({ ...formData, dockerExposedByDefault: e.target.checked })}
+                          className="rounded bg-gray-700 border-gray-600 text-primary-600 focus:ring-primary-500"
+                        />
+                        Exposer les conteneurs par défaut
+                        <span className="text-xs text-gray-500">(non recommandé)</span>
+                      </label>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
                   <div className="flex items-start gap-3">
@@ -698,6 +765,59 @@ export default function TraefikInstances() {
                       </p>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* Docker Provider Section - Available for all dispatchers */}
+              {formData.role === 'DISPATCHER' && formData.parentId && (
+                <div className="border-t border-gray-700 pt-4 mt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                        <span className="text-xl">🐳</span> Docker Provider
+                      </h4>
+                      <p className="text-xs text-gray-500">Auto-découverte des conteneurs via labels Docker</p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.dockerEnabled}
+                        onChange={(e) => setFormData({ ...formData, dockerEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                    </label>
+                  </div>
+
+                  {formData.dockerEnabled && (
+                    <div className="space-y-3 bg-gray-800/50 rounded-lg p-4">
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">
+                          Réseau Docker
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.dockerNetwork}
+                          onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
+                          placeholder="traefik_default, traefik_network, etc."
+                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">
+                          Le réseau Docker où se trouvent les conteneurs à découvrir (ex: Netbird)
+                        </p>
+                      </div>
+                      <label className="flex items-center gap-2 text-sm text-gray-300">
+                        <input
+                          type="checkbox"
+                          checked={formData.dockerExposedByDefault}
+                          onChange={(e) => setFormData({ ...formData, dockerExposedByDefault: e.target.checked })}
+                          className="rounded bg-gray-700 border-gray-600 text-primary-600 focus:ring-primary-500"
+                        />
+                        Exposer les conteneurs par défaut
+                        <span className="text-xs text-gray-500">(non recommandé)</span>
+                      </label>
+                    </div>
+                  )}
                 </div>
               )}
 

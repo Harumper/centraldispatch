@@ -63,6 +63,11 @@ model TraefikInstance {
   configDirty     Boolean   @default(true)
   lastConfigAppliedAt DateTime?
 
+  // Docker provider settings (for auto-discovery of containers)
+  dockerEnabled         Boolean   @default(false)
+  dockerNetwork         String?   // e.g., "traefik_default", "traefik_network"
+  dockerExposedByDefault Boolean  @default(false)
+
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")
