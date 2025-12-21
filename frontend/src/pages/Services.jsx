@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { serviceApi, domainApi } from '../services/api';
+import { serviceApi, domainApi, routeApi } from '../services/api';
 import {
   PlusIcon,
   TrashIcon,
@@ -16,6 +16,8 @@ import {
   LockClosedIcon,
   LockOpenIcon,
   ShieldCheckIcon,
+  PencilIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 // Composant Accordéon pour un groupe de services
@@ -67,7 +69,7 @@ function ServiceGroup({ title, icon, services, isExpanded, onToggle, children })
 }
 
 // Composant carte service individuelle
-function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthChecking }) {
+function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthChecking, onEditRoute }) {
   const statusColors = {
     ONLINE: 'bg-green-500/20 text-green-300',
     OFFLINE: 'bg-red-500/20 text-red-300',
@@ -142,6 +144,53 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
                 ))}
               </div>
             )}
+            {/* Routes avec domaine complet */}
+            {service.routes?.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-gray-700/50">
+                <p className="text-xs text-gray-500 mb-2">Routes:</p>
+                <div className="space-y-1">
+                  {service.routes.map((route) => {
+                    const fullDomain = route.subdomain === '@'
+                      ? route.domain?.name
+                      : `${route.subdomain}.${route.domain?.name}`;
+                    return (
+                      <div key={route.id} className="flex items-center justify-between group">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-cyan-400 font-mono">
+                            {fullDomain || 'N/A'}
+                          </span>
+                          {route.pathPrefix && (
+                            <span className="text-xs text-gray-500">{route.pathPrefix}</span>
+                          )}
+                          {route.type && route.type !== 'HTTP' && (
+                            <span className={`text-xs px-1.5 py-0.5 rounded ${
+                              route.type === 'TCP' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'
+                            }`}>
+                              {route.type}
+                            </span>
+                          )}
+                          {!route.enabled && (
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">
+                              disabled
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditRoute(route);
+                          }}
+                          className="p-1 text-gray-500 hover:text-white hover:bg-gray-700 rounded opacity-0 group-hover:opacity-100 transition-all"
+                          title="Edit route"
+                        >
+                          <PencilIcon className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {service.lastCheckedAt && (
               <p className="text-xs text-gray-500 mt-2">
                 Last checked: {new Date(service.lastCheckedAt).toLocaleString()}
@@ -197,6 +246,19 @@ export default function Services() {
     healthEndpoint: '',
     environment: '',
     tags: '',
+  });
+
+  // Route editing state
+  const [editingRoute, setEditingRoute] = useState(null);
+  const [routeForm, setRouteForm] = useState({
+    subdomain: '',
+    pathPrefix: '',
+    type: 'HTTP',
+    serviceUrl: '',
+    enabled: true,
+    tlsEnabled: true,
+    websocket: false,
+    stripPrefix: false,
   });
 
   // Fetch services with routes included
@@ -331,6 +393,47 @@ export default function Services() {
     },
   });
 
+  // Route update mutation
+  const updateRouteMutation = useMutation({
+    mutationFn: async ({ routeId, data }) => {
+      const response = await routeApi.updateRoute(routeId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success('Route updated');
+      queryClient.invalidateQueries(['services']);
+      queryClient.invalidateQueries(['domains']);
+      setEditingRoute(null);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to update route');
+    },
+  });
+
+  // Open route edit modal
+  const handleEditRoute = (route) => {
+    setRouteForm({
+      subdomain: route.subdomain || '@',
+      pathPrefix: route.pathPrefix || '',
+      type: route.type || 'HTTP',
+      serviceUrl: route.serviceUrl || '',
+      enabled: route.enabled !== false,
+      tlsEnabled: route.tlsEnabled !== false,
+      websocket: route.websocket || false,
+      stripPrefix: route.stripPrefix || false,
+    });
+    setEditingRoute(route);
+  };
+
+  // Save route changes
+  const handleSaveRoute = () => {
+    if (!editingRoute) return;
+    updateRouteMutation.mutate({
+      routeId: editingRoute.id,
+      data: routeForm,
+    });
+  };
+
   const resetForm = () => {
     setFormData({
       name: '',
@@ -444,6 +547,7 @@ export default function Services() {
                   onDelete={(id) => deleteMutation.mutate(id)}
                   onHealthCheck={(id) => healthCheckMutation.mutate(id)}
                   isHealthChecking={healthCheckMutation.isPending}
+                  onEditRoute={handleEditRoute}
                 />
               ))}
             </ServiceGroup>
@@ -466,6 +570,7 @@ export default function Services() {
                   onDelete={(id) => deleteMutation.mutate(id)}
                   onHealthCheck={(id) => healthCheckMutation.mutate(id)}
                   isHealthChecking={healthCheckMutation.isPending}
+                  onEditRoute={handleEditRoute}
                 />
               ))}
             </ServiceGroup>
@@ -605,6 +710,176 @@ export default function Services() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Route Edit Modal */}
+      {editingRoute && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold text-white">Edit Route</h3>
+              <button
+                onClick={() => setEditingRoute(null)}
+                className="p-1 text-gray-400 hover:text-white"
+              >
+                <XMarkIcon className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Domain (read-only) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Domain
+                </label>
+                <div className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-400">
+                  {editingRoute.domain?.name || 'N/A'}
+                </div>
+              </div>
+
+              {/* Subdomain */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Subdomain
+                </label>
+                <input
+                  type="text"
+                  value={routeForm.subdomain}
+                  onChange={(e) => setRouteForm({ ...routeForm, subdomain: e.target.value })}
+                  placeholder="@ for root, or subdomain name"
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Use @ for root domain, or enter subdomain (e.g., api, app.dev)
+                </p>
+              </div>
+
+              {/* Path Prefix */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Path Prefix (optional)
+                </label>
+                <input
+                  type="text"
+                  value={routeForm.pathPrefix}
+                  onChange={(e) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
+                  placeholder="/api, /v1, etc."
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                />
+              </div>
+
+              {/* Route Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Route Type
+                </label>
+                <select
+                  value={routeForm.type}
+                  onChange={(e) => setRouteForm({ ...routeForm, type: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                >
+                  <option value="HTTP">HTTP/HTTPS</option>
+                  <option value="TCP">TCP</option>
+                  <option value="UDP">UDP</option>
+                </select>
+              </div>
+
+              {/* Service URL */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Service URL
+                </label>
+                <input
+                  type="text"
+                  value={routeForm.serviceUrl}
+                  onChange={(e) => setRouteForm({ ...routeForm, serviceUrl: e.target.value })}
+                  placeholder="http://service:8080"
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                />
+              </div>
+
+              {/* Checkboxes */}
+              <div className="grid grid-cols-2 gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={routeForm.enabled}
+                    onChange={(e) => setRouteForm({ ...routeForm, enabled: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">Enabled</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={routeForm.tlsEnabled}
+                    onChange={(e) => setRouteForm({ ...routeForm, tlsEnabled: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">TLS</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={routeForm.websocket}
+                    onChange={(e) => setRouteForm({ ...routeForm, websocket: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">WebSocket</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={routeForm.stripPrefix}
+                    onChange={(e) => setRouteForm({ ...routeForm, stripPrefix: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">Strip Prefix</span>
+                </label>
+              </div>
+
+              {/* Preview */}
+              <div className="p-3 bg-gray-900 rounded-lg">
+                <div className="text-xs text-gray-500 mb-1">Preview</div>
+                <div className="text-sm text-white font-mono">
+                  {routeForm.subdomain === '@'
+                    ? editingRoute.domain?.name
+                    : `${routeForm.subdomain}.${editingRoute.domain?.name}`}
+                  {routeForm.pathPrefix && <span className="text-gray-500">{routeForm.pathPrefix}</span>}
+                  <span className="text-gray-600"> → </span>
+                  <span className="text-orange-400">{routeForm.serviceUrl || '...'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => setEditingRoute(null)}
+                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveRoute}
+                disabled={updateRouteMutation.isPending}
+                className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
+              >
+                {updateRouteMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+
+            {/* Error message */}
+            {updateRouteMutation.isError && (
+              <div className="mt-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-300 text-sm">
+                {updateRouteMutation.error?.response?.data?.error || 'Failed to update route'}
+              </div>
+            )}
           </div>
         </div>
       )}
