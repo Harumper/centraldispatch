@@ -358,12 +358,8 @@ class TraefikService {
             servers: [
               { url: `http://${child.containerName}:${childInternalPort}` }
             ],
-            passHostHeader: true,  // IMPORTANT: Forward Host header to dispatcher
-            healthCheck: {
-              path: '/ping',
-              interval: '10s',
-              timeout: '3s'
-            }
+            passHostHeader: true  // IMPORTANT: Forward Host header to dispatcher
+            // Note: No healthCheck - dispatcher's /ping endpoint is on API port, not web port
           }
         };
 
