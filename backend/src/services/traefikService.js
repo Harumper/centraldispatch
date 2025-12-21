@@ -392,10 +392,11 @@ class TraefikService {
             config.http.routers[rootRouterName].tls = tlsConfig;
           }
 
-          // Route for all subdomains
+          // Route for all subdomains (Traefik v3 regex syntax)
           const subRouterName = `router-${domainSlug}-wildcard`;
+          const escapedDomain = domain.name.replace(/\./g, '[.]');
           config.http.routers[subRouterName] = {
-            rule: `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)`,
+            rule: `HostRegexp(\`[a-z0-9-]+[.]${escapedDomain}\`)`,
             service: childServiceName,
             entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
             priority: 0
@@ -418,9 +419,9 @@ class TraefikService {
               service: childServiceName,
               priority: 1
             };
-            // Redirect subdomains
+            // Redirect subdomains (Traefik v3 regex syntax)
             config.http.routers[`redirect-${domainSlug}-wildcard`] = {
-              rule: `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)${acmeExclusion}`,
+              rule: `HostRegexp(\`[a-z0-9-]+[.]${escapedDomain}\`)${acmeExclusion}`,
               entryPoints: httpEntryPoints,
               middlewares: ['redirect-to-https'],
               service: childServiceName,
@@ -493,7 +494,9 @@ class TraefikService {
           if (route.subdomain === '@') {
             rule = `Host(\`${domain.name}\`)`;
           } else if (route.subdomain === '*') {
-            rule = `HostRegexp(\`^[a-z0-9-]+\\.${domain.name.replace(/\./g, '\\.')}$\`)`;
+            // Traefik v3 regex syntax - use [.] instead of \\.
+            const escapedDomainName = domain.name.replace(/\./g, '[.]');
+            rule = `HostRegexp(\`[a-z0-9-]+[.]${escapedDomainName}\`)`;
           } else {
             rule = `Host(\`${route.subdomain}.${domain.name}\`)`;
           }
