@@ -417,13 +417,14 @@ class TraefikService {
           }
 
           // Route for all subdomains (Traefik v3 regex syntax)
+          // Priority -10 so Docker provider routes (auto-discovered) take precedence
           const subRouterName = `router-${domainSlug}-wildcard`;
           const escapedDomain = domain.name.replace(/\./g, '[.]');
           config.http.routers[subRouterName] = {
             rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)`,
             service: childServiceName,
             entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
-            priority: 0
+            priority: -10
           };
           if (httpsEntryPoints.length > 0) {
             config.http.routers[subRouterName].tls = tlsConfig;
@@ -444,12 +445,13 @@ class TraefikService {
               priority: 1
             };
             // Redirect subdomains (Traefik v3 regex syntax)
+            // Priority -10 so Docker provider routes (auto-discovered) take precedence
             config.http.routers[`redirect-${domainSlug}-wildcard`] = {
               rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)${acmeExclusion}`,
               entryPoints: httpEntryPoints,
               middlewares: ['redirect-to-https'],
               service: childServiceName,
-              priority: 0
+              priority: -10
             };
           }
         }
