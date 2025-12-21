@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -7,12 +8,65 @@ import {
   GlobeAltIcon,
   ServerIcon,
   SignalIcon,
+  PencilIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
+import { routeApi } from '../services/api';
 
 export default function RoutesTable({ domains, services }) {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [filterDomain, setFilterDomain] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+
+  // Edit modal state
+  const [editingRoute, setEditingRoute] = useState(null);
+  const [editForm, setEditForm] = useState({
+    subdomain: '',
+    pathPrefix: '',
+    type: 'HTTP',
+    serviceUrl: '',
+    enabled: true,
+    tlsEnabled: true,
+    websocket: false,
+    stripPrefix: false,
+  });
+
+  // Update route mutation
+  const updateRouteMutation = useMutation({
+    mutationFn: async ({ routeId, data }) => {
+      const response = await routeApi.updateRoute(routeId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['domains']);
+      setEditingRoute(null);
+    },
+  });
+
+  // Open edit modal
+  const handleEditRoute = (route) => {
+    setEditForm({
+      subdomain: route.subdomain || '@',
+      pathPrefix: route.pathPrefix || '',
+      type: route.type || 'HTTP',
+      serviceUrl: route.serviceUrl || '',
+      enabled: route.enabled !== false,
+      tlsEnabled: route.tlsEnabled !== false,
+      websocket: route.websocket || false,
+      stripPrefix: route.stripPrefix || false,
+    });
+    setEditingRoute(route);
+  };
+
+  // Save route changes
+  const handleSaveRoute = () => {
+    if (!editingRoute) return;
+    updateRouteMutation.mutate({
+      routeId: editingRoute.id,
+      data: editForm,
+    });
+  };
 
   // Flatten all routes from domains
   const allRoutes = useMemo(() => {
@@ -151,6 +205,9 @@ export default function RoutesTable({ domains, services }) {
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                 Options
               </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-700">
@@ -199,6 +256,15 @@ export default function RoutesTable({ domains, services }) {
                 {/* Options */}
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
+                    {route.type && route.type !== 'HTTP' && (
+                      <span className={`px-2 py-0.5 text-xs rounded ${
+                        route.type === 'TCP'
+                          ? 'bg-cyan-500/20 text-cyan-300'
+                          : 'bg-amber-500/20 text-amber-300'
+                      }`}>
+                        {route.type}
+                      </span>
+                    )}
                     {route.websocket && (
                       <span className="px-2 py-0.5 text-xs rounded bg-purple-500/20 text-purple-300">
                         WebSocket
@@ -221,6 +287,17 @@ export default function RoutesTable({ domains, services }) {
                     )}
                   </div>
                 </td>
+
+                {/* Actions */}
+                <td className="px-4 py-3">
+                  <button
+                    onClick={() => handleEditRoute(route)}
+                    className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition-colors"
+                    title="Edit route"
+                  >
+                    <PencilIcon className="h-4 w-4" />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -232,6 +309,176 @@ export default function RoutesTable({ domains, services }) {
           </div>
         )}
       </div>
+
+      {/* Edit Route Modal */}
+      {editingRoute && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold text-white">Edit Route</h3>
+              <button
+                onClick={() => setEditingRoute(null)}
+                className="p-1 text-gray-400 hover:text-white"
+              >
+                <XMarkIcon className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Domain (read-only) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Domain
+                </label>
+                <div className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-400">
+                  {editingRoute.domainName}
+                </div>
+              </div>
+
+              {/* Subdomain */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Subdomain
+                </label>
+                <input
+                  type="text"
+                  value={editForm.subdomain}
+                  onChange={(e) => setEditForm({ ...editForm, subdomain: e.target.value })}
+                  placeholder="@ for root, or subdomain name"
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Use @ for root domain, or enter subdomain (e.g., api, app.dev)
+                </p>
+              </div>
+
+              {/* Path Prefix */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Path Prefix (optional)
+                </label>
+                <input
+                  type="text"
+                  value={editForm.pathPrefix}
+                  onChange={(e) => setEditForm({ ...editForm, pathPrefix: e.target.value })}
+                  placeholder="/api, /v1, etc."
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                />
+              </div>
+
+              {/* Route Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Route Type
+                </label>
+                <select
+                  value={editForm.type}
+                  onChange={(e) => setEditForm({ ...editForm, type: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                >
+                  <option value="HTTP">HTTP/HTTPS</option>
+                  <option value="TCP">TCP</option>
+                  <option value="UDP">UDP</option>
+                </select>
+              </div>
+
+              {/* Service URL */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">
+                  Service URL
+                </label>
+                <input
+                  type="text"
+                  value={editForm.serviceUrl}
+                  onChange={(e) => setEditForm({ ...editForm, serviceUrl: e.target.value })}
+                  placeholder="http://service:8080"
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                />
+              </div>
+
+              {/* Checkboxes */}
+              <div className="grid grid-cols-2 gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editForm.enabled}
+                    onChange={(e) => setEditForm({ ...editForm, enabled: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">Enabled</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editForm.tlsEnabled}
+                    onChange={(e) => setEditForm({ ...editForm, tlsEnabled: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">TLS</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editForm.websocket}
+                    onChange={(e) => setEditForm({ ...editForm, websocket: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">WebSocket</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editForm.stripPrefix}
+                    onChange={(e) => setEditForm({ ...editForm, stripPrefix: e.target.checked })}
+                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+                  />
+                  <span className="text-sm text-gray-300">Strip Prefix</span>
+                </label>
+              </div>
+
+              {/* Preview */}
+              <div className="p-3 bg-gray-900 rounded-lg">
+                <div className="text-xs text-gray-500 mb-1">Preview</div>
+                <div className="text-sm text-white font-mono">
+                  {editForm.subdomain === '@'
+                    ? editingRoute.domainName
+                    : `${editForm.subdomain}.${editingRoute.domainName}`}
+                  {editForm.pathPrefix && <span className="text-gray-500">{editForm.pathPrefix}</span>}
+                  <span className="text-gray-600"> → </span>
+                  <span className="text-orange-400">{editForm.serviceUrl || '...'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                onClick={() => setEditingRoute(null)}
+                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveRoute}
+                disabled={updateRouteMutation.isPending}
+                className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
+              >
+                {updateRouteMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+
+            {/* Error message */}
+            {updateRouteMutation.isError && (
+              <div className="mt-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-300 text-sm">
+                {updateRouteMutation.error?.response?.data?.error || 'Failed to update route'}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

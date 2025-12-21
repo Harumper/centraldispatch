@@ -197,7 +197,10 @@ router.put('/:id', async (req, res) => {
         tlsEnabled: updates.tlsEnabled,
         certResolver: updates.certResolver,
         priority: updates.priority,
-        enabled: updates.enabled
+        enabled: updates.enabled,
+        websocket: updates.websocket,
+        stripPrefix: updates.stripPrefix,
+        passHostHeader: updates.passHostHeader
       },
       include: {
         domain: { select: { id: true, name: true, traefikId: true } }

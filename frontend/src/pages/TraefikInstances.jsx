@@ -656,6 +656,7 @@ export default function TraefikInstances() {
 
               {/* Show ports only for MASTER role */}
               {formData.role === 'MASTER' ? (
+                <>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm text-gray-400 mb-1">
@@ -749,6 +750,7 @@ export default function TraefikInstances() {
                     </div>
                   )}
                 </div>
+                </>
               ) : (
                 <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
                   <div className="flex items-start gap-3">
