@@ -3,6 +3,7 @@ import path from 'path';
 import yaml from 'js-yaml';
 import Docker from 'dockerode';
 import prisma from '../config/database.js';
+import { decrypt } from '../utils/encryption.js';
 
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -730,11 +731,11 @@ class TraefikService {
     // Build environment variables for DNS challenge
     const environment = [];
     if (this._globalSettings?.acmeChallengeType === 'DNS' && this._ovhCredential) {
-      // OVH credentials for DNS challenge
+      // OVH credentials for DNS challenge - decrypt before passing to container
       environment.push(`OVH_ENDPOINT=${this._ovhCredential.endpoint || 'ovh-eu'}`);
-      environment.push(`OVH_APPLICATION_KEY=${this._ovhCredential.appKey}`);
-      environment.push(`OVH_APPLICATION_SECRET=${this._ovhCredential.appSecret}`);
-      environment.push(`OVH_CONSUMER_KEY=${this._ovhCredential.consumerKey}`);
+      environment.push(`OVH_APPLICATION_KEY=${decrypt(this._ovhCredential.appKey)}`);
+      environment.push(`OVH_APPLICATION_SECRET=${decrypt(this._ovhCredential.appSecret)}`);
+      environment.push(`OVH_CONSUMER_KEY=${decrypt(this._ovhCredential.consumerKey)}`);
     }
 
     const serviceConfig = {
@@ -812,13 +813,13 @@ class TraefikService {
       PortBindings['8080/tcp'] = [{ HostPort: instance.dashboardPort.toString() }];
     }
 
-    // Build environment variables for DNS challenge
+    // Build environment variables for DNS challenge - decrypt before passing to container
     const Env = [];
     if (this._globalSettings?.acmeChallengeType === 'DNS' && this._ovhCredential) {
       Env.push(`OVH_ENDPOINT=${this._ovhCredential.endpoint || 'ovh-eu'}`);
-      Env.push(`OVH_APPLICATION_KEY=${this._ovhCredential.appKey}`);
-      Env.push(`OVH_APPLICATION_SECRET=${this._ovhCredential.appSecret}`);
-      Env.push(`OVH_CONSUMER_KEY=${this._ovhCredential.consumerKey}`);
+      Env.push(`OVH_APPLICATION_KEY=${decrypt(this._ovhCredential.appKey)}`);
+      Env.push(`OVH_APPLICATION_SECRET=${decrypt(this._ovhCredential.appSecret)}`);
+      Env.push(`OVH_CONSUMER_KEY=${decrypt(this._ovhCredential.consumerKey)}`);
     }
 
     const containerConfig = {
