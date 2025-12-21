@@ -18,6 +18,7 @@ import ServiceGroupNode from '../components/nodes/ServiceGroupNode';
 import InternetNode from '../components/nodes/InternetNode';
 import SwitchEdge from '../components/edges/SwitchEdge';
 import RoutesTable from '../components/RoutesTable';
+import DockerRoutesPanel from '../components/DockerRoutesPanel';
 import {
   PlusIcon,
   ArrowPathIcon,
@@ -704,9 +705,12 @@ export default function Canvas() {
           </div>
         </Panel>
 
-        {/* Selected Node Info */}
-        {selectedNode && (
-          <Panel position="bottom-right">
+        {/* Docker Routes Panel */}
+        <Panel position="bottom-right" className="flex flex-col gap-2">
+          <DockerRoutesPanel />
+
+          {/* Selected Node Info */}
+          {selectedNode && (
             <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 w-64">
               <h3 className="text-white font-semibold mb-2">
                 {selectedNode.data.name || 'Internet'}
@@ -738,8 +742,8 @@ export default function Canvas() {
                 </div>
               )}
             </div>
-          </Panel>
-        )}
+          )}
+        </Panel>
       </ReactFlow>
 
       {/* Route Creation Modal */}

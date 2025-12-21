@@ -51,6 +51,9 @@ export const traefikApi = {
   getPendingChanges: () => api.get('/traefik/pending-changes'),
   applyInstance: (id) => api.post(`/traefik/instances/${id}/apply`),
   applyAll: () => api.post('/traefik/apply-all'),
+  // Docker routes
+  getDockerRoutes: (id) => api.get(`/traefik/instances/${id}/docker-routes`),
+  getAllDockerRoutes: () => api.get('/traefik/docker-routes'),
 };
 
 export const domainApi = {

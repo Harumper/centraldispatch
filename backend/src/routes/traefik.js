@@ -1120,4 +1120,89 @@ router.post('/apply-all', async (req, res) => {
   }
 });
 
+// ===========================================
+// Docker Routes Discovery
+// ===========================================
+
+// Get Docker-discovered routes from Traefik API
+router.get('/instances/:id/docker-routes', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        containerName: true,
+        dockerEnabled: true,
+        dockerNetwork: true
+      }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (!instance.dockerEnabled) {
+      return res.json({ routes: [], message: 'Docker provider not enabled' });
+    }
+
+    // Query Traefik API for routers
+    const dockerRoutes = await traefikService.getDockerRoutes(instance.containerName);
+
+    res.json({
+      instanceId: instance.id,
+      instanceName: instance.name,
+      dockerNetwork: instance.dockerNetwork,
+      routes: dockerRoutes
+    });
+  } catch (error) {
+    console.error('Error fetching Docker routes:', error);
+    res.status(500).json({ error: 'Failed to fetch Docker routes' });
+  }
+});
+
+// Get all Docker routes across all instances with Docker provider enabled
+router.get('/docker-routes', async (req, res) => {
+  try {
+    const instances = await prisma.traefikInstance.findMany({
+      where: { dockerEnabled: true },
+      select: {
+        id: true,
+        name: true,
+        containerName: true,
+        dockerNetwork: true
+      }
+    });
+
+    const allRoutes = [];
+
+    for (const instance of instances) {
+      try {
+        const routes = await traefikService.getDockerRoutes(instance.containerName);
+        allRoutes.push({
+          instanceId: instance.id,
+          instanceName: instance.name,
+          dockerNetwork: instance.dockerNetwork,
+          routes
+        });
+      } catch (err) {
+        console.error(`Error fetching Docker routes for ${instance.name}:`, err);
+        allRoutes.push({
+          instanceId: instance.id,
+          instanceName: instance.name,
+          routes: [],
+          error: err.message
+        });
+      }
+    }
+
+    res.json(allRoutes);
+  } catch (error) {
+    console.error('Error fetching all Docker routes:', error);
+    res.status(500).json({ error: 'Failed to fetch Docker routes' });
+  }
+});
+
 export default router;

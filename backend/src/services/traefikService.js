@@ -1307,6 +1307,82 @@ class TraefikService {
       return { applied: 0, error: error.message };
     }
   }
+
+  /**
+   * Get Docker-discovered routes from Traefik API
+   * Queries the Traefik container's API to get routes from the Docker provider
+   */
+  async getDockerRoutes(containerName) {
+    try {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [containerName] }
+      });
+
+      if (containers.length === 0) {
+        throw new Error('Container not deployed');
+      }
+
+      const container = docker.getContainer(containers[0].Id);
+
+      // NOTE: container.createExec is Dockerode API, NOT child_process
+      const dockerExec = await container.createExec({
+        Cmd: ['wget', '-qO-', 'http://localhost:8080/api/http/routers'],
+        AttachStdout: true,
+        AttachStderr: true
+      });
+
+      const stream = await dockerExec.start({ hijack: true, stdin: false });
+
+      return new Promise((resolve, reject) => {
+        let data = '';
+
+        stream.on('data', (chunk) => {
+          // Docker stream has 8-byte header per chunk
+          if (chunk.length > 8) {
+            data += chunk.slice(8).toString('utf8');
+          }
+        });
+
+        stream.on('end', () => {
+          try {
+            // Parse JSON response
+            const routers = JSON.parse(data);
+
+            // Filter for Docker provider routes only
+            const dockerRoutes = routers
+              .filter(router => router.provider === 'docker')
+              .map(router => ({
+                name: router.name,
+                rule: router.rule,
+                service: router.service,
+                entryPoints: router.entryPoints || [],
+                status: router.status,
+                tls: router.tls ? true : false,
+                priority: router.priority
+              }));
+
+            resolve(dockerRoutes);
+          } catch (parseError) {
+            console.error('[getDockerRoutes] Parse error:', parseError, 'Data:', data);
+            resolve([]);
+          }
+        });
+
+        stream.on('error', (err) => {
+          reject(err);
+        });
+
+        // Timeout after 5 seconds
+        setTimeout(() => {
+          resolve([]);
+        }, 5000);
+      });
+    } catch (error) {
+      console.error('[getDockerRoutes] Error:', error);
+      throw new Error(`Failed to get Docker routes: ${error.message}`);
+    }
+  }
 }
 
 export default new TraefikService();
