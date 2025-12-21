@@ -66,7 +66,10 @@ router.post('/instances', async (req, res) => {
       httpsPort,
       dashboardPort,
       positionX,
-      positionY
+      positionY,
+      dockerEnabled,
+      dockerNetwork,
+      dockerExposedByDefault
     } = req.body;
 
     // Validate port ranges (Bug #6)
@@ -112,6 +115,9 @@ router.post('/instances', async (req, res) => {
         dashboardPort,
         positionX: positionX || 0,
         positionY: positionY || 0,
+        dockerEnabled: dockerEnabled || false,
+        dockerNetwork: dockerNetwork || null,
+        dockerExposedByDefault: dockerExposedByDefault || false,
         config: {
           create: {
             staticConfig: {},
@@ -214,7 +220,10 @@ router.put('/instances/:id', async (req, res) => {
         httpsPort: updates.httpsPort,
         dashboardPort: updates.dashboardPort,
         positionX: updates.positionX,
-        positionY: updates.positionY
+        positionY: updates.positionY,
+        dockerEnabled: updates.dockerEnabled,
+        dockerNetwork: updates.dockerNetwork,
+        dockerExposedByDefault: updates.dockerExposedByDefault
       },
       include: { config: true }
     });

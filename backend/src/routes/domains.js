@@ -82,7 +82,8 @@ router.post('/', async (req, res) => {
       certificateType,
       ovhCredentialId,
       positionX,
-      positionY
+      positionY,
+      wildcardSans
     } = req.body;
 
     // Validate domain name (allow subdomains and local TLDs)
@@ -108,7 +109,8 @@ router.post('/', async (req, res) => {
         certificateType: effectiveCertType,
         ovhCredentialId,
         positionX: positionX || 0,
-        positionY: positionY || 0
+        positionY: positionY || 0,
+        wildcardSans: wildcardSans || []
       },
       include: {
         traefik: { select: { id: true, name: true } }
@@ -187,7 +189,8 @@ router.put('/:id', async (req, res) => {
         ovhCredentialId: updates.ovhCredentialId,
         status: updates.status,
         positionX: updates.positionX,
-        positionY: updates.positionY
+        positionY: updates.positionY,
+        wildcardSans: updates.wildcardSans
       },
       include: {
         traefik: { select: { id: true, name: true } }

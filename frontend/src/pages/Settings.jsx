@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { systemApi, importApi, traefikApi, settingsApi, ovhApi } from '../services/api';
@@ -54,19 +54,23 @@ export default function Settings() {
   const { data: appSettings, isLoading: settingsLoading } = useQuery({
     queryKey: ['app-settings'],
     queryFn: () => settingsApi.getSettings().then((res) => res.data),
-    onSuccess: (data) => {
-      if (data?.acmeEmail && !acmeEmailEditing) {
-        setAcmeEmail(data.acmeEmail);
+  });
+
+  // Sync form state with loaded settings
+  useEffect(() => {
+    if (appSettings) {
+      if (appSettings.acmeEmail && !acmeEmailEditing) {
+        setAcmeEmail(appSettings.acmeEmail);
       }
       if (!dnsSettingsEditing) {
-        if (data?.acmeChallengeType) setChallengeType(data.acmeChallengeType);
-        if (data?.dnsProvider) setDnsProvider(data.dnsProvider);
-        if (data?.dnsDelayBeforeCheck) setDnsDelayBeforeCheck(data.dnsDelayBeforeCheck);
-        if (data?.dnsResolvers) setDnsResolvers(data.dnsResolvers.join(', '));
-        if (data?.ovhCredentialId) setOvhCredentialId(data.ovhCredentialId);
+        if (appSettings.acmeChallengeType) setChallengeType(appSettings.acmeChallengeType);
+        if (appSettings.dnsProvider) setDnsProvider(appSettings.dnsProvider);
+        if (appSettings.dnsDelayBeforeCheck) setDnsDelayBeforeCheck(appSettings.dnsDelayBeforeCheck);
+        if (appSettings.dnsResolvers) setDnsResolvers(appSettings.dnsResolvers.join(', '));
+        if (appSettings.ovhCredentialId) setOvhCredentialId(appSettings.ovhCredentialId);
       }
-    },
-  });
+    }
+  }, [appSettings]);
 
   // Get ACME status
   const { data: acmeStatus } = useQuery({
