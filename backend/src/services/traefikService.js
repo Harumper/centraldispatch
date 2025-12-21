@@ -317,12 +317,16 @@ class TraefikService {
     }
 
     // Get entry points by routing mode for easier lookup
-    const httpEntryPoints = instance.entryPoints
+    // Note: Empty array is truthy, so we need explicit length check for fallback
+    let httpEntryPoints = instance.entryPoints
       ?.filter(ep => ep.routingMode === 'HTTP')
-      .map(ep => ep.name) || ['web'];
-    const httpsEntryPoints = instance.entryPoints
+      .map(ep => ep.name) || [];
+    if (httpEntryPoints.length === 0) httpEntryPoints = ['web'];
+
+    let httpsEntryPoints = instance.entryPoints
       ?.filter(ep => ep.routingMode === 'HTTPS')
-      .map(ep => ep.name) || ['websecure'];
+      .map(ep => ep.name) || [];
+    if (httpsEntryPoints.length === 0) httpsEntryPoints = ['websecure'];
     const tcpEntryPoints = instance.entryPoints
       ?.filter(ep => ep.routingMode === 'TCP_PASSTHROUGH')
       .map(ep => ep.name) || [];
