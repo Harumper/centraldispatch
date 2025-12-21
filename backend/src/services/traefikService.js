@@ -198,7 +198,9 @@ class TraefikService {
           const dnsProvider = this._globalSettings.dnsProvider.toLowerCase();
           acmeConfig.dnsChallenge = {
             provider: dnsProvider,
-            delayBeforeCheck: `${this._globalSettings?.dnsDelayBeforeCheck || 30}s`,
+            propagation: {
+              delayBeforeChecks: `${this._globalSettings?.dnsDelayBeforeCheck || 30}s`
+            },
             resolvers: this._globalSettings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53']
           };
         } else {

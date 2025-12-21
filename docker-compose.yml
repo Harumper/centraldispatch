@@ -9,8 +9,6 @@
 #   - 23080: DNS Admin UI
 # ===========================================
 
-version: '3.8'
-
 services:
   # ===========================================
   # PostgreSQL Database
@@ -45,6 +43,10 @@ services:
     container_name: traefik-manager-api
     restart: unless-stopped
     environment:
+      # Locale settings for proper character encoding
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      TERM: xterm-256color
       NODE_ENV: ${NODE_ENV:-development}
       DATABASE_URL: postgresql://${POSTGRES_USER:-traefik_manager}:${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}@postgres:5432/${POSTGRES_DB:-traefik_manager}
       JWT_SECRET: ${JWT_SECRET:-tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024}
