@@ -382,7 +382,14 @@ class TraefikService {
           const isMkcert = domain.certificateType === 'MKCERT';
           const tlsConfig = isMkcert
             ? {}  // Empty = use certificate from tls.certificates section
-            : { certResolver: 'letsencrypt' };
+            : {
+                certResolver: 'letsencrypt',
+                // Request wildcard certificate covering root + all subdomains
+                domains: [{
+                  main: domain.name,
+                  sans: [`*.${domain.name}`]
+                }]
+              };
 
           // Route for root domain
           const rootRouterName = `router-${domainSlug}-root`;
