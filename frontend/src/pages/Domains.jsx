@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { domainApi, traefikApi, ovhApi, dynhostApi, certificateApi } from '../services/api';
+import { domainApi, traefikApi, ovhApi, dynhostApi, certificateApi, routeApi } from '../services/api';
 import {
   PlusIcon,
   TrashIcon,
@@ -12,6 +12,9 @@ import {
   ShieldCheckIcon,
   SignalIcon,
   ArrowDownTrayIcon,
+  PencilIcon,
+  ShieldExclamationIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 const DYNHOST_PROVIDERS = [
@@ -53,6 +56,21 @@ export default function Domains() {
   });
   const [dynhostConfig, setDynhostConfig] = useState(null);
   const [certInfo, setCertInfo] = useState(null);
+  const [domainRoutes, setDomainRoutes] = useState([]);
+  const [editingRoute, setEditingRoute] = useState(null);
+  const [routeForm, setRouteForm] = useState({
+    subdomain: '',
+    pathPrefix: '',
+    type: 'HTTP',
+    serviceUrl: '',
+    enabled: true,
+    tlsEnabled: true,
+    websocket: false,
+    stripPrefix: false,
+    wafEnabled: false,
+    wafMode: 'BLOCK',
+    wafLevel: 'MEDIUM',
+  });
 
   const { data: domains, isLoading } = useQuery({
     queryKey: ['domains'],
@@ -75,7 +93,7 @@ export default function Domains() {
     refetchInterval: 60000,
   });
 
-  // Load DynHost config when editing
+  // Load DynHost config and routes when editing
   useEffect(() => {
     if (editingDomain?.id) {
       dynhostApi.getConfig(editingDomain.id)
@@ -97,8 +115,59 @@ export default function Domains() {
       certificateApi.getCertificate(editingDomain.id)
         .then(res => setCertInfo(res.data))
         .catch(() => setCertInfo(null));
+
+      // Load routes for this domain
+      routeApi.getRoutes({ domainId: editingDomain.id })
+        .then(res => setDomainRoutes(res.data))
+        .catch(() => setDomainRoutes([]));
+    } else {
+      setDomainRoutes([]);
     }
   }, [editingDomain?.id]);
+
+  // Route update mutation
+  const updateRouteMutation = useMutation({
+    mutationFn: ({ routeId, data }) => routeApi.updateRoute(routeId, data),
+    onSuccess: () => {
+      toast.success('Route updated');
+      setEditingRoute(null);
+      // Refresh routes
+      if (editingDomain?.id) {
+        routeApi.getRoutes({ domainId: editingDomain.id })
+          .then(res => setDomainRoutes(res.data))
+          .catch(() => {});
+      }
+      queryClient.invalidateQueries(['domains']);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to update route');
+    },
+  });
+
+  const handleEditRoute = (route) => {
+    setRouteForm({
+      subdomain: route.subdomain || '@',
+      pathPrefix: route.pathPrefix || '',
+      type: route.type || 'HTTP',
+      serviceUrl: route.serviceUrl || '',
+      enabled: route.enabled !== false,
+      tlsEnabled: route.tlsEnabled !== false,
+      websocket: route.websocket || false,
+      stripPrefix: route.stripPrefix || false,
+      wafEnabled: route.wafEnabled || false,
+      wafMode: route.wafMode || 'BLOCK',
+      wafLevel: route.wafLevel || 'MEDIUM',
+    });
+    setEditingRoute(route);
+  };
+
+  const handleSaveRoute = () => {
+    if (!editingRoute) return;
+    updateRouteMutation.mutate({
+      routeId: editingRoute.id,
+      data: routeForm,
+    });
+  };
 
   const createMutation = useMutation({
     mutationFn: (data) => domainApi.createDomain(data),
@@ -485,7 +554,7 @@ export default function Domains() {
               </h2>
               {editingDomain && (
                 <div className="flex gap-2 mt-4">
-                  {['general', 'dynhost', 'certificate'].map((tab) => (
+                  {['general', 'routes', 'dynhost', 'certificate'].map((tab) => (
                     <button
                       key={tab}
                       onClick={() => setActiveTab(tab)}
@@ -699,6 +768,255 @@ export default function Domains() {
                     </button>
                   </div>
                 </form>
+              )}
+
+              {/* Routes Tab */}
+              {activeTab === 'routes' && editingDomain && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-gray-400">
+                      {domainRoutes.length} route{domainRoutes.length !== 1 ? 's' : ''} configured
+                    </p>
+                  </div>
+
+                  {domainRoutes.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      No routes configured for this domain
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {domainRoutes.map((route) => {
+                        const fullDomain = route.subdomain === '@'
+                          ? editingDomain.name
+                          : `${route.subdomain}.${editingDomain.name}`;
+                        return (
+                          <div
+                            key={route.id}
+                            className="flex items-center justify-between p-3 bg-gray-700/50 rounded-lg group"
+                          >
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-cyan-400 font-mono">{fullDomain}</span>
+                                {route.pathPrefix && (
+                                  <span className="text-xs text-gray-500">{route.pathPrefix}</span>
+                                )}
+                                {route.type !== 'HTTP' && (
+                                  <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                    route.type === 'TCP' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'
+                                  }`}>
+                                    {route.type}
+                                  </span>
+                                )}
+                                {!route.enabled && (
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">disabled</span>
+                                )}
+                                {route.wafEnabled && (
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 flex items-center gap-1">
+                                    <ShieldExclamationIcon className="h-3 w-3" />
+                                    WAF
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                → {route.serviceUrl}
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => handleEditRoute(route)}
+                              className="p-2 text-gray-400 hover:text-white hover:bg-gray-600 rounded-lg transition-colors"
+                              title="Edit route"
+                            >
+                              <PencilIcon className="h-4 w-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Route Edit Modal */}
+                  {editingRoute && (
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+                      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-lg font-semibold text-white">Edit Route</h3>
+                          <button
+                            onClick={() => setEditingRoute(null)}
+                            className="p-1 text-gray-400 hover:text-white"
+                          >
+                            <XMarkIcon className="h-5 w-5" />
+                          </button>
+                        </div>
+
+                        <div className="space-y-4">
+                          {/* Subdomain */}
+                          <div>
+                            <label className="block text-sm font-medium text-gray-400 mb-1">Subdomain</label>
+                            <input
+                              type="text"
+                              value={routeForm.subdomain}
+                              onChange={(e) => setRouteForm({ ...routeForm, subdomain: e.target.value })}
+                              placeholder="@ for root, or subdomain name"
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                            />
+                          </div>
+
+                          {/* Path Prefix */}
+                          <div>
+                            <label className="block text-sm font-medium text-gray-400 mb-1">Path Prefix</label>
+                            <input
+                              type="text"
+                              value={routeForm.pathPrefix}
+                              onChange={(e) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
+                              placeholder="/api, /v1, etc."
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                            />
+                          </div>
+
+                          {/* Service URL */}
+                          <div>
+                            <label className="block text-sm font-medium text-gray-400 mb-1">Service URL</label>
+                            <input
+                              type="text"
+                              value={routeForm.serviceUrl}
+                              onChange={(e) => setRouteForm({ ...routeForm, serviceUrl: e.target.value })}
+                              placeholder="http://service:8080"
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+                            />
+                          </div>
+
+                          {/* Route Type */}
+                          <div>
+                            <label className="block text-sm font-medium text-gray-400 mb-1">Route Type</label>
+                            <select
+                              value={routeForm.type}
+                              onChange={(e) => setRouteForm({ ...routeForm, type: e.target.value })}
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                            >
+                              <option value="HTTP">HTTP/HTTPS</option>
+                              <option value="TCP">TCP</option>
+                              <option value="UDP">UDP</option>
+                            </select>
+                          </div>
+
+                          {/* Checkboxes */}
+                          <div className="grid grid-cols-2 gap-4">
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={routeForm.enabled}
+                                onChange={(e) => setRouteForm({ ...routeForm, enabled: e.target.checked })}
+                                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+                              />
+                              <span className="text-sm text-gray-300">Enabled</span>
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={routeForm.tlsEnabled}
+                                onChange={(e) => setRouteForm({ ...routeForm, tlsEnabled: e.target.checked })}
+                                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+                              />
+                              <span className="text-sm text-gray-300">TLS</span>
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={routeForm.websocket}
+                                onChange={(e) => setRouteForm({ ...routeForm, websocket: e.target.checked })}
+                                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+                              />
+                              <span className="text-sm text-gray-300">WebSocket</span>
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={routeForm.stripPrefix}
+                                onChange={(e) => setRouteForm({ ...routeForm, stripPrefix: e.target.checked })}
+                                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+                              />
+                              <span className="text-sm text-gray-300">Strip Prefix</span>
+                            </label>
+                          </div>
+
+                          {/* WAF Section */}
+                          {routeForm.type === 'HTTP' && (
+                            <div className="border-t border-gray-700 pt-4 mt-4">
+                              <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                  <ShieldExclamationIcon className="h-5 w-5 text-amber-500" />
+                                  <span className="text-sm font-medium text-gray-300">WAF (Web Application Firewall)</span>
+                                </div>
+                                <label className="relative inline-flex items-center cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={routeForm.wafEnabled}
+                                    onChange={(e) => setRouteForm({ ...routeForm, wafEnabled: e.target.checked })}
+                                    className="sr-only peer"
+                                  />
+                                  <div className="w-9 h-5 bg-gray-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                                </label>
+                              </div>
+
+                              {routeForm.wafEnabled && (
+                                <div className="grid grid-cols-2 gap-3 pl-7">
+                                  <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Mode</label>
+                                    <select
+                                      value={routeForm.wafMode}
+                                      onChange={(e) => setRouteForm({ ...routeForm, wafMode: e.target.value })}
+                                      className="w-full px-2 py-1.5 bg-gray-700 border border-gray-600 rounded text-sm text-white focus:outline-none focus:border-amber-500"
+                                    >
+                                      <option value="BLOCK">Block</option>
+                                      <option value="DETECT">Detect Only</option>
+                                    </select>
+                                  </div>
+                                  <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Security Level</label>
+                                    <select
+                                      value={routeForm.wafLevel}
+                                      onChange={(e) => setRouteForm({ ...routeForm, wafLevel: e.target.value })}
+                                      className="w-full px-2 py-1.5 bg-gray-700 border border-gray-600 rounded text-sm text-white focus:outline-none focus:border-amber-500"
+                                    >
+                                      <option value="LOW">Low (PL1)</option>
+                                      <option value="MEDIUM">Medium (PL2)</option>
+                                      <option value="HIGH">High (PL3)</option>
+                                      <option value="PARANOID">Paranoid (PL4)</option>
+                                    </select>
+                                  </div>
+                                  <div className="col-span-2">
+                                    <p className="text-xs text-gray-500">
+                                      {routeForm.wafMode === 'BLOCK'
+                                        ? 'Malicious requests will be blocked.'
+                                        : 'Threats will be logged but not blocked.'}
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex justify-end gap-3 mt-6">
+                          <button
+                            onClick={() => setEditingRoute(null)}
+                            className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={handleSaveRoute}
+                            disabled={updateRouteMutation.isPending}
+                            className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
+                          >
+                            {updateRouteMutation.isPending ? 'Saving...' : 'Save Changes'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* DynHost Tab */}
