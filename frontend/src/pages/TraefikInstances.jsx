@@ -901,7 +901,12 @@ export default function TraefikInstances() {
                     <label className="block text-sm text-gray-400 mb-1">Routing Mode</label>
                     <select
                       value={epFormData.routingMode}
-                      onChange={(e) => setEpFormData({ ...epFormData, routingMode: e.target.value })}
+                      onChange={(e) => {
+                        const newMode = e.target.value;
+                        // Auto-set transport to UDP for UDP_PASSTHROUGH
+                        const newTransport = newMode === 'UDP_PASSTHROUGH' ? 'UDP' : 'TCP';
+                        setEpFormData({ ...epFormData, routingMode: newMode, transport: newTransport });
+                      }}
                       className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                     >
                       <option value="HTTP">HTTP (Layer 7)</option>

@@ -61,6 +61,7 @@ export default function Canvas() {
   const [routeForm, setRouteForm] = useState({
     subdomain: '@',
     pathPrefix: '',
+    type: 'HTTP',
   });
 
   const {
@@ -228,7 +229,7 @@ export default function Canvas() {
       queryClient.invalidateQueries(['pending-changes']);
       setShowRouteModal(false);
       setPendingRoute(null);
-      setRouteForm({ subdomain: '@', pathPrefix: '' });
+      setRouteForm({ subdomain: '@', pathPrefix: '', type: 'HTTP' });
     },
     onError: (error) => {
       toast.error(error.response?.data?.error || 'Failed to create route');
@@ -379,12 +380,12 @@ export default function Canvas() {
       domainId: pendingRoute.domainId,
       serviceId: pendingRoute.serviceId,
       subdomain: routeForm.subdomain,
-      pathPrefix: routeForm.pathPrefix || null,
+      pathPrefix: routeForm.type === 'HTTP' ? (routeForm.pathPrefix || null) : null,
       serviceUrl: pendingRoute.serviceUrl,
       serviceName: pendingRoute.serviceName,
-      type: 'HTTP',
-      tlsEnabled: true,
-      certResolver: 'letsencrypt',
+      type: routeForm.type,
+      tlsEnabled: routeForm.type === 'HTTP',
+      certResolver: routeForm.type === 'HTTP' ? 'letsencrypt' : null,
     };
 
     createRoute.mutate(routeData);
@@ -751,7 +752,7 @@ export default function Canvas() {
                 onClick={() => {
                   setShowRouteModal(false);
                   setPendingRoute(null);
-                  setRouteForm({ subdomain: '@', pathPrefix: '' });
+                  setRouteForm({ subdomain: '@', pathPrefix: '', type: 'HTTP' });
                 }}
                 className="p-1 text-gray-400 hover:text-white"
               >
@@ -769,41 +770,89 @@ export default function Canvas() {
             </div>
 
             <div className="space-y-4">
+              {/* Route Type Selector */}
               <div>
                 <label className="block text-sm text-gray-400 mb-1">
-                  Subdomain
+                  Route Type
                 </label>
-                <input
-                  type="text"
-                  value={routeForm.subdomain}
-                  onChange={(e) => setRouteForm({ ...routeForm, subdomain: e.target.value })}
-                  placeholder="@ for root, or subdomain name"
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                />
+                <div className="flex gap-2">
+                  {['HTTP', 'TCP', 'UDP'].map((type) => (
+                    <button
+                      key={type}
+                      onClick={() => setRouteForm({ ...routeForm, type })}
+                      className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
+                        routeForm.type === type
+                          ? 'bg-primary-600 border-primary-500 text-white'
+                          : 'bg-gray-700 border-gray-600 text-gray-400 hover:border-gray-500'
+                      }`}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  Use @ for root domain, or enter subdomain (e.g., api, www)
+                  {routeForm.type === 'HTTP' && 'Layer 7 routing with Host/Path rules'}
+                  {routeForm.type === 'TCP' && 'Layer 4 TCP passthrough (SNI routing)'}
+                  {routeForm.type === 'UDP' && 'Layer 4 UDP passthrough (e.g., TURN/STUN)'}
                 </p>
               </div>
 
               <div>
                 <label className="block text-sm text-gray-400 mb-1">
-                  Path Prefix (optional)
+                  {routeForm.type === 'UDP' ? 'Entry Point Name' : 'Subdomain'}
                 </label>
                 <input
                   type="text"
-                  value={routeForm.pathPrefix}
-                  onChange={(e) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
-                  placeholder="/api, /v1, etc."
+                  value={routeForm.subdomain}
+                  onChange={(e) => setRouteForm({ ...routeForm, subdomain: e.target.value })}
+                  placeholder={routeForm.type === 'UDP' ? 'turn, stun, etc.' : '@ for root, or subdomain name'}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  {routeForm.type === 'UDP'
+                    ? 'Name of the UDP entry point (must be configured on the Traefik instance)'
+                    : 'Use @ for root domain, or enter subdomain (e.g., api, www)'}
+                </p>
               </div>
+
+              {routeForm.type === 'HTTP' && (
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">
+                    Path Prefix (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={routeForm.pathPrefix}
+                    onChange={(e) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
+                    placeholder="/api, /v1, etc."
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                  />
+                </div>
+              )}
 
               <div className="p-3 bg-gray-900 rounded-lg">
                 <p className="text-xs text-gray-400">Preview:</p>
                 <p className="text-sm text-white font-mono mt-1">
-                  {routeForm.subdomain === '@' ? '' : routeForm.subdomain + '.'}
-                  {pendingRoute.domainName}
-                  {routeForm.pathPrefix || '/'}
+                  {routeForm.type === 'UDP' ? (
+                    <>
+                      <span className="text-purple-400">[UDP]</span>{' '}
+                      {routeForm.subdomain || 'entrypoint'}:{pendingRoute.serviceUrl?.split(':').pop() || '3478'}
+                      {' → '}{pendingRoute.serviceUrl}
+                    </>
+                  ) : routeForm.type === 'TCP' ? (
+                    <>
+                      <span className="text-blue-400">[TCP]</span>{' '}
+                      {routeForm.subdomain === '@' ? '' : routeForm.subdomain + '.'}
+                      {pendingRoute.domainName}
+                      {' → '}{pendingRoute.serviceUrl}
+                    </>
+                  ) : (
+                    <>
+                      {routeForm.subdomain === '@' ? '' : routeForm.subdomain + '.'}
+                      {pendingRoute.domainName}
+                      {routeForm.pathPrefix || '/'}
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -813,7 +862,7 @@ export default function Canvas() {
                 onClick={() => {
                   setShowRouteModal(false);
                   setPendingRoute(null);
-                  setRouteForm({ subdomain: '@', pathPrefix: '' });
+                  setRouteForm({ subdomain: '@', pathPrefix: '', type: 'HTTP' });
                 }}
                 className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
               >
