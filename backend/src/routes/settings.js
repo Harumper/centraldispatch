@@ -31,7 +31,16 @@ router.get('/', async (req, res) => {
 // Update application settings
 router.put('/', async (req, res) => {
   try {
-    const { acmeEmail, acmeServer, defaultCertResolver } = req.body;
+    const { 
+      acmeEmail, 
+      acmeServer, 
+      defaultCertResolver,
+      acmeChallengeType,
+      dnsProvider,
+      dnsDelayBeforeCheck,
+      dnsResolvers,
+      ovhCredentialId
+    } = req.body;
 
     // Validate email if provided
     if (acmeEmail !== undefined && acmeEmail !== null && acmeEmail !== '') {
@@ -54,18 +63,53 @@ router.put('/', async (req, res) => {
       }
     }
 
+    // Validate DNS provider if DNS challenge is selected
+    if (acmeChallengeType === 'DNS' && !dnsProvider) {
+      return res.status(400).json({ error: 'DNS provider is required for DNS challenge' });
+    }
+
+    // Validate OVH credential if OVH provider is selected
+    if (acmeChallengeType === 'DNS' && dnsProvider === 'OVH' && ovhCredentialId) {
+      const credential = await prisma.ovhCredential.findUnique({
+        where: { id: ovhCredentialId }
+      });
+      if (!credential) {
+        return res.status(400).json({ error: 'Invalid OVH credential' });
+      }
+    }
+
+    // Validate dnsResolvers format
+    let resolversArray = undefined;
+    if (dnsResolvers !== undefined) {
+      if (Array.isArray(dnsResolvers)) {
+        resolversArray = dnsResolvers.filter(r => typeof r === 'string' && r.trim());
+      } else if (typeof dnsResolvers === 'string') {
+        resolversArray = dnsResolvers.split(',').map(r => r.trim()).filter(Boolean);
+      }
+    }
+
     const settings = await prisma.appSettings.upsert({
       where: { id: 'default' },
       update: {
         ...(acmeEmail !== undefined && { acmeEmail: acmeEmail || null }),
         ...(acmeServer !== undefined && { acmeServer }),
-        ...(defaultCertResolver !== undefined && { defaultCertResolver })
+        ...(defaultCertResolver !== undefined && { defaultCertResolver }),
+        ...(acmeChallengeType !== undefined && { acmeChallengeType }),
+        ...(dnsProvider !== undefined && { dnsProvider: dnsProvider || null }),
+        ...(dnsDelayBeforeCheck !== undefined && { dnsDelayBeforeCheck: parseInt(dnsDelayBeforeCheck) || 30 }),
+        ...(resolversArray !== undefined && { dnsResolvers: resolversArray }),
+        ...(ovhCredentialId !== undefined && { ovhCredentialId: ovhCredentialId || null })
       },
       create: {
         id: 'default',
         acmeEmail: acmeEmail || null,
         acmeServer: acmeServer || 'https://acme-v02.api.letsencrypt.org/directory',
-        defaultCertResolver: defaultCertResolver || 'letsencrypt'
+        defaultCertResolver: defaultCertResolver || 'letsencrypt',
+        acmeChallengeType: acmeChallengeType || 'HTTP',
+        dnsProvider: dnsProvider || null,
+        dnsDelayBeforeCheck: parseInt(dnsDelayBeforeCheck) || 30,
+        dnsResolvers: resolversArray || ['8.8.8.8:53', '1.1.1.1:53'],
+        ovhCredentialId: ovhCredentialId || null
       }
     });
 
@@ -147,13 +191,31 @@ router.get('/acme-status', async (req, res) => {
     const isConfigured = settings?.acmeEmail &&
                          !settings.acmeEmail.endsWith('@example.com');
 
+    // Check if DNS challenge is properly configured
+    let dnsConfigured = true;
+    if (settings?.acmeChallengeType === 'DNS') {
+      dnsConfigured = !!settings.dnsProvider;
+      if (settings.dnsProvider === 'OVH') {
+        dnsConfigured = dnsConfigured && !!settings.ovhCredentialId;
+      }
+    }
+
     res.json({
-      configured: isConfigured,
+      configured: isConfigured && dnsConfigured,
       email: settings?.acmeEmail || null,
       server: settings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory',
-      message: isConfigured
-        ? 'ACME is properly configured'
-        : 'Please configure an email address for Let\'s Encrypt certificates'
+      challengeType: settings?.acmeChallengeType || 'HTTP',
+      dnsProvider: settings?.dnsProvider || null,
+      dnsDelayBeforeCheck: settings?.dnsDelayBeforeCheck || 30,
+      dnsResolvers: settings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53'],
+      ovhCredentialId: settings?.ovhCredentialId || null,
+      message: !isConfigured
+        ? 'Please configure an email address for Let\'s Encrypt certificates'
+        : !dnsConfigured
+          ? settings?.dnsProvider === 'OVH'
+            ? 'Please select an OVH credential for DNS challenge'
+            : 'DNS challenge requires a DNS provider'
+          : 'ACME is properly configured'
     });
   } catch (error) {
     console.error('Error checking ACME status:', error);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { systemApi, importApi, traefikApi, settingsApi } from '../services/api';
+import { systemApi, importApi, traefikApi, settingsApi, ovhApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import {
   ArrowUpTrayIcon,
@@ -12,6 +12,8 @@ import {
   XCircleIcon,
   ShieldCheckIcon,
   EnvelopeIcon,
+  GlobeAltIcon,
+  ServerIcon,
 } from '@heroicons/react/24/outline';
 
 export default function Settings() {
@@ -28,10 +30,24 @@ export default function Settings() {
   const [acmeEmail, setAcmeEmail] = useState('');
   const [acmeEmailEditing, setAcmeEmailEditing] = useState(false);
 
+  // DNS Challenge state
+  const [challengeType, setChallengeType] = useState('HTTP');
+  const [dnsProvider, setDnsProvider] = useState('');
+  const [dnsDelayBeforeCheck, setDnsDelayBeforeCheck] = useState(30);
+  const [dnsResolvers, setDnsResolvers] = useState('8.8.8.8:53, 1.1.1.1:53');
+  const [ovhCredentialId, setOvhCredentialId] = useState('');
+  const [dnsSettingsEditing, setDnsSettingsEditing] = useState(false);
+
   // Get Traefik instances for dropdown
   const { data: traefikInstances } = useQuery({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
+  });
+
+  // Get OVH credentials for DNS challenge
+  const { data: ovhCredentials } = useQuery({
+    queryKey: ['ovh-credentials'],
+    queryFn: () => ovhApi.getCredentials().then((res) => res.data),
   });
 
   // Get application settings (ACME config)
@@ -41,6 +57,13 @@ export default function Settings() {
     onSuccess: (data) => {
       if (data?.acmeEmail && !acmeEmailEditing) {
         setAcmeEmail(data.acmeEmail);
+      }
+      if (!dnsSettingsEditing) {
+        if (data?.acmeChallengeType) setChallengeType(data.acmeChallengeType);
+        if (data?.dnsProvider) setDnsProvider(data.dnsProvider);
+        if (data?.dnsDelayBeforeCheck) setDnsDelayBeforeCheck(data.dnsDelayBeforeCheck);
+        if (data?.dnsResolvers) setDnsResolvers(data.dnsResolvers.join(', '));
+        if (data?.ovhCredentialId) setOvhCredentialId(data.ovhCredentialId);
       }
     },
   });
@@ -64,6 +87,31 @@ export default function Settings() {
       toast.error(err.response?.data?.error || 'Failed to update ACME email');
     },
   });
+
+  // Update DNS challenge settings mutation
+  const updateDnsSettingsMutation = useMutation({
+    mutationFn: (data) => settingsApi.updateSettings(data),
+    onSuccess: () => {
+      toast.success('ACME challenge settings updated');
+      setDnsSettingsEditing(false);
+      queryClient.invalidateQueries(['app-settings']);
+      queryClient.invalidateQueries(['acme-status']);
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || 'Failed to update settings');
+    },
+  });
+
+  const handleSaveDnsSettings = () => {
+    const resolversArray = dnsResolvers.split(',').map(r => r.trim()).filter(Boolean);
+    updateDnsSettingsMutation.mutate({
+      acmeChallengeType: challengeType,
+      dnsProvider: challengeType === 'DNS' ? dnsProvider : null,
+      dnsDelayBeforeCheck: parseInt(dnsDelayBeforeCheck) || 30,
+      dnsResolvers: resolversArray,
+      ovhCredentialId: (challengeType === 'DNS' && dnsProvider === 'OVH') ? ovhCredentialId : null,
+    });
+  };
 
   const { data: preferences } = useQuery({
     queryKey: ['preferences'],
@@ -217,6 +265,159 @@ export default function Settings() {
                 className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors"
               >
                 {updateAcmeEmailMutation.isPending ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+
+          {/* Challenge Type Selection */}
+          <div className="pt-4 border-t border-gray-700">
+            <label className="block text-sm text-gray-400 mb-2 flex items-center">
+              <ServerIcon className="h-4 w-4 mr-1" />
+              Challenge Type
+            </label>
+            <p className="text-xs text-gray-500 mb-3">
+              HTTP challenge requires port 80 open. DNS challenge works behind firewalls but requires DNS provider API.
+            </p>
+            <div className="flex gap-4 mb-4">
+              <label className={`flex-1 p-4 rounded-lg border-2 cursor-pointer transition-colors ${
+                challengeType === 'HTTP'
+                  ? 'border-primary-500 bg-primary-500/10'
+                  : 'border-gray-600 hover:border-gray-500'
+              }`}>
+                <input
+                  type="radio"
+                  name="challengeType"
+                  value="HTTP"
+                  checked={challengeType === 'HTTP'}
+                  onChange={(e) => {
+                    setChallengeType(e.target.value);
+                    setDnsSettingsEditing(true);
+                  }}
+                  className="sr-only"
+                />
+                <div className="flex items-center mb-2">
+                  <GlobeAltIcon className="h-5 w-5 text-blue-400 mr-2" />
+                  <span className="text-white font-medium">HTTP-01</span>
+                </div>
+                <p className="text-xs text-gray-400">
+                  Standard challenge via port 80. Simple but requires public access.
+                </p>
+              </label>
+              <label className={`flex-1 p-4 rounded-lg border-2 cursor-pointer transition-colors ${
+                challengeType === 'DNS'
+                  ? 'border-primary-500 bg-primary-500/10'
+                  : 'border-gray-600 hover:border-gray-500'
+              }`}>
+                <input
+                  type="radio"
+                  name="challengeType"
+                  value="DNS"
+                  checked={challengeType === 'DNS'}
+                  onChange={(e) => {
+                    setChallengeType(e.target.value);
+                    setDnsSettingsEditing(true);
+                  }}
+                  className="sr-only"
+                />
+                <div className="flex items-center mb-2">
+                  <ServerIcon className="h-5 w-5 text-green-400 mr-2" />
+                  <span className="text-white font-medium">DNS-01</span>
+                </div>
+                <p className="text-xs text-gray-400">
+                  Challenge via DNS TXT records. Works behind firewalls, supports wildcards.
+                </p>
+              </label>
+            </div>
+
+            {/* DNS Provider Settings (shown when DNS is selected) */}
+            {challengeType === 'DNS' && (
+              <div className="bg-gray-700/50 rounded-lg p-4 space-y-4">
+                <div>
+                  <label className="block text-sm text-gray-400 mb-2">DNS Provider</label>
+                  <select
+                    value={dnsProvider}
+                    onChange={(e) => {
+                      setDnsProvider(e.target.value);
+                      setDnsSettingsEditing(true);
+                    }}
+                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500"
+                  >
+                    <option value="">Select a provider...</option>
+                    <option value="OVH">OVH</option>
+                    <option value="CLOUDFLARE">Cloudflare</option>
+                    <option value="ROUTE53">AWS Route 53</option>
+                    <option value="DIGITALOCEAN">DigitalOcean</option>
+                    <option value="GANDI">Gandi</option>
+                  </select>
+                </div>
+
+                {/* OVH Credential selector (when OVH is selected) */}
+                {dnsProvider === 'OVH' && (
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-2">OVH Credential</label>
+                    <select
+                      value={ovhCredentialId}
+                      onChange={(e) => {
+                        setOvhCredentialId(e.target.value);
+                        setDnsSettingsEditing(true);
+                      }}
+                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500"
+                    >
+                      <option value="">Select OVH credential...</option>
+                      {ovhCredentials?.map((cred) => (
+                        <option key={cred.id} value={cred.id}>
+                          {cred.name} ({cred.endpoint})
+                        </option>
+                      ))}
+                    </select>
+                    {(!ovhCredentials || ovhCredentials.length === 0) && (
+                      <p className="text-xs text-yellow-400 mt-1">
+                        No OVH credentials configured. Add one in the OVH Credentials page.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-2">Delay Before Check (seconds)</label>
+                    <input
+                      type="number"
+                      value={dnsDelayBeforeCheck}
+                      onChange={(e) => {
+                        setDnsDelayBeforeCheck(e.target.value);
+                        setDnsSettingsEditing(true);
+                      }}
+                      min="0"
+                      max="300"
+                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-2">DNS Resolvers</label>
+                    <input
+                      type="text"
+                      value={dnsResolvers}
+                      onChange={(e) => {
+                        setDnsResolvers(e.target.value);
+                        setDnsSettingsEditing(true);
+                      }}
+                      placeholder="8.8.8.8:53, 1.1.1.1:53"
+                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Save Button */}
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={handleSaveDnsSettings}
+                disabled={!dnsSettingsEditing || updateDnsSettingsMutation.isPending || (challengeType === 'DNS' && !dnsProvider)}
+                className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors"
+              >
+                {updateDnsSettingsMutation.isPending ? 'Saving...' : 'Save Challenge Settings'}
               </button>
             </div>
           </div>

@@ -105,7 +105,7 @@ router.get('/', async (req, res) => {
       include: {
         routes: {
           include: {
-            domain: { select: { id: true, name: true } }
+            domain: { select: { id: true, name: true, certificateType: true } }
           }
         },
         _count: {

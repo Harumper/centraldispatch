@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { Handle, Position } from 'reactflow';
-import { ServerIcon, SignalIcon, SignalSlashIcon, ChevronDownIcon, ChevronUpIcon, GlobeAltIcon } from '@heroicons/react/24/solid';
+import { ServerIcon, SignalIcon, SignalSlashIcon, ChevronDownIcon, ChevronUpIcon, GlobeAltIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/solid';
+import { LockOpenIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 
 function ServiceNode({ data, selected }) {
@@ -25,6 +26,23 @@ function ServiceNode({ data, selected }) {
 
   const routes = data.routes || [];
   const hasRoutes = routes.length > 0;
+
+  // Check TLS status
+  const hasSecureRoutes = routes.some(r => r.tlsEnabled);
+  const certificateTypes = [...new Set(routes.map(r => r.domain?.certificateType).filter(Boolean))];
+
+  const getCertIcon = () => {
+    if (!hasSecureRoutes) {
+      return null; // No icon if no TLS
+    }
+    if (certificateTypes.includes('LETSENCRYPT')) {
+      return <ShieldCheckIcon className="h-3.5 w-3.5 text-green-400" title="Let's Encrypt" />;
+    }
+    if (certificateTypes.includes('MKCERT')) {
+      return <LockClosedIcon className="h-3.5 w-3.5 text-blue-400" title="mkcert (local)" />;
+    }
+    return <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title="TLS" />;
+  };
 
   // Build full subdomain display
   const getFullSubdomain = (route) => {
@@ -53,9 +71,10 @@ function ServiceNode({ data, selected }) {
       <div className="px-4 py-3">
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center">
-            <ServerIcon className="h-5 w-5 text-orange-400 mr-2" />
+          <div className="flex items-center gap-1.5">
+            <ServerIcon className="h-5 w-5 text-orange-400" />
             <span className="font-semibold text-white text-sm">{data.name}</span>
+            {getCertIcon()}
           </div>
           <div className="flex items-center gap-2">
             <div className={clsx('w-3 h-3 rounded-full', statusColors[data.status])} />

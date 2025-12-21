@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { serviceApi } from '../services/api';
+import { serviceApi, domainApi } from '../services/api';
 import {
   PlusIcon,
   TrashIcon,
@@ -10,12 +10,184 @@ import {
   ServerIcon,
   SignalIcon,
   SignalSlashIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  GlobeAltIcon,
+  LockClosedIcon,
+  LockOpenIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
+
+// Composant Accordéon pour un groupe de services
+function ServiceGroup({ title, icon, services, isExpanded, onToggle, children }) {
+  const onlineCount = services.filter(s => s.status === 'ONLINE').length;
+  const totalCount = services.length;
+  const hasSecure = services.some(s => s.routes?.some(r => r.tlsEnabled));
+
+  return (
+    <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+      {/* Header de l'accordéon */}
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between p-4 hover:bg-gray-750 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          {isExpanded ? (
+            <ChevronDownIcon className="h-5 w-5 text-gray-400" />
+          ) : (
+            <ChevronRightIcon className="h-5 w-5 text-gray-400" />
+          )}
+          {icon}
+          <span className="text-white font-medium">{title}</span>
+          {hasSecure && (
+            <LockClosedIcon className="h-4 w-4 text-green-400" title="Services sécurisés (TLS)" />
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          <span className={`text-sm px-2 py-1 rounded ${
+            onlineCount === totalCount
+              ? 'bg-green-500/20 text-green-400'
+              : onlineCount > 0
+                ? 'bg-yellow-500/20 text-yellow-400'
+                : 'bg-red-500/20 text-red-400'
+          }`}>
+            {onlineCount}/{totalCount} online
+          </span>
+        </div>
+      </button>
+
+      {/* Contenu de l'accordéon */}
+      {isExpanded && (
+        <div className="border-t border-gray-700 p-4 space-y-3">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Composant carte service individuelle
+function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthChecking }) {
+  const statusColors = {
+    ONLINE: 'bg-green-500/20 text-green-300',
+    OFFLINE: 'bg-red-500/20 text-red-300',
+    UNKNOWN: 'bg-gray-500/20 text-gray-300',
+    MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
+  };
+
+  // Vérifier si le service a des routes sécurisées
+  const hasSecureRoutes = service.routes?.some(r => r.tlsEnabled);
+  const certificateTypes = [...new Set(service.routes?.map(r => r.domain?.certificateType).filter(Boolean))];
+
+  const getCertIcon = () => {
+    if (!hasSecureRoutes) {
+      return <LockOpenIcon className="h-4 w-4 text-gray-500" title="Pas de TLS" />;
+    }
+    if (certificateTypes.includes('LETSENCRYPT')) {
+      return <ShieldCheckIcon className="h-4 w-4 text-green-400" title="Let's Encrypt" />;
+    }
+    if (certificateTypes.includes('MKCERT')) {
+      return <LockClosedIcon className="h-4 w-4 text-blue-400" title="mkcert (local)" />;
+    }
+    return <LockClosedIcon className="h-4 w-4 text-green-400" title="TLS activé" />;
+  };
+
+  return (
+    <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700/50 hover:border-gray-600 transition-colors">
+      <div className="flex items-start justify-between">
+        <div className="flex items-start">
+          <div className={`p-2 rounded-lg mr-3 ${
+            service.status === 'ONLINE' ? 'bg-green-500/20' : 'bg-gray-700'
+          }`}>
+            <ServerIcon className={`h-5 w-5 ${
+              service.status === 'ONLINE' ? 'text-green-400' : 'text-gray-400'
+            }`} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-white font-medium">{service.name}</h3>
+              {getCertIcon()}
+              <span className={`text-xs px-2 py-0.5 rounded ${statusColors[service.status]}`}>
+                {service.status}
+              </span>
+            </div>
+            {service.description && (
+              <p className="text-gray-400 text-sm mt-0.5">{service.description}</p>
+            )}
+            <div className="flex gap-4 mt-2 text-sm text-gray-400">
+              <span className="flex items-center font-mono text-xs">
+                {service.status === 'ONLINE' ? (
+                  <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
+                ) : (
+                  <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
+                )}
+                {service.protocol}://{service.host}:{service.port}
+              </span>
+              {service.environment && (
+                <span className="px-2 py-0.5 bg-gray-700 rounded text-xs">
+                  {service.environment}
+                </span>
+              )}
+              <span className="text-xs">{service._count?.routes || service.routes?.length || 0} routes</span>
+            </div>
+            {service.tags?.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2">
+                {service.tags.map((tag, idx) => (
+                  <span
+                    key={idx}
+                    className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+            {service.lastCheckedAt && (
+              <p className="text-xs text-gray-500 mt-2">
+                Last checked: {new Date(service.lastCheckedAt).toLocaleString()}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => onHealthCheck(service.id)}
+            disabled={isHealthChecking}
+            className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+            title="Check Health"
+          >
+            <ArrowPathIcon className={`h-4 w-4 ${isHealthChecking ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            onClick={() => onEdit(service)}
+            className="p-2 text-gray-400 hover:bg-gray-700 rounded-lg transition-colors"
+            title="Edit"
+          >
+            <CogIcon className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => {
+              if (confirm('Delete this service?')) {
+                onDelete(service.id);
+              }
+            }}
+            className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+            title="Delete"
+          >
+            <TrashIcon className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Services() {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [editingService, setEditingService] = useState(null);
+  const [expandedGroups, setExpandedGroups] = useState(new Set());
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -27,10 +199,80 @@ export default function Services() {
     tags: '',
   });
 
+  // Fetch services with routes included
   const { data: services, isLoading } = useQuery({
     queryKey: ['services'],
-    queryFn: () => serviceApi.getServices().then((res) => res.data),
+    queryFn: () => serviceApi.getServices({ includeRoutes: true }).then((res) => res.data),
   });
+
+  // Fetch domains for grouping
+  const { data: domains } = useQuery({
+    queryKey: ['domains'],
+    queryFn: () => domainApi.getDomains().then((res) => res.data),
+  });
+
+  // Grouper les services par domaine
+  const groupedServices = useMemo(() => {
+    if (!services) return { byDomain: {}, orphans: [] };
+
+    const byDomain = {};
+    const orphans = [];
+
+    services.forEach(service => {
+      const serviceRoutes = service.routes || [];
+
+      if (serviceRoutes.length === 0) {
+        orphans.push(service);
+      } else {
+        // Grouper par domaine unique
+        const domainIds = [...new Set(serviceRoutes.map(r => r.domainId))];
+
+        domainIds.forEach(domainId => {
+          if (!byDomain[domainId]) {
+            const domain = domains?.find(d => d.id === domainId);
+            byDomain[domainId] = {
+              domain,
+              domainName: domain?.name || 'Unknown Domain',
+              services: [],
+            };
+          }
+          // Éviter les doublons
+          if (!byDomain[domainId].services.find(s => s.id === service.id)) {
+            byDomain[domainId].services.push(service);
+          }
+        });
+      }
+    });
+
+    return { byDomain, orphans };
+  }, [services, domains]);
+
+  // Trier les groupes par nom de domaine
+  const sortedDomainGroups = useMemo(() => {
+    return Object.entries(groupedServices.byDomain)
+      .sort(([, a], [, b]) => a.domainName.localeCompare(b.domainName));
+  }, [groupedServices.byDomain]);
+
+  const toggleGroup = (groupId) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
+      return next;
+    });
+  };
+
+  const expandAll = () => {
+    const allIds = [...sortedDomainGroups.map(([id]) => id), 'orphans'];
+    setExpandedGroups(new Set(allIds));
+  };
+
+  const collapseAll = () => {
+    setExpandedGroups(new Set());
+  };
 
   const createMutation = useMutation({
     mutationFn: (data) => serviceApi.createService(data),
@@ -135,13 +377,6 @@ export default function Services() {
     }
   };
 
-  const statusColors = {
-    ONLINE: 'bg-green-500/20 text-green-300',
-    OFFLINE: 'bg-red-500/20 text-red-300',
-    UNKNOWN: 'bg-gray-500/20 text-gray-300',
-    MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
-  };
-
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
@@ -150,6 +385,20 @@ export default function Services() {
           <p className="text-gray-400 mt-1">Manage your backend services and applications</p>
         </div>
         <div className="flex gap-2">
+          <button
+            onClick={collapseAll}
+            className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
+            title="Collapse all"
+          >
+            Replier tout
+          </button>
+          <button
+            onClick={expandAll}
+            className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
+            title="Expand all"
+          >
+            Déplier tout
+          </button>
           <button
             onClick={() => checkAllHealthMutation.mutate()}
             disabled={checkAllHealthMutation.isPending}
@@ -176,100 +425,51 @@ export default function Services() {
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
         </div>
       ) : services?.length > 0 ? (
-        <div className="grid gap-4">
-          {services.map((service) => (
-            <div
-              key={service.id}
-              className="bg-gray-800 rounded-xl p-6 border border-gray-700"
+        <div className="space-y-4">
+          {/* Groupes par domaine */}
+          {sortedDomainGroups.map(([domainId, group]) => (
+            <ServiceGroup
+              key={domainId}
+              title={group.domainName}
+              icon={<GlobeAltIcon className="h-5 w-5 text-cyan-400" />}
+              services={group.services}
+              isExpanded={expandedGroups.has(domainId)}
+              onToggle={() => toggleGroup(domainId)}
             >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start">
-                  <div className={`p-3 rounded-lg mr-4 ${
-                    service.status === 'ONLINE' ? 'bg-green-500/20' : 'bg-gray-700'
-                  }`}>
-                    <ServerIcon className={`h-6 w-6 ${
-                      service.status === 'ONLINE' ? 'text-green-400' : 'text-gray-400'
-                    }`} />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-lg font-semibold text-white">
-                        {service.name}
-                      </h3>
-                      <span className={`text-xs px-2 py-1 rounded ${statusColors[service.status]}`}>
-                        {service.status}
-                      </span>
-                    </div>
-                    {service.description && (
-                      <p className="text-gray-400 text-sm mt-1">{service.description}</p>
-                    )}
-                    <div className="flex gap-4 mt-2 text-sm text-gray-400">
-                      <span className="flex items-center font-mono">
-                        {service.status === 'ONLINE' ? (
-                          <SignalIcon className="h-4 w-4 mr-1 text-green-400" />
-                        ) : (
-                          <SignalSlashIcon className="h-4 w-4 mr-1 text-red-400" />
-                        )}
-                        {service.protocol}://{service.host}:{service.port}
-                      </span>
-                      {service.environment && (
-                        <span className="px-2 py-0.5 bg-gray-700 rounded text-xs">
-                          {service.environment}
-                        </span>
-                      )}
-                      <span>{service._count?.routes || 0} routes</span>
-                    </div>
-                    {service.tags?.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {service.tags.map((tag, idx) => (
-                          <span
-                            key={idx}
-                            className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {service.lastCheckedAt && (
-                      <p className="text-xs text-gray-500 mt-2">
-                        Last checked: {new Date(service.lastCheckedAt).toLocaleString()}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => healthCheckMutation.mutate(service.id)}
-                    disabled={healthCheckMutation.isPending}
-                    className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
-                    title="Check Health"
-                  >
-                    <ArrowPathIcon className={`h-5 w-5 ${healthCheckMutation.isPending ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    onClick={() => handleEdit(service)}
-                    className="p-2 text-gray-400 hover:bg-gray-700 rounded-lg transition-colors"
-                    title="Edit"
-                  >
-                    <CogIcon className="h-5 w-5" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm('Delete this service?')) {
-                        deleteMutation.mutate(service.id);
-                      }
-                    }}
-                    className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
-                    title="Delete"
-                  >
-                    <TrashIcon className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
+              {group.services.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  onEdit={handleEdit}
+                  onDelete={(id) => deleteMutation.mutate(id)}
+                  onHealthCheck={(id) => healthCheckMutation.mutate(id)}
+                  isHealthChecking={healthCheckMutation.isPending}
+                />
+              ))}
+            </ServiceGroup>
           ))}
+
+          {/* Services orphelins (sans domaine) */}
+          {groupedServices.orphans.length > 0 && (
+            <ServiceGroup
+              title="Sans domaine"
+              icon={<ServerIcon className="h-5 w-5 text-gray-400" />}
+              services={groupedServices.orphans}
+              isExpanded={expandedGroups.has('orphans')}
+              onToggle={() => toggleGroup('orphans')}
+            >
+              {groupedServices.orphans.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  onEdit={handleEdit}
+                  onDelete={(id) => deleteMutation.mutate(id)}
+                  onHealthCheck={(id) => healthCheckMutation.mutate(id)}
+                  isHealthChecking={healthCheckMutation.isPending}
+                />
+              ))}
+            </ServiceGroup>
+          )}
         </div>
       ) : (
         <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">

@@ -529,12 +529,36 @@ model UserPreference {
 // Application Settings (Global Configuration)
 // ===========================================
 
+enum AcmeChallengeType {
+  HTTP        // HTTP-01 challenge (requires port 80 open)
+  DNS         // DNS-01 challenge (requires DNS provider API)
+}
+
+enum DnsProvider {
+  OVH
+  CLOUDFLARE
+  ROUTE53
+  DIGITALOCEAN
+  GANDI
+}
+
 model AppSettings {
   id          String      @id @default("default")
 
   // ACME / Let's Encrypt configuration
   acmeEmail       String?     // Global email for Let's Encrypt certificates
   acmeServer      String      @default("https://acme-v02.api.letsencrypt.org/directory") // Production by default
+
+  // ACME Challenge configuration
+  acmeChallengeType   AcmeChallengeType @default(HTTP)
+
+  // DNS Challenge settings (when acmeChallengeType = DNS)
+  dnsProvider         DnsProvider?
+  dnsDelayBeforeCheck Int         @default(30)  // seconds
+  dnsResolvers        String[]    @default(["8.8.8.8:53", "1.1.1.1:53"])
+
+  // OVH Credential for DNS challenge (when dnsProvider = OVH)
+  ovhCredentialId     String?
 
   // General settings
   defaultCertResolver String  @default("letsencrypt")

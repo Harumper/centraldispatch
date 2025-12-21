@@ -49,6 +49,17 @@ class TraefikService {
     // Store global settings for use in generateStaticConfig
     this._globalSettings = globalSettings;
 
+    // Load OVH credentials if DNS challenge with OVH is configured
+    if (globalSettings?.acmeChallengeType === 'DNS' &&
+        globalSettings?.dnsProvider === 'OVH' &&
+        globalSettings?.ovhCredentialId) {
+      this._ovhCredential = await prisma.ovhCredential.findUnique({
+        where: { id: globalSettings.ovhCredentialId }
+      });
+    } else {
+      this._ovhCredential = null;
+    }
+
     if (!instance) {
       throw new Error('Instance not found');
     }
@@ -173,16 +184,33 @@ class TraefikService {
 
       // Only add certificate resolver if email is configured
       if (acmeEmail) {
+        const acmeConfig = {
+          email: acmeEmail,
+          storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
+          caServer: acmeServer,
+        };
+
+        // Choose between HTTP and DNS challenge based on settings
+        const challengeType = this._globalSettings?.acmeChallengeType || 'HTTP';
+
+        if (challengeType === 'DNS' && this._globalSettings?.dnsProvider) {
+          // DNS-01 Challenge
+          const dnsProvider = this._globalSettings.dnsProvider.toLowerCase();
+          acmeConfig.dnsChallenge = {
+            provider: dnsProvider,
+            delayBeforeCheck: `${this._globalSettings?.dnsDelayBeforeCheck || 30}s`,
+            resolvers: this._globalSettings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53']
+          };
+        } else {
+          // HTTP-01 Challenge (default)
+          acmeConfig.httpChallenge = {
+            entryPoint: httpEntryPoint
+          };
+        }
+
         config.certificatesResolvers = {
           letsencrypt: {
-            acme: {
-              email: acmeEmail,
-              storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
-              caServer: acmeServer,
-              httpChallenge: {
-                entryPoint: httpEntryPoint
-              }
-            }
+            acme: acmeConfig
           }
         };
       } else {
@@ -690,6 +718,16 @@ class TraefikService {
       }
     }
 
+    // Build environment variables for DNS challenge
+    const environment = [];
+    if (this._globalSettings?.acmeChallengeType === 'DNS' && this._ovhCredential) {
+      // OVH credentials for DNS challenge
+      environment.push(`OVH_ENDPOINT=${this._ovhCredential.endpoint || 'ovh-eu'}`);
+      environment.push(`OVH_APPLICATION_KEY=${this._ovhCredential.appKey}`);
+      environment.push(`OVH_APPLICATION_SECRET=${this._ovhCredential.appSecret}`);
+      environment.push(`OVH_CONSUMER_KEY=${this._ovhCredential.consumerKey}`);
+    }
+
     const serviceConfig = {
       image: 'traefik:latest',
       container_name: instance.containerName,
@@ -698,6 +736,7 @@ class TraefikService {
       // Note: Only port 80 needed - Master handles TLS termination, dispatchers receive HTTP
       expose: isInternalOnly ? ['80'] : undefined,
       ports: ports.length > 0 ? ports : undefined,
+      environment: environment.length > 0 ? environment : undefined,
       volumes: [
         '/var/run/docker.sock:/var/run/docker.sock:ro',
         `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
@@ -764,10 +803,20 @@ class TraefikService {
       PortBindings['8080/tcp'] = [{ HostPort: instance.dashboardPort.toString() }];
     }
 
+    // Build environment variables for DNS challenge
+    const Env = [];
+    if (this._globalSettings?.acmeChallengeType === 'DNS' && this._ovhCredential) {
+      Env.push(`OVH_ENDPOINT=${this._ovhCredential.endpoint || 'ovh-eu'}`);
+      Env.push(`OVH_APPLICATION_KEY=${this._ovhCredential.appKey}`);
+      Env.push(`OVH_APPLICATION_SECRET=${this._ovhCredential.appSecret}`);
+      Env.push(`OVH_CONSUMER_KEY=${this._ovhCredential.consumerKey}`);
+    }
+
     const containerConfig = {
       Image: 'traefik:latest',
       name: instance.containerName,
       ExposedPorts,
+      Env: Env.length > 0 ? Env : undefined,
       HostConfig: {
         Binds: [
           '/var/run/docker.sock:/var/run/docker.sock:ro',
