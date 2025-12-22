@@ -71,6 +71,9 @@ export const domainApi = {
   updatePosition: (id, position) => api.patch(`/domains/${id}/position`, position),
   assignToTraefik: (id, traefikId) => api.patch(`/domains/${id}/assign`, { traefikId }),
   deleteDomain: (id) => api.delete(`/domains/${id}`),
+  // Wildcard SANs auto-detection
+  analyzeWildcards: (id) => api.get(`/domains/${id}/wildcards/analyze`),
+  syncWildcards: (id, options = {}) => api.post(`/domains/${id}/wildcards/sync`, options),
 };
 
 export const routeApi = {

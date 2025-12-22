@@ -57,6 +57,8 @@ export default function Domains() {
   const [dynhostConfig, setDynhostConfig] = useState(null);
   const [certInfo, setCertInfo] = useState(null);
   const [domainRoutes, setDomainRoutes] = useState([]);
+  const [wildcardAnalysis, setWildcardAnalysis] = useState(null);
+  const [isAnalyzingWildcards, setIsAnalyzingWildcards] = useState(false);
   const [editingRoute, setEditingRoute] = useState(null);
   const [routeForm, setRouteForm] = useState({
     subdomain: '',
@@ -120,8 +122,18 @@ export default function Domains() {
       routeApi.getRoutes({ domainId: editingDomain.id })
         .then(res => setDomainRoutes(res.data))
         .catch(() => setDomainRoutes([]));
+
+      // Analyze wildcards if Let's Encrypt
+      if (editingDomain.certificateType === 'LETSENCRYPT') {
+        setIsAnalyzingWildcards(true);
+        domainApi.analyzeWildcards(editingDomain.id)
+          .then(res => setWildcardAnalysis(res.data))
+          .catch(() => setWildcardAnalysis(null))
+          .finally(() => setIsAnalyzingWildcards(false));
+      }
     } else {
       setDomainRoutes([]);
+      setWildcardAnalysis(null);
     }
   }, [editingDomain?.id]);
 
@@ -279,6 +291,33 @@ export default function Domains() {
     },
   });
 
+  const syncWildcardsMutation = useMutation({
+    mutationFn: (domainId) => domainApi.syncWildcards(domainId),
+    onSuccess: (res) => {
+      const data = res.data;
+      if (data.added?.length > 0) {
+        toast.success(`Wildcards ajoutés: ${data.added.join(', ')}`);
+        // Update form data with new wildcards
+        setFormData(prev => ({
+          ...prev,
+          wildcardSans: data.currentWildcards || prev.wildcardSans
+        }));
+        // Refresh analysis
+        if (editingDomain?.id) {
+          domainApi.analyzeWildcards(editingDomain.id)
+            .then(res => setWildcardAnalysis(res.data))
+            .catch(() => {});
+        }
+        queryClient.invalidateQueries(['domains']);
+      } else {
+        toast.success('Wildcards déjà à jour');
+      }
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Échec de la synchronisation');
+    },
+  });
+
   const resetForm = () => {
     setFormData({
       name: '',
@@ -302,6 +341,7 @@ export default function Domains() {
     setCertInfo(null);
     setEditingDomain(null);
     setActiveTab('general');
+    setWildcardAnalysis(null);
   };
 
   const handleEdit = (domain) => {
@@ -652,6 +692,70 @@ export default function Domains() {
                       <label className="block text-sm text-gray-400 mb-1">
                         Wildcard SANs (sous-domaines multi-niveaux)
                       </label>
+
+                      {/* Auto-detection panel - only when editing existing domain */}
+                      {editingDomain && (
+                        <div className="mb-3 p-3 bg-gray-700/50 rounded-lg border border-gray-600">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm text-gray-300 font-medium">Détection automatique</span>
+                            {isAnalyzingWildcards ? (
+                              <span className="text-xs text-gray-500">Analyse en cours...</span>
+                            ) : wildcardAnalysis?.missingWildcards?.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => syncWildcardsMutation.mutate(editingDomain.id)}
+                                disabled={syncWildcardsMutation.isPending}
+                                className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors disabled:opacity-50"
+                              >
+                                {syncWildcardsMutation.isPending ? 'Sync...' : 'Synchroniser'}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-green-400">OK</span>
+                            )}
+                          </div>
+
+                          {isAnalyzingWildcards ? (
+                            <div className="flex items-center gap-2 text-gray-400 text-sm">
+                              <div className="animate-spin h-4 w-4 border-2 border-primary-500 border-t-transparent rounded-full"></div>
+                              Analyse des routes...
+                            </div>
+                          ) : wildcardAnalysis ? (
+                            <div className="space-y-2">
+                              {wildcardAnalysis.missingWildcards?.length > 0 ? (
+                                <div className="text-sm">
+                                  <span className="text-yellow-400">Wildcards manquants :</span>
+                                  <ul className="mt-1 space-y-1">
+                                    {wildcardAnalysis.missingWildcards.map((wc, i) => (
+                                      <li key={i} className="flex items-center gap-2 text-xs">
+                                        <span className="text-yellow-300 font-mono">{wc.wildcard}</span>
+                                        <span className="text-gray-500">←</span>
+                                        <span className="text-gray-400">
+                                          {wc.subdomains.slice(0, 3).join(', ')}
+                                          {wc.subdomains.length > 3 && ` +${wc.subdomains.length - 3}`}
+                                        </span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ) : wildcardAnalysis.routesAnalyzed > 0 ? (
+                                <p className="text-xs text-green-400">
+                                  Tous les wildcards nécessaires sont configurés ({wildcardAnalysis.routesAnalyzed} routes analysées)
+                                </p>
+                              ) : (
+                                <p className="text-xs text-gray-500">
+                                  Aucune route avec sous-sous-domaine détectée
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-gray-500">
+                              Ajoutez des routes avec sous-sous-domaines pour activer la détection
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Manual wildcard list */}
                       <div className="space-y-2">
                         {(formData.wildcardSans || []).map((san, index) => (
                           <div key={index} className="flex gap-2">
@@ -688,7 +792,7 @@ export default function Domains() {
                           }}
                           className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-primary-400"
                         >
-                          + Ajouter un wildcard SAN
+                          + Ajouter un wildcard SAN manuellement
                         </button>
                       </div>
                       <p className="text-xs text-gray-500 mt-1">
