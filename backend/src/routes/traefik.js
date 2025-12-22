@@ -4,6 +4,7 @@ import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import traefikService from '../services/traefikService.js';
 import wafService from '../services/wafService.js';
+import validationService from '../services/validationService.js';
 
 const router = Router();
 
@@ -497,6 +498,31 @@ router.post('/instances/:id/deploy', async (req, res) => {
           details: 'Please use a real email address, not @example.com',
           code: 'ACME_EMAIL_INVALID'
         });
+      }
+    }
+
+    // Pre-deployment validation (check for conflicts and issues)
+    const { skipValidation } = req.query;
+    if (skipValidation !== 'true') {
+      const validation = await validationService.validateBeforeDeployment(id);
+
+      if (!validation.valid) {
+        return res.status(400).json({
+          error: 'Pre-deployment validation failed',
+          code: 'VALIDATION_FAILED',
+          validation: {
+            errors: validation.errors,
+            warnings: validation.warnings,
+            conflicts: validation.conflicts,
+            issues: validation.issues
+          },
+          hint: 'Add ?skipValidation=true to bypass validation (not recommended)'
+        });
+      }
+
+      // Log warnings but continue deployment
+      if (validation.warnings.length > 0) {
+        console.log(`[Deploy] Warnings for instance ${id}:`, validation.warnings);
       }
     }
 

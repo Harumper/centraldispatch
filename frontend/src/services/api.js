@@ -120,6 +120,20 @@ export const systemApi = {
   getAuditLogs: (params) => api.get('/system/audit', { params }),
   getPreferences: () => api.get('/system/preferences'),
   updatePreferences: (data) => api.put('/system/preferences', data),
+  // Validation
+  getRouteConflicts: (instanceId) => api.get('/system/validation/conflicts', { params: { instanceId } }),
+  getRouteIssues: (instanceId) => api.get('/system/validation/issues', { params: { instanceId } }),
+  validatePreDeploy: (instanceId) => api.get(`/system/validation/pre-deploy/${instanceId}`),
+  // Backups
+  getBackups: () => api.get('/system/backups'),
+  createBackup: () => api.post('/system/backups'),
+  getBackup: (name) => api.get(`/system/backups/${name}`),
+  deleteBackup: (name) => api.delete(`/system/backups/${name}`),
+  // Scheduler
+  getSchedulerStatus: () => api.get('/system/scheduler/status'),
+  triggerBackup: () => api.post('/system/scheduler/backup'),
+  triggerCertRenewal: () => api.post('/system/scheduler/cert-renewal'),
+  getExpiringCerts: (days = 30) => api.get('/system/certificates/expiring', { params: { days } }),
 };
 
 export const dynhostApi = {

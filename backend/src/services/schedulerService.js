@@ -1,7 +1,112 @@
 import cron from 'node-cron';
 import { checkAllDynHosts } from './dynhostService.js';
+import backupService from './backupService.js';
+import prisma from '../config/database.js';
+import { generateCertificate } from './certificateService.js';
 
 let dynHostTask = null;
+let backupTask = null;
+let certRenewalTask = null;
+
+// Configuration
+const BACKUP_ENABLED = process.env.AUTO_BACKUP_ENABLED !== 'false';
+const BACKUP_SCHEDULE = process.env.AUTO_BACKUP_SCHEDULE || '0 2 * * *'; // 2 AM daily
+const CERT_RENEWAL_ENABLED = process.env.CERT_RENEWAL_ENABLED !== 'false';
+const CERT_RENEWAL_SCHEDULE = process.env.CERT_RENEWAL_SCHEDULE || '0 3 * * *'; // 3 AM daily
+const CERT_RENEWAL_DAYS_BEFORE = parseInt(process.env.CERT_RENEWAL_DAYS_BEFORE || '30', 10);
+
+/**
+ * Check certificates expiring soon and auto-renew
+ */
+async function checkAndRenewCertificates() {
+  const renewalThreshold = new Date(Date.now() + CERT_RENEWAL_DAYS_BEFORE * 24 * 60 * 60 * 1000);
+
+  try {
+    // Find certificates expiring within threshold
+    const expiringCerts = await prisma.localCertificate.findMany({
+      where: {
+        expiresAt: {
+          lte: renewalThreshold
+        }
+      },
+      include: {
+        domain: {
+          select: { id: true, name: true, certificateType: true }
+        }
+      }
+    });
+
+    if (expiringCerts.length === 0) {
+      return { renewed: 0, errors: [] };
+    }
+
+    console.log(`[CertRenewal] Found ${expiringCerts.length} certificate(s) expiring within ${CERT_RENEWAL_DAYS_BEFORE} days`);
+
+    const results = {
+      renewed: 0,
+      errors: []
+    };
+
+    for (const cert of expiringCerts) {
+      try {
+        // Only renew mkcert certificates
+        if (cert.domain.certificateType !== 'MKCERT') {
+          continue;
+        }
+
+        const daysUntilExpiry = Math.ceil((cert.expiresAt - Date.now()) / (1000 * 60 * 60 * 24));
+        console.log(`[CertRenewal] Renewing certificate for ${cert.domain.name} (expires in ${daysUntilExpiry} days)`);
+
+        await generateCertificate(cert.domainId);
+        results.renewed++;
+
+        console.log(`[CertRenewal] Successfully renewed certificate for ${cert.domain.name}`);
+      } catch (error) {
+        console.error(`[CertRenewal] Failed to renew ${cert.domain.name}:`, error.message);
+        results.errors.push({
+          domain: cert.domain.name,
+          error: error.message
+        });
+      }
+    }
+
+    return results;
+  } catch (error) {
+    console.error('[CertRenewal] Error checking certificates:', error.message);
+    return { renewed: 0, errors: [{ error: error.message }] };
+  }
+}
+
+/**
+ * Get certificates expiring soon (for status/alerts)
+ */
+export async function getCertificatesExpiringSoon(days = 30) {
+  const threshold = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+  const certs = await prisma.localCertificate.findMany({
+    where: {
+      expiresAt: {
+        lte: threshold
+      }
+    },
+    include: {
+      domain: {
+        select: { id: true, name: true, certificateType: true }
+      }
+    },
+    orderBy: {
+      expiresAt: 'asc'
+    }
+  });
+
+  return certs.map(cert => ({
+    domainId: cert.domainId,
+    domainName: cert.domain.name,
+    expiresAt: cert.expiresAt,
+    daysRemaining: Math.ceil((cert.expiresAt - Date.now()) / (1000 * 60 * 60 * 24)),
+    certificateType: cert.domain.certificateType
+  }));
+}
 
 /**
  * Initialize all scheduled tasks
@@ -10,12 +115,10 @@ export function initScheduler() {
   console.log('Initializing scheduler...');
 
   // DynHost check - runs every minute
-  // The actual interval per config is checked inside checkAllDynHosts
   dynHostTask = cron.schedule('* * * * *', async () => {
     try {
       const results = await checkAllDynHosts();
 
-      // Log only if there were updates or errors
       const updates = results.filter(r => r.changed);
       const errors = results.filter(r => r.error);
 
@@ -29,8 +132,43 @@ export function initScheduler() {
       console.error('DynHost scheduler error:', error);
     }
   });
+  console.log('Scheduler: DynHost check every minute');
 
-  console.log('Scheduler initialized: DynHost check every minute');
+  // Automatic backup - runs daily at 2 AM
+  if (BACKUP_ENABLED) {
+    backupTask = cron.schedule(BACKUP_SCHEDULE, async () => {
+      try {
+        console.log('[Scheduler] Starting automatic backup...');
+        const result = await backupService.createBackup();
+        console.log(`[Scheduler] Backup completed: ${result.stats.instances} instances, ${result.stats.domains} domains, ${result.stats.routes} routes`);
+      } catch (error) {
+        console.error('[Scheduler] Backup error:', error.message);
+      }
+    });
+    console.log(`Scheduler: Auto-backup scheduled (${BACKUP_SCHEDULE})`);
+  }
+
+  // Certificate renewal check - runs daily at 3 AM
+  if (CERT_RENEWAL_ENABLED) {
+    certRenewalTask = cron.schedule(CERT_RENEWAL_SCHEDULE, async () => {
+      try {
+        console.log('[Scheduler] Checking certificate expiration...');
+        const result = await checkAndRenewCertificates();
+
+        if (result.renewed > 0) {
+          console.log(`[Scheduler] Renewed ${result.renewed} certificate(s)`);
+        }
+        if (result.errors.length > 0) {
+          console.warn(`[Scheduler] ${result.errors.length} renewal error(s)`);
+        }
+      } catch (error) {
+        console.error('[Scheduler] Certificate renewal error:', error.message);
+      }
+    });
+    console.log(`Scheduler: Certificate renewal check scheduled (${CERT_RENEWAL_SCHEDULE})`);
+  }
+
+  console.log('Scheduler initialized');
 }
 
 /**
@@ -40,6 +178,14 @@ export function stopScheduler() {
   if (dynHostTask) {
     dynHostTask.stop();
     dynHostTask = null;
+  }
+  if (backupTask) {
+    backupTask.stop();
+    backupTask = null;
+  }
+  if (certRenewalTask) {
+    certRenewalTask.stop();
+    certRenewalTask = null;
   }
   console.log('Scheduler stopped');
 }
@@ -53,12 +199,42 @@ export function getSchedulerStatus() {
       running: dynHostTask !== null,
       schedule: '* * * * *',
       description: 'DynHost IP check every minute'
+    },
+    backup: {
+      running: backupTask !== null,
+      enabled: BACKUP_ENABLED,
+      schedule: BACKUP_SCHEDULE,
+      description: 'Automatic configuration backup'
+    },
+    certRenewal: {
+      running: certRenewalTask !== null,
+      enabled: CERT_RENEWAL_ENABLED,
+      schedule: CERT_RENEWAL_SCHEDULE,
+      renewDaysBefore: CERT_RENEWAL_DAYS_BEFORE,
+      description: `Auto-renew mkcert certificates ${CERT_RENEWAL_DAYS_BEFORE} days before expiration`
     }
   };
+}
+
+/**
+ * Manually trigger a backup
+ */
+export async function triggerBackup(userId = null) {
+  return backupService.createBackup(userId);
+}
+
+/**
+ * Manually trigger certificate renewal check
+ */
+export async function triggerCertRenewalCheck() {
+  return checkAndRenewCertificates();
 }
 
 export default {
   initScheduler,
   stopScheduler,
-  getSchedulerStatus
+  getSchedulerStatus,
+  triggerBackup,
+  triggerCertRenewalCheck,
+  getCertificatesExpiringSoon
 };
