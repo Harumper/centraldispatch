@@ -1471,41 +1471,46 @@ class TraefikService {
     const engineMode = route.wafMode === 'DETECT' ? 'DetectionOnly' : 'On';
     directives.push(`SecRuleEngine ${engineMode}`);
 
-    // Debug logging (minimal in production)
-    directives.push('SecDebugLog /dev/stdout');
-    directives.push('SecDebugLogLevel 1');
-
     // Request body access
     directives.push('SecRequestBodyAccess On');
-    directives.push('SecRequestBodyLimit 13107200'); // 12.5 MB
-    directives.push('SecRequestBodyNoFilesLimit 131072'); // 128 KB
+    directives.push('SecRequestBodyLimit 13107200');
+    directives.push('SecRequestBodyNoFilesLimit 131072');
 
     // Response body (disabled for performance)
     directives.push('SecResponseBodyAccess Off');
 
-    // Anomaly scoring thresholds based on WAF level
+    // Basic protection rules (inline, no Include needed)
+    const blockAction = route.wafMode === 'BLOCK' ? 'deny,status:403' : 'pass';
+
+    // SQL Injection protection
+    directives.push(`SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|REQUEST_COOKIES_NAMES|REQUEST_BODY|REQUEST_HEADERS|XML:/* "@rx (?i:(?:select|union|insert|update|delete|drop|alter|create|truncate)\\s)" "id:1001,phase:2,${blockAction},log,msg:'SQL Injection Attempt'"`);
+
+    // XSS protection
+    directives.push(`SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|REQUEST_COOKIES_NAMES|REQUEST_BODY "@rx (?i:<script[^>]*>|javascript:|on\\w+\\s*=)" "id:1002,phase:2,${blockAction},log,msg:'XSS Attempt'"`);
+
+    // Path traversal protection
+    directives.push(`SecRule REQUEST_URI|ARGS|ARGS_NAMES "@rx (?:\\.\\.[\\\\/]|[\\\\/]etc[\\\\/]passwd|[\\\\/]etc[\\\\/]shadow)" "id:1003,phase:2,${blockAction},log,msg:'Path Traversal Attempt'"`);
+
+    // Command injection protection
+    directives.push(`SecRule ARGS|ARGS_NAMES|REQUEST_BODY "@rx (?:;|\\||\\x60|\\$\\(|\\$\\{)" "id:1004,phase:2,${blockAction},log,msg:'Command Injection Attempt'"`);
+
+    // Add stricter rules based on paranoia level
     const paranoiaLevel = this.getParanoiaLevel(route.wafLevel);
-    const anomalyThreshold = this.getAnomalyThreshold(route.wafLevel);
 
-    // Set paranoia level and thresholds
-    directives.push(`SecAction "id:900000,phase:1,pass,t:none,nolog,setvar:tx.blocking_paranoia_level=${paranoiaLevel}"`);
-    directives.push(`SecAction "id:900110,phase:1,pass,t:none,nolog,setvar:tx.inbound_anomaly_score_threshold=${anomalyThreshold}"`);
-    directives.push(`SecAction "id:900120,phase:1,pass,t:none,nolog,setvar:tx.outbound_anomaly_score_threshold=${anomalyThreshold}"`);
-
-    // Default actions for blocking/logging
-    if (route.wafMode === 'BLOCK') {
-      directives.push('SecDefaultAction "phase:1,log,auditlog,deny,status:403"');
-      directives.push('SecDefaultAction "phase:2,log,auditlog,deny,status:403"');
-    } else {
-      directives.push('SecDefaultAction "phase:1,log,auditlog,pass"');
-      directives.push('SecDefaultAction "phase:2,log,auditlog,pass"');
+    if (paranoiaLevel >= 2) {
+      // Additional checks for MEDIUM and above
+      directives.push(`SecRule REQUEST_HEADERS:Content-Type "!@rx ^(application/x-www-form-urlencoded|multipart/form-data|text/xml|application/xml|application/json)" "id:1010,phase:1,${blockAction},log,msg:'Invalid Content-Type'"`);
     }
 
-    // Include OWASP CRS rules (the core protection)
-    // Note: These are included via @owasp_crs paths in Coraza
-    directives.push('Include @coraza.conf-recommended');
-    directives.push('Include @crs-setup.conf.example');
-    directives.push('Include @owasp_crs/*.conf');
+    if (paranoiaLevel >= 3) {
+      // Additional checks for HIGH and above - block common scanners
+      directives.push(`SecRule REQUEST_HEADERS:User-Agent "@rx (?i:nikto|sqlmap|nmap|masscan|zgrab)" "id:1020,phase:1,${blockAction},log,msg:'Scanner Detected'"`);
+    }
+
+    if (paranoiaLevel >= 4) {
+      // PARANOID - very strict, may cause false positives
+      directives.push(`SecRule ARGS|REQUEST_BODY "@rx [<>'\"]" "id:1030,phase:2,${blockAction},log,msg:'Suspicious Characters'"`);
+    }
 
     // Add custom rules from user
     if (route.wafCustomRules && route.wafCustomRules.length > 0) {
