@@ -63,7 +63,8 @@ class WafService {
     if (!dispatcher.wafEnabled) throw new Error('WAF not enabled on dispatcher');
 
     const containerName = this.getContainerName(dispatcher);
-    const networkName = dispatcher.parent?.dockerNetwork || 'traefik_default';
+    // Use dispatcher's network, then parent's network, then default to traefik_network
+    const networkName = dispatcher.dockerNetwork || dispatcher.parent?.dockerNetwork || 'traefik_network';
 
     // Backend is the dispatcher Traefik
     const backendUrl = `http://${dispatcher.containerName}:80`;
