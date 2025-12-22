@@ -15,7 +15,7 @@ import {
 const navigation = [
   { name: 'Dashboard', href: '/', icon: HomeIcon },
   { name: 'Canvas', href: '/canvas', icon: Squares2X2Icon },
-  { name: 'Traefik Instances', href: '/traefik', icon: ServerStackIcon },
+  { name: 'Containers', href: '/containers', icon: ServerStackIcon },
   { name: 'Domains', href: '/domains', icon: GlobeAltIcon },
   { name: 'Services', href: '/services', icon: CubeIcon },
   { name: 'OVH Credentials', href: '/ovh', icon: CloudIcon },

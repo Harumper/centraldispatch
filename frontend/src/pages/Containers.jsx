@@ -20,7 +20,7 @@ import {
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 
-export default function TraefikInstances() {
+export default function Containers() {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [editingInstance, setEditingInstance] = useState(null);
@@ -41,6 +41,9 @@ export default function TraefikInstances() {
     wafMode: 'BLOCK',
     wafLevel: 'MEDIUM',
   });
+
+  // Container type tabs
+  const [activeTab, setActiveTab] = useState('traefik'); // 'traefik' | 'waf'
 
   // Entry Points state
   const [showEntryPointsModal, setShowEntryPointsModal] = useState(false);
@@ -406,12 +409,15 @@ export default function TraefikInstances() {
     return colors[mode] || 'bg-gray-500/20 text-gray-300';
   };
 
+  // Get WAF containers from instances with wafContainerName
+  const wafContainers = instances?.filter(i => i.wafContainerName) || [];
+
   return (
     <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Traefik Instances</h1>
-          <p className="text-gray-400 mt-1">Manage your Traefik infrastructure</p>
+          <h1 className="text-2xl font-bold text-white">Containers</h1>
+          <p className="text-gray-400 mt-1">Manage your Traefik and WAF infrastructure</p>
         </div>
         <button
           onClick={() => {
@@ -421,7 +427,33 @@ export default function TraefikInstances() {
           className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
         >
           <PlusIcon className="h-5 w-5 mr-2" />
-          Add Instance
+          {activeTab === 'traefik' ? 'Add Traefik Instance' : 'Deploy WAF'}
+        </button>
+      </div>
+
+      {/* Container Type Tabs */}
+      <div className="flex space-x-1 mb-6 bg-gray-800 p-1 rounded-lg w-fit">
+        <button
+          onClick={() => setActiveTab('traefik')}
+          className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === 'traefik'
+              ? 'bg-primary-600 text-white'
+              : 'text-gray-400 hover:text-white hover:bg-gray-700'
+          }`}
+        >
+          <ServerStackIcon className="h-4 w-4 mr-2" />
+          Traefik Instances ({instances?.length || 0})
+        </button>
+        <button
+          onClick={() => setActiveTab('waf')}
+          className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === 'waf'
+              ? 'bg-amber-600 text-white'
+              : 'text-gray-400 hover:text-white hover:bg-gray-700'
+          }`}
+        >
+          <ShieldCheckIcon className="h-4 w-4 mr-2" />
+          WAF Containers ({wafContainers.length})
         </button>
       </div>
 
@@ -429,7 +461,9 @@ export default function TraefikInstances() {
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
         </div>
-      ) : instances?.length > 0 ? (
+      ) : activeTab === 'traefik' ? (
+        /* Traefik Instances Tab */
+        instances?.length > 0 ? (
         <div className="grid gap-6">
           {instances.map((instance) => (
             <div
@@ -645,17 +679,75 @@ export default function TraefikInstances() {
             </div>
           ))}
         </div>
+        ) : (
+          <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
+            <ServerStackIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
+            <p className="text-gray-400">No Traefik instances yet</p>
+            <button
+              onClick={() => setShowModal(true)}
+              className="mt-4 text-primary-400 hover:text-primary-300"
+            >
+              Create your first instance
+            </button>
+          </div>
+        )
       ) : (
-        <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
-          <ServerStackIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-          <p className="text-gray-400">No Traefik instances yet</p>
-          <button
-            onClick={() => setShowModal(true)}
-            className="mt-4 text-primary-400 hover:text-primary-300"
-          >
-            Create your first instance
-          </button>
-        </div>
+        /* WAF Containers Tab */
+        wafContainers.length > 0 ? (
+          <div className="grid gap-6">
+            {wafContainers.map((instance) => (
+              <div
+                key={`waf-${instance.id}`}
+                className="bg-gray-800 rounded-xl p-6 border border-amber-500/30"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start">
+                    <div className="p-3 rounded-lg mr-4 bg-amber-500/20">
+                      <ShieldCheckIcon className="h-6 w-6 text-amber-400" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-3">
+                        <h3 className="text-lg font-semibold text-white">
+                          {instance.wafContainerName}
+                        </h3>
+                        <span className="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300">
+                          WAF
+                        </span>
+                        <span className={`text-xs px-2 py-1 rounded ${getWafModeColor(instance.wafMode)}`}>
+                          {instance.wafMode}
+                        </span>
+                        <span className="text-xs px-2 py-1 rounded bg-gray-500/20 text-gray-300">
+                          {instance.wafLevel}
+                        </span>
+                      </div>
+                      <p className="text-sm text-gray-400 mt-1">
+                        Protecting: {instance.name} (Dispatcher)
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => undeployWafMutation.mutate(instance.id)}
+                      disabled={undeployWafMutation.isPending}
+                      className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                      title="Remove WAF"
+                    >
+                      <TrashIcon className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
+            <ShieldCheckIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
+            <p className="text-gray-400">No WAF containers deployed</p>
+            <p className="text-sm text-gray-500 mt-2">
+              Enable WAF on a Dispatcher to deploy a WAF container
+            </p>
+          </div>
+        )
       )}
 
       {/* Modal */}

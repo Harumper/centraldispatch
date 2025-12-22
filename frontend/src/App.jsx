@@ -4,7 +4,7 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import { CanvasPage as Canvas } from './pages/Canvas';
 import Domains from './pages/Domains';
-import TraefikInstances from './pages/TraefikInstances';
+import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
@@ -44,7 +44,7 @@ function App() {
         <Route index element={<Dashboard />} />
         <Route path="canvas" element={<Canvas />} />
         <Route path="domains" element={<Domains />} />
-        <Route path="traefik" element={<TraefikInstances />} />
+        <Route path="containers" element={<Containers />} />
         <Route path="services" element={<Services />} />
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="settings" element={<Settings />} />
