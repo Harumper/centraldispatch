@@ -387,23 +387,88 @@ export const useCanvasStore = create((set, get) => ({
       });
     });
 
-    // Add edges for Traefik parent-child relationships
+    // Track WAF nodes and positions
+    const wafPositions = {};
+
+    // Add WAF nodes for dispatchers with WAF enabled
+    traefikInstances.forEach((traefik) => {
+      if (traefik.wafEnabled && traefik.wafContainerName && traefik.parentId) {
+        const parentPos = traefikPositions[traefik.parentId];
+        const dispatcherPos = traefikPositions[traefik.id];
+
+        if (parentPos && dispatcherPos) {
+          // Position WAF node between parent and dispatcher
+          const wafPosition = {
+            x: (parentPos.x + dispatcherPos.x) / 2,
+            y: (parentPos.y + dispatcherPos.y) / 2,
+          };
+          wafPositions[traefik.id] = wafPosition;
+
+          nodes.push({
+            id: `waf-${traefik.id}`,
+            type: 'wafNode',
+            position: wafPosition,
+            data: {
+              containerName: traefik.wafContainerName,
+              mode: traefik.wafMode,
+              level: traefik.wafLevel,
+              dispatcherName: traefik.name,
+              dispatcherId: traefik.id,
+            },
+          });
+        }
+      }
+    });
+
+    // Add edges for Traefik parent-child relationships (with WAF if enabled)
     traefikInstances.forEach((traefik) => {
       if (traefik.parentId && traefikPositions[traefik.parentId]) {
         const sourcePos = traefikPositions[traefik.parentId];
         const targetPos = traefikPositions[traefik.id];
-        const { sourceHandle, targetHandle } = getBestHandles(sourcePos, targetPos, 'traefik', 'traefik');
 
-        edges.push({
-          id: `edge-traefik-${traefik.parentId}-${traefik.id}`,
-          source: `traefik-${traefik.parentId}`,
-          target: `traefik-${traefik.id}`,
-          sourceHandle,
-          targetHandle,
-          type: 'smoothstep',
-          animated: true,
-          style: { stroke: '#10b981', strokeWidth: 2 },
-        });
+        // Check if this dispatcher has WAF enabled
+        if (traefik.wafEnabled && traefik.wafContainerName && wafPositions[traefik.id]) {
+          const wafPos = wafPositions[traefik.id];
+
+          // Edge: Master → WAF
+          const { sourceHandle: sh1, targetHandle: th1 } = getBestHandles(sourcePos, wafPos);
+          edges.push({
+            id: `edge-traefik-${traefik.parentId}-waf-${traefik.id}`,
+            source: `traefik-${traefik.parentId}`,
+            target: `waf-${traefik.id}`,
+            sourceHandle: sh1,
+            targetHandle: th1,
+            type: 'smoothstep',
+            animated: true,
+            style: { stroke: '#f59e0b', strokeWidth: 2 }, // Amber for WAF connections
+          });
+
+          // Edge: WAF → Dispatcher
+          const { sourceHandle: sh2, targetHandle: th2 } = getBestHandles(wafPos, targetPos);
+          edges.push({
+            id: `edge-waf-${traefik.id}-traefik-${traefik.id}`,
+            source: `waf-${traefik.id}`,
+            target: `traefik-${traefik.id}`,
+            sourceHandle: sh2,
+            targetHandle: th2,
+            type: 'smoothstep',
+            animated: true,
+            style: { stroke: '#f59e0b', strokeWidth: 2 }, // Amber for WAF connections
+          });
+        } else {
+          // No WAF - direct connection
+          const { sourceHandle, targetHandle } = getBestHandles(sourcePos, targetPos, 'traefik', 'traefik');
+          edges.push({
+            id: `edge-traefik-${traefik.parentId}-${traefik.id}`,
+            source: `traefik-${traefik.parentId}`,
+            target: `traefik-${traefik.id}`,
+            sourceHandle,
+            targetHandle,
+            type: 'smoothstep',
+            animated: true,
+            style: { stroke: '#10b981', strokeWidth: 2 },
+          });
+        }
       }
     });
 

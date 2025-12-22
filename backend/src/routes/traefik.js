@@ -3,6 +3,7 @@ import yaml from 'js-yaml';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import traefikService from '../services/traefikService.js';
+import corazaService from '../services/corazaService.js';
 
 const router = Router();
 
@@ -70,7 +71,10 @@ router.post('/instances', async (req, res) => {
       dockerEnabled,
       dockerNetwork,
       dockerExposedByDefault,
-      wafPluginEnabled
+      // WAF Container settings
+      wafEnabled,
+      wafMode,
+      wafLevel
     } = req.body;
 
     // Validate port ranges (Bug #6)
@@ -119,7 +123,10 @@ router.post('/instances', async (req, res) => {
         dockerEnabled: dockerEnabled || false,
         dockerNetwork: dockerNetwork || null,
         dockerExposedByDefault: dockerExposedByDefault || false,
-        wafPluginEnabled: wafPluginEnabled || false,
+        // WAF Container settings (for Dispatchers)
+        wafEnabled: wafEnabled || false,
+        wafMode: wafMode || 'BLOCK',
+        wafLevel: wafLevel || 'MEDIUM',
         config: {
           create: {
             staticConfig: {},
@@ -225,8 +232,11 @@ router.put('/instances/:id', async (req, res) => {
         positionY: updates.positionY,
         dockerEnabled: updates.dockerEnabled,
         dockerNetwork: updates.dockerNetwork,
-        wafPluginEnabled: updates.wafPluginEnabled,
-        dockerExposedByDefault: updates.dockerExposedByDefault
+        dockerExposedByDefault: updates.dockerExposedByDefault,
+        // WAF Container settings (for Dispatchers)
+        wafEnabled: updates.wafEnabled,
+        wafMode: updates.wafMode,
+        wafLevel: updates.wafLevel
       },
       include: { config: true }
     });
@@ -1205,6 +1215,187 @@ router.get('/docker-routes', async (req, res) => {
   } catch (error) {
     console.error('Error fetching all Docker routes:', error);
     res.status(500).json({ error: 'Failed to fetch Docker routes' });
+  }
+});
+
+// ===========================================
+// WAF (Coraza) Management
+// ===========================================
+
+// Get WAF status for a dispatcher
+router.get('/instances/:id/waf/status', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const status = await corazaService.getStatus(id);
+    res.json(status);
+  } catch (error) {
+    console.error('Error getting WAF status:', error);
+    res.status(500).json({ error: 'Failed to get WAF status' });
+  }
+});
+
+// Deploy WAF container for a dispatcher
+router.post('/instances/:id/waf/deploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true, wafEnabled: true, name: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF can only be deployed on DISPATCHER instances' });
+    }
+
+    if (!instance.wafEnabled) {
+      return res.status(400).json({ error: 'WAF is not enabled on this instance. Enable it first.' });
+    }
+
+    const result = await corazaService.deploy(id);
+
+    // Auto-apply parent config to route through WAF
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    if (dispatcher?.parentId) {
+      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
+        console.error('[WAF Deploy] Auto-apply parent failed:', err);
+      });
+    }
+
+    await logAudit({
+      action: AuditAction.DEPLOY,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'CorazaWAF',
+      resourceId: id,
+      resourceName: result.containerName,
+      message: 'WAF container deployed',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error deploying WAF:', error);
+    res.status(500).json({ error: error.message || 'Failed to deploy WAF' });
+  }
+});
+
+// Undeploy WAF container
+router.post('/instances/:id/waf/undeploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await corazaService.undeploy(id);
+
+    // Auto-apply parent config to route directly to dispatcher
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    if (dispatcher?.parentId) {
+      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
+        console.error('[WAF Undeploy] Auto-apply parent failed:', err);
+      });
+    }
+
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'CorazaWAF',
+      resourceId: id,
+      message: 'WAF container undeployed',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error undeploying WAF:', error);
+    res.status(500).json({ error: error.message || 'Failed to undeploy WAF' });
+  }
+});
+
+// Get WAF logs
+router.get('/instances/:id/waf/logs', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { lines = 100 } = req.query;
+    const result = await corazaService.getLogs(id, parseInt(lines));
+    res.json(result);
+  } catch (error) {
+    console.error('Error getting WAF logs:', error);
+    res.status(500).json({ error: 'Failed to get WAF logs' });
+  }
+});
+
+// Update WAF settings
+router.patch('/instances/:id/waf/settings', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { wafEnabled, wafMode, wafLevel } = req.body;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF settings can only be modified on DISPATCHER instances' });
+    }
+
+    const updated = await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        wafEnabled: wafEnabled !== undefined ? wafEnabled : undefined,
+        wafMode: wafMode || undefined,
+        wafLevel: wafLevel || undefined
+      },
+      select: {
+        id: true,
+        wafEnabled: true,
+        wafMode: true,
+        wafLevel: true,
+        wafContainerName: true
+      }
+    });
+
+    // If WAF is enabled and container exists, redeploy with new settings
+    if (updated.wafEnabled && updated.wafContainerName) {
+      await corazaService.deploy(id);
+    }
+
+    // Auto-apply parent config
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    if (dispatcher?.parentId) {
+      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
+        console.error('[WAF Settings] Auto-apply parent failed:', err);
+      });
+    }
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'CorazaWAF',
+      resourceId: id,
+      message: `WAF settings updated: enabled=${updated.wafEnabled}, mode=${updated.wafMode}, level=${updated.wafLevel}`,
+      userId: req.session?.user?.id
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error('Error updating WAF settings:', error);
+    res.status(500).json({ error: 'Failed to update WAF settings' });
   }
 });
 

@@ -17,6 +17,7 @@ import {
   CommandLineIcon,
   XMarkIcon,
   PencilIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 
 export default function TraefikInstances() {
@@ -35,8 +36,10 @@ export default function TraefikInstances() {
     dockerEnabled: false,
     dockerNetwork: '',
     dockerExposedByDefault: false,
-    // WAF Plugin (Coraza)
-    wafPluginEnabled: false,
+    // WAF Container (Coraza) - for dispatchers
+    wafEnabled: false,
+    wafMode: 'BLOCK',
+    wafLevel: 'MEDIUM',
   });
 
   // Entry Points state
@@ -208,6 +211,29 @@ export default function TraefikInstances() {
     },
   });
 
+  // WAF mutations
+  const deployWafMutation = useMutation({
+    mutationFn: (id) => traefikApi.deployWaf(id),
+    onSuccess: () => {
+      toast.success('WAF container deployed');
+      queryClient.invalidateQueries(['traefik-instances']);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to deploy WAF');
+    },
+  });
+
+  const undeployWafMutation = useMutation({
+    mutationFn: (id) => traefikApi.undeployWaf(id),
+    onSuccess: () => {
+      toast.success('WAF container removed');
+      queryClient.invalidateQueries(['traefik-instances']);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || 'Failed to remove WAF');
+    },
+  });
+
   const resetForm = () => {
     setFormData({
       name: '',
@@ -220,7 +246,9 @@ export default function TraefikInstances() {
       dockerEnabled: false,
       dockerNetwork: '',
       dockerExposedByDefault: false,
-      wafPluginEnabled: false,
+      wafEnabled: false,
+      wafMode: 'BLOCK',
+      wafLevel: 'MEDIUM',
     });
     setEditingInstance(null);
   };
@@ -238,7 +266,9 @@ export default function TraefikInstances() {
       dockerEnabled: instance.dockerEnabled || false,
       dockerNetwork: instance.dockerNetwork || '',
       dockerExposedByDefault: instance.dockerExposedByDefault || false,
-      wafPluginEnabled: instance.wafPluginEnabled || false,
+      wafEnabled: instance.wafEnabled || false,
+      wafMode: instance.wafMode || 'BLOCK',
+      wafLevel: instance.wafLevel || 'MEDIUM',
     });
     setShowModal(true);
   };
@@ -252,6 +282,9 @@ export default function TraefikInstances() {
       dashboardPort: formData.dashboardPort ? parseInt(formData.dashboardPort) : null,
       parentId: formData.parentId || null,
       dockerNetwork: formData.dockerNetwork || null,
+      wafEnabled: formData.wafEnabled,
+      wafMode: formData.wafMode,
+      wafLevel: formData.wafLevel,
     };
 
     if (editingInstance) {
@@ -476,9 +509,13 @@ export default function TraefikInstances() {
                           🐳 Docker: {instance.dockerNetwork || 'default'}
                         </span>
                       )}
-                      {instance.wafPluginEnabled && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                          🛡️ WAF
+                      {instance.wafEnabled && instance.role === 'DISPATCHER' && (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded ${
+                          instance.wafContainerName
+                            ? 'bg-green-500/20 text-green-300'
+                            : 'bg-amber-500/20 text-amber-300'
+                        }`}>
+                          🛡️ WAF {instance.wafContainerName ? '(Active)' : '(Not deployed)'}
                         </span>
                       )}
                     </div>
@@ -513,6 +550,32 @@ export default function TraefikInstances() {
                   >
                     <BoltIcon className="h-5 w-5" />
                   </button>
+                  {/* WAF Deploy/Undeploy button - only for dispatchers with WAF enabled */}
+                  {instance.role === 'DISPATCHER' && instance.wafEnabled && (
+                    instance.wafContainerName ? (
+                      <button
+                        onClick={() => {
+                          if (confirm('Remove WAF container? Traffic will go directly to dispatcher.')) {
+                            undeployWafMutation.mutate(instance.id);
+                          }
+                        }}
+                        disabled={undeployWafMutation.isPending}
+                        className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
+                        title="Remove WAF Container"
+                      >
+                        <ShieldCheckIcon className={`h-5 w-5 ${undeployWafMutation.isPending ? 'animate-pulse' : ''}`} />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => deployWafMutation.mutate(instance.id)}
+                        disabled={deployWafMutation.isPending}
+                        className="p-2 text-amber-400 hover:bg-amber-500/20 rounded-lg transition-colors disabled:opacity-50"
+                        title="Deploy WAF Container"
+                      >
+                        <ShieldCheckIcon className={`h-5 w-5 ${deployWafMutation.isPending ? 'animate-spin' : ''}`} />
+                      </button>
+                    )
+                  )}
                   <button
                     onClick={() => {
                       setLogsInstance(instance);
@@ -832,33 +895,63 @@ export default function TraefikInstances() {
                 </div>
               )}
 
-              {/* WAF Plugin (Coraza) Section */}
-              <div className="border-t border-gray-700 pt-4 mt-4">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                      <span className="text-xl">🛡️</span> WAF Plugin (Coraza)
-                    </h4>
-                    <p className="text-xs text-gray-500">Web Application Firewall - Protection OWASP CRS</p>
+              {/* WAF Container (Coraza) Section - Only for Dispatchers */}
+              {formData.role === 'DISPATCHER' && (
+                <div className="border-t border-gray-700 pt-4 mt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                        <span className="text-xl">🛡️</span> WAF Container (Coraza)
+                      </h4>
+                      <p className="text-xs text-gray-500">Dedicated WAF container between Master and this Dispatcher</p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.wafEnabled}
+                        onChange={(e) => setFormData({ ...formData, wafEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                    </label>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formData.wafPluginEnabled}
-                      onChange={(e) => setFormData({ ...formData, wafPluginEnabled: e.target.checked })}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
-                  </label>
+                  {formData.wafEnabled && (
+                    <div className="space-y-3 bg-gray-800/50 rounded-lg p-4">
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">WAF Mode</label>
+                        <select
+                          value={formData.wafMode}
+                          onChange={(e) => setFormData({ ...formData, wafMode: e.target.value })}
+                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                        >
+                          <option value="BLOCK">Block (Stop malicious requests)</option>
+                          <option value="DETECT">Detect only (Log but allow)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">Security Level</label>
+                        <select
+                          value={formData.wafLevel}
+                          onChange={(e) => setFormData({ ...formData, wafLevel: e.target.value })}
+                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                        >
+                          <option value="LOW">Low (Minimal false positives)</option>
+                          <option value="MEDIUM">Medium (Recommended)</option>
+                          <option value="HIGH">High (More aggressive)</option>
+                          <option value="PARANOID">Paranoid (Maximum security)</option>
+                        </select>
+                      </div>
+                      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-sm text-amber-200">
+                        <strong>Architecture:</strong> Master → Coraza WAF → Dispatcher
+                        <br />
+                        <span className="text-xs text-gray-400">
+                          A dedicated Coraza container will be deployed. Deploy it after saving using the shield button.
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {formData.wafPluginEnabled && (
-                  <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-sm text-amber-200">
-                    <strong>Coraza WAF enabled</strong> - You can enable WAF protection per-route in the Services page.
-                    <br />
-                    <span className="text-xs text-gray-400">Uses OWASP Core Rule Set (CRS) for protection against SQL injection, XSS, and other attacks.</span>
-                  </div>
-                )}
-              </div>
+              )}
 
               <div className="flex justify-end gap-3 mt-6">
                 <button

@@ -16,6 +16,7 @@ import DomainNode from '../components/nodes/DomainNode';
 import ServiceNode from '../components/nodes/ServiceNode';
 import ServiceGroupNode from '../components/nodes/ServiceGroupNode';
 import InternetNode from '../components/nodes/InternetNode';
+import WafNode from '../components/nodes/WafNode';
 import SwitchEdge from '../components/edges/SwitchEdge';
 import RoutesTable from '../components/RoutesTable';
 import DockerRoutesPanel from '../components/DockerRoutesPanel';
@@ -38,6 +39,7 @@ const nodeTypes = {
   serviceNode: ServiceNode,
   serviceGroupNode: ServiceGroupNode,
   internetNode: InternetNode,
+  wafNode: WafNode,
 };
 
 const edgeTypes = {
@@ -510,6 +512,9 @@ export default function Canvas() {
             if (node.type === 'traefikNode') {
               return node.data.role === 'MASTER' ? '#a855f7' : '#3b82f6';
             }
+            if (node.type === 'wafNode') {
+              return '#f59e0b'; // Amber for WAF
+            }
             if (node.type === 'serviceNode') {
               return node.data.status === 'ONLINE' ? '#22c55e' : '#ef4444';
             }
@@ -667,6 +672,10 @@ export default function Canvas() {
                 <span className="text-gray-300">Dispatcher Traefik</span>
               </div>
               <div className="flex items-center">
+                <div className="w-4 h-4 rounded bg-amber-500 mr-2" />
+                <span className="text-gray-300">WAF (Coraza)</span>
+              </div>
+              <div className="flex items-center">
                 <div className="w-4 h-4 rounded bg-green-500 mr-2" />
                 <span className="text-gray-300">Domain</span>
               </div>
@@ -692,6 +701,10 @@ export default function Canvas() {
               <div className="flex items-center">
                 <div className="w-6 h-0.5 bg-green-500 mr-2" />
                 <span className="text-gray-400">Traefik → Traefik</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-6 h-0.5 bg-amber-500 mr-2" />
+                <span className="text-gray-400">WAF Connection</span>
               </div>
             </div>
             <div className="mt-3 pt-3 border-t border-gray-700 text-xs space-y-1">

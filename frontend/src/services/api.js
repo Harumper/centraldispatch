@@ -54,6 +54,12 @@ export const traefikApi = {
   // Docker routes
   getDockerRoutes: (id) => api.get(`/traefik/instances/${id}/docker-routes`),
   getAllDockerRoutes: () => api.get('/traefik/docker-routes'),
+  // WAF (Coraza) management
+  getWafStatus: (id) => api.get(`/traefik/instances/${id}/waf/status`),
+  deployWaf: (id) => api.post(`/traefik/instances/${id}/waf/deploy`),
+  undeployWaf: (id) => api.post(`/traefik/instances/${id}/waf/undeploy`),
+  getWafLogs: (id, lines = 100) => api.get(`/traefik/instances/${id}/waf/logs`, { params: { lines } }),
+  updateWafSettings: (id, data) => api.patch(`/traefik/instances/${id}/waf/settings`, data),
 };
 
 export const domainApi = {

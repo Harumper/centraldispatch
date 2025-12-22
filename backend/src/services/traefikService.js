@@ -386,11 +386,22 @@ class TraefikService {
         const childInternalPort = childHttpEntryPoint?.port || 80;
 
         // Create a service for this child dispatcher
+        // If WAF is enabled, route through Coraza container instead of directly to dispatcher
         const childServiceName = `service-dispatcher-${child.containerName}`;
+        let targetUrl;
+        if (child.wafEnabled && child.wafContainerName) {
+          // Route through Coraza WAF container (which proxies to dispatcher)
+          const wafPort = child.wafPort || 8080;
+          targetUrl = `http://${child.wafContainerName}:${wafPort}`;
+          console.log(`[TraefikService] WAF enabled for ${child.name}, routing through ${child.wafContainerName}`);
+        } else {
+          // Route directly to dispatcher
+          targetUrl = `http://${child.containerName}:${childInternalPort}`;
+        }
         config.http.services[childServiceName] = {
           loadBalancer: {
             servers: [
-              { url: `http://${child.containerName}:${childInternalPort}` }
+              { url: targetUrl }
             ],
             passHostHeader: true  // IMPORTANT: Forward Host header to dispatcher
             // Note: No healthCheck - dispatcher's /ping endpoint is on API port, not web port
