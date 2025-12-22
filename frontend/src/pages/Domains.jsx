@@ -565,6 +565,7 @@ export default function Domains() {
                       }`}
                     >
                       {tab === 'general' && 'General'}
+                      {tab === 'routes' && 'Routes'}
                       {tab === 'dynhost' && 'DynHost'}
                       {tab === 'certificate' && 'Certificate'}
                     </button>
