@@ -36,7 +36,7 @@ export default function Containers() {
     dockerEnabled: false,
     dockerNetwork: '',
     dockerExposedByDefault: false,
-    // WAF Container (Coraza) - for dispatchers
+    // WAF Container (NGINX + ModSecurity) - for dispatchers
     wafEnabled: false,
     wafMode: 'BLOCK',
     wafLevel: 'MEDIUM',
@@ -987,15 +987,15 @@ export default function Containers() {
                 </div>
               )}
 
-              {/* WAF Container (Coraza) Section - Only for Dispatchers */}
+              {/* WAF Container (ModSecurity) Section - Only for Dispatchers */}
               {formData.role === 'DISPATCHER' && (
                 <div className="border-t border-gray-700 pt-4 mt-4">
                   <div className="flex items-center justify-between mb-3">
                     <div>
                       <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                        <span className="text-xl">🛡️</span> WAF Container (Coraza)
+                        <span className="text-xl">🛡️</span> WAF Container (ModSecurity)
                       </h4>
-                      <p className="text-xs text-gray-500">Dedicated WAF container between Master and this Dispatcher</p>
+                      <p className="text-xs text-gray-500">NGINX + ModSecurity v3 + OWASP CRS between Master and Dispatcher</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input
@@ -1021,23 +1021,23 @@ export default function Containers() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-400 mb-1">Security Level</label>
+                        <label className="block text-sm text-gray-400 mb-1">Paranoia Level</label>
                         <select
                           value={formData.wafLevel}
                           onChange={(e) => setFormData({ ...formData, wafLevel: e.target.value })}
                           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                         >
-                          <option value="LOW">Low (Minimal false positives)</option>
-                          <option value="MEDIUM">Medium (Recommended)</option>
-                          <option value="HIGH">High (More aggressive)</option>
-                          <option value="PARANOID">Paranoid (Maximum security)</option>
+                          <option value="LOW">Level 1 - Low (Minimal false positives)</option>
+                          <option value="MEDIUM">Level 2 - Medium (Recommended)</option>
+                          <option value="HIGH">Level 3 - High (More aggressive)</option>
+                          <option value="PARANOID">Level 4 - Paranoid (Maximum security)</option>
                         </select>
                       </div>
                       <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-sm text-amber-200">
-                        <strong>Architecture:</strong> Master → Coraza WAF → Dispatcher
+                        <strong>Architecture:</strong> Master → WAF (NGINX + ModSecurity) → Dispatcher
                         <br />
                         <span className="text-xs text-gray-400">
-                          A dedicated Coraza container will be deployed. Deploy it after saving using the shield button.
+                          A dedicated WAF container with OWASP CRS rules will be deployed. Deploy it after saving using the shield button.
                         </span>
                       </div>
                     </div>

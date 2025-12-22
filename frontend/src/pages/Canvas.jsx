@@ -673,7 +673,7 @@ export default function Canvas() {
               </div>
               <div className="flex items-center">
                 <div className="w-4 h-4 rounded bg-amber-500 mr-2" />
-                <span className="text-gray-300">WAF (Coraza)</span>
+                <span className="text-gray-300">WAF (ModSecurity)</span>
               </div>
               <div className="flex items-center">
                 <div className="w-4 h-4 rounded bg-green-500 mr-2" />

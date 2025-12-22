@@ -243,19 +243,6 @@ class TraefikService {
       }
     }
 
-    // Add Coraza WAF plugin if enabled
-    if (instance.wafPluginEnabled) {
-      config.experimental = {
-        plugins: {
-          coraza: {
-            moduleName: 'github.com/jcchavezs/coraza-http-wasm-traefik',
-            version: 'v0.3.0'
-          }
-        }
-      };
-      console.log(`[TraefikService] WAF plugin (Coraza) enabled for instance ${instance.name}`);
-    }
-
     return config;
   }
 
@@ -386,11 +373,11 @@ class TraefikService {
         const childInternalPort = childHttpEntryPoint?.port || 80;
 
         // Create a service for this child dispatcher
-        // If WAF is enabled, route through Coraza container instead of directly to dispatcher
+        // If WAF is enabled, route through WAF container instead of directly to dispatcher
         const childServiceName = `service-dispatcher-${child.containerName}`;
         let targetUrl;
         if (child.wafEnabled && child.wafContainerName) {
-          // Route through Coraza WAF container (which proxies to dispatcher)
+          // Route through WAF container (NGINX + ModSecurity) which proxies to dispatcher
           const wafPort = child.wafPort || 8080;
           targetUrl = `http://${child.wafContainerName}:${wafPort}`;
           console.log(`[TraefikService] WAF enabled for ${child.name}, routing through ${child.wafContainerName}`);
@@ -642,20 +629,8 @@ class TraefikService {
             routeMiddlewares.push(authMwName);
           }
 
-          // WAF (Coraza) middleware - only for HTTP routes
-          if (route.wafEnabled && route.type !== 'TCP' && route.type !== 'UDP') {
-            const wafMwName = `waf-${routerName}`;
-            const wafDirectives = this.generateWafDirectives(route);
-            config.http.middlewares[wafMwName] = {
-              plugin: {
-                coraza: {
-                  directives: wafDirectives
-                }
-              }
-            };
-            // WAF should be first in the chain for security
-            routeMiddlewares.unshift(wafMwName);
-          }
+          // Note: Per-route WAF is now handled by the WAF container (NGINX + ModSecurity)
+          // between Master and Dispatcher. Route-level wafEnabled is used to bypass WAF for specific routes.
 
           // Add middlewares to router
           if (routeMiddlewares.length > 0) {
@@ -1470,97 +1445,8 @@ class TraefikService {
     }
   }
 
-  /**
-   * Generate WAF (Coraza) directives based on route configuration
-   * @param {Object} route - Route with WAF settings
-   * @returns {string[]} Array of SecRule directives
-   */
-  generateWafDirectives(route) {
-    const directives = [];
-
-    // Engine mode: On (block) or DetectionOnly (log only)
-    const engineMode = route.wafMode === 'DETECT' ? 'DetectionOnly' : 'On';
-    directives.push(`SecRuleEngine ${engineMode}`);
-
-    // Request body access
-    directives.push('SecRequestBodyAccess On');
-    directives.push('SecRequestBodyLimit 13107200');
-    directives.push('SecRequestBodyNoFilesLimit 131072');
-
-    // Response body (disabled for performance)
-    directives.push('SecResponseBodyAccess Off');
-
-    // Basic protection rules (inline, no Include needed)
-    const blockAction = route.wafMode === 'BLOCK' ? 'deny,status:403' : 'pass';
-
-    // SQL Injection protection
-    directives.push(`SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|REQUEST_COOKIES_NAMES|REQUEST_BODY|REQUEST_HEADERS|XML:/* "@rx (?i:(?:select|union|insert|update|delete|drop|alter|create|truncate)\\s)" "id:1001,phase:2,${blockAction},log,msg:'SQL Injection Attempt'"`);
-
-    // XSS protection
-    directives.push(`SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|REQUEST_COOKIES_NAMES|REQUEST_BODY "@rx (?i:<script[^>]*>|javascript:|on\\w+\\s*=)" "id:1002,phase:2,${blockAction},log,msg:'XSS Attempt'"`);
-
-    // Path traversal protection
-    directives.push(`SecRule REQUEST_URI|ARGS|ARGS_NAMES "@rx (?:\\.\\.[\\\\/]|[\\\\/]etc[\\\\/]passwd|[\\\\/]etc[\\\\/]shadow)" "id:1003,phase:2,${blockAction},log,msg:'Path Traversal Attempt'"`);
-
-    // Command injection protection
-    directives.push(`SecRule ARGS|ARGS_NAMES|REQUEST_BODY "@rx (?:;|\\||\\x60|\\$\\(|\\$\\{)" "id:1004,phase:2,${blockAction},log,msg:'Command Injection Attempt'"`);
-
-    // Add stricter rules based on paranoia level
-    const paranoiaLevel = this.getParanoiaLevel(route.wafLevel);
-
-    if (paranoiaLevel >= 2) {
-      // Additional checks for MEDIUM and above
-      directives.push(`SecRule REQUEST_HEADERS:Content-Type "!@rx ^(application/x-www-form-urlencoded|multipart/form-data|text/xml|application/xml|application/json)" "id:1010,phase:1,${blockAction},log,msg:'Invalid Content-Type'"`);
-    }
-
-    if (paranoiaLevel >= 3) {
-      // Additional checks for HIGH and above - block common scanners
-      directives.push(`SecRule REQUEST_HEADERS:User-Agent "@rx (?i:nikto|sqlmap|nmap|masscan|zgrab)" "id:1020,phase:1,${blockAction},log,msg:'Scanner Detected'"`);
-    }
-
-    if (paranoiaLevel >= 4) {
-      // PARANOID - very strict, may cause false positives
-      directives.push(`SecRule ARGS|REQUEST_BODY "@rx [<>'\"]" "id:1030,phase:2,${blockAction},log,msg:'Suspicious Characters'"`);
-    }
-
-    // Add custom rules from user
-    if (route.wafCustomRules && route.wafCustomRules.length > 0) {
-      route.wafCustomRules.forEach(rule => {
-        if (rule && rule.trim()) {
-          directives.push(rule.trim());
-        }
-      });
-    }
-
-    return directives;
-  }
-
-  /**
-   * Map WAF level to OWASP CRS paranoia level (1-4)
-   */
-  getParanoiaLevel(wafLevel) {
-    const levels = {
-      LOW: 1,
-      MEDIUM: 2,
-      HIGH: 3,
-      PARANOID: 4
-    };
-    return levels[wafLevel] || 2;
-  }
-
-  /**
-   * Map WAF level to anomaly score threshold
-   * Lower = more strict, higher = more permissive
-   */
-  getAnomalyThreshold(wafLevel) {
-    const thresholds = {
-      LOW: 10,      // Very permissive
-      MEDIUM: 5,    // Balanced
-      HIGH: 3,      // Strict
-      PARANOID: 1   // Block on first sign of attack
-    };
-    return thresholds[wafLevel] || 5;
-  }
+  // Note: WAF directives are now handled by the WAF container (NGINX + ModSecurity)
+  // See backend/src/services/wafService.js for WAF container management
 }
 
 export default new TraefikService();

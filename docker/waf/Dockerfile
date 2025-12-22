@@ -1,35 +1,47 @@
 # ===========================================
-# Traefik Manager - WAF Container (Coraza + Caddy)
+# Traefik Manager - WAF Container
+# NGINX + ModSecurity v3 + OWASP CRS
 # ===========================================
-# Custom WAF image with Coraza WAF module for Caddy
-# Used as reverse proxy with WAF protection in front of Traefik dispatchers
 
-FROM caddy:2-builder AS builder
+FROM owasp/modsecurity-crs:nginx-alpine
 
-# Build Caddy with Coraza WAF module
-RUN xcaddy build \
-    --with github.com/corazawaf/coraza-caddy/v2
+# Labels
+LABEL maintainer="Traefik Manager"
+LABEL description="WAF Container with NGINX, ModSecurity v3 and OWASP CRS"
 
-# ===========================================
-# Production image
-# ===========================================
-FROM caddy:2-alpine
+# Environment variables for CRS configuration
+ENV MODSEC_RULE_ENGINE=DetectionOnly \
+    PARANOIA=2 \
+    ANOMALY_INBOUND=5 \
+    ANOMALY_OUTBOUND=4 \
+    BLOCKING_PARANOIA=2 \
+    MAX_FILE_SIZE=10485760 \
+    MAX_REQUEST_BODY_SIZE=13107200 \
+    BACKEND=http://localhost:80 \
+    PORT=8080 \
+    PROXY_SSL=off \
+    TIMEOUT=60s
 
-# Copy custom Caddy binary with Coraza module
-COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+# Create directories
+RUN mkdir -p /etc/nginx/templates \
+    && mkdir -p /var/log/modsecurity \
+    && mkdir -p /etc/modsecurity.d/custom-rules
 
-# Create directories for configuration
-RUN mkdir -p /etc/caddy /data /config
+# Copy custom configuration
+COPY nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
+COPY nginx/modsecurity-override.conf /etc/modsecurity.d/modsecurity-override.conf
+COPY nginx/crs-setup-override.conf /etc/modsecurity.d/owasp-crs/crs-setup-override.conf
 
-# Default Caddyfile (will be overwritten by bind mount)
-COPY Caddyfile.default /etc/caddy/Caddyfile
+# Copy entrypoint script
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
 
-# Expose WAF proxy port
+# Expose WAF port
 EXPOSE 8080
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
 
-# Run Caddy
-CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+ENTRYPOINT ["/docker-entrypoint.sh"]
+CMD ["nginx", "-g", "daemon off;"]

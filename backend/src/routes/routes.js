@@ -2,13 +2,13 @@ import { Router } from 'express';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import traefikService from '../services/traefikService.js';
-import corazaService from '../services/corazaService.js';
+import wafService from '../services/wafService.js';
 
 const router = Router();
 
 /**
  * Auto-redeploy WAF container when routes change
- * This updates the Caddyfile with new route-specific WAF rules
+ * This triggers a container restart with updated settings
  */
 async function autoRedeployWafIfNeeded(traefikId) {
   if (!traefikId) return;
@@ -22,7 +22,7 @@ async function autoRedeployWafIfNeeded(traefikId) {
     // Only redeploy if WAF is enabled and container exists
     if (dispatcher?.wafEnabled && dispatcher?.wafContainerName) {
       console.log(`[Route Change] Auto-redeploying WAF for dispatcher ${dispatcher.name}`);
-      await corazaService.redeploy(traefikId);
+      await wafService.redeploy(traefikId);
     }
   } catch (err) {
     console.error('[Route Change] Auto-redeploy WAF failed:', err.message);

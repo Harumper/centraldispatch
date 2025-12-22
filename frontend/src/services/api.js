@@ -54,7 +54,7 @@ export const traefikApi = {
   // Docker routes
   getDockerRoutes: (id) => api.get(`/traefik/instances/${id}/docker-routes`),
   getAllDockerRoutes: () => api.get('/traefik/docker-routes'),
-  // WAF (Coraza) management
+  // WAF (NGINX + ModSecurity) management
   getWafStatus: (id) => api.get(`/traefik/instances/${id}/waf/status`),
   deployWaf: (id) => api.post(`/traefik/instances/${id}/waf/deploy`),
   undeployWaf: (id) => api.post(`/traefik/instances/${id}/waf/undeploy`),

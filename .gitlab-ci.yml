@@ -52,7 +52,7 @@ build-images:
     - docker push $CI_REGISTRY_IMAGE/ui:latest && echo "UI latest image pushed"
     - echo "Frontend UI image built and pushed"
 
-    # Build WAF image (Caddy + Coraza)
+    # Build WAF image (NGINX + ModSecurity v3 + OWASP CRS)
     - echo "Building WAF image..."
     - |
       docker build -f docker/waf/Dockerfile \

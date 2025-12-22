@@ -14,7 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 const sections = [
-  { id: 'waf', name: 'WAF (Coraza)', icon: ShieldExclamationIcon },
+  { id: 'waf', name: 'WAF (ModSecurity)', icon: ShieldExclamationIcon },
   { id: 'load-balancer', name: 'Load Balancer', icon: ScaleIcon },
   { id: 'traefik', name: 'Traefik Instances', icon: ServerStackIcon },
   { id: 'domains', name: 'Domains & Routes', icon: GlobeAltIcon },
@@ -64,25 +64,26 @@ function WafSection() {
       <div>
         <h2 className="text-2xl font-bold text-white mb-2">Web Application Firewall (WAF)</h2>
         <p className="text-gray-400">
-          Protection des applications web via Coraza WAF avec les regles OWASP Core Rule Set (CRS).
+          Protection des applications web via NGINX + ModSecurity v3 avec les regles OWASP Core Rule Set (CRS).
         </p>
       </div>
 
       <Alert type="info">
-        Coraza est un WAF open-source compatible ModSecurity, sous licence Apache 2.0.
-        Il utilise les regles OWASP CRS pour proteger contre les attaques web courantes.
+        ModSecurity v3 est le WAF open-source de reference, sous licence Apache 2.0.
+        Il utilise les regles OWASP CRS pour proteger contre les attaques web courantes (SQL Injection, XSS, etc).
       </Alert>
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">Architecture</h3>
         <CodeBlock>
-{`Client -> Traefik -> [WAF Middleware] -> Service Backend
-              |
-         Analyse requete
-         (OWASP CRS Rules)
-              |
-         OK -> Passe
-         Suspect -> Block/Log`}
+{`Client -> Master Traefik -> WAF Container -> Dispatcher Traefik -> Service Backend
+                              (NGINX + ModSecurity)
+                                    |
+                              Analyse requete
+                              (OWASP CRS Rules)
+                                    |
+                              OK -> Passe
+                              Suspect -> Block/Log`}
         </CodeBlock>
       </div>
 
@@ -90,12 +91,12 @@ function WafSection() {
         <h3 className="text-lg font-semibold text-white mb-3">Activation</h3>
         <ol className="list-decimal list-inside space-y-2 text-gray-300">
           <li>
-            <strong>Activer le plugin WAF</strong> sur l&apos;instance Traefik
-            <span className="text-gray-500"> (Page Traefik Instances → Edit → WAF Plugin)</span>
+            <strong>Activer le WAF</strong> sur le Dispatcher
+            <span className="text-gray-500"> (Page Containers → Edit → WAF Container)</span>
           </li>
           <li>
-            <strong>Activer le WAF par route</strong> dans l&apos;editeur de route
-            <span className="text-gray-500"> (Page Services → Edit Route → WAF Section)</span>
+            <strong>Deployer le conteneur WAF</strong> via le bouton shield
+            <span className="text-gray-500"> (Page Containers → Shield Icon)</span>
           </li>
         </ol>
       </div>

@@ -3,7 +3,7 @@ import yaml from 'js-yaml';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import traefikService from '../services/traefikService.js';
-import corazaService from '../services/corazaService.js';
+import wafService from '../services/wafService.js';
 
 const router = Router();
 
@@ -1219,14 +1219,14 @@ router.get('/docker-routes', async (req, res) => {
 });
 
 // ===========================================
-// WAF (Coraza) Management
+// WAF (NGINX + ModSecurity) Management
 // ===========================================
 
 // Get WAF status for a dispatcher
 router.get('/instances/:id/waf/status', async (req, res) => {
   try {
     const { id } = req.params;
-    const status = await corazaService.getStatus(id);
+    const status = await wafService.getStatus(id);
     res.json(status);
   } catch (error) {
     console.error('Error getting WAF status:', error);
@@ -1256,7 +1256,7 @@ router.post('/instances/:id/waf/deploy', async (req, res) => {
       return res.status(400).json({ error: 'WAF is not enabled on this instance. Enable it first.' });
     }
 
-    const result = await corazaService.deploy(id);
+    const result = await wafService.deploy(id);
 
     // Auto-apply parent config to route through WAF
     const dispatcher = await prisma.traefikInstance.findUnique({
@@ -1272,7 +1272,7 @@ router.post('/instances/:id/waf/deploy', async (req, res) => {
     await logAudit({
       action: AuditAction.DEPLOY,
       category: AuditCategory.TRAEFIK,
-      resourceType: 'CorazaWAF',
+      resourceType: 'WAF',
       resourceId: id,
       resourceName: result.containerName,
       message: 'WAF container deployed',
@@ -1290,7 +1290,7 @@ router.post('/instances/:id/waf/deploy', async (req, res) => {
 router.post('/instances/:id/waf/undeploy', async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await corazaService.undeploy(id);
+    const result = await wafService.undeploy(id);
 
     // Auto-apply parent config to route directly to dispatcher
     const dispatcher = await prisma.traefikInstance.findUnique({
@@ -1306,7 +1306,7 @@ router.post('/instances/:id/waf/undeploy', async (req, res) => {
     await logAudit({
       action: AuditAction.DELETE,
       category: AuditCategory.TRAEFIK,
-      resourceType: 'CorazaWAF',
+      resourceType: 'WAF',
       resourceId: id,
       message: 'WAF container undeployed',
       userId: req.session?.user?.id
@@ -1324,7 +1324,7 @@ router.get('/instances/:id/waf/logs', async (req, res) => {
   try {
     const { id } = req.params;
     const { lines = 100 } = req.query;
-    const result = await corazaService.getLogs(id, parseInt(lines));
+    const result = await wafService.getLogs(id, parseInt(lines));
     res.json(result);
   } catch (error) {
     console.error('Error getting WAF logs:', error);
@@ -1369,7 +1369,7 @@ router.patch('/instances/:id/waf/settings', async (req, res) => {
 
     // If WAF is enabled and container exists, redeploy with new settings
     if (updated.wafEnabled && updated.wafContainerName) {
-      await corazaService.deploy(id);
+      await wafService.deploy(id);
     }
 
     // Auto-apply parent config
@@ -1386,7 +1386,7 @@ router.patch('/instances/:id/waf/settings', async (req, res) => {
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.TRAEFIK,
-      resourceType: 'CorazaWAF',
+      resourceType: 'WAF',
       resourceId: id,
       message: `WAF settings updated: enabled=${updated.wafEnabled}, mode=${updated.wafMode}, level=${updated.wafLevel}`,
       userId: req.session?.user?.id
@@ -1425,12 +1425,12 @@ router.post('/instances/:id/waf/redeploy', async (req, res) => {
       return res.status(400).json({ error: 'WAF container not deployed. Deploy it first.' });
     }
 
-    const result = await corazaService.redeploy(id);
+    const result = await wafService.redeploy(id);
 
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.TRAEFIK,
-      resourceType: 'CorazaWAF',
+      resourceType: 'WAF',
       resourceId: id,
       resourceName: instance.wafContainerName,
       message: 'WAF container redeployed with updated route configuration',
