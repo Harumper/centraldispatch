@@ -9,6 +9,8 @@ class CorazaService {
   constructor() {
     this.configBasePath = process.env.CORAZA_CONFIG_PATH || '/app/coraza-instances';
     this.hostConfigPath = process.env.HOST_CORAZA_CONFIG_PATH || '/docker_server/traefik_manager/coraza-instances';
+    // Use registry image if available, fallback to public image
+    this.wafImage = process.env.WAF_IMAGE || 'registry.example.com/your-org/centraldispatch/waf:latest';
   }
 
   getContainerName(dispatcher) {
@@ -179,8 +181,12 @@ class CorazaService {
 }
 
 :8080 {
-    ${routeBlocks.join('\n')}
-    ${defaultHandler}
+    # Health check endpoint (no WAF)
+    handle /health {
+        respond "OK" 200
+    }
+${routeBlocks.join('\n')}
+${defaultHandler}
 
     log {
         output stdout
@@ -296,7 +302,7 @@ class CorazaService {
   async createContainer(dispatcher, containerName, configPath) {
     const hostPath = path.join(this.hostConfigPath, containerName);
     const networkName = dispatcher.parent?.dockerNetwork || 'traefik_default';
-    const imageName = 'openpanel/caddy-coraza:latest';
+    const imageName = this.wafImage;
 
     // Pull image if not present
     try {
@@ -331,7 +337,8 @@ class CorazaService {
       },
       ExposedPorts: { '8080/tcp': {} },
       HostConfig: {
-        Binds: [`${hostPath}/Caddyfile:/etc/caddy/Caddyfile:ro`],
+        // Mount the entire config directory to avoid file vs directory issues
+        Binds: [`${hostPath}:/etc/caddy:ro`],
         NetworkMode: networkName,
         RestartPolicy: { Name: 'unless-stopped' }
       }

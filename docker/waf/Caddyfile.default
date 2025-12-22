@@ -1,0 +1,26 @@
+# ===========================================
+# Default Caddyfile for WAF Container
+# This file is replaced by the generated config
+# ===========================================
+
+{
+    order coraza_waf first
+    admin off
+}
+
+:8080 {
+    # Health check endpoint
+    handle /health {
+        respond "OK" 200
+    }
+
+    # Default handler - pass through without WAF
+    handle {
+        respond "WAF not configured" 503
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}

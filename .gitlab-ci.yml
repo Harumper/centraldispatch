@@ -52,6 +52,17 @@ build-images:
     - docker push $CI_REGISTRY_IMAGE/ui:latest && echo "UI latest image pushed"
     - echo "Frontend UI image built and pushed"
 
+    # Build WAF image (Caddy + Coraza)
+    - echo "Building WAF image..."
+    - |
+      docker build -f docker/waf/Dockerfile \
+                   -t $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHA \
+                   -t $CI_REGISTRY_IMAGE/waf:latest \
+                   ./docker/waf
+    - docker push $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHA && echo "WAF SHA image pushed"
+    - docker push $CI_REGISTRY_IMAGE/waf:latest && echo "WAF latest image pushed"
+    - echo "WAF image built and pushed"
+
     - echo "All images built successfully!"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
