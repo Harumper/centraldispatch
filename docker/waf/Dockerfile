@@ -17,15 +17,20 @@ ENV MODSEC_RULE_ENGINE=DetectionOnly \
     BLOCKING_PARANOIA=2 \
     MAX_FILE_SIZE=10485760 \
     MAX_REQUEST_BODY_SIZE=13107200 \
-    BACKEND=http://localhost:80 \
+    BACKEND=localhost:80 \
     PORT=8080 \
     PROXY_SSL=off \
     TIMEOUT=60s
 
+# Run as root for configuration
+USER root
+
 # Create directories
 RUN mkdir -p /etc/nginx/templates \
     && mkdir -p /var/log/modsecurity \
-    && mkdir -p /etc/modsecurity.d/custom-rules
+    && mkdir -p /var/log/nginx \
+    && mkdir -p /etc/modsecurity.d/custom-rules \
+    && mkdir -p /tmp/client_temp /tmp/proxy_temp /tmp/fastcgi_temp /tmp/uwsgi_temp /tmp/scgi_temp
 
 # Copy custom configuration
 COPY nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
