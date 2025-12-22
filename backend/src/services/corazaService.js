@@ -296,9 +296,32 @@ class CorazaService {
   async createContainer(dispatcher, containerName, configPath) {
     const hostPath = path.join(this.hostConfigPath, containerName);
     const networkName = dispatcher.parent?.dockerNetwork || 'traefik_default';
+    const imageName = 'openpanel/caddy-coraza:latest';
+
+    // Pull image if not present
+    try {
+      await docker.getImage(imageName).inspect();
+      console.log(`[CorazaService] Image ${imageName} already exists`);
+    } catch (err) {
+      if (err.statusCode === 404) {
+        console.log(`[CorazaService] Pulling image ${imageName}...`);
+        await new Promise((resolve, reject) => {
+          docker.pull(imageName, (err, stream) => {
+            if (err) return reject(err);
+            docker.modem.followProgress(stream, (err, output) => {
+              if (err) return reject(err);
+              console.log(`[CorazaService] Image ${imageName} pulled successfully`);
+              resolve(output);
+            });
+          });
+        });
+      } else {
+        throw err;
+      }
+    }
 
     const container = await docker.createContainer({
-      Image: 'openpanel/caddy-coraza:latest',
+      Image: imageName,
       name: containerName,
       Hostname: containerName,
       Labels: {
