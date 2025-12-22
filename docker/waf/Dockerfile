@@ -23,7 +23,7 @@ ENV MODSEC_RULE_ENGINE=DetectionOnly \
     ANOMALY_INBOUND=5 \
     ANOMALY_OUTBOUND=4 \
     BLOCKING_PARANOIA=2 \
-    BACKEND=localhost:80 \
+    BACKEND=http://localhost:80 \
     PORT=8080
 
 # Expose WAF port

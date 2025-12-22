@@ -173,16 +173,14 @@ class WafService {
         'traefik-manager.dispatcher.id': dispatcher.id
       },
       Env: [
-        `BACKEND=${backendUrl.replace('http://', '')}`,
+        `BACKEND=${backendUrl}`,
         `PORT=8080`,
         `MODSEC_RULE_ENGINE=${ruleEngine}`,
         `PARANOIA=${paranoia}`,
         `BLOCKING_PARANOIA=${paranoia}`,
         `ANOMALY_INBOUND=${thresholds.inbound}`,
         `ANOMALY_OUTBOUND=${thresholds.outbound}`,
-        `MAX_FILE_SIZE=10485760`,
-        `MAX_REQUEST_BODY_SIZE=13107200`,
-        `TIMEOUT=60s`
+        `MAX_FILE_SIZE=10485760`
       ],
       ExposedPorts: { '8080/tcp': {} },
       HostConfig: {
