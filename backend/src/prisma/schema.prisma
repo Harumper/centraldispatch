@@ -68,13 +68,14 @@ model TraefikInstance {
   dockerNetwork         String?   // e.g., "traefik_default", "traefik_network"
   dockerExposedByDefault Boolean  @default(false)
 
-  // WAF Container (Coraza) - deploys a dedicated WAF container for this dispatcher
+  // WAF Container (ModSecurity) - deploys a dedicated WAF container for this dispatcher
   // Only applicable for DISPATCHER role - WAF sits between Master and this Dispatcher
   wafEnabled            Boolean   @default(false)
-  wafContainerName      String?   // Auto-generated: coraza-{instance-name}
+  wafContainerName      String?   // Auto-generated: waf-{instance-name}
   wafMode               WafMode   @default(BLOCK)
   wafLevel              WafLevel  @default(MEDIUM)
-  wafPort               Int       @default(8080)  // Port Coraza listens on
+  wafPort               Int       @default(8080)  // Port WAF listens on
+  wafExclusions         Json      @default("[]")  // Rule exclusions: [{path, ruleIds, description}]
 
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])

@@ -61,6 +61,10 @@ export const traefikApi = {
   redeployWaf: (id) => api.post(`/traefik/instances/${id}/waf/redeploy`),
   getWafLogs: (id, lines = 100) => api.get(`/traefik/instances/${id}/waf/logs`, { params: { lines } }),
   updateWafSettings: (id, data) => api.patch(`/traefik/instances/${id}/waf/settings`, data),
+  // WAF Exclusions
+  getWafExclusions: (id) => api.get(`/traefik/instances/${id}/waf/exclusions`),
+  updateWafExclusions: (id, exclusions) => api.put(`/traefik/instances/${id}/waf/exclusions`, { exclusions }),
+  getWafExclusionPresets: () => api.get('/traefik/waf/exclusion-presets'),
 };
 
 export const domainApi = {

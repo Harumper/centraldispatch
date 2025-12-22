@@ -1470,4 +1470,65 @@ router.post('/instances/:id/waf/redeploy', async (req, res) => {
   }
 });
 
+// Get WAF exclusions for a dispatcher
+router.get('/instances/:id/waf/exclusions', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await wafService.getExclusions(id);
+    res.json(result);
+  } catch (error) {
+    console.error('Error getting WAF exclusions:', error);
+    res.status(500).json({ error: 'Failed to get WAF exclusions' });
+  }
+});
+
+// Update WAF exclusions
+router.put('/instances/:id/waf/exclusions', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { exclusions } = req.body;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true, name: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF exclusions can only be set on DISPATCHER instances' });
+    }
+
+    const result = await wafService.updateExclusions(id, exclusions);
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'WAF',
+      resourceId: id,
+      resourceName: instance.name,
+      message: `WAF exclusions updated: ${exclusions.length} rule(s)`,
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating WAF exclusions:', error);
+    res.status(500).json({ error: error.message || 'Failed to update WAF exclusions' });
+  }
+});
+
+// Get WAF exclusion presets
+router.get('/waf/exclusion-presets', async (req, res) => {
+  try {
+    const presets = wafService.getExclusionPresets();
+    res.json(presets);
+  } catch (error) {
+    console.error('Error getting WAF exclusion presets:', error);
+    res.status(500).json({ error: 'Failed to get exclusion presets' });
+  }
+});
+
 export default router;
