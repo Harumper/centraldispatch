@@ -77,6 +77,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./certs:/app/certs
       - ./mkcert-ca:/root/.local/share/mkcert
+      - ./coraza-instances:/app/coraza-instances
     ports:
       - "${API_PORT:-23000}:3000"
     networks:
