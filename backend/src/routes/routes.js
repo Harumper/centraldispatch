@@ -383,6 +383,9 @@ router.post('/bulk', async (req, res) => {
       traefikService.autoApplyConfig(domain.traefikId).catch(err => {
         console.error('[Route Bulk Create] Auto-apply failed:', err);
       });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(domain.traefikId);
     }
 
     res.status(201).json({ count: created.count });

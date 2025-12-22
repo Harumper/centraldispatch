@@ -64,10 +64,11 @@ class CorazaService {
 
     for (const route of routes) {
       // Determine effective WAF settings for this route
-      // Route settings override dispatcher defaults
+      // Route settings override dispatcher defaults (with null fallback)
       const effectiveWafEnabled = route.wafEnabled !== null ? route.wafEnabled : dispatcher.wafEnabled;
-      const effectiveWafMode = route.wafEnabled ? route.wafMode : dispatcher.wafMode;
-      const effectiveWafLevel = route.wafEnabled ? route.wafLevel : dispatcher.wafLevel;
+      // Use route settings if wafEnabled, fallback to dispatcher if null
+      const effectiveWafMode = (route.wafEnabled && route.wafMode) ? route.wafMode : dispatcher.wafMode;
+      const effectiveWafLevel = (route.wafEnabled && route.wafLevel) ? route.wafLevel : dispatcher.wafLevel;
 
       if (effectiveWafEnabled) {
         routesWithWaf.push({
@@ -278,15 +279,17 @@ class CorazaService {
       data: { wafContainerName: containerName }
     });
 
-    // Count routes with WAF enabled
-    const routesWithWaf = routes.filter(r => r.wafEnabled || dispatcher.wafEnabled).length;
+    // Count routes with WAF protection (explicit wafEnabled OR using dispatcher default)
+    const routesProtected = routes.filter(r =>
+      r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
+    ).length;
 
-    console.log(`[CorazaService] Deployed ${containerName} with ${routesWithWaf}/${routes.length} routes protected`);
+    console.log(`[CorazaService] Deployed ${containerName} with ${routesProtected}/${routes.length} routes protected`);
     return {
       success: true,
       containerName,
       routesTotal: routes.length,
-      routesProtected: routesWithWaf
+      routesProtected
     };
   }
 
@@ -389,7 +392,12 @@ class CorazaService {
 
       // Get routes info
       const routes = await this.getRoutesForDispatcher(dispatcherId);
-      const routesWithWaf = routes.filter(r => r.wafEnabled).length;
+      const routesWithOverride = routes.filter(r => r.wafEnabled === true).length;
+      const routesWithWafDisabled = routes.filter(r => r.wafEnabled === false).length;
+      // Routes protected = those with wafEnabled OR (no explicit setting AND dispatcher has WAF enabled)
+      const routesProtected = routes.filter(r =>
+        r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
+      ).length;
 
       return {
         enabled: dispatcher.wafEnabled,
@@ -398,7 +406,9 @@ class CorazaService {
         mode: dispatcher.wafMode,
         level: dispatcher.wafLevel,
         routesTotal: routes.length,
-        routesWithOverride: routesWithWaf
+        routesProtected,
+        routesWithOverride,
+        routesWithWafDisabled
       };
     } catch (err) {
       if (err.statusCode === 404) {
