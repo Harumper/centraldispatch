@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../services/api';
@@ -18,17 +18,109 @@ import {
   XMarkIcon,
   PencilIcon,
   ShieldCheckIcon,
+  EllipsisVerticalIcon,
+  ChevronDownIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  ClockIcon,
 } from '@heroicons/react/24/outline';
 
-// Helper function for WAF mode colors
+// Status badge component
+const StatusBadge = ({ status }) => {
+  const config = {
+    RUNNING: { icon: CheckCircleIcon, bg: 'bg-green-500/20', text: 'text-green-400', dot: 'bg-green-400', label: 'Running' },
+    STOPPED: { icon: XCircleIcon, bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400', label: 'Stopped' },
+    PENDING: { icon: ClockIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'Not deployed' },
+  };
+  const c = config[status] || config.PENDING;
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${c.bg} ${c.text}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${c.dot} animate-pulse`} />
+      {c.label}
+    </span>
+  );
+};
+
+// Role badge component
+const RoleBadge = ({ role }) => {
+  const isMaster = role === 'MASTER';
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+      isMaster ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
+    }`}>
+      {isMaster ? 'Master' : 'Dispatcher'}
+    </span>
+  );
+};
+
+// Action dropdown menu
+const ActionMenu = ({ instance, onAction, isLoading }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const actions = [
+    { key: 'logs', label: 'View Logs', icon: CommandLineIcon, color: 'text-orange-400' },
+    { key: 'config', label: 'Preview Config', icon: DocumentTextIcon, color: 'text-cyan-400' },
+    { key: 'generate', label: 'Generate Config', icon: ArrowPathIcon, color: 'text-blue-400' },
+    { key: 'entrypoints', label: 'Entry Points', icon: BoltIcon, color: 'text-yellow-400' },
+    { type: 'divider' },
+    { key: 'update', label: 'Update Traefik', icon: ArrowUpCircleIcon, color: 'text-emerald-400', disabled: instance.status === 'PENDING' },
+    { key: 'edit', label: 'Edit Instance', icon: PencilIcon, color: 'text-gray-400' },
+    { type: 'divider' },
+    { key: 'delete', label: 'Delete', icon: TrashIcon, color: 'text-red-400', disabled: instance.status === 'RUNNING' },
+  ];
+
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"
+      >
+        <EllipsisVerticalIcon className="h-5 w-5" />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-1 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 py-1">
+          {actions.map((action, i) =>
+            action.type === 'divider' ? (
+              <div key={i} className="my-1 border-t border-gray-700" />
+            ) : (
+              <button
+                key={action.key}
+                onClick={() => {
+                  setIsOpen(false);
+                  onAction(action.key);
+                }}
+                disabled={action.disabled || isLoading}
+                className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed ${action.color}`}
+              >
+                <action.icon className="h-4 w-4" />
+                {action.label}
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// WAF mode colors helper
 const getWafModeColor = (mode) => {
   switch (mode) {
-    case 'BLOCK':
-      return 'bg-red-500/20 text-red-300';
-    case 'DETECT':
-      return 'bg-yellow-500/20 text-yellow-300';
-    default:
-      return 'bg-gray-500/20 text-gray-300';
+    case 'BLOCK': return 'bg-red-500/20 text-red-300';
+    case 'DETECT': return 'bg-yellow-500/20 text-yellow-300';
+    default: return 'bg-gray-500/20 text-gray-300';
   }
 };
 
@@ -44,24 +136,17 @@ export default function Containers() {
     httpPort: 80,
     httpsPort: 443,
     dashboardPort: '',
-    // Docker provider settings
     dockerEnabled: false,
     dockerNetwork: '',
     dockerExposedByDefault: false,
-    // WAF Container (NGINX + ModSecurity) - for dispatchers
     wafEnabled: false,
     wafMode: 'BLOCK',
     wafLevel: 'MEDIUM',
   });
 
-  // Container type tabs
-  const [activeTab, setActiveTab] = useState('traefik'); // 'traefik' | 'waf'
-
-  // Entry Points state
+  const [activeTab, setActiveTab] = useState('traefik');
   const [showEntryPointsModal, setShowEntryPointsModal] = useState(false);
   const [selectedInstance, setSelectedInstance] = useState(null);
-
-  // Logs modal state
   const [showLogsModal, setShowLogsModal] = useState(false);
   const [logsInstance, setLogsInstance] = useState(null);
   const [entryPoints, setEntryPoints] = useState([]);
@@ -78,8 +163,6 @@ export default function Containers() {
     forwardedHeaders: true,
     description: '',
   });
-
-  // Config Preview state
   const [showConfigPreview, setShowConfigPreview] = useState(false);
   const [configPreview, setConfigPreview] = useState(null);
   const [configLoading, setConfigLoading] = useState(false);
@@ -89,6 +172,7 @@ export default function Containers() {
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
   });
 
+  // Mutations
   const createMutation = useMutation({
     mutationFn: (data) => traefikApi.createInstance(data),
     onSuccess: () => {
@@ -97,9 +181,7 @@ export default function Containers() {
       setShowModal(false);
       resetForm();
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to create');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to create'),
   });
 
   const updateMutation = useMutation({
@@ -118,9 +200,7 @@ export default function Containers() {
       toast.success('Instance deleted');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to delete');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to delete'),
   });
 
   const deployMutation = useMutation({
@@ -129,9 +209,7 @@ export default function Containers() {
       toast.success('Instance deployed');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to deploy');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to deploy'),
   });
 
   const startMutation = useMutation({
@@ -140,9 +218,7 @@ export default function Containers() {
       toast.success('Instance started');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to start instance');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to start'),
   });
 
   const stopMutation = useMutation({
@@ -151,33 +227,24 @@ export default function Containers() {
       toast.success('Instance stopped');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to stop instance');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to stop'),
   });
 
   const generateConfigMutation = useMutation({
     mutationFn: (id) => traefikApi.generateConfig(id),
-    onSuccess: () => {
-      toast.success('Config generated');
-    },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to generate config');
-    },
+    onSuccess: () => toast.success('Config generated'),
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to generate config'),
   });
 
   const updateContainerMutation = useMutation({
     mutationFn: (id) => traefikApi.update(id),
     onSuccess: (data) => {
-      toast.success(data.data?.message || 'Instance updated to latest version');
+      toast.success(data.data?.message || 'Updated to latest version');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to update instance');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to update'),
   });
 
-  // Entry Points mutations
   const createEntryPointMutation = useMutation({
     mutationFn: ({ instanceId, data }) => traefikApi.createEntryPoint(instanceId, data),
     onSuccess: () => {
@@ -186,9 +253,7 @@ export default function Containers() {
       setShowEntryPointForm(false);
       resetEpForm();
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to create entry point');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to create'),
   });
 
   const updateEntryPointMutation = useMutation({
@@ -199,9 +264,7 @@ export default function Containers() {
       setShowEntryPointForm(false);
       resetEpForm();
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to update entry point');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to update'),
   });
 
   const deleteEntryPointMutation = useMutation({
@@ -210,9 +273,7 @@ export default function Containers() {
       toast.success('Entry point deleted');
       loadEntryPoints(selectedInstance.id);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to delete entry point');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to delete'),
   });
 
   const createDefaultEpMutation = useMutation({
@@ -221,49 +282,33 @@ export default function Containers() {
       toast.success('Default entry points created');
       loadEntryPoints(selectedInstance.id);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to create default entry points');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to create defaults'),
   });
 
-  // WAF mutations
   const deployWafMutation = useMutation({
     mutationFn: (id) => traefikApi.deployWaf(id),
     onSuccess: () => {
-      toast.success('WAF container deployed');
+      toast.success('WAF deployed');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to deploy WAF');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to deploy WAF'),
   });
 
   const undeployWafMutation = useMutation({
     mutationFn: (id) => traefikApi.undeployWaf(id),
     onSuccess: () => {
-      toast.success('WAF container removed');
+      toast.success('WAF removed');
       queryClient.invalidateQueries(['traefik-instances']);
     },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to remove WAF');
-    },
+    onError: (error) => toast.error(error.response?.data?.error || 'Failed to remove WAF'),
   });
 
   const resetForm = () => {
     setFormData({
-      name: '',
-      description: '',
-      role: 'DISPATCHER',
-      parentId: '',
-      httpPort: 80,
-      httpsPort: 443,
-      dashboardPort: '',
-      dockerEnabled: false,
-      dockerNetwork: '',
-      dockerExposedByDefault: false,
-      wafEnabled: false,
-      wafMode: 'BLOCK',
-      wafLevel: 'MEDIUM',
+      name: '', description: '', role: 'DISPATCHER', parentId: '',
+      httpPort: 80, httpsPort: 443, dashboardPort: '',
+      dockerEnabled: false, dockerNetwork: '', dockerExposedByDefault: false,
+      wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
     });
     setEditingInstance(null);
   };
@@ -297,11 +342,7 @@ export default function Containers() {
       dashboardPort: formData.dashboardPort ? parseInt(formData.dashboardPort) : null,
       parentId: formData.parentId || null,
       dockerNetwork: formData.dockerNetwork || null,
-      wafEnabled: formData.wafEnabled,
-      wafMode: formData.wafMode,
-      wafLevel: formData.wafLevel,
     };
-
     if (editingInstance) {
       updateMutation.mutate({ id: editingInstance.id, data });
     } else {
@@ -309,20 +350,45 @@ export default function Containers() {
     }
   };
 
-  const masterInstances = instances?.filter((i) => i.role === 'MASTER') || [];
+  const handleAction = (instance, action) => {
+    switch (action) {
+      case 'logs':
+        setLogsInstance(instance);
+        setShowLogsModal(true);
+        break;
+      case 'config':
+        loadConfigPreview(instance);
+        break;
+      case 'generate':
+        generateConfigMutation.mutate(instance.id);
+        break;
+      case 'entrypoints':
+        openEntryPointsModal(instance);
+        break;
+      case 'update':
+        if (confirm('Update to latest Traefik version?\n\nThis will:\n1. Pull latest image\n2. Stop container\n3. Remove old container\n4. Create and start new container')) {
+          updateContainerMutation.mutate(instance.id);
+        }
+        break;
+      case 'edit':
+        handleEdit(instance);
+        break;
+      case 'delete':
+        if (confirm('Delete this instance?')) {
+          deleteMutation.mutate(instance.id);
+        }
+        break;
+    }
+  };
 
-  // Entry Points helpers
+  const masterInstances = instances?.filter((i) => i.role === 'MASTER') || [];
+  const wafContainers = instances?.filter(i => i.wafContainerName) || [];
+
   const resetEpForm = () => {
     setEpFormData({
-      name: '',
-      port: '',
-      transport: 'TCP',
-      routingMode: 'HTTP',
-      tlsEnabled: false,
-      certResolver: '',
-      proxyProtocol: false,
-      forwardedHeaders: true,
-      description: '',
+      name: '', port: '', transport: 'TCP', routingMode: 'HTTP',
+      tlsEnabled: false, certResolver: '', proxyProtocol: false,
+      forwardedHeaders: true, description: '',
     });
     setEditingEntryPoint(null);
   };
@@ -331,7 +397,7 @@ export default function Containers() {
     try {
       const res = await traefikApi.getEntryPoints(instanceId);
       setEntryPoints(res.data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load entry points');
     }
   };
@@ -345,15 +411,10 @@ export default function Containers() {
   const handleEditEntryPoint = (ep) => {
     setEditingEntryPoint(ep);
     setEpFormData({
-      name: ep.name,
-      port: ep.port,
-      transport: ep.transport,
-      routingMode: ep.routingMode,
-      tlsEnabled: ep.tlsEnabled,
-      certResolver: ep.certResolver || '',
-      proxyProtocol: ep.proxyProtocol,
-      forwardedHeaders: ep.forwardedHeaders,
-      description: ep.description || '',
+      name: ep.name, port: ep.port, transport: ep.transport,
+      routingMode: ep.routingMode, tlsEnabled: ep.tlsEnabled,
+      certResolver: ep.certResolver || '', proxyProtocol: ep.proxyProtocol,
+      forwardedHeaders: ep.forwardedHeaders, description: ep.description || '',
     });
     setShowEntryPointForm(true);
   };
@@ -366,22 +427,13 @@ export default function Containers() {
       certResolver: epFormData.certResolver || null,
       description: epFormData.description || null,
     };
-
     if (editingEntryPoint) {
-      updateEntryPointMutation.mutate({
-        instanceId: selectedInstance.id,
-        epId: editingEntryPoint.id,
-        data,
-      });
+      updateEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: editingEntryPoint.id, data });
     } else {
-      createEntryPointMutation.mutate({
-        instanceId: selectedInstance.id,
-        data,
-      });
+      createEntryPointMutation.mutate({ instanceId: selectedInstance.id, data });
     }
   };
 
-  // Config Preview helpers
   const loadConfigPreview = async (instance) => {
     setSelectedInstance(instance);
     setConfigLoading(true);
@@ -389,8 +441,8 @@ export default function Containers() {
     try {
       const res = await traefikApi.getConfigPreview(instance.id);
       setConfigPreview(res.data);
-    } catch (error) {
-      toast.error('Failed to load config preview');
+    } catch {
+      toast.error('Failed to load config');
       setConfigPreview(null);
     } finally {
       setConfigLoading(false);
@@ -398,18 +450,12 @@ export default function Containers() {
   };
 
   const getRoutingModeLabel = (mode) => {
-    const labels = {
-      HTTP: 'HTTP (Layer 7)',
-      HTTPS: 'HTTPS (Layer 7)',
-      TCP_PASSTHROUGH: 'TCP Passthrough',
-      UDP_PASSTHROUGH: 'UDP Passthrough',
-    };
+    const labels = { HTTP: 'HTTP', HTTPS: 'HTTPS', TCP_PASSTHROUGH: 'TCP', UDP_PASSTHROUGH: 'UDP' };
     return labels[mode] || mode;
   };
 
-  const getTransportColor = (transport) => {
-    return transport === 'UDP' ? 'bg-orange-500/20 text-orange-300' : 'bg-blue-500/20 text-blue-300';
-  };
+  const getTransportColor = (transport) =>
+    transport === 'UDP' ? 'bg-orange-500/20 text-orange-300' : 'bg-blue-500/20 text-blue-300';
 
   const getRoutingColor = (mode) => {
     const colors = {
@@ -421,377 +467,423 @@ export default function Containers() {
     return colors[mode] || 'bg-gray-500/20 text-gray-300';
   };
 
-  // Get WAF containers from instances with wafContainerName
-  const wafContainers = instances?.filter(i => i.wafContainerName) || [];
+  const isAnyLoading = deployMutation.isPending || startMutation.isPending || stopMutation.isPending ||
+    generateConfigMutation.isPending || updateContainerMutation.isPending;
 
   return (
     <div className="p-8">
-      <div className="flex items-center justify-between mb-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-white">Containers</h1>
-          <p className="text-gray-400 mt-1">Manage your Traefik and WAF infrastructure</p>
+          <p className="text-gray-400 mt-1">Manage Traefik instances and WAF containers</p>
         </div>
         <button
-          onClick={() => {
-            resetForm();
-            setShowModal(true);
-          }}
-          className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+          onClick={() => { resetForm(); setShowModal(true); }}
+          className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white font-medium"
         >
-          <PlusIcon className="h-5 w-5 mr-2" />
-          {activeTab === 'traefik' ? 'Add Traefik Instance' : 'Deploy WAF'}
+          <PlusIcon className="h-5 w-5" />
+          New Instance
         </button>
       </div>
 
-      {/* Container Type Tabs */}
-      <div className="flex space-x-1 mb-6 bg-gray-800 p-1 rounded-lg w-fit">
+      {/* Tabs */}
+      <div className="flex gap-2 mb-6">
         <button
           onClick={() => setActiveTab('traefik')}
-          className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
             activeTab === 'traefik'
               ? 'bg-primary-600 text-white'
-              : 'text-gray-400 hover:text-white hover:bg-gray-700'
+              : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
           }`}
         >
-          <ServerStackIcon className="h-4 w-4 mr-2" />
-          Traefik Instances ({instances?.length || 0})
+          <ServerStackIcon className="h-5 w-5" />
+          Traefik ({instances?.length || 0})
         </button>
         <button
           onClick={() => setActiveTab('waf')}
-          className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
             activeTab === 'waf'
               ? 'bg-amber-600 text-white'
-              : 'text-gray-400 hover:text-white hover:bg-gray-700'
+              : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
           }`}
         >
-          <ShieldCheckIcon className="h-4 w-4 mr-2" />
-          WAF Containers ({wafContainers.length})
+          <ShieldCheckIcon className="h-5 w-5" />
+          WAF ({wafContainers.length})
         </button>
       </div>
 
+      {/* Content */}
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
         </div>
       ) : activeTab === 'traefik' ? (
-        /* Traefik Instances Tab */
         instances?.length > 0 ? (
-        <div className="grid gap-6">
-          {instances.map((instance) => (
-            <div
-              key={instance.id}
-              className="bg-gray-800 rounded-xl p-6 border border-gray-700"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start">
-                  <div
-                    className={`p-3 rounded-lg mr-4 ${
-                      instance.role === 'MASTER'
-                        ? 'bg-purple-500/20'
-                        : 'bg-blue-500/20'
-                    }`}
-                  >
-                    <ServerStackIcon
-                      className={`h-6 w-6 ${
-                        instance.role === 'MASTER'
-                          ? 'text-purple-400'
-                          : 'text-blue-400'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-lg font-semibold text-white">
-                        {instance.name}
-                      </h3>
-                      <span
-                        className={`text-xs px-2 py-1 rounded ${
-                          instance.role === 'MASTER'
-                            ? 'bg-purple-500/20 text-purple-300'
-                            : 'bg-blue-500/20 text-blue-300'
-                        }`}
-                      >
-                        {instance.role}
-                      </span>
-                      <span
-                        className={`flex items-center text-xs px-2 py-1 rounded ${
-                          instance.status === 'RUNNING'
-                            ? 'bg-green-500/20 text-green-300'
-                            : instance.status === 'STOPPED'
-                            ? 'bg-red-500/20 text-red-300'
-                            : 'bg-gray-500/20 text-gray-300'
-                        }`}
-                      >
-                        <span
-                          className={`w-2 h-2 rounded-full mr-1.5 ${
-                            instance.status === 'RUNNING'
-                              ? 'bg-green-400'
-                              : instance.status === 'STOPPED'
-                              ? 'bg-red-400'
-                              : 'bg-gray-400'
-                          }`}
-                        />
-                        {instance.status}
-                      </span>
+          <div className="space-y-4">
+            {instances.map((instance) => (
+              <div
+                key={instance.id}
+                className={`bg-gray-800 rounded-xl border transition-colors ${
+                  instance.status === 'RUNNING' ? 'border-green-500/30' : 'border-gray-700'
+                }`}
+              >
+                {/* Card Header */}
+                <div className="p-5 border-b border-gray-700/50">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-4">
+                      {/* Icon */}
+                      <div className={`p-3 rounded-xl ${
+                        instance.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20'
+                      }`}>
+                        <ServerStackIcon className={`h-7 w-7 ${
+                          instance.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400'
+                        }`} />
+                      </div>
+
+                      {/* Info */}
+                      <div>
+                        <div className="flex items-center gap-3 mb-1">
+                          <h3 className="text-lg font-semibold text-white">{instance.name}</h3>
+                          <RoleBadge role={instance.role} />
+                          <StatusBadge status={instance.status} />
+                        </div>
+                        {instance.description && (
+                          <p className="text-gray-400 text-sm">{instance.description}</p>
+                        )}
+                      </div>
                     </div>
-                    {instance.description && (
-                      <p className="text-gray-400 text-sm mt-1">
-                        {instance.description}
-                      </p>
-                    )}
-                    <div className="flex gap-4 mt-2 text-sm text-gray-400">
-                      {instance.role === 'MASTER' && (
-                        <>
-                          <span>HTTP: {instance.httpPort}</span>
-                          <span>HTTPS: {instance.httpsPort}</span>
-                          {instance.dashboardPort && (
-                            <span>Dashboard: {instance.dashboardPort}</span>
-                          )}
-                        </>
+
+                    {/* Main Actions */}
+                    <div className="flex items-center gap-2">
+                      {/* Start/Stop Button */}
+                      {instance.status === 'RUNNING' ? (
+                        <button
+                          onClick={() => stopMutation.mutate(instance.id)}
+                          disabled={stopMutation.isPending}
+                          className="flex items-center gap-2 px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50"
+                        >
+                          <StopIcon className={`h-4 w-4 ${stopMutation.isPending ? 'animate-pulse' : ''}`} />
+                          <span className="text-sm font-medium">Stop</span>
+                        </button>
+                      ) : instance.status === 'STOPPED' ? (
+                        <button
+                          onClick={() => startMutation.mutate(instance.id)}
+                          disabled={startMutation.isPending}
+                          className="flex items-center gap-2 px-3 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 transition-colors disabled:opacity-50"
+                        >
+                          <PlayIcon className={`h-4 w-4 ${startMutation.isPending ? 'animate-pulse' : ''}`} />
+                          <span className="text-sm font-medium">Start</span>
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => deployMutation.mutate(instance.id)}
+                          disabled={deployMutation.isPending}
+                          className="flex items-center gap-2 px-3 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 transition-colors disabled:opacity-50"
+                        >
+                          <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} />
+                          <span className="text-sm font-medium">Deploy</span>
+                        </button>
                       )}
-                      <span>Domains: {instance.domains?.length || 0}</span>
-                      {instance.dockerEnabled && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
-                          🐳 Docker: {instance.dockerNetwork || 'default'}
-                        </span>
+
+                      {/* Deploy button for running instances */}
+                      {instance.status !== 'PENDING' && (
+                        <button
+                          onClick={() => deployMutation.mutate(instance.id)}
+                          disabled={deployMutation.isPending}
+                          className="flex items-center gap-2 px-3 py-2 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50"
+                          title="Redeploy with latest config"
+                        >
+                          <ArrowPathIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} />
+                          <span className="text-sm font-medium">Redeploy</span>
+                        </button>
                       )}
-                      {instance.wafEnabled && instance.role === 'DISPATCHER' && (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded ${
-                          instance.wafContainerName
-                            ? 'bg-green-500/20 text-green-300'
-                            : 'bg-amber-500/20 text-amber-300'
-                        }`}>
-                          🛡️ WAF {instance.wafContainerName ? '(Active)' : '(Not deployed)'}
-                        </span>
-                      )}
+
+                      {/* More Actions */}
+                      <ActionMenu
+                        instance={instance}
+                        onAction={(action) => handleAction(instance, action)}
+                        isLoading={isAnyLoading}
+                      />
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {/* Start/Stop buttons */}
-                  {instance.status === 'RUNNING' ? (
-                    <button
-                      onClick={() => stopMutation.mutate(instance.id)}
-                      disabled={stopMutation.isPending}
-                      className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      title="Stop"
-                    >
-                      <StopIcon className={`h-5 w-5 ${stopMutation.isPending ? 'animate-pulse' : ''}`} />
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => startMutation.mutate(instance.id)}
-                      disabled={instance.status === 'PENDING' || startMutation.isPending}
-                      className="p-2 text-green-400 hover:bg-green-500/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      title={instance.status === 'PENDING' ? 'Deploy first' : 'Start'}
-                    >
-                      <PlayIcon className={`h-5 w-5 ${startMutation.isPending ? 'animate-pulse' : ''}`} />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => openEntryPointsModal(instance)}
-                    className="p-2 text-yellow-400 hover:bg-yellow-500/20 rounded-lg transition-colors"
-                    title="Entry Points"
-                  >
-                    <BoltIcon className="h-5 w-5" />
-                  </button>
-                  {/* WAF Deploy/Undeploy button - only for dispatchers with WAF enabled */}
-                  {instance.role === 'DISPATCHER' && instance.wafEnabled && (
-                    instance.wafContainerName ? (
-                      <button
-                        onClick={() => {
-                          if (confirm('Remove WAF container? Traffic will go directly to dispatcher.')) {
-                            undeployWafMutation.mutate(instance.id);
-                          }
-                        }}
-                        disabled={undeployWafMutation.isPending}
-                        className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
-                        title="Remove WAF Container"
-                      >
-                        <ShieldCheckIcon className={`h-5 w-5 ${undeployWafMutation.isPending ? 'animate-pulse' : ''}`} />
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => deployWafMutation.mutate(instance.id)}
-                        disabled={deployWafMutation.isPending}
-                        className="p-2 text-amber-400 hover:bg-amber-500/20 rounded-lg transition-colors disabled:opacity-50"
-                        title="Deploy WAF Container"
-                      >
-                        <ShieldCheckIcon className={`h-5 w-5 ${deployWafMutation.isPending ? 'animate-spin' : ''}`} />
-                      </button>
-                    )
-                  )}
-                  <button
-                    onClick={() => {
-                      setLogsInstance(instance);
-                      setShowLogsModal(true);
-                    }}
-                    className="p-2 text-orange-400 hover:bg-orange-500/20 rounded-lg transition-colors"
-                    title="View Logs"
-                  >
-                    <CommandLineIcon className="h-5 w-5" />
-                  </button>
-                  <button
-                    onClick={() => loadConfigPreview(instance)}
-                    className="p-2 text-cyan-400 hover:bg-cyan-500/20 rounded-lg transition-colors"
-                    title="Preview Config"
-                  >
-                    <DocumentTextIcon className="h-5 w-5" />
-                  </button>
-                  <button
-                    onClick={() => generateConfigMutation.mutate(instance.id)}
-                    disabled={generateConfigMutation.isPending}
-                    className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors disabled:opacity-50"
-                    title="Generate Config"
-                  >
-                    <ArrowPathIcon className={`h-5 w-5 ${generateConfigMutation.isPending ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    onClick={() => deployMutation.mutate(instance.id)}
-                    disabled={deployMutation.isPending}
-                    className="p-2 text-purple-400 hover:bg-purple-500/20 rounded-lg transition-colors disabled:opacity-50"
-                    title="Deploy"
-                  >
-                    <CogIcon className={`h-5 w-5 ${deployMutation.isPending ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm('Mettre à jour cette instance vers la dernière version de Traefik ?\n\nCela va:\n1. Télécharger la dernière image\n2. Arrêter le conteneur\n3. Supprimer l\'ancien conteneur\n4. Créer et démarrer un nouveau conteneur')) {
-                        updateContainerMutation.mutate(instance.id);
-                      }
-                    }}
-                    disabled={updateContainerMutation.isPending || instance.status === 'PENDING'}
-                    className="p-2 text-emerald-400 hover:bg-emerald-500/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Mettre à jour Traefik"
-                  >
-                    <ArrowUpCircleIcon className={`h-5 w-5 ${updateContainerMutation.isPending ? 'animate-pulse' : ''}`} />
-                  </button>
-                  <button
-                    onClick={() => handleEdit(instance)}
-                    className="p-2 text-gray-400 hover:bg-gray-700 rounded-lg transition-colors"
-                    title="Edit"
-                  >
-                    <PencilIcon className="h-5 w-5" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm('Delete this instance?')) {
-                        deleteMutation.mutate(instance.id);
-                      }
-                    }}
-                    disabled={instance.status === 'RUNNING' || deleteMutation.isPending}
-                    className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title={instance.status === 'RUNNING' ? 'Stop first' : 'Delete'}
-                  >
-                    <TrashIcon className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        ) : (
-          <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
-            <ServerStackIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-            <p className="text-gray-400">No Traefik instances yet</p>
-            <button
-              onClick={() => setShowModal(true)}
-              className="mt-4 text-primary-400 hover:text-primary-300"
-            >
-              Create your first instance
-            </button>
-          </div>
-        )
-      ) : (
-        /* WAF Containers Tab */
-        wafContainers.length > 0 ? (
-          <div className="grid gap-6">
-            {wafContainers.map((instance) => (
-              <div
-                key={`waf-${instance.id}`}
-                className="bg-gray-800 rounded-xl p-6 border border-amber-500/30"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start">
-                    <div className="p-3 rounded-lg mr-4 bg-amber-500/20">
-                      <ShieldCheckIcon className="h-6 w-6 text-amber-400" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-lg font-semibold text-white">
-                          {instance.wafContainerName}
-                        </h3>
-                        <span className="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300">
-                          WAF
-                        </span>
-                        <span className={`text-xs px-2 py-1 rounded ${getWafModeColor(instance.wafMode)}`}>
-                          {instance.wafMode}
-                        </span>
-                        <span className="text-xs px-2 py-1 rounded bg-gray-500/20 text-gray-300">
-                          {instance.wafLevel}
-                        </span>
+                {/* Card Body - Info Grid */}
+                <div className="p-5">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {/* Ports (Master only) */}
+                    {instance.role === 'MASTER' && (
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">Ports</div>
+                        <div className="text-sm text-gray-300 font-mono">
+                          HTTP: {instance.httpPort} | HTTPS: {instance.httpsPort}
+                          {instance.dashboardPort && ` | Dashboard: ${instance.dashboardPort}`}
+                        </div>
                       </div>
-                      <p className="text-sm text-gray-400 mt-1">
-                        Protecting: {instance.name} (Dispatcher)
-                      </p>
+                    )}
+
+                    {/* Domains */}
+                    <div className="bg-gray-900/50 rounded-lg p-3">
+                      <div className="text-xs text-gray-500 mb-1">Domains</div>
+                      <div className="text-sm text-gray-300">{instance.domains?.length || 0} assigned</div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => undeployWafMutation.mutate(instance.id)}
-                      disabled={undeployWafMutation.isPending}
-                      className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
-                      title="Remove WAF"
-                    >
-                      <TrashIcon className="h-5 w-5" />
-                    </button>
+
+                    {/* Docker */}
+                    {instance.dockerEnabled && (
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">Docker Provider</div>
+                        <div className="text-sm text-blue-300">{instance.dockerNetwork || 'default'}</div>
+                      </div>
+                    )}
+
+                    {/* WAF Status (Dispatcher only) */}
+                    {instance.role === 'DISPATCHER' && instance.wafEnabled && (
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">WAF</div>
+                        <div className="flex items-center gap-2">
+                          {instance.wafContainerName ? (
+                            <>
+                              <span className="text-sm text-green-400">Active</span>
+                              <span className={`text-xs px-1.5 py-0.5 rounded ${getWafModeColor(instance.wafMode)}`}>
+                                {instance.wafMode}
+                              </span>
+                              <button
+                                onClick={() => {
+                                  if (confirm('Remove WAF container?')) {
+                                    undeployWafMutation.mutate(instance.id);
+                                  }
+                                }}
+                                disabled={undeployWafMutation.isPending}
+                                className="ml-auto text-xs text-red-400 hover:text-red-300"
+                              >
+                                Remove
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-sm text-amber-400">Not deployed</span>
+                              <button
+                                onClick={() => deployWafMutation.mutate(instance.id)}
+                                disabled={deployWafMutation.isPending}
+                                className="ml-auto text-xs text-amber-400 hover:text-amber-300"
+                              >
+                                {deployWafMutation.isPending ? 'Deploying...' : 'Deploy WAF'}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Container Name */}
+                    <div className="bg-gray-900/50 rounded-lg p-3">
+                      <div className="text-xs text-gray-500 mb-1">Container</div>
+                      <div className="text-sm text-gray-300 font-mono truncate">{instance.containerName}</div>
+                    </div>
                   </div>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
-            <ShieldCheckIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-            <p className="text-gray-400">No WAF containers deployed</p>
-            <p className="text-sm text-gray-500 mt-2">
-              Enable WAF on a Dispatcher to deploy a WAF container
-            </p>
+          <div className="text-center py-16 bg-gray-800 rounded-xl border border-gray-700">
+            <ServerStackIcon className="h-16 w-16 text-gray-600 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-white mb-2">No Traefik instances</h3>
+            <p className="text-gray-400 mb-6">Get started by creating your first instance</p>
+            <button
+              onClick={() => setShowModal(true)}
+              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white"
+            >
+              Create Instance
+            </button>
           </div>
         )
+      ) : (
+        /* WAF Tab */
+        <div className="space-y-6">
+          {/* WAF Info Banner */}
+          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-5">
+            <div className="flex items-start gap-4">
+              <div className="p-3 rounded-xl bg-amber-500/20">
+                <ShieldCheckIcon className="h-8 w-8 text-amber-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-white mb-1">Web Application Firewall</h3>
+                <p className="text-gray-400 text-sm mb-3">
+                  NGINX + ModSecurity v3 + OWASP Core Rule Set protects your applications against common attacks (XSS, SQL injection, etc.)
+                </p>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <div className="flex items-center gap-1.5 bg-gray-800/50 px-3 py-1.5 rounded-lg">
+                    <span className="w-2 h-2 rounded-full bg-green-400"></span>
+                    <span className="text-gray-300">{wafContainers.length} active</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-gray-800/50 px-3 py-1.5 rounded-lg">
+                    <span className="text-gray-500">Architecture:</span>
+                    <span className="text-gray-300">Master → WAF → Dispatcher → Service</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {wafContainers.length > 0 ? (
+            <div className="space-y-4">
+              {wafContainers.map((instance) => (
+                <div key={`waf-${instance.id}`} className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+                  {/* Header */}
+                  <div className="p-5 border-b border-gray-700/50">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-start gap-4">
+                        <div className="p-3 rounded-xl bg-amber-500/20">
+                          <ShieldCheckIcon className="h-7 w-7 text-amber-400" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-3 mb-1">
+                            <h3 className="text-lg font-semibold text-white">{instance.wafContainerName}</h3>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+                              Running
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-400">
+                            Protecting dispatcher: <span className="text-white font-medium">{instance.name}</span>
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          if (confirm('Remove this WAF container?\n\nTraffic will go directly to the dispatcher without filtering.')) {
+                            undeployWafMutation.mutate(instance.id);
+                          }
+                        }}
+                        disabled={undeployWafMutation.isPending}
+                        className="flex items-center gap-2 px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                        <span className="text-sm font-medium">Remove</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Config Grid */}
+                  <div className="p-5">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {/* Mode */}
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">Mode</div>
+                        <div className="flex items-center gap-2">
+                          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-medium ${getWafModeColor(instance.wafMode)}`}>
+                            {instance.wafMode === 'BLOCK' ? (
+                              <>
+                                <XCircleIcon className="h-3.5 w-3.5" />
+                                Block
+                              </>
+                            ) : (
+                              <>
+                                <DocumentTextIcon className="h-3.5 w-3.5" />
+                                Detect
+                              </>
+                            )}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {instance.wafMode === 'BLOCK' ? 'Malicious requests are blocked' : 'Attacks logged but allowed'}
+                        </p>
+                      </div>
+
+                      {/* Paranoia Level */}
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">Paranoia Level</div>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-sm font-medium ${
+                            instance.wafLevel === 'LOW' ? 'text-green-400' :
+                            instance.wafLevel === 'MEDIUM' ? 'text-blue-400' :
+                            instance.wafLevel === 'HIGH' ? 'text-orange-400' :
+                            'text-red-400'
+                          }`}>
+                            {instance.wafLevel === 'LOW' && 'Level 1 - Low'}
+                            {instance.wafLevel === 'MEDIUM' && 'Level 2 - Medium'}
+                            {instance.wafLevel === 'HIGH' && 'Level 3 - High'}
+                            {instance.wafLevel === 'PARANOID' && 'Level 4 - Paranoid'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {instance.wafLevel === 'LOW' && 'Minimal false positives'}
+                          {instance.wafLevel === 'MEDIUM' && 'Balanced protection'}
+                          {instance.wafLevel === 'HIGH' && 'Aggressive filtering'}
+                          {instance.wafLevel === 'PARANOID' && 'Maximum security'}
+                        </p>
+                      </div>
+
+                      {/* Network */}
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">Network</div>
+                        <div className="text-sm text-gray-300 font-mono">
+                          {instance.dockerNetwork || 'traefik_network'}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">Docker network</p>
+                      </div>
+
+                      {/* Backend */}
+                      <div className="bg-gray-900/50 rounded-lg p-3">
+                        <div className="text-xs text-gray-500 mb-1">Backend</div>
+                        <div className="text-sm text-gray-300 font-mono truncate">
+                          {instance.containerName}:80
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">Proxied to dispatcher</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16 bg-gray-800 rounded-xl border border-gray-700">
+              <ShieldCheckIcon className="h-16 w-16 text-gray-600 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-white mb-2">No WAF containers deployed</h3>
+              <p className="text-gray-400 max-w-md mx-auto mb-6">
+                To deploy a WAF container, edit a Dispatcher instance and enable the WAF option, then deploy the WAF using the card actions.
+              </p>
+              <div className="flex justify-center gap-3">
+                <button
+                  onClick={() => setActiveTab('traefik')}
+                  className="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-white"
+                >
+                  View Dispatchers
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
-      {/* Modal */}
+      {/* Create/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700">
-            <h2 className="text-xl font-semibold text-white mb-4">
-              {editingInstance ? 'Edit Instance' : 'New Traefik Instance'}
-            </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl w-full max-w-lg border border-gray-700 max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-700">
+              <h2 className="text-xl font-semibold text-white">
+                {editingInstance ? 'Edit Instance' : 'New Traefik Instance'}
+              </h2>
+            </div>
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm text-gray-400 mb-1">Name</label>
                 <input
                   type="text"
                   value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">
-                  Description
-                </label>
+                <label className="block text-sm text-gray-400 mb-1">Description</label>
                 <input
                   type="text"
                   value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                 />
               </div>
@@ -799,215 +891,98 @@ export default function Containers() {
                 <label className="block text-sm text-gray-400 mb-1">Role</label>
                 <select
                   value={formData.role}
-                  onChange={(e) =>
-                    setFormData({ ...formData, role: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                 >
-                  <option value="MASTER">Master (Entrypoint)</option>
-                  <option value="DISPATCHER">Dispatcher</option>
+                  <option value="MASTER">Master (Public entrypoint)</option>
+                  <option value="DISPATCHER">Dispatcher (Internal)</option>
                 </select>
               </div>
+
               {formData.role === 'DISPATCHER' && masterInstances.length > 0 && (
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">
-                    Parent Instance
-                  </label>
+                  <label className="block text-sm text-gray-400 mb-1">Parent Instance</label>
                   <select
                     value={formData.parentId}
-                    onChange={(e) =>
-                      setFormData({ ...formData, parentId: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
                     className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                   >
                     <option value="">None</option>
                     {masterInstances.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
+                      <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
                   </select>
                 </div>
               )}
 
-              {/* Show ports only for MASTER role */}
-              {formData.role === 'MASTER' ? (
-                <>
-                <div className="grid grid-cols-3 gap-4">
+              {formData.role === 'MASTER' && (
+                <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">
-                      HTTP Port
-                    </label>
+                    <label className="block text-sm text-gray-400 mb-1">HTTP</label>
                     <input
                       type="number"
                       value={formData.httpPort}
-                      onChange={(e) =>
-                        setFormData({ ...formData, httpPort: e.target.value })
-                      }
+                      onChange={(e) => setFormData({ ...formData, httpPort: e.target.value })}
                       className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">
-                      HTTPS Port
-                    </label>
+                    <label className="block text-sm text-gray-400 mb-1">HTTPS</label>
                     <input
                       type="number"
                       value={formData.httpsPort}
-                      onChange={(e) =>
-                        setFormData({ ...formData, httpsPort: e.target.value })
-                      }
+                      onChange={(e) => setFormData({ ...formData, httpsPort: e.target.value })}
                       className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">
-                      Dashboard
-                    </label>
+                    <label className="block text-sm text-gray-400 mb-1">Dashboard</label>
                     <input
                       type="number"
                       value={formData.dashboardPort}
-                      onChange={(e) =>
-                        setFormData({ ...formData, dashboardPort: e.target.value })
-                      }
+                      onChange={(e) => setFormData({ ...formData, dashboardPort: e.target.value })}
                       placeholder="Optional"
                       className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                     />
                   </div>
                 </div>
-
-                {/* Docker Provider Section */}
-                <div className="border-t border-gray-700 pt-4 mt-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                        <span className="text-xl">🐳</span> Docker Provider
-                      </h4>
-                      <p className="text-xs text-gray-500">Auto-découverte des conteneurs via labels Docker</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.dockerEnabled}
-                        onChange={(e) => setFormData({ ...formData, dockerEnabled: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                    </label>
-                  </div>
-
-                  {formData.dockerEnabled && (
-                    <div className="space-y-3 bg-gray-800/50 rounded-lg p-4">
-                      <div>
-                        <label className="block text-sm text-gray-400 mb-1">
-                          Réseau Docker
-                        </label>
-                        <input
-                          type="text"
-                          value={formData.dockerNetwork}
-                          onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
-                          placeholder="traefik_default, traefik_network, etc."
-                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                        />
-                        <p className="text-xs text-gray-500 mt-1">
-                          Le réseau Docker où se trouvent les conteneurs à découvrir
-                        </p>
-                      </div>
-                      <label className="flex items-center gap-2 text-sm text-gray-300">
-                        <input
-                          type="checkbox"
-                          checked={formData.dockerExposedByDefault}
-                          onChange={(e) => setFormData({ ...formData, dockerExposedByDefault: e.target.checked })}
-                          className="rounded bg-gray-700 border-gray-600 text-primary-600 focus:ring-primary-500"
-                        />
-                        Exposer les conteneurs par défaut
-                        <span className="text-xs text-gray-500">(non recommandé)</span>
-                      </label>
-                    </div>
-                  )}
-                </div>
-                </>
-              ) : (
-                <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <svg className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <div className="flex-1">
-                      <h4 className="text-blue-400 font-semibold mb-1">Internal Dispatcher</h4>
-                      <p className="text-sm text-gray-300">
-                        This dispatcher is connected to a Master instance. It doesn't need public ports or entry points.
-                      </p>
-                      <p className="text-sm text-gray-400 mt-2">
-                        <strong>How it works:</strong> The Master handles TLS termination and Let's Encrypt certificates for all domains, then routes HTTP traffic internally to this dispatcher on port 80.
-                      </p>
-                    </div>
-                  </div>
-                </div>
               )}
 
-              {/* Docker Provider Section - Available for all dispatchers */}
-              {formData.role === 'DISPATCHER' && formData.parentId && (
-                <div className="border-t border-gray-700 pt-4 mt-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                        <span className="text-xl">🐳</span> Docker Provider
-                      </h4>
-                      <p className="text-xs text-gray-500">Auto-découverte des conteneurs via labels Docker</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.dockerEnabled}
-                        onChange={(e) => setFormData({ ...formData, dockerEnabled: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                    </label>
+              {/* Docker Provider */}
+              <div className="border-t border-gray-700 pt-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-300">Docker Provider</h4>
+                    <p className="text-xs text-gray-500">Auto-discover containers via labels</p>
                   </div>
-
-                  {formData.dockerEnabled && (
-                    <div className="space-y-3 bg-gray-800/50 rounded-lg p-4">
-                      <div>
-                        <label className="block text-sm text-gray-400 mb-1">
-                          Réseau Docker
-                        </label>
-                        <input
-                          type="text"
-                          value={formData.dockerNetwork}
-                          onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
-                          placeholder="traefik_default, traefik_network, etc."
-                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                        />
-                        <p className="text-xs text-gray-500 mt-1">
-                          Le réseau Docker où se trouvent les conteneurs à découvrir (ex: Netbird)
-                        </p>
-                      </div>
-                      <label className="flex items-center gap-2 text-sm text-gray-300">
-                        <input
-                          type="checkbox"
-                          checked={formData.dockerExposedByDefault}
-                          onChange={(e) => setFormData({ ...formData, dockerExposedByDefault: e.target.checked })}
-                          className="rounded bg-gray-700 border-gray-600 text-primary-600 focus:ring-primary-500"
-                        />
-                        Exposer les conteneurs par défaut
-                        <span className="text-xs text-gray-500">(non recommandé)</span>
-                      </label>
-                    </div>
-                  )}
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.dockerEnabled}
+                      onChange={(e) => setFormData({ ...formData, dockerEnabled: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600" />
+                  </label>
                 </div>
-              )}
+                {formData.dockerEnabled && (
+                  <input
+                    type="text"
+                    value={formData.dockerNetwork}
+                    onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
+                    placeholder="Docker network name"
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                  />
+                )}
+              </div>
 
-              {/* WAF Container (ModSecurity) Section - Only for Dispatchers */}
+              {/* WAF (Dispatcher only) */}
               {formData.role === 'DISPATCHER' && (
-                <div className="border-t border-gray-700 pt-4 mt-4">
+                <div className="border-t border-gray-700 pt-4">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                        <span className="text-xl">🛡️</span> WAF Container (ModSecurity)
-                      </h4>
-                      <p className="text-xs text-gray-500">NGINX + ModSecurity v3 + OWASP CRS between Master and Dispatcher</p>
+                      <h4 className="text-sm font-medium text-gray-300">WAF Protection</h4>
+                      <p className="text-xs text-gray-500">NGINX + ModSecurity + OWASP CRS</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input
@@ -1016,61 +991,51 @@ export default function Containers() {
                         onChange={(e) => setFormData({ ...formData, wafEnabled: e.target.checked })}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                      <div className="w-11 h-6 bg-gray-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600" />
                     </label>
                   </div>
                   {formData.wafEnabled && (
-                    <div className="space-y-3 bg-gray-800/50 rounded-lg p-4">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-sm text-gray-400 mb-1">WAF Mode</label>
+                        <label className="block text-xs text-gray-500 mb-1">Mode</label>
                         <select
                           value={formData.wafMode}
                           onChange={(e) => setFormData({ ...formData, wafMode: e.target.value })}
-                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
                         >
-                          <option value="BLOCK">Block (Stop malicious requests)</option>
-                          <option value="DETECT">Detect only (Log but allow)</option>
+                          <option value="BLOCK">Block attacks</option>
+                          <option value="DETECT">Detect only</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-400 mb-1">Paranoia Level</label>
+                        <label className="block text-xs text-gray-500 mb-1">Level</label>
                         <select
                           value={formData.wafLevel}
                           onChange={(e) => setFormData({ ...formData, wafLevel: e.target.value })}
-                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
                         >
-                          <option value="LOW">Level 1 - Low (Minimal false positives)</option>
-                          <option value="MEDIUM">Level 2 - Medium (Recommended)</option>
-                          <option value="HIGH">Level 3 - High (More aggressive)</option>
-                          <option value="PARANOID">Level 4 - Paranoid (Maximum security)</option>
+                          <option value="LOW">Low (PL1)</option>
+                          <option value="MEDIUM">Medium (PL2)</option>
+                          <option value="HIGH">High (PL3)</option>
+                          <option value="PARANOID">Paranoid (PL4)</option>
                         </select>
-                      </div>
-                      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-sm text-amber-200">
-                        <strong>Architecture:</strong> Master → WAF (NGINX + ModSecurity) → Dispatcher
-                        <br />
-                        <span className="text-xs text-gray-400">
-                          A dedicated WAF container with OWASP CRS rules will be deployed. Deploy it after saving using the shield button.
-                        </span>
                       </div>
                     </div>
                   )}
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 mt-6">
+              <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    resetForm();
-                  }}
-                  className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+                  onClick={() => { setShowModal(false); resetForm(); }}
+                  className="px-4 py-2 text-gray-400 hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+                  className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white"
                 >
                   {editingInstance ? 'Update' : 'Create'}
                 </button>
@@ -1082,66 +1047,40 @@ export default function Containers() {
 
       {/* Entry Points Modal */}
       {showEntryPointsModal && selectedInstance && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-3xl border border-gray-700 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-white">
-                Entry Points - {selectedInstance.name}
-              </h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl w-full max-w-3xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-700 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-white">Entry Points - {selectedInstance.name}</h2>
               <button
-                onClick={() => {
-                  setShowEntryPointsModal(false);
-                  setSelectedInstance(null);
-                  setShowEntryPointForm(false);
-                  resetEpForm();
-                }}
+                onClick={() => { setShowEntryPointsModal(false); setSelectedInstance(null); setShowEntryPointForm(false); resetEpForm(); }}
                 className="p-1 text-gray-400 hover:text-white"
               >
                 <XMarkIcon className="h-6 w-6" />
               </button>
             </div>
 
-            {/* Entry Points List */}
-            {!showEntryPointForm && (
-              <>
-                {/* Show info message for internal dispatchers */}
-                {selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
-                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6">
-                    <div className="flex items-start gap-4">
-                      <svg className="h-6 w-6 text-blue-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <div className="flex-1">
-                        <h3 className="text-blue-400 font-semibold text-lg mb-2">Internal Dispatcher - No Entry Points Needed</h3>
-                        <p className="text-gray-300 mb-3">
-                          This dispatcher is connected to a <strong>Master instance</strong>. Entry points are not needed because:
-                        </p>
-                        <ul className="list-disc list-inside text-gray-300 space-y-2 mb-4">
-                          <li>The Master instance handles all TLS termination and Let's Encrypt certificates</li>
-                          <li>Traffic is routed internally via HTTP (no public ports exposed)</li>
-                          <li>All domains assigned to this dispatcher are managed by the Master</li>
-                        </ul>
-                        <div className="bg-gray-800/50 rounded p-3 text-sm text-gray-400">
-                          <strong className="text-gray-300">Architecture:</strong> Internet → Master:443 (TLS) → Dispatcher:80 (HTTP internal)
-                        </div>
-                      </div>
-                    </div>
+            <div className="p-6">
+              {!showEntryPointForm ? (
+                selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
+                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6 text-center">
+                    <p className="text-blue-400 mb-2">Internal Dispatcher</p>
+                    <p className="text-gray-400 text-sm">Entry points are managed by the Master instance</p>
                   </div>
                 ) : (
                   <>
                     <div className="flex gap-2 mb-4">
                       <button
                         onClick={() => setShowEntryPointForm(true)}
-                        className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white text-sm"
+                        className="flex items-center gap-2 px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white"
                       >
-                        <PlusIcon className="h-4 w-4 mr-2" />
+                        <PlusIcon className="h-4 w-4" />
                         Add Entry Point
                       </button>
                       <button
                         onClick={() => createDefaultEpMutation.mutate(selectedInstance.id)}
-                        className="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white text-sm"
+                        className="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-white"
                       >
-                        Create Defaults (web/websecure)
+                        Create Defaults
                       </button>
                     </div>
 
@@ -1149,274 +1088,172 @@ export default function Containers() {
                       <div className="text-center py-8 text-gray-400">
                         <BoltIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
                         <p>No entry points configured</p>
-                        <p className="text-sm mt-1">Add entry points to define how traffic enters Traefik</p>
                       </div>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-2">
                         {entryPoints.map((ep) => (
-                          <div
-                            key={ep.id}
-                            className="bg-gray-700/50 rounded-lg p-4 border border-gray-600"
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="font-semibold text-white">{ep.name}</div>
-                                <span className={`text-xs px-2 py-0.5 rounded ${getTransportColor(ep.transport)}`}>
-                                  {ep.transport}
-                                </span>
-                                <span className={`text-xs px-2 py-0.5 rounded ${getRoutingColor(ep.routingMode)}`}>
-                                  {getRoutingModeLabel(ep.routingMode)}
-                                </span>
-                                {ep.tlsEnabled && (
-                                  <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">
-                                    TLS
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-gray-400 font-mono">:{ep.port}</span>
-                                <button
-                                  onClick={() => handleEditEntryPoint(ep)}
-                                  className="p-1 text-gray-400 hover:text-white"
-                                >
-                                  <PencilIcon className="h-4 w-4" />
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    if (confirm('Delete this entry point?')) {
-                                      deleteEntryPointMutation.mutate({
-                                        instanceId: selectedInstance.id,
-                                        epId: ep.id,
-                                      });
-                                    }
-                                  }}
-                                  className="p-1 text-red-400 hover:text-red-300"
-                                >
-                                  <TrashIcon className="h-4 w-4" />
-                                </button>
-                              </div>
+                          <div key={ep.id} className="flex items-center justify-between p-4 bg-gray-700/50 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <span className="font-medium text-white">{ep.name}</span>
+                              <span className="text-gray-400 font-mono">:{ep.port}</span>
+                              <span className={`text-xs px-2 py-0.5 rounded ${getTransportColor(ep.transport)}`}>
+                                {ep.transport}
+                              </span>
+                              <span className={`text-xs px-2 py-0.5 rounded ${getRoutingColor(ep.routingMode)}`}>
+                                {getRoutingModeLabel(ep.routingMode)}
+                              </span>
+                              {ep.tlsEnabled && (
+                                <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">TLS</span>
+                              )}
                             </div>
-                            {ep.description && (
-                              <p className="text-gray-400 text-sm mt-2">{ep.description}</p>
-                            )}
-                            <div className="flex gap-4 mt-2 text-xs text-gray-500">
-                              {ep.proxyProtocol && <span>Proxy Protocol</span>}
-                              {ep.forwardedHeaders && <span>Forwarded Headers</span>}
-                              {ep.certResolver && <span>Cert: {ep.certResolver}</span>}
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-gray-400 hover:text-white">
+                                <PencilIcon className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (confirm('Delete?')) {
+                                    deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id });
+                                  }
+                                }}
+                                className="p-1 text-red-400 hover:text-red-300"
+                              >
+                                <TrashIcon className="h-4 w-4" />
+                              </button>
                             </div>
                           </div>
                         ))}
                       </div>
                     )}
                   </>
-                )}
-              </>
-            )}
-
-            {/* Entry Point Form */}
-            {showEntryPointForm && (
-              <form onSubmit={handleEpSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Name</label>
-                    <input
-                      type="text"
-                      value={epFormData.name}
-                      onChange={(e) => setEpFormData({ ...epFormData, name: e.target.value })}
-                      placeholder="e.g., web, websecure, netbird"
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Port</label>
-                    <input
-                      type="number"
-                      value={epFormData.port}
-                      onChange={(e) => setEpFormData({ ...epFormData, port: e.target.value })}
-                      placeholder="80"
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Transport Protocol</label>
-                    <select
-                      value={epFormData.transport}
-                      onChange={(e) => setEpFormData({ ...epFormData, transport: e.target.value })}
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                    >
-                      <option value="TCP">TCP</option>
-                      <option value="UDP">UDP</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Routing Mode</label>
-                    <select
-                      value={epFormData.routingMode}
-                      onChange={(e) => {
-                        const newMode = e.target.value;
-                        // Auto-set transport to UDP for UDP_PASSTHROUGH
-                        const newTransport = newMode === 'UDP_PASSTHROUGH' ? 'UDP' : 'TCP';
-                        setEpFormData({ ...epFormData, routingMode: newMode, transport: newTransport });
-                      }}
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                    >
-                      <option value="HTTP">HTTP (Layer 7)</option>
-                      <option value="HTTPS">HTTPS (Layer 7)</option>
-                      <option value="TCP_PASSTHROUGH">TCP Passthrough</option>
-                      <option value="UDP_PASSTHROUGH">UDP Passthrough</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Description</label>
-                  <input
-                    type="text"
-                    value={epFormData.description}
-                    onChange={(e) => setEpFormData({ ...epFormData, description: e.target.value })}
-                    placeholder="Optional description"
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                  />
-                </div>
-
-                <div className="border-t border-gray-700 pt-4">
-                  <h4 className="text-sm font-medium text-gray-300 mb-3">TLS & Security Options</h4>
+                )
+              ) : (
+                <form onSubmit={handleEpSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Name</label>
+                      <input
+                        type="text"
+                        value={epFormData.name}
+                        onChange={(e) => setEpFormData({ ...epFormData, name: e.target.value })}
+                        placeholder="web, websecure"
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Port</label>
+                      <input
+                        type="number"
+                        value={epFormData.port}
+                        onChange={(e) => setEpFormData({ ...epFormData, port: e.target.value })}
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Transport</label>
+                      <select
+                        value={epFormData.transport}
+                        onChange={(e) => setEpFormData({ ...epFormData, transport: e.target.value })}
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+                      >
+                        <option value="TCP">TCP</option>
+                        <option value="UDP">UDP</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Routing</label>
+                      <select
+                        value={epFormData.routingMode}
+                        onChange={(e) => setEpFormData({ ...epFormData, routingMode: e.target.value })}
+                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+                      >
+                        <option value="HTTP">HTTP</option>
+                        <option value="HTTPS">HTTPS</option>
+                        <option value="TCP_PASSTHROUGH">TCP Passthrough</option>
+                        <option value="UDP_PASSTHROUGH">UDP Passthrough</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={epFormData.tlsEnabled}
                         onChange={(e) => setEpFormData({ ...epFormData, tlsEnabled: e.target.checked })}
-                        className="rounded border-gray-600 bg-gray-700 text-primary-500 focus:ring-primary-500"
+                        className="rounded bg-gray-700 border-gray-600"
                       />
-                      <span className="text-sm text-gray-300">Enable TLS</span>
+                      <span className="text-sm text-gray-300">TLS</span>
                     </label>
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={epFormData.proxyProtocol}
                         onChange={(e) => setEpFormData({ ...epFormData, proxyProtocol: e.target.checked })}
-                        className="rounded border-gray-600 bg-gray-700 text-primary-500 focus:ring-primary-500"
+                        className="rounded bg-gray-700 border-gray-600"
                       />
                       <span className="text-sm text-gray-300">Proxy Protocol</span>
                     </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={epFormData.forwardedHeaders}
-                        onChange={(e) => setEpFormData({ ...epFormData, forwardedHeaders: e.target.checked })}
-                        className="rounded border-gray-600 bg-gray-700 text-primary-500 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-gray-300">Forwarded Headers</span>
-                    </label>
                   </div>
-                  {epFormData.tlsEnabled && (
-                    <div className="mt-3">
-                      <label className="block text-sm text-gray-400 mb-1">Certificate Resolver</label>
-                      <input
-                        type="text"
-                        value={epFormData.certResolver}
-                        onChange={(e) => setEpFormData({ ...epFormData, certResolver: e.target.value })}
-                        placeholder="e.g., letsencrypt"
-                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex justify-end gap-3 mt-6">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowEntryPointForm(false);
-                      resetEpForm();
-                    }}
-                    className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
-                  >
-                    {editingEntryPoint ? 'Update' : 'Create'}
-                  </button>
-                </div>
-              </form>
-            )}
+                  <div className="flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setShowEntryPointForm(false); resetEpForm(); }}
+                      className="px-4 py-2 text-gray-400 hover:text-white"
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white">
+                      {editingEntryPoint ? 'Update' : 'Create'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       )}
 
       {/* Config Preview Modal */}
       {showConfigPreview && selectedInstance && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-4xl border border-gray-700 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-white">
-                Config Preview - {selectedInstance.name}
-              </h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl w-full max-w-4xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-700 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-white">Config - {selectedInstance.name}</h2>
               <button
-                onClick={() => {
-                  setShowConfigPreview(false);
-                  setSelectedInstance(null);
-                  setConfigPreview(null);
-                }}
+                onClick={() => { setShowConfigPreview(false); setSelectedInstance(null); setConfigPreview(null); }}
                 className="p-1 text-gray-400 hover:text-white"
               >
                 <XMarkIcon className="h-6 w-6" />
               </button>
             </div>
-
-            {configLoading ? (
-              <div className="flex justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
-              </div>
-            ) : configPreview ? (
-              <div className="space-y-6">
-                {/* Static Config */}
-                <div>
-                  <h3 className="text-lg font-medium text-white mb-2 flex items-center gap-2">
-                    <span className="w-3 h-3 rounded bg-blue-500"></span>
-                    traefik.yml (Static Config)
-                  </h3>
-                  <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono border border-gray-700">
-                    {configPreview.staticConfig}
-                  </pre>
+            <div className="p-6">
+              {configLoading ? (
+                <div className="flex justify-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
                 </div>
-
-                {/* Dynamic Config */}
-                <div>
-                  <h3 className="text-lg font-medium text-white mb-2 flex items-center gap-2">
-                    <span className="w-3 h-3 rounded bg-green-500"></span>
-                    dynamic.yml (Dynamic Config)
-                  </h3>
-                  <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono border border-gray-700">
-                    {configPreview.dynamicConfig}
-                  </pre>
+              ) : configPreview ? (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-400 mb-2">traefik.yml</h3>
+                    <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono">
+                      {configPreview.staticConfig}
+                    </pre>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-400 mb-2">dynamic.yml</h3>
+                    <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono">
+                      {configPreview.dynamicConfig}
+                    </pre>
+                  </div>
                 </div>
-
-                {/* Docker Compose */}
-                <div>
-                  <h3 className="text-lg font-medium text-white mb-2 flex items-center gap-2">
-                    <span className="w-3 h-3 rounded bg-purple-500"></span>
-                    docker-compose.yml
-                  </h3>
-                  <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono border border-gray-700">
-                    {configPreview.dockerCompose}
-                  </pre>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8 text-gray-400">
-                <p>Failed to load config preview</p>
-              </div>
-            )}
+              ) : (
+                <p className="text-center text-gray-400">Failed to load config</p>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1425,10 +1262,7 @@ export default function Containers() {
       {showLogsModal && logsInstance && (
         <LogsModal
           instance={logsInstance}
-          onClose={() => {
-            setShowLogsModal(false);
-            setLogsInstance(null);
-          }}
+          onClose={() => { setShowLogsModal(false); setLogsInstance(null); }}
         />
       )}
     </div>
