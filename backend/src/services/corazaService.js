@@ -298,7 +298,7 @@ class CorazaService {
     const networkName = dispatcher.parent?.dockerNetwork || 'traefik_default';
 
     const container = await docker.createContainer({
-      Image: 'corazawaf/coraza-caddy:latest',
+      Image: 'openpanel/caddy-coraza:latest',
       name: containerName,
       Hostname: containerName,
       Labels: {
