@@ -2,8 +2,32 @@ import { Router } from 'express';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import traefikService from '../services/traefikService.js';
+import corazaService from '../services/corazaService.js';
 
 const router = Router();
+
+/**
+ * Auto-redeploy WAF container when routes change
+ * This updates the Caddyfile with new route-specific WAF rules
+ */
+async function autoRedeployWafIfNeeded(traefikId) {
+  if (!traefikId) return;
+
+  try {
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id: traefikId },
+      select: { wafEnabled: true, wafContainerName: true, name: true }
+    });
+
+    // Only redeploy if WAF is enabled and container exists
+    if (dispatcher?.wafEnabled && dispatcher?.wafContainerName) {
+      console.log(`[Route Change] Auto-redeploying WAF for dispatcher ${dispatcher.name}`);
+      await corazaService.redeploy(traefikId);
+    }
+  } catch (err) {
+    console.error('[Route Change] Auto-redeploy WAF failed:', err.message);
+  }
+}
 
 // Get all routes
 router.get('/', async (req, res) => {
@@ -142,6 +166,9 @@ router.post('/', async (req, res) => {
       traefikService.autoApplyConfig(route.domain.traefikId).catch(err => {
         console.error('[Route Create] Auto-apply failed:', err);
       });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(route.domain.traefikId);
     }
 
     res.status(201).json(route);
@@ -228,6 +255,9 @@ router.put('/:id', async (req, res) => {
       traefikService.autoApplyConfig(route.domain.traefikId).catch(err => {
         console.error('[Route Update] Auto-apply failed:', err);
       });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(route.domain.traefikId);
     }
 
     res.json(route);
@@ -260,6 +290,9 @@ router.patch('/:id/toggle', async (req, res) => {
       traefikService.autoApplyConfig(current.domain.traefikId).catch(err => {
         console.error('[Route Toggle] Auto-apply failed:', err);
       });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(current.domain.traefikId);
     }
 
     res.json(route);
@@ -301,6 +334,9 @@ router.delete('/:id', async (req, res) => {
       traefikService.autoApplyConfig(traefikIdToUpdate).catch(err => {
         console.error('[Route Delete] Auto-apply failed:', err);
       });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(traefikIdToUpdate);
     }
 
     res.json({ success: true });

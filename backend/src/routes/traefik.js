@@ -1399,4 +1399,49 @@ router.patch('/instances/:id/waf/settings', async (req, res) => {
   }
 });
 
+// Redeploy WAF container (useful when routes change)
+router.post('/instances/:id/waf/redeploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true, wafEnabled: true, wafContainerName: true, name: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF can only be redeployed on DISPATCHER instances' });
+    }
+
+    if (!instance.wafEnabled) {
+      return res.status(400).json({ error: 'WAF is not enabled on this instance' });
+    }
+
+    if (!instance.wafContainerName) {
+      return res.status(400).json({ error: 'WAF container not deployed. Deploy it first.' });
+    }
+
+    const result = await corazaService.redeploy(id);
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'CorazaWAF',
+      resourceId: id,
+      resourceName: instance.wafContainerName,
+      message: 'WAF container redeployed with updated route configuration',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error redeploying WAF:', error);
+    res.status(500).json({ error: error.message || 'Failed to redeploy WAF' });
+  }
+});
+
 export default router;

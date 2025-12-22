@@ -58,6 +58,7 @@ export const traefikApi = {
   getWafStatus: (id) => api.get(`/traefik/instances/${id}/waf/status`),
   deployWaf: (id) => api.post(`/traefik/instances/${id}/waf/deploy`),
   undeployWaf: (id) => api.post(`/traefik/instances/${id}/waf/undeploy`),
+  redeployWaf: (id) => api.post(`/traefik/instances/${id}/waf/redeploy`),
   getWafLogs: (id, lines = 100) => api.get(`/traefik/instances/${id}/waf/logs`, { params: { lines } }),
   updateWafSettings: (id, data) => api.patch(`/traefik/instances/${id}/waf/settings`, data),
 };

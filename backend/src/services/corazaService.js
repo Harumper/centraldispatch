@@ -15,11 +15,162 @@ class CorazaService {
     return `coraza-${dispatcher.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
   }
 
-  generateCaddyfile(dispatcher, upstreamUrl) {
-    const wafMode = dispatcher.wafMode === 'DETECT' ? 'DetectionOnly' : 'On';
-    const paranoiaLevel = this.getParanoiaLevel(dispatcher.wafLevel);
-    const anomalyThreshold = this.getAnomalyThreshold(dispatcher.wafLevel);
-    const blockAction = dispatcher.wafMode === 'BLOCK' ? 'deny,status:403' : 'pass';
+  /**
+   * Generate WAF rules block for a specific configuration
+   */
+  generateWafRules(mode, level, ruleIdBase = 1000) {
+    const wafMode = mode === 'DETECT' ? 'DetectionOnly' : 'On';
+    const paranoiaLevel = this.getParanoiaLevel(level);
+    const anomalyThreshold = this.getAnomalyThreshold(level);
+    const blockAction = mode === 'BLOCK' ? 'deny,status:403' : 'pass';
+
+    return `
+            SecRuleEngine ${wafMode}
+            SecRequestBodyAccess On
+            SecRequestBodyLimit 13107200
+            SecResponseBodyAccess Off
+
+            # Paranoia level
+            SecAction "id:${ruleIdBase}000,phase:1,pass,t:none,nolog,setvar:tx.blocking_paranoia_level=${paranoiaLevel}"
+            SecAction "id:${ruleIdBase}110,phase:1,pass,t:none,nolog,setvar:tx.inbound_anomaly_score_threshold=${anomalyThreshold}"
+
+            # SQL Injection
+            SecRule ARGS|ARGS_NAMES|REQUEST_BODY "@rx (?i:(?:select|union|insert|update|delete|drop|alter|create|truncate)\\\\s)" "id:${ruleIdBase}001,phase:2,${blockAction},log,msg:'SQL Injection'"
+
+            # XSS
+            SecRule ARGS|ARGS_NAMES|REQUEST_BODY "@rx (?i:<script|javascript:|on\\\\w+=)" "id:${ruleIdBase}002,phase:2,${blockAction},log,msg:'XSS Attempt'"
+
+            # Path Traversal
+            SecRule REQUEST_URI|ARGS "@rx \\\\.\\\\.\\\\/|etc\\\\/passwd" "id:${ruleIdBase}003,phase:2,${blockAction},log,msg:'Path Traversal'"
+
+            # Command Injection
+            SecRule ARGS|REQUEST_BODY "@rx [;|\\x60$]" "id:${ruleIdBase}004,phase:2,${blockAction},log,msg:'Command Injection'"`;
+  }
+
+  /**
+   * Generate Caddyfile with per-route WAF rules
+   *
+   * Architecture:
+   * - Dispatcher WAF settings = default for all routes
+   * - Route WAF settings = override per route
+   */
+  generateCaddyfile(dispatcher, routes, upstreamUrl) {
+    const routeBlocks = [];
+    let ruleIdBase = 1;
+
+    // Group routes by their WAF configuration
+    const routesWithWaf = [];
+    const routesWithoutWaf = [];
+
+    for (const route of routes) {
+      // Determine effective WAF settings for this route
+      // Route settings override dispatcher defaults
+      const effectiveWafEnabled = route.wafEnabled !== null ? route.wafEnabled : dispatcher.wafEnabled;
+      const effectiveWafMode = route.wafEnabled ? route.wafMode : dispatcher.wafMode;
+      const effectiveWafLevel = route.wafEnabled ? route.wafLevel : dispatcher.wafLevel;
+
+      if (effectiveWafEnabled) {
+        routesWithWaf.push({
+          ...route,
+          effectiveMode: effectiveWafMode,
+          effectiveLevel: effectiveWafLevel
+        });
+      } else {
+        routesWithoutWaf.push(route);
+      }
+    }
+
+    // Generate matchers and handlers for routes WITH WAF
+    for (const route of routesWithWaf) {
+      const matcherName = `route_${ruleIdBase}`;
+      const host = route.subdomain === '@'
+        ? route.domain.name
+        : `${route.subdomain}.${route.domain.name}`;
+
+      // Build matcher condition
+      let matcherCondition = `host ${host}`;
+      if (route.pathPrefix) {
+        matcherCondition += ` path ${route.pathPrefix}*`;
+      }
+
+      const wafRules = this.generateWafRules(route.effectiveMode, route.effectiveLevel, ruleIdBase);
+
+      routeBlocks.push(`
+    # Route: ${host}${route.pathPrefix || ''} - WAF ${route.effectiveMode} / ${route.effectiveLevel}
+    @${matcherName} ${matcherCondition}
+    handle @${matcherName} {
+        coraza_waf {
+            directives \`${wafRules}
+            \`
+        }
+        reverse_proxy ${upstreamUrl} {
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Real-IP {remote_host}
+            header_up X-WAF-Protected "true"
+            header_up X-WAF-Mode "${route.effectiveMode}"
+            header_up X-WAF-Level "${route.effectiveLevel}"
+        }
+    }`);
+
+      ruleIdBase++;
+    }
+
+    // Generate matchers for routes WITHOUT WAF (bypass)
+    for (const route of routesWithoutWaf) {
+      const matcherName = `bypass_${ruleIdBase}`;
+      const host = route.subdomain === '@'
+        ? route.domain.name
+        : `${route.subdomain}.${route.domain.name}`;
+
+      let matcherCondition = `host ${host}`;
+      if (route.pathPrefix) {
+        matcherCondition += ` path ${route.pathPrefix}*`;
+      }
+
+      routeBlocks.push(`
+    # Route: ${host}${route.pathPrefix || ''} - WAF DISABLED
+    @${matcherName} ${matcherCondition}
+    handle @${matcherName} {
+        reverse_proxy ${upstreamUrl} {
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Real-IP {remote_host}
+            header_up X-WAF-Protected "false"
+        }
+    }`);
+
+      ruleIdBase++;
+    }
+
+    // Default handler: apply dispatcher-level WAF settings
+    let defaultHandler;
+    if (dispatcher.wafEnabled) {
+      const defaultWafRules = this.generateWafRules(dispatcher.wafMode, dispatcher.wafLevel, 900);
+      defaultHandler = `
+    # Default: Apply dispatcher WAF settings (${dispatcher.wafMode} / ${dispatcher.wafLevel})
+    handle {
+        coraza_waf {
+            directives \`${defaultWafRules}
+            \`
+        }
+        reverse_proxy ${upstreamUrl} {
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Real-IP {remote_host}
+            header_up X-WAF-Protected "true"
+            header_up X-WAF-Mode "${dispatcher.wafMode}"
+            header_up X-WAF-Level "${dispatcher.wafLevel}"
+        }
+    }`;
+    } else {
+      defaultHandler = `
+    # Default: No WAF (dispatcher WAF disabled)
+    handle {
+        reverse_proxy ${upstreamUrl} {
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Real-IP {remote_host}
+            header_up X-WAF-Protected "false"
+        }
+    }`;
+    }
 
     return `{
     order coraza_waf first
@@ -27,40 +178,12 @@ class CorazaService {
 }
 
 :8080 {
-    coraza_waf {
-        directives \`
-            SecRuleEngine ${wafMode}
-            SecRequestBodyAccess On
-            SecRequestBodyLimit 13107200
-            SecResponseBodyAccess Off
-
-            # Paranoia level
-            SecAction "id:900000,phase:1,pass,t:none,nolog,setvar:tx.blocking_paranoia_level=${paranoiaLevel}"
-            SecAction "id:900110,phase:1,pass,t:none,nolog,setvar:tx.inbound_anomaly_score_threshold=${anomalyThreshold}"
-
-            # SQL Injection
-            SecRule ARGS|ARGS_NAMES|REQUEST_BODY "@rx (?i:(?:select|union|insert|update|delete|drop|alter|create|truncate)\\\\s)" "id:1001,phase:2,${blockAction},log,msg:'SQL Injection'"
-
-            # XSS
-            SecRule ARGS|ARGS_NAMES|REQUEST_BODY "@rx (?i:<script|javascript:|on\\\\w+=)" "id:1002,phase:2,${blockAction},log,msg:'XSS Attempt'"
-
-            # Path Traversal
-            SecRule REQUEST_URI|ARGS "@rx \\\\.\\\\.\\\\/|etc\\\\/passwd" "id:1003,phase:2,${blockAction},log,msg:'Path Traversal'"
-
-            # Command Injection
-            SecRule ARGS|REQUEST_BODY "@rx [;|\\x60$]" "id:1004,phase:2,${blockAction},log,msg:'Command Injection'"
-        \`
-    }
-
-    reverse_proxy ${upstreamUrl} {
-        header_up X-Forwarded-For {remote_host}
-        header_up X-Real-IP {remote_host}
-        header_up X-WAF-Protected "true"
-    }
+    ${routeBlocks.join('\n')}
+    ${defaultHandler}
 
     log {
         output stdout
-        format console
+        format json
     }
 }
 `;
@@ -76,6 +199,32 @@ class CorazaService {
     return thresholds[wafLevel] || 5;
   }
 
+  /**
+   * Fetch all routes for a dispatcher (through its domains)
+   */
+  async getRoutesForDispatcher(dispatcherId) {
+    // Get all domains assigned to this dispatcher
+    const domains = await prisma.domain.findMany({
+      where: { traefikId: dispatcherId },
+      include: {
+        routes: {
+          where: { enabled: true },
+          include: {
+            domain: true
+          }
+        }
+      }
+    });
+
+    // Flatten routes from all domains
+    const routes = [];
+    for (const domain of domains) {
+      routes.push(...domain.routes);
+    }
+
+    return routes;
+  }
+
   async deploy(dispatcherId) {
     const dispatcher = await prisma.traefikInstance.findUnique({
       where: { id: dispatcherId },
@@ -84,40 +233,61 @@ class CorazaService {
 
     if (!dispatcher) throw new Error('Dispatcher not found');
     if (dispatcher.role !== 'DISPATCHER') throw new Error('WAF only for DISPATCHER');
-    if (!dispatcher.wafEnabled) throw new Error('WAF not enabled');
+    if (!dispatcher.wafEnabled) throw new Error('WAF not enabled on dispatcher');
+
+    // Fetch all routes for this dispatcher
+    const routes = await this.getRoutesForDispatcher(dispatcherId);
+    console.log(`[CorazaService] Found ${routes.length} routes for dispatcher ${dispatcher.name}`);
 
     const containerName = this.getContainerName(dispatcher);
     const configPath = path.join(this.configBasePath, containerName);
 
+    // Create config directory
     await fs.mkdir(configPath, { recursive: true });
 
+    // Generate Caddyfile with per-route rules
     const upstreamUrl = `${dispatcher.containerName}:80`;
-    const caddyfile = this.generateCaddyfile(dispatcher, upstreamUrl);
+    const caddyfile = this.generateCaddyfile(dispatcher, routes, upstreamUrl);
     await fs.writeFile(path.join(configPath, 'Caddyfile'), caddyfile);
 
+    console.log(`[CorazaService] Generated Caddyfile for ${containerName}`);
+
+    // Start or restart container
     try {
       const existing = docker.getContainer(containerName);
       const info = await existing.inspect();
       if (info.State.Running) {
         await existing.restart();
+        console.log(`[CorazaService] Restarted ${containerName}`);
       } else {
         await existing.start();
+        console.log(`[CorazaService] Started ${containerName}`);
       }
     } catch (err) {
       if (err.statusCode === 404) {
         await this.createContainer(dispatcher, containerName, configPath);
+        console.log(`[CorazaService] Created and started ${containerName}`);
       } else {
         throw err;
       }
     }
 
+    // Update dispatcher with WAF container name
     await prisma.traefikInstance.update({
       where: { id: dispatcherId },
       data: { wafContainerName: containerName }
     });
 
-    console.log(`[CorazaService] Deployed ${containerName}`);
-    return { success: true, containerName };
+    // Count routes with WAF enabled
+    const routesWithWaf = routes.filter(r => r.wafEnabled || dispatcher.wafEnabled).length;
+
+    console.log(`[CorazaService] Deployed ${containerName} with ${routesWithWaf}/${routes.length} routes protected`);
+    return {
+      success: true,
+      containerName,
+      routesTotal: routes.length,
+      routesProtected: routesWithWaf
+    };
   }
 
   async createContainer(dispatcher, containerName, configPath) {
@@ -154,21 +324,54 @@ class CorazaService {
       return { success: true };
     }
 
+    const containerName = dispatcher.wafContainerName;
+
+    // Stop and remove container
     try {
-      const container = docker.getContainer(dispatcher.wafContainerName);
+      const container = docker.getContainer(containerName);
       await container.stop().catch(() => {});
       await container.remove();
     } catch (err) {
       if (err.statusCode !== 404) throw err;
     }
 
+    // Clean up config directory
+    try {
+      const configPath = path.join(this.configBasePath, containerName);
+      await fs.rm(configPath, { recursive: true, force: true });
+      console.log(`[CorazaService] Cleaned up config directory ${configPath}`);
+    } catch (err) {
+      console.error(`[CorazaService] Failed to cleanup config:`, err.message);
+    }
+
+    // Update database
     await prisma.traefikInstance.update({
       where: { id: dispatcherId },
       data: { wafContainerName: null }
     });
 
-    console.log(`[CorazaService] Undeployed ${dispatcher.wafContainerName}`);
+    console.log(`[CorazaService] Undeployed ${containerName}`);
     return { success: true };
+  }
+
+  /**
+   * Redeploy WAF container (useful when routes change)
+   */
+  async redeploy(dispatcherId) {
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id: dispatcherId }
+    });
+
+    if (!dispatcher?.wafEnabled) {
+      return { success: false, error: 'WAF not enabled' };
+    }
+
+    // If container exists, just regenerate config and restart
+    if (dispatcher.wafContainerName) {
+      return this.deploy(dispatcherId);
+    }
+
+    return { success: false, error: 'WAF container not deployed' };
   }
 
   async getStatus(dispatcherId) {
@@ -177,18 +380,25 @@ class CorazaService {
     });
 
     if (!dispatcher?.wafContainerName) {
-      return { enabled: false, status: 'NOT_DEPLOYED' };
+      return { enabled: dispatcher?.wafEnabled || false, status: 'NOT_DEPLOYED' };
     }
 
     try {
       const container = docker.getContainer(dispatcher.wafContainerName);
       const info = await container.inspect();
+
+      // Get routes info
+      const routes = await this.getRoutesForDispatcher(dispatcherId);
+      const routesWithWaf = routes.filter(r => r.wafEnabled).length;
+
       return {
         enabled: dispatcher.wafEnabled,
         status: info.State.Running ? 'RUNNING' : 'STOPPED',
         containerName: dispatcher.wafContainerName,
         mode: dispatcher.wafMode,
-        level: dispatcher.wafLevel
+        level: dispatcher.wafLevel,
+        routesTotal: routes.length,
+        routesWithOverride: routesWithWaf
       };
     } catch (err) {
       if (err.statusCode === 404) {
@@ -213,7 +423,15 @@ class CorazaService {
         tail: lines,
         timestamps: true
       });
-      return { logs: logs.toString('utf8') };
+
+      // Clean up Docker log format (remove header bytes)
+      const logString = logs.toString('utf8')
+        .replace(/[\x00-\x08]/g, '')  // Remove control characters
+        .split('\n')
+        .filter(line => line.trim())
+        .join('\n');
+
+      return { logs: logString };
     } catch (err) {
       return { logs: '', error: err.message };
     }
