@@ -18,7 +18,8 @@ import {
 } from '@heroicons/react/24/outline';
 
 const DYNHOST_PROVIDERS = [
-  { value: 'OVH', label: 'OVH DynHost' },
+  { value: 'OVH', label: 'OVH DynHost (Europe)' },
+  { value: 'OVH_API', label: 'OVH API (Canada/Europe)' },
   { value: 'NOIP', label: 'No-IP' },
   { value: 'DYNDNS', label: 'DynDNS' },
   { value: 'CLOUDFLARE', label: 'Cloudflare' },
@@ -1200,36 +1201,49 @@ export default function Domains() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm text-gray-400 mb-1">
-                        Username {dynhostConfig?.hasCredentials && '(saved)'}
-                      </label>
-                      <input
-                        type="text"
-                        value={dynhostForm.username}
-                        onChange={(e) =>
-                          setDynhostForm({ ...dynhostForm, username: e.target.value })
-                        }
-                        placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'username'}
-                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      />
+                  {dynhostForm.provider === 'OVH_API' ? (
+                    <div className="p-4 bg-blue-900/30 border border-blue-700 rounded-lg">
+                      <p className="text-sm text-blue-300">
+                        <strong>OVH API mode:</strong> Uses the OVH credentials configured for this domain.
+                        {!editingDomain?.ovhCredentialId && (
+                          <span className="text-yellow-400 block mt-1">
+                            Warning: No OVH credentials are linked to this domain. Please configure them first.
+                          </span>
+                        )}
+                      </p>
                     </div>
-                    <div>
-                      <label className="block text-sm text-gray-400 mb-1">
-                        Password {dynhostConfig?.hasCredentials && '(saved)'}
-                      </label>
-                      <input
-                        type="password"
-                        value={dynhostForm.password}
-                        onChange={(e) =>
-                          setDynhostForm({ ...dynhostForm, password: e.target.value })
-                        }
-                        placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'password'}
-                        className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      />
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">
+                          Username {dynhostConfig?.hasCredentials && '(saved)'}
+                        </label>
+                        <input
+                          type="text"
+                          value={dynhostForm.username}
+                          onChange={(e) =>
+                            setDynhostForm({ ...dynhostForm, username: e.target.value })
+                          }
+                          placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'username'}
+                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm text-gray-400 mb-1">
+                          Password {dynhostConfig?.hasCredentials && '(saved)'}
+                        </label>
+                        <input
+                          type="password"
+                          value={dynhostForm.password}
+                          onChange={(e) =>
+                            setDynhostForm({ ...dynhostForm, password: e.target.value })
+                          }
+                          placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'password'}
+                          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div>
                     <label className="block text-sm text-gray-400 mb-1">

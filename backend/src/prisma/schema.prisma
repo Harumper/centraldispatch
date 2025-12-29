@@ -456,6 +456,7 @@ model MiddlewarePreset {
 
 enum DynHostProvider {
   OVH
+  OVH_API    // Utilise l'API REST OVH (supporte OVH Canada et Europe)
   NOIP
   DYNDNS
   CLOUDFLARE

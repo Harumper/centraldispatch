@@ -1,5 +1,6 @@
 import { encrypt, decrypt } from '../utils/encryption.js';
 import prisma from '../config/database.js';
+import ovhService from './ovhService.js';
 
 // IP detection services (fallback chain)
 const IP_SERVICES = [
@@ -174,12 +175,76 @@ async function updateCloudflare(config, ip) {
 }
 
 /**
+ * Update DNS record via OVH REST API
+ * Uses the OVH credentials associated with the domain
+ * Works with both OVH Europe (ovh-eu) and OVH Canada (ovh-ca)
+ */
+async function updateOvhApi(config, ip, ovhCredential) {
+  if (!ovhCredential) {
+    throw new Error('OVH_API requires OVH credentials to be configured on the domain');
+  }
+
+  const hostname = config.hostname;
+
+  // Extract subdomain and domain from hostname
+  // e.g., "www.example.com" -> subdomain: "www", domain: "example.com"
+  const parts = hostname.split('.');
+  if (parts.length < 2) {
+    throw new Error(`Invalid hostname format: ${hostname}`);
+  }
+
+  // Find the domain name (last 2 parts for most TLDs, or handle special cases)
+  const domainName = config.domain?.name || parts.slice(-2).join('.');
+  const subdomain = hostname.replace(`.${domainName}`, '') || '@';
+
+  try {
+    // Get existing A record for this subdomain
+    const client = ovhService.getClient(ovhCredential);
+
+    // Find the record ID for this subdomain
+    const recordIds = await client.requestPromised('GET', `/domain/zone/${domainName}/record`, {
+      fieldType: 'A',
+      subDomain: subdomain === '@' ? '' : subdomain
+    });
+
+    if (recordIds.length === 0) {
+      // Create new A record if it doesn't exist
+      await client.requestPromised('POST', `/domain/zone/${domainName}/record`, {
+        fieldType: 'A',
+        subDomain: subdomain === '@' ? '' : subdomain,
+        target: ip,
+        ttl: 60
+      });
+      console.log(`OVH API: Created A record for ${hostname} -> ${ip}`);
+    } else {
+      // Update existing record
+      const recordId = recordIds[0];
+      await client.requestPromised('PUT', `/domain/zone/${domainName}/record/${recordId}`, {
+        target: ip,
+        ttl: 60
+      });
+      console.log(`OVH API: Updated A record for ${hostname} -> ${ip}`);
+    }
+
+    // Refresh the zone to apply changes
+    await client.requestPromised('POST', `/domain/zone/${domainName}/refresh`);
+
+    return { success: true, message: `Updated to ${ip} via OVH API` };
+  } catch (error) {
+    console.error('OVH API error:', error);
+    throw new Error(`OVH API error: ${error.message}`);
+  }
+}
+
+/**
  * Update DynHost based on provider
  */
-export async function updateDynHost(config, ip) {
+export async function updateDynHost(config, ip, ovhCredential = null) {
   switch (config.provider) {
     case 'OVH':
       return updateOvhDynHost(config, ip);
+    case 'OVH_API':
+      return updateOvhApi(config, ip, ovhCredential);
     case 'NOIP':
       return updateNoIpDynHost(config, ip);
     case 'DYNDNS':
@@ -197,7 +262,13 @@ export async function updateDynHost(config, ip) {
 export async function checkAndUpdateConfig(configId) {
   const config = await prisma.dynHostConfig.findUnique({
     where: { id: configId },
-    include: { domain: true }
+    include: {
+      domain: {
+        include: {
+          ovhCredential: true
+        }
+      }
+    }
   });
 
   if (!config || !config.enabled) {
@@ -217,8 +288,11 @@ export async function checkAndUpdateConfig(configId) {
       };
     }
 
+    // Get OVH credentials if using OVH_API provider
+    const ovhCredential = config.provider === 'OVH_API' ? config.domain?.ovhCredential : null;
+
     // Update DynHost
-    const result = await updateDynHost(config, currentIp);
+    const result = await updateDynHost(config, currentIp, ovhCredential);
 
     // Update database
     await prisma.dynHostConfig.update({
