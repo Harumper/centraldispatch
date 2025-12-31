@@ -58,14 +58,7 @@ export default function Canvas() {
   // Show/hide Internet node
   const [showInternet, setShowInternet] = useState(true);
 
-  // Route creation modal state
-  const [showRouteModal, setShowRouteModal] = useState(false);
-  const [pendingRoute, setPendingRoute] = useState(null);
-  const [routeForm, setRouteForm] = useState({
-    subdomain: '@',
-    pathPrefix: '',
-    type: 'HTTP',
-  });
+  // Route creation removed - now handled in Services page via ServiceWizard
 
   const {
     nodes,
@@ -221,23 +214,7 @@ export default function Canvas() {
     },
   });
 
-  // Create route mutation (for domain → service connections)
-  const createRoute = useMutation({
-    mutationFn: (data) => routeApi.createRoute(data),
-    onSuccess: () => {
-      toast.success('Route created successfully');
-      queryClient.invalidateQueries(['routes']);
-      queryClient.invalidateQueries(['services']);
-      queryClient.invalidateQueries(['domains']);
-      queryClient.invalidateQueries(['pending-changes']);
-      setShowRouteModal(false);
-      setPendingRoute(null);
-      setRouteForm({ subdomain: '@', pathPrefix: '', type: 'HTTP' });
-    },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to create route');
-    },
-  });
+  // Route creation removed - now handled in Services page via ServiceWizard
 
   // Apply all pending changes mutation
   const applyAllChanges = useMutation({
@@ -327,33 +304,14 @@ export default function Canvas() {
           toast.success('Connection updated');
         }
       }
-      // Domain → Service connections - open modal to create route
+      // Domain → Service connections are no longer allowed here
+      // Routes must be created via the Services page (ServiceWizard)
       else if (
         params.source.startsWith('domain-') &&
         params.target.startsWith('service-')
       ) {
-        const result = onConnect(params);
-        if (result === 'created') {
-          const domainId = params.source.replace('domain-', '');
-          const serviceId = params.target.replace('service-', '');
-
-          // Find domain and service data from nodes
-          const domainNode = nodes.find(n => n.id === params.source);
-          const serviceNode = nodes.find(n => n.id === params.target);
-
-          if (domainNode && serviceNode) {
-            setPendingRoute({
-              domainId,
-              serviceId,
-              domainName: domainNode.data.name,
-              serviceName: serviceNode.data.name,
-              serviceUrl: `${serviceNode.data.protocol || 'http'}://${serviceNode.data.host}:${serviceNode.data.port}`,
-            });
-            setShowRouteModal(true);
-          }
-        } else if (result === 'updated') {
-          toast.success('Connection updated');
-        }
+        toast.error('Pour connecter un service a un domaine, utilisez la page Services');
+        return;
       }
       // Traefik → Traefik connections (parent-child relationship)
       else if (
@@ -373,26 +331,6 @@ export default function Canvas() {
     },
     [assignDomain, onConnect, nodes, setTraefikParent, connectInternetToTraefik]
   );
-
-  // Handle route creation from modal
-  const handleCreateRoute = () => {
-    if (!pendingRoute) return;
-
-    const routeData = {
-      name: `${routeForm.subdomain === '@' ? '' : routeForm.subdomain + '.'}${pendingRoute.domainName} → ${pendingRoute.serviceName}`,
-      domainId: pendingRoute.domainId,
-      serviceId: pendingRoute.serviceId,
-      subdomain: routeForm.subdomain,
-      pathPrefix: routeForm.type === 'HTTP' ? (routeForm.pathPrefix || null) : null,
-      serviceUrl: pendingRoute.serviceUrl,
-      serviceName: pendingRoute.serviceName,
-      type: routeForm.type,
-      tlsEnabled: routeForm.type === 'HTTP',
-      certResolver: routeForm.type === 'HTTP' ? 'letsencrypt' : null,
-    };
-
-    createRoute.mutate(routeData);
-  };
 
   // Handle node selection
   const onNodeClick = useCallback(
@@ -758,144 +696,6 @@ export default function Canvas() {
           )}
         </Panel>
       </ReactFlow>
-
-      {/* Route Creation Modal */}
-      {showRouteModal && pendingRoute && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-white">Create Route</h2>
-              <button
-                onClick={() => {
-                  setShowRouteModal(false);
-                  setPendingRoute(null);
-                  setRouteForm({ subdomain: '@', pathPrefix: '', type: 'HTTP' });
-                }}
-                className="p-1 text-gray-400 hover:text-white"
-              >
-                <XMarkIcon className="h-6 w-6" />
-              </button>
-            </div>
-
-            <div className="mb-4 p-3 bg-gray-700/50 rounded-lg">
-              <p className="text-sm text-gray-300">
-                <span className="text-green-400">{pendingRoute.domainName}</span>
-                {' → '}
-                <span className="text-orange-400">{pendingRoute.serviceName}</span>
-              </p>
-              <p className="text-xs text-gray-500 mt-1">{pendingRoute.serviceUrl}</p>
-            </div>
-
-            <div className="space-y-4">
-              {/* Route Type Selector */}
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">
-                  Route Type
-                </label>
-                <div className="flex gap-2">
-                  {['HTTP', 'TCP', 'UDP'].map((type) => (
-                    <button
-                      key={type}
-                      onClick={() => setRouteForm({ ...routeForm, type })}
-                      className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
-                        routeForm.type === type
-                          ? 'bg-primary-600 border-primary-500 text-white'
-                          : 'bg-gray-700 border-gray-600 text-gray-400 hover:border-gray-500'
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs text-gray-500 mt-1">
-                  {routeForm.type === 'HTTP' && 'Layer 7 routing with Host/Path rules'}
-                  {routeForm.type === 'TCP' && 'Layer 4 TCP passthrough (SNI routing)'}
-                  {routeForm.type === 'UDP' && 'Layer 4 UDP passthrough (e.g., TURN/STUN)'}
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">
-                  {routeForm.type === 'UDP' ? 'Entry Point Name' : 'Subdomain'}
-                </label>
-                <input
-                  type="text"
-                  value={routeForm.subdomain}
-                  onChange={(e) => setRouteForm({ ...routeForm, subdomain: e.target.value })}
-                  placeholder={routeForm.type === 'UDP' ? 'turn, stun, etc.' : '@ for root, or subdomain name'}
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  {routeForm.type === 'UDP'
-                    ? 'Name of the UDP entry point (must be configured on the Traefik instance)'
-                    : 'Use @ for root domain, or enter subdomain (e.g., api, www)'}
-                </p>
-              </div>
-
-              {routeForm.type === 'HTTP' && (
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">
-                    Path Prefix (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={routeForm.pathPrefix}
-                    onChange={(e) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
-                    placeholder="/api, /v1, etc."
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                  />
-                </div>
-              )}
-
-              <div className="p-3 bg-gray-900 rounded-lg">
-                <p className="text-xs text-gray-400">Preview:</p>
-                <p className="text-sm text-white font-mono mt-1">
-                  {routeForm.type === 'UDP' ? (
-                    <>
-                      <span className="text-purple-400">[UDP]</span>{' '}
-                      {routeForm.subdomain || 'entrypoint'}:{pendingRoute.serviceUrl?.split(':').pop() || '3478'}
-                      {' → '}{pendingRoute.serviceUrl}
-                    </>
-                  ) : routeForm.type === 'TCP' ? (
-                    <>
-                      <span className="text-blue-400">[TCP]</span>{' '}
-                      {routeForm.subdomain === '@' ? '' : routeForm.subdomain + '.'}
-                      {pendingRoute.domainName}
-                      {' → '}{pendingRoute.serviceUrl}
-                    </>
-                  ) : (
-                    <>
-                      {routeForm.subdomain === '@' ? '' : routeForm.subdomain + '.'}
-                      {pendingRoute.domainName}
-                      {routeForm.pathPrefix || '/'}
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => {
-                  setShowRouteModal(false);
-                  setPendingRoute(null);
-                  setRouteForm({ subdomain: '@', pathPrefix: '', type: 'HTTP' });
-                }}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleCreateRoute}
-                disabled={createRoute.isLoading}
-                className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50"
-              >
-                {createRoute.isLoading ? 'Creating...' : 'Create Route'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

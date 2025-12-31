@@ -10,6 +10,7 @@ import {
   ArrowRightOnRectangleIcon,
   CubeIcon,
   BookOpenIcon,
+  KeyIcon,
 } from '@heroicons/react/24/outline';
 
 const navigation = [
@@ -19,6 +20,7 @@ const navigation = [
   { name: 'Domains', href: '/domains', icon: GlobeAltIcon },
   { name: 'Services', href: '/services', icon: CubeIcon },
   { name: 'OVH Credentials', href: '/ovh', icon: CloudIcon },
+  { name: 'API Keys', href: '/api-keys', icon: KeyIcon },
   { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
   { name: 'Documentation', href: '/docs', icon: BookOpenIcon },
 ];

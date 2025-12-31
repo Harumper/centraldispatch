@@ -10,6 +10,7 @@ import Settings from './pages/Settings';
 import Services from './pages/Services';
 import Login from './pages/Login';
 import Documentation from './pages/Documentation';
+import ApiKeys from './pages/ApiKeys';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuthStore();
@@ -47,6 +48,7 @@ function App() {
         <Route path="containers" element={<Containers />} />
         <Route path="services" element={<Services />} />
         <Route path="ovh" element={<OvhCredentials />} />
+        <Route path="api-keys" element={<ApiKeys />} />
         <Route path="settings" element={<Settings />} />
         <Route path="docs" element={<Documentation />} />
       </Route>

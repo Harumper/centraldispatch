@@ -1,11 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { serviceApi, domainApi, routeApi } from '../services/api';
+import { serviceApi, domainApi } from '../services/api';
+import ServiceWizard from '../components/ServiceWizard';
+import ServiceDrawer from '../components/ServiceDrawer';
 import {
   PlusIcon,
   TrashIcon,
-  CogIcon,
   ArrowPathIcon,
   ServerIcon,
   SignalIcon,
@@ -16,10 +18,9 @@ import {
   LockClosedIcon,
   LockOpenIcon,
   ShieldCheckIcon,
-  PencilIcon,
-  XMarkIcon,
   ScaleIcon,
   ShieldExclamationIcon,
+  EyeIcon,
 } from '@heroicons/react/24/outline';
 
 // Composant Accordéon pour un groupe de services
@@ -71,7 +72,7 @@ function ServiceGroup({ title, icon, services, isExpanded, onToggle, children })
 }
 
 // Composant carte service individuelle
-function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthChecking, onEditRoute }) {
+function ServiceCard({ service, onView, onDelete, onHealthCheck, isHealthChecking }) {
   const statusColors = {
     ONLINE: 'bg-green-500/20 text-green-300',
     OFFLINE: 'bg-red-500/20 text-red-300',
@@ -174,51 +175,42 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
               <div className="mt-3 pt-3 border-t border-gray-700/50">
                 <p className="text-xs text-gray-500 mb-2">Routes:</p>
                 <div className="space-y-1">
-                  {service.routes.map((route) => {
+                  {service.routes.slice(0, 3).map((route) => {
                     const fullDomain = route.subdomain === '@'
                       ? route.domain?.name
                       : `${route.subdomain}.${route.domain?.name}`;
                     return (
-                      <div key={route.id} className="flex items-center justify-between group">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-cyan-400 font-mono">
-                            {fullDomain || 'N/A'}
+                      <div key={route.id} className="flex items-center gap-2">
+                        <span className="text-sm text-cyan-400 font-mono">
+                          {fullDomain || 'N/A'}
+                        </span>
+                        {route.pathPrefix && (
+                          <span className="text-xs text-gray-500">{route.pathPrefix}</span>
+                        )}
+                        {route.type && route.type !== 'HTTP' && (
+                          <span className={`text-xs px-1.5 py-0.5 rounded ${
+                            route.type === 'TCP' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'
+                          }`}>
+                            {route.type}
                           </span>
-                          {route.pathPrefix && (
-                            <span className="text-xs text-gray-500">{route.pathPrefix}</span>
-                          )}
-                          {route.type && route.type !== 'HTTP' && (
-                            <span className={`text-xs px-1.5 py-0.5 rounded ${
-                              route.type === 'TCP' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'
-                            }`}>
-                              {route.type}
-                            </span>
-                          )}
-                          {!route.enabled && (
-                            <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">
-                              disabled
-                            </span>
-                          )}
-                          {route.wafEnabled && (
-                            <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 flex items-center gap-1" title={`WAF: ${route.wafMode} (${route.wafLevel})`}>
-                              <ShieldExclamationIcon className="h-3 w-3" />
-                              WAF
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEditRoute(route);
-                          }}
-                          className="p-1 text-gray-500 hover:text-white hover:bg-gray-700 rounded opacity-0 group-hover:opacity-100 transition-all"
-                          title="Edit route"
-                        >
-                          <PencilIcon className="h-3.5 w-3.5" />
-                        </button>
+                        )}
+                        {!route.enabled && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">
+                            disabled
+                          </span>
+                        )}
+                        {route.wafEnabled && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 flex items-center gap-1" title={`WAF: ${route.wafMode} (${route.wafLevel})`}>
+                            <ShieldExclamationIcon className="h-3 w-3" />
+                            WAF
+                          </span>
+                        )}
                       </div>
                     );
                   })}
+                  {service.routes.length > 3 && (
+                    <p className="text-xs text-gray-500">+{service.routes.length - 3} more routes</p>
+                  )}
                 </div>
               </div>
             )}
@@ -240,11 +232,11 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
             <ArrowPathIcon className={`h-4 w-4 ${isHealthChecking ? 'animate-spin' : ''}`} />
           </button>
           <button
-            onClick={() => onEdit(service)}
-            className="p-2 text-gray-400 hover:bg-gray-700 rounded-lg transition-colors"
-            title="Edit"
+            onClick={() => onView(service)}
+            className="p-2 text-primary-400 hover:bg-primary-500/20 rounded-lg transition-colors"
+            title="View / Edit"
           >
-            <CogIcon className="h-4 w-4" />
+            <EyeIcon className="h-4 w-4" />
           </button>
           <button
             onClick={() => {
@@ -265,47 +257,21 @@ function ServiceCard({ service, onEdit, onDelete, onHealthCheck, isHealthCheckin
 
 export default function Services() {
   const queryClient = useQueryClient();
-  const [showModal, setShowModal] = useState(false);
-  const [editingService, setEditingService] = useState(null);
-  const [expandedGroups, setExpandedGroups] = useState(new Set());
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    host: '',
-    port: 80,
-    protocol: 'http',
-    healthEndpoint: '',
-    environment: '',
-    tags: '',
-    // Load balancer settings
-    loadBalancer: false,
-    lbStrategy: 'ROUND_ROBIN',
-    lbStickySessions: false,
-    lbCookieName: '',
-    lbHealthCheck: true,
-    lbHealthPath: '/health',
-    lbHealthInterval: '10s',
-    lbHealthTimeout: '3s',
-    lbPassHostHeader: true,
-    backends: [{ url: '', weight: 1 }],
-  });
+  const [searchParams] = useSearchParams();
 
-  // Route editing state
-  const [editingRoute, setEditingRoute] = useState(null);
-  const [routeForm, setRouteForm] = useState({
-    subdomain: '',
-    pathPrefix: '',
-    type: 'HTTP',
-    serviceUrl: '',
-    enabled: true,
-    tlsEnabled: true,
-    websocket: false,
-    stripPrefix: false,
-    // WAF settings
-    wafEnabled: false,
-    wafMode: 'BLOCK',
-    wafLevel: 'MEDIUM',
-  });
+  // Wizard and drawer state
+  const [showWizard, setShowWizard] = useState(false);
+  const [editingService, setEditingService] = useState(null);
+  const [selectedService, setSelectedService] = useState(null);
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState(new Set());
+
+  // Check URL params for auto-open wizard
+  useEffect(() => {
+    if (searchParams.get('add') === 'true') {
+      setShowWizard(true);
+    }
+  }, [searchParams]);
 
   // Fetch services with routes included
   const { data: services, isLoading } = useQuery({
@@ -382,28 +348,7 @@ export default function Services() {
     setExpandedGroups(new Set());
   };
 
-  const createMutation = useMutation({
-    mutationFn: (data) => serviceApi.createService(data),
-    onSuccess: () => {
-      toast.success('Service created');
-      queryClient.invalidateQueries(['services']);
-      setShowModal(false);
-      resetForm();
-    },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to create');
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => serviceApi.updateService(id, data),
-    onSuccess: () => {
-      toast.success('Service updated');
-      queryClient.invalidateQueries(['services']);
-      setShowModal(false);
-      resetForm();
-    },
-  });
+  // Service creation/update is now handled by ServiceWizard
 
   const deleteMutation = useMutation({
     mutationFn: (id) => serviceApi.deleteService(id),
@@ -439,140 +384,29 @@ export default function Services() {
     },
   });
 
-  // Route update mutation
-  const updateRouteMutation = useMutation({
-    mutationFn: async ({ routeId, data }) => {
-      const response = await routeApi.updateRoute(routeId, data);
-      return response.data;
-    },
-    onSuccess: () => {
-      toast.success('Route updated');
-      queryClient.invalidateQueries(['services']);
-      queryClient.invalidateQueries(['domains']);
-      setEditingRoute(null);
-    },
-    onError: (error) => {
-      toast.error(error.response?.data?.error || 'Failed to update route');
-    },
-  });
+  // Route editing is now handled by ServiceDrawer
 
-  // Open route edit modal
-  const handleEditRoute = (route) => {
-    setRouteForm({
-      subdomain: route.subdomain || '@',
-      pathPrefix: route.pathPrefix || '',
-      type: route.type || 'HTTP',
-      serviceUrl: route.serviceUrl || '',
-      enabled: route.enabled !== false,
-      tlsEnabled: route.tlsEnabled !== false,
-      websocket: route.websocket || false,
-      stripPrefix: route.stripPrefix || false,
-      // WAF settings
-      wafEnabled: route.wafEnabled || false,
-      wafMode: route.wafMode || 'BLOCK',
-      wafLevel: route.wafLevel || 'MEDIUM',
-    });
-    setEditingRoute(route);
+  // View service in drawer
+  const handleViewService = (service) => {
+    setSelectedService(service);
+    setShowDrawer(true);
   };
 
-  // Save route changes
-  const handleSaveRoute = () => {
-    if (!editingRoute) return;
-    updateRouteMutation.mutate({
-      routeId: editingRoute.id,
-      data: routeForm,
-    });
+  // Open wizard for editing
+  const handleEditService = (service) => {
+    setEditingService(service);
+    setShowWizard(true);
   };
 
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      description: '',
-      host: '',
-      port: 80,
-      protocol: 'http',
-      healthEndpoint: '',
-      environment: '',
-      tags: '',
-      // Load balancer settings
-      loadBalancer: false,
-      lbStrategy: 'ROUND_ROBIN',
-      lbStickySessions: false,
-      lbCookieName: '',
-      lbHealthCheck: true,
-      lbHealthPath: '/health',
-      lbHealthInterval: '10s',
-      lbHealthTimeout: '3s',
-      lbPassHostHeader: true,
-      backends: [{ url: '', weight: 1 }],
-    });
+  // Close wizard
+  const handleCloseWizard = () => {
+    setShowWizard(false);
     setEditingService(null);
   };
 
-  const handleEdit = (service) => {
-    setEditingService(service);
-    setFormData({
-      name: service.name,
-      description: service.description || '',
-      host: service.host || '',
-      port: service.port || 80,
-      protocol: service.protocol,
-      healthEndpoint: service.healthEndpoint || '',
-      environment: service.environment || '',
-      tags: service.tags?.join(', ') || '',
-      // Load balancer settings
-      loadBalancer: service.loadBalancer || false,
-      lbStrategy: service.lbStrategy || 'ROUND_ROBIN',
-      lbStickySessions: service.lbStickySessions || false,
-      lbCookieName: service.lbCookieName || '',
-      lbHealthCheck: service.lbHealthCheck !== false,
-      lbHealthPath: service.lbHealthPath || '/health',
-      lbHealthInterval: service.lbHealthInterval || '10s',
-      lbHealthTimeout: service.lbHealthTimeout || '3s',
-      lbPassHostHeader: service.lbPassHostHeader !== false,
-      backends: service.backends?.length > 0
-        ? service.backends.map(b => ({ url: b.url, weight: b.weight || 1 }))
-        : [{ url: '', weight: 1 }],
-    });
-    setShowModal(true);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const data = {
-      name: formData.name,
-      description: formData.description,
-      protocol: formData.protocol,
-      healthEndpoint: formData.healthEndpoint,
-      environment: formData.environment,
-      tags: formData.tags
-        ? formData.tags.split(',').map((t) => t.trim()).filter(Boolean)
-        : [],
-      // Load balancer settings
-      loadBalancer: formData.loadBalancer,
-      lbStrategy: formData.lbStrategy,
-      lbStickySessions: formData.lbStickySessions,
-      lbCookieName: formData.lbCookieName || null,
-      lbHealthCheck: formData.lbHealthCheck,
-      lbHealthPath: formData.lbHealthPath || null,
-      lbHealthInterval: formData.lbHealthInterval,
-      lbHealthTimeout: formData.lbHealthTimeout,
-      lbPassHostHeader: formData.lbPassHostHeader,
-    };
-
-    // Add host/port for single backend or backends for LB
-    if (formData.loadBalancer) {
-      data.backends = formData.backends.filter(b => b.url.trim());
-    } else {
-      data.host = formData.host;
-      data.port = parseInt(formData.port, 10);
-    }
-
-    if (editingService) {
-      updateMutation.mutate({ id: editingService.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
+  // Refresh services
+  const handleRefresh = () => {
+    queryClient.invalidateQueries(['services']);
   };
 
   return (
@@ -607,8 +441,8 @@ export default function Services() {
           </button>
           <button
             onClick={() => {
-              resetForm();
-              setShowModal(true);
+              setEditingService(null);
+              setShowWizard(true);
             }}
             className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
           >
@@ -638,11 +472,10 @@ export default function Services() {
                 <ServiceCard
                   key={service.id}
                   service={service}
-                  onEdit={handleEdit}
+                  onView={handleViewService}
                   onDelete={(id) => deleteMutation.mutate(id)}
                   onHealthCheck={(id) => healthCheckMutation.mutate(id)}
                   isHealthChecking={healthCheckMutation.isPending}
-                  onEditRoute={handleEditRoute}
                 />
               ))}
             </ServiceGroup>
@@ -661,11 +494,10 @@ export default function Services() {
                 <ServiceCard
                   key={service.id}
                   service={service}
-                  onEdit={handleEdit}
+                  onView={handleViewService}
                   onDelete={(id) => deleteMutation.mutate(id)}
                   onHealthCheck={(id) => healthCheckMutation.mutate(id)}
                   isHealthChecking={healthCheckMutation.isPending}
-                  onEditRoute={handleEditRoute}
                 />
               ))}
             </ServiceGroup>
@@ -676,7 +508,7 @@ export default function Services() {
           <ServerIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
           <p className="text-gray-400">No services yet</p>
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => setShowWizard(true)}
             className="mt-4 text-primary-400 hover:text-primary-300"
           >
             Add your first service
@@ -684,526 +516,23 @@ export default function Services() {
         </div>
       )}
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-xl border border-gray-700 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-semibold text-white mb-4">
-              {editingService ? 'Edit Service' : 'New Service'}
-            </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Name</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="My Backend Service"
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Description</label>
-                <input
-                  type="text"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                />
-              </div>
+      {/* Service Wizard Modal */}
+      <ServiceWizard
+        isOpen={showWizard}
+        onClose={handleCloseWizard}
+        editingService={editingService}
+      />
 
-              {/* Load Balancer Toggle */}
-              <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.loadBalancer}
-                    onChange={(e) => setFormData({ ...formData, loadBalancer: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
-                  />
-                  <div className="flex items-center gap-2">
-                    <ScaleIcon className="h-5 w-5 text-purple-400" />
-                    <span className="text-white font-medium">Enable Load Balancer</span>
-                  </div>
-                </label>
-                <p className="text-xs text-gray-500 mt-2 ml-7">
-                  Distribute traffic across multiple backend servers
-                </p>
-              </div>
-
-              {/* Single Backend Mode */}
-              {!formData.loadBalancer && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Host</label>
-                    <input
-                      type="text"
-                      value={formData.host}
-                      onChange={(e) => setFormData({ ...formData, host: e.target.value })}
-                      placeholder="192.168.1.100"
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      required={!formData.loadBalancer}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Port</label>
-                    <input
-                      type="number"
-                      value={formData.port}
-                      onChange={(e) => setFormData({ ...formData, port: e.target.value })}
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                      required={!formData.loadBalancer}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Load Balancer Configuration */}
-              {formData.loadBalancer && (
-                <div className="space-y-4 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg">
-                  {/* LB Strategy */}
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Load Balancing Strategy</label>
-                    <select
-                      value={formData.lbStrategy}
-                      onChange={(e) => setFormData({ ...formData, lbStrategy: e.target.value })}
-                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-purple-500"
-                    >
-                      <option value="ROUND_ROBIN">Round Robin</option>
-                      <option value="WEIGHTED">Weighted</option>
-                      <option value="FAILOVER">Failover</option>
-                    </select>
-                  </div>
-
-                  {/* Backends List */}
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-2">Backend Servers</label>
-                    <div className="space-y-2">
-                      {formData.backends.map((backend, index) => (
-                        <div key={index} className="flex gap-2">
-                          <input
-                            type="text"
-                            value={backend.url}
-                            onChange={(e) => {
-                              const newBackends = [...formData.backends];
-                              newBackends[index].url = e.target.value;
-                              setFormData({ ...formData, backends: newBackends });
-                            }}
-                            placeholder="http://server:8080"
-                            className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
-                          />
-                          {formData.lbStrategy === 'WEIGHTED' && (
-                            <input
-                              type="number"
-                              value={backend.weight}
-                              onChange={(e) => {
-                                const newBackends = [...formData.backends];
-                                newBackends[index].weight = parseInt(e.target.value, 10) || 1;
-                                setFormData({ ...formData, backends: newBackends });
-                              }}
-                              min="1"
-                              max="100"
-                              className="w-20 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
-                              title="Weight"
-                            />
-                          )}
-                          {formData.backends.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newBackends = formData.backends.filter((_, i) => i !== index);
-                                setFormData({ ...formData, backends: newBackends });
-                              }}
-                              className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg"
-                            >
-                              <TrashIcon className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormData({
-                          ...formData,
-                          backends: [...formData.backends, { url: '', weight: 1 }]
-                        });
-                      }}
-                      className="mt-2 flex items-center gap-1 text-sm text-purple-400 hover:text-purple-300"
-                    >
-                      <PlusIcon className="h-4 w-4" /> Add Backend
-                    </button>
-                  </div>
-
-                  {/* Sticky Sessions */}
-                  <div className="flex items-center gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.lbStickySessions}
-                        onChange={(e) => setFormData({ ...formData, lbStickySessions: e.target.checked })}
-                        className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
-                      />
-                      <span className="text-sm text-gray-300">Sticky Sessions</span>
-                    </label>
-                    {formData.lbStickySessions && (
-                      <input
-                        type="text"
-                        value={formData.lbCookieName}
-                        onChange={(e) => setFormData({ ...formData, lbCookieName: e.target.value })}
-                        placeholder="Cookie name"
-                        className="flex-1 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:border-purple-500"
-                      />
-                    )}
-                  </div>
-
-                  {/* Health Check */}
-                  <div className="flex items-center gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.lbHealthCheck}
-                        onChange={(e) => setFormData({ ...formData, lbHealthCheck: e.target.checked })}
-                        className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
-                      />
-                      <span className="text-sm text-gray-300">Health Check</span>
-                    </label>
-                    {formData.lbHealthCheck && (
-                      <div className="flex-1 flex gap-2">
-                        <input
-                          type="text"
-                          value={formData.lbHealthPath}
-                          onChange={(e) => setFormData({ ...formData, lbHealthPath: e.target.value })}
-                          placeholder="/health"
-                          className="flex-1 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:border-purple-500"
-                        />
-                        <input
-                          type="text"
-                          value={formData.lbHealthInterval}
-                          onChange={(e) => setFormData({ ...formData, lbHealthInterval: e.target.value })}
-                          placeholder="10s"
-                          className="w-20 px-3 py-1.5 bg-gray-700 border border-gray-600 rounded text-white text-sm focus:outline-none focus:border-purple-500"
-                          title="Interval (e.g., 10s, 30s)"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Pass Host Header */}
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formData.lbPassHostHeader}
-                      onChange={(e) => setFormData({ ...formData, lbPassHostHeader: e.target.checked })}
-                      className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
-                    />
-                    <span className="text-sm text-gray-300">Pass Host Header</span>
-                  </label>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Backend Protocol</label>
-                <select
-                  value={formData.protocol}
-                  onChange={(e) => setFormData({ ...formData, protocol: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                >
-                  <option value="http">HTTP (web service)</option>
-                  <option value="https">HTTPS (web service sécurisé)</option>
-                  <option value="h2c">H2C (HTTP/2 sans TLS)</option>
-                  <option value="tcp">TCP (connexion brute)</option>
-                  <option value="udp">UDP (connexion brute)</option>
-                </select>
-                <p className="text-xs text-gray-500 mt-1">
-                  HTTP/HTTPS pour les services web, TCP/UDP pour les autres
-                </p>
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Health Endpoint</label>
-                <input
-                  type="text"
-                  value={formData.healthEndpoint}
-                  onChange={(e) => setFormData({ ...formData, healthEndpoint: e.target.value })}
-                  placeholder="/health or /api/status"
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Environment</label>
-                <select
-                  value={formData.environment}
-                  onChange={(e) => setFormData({ ...formData, environment: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                >
-                  <option value="">Not specified</option>
-                  <option value="production">Production</option>
-                  <option value="staging">Staging</option>
-                  <option value="development">Development</option>
-                  <option value="testing">Testing</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Tags (comma separated)</label>
-                <input
-                  type="text"
-                  value={formData.tags}
-                  onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                  placeholder="api, backend, nodejs"
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                />
-              </div>
-              <div className="flex justify-end gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    resetForm();
-                  }}
-                  className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
-                >
-                  {editingService ? 'Update' : 'Create'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Route Edit Modal */}
-      {editingRoute && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-white">Edit Route</h3>
-              <button
-                onClick={() => setEditingRoute(null)}
-                className="p-1 text-gray-400 hover:text-white"
-              >
-                <XMarkIcon className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {/* Domain (read-only) */}
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">
-                  Domain
-                </label>
-                <div className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-400">
-                  {editingRoute.domain?.name || 'N/A'}
-                </div>
-              </div>
-
-              {/* Subdomain */}
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">
-                  Subdomain
-                </label>
-                <input
-                  type="text"
-                  value={routeForm.subdomain}
-                  onChange={(e) => setRouteForm({ ...routeForm, subdomain: e.target.value })}
-                  placeholder="@ for root, or subdomain name"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Use @ for root domain, or enter subdomain (e.g., api, app.dev)
-                </p>
-              </div>
-
-              {/* Path Prefix */}
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">
-                  Path Prefix (optional)
-                </label>
-                <input
-                  type="text"
-                  value={routeForm.pathPrefix}
-                  onChange={(e) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
-                  placeholder="/api, /v1, etc."
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
-                />
-              </div>
-
-              {/* Route Type */}
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">
-                  Route Type
-                </label>
-                <select
-                  value={routeForm.type}
-                  onChange={(e) => setRouteForm({ ...routeForm, type: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
-                >
-                  <option value="HTTP">HTTP/HTTPS</option>
-                  <option value="TCP">TCP</option>
-                  <option value="UDP">UDP</option>
-                </select>
-              </div>
-
-              {/* Service URL */}
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">
-                  Service URL
-                </label>
-                <input
-                  type="text"
-                  value={routeForm.serviceUrl}
-                  onChange={(e) => setRouteForm({ ...routeForm, serviceUrl: e.target.value })}
-                  placeholder="http://service:8080"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
-                />
-              </div>
-
-              {/* Checkboxes */}
-              <div className="grid grid-cols-2 gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={routeForm.enabled}
-                    onChange={(e) => setRouteForm({ ...routeForm, enabled: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-300">Enabled</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={routeForm.tlsEnabled}
-                    onChange={(e) => setRouteForm({ ...routeForm, tlsEnabled: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-300">TLS</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={routeForm.websocket}
-                    onChange={(e) => setRouteForm({ ...routeForm, websocket: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-300">WebSocket</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={routeForm.stripPrefix}
-                    onChange={(e) => setRouteForm({ ...routeForm, stripPrefix: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-300">Strip Prefix</span>
-                </label>
-              </div>
-
-              {/* WAF (Web Application Firewall) */}
-              {routeForm.type === 'HTTP' && (
-                <div className="border-t border-gray-700 pt-4 mt-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <ShieldExclamationIcon className="h-5 w-5 text-amber-500" />
-                      <span className="text-sm font-medium text-gray-300">Web Application Firewall (WAF)</span>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={routeForm.wafEnabled}
-                        onChange={(e) => setRouteForm({ ...routeForm, wafEnabled: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
-                    </label>
-                  </div>
-
-                  {routeForm.wafEnabled && (
-                    <div className="grid grid-cols-2 gap-3 pl-7">
-                      <div>
-                        <label className="block text-xs text-gray-500 mb-1">Mode</label>
-                        <select
-                          value={routeForm.wafMode}
-                          onChange={(e) => setRouteForm({ ...routeForm, wafMode: e.target.value })}
-                          className="w-full px-2 py-1.5 bg-gray-700 border border-gray-600 rounded text-sm text-white focus:outline-none focus:border-amber-500"
-                        >
-                          <option value="BLOCK">Block</option>
-                          <option value="DETECT">Detect Only</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-500 mb-1">Security Level</label>
-                        <select
-                          value={routeForm.wafLevel}
-                          onChange={(e) => setRouteForm({ ...routeForm, wafLevel: e.target.value })}
-                          className="w-full px-2 py-1.5 bg-gray-700 border border-gray-600 rounded text-sm text-white focus:outline-none focus:border-amber-500"
-                        >
-                          <option value="LOW">Low (PL1)</option>
-                          <option value="MEDIUM">Medium (PL2)</option>
-                          <option value="HIGH">High (PL3)</option>
-                          <option value="PARANOID">Paranoid (PL4)</option>
-                        </select>
-                      </div>
-                      <div className="col-span-2">
-                        <p className="text-xs text-gray-500">
-                          {routeForm.wafMode === 'BLOCK'
-                            ? 'Malicious requests will be blocked.'
-                            : 'Threats will be logged but not blocked.'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Preview */}
-              <div className="p-3 bg-gray-900 rounded-lg">
-                <div className="text-xs text-gray-500 mb-1">Preview</div>
-                <div className="text-sm text-white font-mono">
-                  {routeForm.subdomain === '@'
-                    ? editingRoute.domain?.name
-                    : `${routeForm.subdomain}.${editingRoute.domain?.name}`}
-                  {routeForm.pathPrefix && <span className="text-gray-500">{routeForm.pathPrefix}</span>}
-                  <span className="text-gray-600"> → </span>
-                  <span className="text-orange-400">{routeForm.serviceUrl || '...'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setEditingRoute(null)}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveRoute}
-                disabled={updateRouteMutation.isPending}
-                className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
-              >
-                {updateRouteMutation.isPending ? 'Saving...' : 'Save Changes'}
-              </button>
-            </div>
-
-            {/* Error message */}
-            {updateRouteMutation.isError && (
-              <div className="mt-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-300 text-sm">
-                {updateRouteMutation.error?.response?.data?.error || 'Failed to update route'}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Service Drawer */}
+      <ServiceDrawer
+        service={selectedService}
+        isOpen={showDrawer}
+        onClose={() => {
+          setShowDrawer(false);
+          setSelectedService(null);
+        }}
+        onRefresh={handleRefresh}
+      />
     </div>
   );
 }

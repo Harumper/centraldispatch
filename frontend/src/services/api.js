@@ -203,3 +203,20 @@ export const settingsApi = {
   // Check ACME configuration status
   getAcmeStatus: () => api.get('/settings/acme-status'),
 };
+
+export const apiKeysApi = {
+  // Get all API keys
+  list: () => api.get('/api-keys'),
+  // Get a single API key
+  get: (id) => api.get(`/api-keys/${id}`),
+  // Create a new API key
+  create: (data) => api.post('/api-keys', data),
+  // Update an API key
+  update: (id, data) => api.patch(`/api-keys/${id}`, data),
+  // Toggle API key active state
+  toggle: (id) => api.patch(`/api-keys/${id}/toggle`),
+  // Delete (revoke) an API key
+  delete: (id) => api.delete(`/api-keys/${id}`),
+  // Get available scopes
+  getScopes: () => api.get('/api-keys/scopes/available'),
+};
