@@ -2,6 +2,7 @@
  * Authentication Middleware
  * Protects API routes by requiring a valid session
  */
+import prisma from '../config/database.js';
 
 /**
  * Require authentication for a route
@@ -32,7 +33,7 @@ export function optionalAuth(req, res, next) {
  * Check if Keycloak is enabled
  * In dev mode (Keycloak disabled), auto-create session on first request
  */
-export function devModeAuth(req, res, next) {
+export async function devModeAuth(req, res, next) {
   const keycloakEnabled = process.env.KEYCLOAK_ENABLED === 'true';
 
   // If Keycloak is enabled, require proper auth
@@ -42,12 +43,41 @@ export function devModeAuth(req, res, next) {
 
   // Dev mode: auto-create session if not exists
   if (!req.session?.user) {
-    req.session.user = {
-      id: 'dev-user',
-      email: 'dev@localhost',
-      name: 'Developer (Dev Mode)',
-      devMode: true
-    };
+    try {
+      // Ensure dev user exists in database
+      let devUser = await prisma.user.findUnique({
+        where: { email: 'dev@localhost' }
+      });
+
+      if (!devUser) {
+        devUser = await prisma.user.create({
+          data: {
+            email: 'dev@localhost',
+            name: 'Developer (Dev Mode)',
+            role: 'ADMIN',
+            status: 'ACTIVE',
+            useKeycloakRole: false
+          }
+        });
+      }
+
+      req.session.user = {
+        id: devUser.id,
+        email: devUser.email,
+        name: devUser.name,
+        devMode: true,
+        dbUserId: devUser.id
+      };
+    } catch (error) {
+      console.error('[DevModeAuth] Error creating dev user:', error);
+      // Fallback to simple session
+      req.session.user = {
+        id: 'dev-user',
+        email: 'dev@localhost',
+        name: 'Developer (Dev Mode)',
+        devMode: true
+      };
+    }
   }
 
   next();

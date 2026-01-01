@@ -3,10 +3,24 @@ import { checkAllDynHosts } from './dynhostService.js';
 import backupService from './backupService.js';
 import prisma from '../config/database.js';
 import { generateCertificate } from './certificateService.js';
+import {
+  checkAllUpdates,
+  getUpdateConfig,
+  cleanupOldLogs as cleanupContainerUpdateLogs
+} from './containerUpdateService.js';
+import {
+  notifyBackupCompleted,
+  notifyBackupFailed,
+  notifyCertificateExpiring,
+  notifyCertificateRenewed,
+  notifyCertificateRenewalFailed
+} from './notificationService.js';
 
 let dynHostTask = null;
 let backupTask = null;
 let certRenewalTask = null;
+let containerUpdateTask = null;
+let currentContainerUpdateSchedule = null;
 
 // Configuration
 const BACKUP_ENABLED = process.env.AUTO_BACKUP_ENABLED !== 'false';
@@ -51,6 +65,11 @@ async function checkAndRenewCertificates() {
       try {
         // Only renew mkcert certificates
         if (cert.domain.certificateType !== 'MKCERT') {
+          // Notify about expiring non-mkcert certificates
+          const daysUntilExpiry = Math.ceil((cert.expiresAt - Date.now()) / (1000 * 60 * 60 * 24));
+          if (daysUntilExpiry <= 7) {
+            await notifyCertificateExpiring(cert.domain.name, cert.expiresAt);
+          }
           continue;
         }
 
@@ -61,12 +80,18 @@ async function checkAndRenewCertificates() {
         results.renewed++;
 
         console.log(`[CertRenewal] Successfully renewed certificate for ${cert.domain.name}`);
+
+        // Send notification
+        await notifyCertificateRenewed(cert.domain.name);
       } catch (error) {
         console.error(`[CertRenewal] Failed to renew ${cert.domain.name}:`, error.message);
         results.errors.push({
           domain: cert.domain.name,
           error: error.message
         });
+
+        // Send failure notification
+        await notifyCertificateRenewalFailed(cert.domain.name, error.message);
       }
     }
 
@@ -111,7 +136,7 @@ export async function getCertificatesExpiringSoon(days = 30) {
 /**
  * Initialize all scheduled tasks
  */
-export function initScheduler() {
+export async function initScheduler() {
   console.log('Initializing scheduler...');
 
   // DynHost check - runs every minute
@@ -141,8 +166,14 @@ export function initScheduler() {
         console.log('[Scheduler] Starting automatic backup...');
         const result = await backupService.createBackup();
         console.log(`[Scheduler] Backup completed: ${result.stats.instances} instances, ${result.stats.domains} domains, ${result.stats.routes} routes`);
+
+        // Send notification
+        await notifyBackupCompleted(result.backupDir);
       } catch (error) {
         console.error('[Scheduler] Backup error:', error.message);
+
+        // Send failure notification
+        await notifyBackupFailed(error.message);
       }
     });
     console.log(`Scheduler: Auto-backup scheduled (${BACKUP_SCHEDULE})`);
@@ -168,7 +199,59 @@ export function initScheduler() {
     console.log(`Scheduler: Certificate renewal check scheduled (${CERT_RENEWAL_SCHEDULE})`);
   }
 
+  // Container update check - schedule loaded from database
+  await initContainerUpdateTask();
+
   console.log('Scheduler initialized');
+}
+
+/**
+ * Initialize or restart the container update task based on DB config
+ */
+async function initContainerUpdateTask() {
+  try {
+    const config = await getUpdateConfig();
+
+    // Stop existing task if any
+    if (containerUpdateTask) {
+      containerUpdateTask.stop();
+      containerUpdateTask = null;
+    }
+
+    if (!config.enabled) {
+      console.log('[Scheduler] Container update check is disabled');
+      currentContainerUpdateSchedule = null;
+      return;
+    }
+
+    const schedule = config.checkSchedule || '0 */6 * * *';
+
+    containerUpdateTask = cron.schedule(schedule, async () => {
+      try {
+        console.log('[Scheduler] Starting container update check...');
+        const result = await checkAllUpdates();
+        console.log(`[Scheduler] Container update check completed: ${result.checked} checked, ${result.updates.length} update(s) available`);
+
+        // Cleanup old logs periodically
+        await cleanupContainerUpdateLogs();
+      } catch (error) {
+        console.error('[Scheduler] Container update check error:', error.message);
+      }
+    });
+
+    currentContainerUpdateSchedule = schedule;
+    console.log(`Scheduler: Container update check scheduled (${schedule})`);
+  } catch (error) {
+    console.error('[Scheduler] Failed to initialize container update task:', error.message);
+  }
+}
+
+/**
+ * Reload container update task when config changes
+ */
+export async function reloadContainerUpdateTask() {
+  console.log('[Scheduler] Reloading container update task...');
+  await initContainerUpdateTask();
 }
 
 /**
@@ -187,13 +270,24 @@ export function stopScheduler() {
     certRenewalTask.stop();
     certRenewalTask = null;
   }
+  if (containerUpdateTask) {
+    containerUpdateTask.stop();
+    containerUpdateTask = null;
+  }
   console.log('Scheduler stopped');
 }
 
 /**
  * Get scheduler status
  */
-export function getSchedulerStatus() {
+export async function getSchedulerStatus() {
+  let containerUpdateConfig = null;
+  try {
+    containerUpdateConfig = await getUpdateConfig();
+  } catch (e) {
+    // Config may not exist yet
+  }
+
   return {
     dynHost: {
       running: dynHostTask !== null,
@@ -212,6 +306,14 @@ export function getSchedulerStatus() {
       schedule: CERT_RENEWAL_SCHEDULE,
       renewDaysBefore: CERT_RENEWAL_DAYS_BEFORE,
       description: `Auto-renew mkcert certificates ${CERT_RENEWAL_DAYS_BEFORE} days before expiration`
+    },
+    containerUpdate: {
+      running: containerUpdateTask !== null,
+      enabled: containerUpdateConfig?.enabled || false,
+      schedule: currentContainerUpdateSchedule || containerUpdateConfig?.checkSchedule || '0 */6 * * *',
+      autoUpdate: containerUpdateConfig?.autoUpdate || false,
+      lastCheckAt: containerUpdateConfig?.lastCheckAt || null,
+      description: 'Check and optionally auto-update container images'
     }
   };
 }
@@ -236,5 +338,6 @@ export default {
   getSchedulerStatus,
   triggerBackup,
   triggerCertRenewalCheck,
-  getCertificatesExpiringSoon
+  getCertificatesExpiringSoon,
+  reloadContainerUpdateTask
 };

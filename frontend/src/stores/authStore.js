@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import api from '../services/api';
 
-export const useAuthStore = create((set) => ({
+export const useAuthStore = create((set, get) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true,
@@ -38,6 +38,33 @@ export const useAuthStore = create((set) => ({
   },
 
   setUser: (user) => set({ user, isAuthenticated: !!user }),
+
+  // Permission helpers
+  hasPermission: (permission) => {
+    const { user } = get();
+    return user?.permissions?.includes(permission) || false;
+  },
+
+  hasAnyPermission: (permissions) => {
+    const { user } = get();
+    if (!user?.permissions) return false;
+    return permissions.some(p => user.permissions.includes(p));
+  },
+
+  hasRole: (role) => {
+    const { user } = get();
+    return user?.role === role;
+  },
+
+  isAdmin: () => {
+    const { user } = get();
+    return user?.role === 'ADMIN';
+  },
+
+  isOperator: () => {
+    const { user } = get();
+    return user?.role === 'ADMIN' || user?.role === 'OPERATOR';
+  },
 }));
 
 // Check auth on load

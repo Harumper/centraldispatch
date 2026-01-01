@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { systemApi, importApi, traefikApi, settingsApi, ovhApi } from '../services/api';
+import { systemApi, importApi, traefikApi, settingsApi, ovhApi, containerUpdatesApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import {
   ArrowUpTrayIcon,
@@ -14,6 +14,9 @@ import {
   EnvelopeIcon,
   GlobeAltIcon,
   ServerIcon,
+  ArrowPathIcon,
+  ClockIcon,
+  PlayIcon,
 } from '@heroicons/react/24/outline';
 
 export default function Settings() {
@@ -644,6 +647,9 @@ my-api:
         )}
       </div>
 
+      {/* Container Auto-Updates */}
+      <ContainerUpdatesSection />
+
       {/* System Info */}
       <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
         <h2 className="text-lg font-semibold text-white mb-4">System Information</h2>
@@ -689,6 +695,297 @@ my-api:
             <span className="text-gray-400">Database</span>
             <span className="text-white">PostgreSQL</span>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Container Updates Section Component
+function ContainerUpdatesSection() {
+  const queryClient = useQueryClient();
+
+  // Fetch config
+  const { data: config, isLoading } = useQuery({
+    queryKey: ['container-update-config'],
+    queryFn: () => containerUpdatesApi.getConfig().then((r) => r.data),
+  });
+
+  // Fetch status
+  const { data: status } = useQuery({
+    queryKey: ['container-update-status'],
+    queryFn: () => containerUpdatesApi.getStatus().then((r) => r.data),
+  });
+
+  // Fetch schedule presets
+  const { data: schedules } = useQuery({
+    queryKey: ['container-update-schedules'],
+    queryFn: () => containerUpdatesApi.getSchedules().then((r) => r.data),
+  });
+
+  // Update config mutation
+  const updateConfigMutation = useMutation({
+    mutationFn: (data) => containerUpdatesApi.updateConfig(data),
+    onSuccess: () => {
+      toast.success('Configuration updated');
+      queryClient.invalidateQueries(['container-update-config']);
+      queryClient.invalidateQueries(['container-update-status']);
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Failed to update'),
+  });
+
+  // Check now mutation
+  const checkNowMutation = useMutation({
+    mutationFn: () => containerUpdatesApi.checkAll(),
+    onSuccess: (res) => {
+      const { checked, updates } = res.data;
+      if (updates.length > 0) {
+        toast.success(`Found ${updates.length} update(s) available`);
+      } else {
+        toast.success(`Checked ${checked} instance(s), all up to date`);
+      }
+      queryClient.invalidateQueries(['container-update-status']);
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Check failed'),
+  });
+
+  const formatDate = (date) => {
+    if (!date) return 'Never';
+    return new Date(date).toLocaleString();
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+        <div className="animate-pulse h-40 bg-gray-700 rounded"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+      <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
+        <ArrowPathIcon className="h-5 w-5 mr-2 text-blue-400" />
+        Container Auto-Updates
+      </h2>
+
+      {/* Status summary */}
+      {status && (
+        <div className={`mb-4 p-3 rounded-lg flex items-center justify-between ${
+          config?.enabled
+            ? 'bg-green-500/10 border border-green-500/30'
+            : 'bg-gray-700/50 border border-gray-600'
+        }`}>
+          <div className="flex items-center">
+            {config?.enabled ? (
+              <>
+                <CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" />
+                <span className="text-green-400">Auto-update checking enabled</span>
+              </>
+            ) : (
+              <>
+                <ExclamationTriangleIcon className="h-5 w-5 text-gray-400 mr-2" />
+                <span className="text-gray-400">Auto-update checking disabled</span>
+              </>
+            )}
+          </div>
+          {status.pendingUpdates > 0 && (
+            <span className="px-2 py-1 bg-yellow-500/20 text-yellow-400 text-sm rounded">
+              {status.pendingUpdates} update(s) available
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {/* Enable toggle */}
+        <div className="flex items-center justify-between py-2">
+          <div>
+            <p className="text-white">Enable Automatic Checking</p>
+            <p className="text-gray-400 text-sm">Periodically check for new container images</p>
+          </div>
+          <button
+            onClick={() => updateConfigMutation.mutate({ enabled: !config?.enabled })}
+            disabled={updateConfigMutation.isPending}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              config?.enabled ? 'bg-green-600' : 'bg-gray-600'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                config?.enabled ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Schedule */}
+        <div>
+          <label className="block text-sm text-gray-400 mb-2 flex items-center">
+            <ClockIcon className="h-4 w-4 mr-1" />
+            Check Schedule
+          </label>
+          <select
+            value={config?.checkSchedule || '0 */6 * * *'}
+            onChange={(e) => updateConfigMutation.mutate({ checkSchedule: e.target.value })}
+            disabled={updateConfigMutation.isPending}
+            className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500"
+          >
+            {schedules?.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Auto-update toggle */}
+        <div className="flex items-center justify-between py-2 border-t border-gray-700 pt-4">
+          <div>
+            <p className="text-white">Auto-Apply Updates</p>
+            <p className="text-gray-400 text-sm">Automatically update containers when new images are found</p>
+          </div>
+          <button
+            onClick={() => updateConfigMutation.mutate({ autoUpdate: !config?.autoUpdate })}
+            disabled={updateConfigMutation.isPending}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              config?.autoUpdate ? 'bg-primary-600' : 'bg-gray-600'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                config?.autoUpdate ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Maintenance window (only shown when autoUpdate is enabled) */}
+        {config?.autoUpdate && (
+          <div className="bg-gray-700/50 rounded-lg p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-white text-sm">Maintenance Window</p>
+                <p className="text-gray-400 text-xs">Only apply updates during this time window</p>
+              </div>
+              <button
+                onClick={() => updateConfigMutation.mutate({
+                  maintenanceWindowEnabled: !config?.maintenanceWindowEnabled
+                })}
+                disabled={updateConfigMutation.isPending}
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                  config?.maintenanceWindowEnabled ? 'bg-primary-600' : 'bg-gray-600'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    config?.maintenanceWindowEnabled ? 'translate-x-5' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {config?.maintenanceWindowEnabled && (
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-400 mb-1">Start Hour</label>
+                  <select
+                    value={config?.maintenanceWindowStart ?? 2}
+                    onChange={(e) => updateConfigMutation.mutate({
+                      maintenanceWindowStart: parseInt(e.target.value)
+                    })}
+                    className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-1 text-sm text-white"
+                  >
+                    {[...Array(24)].map((_, i) => (
+                      <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                    ))}
+                  </select>
+                </div>
+                <span className="text-gray-400 mt-4">to</span>
+                <div className="flex-1">
+                  <label className="block text-xs text-gray-400 mb-1">End Hour</label>
+                  <select
+                    value={config?.maintenanceWindowEnd ?? 5}
+                    onChange={(e) => updateConfigMutation.mutate({
+                      maintenanceWindowEnd: parseInt(e.target.value)
+                    })}
+                    className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-1 text-sm text-white"
+                  >
+                    {[...Array(24)].map((_, i) => (
+                      <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Notifications */}
+        <div className="border-t border-gray-700 pt-4">
+          <p className="text-sm text-gray-400 mb-2">Notification Preferences</p>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config?.notifyOnAvailable ?? true}
+                onChange={(e) => updateConfigMutation.mutate({ notifyOnAvailable: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+              />
+              <span className="text-sm text-gray-300">Notify when updates are available</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config?.notifyOnUpdate ?? true}
+                onChange={(e) => updateConfigMutation.mutate({ notifyOnUpdate: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+              />
+              <span className="text-sm text-gray-300">Notify when containers are updated</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config?.notifyOnFailure ?? true}
+                onChange={(e) => updateConfigMutation.mutate({ notifyOnFailure: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+              />
+              <span className="text-sm text-gray-300">Notify on update failures</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Status info */}
+        <div className="border-t border-gray-700 pt-4 grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="text-gray-400">Last Check</span>
+            <p className="text-white">{formatDate(status?.config?.lastCheckAt)}</p>
+          </div>
+          <div>
+            <span className="text-gray-400">Last Update</span>
+            <p className="text-white">{formatDate(status?.config?.lastUpdateAt)}</p>
+          </div>
+        </div>
+
+        {/* Check now button */}
+        <div className="pt-4">
+          <button
+            onClick={() => checkNowMutation.mutate()}
+            disabled={checkNowMutation.isPending}
+            className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors"
+          >
+            {checkNowMutation.isPending ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>
+                Checking...
+              </>
+            ) : (
+              <>
+                <PlayIcon className="h-4 w-4 mr-2" />
+                Check for Updates Now
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

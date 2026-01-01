@@ -586,9 +586,65 @@ model AuditLog {
 }
 
 // ===========================================
-// User Preferences
+// Users & Roles (RBAC)
 // ===========================================
 
+enum UserRole {
+  ADMIN       // Full access - can manage users, settings, and all resources
+  OPERATOR    // Can view, deploy, start, stop - but cannot delete or manage users
+  VIEWER      // Read-only access to all resources
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING     // First login, needs admin approval
+}
+
+model User {
+  id              String      @id @default(uuid())
+
+  // Identity (from Keycloak or local)
+  keycloakId      String?     @unique  // Sub claim from Keycloak JWT
+  email           String      @unique
+  name            String?
+
+  // Role & Status
+  role            UserRole    @default(VIEWER)
+  status          UserStatus  @default(PENDING)
+
+  // Keycloak role (synced from token, for reference)
+  keycloakRoles   String[]    @default([])
+
+  // Settings
+  useKeycloakRole Boolean     @default(true)  // If true, use Keycloak role; if false, use local role
+
+  // Preferences (migrated from UserPreference)
+  canvasZoom      Float       @default(1)
+  canvasPositionX Float       @default(0)
+  canvasPositionY Float       @default(0)
+  theme           String      @default("dark")
+  sidebarCollapsed Boolean    @default(false)
+
+  // Tracking
+  lastLoginAt     DateTime?
+  lastLoginIp     String?
+  loginCount      Int         @default(0)
+
+  // Metadata
+  createdBy       String?     // Admin who approved/created this user
+  notes           String?     // Admin notes about the user
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([email])
+  @@index([keycloakId])
+  @@index([role])
+  @@index([status])
+}
+
+// Legacy model - kept for migration, will be deprecated
 model UserPreference {
   id          String      @id @default(uuid())
   userId      String      @unique
@@ -680,4 +736,164 @@ model AppSettings {
 
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+}
+
+// ===========================================
+// Notification System
+// ===========================================
+
+enum NotificationChannelType {
+  EMAIL
+  DISCORD
+  SIGNAL
+}
+
+enum NotificationEvent {
+  // Container events
+  CONTAINER_UPDATE_AVAILABLE
+  CONTAINER_UPDATED
+  CONTAINER_UPDATE_FAILED
+  CONTAINER_STOPPED
+  CONTAINER_STARTED
+  // Certificate events
+  CERTIFICATE_EXPIRING
+  CERTIFICATE_RENEWED
+  CERTIFICATE_RENEWAL_FAILED
+  // Backup events
+  BACKUP_COMPLETED
+  BACKUP_FAILED
+  // Health events
+  SERVICE_UNHEALTHY
+  SERVICE_RECOVERED
+  // System events
+  SYSTEM_ERROR
+}
+
+model NotificationChannel {
+  id              String                    @id @default(uuid())
+  name            String                    // "Email Ops", "Discord Alerts", "Signal Admin"
+  type            NotificationChannelType
+  enabled         Boolean                   @default(true)
+
+  // Events this channel should receive
+  events          NotificationEvent[]
+
+  // Email configuration (type = EMAIL)
+  smtpHost        String?
+  smtpPort        Int?
+  smtpSecure      Boolean                   @default(false)  // true for 465, false for other ports
+  smtpUser        String?
+  smtpPass        String?                   // Encrypted
+  emailFrom       String?                   // "Traefik Manager <alerts@example.com>"
+  emailTo         String[]                  @default([])     // Multiple recipients
+
+  // Discord configuration (type = DISCORD)
+  discordWebhookUrl   String?               // Encrypted
+  discordUsername     String?               @default("Traefik Manager")
+  discordAvatarUrl    String?
+
+  // Signal configuration (type = SIGNAL)
+  signalApiUrl        String?               // signal-cli-rest-api URL (e.g., http://signal:8080)
+  signalSenderNumber  String?               // +33612345678
+  signalRecipients    String[]              @default([])     // Multiple phone numbers
+
+  // Metadata
+  description     String?
+  lastUsedAt      DateTime?
+  lastError       String?
+
+  logs            NotificationLog[]
+
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  @@index([type])
+  @@index([enabled])
+}
+
+model NotificationLog {
+  id              String              @id @default(uuid())
+
+  channelId       String
+  channel         NotificationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  event           NotificationEvent
+  subject         String
+  message         String
+
+  success         Boolean
+  error           String?
+
+  // Delivery details
+  recipient       String?             // email, phone, or webhook
+
+  createdAt       DateTime            @default(now())
+
+  @@index([channelId])
+  @@index([event])
+  @@index([success])
+  @@index([createdAt])
+}
+
+// ===========================================
+// Container Auto-Update Configuration
+// ===========================================
+
+model ContainerUpdateConfig {
+  id                  String    @id @default("default")
+
+  // Global toggle
+  enabled             Boolean   @default(false)
+
+  // Check schedule (cron expression)
+  checkSchedule       String    @default("0 */6 * * *")  // Every 6 hours
+
+  // Update behavior
+  autoUpdate          Boolean   @default(false)         // Auto-apply updates or notify only
+
+  // Maintenance window (optional)
+  maintenanceWindowEnabled  Boolean   @default(false)
+  maintenanceWindowStart    Int       @default(2)       // Hour (0-23)
+  maintenanceWindowEnd      Int       @default(5)       // Hour (0-23)
+
+  // Instances to exclude from auto-updates
+  excludeInstances    String[]  @default([])            // Instance IDs
+
+  // Notification preferences
+  notifyOnAvailable   Boolean   @default(true)
+  notifyOnUpdate      Boolean   @default(true)
+  notifyOnFailure     Boolean   @default(true)
+
+  // Tracking
+  lastCheckAt         DateTime?
+  lastUpdateAt        DateTime?
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model ContainerUpdateLog {
+  id              String    @id @default(uuid())
+
+  instanceId      String
+  instanceName    String
+
+  // Image info
+  currentImage    String
+  currentDigest   String?
+  newDigest       String?
+
+  // Status
+  updateAvailable Boolean
+  updateApplied   Boolean   @default(false)
+  success         Boolean?
+  error           String?
+
+  // Timing
+  checkedAt       DateTime  @default(now())
+  appliedAt       DateTime?
+
+  @@index([instanceId])
+  @@index([checkedAt])
+  @@index([updateAvailable])
 }

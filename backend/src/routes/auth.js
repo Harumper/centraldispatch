@@ -1,7 +1,94 @@
 import { Router } from 'express';
 import { Issuer, generators } from 'openid-client';
+import prisma from '../config/database.js';
+import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.js';
 
 const router = Router();
+
+/**
+ * Sync user from Keycloak to local database
+ * Creates user if not exists, updates login info
+ */
+async function syncUserFromKeycloak(userinfo, tokenSet, clientIp) {
+  try {
+    // Extract roles from token (realm_access.roles or resource_access)
+    let keycloakRoles = [];
+
+    if (tokenSet?.access_token) {
+      try {
+        // Decode JWT to get roles (without verification, just to read claims)
+        const tokenPayload = JSON.parse(
+          Buffer.from(tokenSet.access_token.split('.')[1], 'base64').toString()
+        );
+
+        // Get realm roles
+        if (tokenPayload.realm_access?.roles) {
+          keycloakRoles = [...tokenPayload.realm_access.roles];
+        }
+
+        // Get client-specific roles (for traefik-manager client)
+        const clientId = process.env.KEYCLOAK_CLIENT_ID;
+        if (tokenPayload.resource_access?.[clientId]?.roles) {
+          keycloakRoles = [...keycloakRoles, ...tokenPayload.resource_access[clientId].roles];
+        }
+      } catch (e) {
+        console.error('[Auth] Failed to decode token for roles:', e.message);
+      }
+    }
+
+    // Find existing user
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { keycloakId: userinfo.sub },
+          { email: userinfo.email }
+        ]
+      }
+    });
+
+    if (user) {
+      // Update existing user
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          keycloakId: userinfo.sub,
+          name: userinfo.name || userinfo.preferred_username || user.name,
+          keycloakRoles,
+          lastLoginAt: new Date(),
+          lastLoginIp: clientIp,
+          loginCount: { increment: 1 }
+        }
+      });
+      console.log(`[Auth] User updated: ${user.email} (role: ${user.role}, status: ${user.status})`);
+    } else {
+      // Create new user with PENDING status (needs admin approval)
+      // Unless this is the first user, who becomes ADMIN
+      const userCount = await prisma.user.count();
+      const isFirstUser = userCount === 0;
+
+      user = await prisma.user.create({
+        data: {
+          keycloakId: userinfo.sub,
+          email: userinfo.email,
+          name: userinfo.name || userinfo.preferred_username,
+          role: isFirstUser ? 'ADMIN' : 'VIEWER',
+          status: isFirstUser ? 'ACTIVE' : 'PENDING',
+          keycloakRoles,
+          useKeycloakRole: true,
+          lastLoginAt: new Date(),
+          lastLoginIp: clientIp,
+          loginCount: 1
+        }
+      });
+      console.log(`[Auth] New user created: ${user.email} (role: ${user.role}, status: ${user.status}, first: ${isFirstUser})`);
+    }
+
+    return { user, keycloakRoles };
+  } catch (error) {
+    console.error('[Auth] User sync error:', error);
+    return { user: null, keycloakRoles: [] };
+  }
+}
 
 let keycloakClient = null;
 
@@ -51,12 +138,43 @@ router.get('/login', async (req, res) => {
     const client = await getKeycloakClient();
 
     if (!client) {
-      // Dev mode - auto login
+      // Dev mode - auto login and sync dev user
       console.log('[Auth Login] No Keycloak client, using dev mode');
+
+      // Ensure dev user exists in database as ADMIN
+      let devUser = await prisma.user.findUnique({
+        where: { email: 'dev@local' }
+      });
+
+      if (!devUser) {
+        devUser = await prisma.user.create({
+          data: {
+            email: 'dev@local',
+            name: 'Developer (Dev Mode)',
+            role: 'ADMIN',
+            status: 'ACTIVE',
+            useKeycloakRole: false,
+            lastLoginAt: new Date(),
+            loginCount: 1
+          }
+        });
+        console.log('[Auth Login] Created dev user in database');
+      } else {
+        await prisma.user.update({
+          where: { id: devUser.id },
+          data: {
+            lastLoginAt: new Date(),
+            loginCount: { increment: 1 }
+          }
+        });
+      }
+
       req.session.user = {
-        id: 'dev-user',
-        email: 'dev@local',
-        name: 'Developer'
+        id: devUser.id,
+        email: devUser.email,
+        name: devUser.name,
+        devMode: true,
+        dbUserId: devUser.id
       };
       return res.redirect(getFrontendUrl());
     }
@@ -128,10 +246,27 @@ router.get('/callback', async (req, res) => {
     const userinfo = await client.userinfo(tokenSet.access_token);
     console.log('[Auth Callback] User:', userinfo.email || userinfo.preferred_username);
 
+    // Sync user to local database
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
+    const { user: dbUser, keycloakRoles } = await syncUserFromKeycloak(userinfo, tokenSet, clientIp);
+
+    // Check if user is allowed to login
+    if (dbUser && dbUser.status === 'INACTIVE') {
+      console.log('[Auth Callback] User is inactive:', userinfo.email);
+      return res.redirect(`${getFrontendUrl()}/login?error=account_inactive`);
+    }
+
+    if (dbUser && dbUser.status === 'PENDING') {
+      console.log('[Auth Callback] User is pending approval:', userinfo.email);
+      return res.redirect(`${getFrontendUrl()}/login?error=pending_approval`);
+    }
+
     req.session.user = {
       id: userinfo.sub,
       email: userinfo.email,
-      name: userinfo.name || userinfo.preferred_username
+      name: userinfo.name || userinfo.preferred_username,
+      roles: keycloakRoles,
+      dbUserId: dbUser?.id
     };
 
     req.session.tokens = {
@@ -155,23 +290,65 @@ router.get('/callback', async (req, res) => {
 });
 
 // Check auth status
-router.get('/check', (req, res) => {
+router.get('/check', async (req, res) => {
   if (req.session.user) {
-    res.json({
-      authenticated: true,
-      user: req.session.user
-    });
+    try {
+      const role = await getEffectiveRole(req.session.user);
+      const permissions = getPermissionsForRole(role);
+
+      // Check if user is still active
+      if (req.session.user.dbUserId) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: req.session.user.dbUserId }
+        });
+
+        if (dbUser && dbUser.status !== 'ACTIVE') {
+          return res.json({
+            authenticated: false,
+            error: dbUser.status === 'PENDING' ? 'pending_approval' : 'account_inactive'
+          });
+        }
+      }
+
+      res.json({
+        authenticated: true,
+        user: {
+          ...req.session.user,
+          role,
+          permissions
+        }
+      });
+    } catch (error) {
+      console.error('[Auth Check] Error:', error);
+      res.json({
+        authenticated: true,
+        user: req.session.user
+      });
+    }
   } else {
     res.json({ authenticated: false });
   }
 });
 
 // Get current user
-router.get('/me', (req, res) => {
+router.get('/me', async (req, res) => {
   if (!req.session.user) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
-  res.json(req.session.user);
+
+  try {
+    const role = await getEffectiveRole(req.session.user);
+    const permissions = getPermissionsForRole(role);
+
+    res.json({
+      ...req.session.user,
+      role,
+      permissions
+    });
+  } catch (error) {
+    console.error('[Auth Me] Error:', error);
+    res.json(req.session.user);
+  }
 });
 
 // Logout

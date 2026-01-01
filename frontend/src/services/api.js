@@ -220,3 +220,55 @@ export const apiKeysApi = {
   // Get available scopes
   getScopes: () => api.get('/api-keys/scopes/available'),
 };
+
+export const notificationsApi = {
+  // Channels
+  listChannels: () => api.get('/notifications/channels'),
+  getChannel: (id) => api.get(`/notifications/channels/${id}`),
+  createChannel: (data) => api.post('/notifications/channels', data),
+  updateChannel: (id, data) => api.patch(`/notifications/channels/${id}`, data),
+  toggleChannel: (id) => api.patch(`/notifications/channels/${id}/toggle`),
+  deleteChannel: (id) => api.delete(`/notifications/channels/${id}`),
+  testChannel: (id) => api.post(`/notifications/channels/${id}/test`),
+  // Events & Logs
+  getEvents: () => api.get('/notifications/events'),
+  getLogs: (params) => api.get('/notifications/logs', { params }),
+  clearLogs: (olderThanDays = 30) => api.delete('/notifications/logs', { params: { olderThanDays } }),
+  // Stats
+  getStats: () => api.get('/notifications/stats'),
+};
+
+export const containerUpdatesApi = {
+  // Config
+  getConfig: () => api.get('/container-updates/config'),
+  updateConfig: (data) => api.patch('/container-updates/config', data),
+  // Manual operations
+  checkAll: () => api.post('/container-updates/check'),
+  checkInstance: (instanceId) => api.post(`/container-updates/check/${instanceId}`),
+  updateInstance: (instanceId) => api.post(`/container-updates/update/${instanceId}`),
+  // Logs & status
+  getLogs: (params) => api.get('/container-updates/logs', { params }),
+  getPending: () => api.get('/container-updates/pending'),
+  getStatus: () => api.get('/container-updates/status'),
+  clearLogs: () => api.delete('/container-updates/logs'),
+  // Presets
+  getSchedules: () => api.get('/container-updates/schedules'),
+};
+
+export const usersApi = {
+  // Current user
+  getMe: () => api.get('/users/me').then(r => r.data),
+  // Roles info
+  getRoles: () => api.get('/users/roles').then(r => r.data),
+  // Admin operations
+  list: (params) => api.get('/users', { params }).then(r => r.data),
+  get: (id) => api.get(`/users/${id}`).then(r => r.data),
+  create: (data) => api.post('/users', data).then(r => r.data),
+  update: (id, data) => api.put(`/users/${id}`, data).then(r => r.data),
+  delete: (id) => api.delete(`/users/${id}`).then(r => r.data),
+  // Approval workflow
+  approve: (id, role) => api.post(`/users/${id}/approve`, { role }).then(r => r.data),
+  reject: (id) => api.post(`/users/${id}/reject`).then(r => r.data),
+  // Stats
+  getStats: () => api.get('/users/stats/summary').then(r => r.data),
+};

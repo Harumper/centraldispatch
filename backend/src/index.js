@@ -28,6 +28,9 @@ import canvasRoutes from './routes/canvas.js';
 import settingsRoutes from './routes/settings.js';
 import apiKeysRoutes from './routes/apiKeys.js';
 import exportRoutes from './routes/export.js';
+import notificationRoutes from './routes/notifications.js';
+import containerUpdateRoutes from './routes/containerUpdates.js';
+import usersRoutes from './routes/users.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -122,6 +125,9 @@ app.use('/api/middlewares', devModeAuth, middlewareRoutes);
 app.use('/api/canvas', devModeAuth, canvasRoutes);
 app.use('/api/settings', devModeAuth, settingsRoutes);
 app.use('/api/api-keys', devModeAuth, apiKeysRoutes);
+app.use('/api/notifications', devModeAuth, notificationRoutes);
+app.use('/api/container-updates', devModeAuth, containerUpdateRoutes);
+app.use('/api/users', devModeAuth, usersRoutes);
 
 // ===========================================
 // API Key Protected Routes (external access)
@@ -165,7 +171,7 @@ app.listen(PORT, '0.0.0.0', async () => {
   `);
 
   // Initialize scheduled tasks (DynHost, etc.)
-  initScheduler();
+  await initScheduler();
 
   // Seed middleware presets
   try {
