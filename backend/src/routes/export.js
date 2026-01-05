@@ -5,11 +5,56 @@
 
 import { Router } from 'express';
 import Docker from 'dockerode';
+import { networkInterfaces } from 'os';
 import prisma from '../config/database.js';
 import { apiKeyAuth, requireScope } from '../middleware/apiKeyAuth.js';
 
 const router = Router();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
+
+/**
+ * Get the Docker host IP address
+ * Priority: DOCKER_HOST_IP env var > first non-internal IPv4 > gateway IP
+ */
+function getDockerHostIp(fallbackGateway = null) {
+  // 1. Check environment variable
+  if (process.env.DOCKER_HOST_IP) {
+    return process.env.DOCKER_HOST_IP;
+  }
+
+  // 2. Try to get from network interfaces (first non-internal IPv4)
+  const nets = networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name]) {
+      // Skip internal and non-IPv4
+      if (net.family === 'IPv4' && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+
+  // 3. Fallback to gateway if provided
+  return fallbackGateway || '0.0.0.0';
+}
+
+/**
+ * Transform Docker port mappings to GridIPAM format
+ * Adds hostIp and renames fields for clarity
+ */
+function transformPorts(dockerPorts, defaultHostIp) {
+  if (!dockerPorts || !Array.isArray(dockerPorts)) {
+    return [];
+  }
+
+  return dockerPorts
+    .filter(p => p.PublicPort) // Only include ports that are actually mapped to host
+    .map(p => ({
+      hostPort: p.PublicPort,
+      containerPort: p.PrivatePort,
+      protocol: p.Type || 'tcp',
+      hostIp: p.IP || defaultHostIp || '0.0.0.0'
+    }));
+}
 
 // All export routes require API Key authentication
 router.use(apiKeyAuth);
@@ -35,8 +80,14 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
     // 1. Get Docker containers with their IPs
     const containers = await docker.listContainers({ all: false });
 
+    // Determine Docker host IP (for external access)
+    const dockerHostIp = getDockerHostIp();
+
     for (const container of containers) {
       const networks = container.NetworkSettings?.Networks || {};
+
+      // Transform ports once per container (same ports for all networks)
+      const transformedPorts = transformPorts(container.Ports, dockerHostIp);
 
       for (const [networkName, networkInfo] of Object.entries(networks)) {
         if (networkInfo.IPAddress) {
@@ -48,18 +99,18 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
             state: container.State,
             status: container.Status,
             network: networkName,
+            // Internal network info
             ipAddress: networkInfo.IPAddress,
             ipPrefixLen: networkInfo.IPPrefixLen || 24,
             macAddress: networkInfo.MacAddress || null,
             gateway: networkInfo.Gateway || null,
             networkId: networkInfo.NetworkID || null,
+            // External access info (Docker host)
+            hostIp: dockerHostIp,
+            ports: transformedPorts,
+            // Metadata
             labels: container.Labels || {},
-            created: new Date(container.Created * 1000).toISOString(),
-            ports: container.Ports?.map(p => ({
-              privatePort: p.PrivatePort,
-              publicPort: p.PublicPort,
-              type: p.Type
-            })) || []
+            created: new Date(container.Created * 1000).toISOString()
           });
         }
       }
@@ -169,14 +220,21 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
     }
 
     // Stats summary
+    const allPorts = result.containers.flatMap(c => c.ports || []);
     result.stats = {
       totalContainers: result.containers.length,
       totalServices: result.services.length,
       totalRoutes: result.routes.length,
       totalNetworks: result.networks.length,
       uniqueIps: [...new Set(result.containers.map(c => c.ipAddress))].length,
-      runningContainers: result.containers.filter(c => c.state === 'running').length
+      runningContainers: result.containers.filter(c => c.state === 'running').length,
+      // External port stats
+      totalExposedPorts: allPorts.length,
+      uniqueHostPorts: [...new Set(allPorts.map(p => p.hostPort))].length
     };
+
+    // Add Docker host IP to root response
+    result.dockerHostIp = dockerHostIp;
 
     res.json(result);
   } catch (error) {
@@ -190,7 +248,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
 
 /**
  * GET /api/export/ipam/containers
- * Export only Docker containers
+ * Export only Docker containers with external port/IP info
  */
 router.get('/ipam/containers', requireScope('export:read', 'export:containers'), async (req, res) => {
   try {
@@ -199,6 +257,9 @@ router.get('/ipam/containers', requireScope('export:read', 'export:containers'),
 
     const containers = await docker.listContainers({ all: showAll });
     const result = [];
+
+    // Determine Docker host IP
+    const dockerHostIp = getDockerHostIp();
 
     for (const container of containers) {
       const networks = container.NetworkSettings?.Networks || {};
@@ -214,6 +275,9 @@ router.get('/ipam/containers', requireScope('export:read', 'export:containers'),
         if (container.Labels[labelKey] !== labelValue) continue;
       }
 
+      // Transform ports once per container
+      const transformedPorts = transformPorts(container.Ports, dockerHostIp);
+
       for (const [networkName, networkInfo] of networkEntries) {
         if (networkInfo.IPAddress) {
           result.push({
@@ -222,11 +286,17 @@ router.get('/ipam/containers', requireScope('export:read', 'export:containers'),
             name: container.Names[0]?.replace(/^\//, ''),
             image: container.Image,
             state: container.State,
+            status: container.Status,
             network: networkName,
+            // Internal network info
             ipAddress: networkInfo.IPAddress,
             ipPrefixLen: networkInfo.IPPrefixLen || 24,
             macAddress: networkInfo.MacAddress || null,
             gateway: networkInfo.Gateway || null,
+            // External access info
+            hostIp: dockerHostIp,
+            ports: transformedPorts,
+            // Metadata
             labels: container.Labels || {}
           });
         }
@@ -235,6 +305,8 @@ router.get('/ipam/containers', requireScope('export:read', 'export:containers'),
 
     res.json({
       exportedAt: new Date().toISOString(),
+      source: 'traefik-manager',
+      dockerHostIp: dockerHostIp,
       count: result.length,
       filters: { network, label, running },
       containers: result
