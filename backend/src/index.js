@@ -55,10 +55,10 @@ const pgPool = new pg.Pool({
 // Middleware
 // ===========================================
 
-// Security headers (relaxed for development)
+// Security headers (relaxed - no HTTPS in this deployment)
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
-  crossOriginOpenerPolicy: isProduction ? { policy: "same-origin" } : false,
+  crossOriginOpenerPolicy: false, // Disabled - not useful without HTTPS
   crossOriginEmbedderPolicy: false,
   contentSecurityPolicy: false
 }));
