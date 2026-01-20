@@ -153,6 +153,14 @@ router.post('/instances', async (req, res) => {
       userEmail: req.session?.user?.email
     });
 
+    // If this dispatcher has a parent, auto-apply parent's config
+    // so the Master knows about the new child dispatcher
+    if (parentId) {
+      traefikService.autoApplyConfig(parentId).catch(err => {
+        console.error('[Instance Create] Auto-apply parent failed:', err);
+      });
+    }
+
     res.status(201).json(instance);
   } catch (error) {
     console.error('Error creating instance:', error);
@@ -252,6 +260,19 @@ router.put('/instances/:id', async (req, res) => {
       newState: instance,
       userId: req.session?.user?.id
     });
+
+    // Auto-apply config for this instance
+    traefikService.autoApplyConfig(id).catch(err => {
+      console.error('[Instance Update] Auto-apply failed:', err);
+    });
+
+    // If this instance has a parent, also update parent's config
+    // (in case wafEnabled or other routing-related settings changed)
+    if (instance.parentId) {
+      traefikService.autoApplyConfig(instance.parentId).catch(err => {
+        console.error('[Instance Update] Auto-apply parent failed:', err);
+      });
+    }
 
     res.json(instance);
   } catch (error) {

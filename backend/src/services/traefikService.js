@@ -642,10 +642,11 @@ class TraefikService {
             loadBalancer: {}
           };
 
-          // Check if route has a linked service with load balancer enabled
+          // Check if route has a linked service with backends
+          // Service backends are the source of truth when a Service is linked
           const linkedService = route.service;
-          if (linkedService?.loadBalancer && linkedService.backends?.length > 0) {
-            // Use multiple backends from the service
+          if (linkedService?.backends?.length > 0) {
+            // Use backends from the linked service (source of truth)
             serviceConfig.loadBalancer.servers = linkedService.backends.map(backend => {
               const server = { url: backend.url };
               // Add weight for weighted load balancing

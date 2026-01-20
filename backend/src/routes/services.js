@@ -2,6 +2,43 @@ import { Router } from 'express';
 import net from 'net';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction } from '../utils/audit.js';
+import traefikService from '../services/traefikService.js';
+
+/**
+ * Auto-apply Traefik config for all instances using this service
+ * Finds all routes linked to the service, then their domains, then their Traefik instances
+ */
+async function autoApplyForService(serviceId) {
+  try {
+    // Find all routes using this service
+    const routes = await prisma.route.findMany({
+      where: { serviceId },
+      include: {
+        domain: {
+          select: { traefikId: true }
+        }
+      }
+    });
+
+    // Collect unique Traefik instance IDs
+    const traefikIds = [...new Set(
+      routes
+        .filter(r => r.domain?.traefikId)
+        .map(r => r.domain.traefikId)
+    )];
+
+    // Auto-apply config for each instance
+    for (const traefikId of traefikIds) {
+      console.log(`[Service Update] Auto-applying config for Traefik instance ${traefikId}`);
+      await traefikService.autoApplyConfig(traefikId);
+    }
+
+    return traefikIds.length;
+  } catch (err) {
+    console.error('[Service Update] Auto-apply failed:', err.message);
+    return 0;
+  }
+}
 
 /**
  * Check if a TCP port is open (lightest check)
@@ -329,6 +366,11 @@ router.put('/:id', async (req, res) => {
       userId: req.session?.user?.id
     });
 
+    // Auto-apply Traefik config for all instances using this service
+    autoApplyForService(id).catch(err => {
+      console.error('[Service Update] Auto-apply failed:', err);
+    });
+
     res.json(service);
   } catch (error) {
     console.error('Error updating service:', error);
@@ -491,6 +533,11 @@ router.post('/:id/backends', async (req, res) => {
       }
     });
 
+    // Auto-apply Traefik config for all instances using this service
+    autoApplyForService(id).catch(err => {
+      console.error('[Backend Add] Auto-apply failed:', err);
+    });
+
     res.status(201).json(backend);
   } catch (error) {
     console.error('Error adding backend:', error);
@@ -501,6 +548,7 @@ router.post('/:id/backends', async (req, res) => {
 // Update backend
 router.put('/:id/backends/:backendId', async (req, res) => {
   try {
+    const { id } = req.params;
     const { backendId } = req.params;
     const { url, weight } = req.body;
 
@@ -510,6 +558,11 @@ router.put('/:id/backends/:backendId', async (req, res) => {
         url,
         weight
       }
+    });
+
+    // Auto-apply Traefik config for all instances using this service
+    autoApplyForService(id).catch(err => {
+      console.error('[Backend Update] Auto-apply failed:', err);
     });
 
     res.json(backend);
@@ -535,6 +588,11 @@ router.delete('/:id/backends/:backendId', async (req, res) => {
 
     await prisma.serviceBackend.delete({
       where: { id: backendId }
+    });
+
+    // Auto-apply Traefik config for all instances using this service
+    autoApplyForService(id).catch(err => {
+      console.error('[Backend Delete] Auto-apply failed:', err);
     });
 
     res.json({ success: true });
