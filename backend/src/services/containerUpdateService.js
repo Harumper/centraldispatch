@@ -10,6 +10,7 @@ import {
   notifyContainerUpdateAvailable,
   notifyContainerUpdated
 } from './notificationService.js';
+import { logError } from './errorLogService.js';
 
 const prisma = new PrismaClient();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -261,7 +262,8 @@ async function updateInstance(instanceId) {
     await container.remove();
 
     // Import traefikService dynamically to avoid circular dependency
-    const traefikService = await import('./traefikService.js');
+    const traefikServiceModule = await import('./traefikService.js');
+    const traefikService = traefikServiceModule.default;
 
     // Re-deploy the instance (this will create a new container with the latest image)
     console.log(`[ContainerUpdate] Re-deploying instance: ${instance.name}`);
@@ -293,6 +295,17 @@ async function updateInstance(instanceId) {
 
   } catch (error) {
     console.error(`[ContainerUpdate] Failed to update instance ${instance.name}:`, error);
+
+    // Log critical error
+    await logError({
+      service: 'containerUpdate',
+      operation: 'updateInstance',
+      error,
+      severity: 'CRITICAL',
+      instanceId: instance.id,
+      instanceName: instance.name,
+      metadata: { containerName: instance.containerName }
+    });
 
     // Log the failure
     await prisma.containerUpdateLog.create({

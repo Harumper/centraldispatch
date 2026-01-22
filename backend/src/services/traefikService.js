@@ -4,6 +4,7 @@ import yaml from 'js-yaml';
 import Docker from 'dockerode';
 import prisma from '../config/database.js';
 import { decrypt } from '../utils/encryption.js';
+import { logError } from './errorLogService.js';
 
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -1333,6 +1334,17 @@ class TraefikService {
       return { applied: true, instanceName: instance.name };
     } catch (error) {
       console.error(`[AutoApply] Error applying config for ${instanceId}:`, error);
+
+      // Log error (but don't await to avoid blocking)
+      logError({
+        service: 'traefikService',
+        operation: 'autoApplyConfig',
+        error,
+        severity: 'ERROR',
+        instanceId,
+        instanceName: instance?.name
+      }).catch(() => {}); // Ignore logging errors
+
       return { applied: false, error: error.message };
     }
   }

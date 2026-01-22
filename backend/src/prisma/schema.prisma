@@ -897,3 +897,42 @@ model ContainerUpdateLog {
   @@index([checkedAt])
   @@index([updateAvailable])
 }
+
+// ===========================================
+// Critical Error Logging
+// ===========================================
+
+enum ErrorSeverity {
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+model CriticalErrorLog {
+  id              String        @id @default(uuid())
+
+  // Error details
+  service         String        // e.g., "containerUpdate", "traefikService", "wafService"
+  operation       String        // e.g., "deployInstance", "autoApply"
+  message         String
+  stack           String?       @db.Text
+
+  // Context
+  instanceId      String?
+  instanceName    String?
+  metadata        Json?         // Additional context as JSON
+
+  // Severity and status
+  severity        ErrorSeverity @default(ERROR)
+  resolved        Boolean       @default(false)
+  resolvedAt      DateTime?
+  resolvedBy      String?
+
+  // Timing
+  occurredAt      DateTime      @default(now())
+
+  @@index([service])
+  @@index([severity])
+  @@index([resolved])
+  @@index([occurredAt])
+}

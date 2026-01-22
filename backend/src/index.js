@@ -31,6 +31,7 @@ import exportRoutes from './routes/export.js';
 import notificationRoutes from './routes/notifications.js';
 import containerUpdateRoutes from './routes/containerUpdates.js';
 import usersRoutes from './routes/users.js';
+import errorRoutes from './routes/errors.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -128,6 +129,7 @@ app.use('/api/api-keys', devModeAuth, apiKeysRoutes);
 app.use('/api/notifications', devModeAuth, notificationRoutes);
 app.use('/api/container-updates', devModeAuth, containerUpdateRoutes);
 app.use('/api/users', devModeAuth, usersRoutes);
+app.use('/api/errors', devModeAuth, errorRoutes);
 
 // ===========================================
 // API Key Protected Routes (external access)
