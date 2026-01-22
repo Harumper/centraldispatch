@@ -13,7 +13,8 @@ const defaultState = {
     enabled: true,
     position: { x: 100, y: -100 }
   },
-  connections: {} // edgeId -> { enabled: boolean, lastToggled: timestamp }
+  connections: {}, // edgeId -> { enabled: boolean, lastToggled: timestamp }
+  serviceGroups: {} // groupId -> { position: { x, y } }
 };
 
 // Helper to ensure directory exists
@@ -56,11 +57,34 @@ router.get('/state', async (req, res) => {
   }
 });
 
-// PUT /api/canvas/state - Update full canvas state
+// PUT /api/canvas/state - Update canvas state with deep merge for nested objects
 router.put('/state', async (req, res) => {
   try {
     const currentState = await readState();
-    const newState = { ...currentState, ...req.body };
+
+    // Deep merge for specific nested objects (serviceGroups, connections)
+    const newState = { ...currentState };
+
+    // Merge top-level properties
+    Object.keys(req.body).forEach(key => {
+      if (key === 'serviceGroups') {
+        // Deep merge serviceGroups - preserve existing groups while updating/adding new ones
+        newState.serviceGroups = {
+          ...(currentState.serviceGroups || {}),
+          ...req.body.serviceGroups
+        };
+      } else if (key === 'connections') {
+        // Deep merge connections
+        newState.connections = {
+          ...(currentState.connections || {}),
+          ...req.body.connections
+        };
+      } else {
+        // Simple assignment for other properties
+        newState[key] = req.body[key];
+      }
+    });
+
     await writeState(newState);
     res.json(newState);
   } catch (error) {

@@ -57,7 +57,7 @@ export default function ApiKeys() {
   };
 
   return (
-    <div className="p-8 max-w-5xl">
+    <div className="p-8">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
@@ -107,23 +107,55 @@ export default function ApiKeys() {
         </div>
       )}
 
-      {/* Endpoint info */}
-      <div className="mb-6 bg-gray-800 rounded-xl p-4 border border-gray-700">
-        <h3 className="text-sm font-medium text-gray-300 mb-2">Export Endpoint</h3>
-        <div className="flex items-center gap-2">
-          <code className="text-sm text-primary-400 bg-gray-900 px-2 py-1 rounded">
-            GET /api/export/ipam
-          </code>
-          <button
-            onClick={() => copyToClipboard(`${window.location.origin}/api/export/ipam`)}
-            className="p-1 hover:bg-gray-700 rounded"
-          >
-            <ClipboardIcon className="w-4 h-4 text-gray-400" />
-          </button>
+      {/* Info cards row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        {/* Endpoint info */}
+        <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div className="flex items-center gap-2 mb-3">
+            <GlobeAltIcon className="w-5 h-5 text-primary-400" />
+            <h3 className="text-sm font-medium text-white">Export Endpoint</h3>
+          </div>
+          <div className="flex items-center gap-2 mb-2">
+            <code className="text-xs text-primary-400 bg-gray-900 px-2 py-1 rounded flex-1 truncate">
+              GET /api/export/ipam
+            </code>
+            <button
+              onClick={() => copyToClipboard(`${window.location.origin}/api/export/ipam`)}
+              className="p-1 hover:bg-gray-700 rounded flex-shrink-0"
+            >
+              <ClipboardIcon className="w-4 h-4 text-gray-400" />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500">
+            Header: <code className="text-gray-400">Authorization: Bearer tm_sk_...</code>
+          </p>
         </div>
-        <p className="text-xs text-gray-500 mt-2">
-          Use with header: <code className="text-gray-400">Authorization: Bearer tm_sk_...</code>
-        </p>
+
+        {/* Stats */}
+        <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div className="flex items-center gap-2 mb-3">
+            <KeyIcon className="w-5 h-5 text-green-400" />
+            <h3 className="text-sm font-medium text-white">Active Keys</h3>
+          </div>
+          <div className="text-3xl font-bold text-white">
+            {apiKeys?.filter(k => k.isActive).length || 0}
+          </div>
+          <p className="text-xs text-gray-500 mt-1">
+            {apiKeys?.length || 0} total keys configured
+          </p>
+        </div>
+
+        {/* Security info */}
+        <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div className="flex items-center gap-2 mb-3">
+            <ShieldCheckIcon className="w-5 h-5 text-amber-400" />
+            <h3 className="text-sm font-medium text-white">Security</h3>
+          </div>
+          <p className="text-xs text-gray-400">
+            Keys are hashed using SHA-256. Only the prefix is stored for identification.
+            Restrict IPs for production use.
+          </p>
+        </div>
       </div>
 
       {/* API Keys list */}

@@ -115,7 +115,7 @@ export default function Notifications() {
   };
 
   return (
-    <div className="p-8 max-w-6xl">
+    <div className="p-8">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
@@ -135,213 +135,280 @@ export default function Notifications() {
 
       {/* Stats */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <div className="text-sm text-gray-400">Channels</div>
+            <div className="flex items-center gap-2 mb-2">
+              <BellIcon className="w-5 h-5 text-primary-400" />
+              <div className="text-sm text-gray-400">Channels</div>
+            </div>
             <div className="text-2xl font-bold text-white">
               {stats.channels.enabled}/{stats.channels.total}
             </div>
             <div className="text-xs text-gray-500">enabled</div>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <div className="text-sm text-gray-400">Notifications Sent</div>
+            <div className="flex items-center gap-2 mb-2">
+              <EnvelopeIcon className="w-5 h-5 text-blue-400" />
+              <div className="text-sm text-gray-400">Sent</div>
+            </div>
             <div className="text-2xl font-bold text-white">{stats.logs.total}</div>
-            <div className="text-xs text-gray-500">total</div>
+            <div className="text-xs text-gray-500">total notifications</div>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <div className="text-sm text-gray-400">Success Rate</div>
+            <div className="flex items-center gap-2 mb-2">
+              <CheckCircleIcon className="w-5 h-5 text-green-400" />
+              <div className="text-sm text-gray-400">Success Rate</div>
+            </div>
             <div className="text-2xl font-bold text-green-400">{stats.logs.successRate}%</div>
             <div className="text-xs text-gray-500">{stats.logs.successful} successful</div>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <div className="text-sm text-gray-400">Failed</div>
+            <div className="flex items-center gap-2 mb-2">
+              <XCircleIcon className="w-5 h-5 text-red-400" />
+              <div className="text-sm text-gray-400">Failed</div>
+            </div>
             <div className="text-2xl font-bold text-red-400">{stats.logs.failed}</div>
             <div className="text-xs text-gray-500">notifications</div>
+          </div>
+          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+            <div className="flex items-center gap-2 mb-2">
+              <ClockIcon className="w-5 h-5 text-amber-400" />
+              <div className="text-sm text-gray-400">Events</div>
+            </div>
+            <div className="text-2xl font-bold text-amber-400">{events?.length || 0}</div>
+            <div className="text-xs text-gray-500">event types available</div>
           </div>
         </div>
       )}
 
-      {/* Channels list */}
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
-        </div>
-      ) : channels?.length === 0 ? (
-        <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
-          <BellIcon className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-          <p className="text-gray-400">No notification channels configured</p>
-          <p className="text-sm text-gray-500">Add a channel to start receiving alerts</p>
-        </div>
-      ) : (
-        <div className="space-y-4 mb-8">
-          {channels?.map((channel) => {
-            const Icon = channelTypeIcons[channel.type];
-            const colorClass = channelTypeColors[channel.type];
-
-            return (
-              <div
-                key={channel.id}
-                className="bg-gray-800 rounded-xl p-4 border border-gray-700"
+      {/* Main content - 2 column layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Channels list - 2 columns */}
+        <div className="lg:col-span-2">
+          <h2 className="text-lg font-semibold text-white mb-4">Notification Channels</h2>
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
+            </div>
+          ) : channels?.length === 0 ? (
+            <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
+              <BellIcon className="w-12 h-12 mx-auto mb-4 text-gray-600" />
+              <p className="text-gray-400">No notification channels configured</p>
+              <p className="text-sm text-gray-500 mb-4">Add a channel to start receiving alerts</p>
+              <button
+                onClick={() => setShowCreate(true)}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${colorClass}`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-white">{channel.name}</span>
-                        <span className={`px-2 py-0.5 text-xs rounded ${colorClass}`}>
-                          {channel.type}
-                        </span>
-                        {channel.enabled ? (
-                          <span className="px-2 py-0.5 text-xs rounded bg-green-500/20 text-green-400">
-                            Active
+                Add Your First Channel
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              {channels?.map((channel) => {
+                const Icon = channelTypeIcons[channel.type];
+                const colorClass = channelTypeColors[channel.type];
+
+                return (
+                  <div
+                    key={channel.id}
+                    className="bg-gray-800 rounded-xl p-4 border border-gray-700"
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`p-2 rounded-lg ${colorClass}`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-white">{channel.name}</span>
+                            {channel.enabled ? (
+                              <span className="px-2 py-0.5 text-xs rounded bg-green-500/20 text-green-400">
+                                Active
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 text-xs rounded bg-gray-700 text-gray-400">
+                                Disabled
+                              </span>
+                            )}
+                          </div>
+                          <span className={`px-2 py-0.5 text-xs rounded ${colorClass}`}>
+                            {channel.type}
                           </span>
-                        ) : (
-                          <span className="px-2 py-0.5 text-xs rounded bg-gray-700 text-gray-400">
-                            Disabled
-                          </span>
-                        )}
+                        </div>
                       </div>
-                      {channel.description && (
-                        <p className="text-sm text-gray-500">{channel.description}</p>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    {/* Test button */}
-                    <button
-                      onClick={() => testMutation.mutate(channel.id)}
-                      disabled={testMutation.isPending}
-                      className="p-2 text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 rounded-lg"
-                      title="Send test notification"
-                    >
-                      <BeakerIcon className="w-5 h-5" />
-                    </button>
-
-                    {/* Edit button */}
-                    <button
-                      onClick={() => setEditChannel(channel)}
-                      className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg"
-                    >
-                      <PencilIcon className="w-5 h-5" />
-                    </button>
-
-                    {/* Toggle */}
-                    <button
-                      onClick={() => toggleMutation.mutate(channel.id)}
-                      disabled={toggleMutation.isPending}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        channel.enabled ? 'bg-green-600' : 'bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          channel.enabled ? 'translate-x-6' : 'translate-x-1'
+                      {/* Toggle */}
+                      <button
+                        onClick={() => toggleMutation.mutate(channel.id)}
+                        disabled={toggleMutation.isPending}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                          channel.enabled ? 'bg-green-600' : 'bg-gray-600'
                         }`}
-                      />
-                    </button>
-
-                    {/* Delete */}
-                    <button
-                      onClick={() => {
-                        if (confirm(`Delete channel "${channel.name}"? This cannot be undone.`)) {
-                          deleteMutation.mutate(channel.id);
-                        }
-                      }}
-                      disabled={deleteMutation.isPending}
-                      className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
-                    >
-                      <TrashIcon className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Events subscribed */}
-                {channel.events?.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-gray-700">
-                    <div className="text-xs text-gray-500 mb-2">Subscribed events:</div>
-                    <div className="flex flex-wrap gap-1">
-                      {channel.events.map((event) => (
+                      >
                         <span
-                          key={event}
-                          className="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded"
-                        >
-                          {getEventLabel(event)}
-                        </span>
-                      ))}
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            channel.enabled ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
                     </div>
-                  </div>
-                )}
 
-                {/* Last used info */}
-                <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
-                  <span className="flex items-center gap-1">
-                    <ClockIcon className="w-3 h-3" />
-                    Last used: {formatDate(channel.lastUsedAt)}
-                  </span>
-                  {channel.lastError && (
-                    <span className="flex items-center gap-1 text-red-400">
-                      <ExclamationTriangleIcon className="w-3 h-3" />
-                      {channel.lastError}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Recent logs */}
-      {logsData?.logs?.length > 0 && (
-        <div className="bg-gray-800 rounded-xl border border-gray-700">
-          <button
-            onClick={() => setExpandedLogs(!expandedLogs)}
-            className="w-full flex items-center justify-between p-4 hover:bg-gray-700/50 transition-colors"
-          >
-            <h3 className="text-lg font-medium text-white">Recent Activity</h3>
-            {expandedLogs ? (
-              <ChevronUpIcon className="w-5 h-5 text-gray-400" />
-            ) : (
-              <ChevronDownIcon className="w-5 h-5 text-gray-400" />
-            )}
-          </button>
-
-          {expandedLogs && (
-            <div className="border-t border-gray-700">
-              {logsData.logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="flex items-center gap-3 p-3 border-b border-gray-700 last:border-b-0"
-                >
-                  {log.success ? (
-                    <CheckCircleIcon className="w-5 h-5 text-green-400 flex-shrink-0" />
-                  ) : (
-                    <XCircleIcon className="w-5 h-5 text-red-400 flex-shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-white truncate">{log.subject}</span>
-                      <span className={`px-1.5 py-0.5 text-xs rounded ${channelTypeColors[log.channel?.type] || 'bg-gray-700'}`}>
-                        {log.channel?.name || 'Unknown'}
-                      </span>
-                    </div>
-                    {log.error && (
-                      <p className="text-xs text-red-400 mt-1">{log.error}</p>
+                    {channel.description && (
+                      <p className="text-sm text-gray-500 mb-3">{channel.description}</p>
                     )}
+
+                    {/* Events subscribed */}
+                    {channel.events?.length > 0 && (
+                      <div className="mb-3">
+                        <div className="text-xs text-gray-500 mb-1">Subscribed to {channel.events.length} event(s):</div>
+                        <div className="flex flex-wrap gap-1">
+                          {channel.events.slice(0, 3).map((event) => (
+                            <span
+                              key={event}
+                              className="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded"
+                            >
+                              {getEventLabel(event)}
+                            </span>
+                          ))}
+                          {channel.events.length > 3 && (
+                            <span className="px-2 py-0.5 text-xs bg-gray-700 text-gray-400 rounded">
+                              +{channel.events.length - 3} more
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Last used info */}
+                    <div className="flex items-center gap-2 text-xs text-gray-500 mb-3">
+                      <ClockIcon className="w-3 h-3" />
+                      Last used: {formatDate(channel.lastUsedAt)}
+                    </div>
+
+                    {channel.lastError && (
+                      <div className="flex items-center gap-1 text-xs text-red-400 mb-3 bg-red-500/10 p-2 rounded">
+                        <ExclamationTriangleIcon className="w-3 h-3 flex-shrink-0" />
+                        <span className="truncate">{channel.lastError}</span>
+                      </div>
+                    )}
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 pt-3 border-t border-gray-700">
+                      <button
+                        onClick={() => testMutation.mutate(channel.id)}
+                        disabled={testMutation.isPending}
+                        className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 rounded-lg transition-colors"
+                      >
+                        <BeakerIcon className="w-4 h-4" />
+                        Test
+                      </button>
+                      <button
+                        onClick={() => setEditChannel(channel)}
+                        className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"
+                      >
+                        <PencilIcon className="w-4 h-4" />
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (confirm(`Delete channel "${channel.name}"? This cannot be undone.`)) {
+                            deleteMutation.mutate(channel.id);
+                          }
+                        }}
+                        disabled={deleteMutation.isPending}
+                        className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors ml-auto"
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                  <span className="text-xs text-gray-500 flex-shrink-0">
-                    {formatDate(log.createdAt)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
-      )}
+
+        {/* Sidebar - Recent Activity & Event types */}
+        <div className="space-y-6">
+          {/* Recent logs */}
+          <div className="bg-gray-800 rounded-xl border border-gray-700">
+            <div className="flex items-center justify-between p-4 border-b border-gray-700">
+              <h3 className="text-lg font-medium text-white">Recent Activity</h3>
+              <button
+                onClick={() => setExpandedLogs(!expandedLogs)}
+                className="text-xs text-primary-400 hover:text-primary-300"
+              >
+                {expandedLogs ? 'Show less' : 'Show all'}
+              </button>
+            </div>
+
+            {logsData?.logs?.length > 0 ? (
+              <div className="divide-y divide-gray-700">
+                {(expandedLogs ? logsData.logs : logsData.logs.slice(0, 5)).map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex items-start gap-3 p-3"
+                  >
+                    {log.success ? (
+                      <CheckCircleIcon className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
+                    ) : (
+                      <XCircleIcon className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-white truncate">{log.subject}</div>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`px-1.5 py-0.5 text-xs rounded ${channelTypeColors[log.channel?.type] || 'bg-gray-700'}`}>
+                          {log.channel?.name || 'Unknown'}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          {formatDate(log.createdAt)}
+                        </span>
+                      </div>
+                      {log.error && (
+                        <p className="text-xs text-red-400 mt-1 truncate">{log.error}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-6 text-center text-gray-500 text-sm">
+                No recent activity
+              </div>
+            )}
+          </div>
+
+          {/* Available Event Types */}
+          <div className="bg-gray-800 rounded-xl border border-gray-700 p-4">
+            <h3 className="text-lg font-medium text-white mb-4">Available Events</h3>
+            <div className="space-y-4">
+              {Object.entries(eventCategories).map(([category, categoryEvents]) => (
+                <div key={category}>
+                  <div className="text-xs font-medium text-gray-500 uppercase mb-2">
+                    {category}
+                  </div>
+                  <div className="space-y-1">
+                    {categoryEvents.map((eventValue) => {
+                      const event = events?.find((e) => e.value === eventValue);
+                      if (!event) return null;
+                      return (
+                        <div
+                          key={eventValue}
+                          className="flex items-center gap-2 text-sm text-gray-400 py-1"
+                        >
+                          <div className="w-1.5 h-1.5 rounded-full bg-gray-600"></div>
+                          {event.label}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Create/Edit Modal */}
       {(showCreate || editChannel) && (

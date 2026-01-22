@@ -192,37 +192,104 @@ export default function Settings() {
   };
 
   return (
-    <div className="p-8 max-w-4xl">
+    <div className="p-8">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-white">Settings</h1>
         <p className="text-gray-400 mt-1">Application configuration</p>
       </div>
 
-      {/* User Info */}
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">User Information</h2>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between py-2 border-b border-gray-700">
-            <span className="text-gray-400">Name</span>
-            <span className="text-white">{user?.name || 'N/A'}</span>
+      {/* Top row - User Info + System Info + Appearance */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        {/* User Info */}
+        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h2 className="text-lg font-semibold text-white mb-4">User Information</h2>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between py-2 border-b border-gray-700">
+              <span className="text-gray-400">Name</span>
+              <span className="text-white">{user?.name || 'N/A'}</span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-gray-700">
+              <span className="text-gray-400">Email</span>
+              <span className="text-white truncate ml-2">{user?.email || 'N/A'}</span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-gray-400">User ID</span>
+              <span className="text-white font-mono text-xs truncate ml-2">{user?.id || 'N/A'}</span>
+            </div>
           </div>
-          <div className="flex items-center justify-between py-2 border-b border-gray-700">
-            <span className="text-gray-400">Email</span>
-            <span className="text-white">{user?.email || 'N/A'}</span>
+        </div>
+
+        {/* System Info */}
+        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h2 className="text-lg font-semibold text-white mb-4">System Information</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 text-xs">Traefik</p>
+              <p className="text-xl font-bold text-white">{dbInfo?.traefik?.total || 0}</p>
+              <p className="text-green-400 text-xs">{dbInfo?.traefik?.running || 0} running</p>
+            </div>
+            <div className="bg-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 text-xs">Domains</p>
+              <p className="text-xl font-bold text-white">{dbInfo?.domains?.total || 0}</p>
+              <p className="text-green-400 text-xs">{dbInfo?.domains?.active || 0} active</p>
+            </div>
+            <div className="bg-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 text-xs">Routes</p>
+              <p className="text-xl font-bold text-white">{dbInfo?.routes || 0}</p>
+            </div>
+            <div className="bg-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 text-xs">DNS Records</p>
+              <p className="text-xl font-bold text-white">{dbInfo?.dnsRecords || 0}</p>
+            </div>
           </div>
-          <div className="flex items-center justify-between py-2">
-            <span className="text-gray-400">User ID</span>
-            <span className="text-white font-mono text-sm">{user?.id || 'N/A'}</span>
+        </div>
+
+        {/* Appearance + About */}
+        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h2 className="text-lg font-semibold text-white mb-4">Application</h2>
+          <div className="flex items-center justify-between py-2 border-b border-gray-700 mb-3">
+            <div>
+              <p className="text-white">Dark Mode</p>
+              <p className="text-gray-400 text-xs">Toggle theme</p>
+            </div>
+            <button
+              onClick={toggleTheme}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                preferences?.theme === 'dark' ? 'bg-primary-600' : 'bg-gray-600'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  preferences?.theme === 'dark' ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-400">Version</span>
+              <span className="text-white">2.0.0</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">Architecture</span>
+              <span className="text-white">Multi-Traefik</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">Database</span>
+              <span className="text-white">PostgreSQL</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ACME / Let's Encrypt Configuration */}
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
-          <ShieldCheckIcon className="h-5 w-5 mr-2 text-green-400" />
-          ACME / Let's Encrypt Configuration
-        </h2>
+      {/* Main config sections - 2 column grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* ACME / Let's Encrypt Configuration */}
+        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
+            <ShieldCheckIcon className="h-5 w-5 mr-2 text-green-400" />
+            ACME / Let's Encrypt
+          </h2>
 
         {/* Status indicator */}
         <div className={`mb-4 p-3 rounded-lg flex items-center ${
@@ -433,44 +500,25 @@ export default function Settings() {
           <div className="pt-3 border-t border-gray-700">
             <div className="flex items-center justify-between py-2">
               <span className="text-gray-400 text-sm">ACME Server</span>
-              <span className="text-white text-sm font-mono">
-                {appSettings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory'}
+              <span className="text-white text-xs font-mono truncate ml-2">
+                {appSettings?.acmeServer || 'letsencrypt.org'}
               </span>
             </div>
             <div className="flex items-center justify-between py-2">
-              <span className="text-gray-400 text-sm">Default Cert Resolver</span>
+              <span className="text-gray-400 text-sm">Cert Resolver</span>
               <span className="text-white text-sm">
                 {appSettings?.defaultCertResolver || 'letsencrypt'}
               </span>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Appearance */}
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">Appearance</h2>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-white">Dark Mode</p>
-            <p className="text-gray-400 text-sm">Toggle dark/light theme</p>
-          </div>
-          <button
-            onClick={toggleTheme}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              preferences?.theme === 'dark' ? 'bg-primary-600' : 'bg-gray-600'
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                preferences?.theme === 'dark' ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
         </div>
+
+        {/* Container Auto-Updates - Same row as ACME */}
+        <ContainerUpdatesSection />
       </div>
 
-      {/* Import / Export */}
+      {/* Import / Export - Full width */}
       <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
           <DocumentTextIcon className="h-5 w-5 mr-2" />
@@ -647,56 +695,6 @@ my-api:
         )}
       </div>
 
-      {/* Container Auto-Updates */}
-      <ContainerUpdatesSection />
-
-      {/* System Info */}
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">System Information</h2>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-gray-700/50 rounded-lg p-4">
-            <p className="text-gray-400 text-sm">Traefik Instances</p>
-            <p className="text-2xl font-bold text-white">{dbInfo?.traefik?.total || 0}</p>
-            <p className="text-green-400 text-sm">{dbInfo?.traefik?.running || 0} running</p>
-          </div>
-          <div className="bg-gray-700/50 rounded-lg p-4">
-            <p className="text-gray-400 text-sm">Domains</p>
-            <p className="text-2xl font-bold text-white">{dbInfo?.domains?.total || 0}</p>
-            <p className="text-green-400 text-sm">{dbInfo?.domains?.active || 0} active</p>
-          </div>
-          <div className="bg-gray-700/50 rounded-lg p-4">
-            <p className="text-gray-400 text-sm">Routes</p>
-            <p className="text-2xl font-bold text-white">{dbInfo?.routes || 0}</p>
-          </div>
-          <div className="bg-gray-700/50 rounded-lg p-4">
-            <p className="text-gray-400 text-sm">DNS Records</p>
-            <p className="text-2xl font-bold text-white">{dbInfo?.dnsRecords || 0}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* About */}
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-        <h2 className="text-lg font-semibold text-white mb-4">About</h2>
-        <div className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-gray-400">Application</span>
-            <span className="text-white">Traefik Manager</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-400">Version</span>
-            <span className="text-white">2.0.0</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-400">Architecture</span>
-            <span className="text-white">Multi-Traefik with Drag & Drop</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-400">Database</span>
-            <span className="text-white">PostgreSQL</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
