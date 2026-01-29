@@ -74,6 +74,10 @@ router.post('/domain/:domainId', async (req, res) => {
       checkInterval
     } = req.body;
 
+    console.log('[DynHost POST] domainId:', domainId);
+    console.log('[DynHost POST] body:', JSON.stringify(req.body, null, 2));
+    console.log('[DynHost POST] provider:', provider, 'hostname:', hostname);
+
     // Validate domain exists
     const domain = await prisma.domain.findUnique({
       where: { id: domainId }

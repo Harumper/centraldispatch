@@ -105,15 +105,36 @@ export default function Domains() {
           if (res.data && !res.data.error) {
             setDynhostForm({
               enabled: res.data.enabled,
-              provider: res.data.provider,
-              hostname: res.data.hostname,
+              provider: res.data.provider || 'OVH',
+              hostname: res.data.hostname || '',
               username: '',
               password: '',
-              checkInterval: res.data.checkInterval,
+              checkInterval: res.data.checkInterval || 300,
+            });
+          } else {
+            // Reset form if config has error
+            setDynhostForm({
+              enabled: false,
+              provider: 'OVH',
+              hostname: '',
+              username: '',
+              password: '',
+              checkInterval: 300,
             });
           }
         })
-        .catch(() => setDynhostConfig(null));
+        .catch(() => {
+          setDynhostConfig(null);
+          // Reset form when no config exists
+          setDynhostForm({
+            enabled: false,
+            provider: 'OVH',
+            hostname: '',
+            username: '',
+            password: '',
+            checkInterval: 300,
+          });
+        });
 
       certificateApi.getCertificate(editingDomain.id)
         .then(res => setCertInfo(res.data))
@@ -378,9 +399,10 @@ export default function Domains() {
   const handleSaveDynhost = () => {
     if (!editingDomain) return;
 
+    const provider = dynhostForm.provider || 'OVH';
     const data = {
-      provider: dynhostForm.provider,
-      hostname: dynhostForm.hostname || `${editingDomain.name}`,
+      provider,
+      hostname: dynhostForm.hostname || editingDomain.name,
       enabled: dynhostForm.enabled,
       checkInterval: parseInt(dynhostForm.checkInterval) || 300,
     };
