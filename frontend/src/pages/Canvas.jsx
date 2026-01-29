@@ -106,19 +106,19 @@ export default function Canvas() {
   });
 
   // Fetch full canvas state (connections, service group positions, etc.)
-  const { data: canvasState } = useQuery({
+  const { data: canvasState, isLoading: canvasStateLoading } = useQuery({
     queryKey: ['canvas-state'],
     queryFn: () => canvasApi.getState().then((res) => res.data),
     refetchOnWindowFocus: true,
     staleTime: 0,
   });
 
-  // Load data into canvas
+  // Load data into canvas - wait for canvasState to finish loading to get saved positions
   useEffect(() => {
-    if (instances && domains) {
+    if (instances && domains && !canvasStateLoading) {
       loadFromApi(instances, domains, services || [], canvasState);
     }
-  }, [instances, domains, services, canvasState, loadFromApi]);
+  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi]);
 
   // Apply persisted connection states to edges
   useEffect(() => {
@@ -261,6 +261,8 @@ export default function Canvas() {
               [node.id]: { position: node.position }
             }
           });
+          // Invalidate query to keep state in sync
+          queryClient.invalidateQueries(['canvas-state']);
         } catch (error) {
           console.error('Failed to save service group position:', error);
         }

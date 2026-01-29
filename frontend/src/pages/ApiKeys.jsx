@@ -170,7 +170,7 @@ export default function ApiKeys() {
           <p className="text-sm text-gray-500">Create one to allow GridIPAM to fetch container IPs</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {apiKeys?.map((key) => (
             <div
               key={key.id}

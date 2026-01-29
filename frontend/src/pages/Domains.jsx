@@ -399,6 +399,13 @@ export default function Domains() {
   const handleSaveDynhost = () => {
     if (!editingDomain) return;
 
+    // For new config, credentials are required
+    const isNewConfig = !dynhostConfig?.hasCredentials;
+    if (isNewConfig && (!dynhostForm.username || !dynhostForm.password)) {
+      toast.error('Username and password are required for new DynHost configuration');
+      return;
+    }
+
     const provider = dynhostForm.provider || 'OVH';
     const data = {
       provider,
@@ -1238,7 +1245,11 @@ export default function Domains() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm text-gray-400 mb-1">
-                          Username {dynhostConfig?.hasCredentials && '(saved)'}
+                          Username {dynhostConfig?.hasCredentials ? (
+                            <span className="text-gray-500">(saved - leave empty to keep)</span>
+                          ) : (
+                            <span className="text-red-400">*</span>
+                          )}
                         </label>
                         <input
                           type="text"
@@ -1246,13 +1257,17 @@ export default function Domains() {
                           onChange={(e) =>
                             setDynhostForm({ ...dynhostForm, username: e.target.value })
                           }
-                          placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'username'}
+                          placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'username (required)'}
                           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                         />
                       </div>
                       <div>
                         <label className="block text-sm text-gray-400 mb-1">
-                          Password {dynhostConfig?.hasCredentials && '(saved)'}
+                          Password {dynhostConfig?.hasCredentials ? (
+                            <span className="text-gray-500">(saved - leave empty to keep)</span>
+                          ) : (
+                            <span className="text-red-400">*</span>
+                          )}
                         </label>
                         <input
                           type="password"
@@ -1260,7 +1275,7 @@ export default function Domains() {
                           onChange={(e) =>
                             setDynhostForm({ ...dynhostForm, password: e.target.value })
                           }
-                          placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'password'}
+                          placeholder={dynhostConfig?.hasCredentials ? '••••••••' : 'password (required)'}
                           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
                         />
                       </div>
