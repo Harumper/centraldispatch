@@ -40,7 +40,7 @@ router.get('/domain/:domainId', async (req, res) => {
     const config = await prisma.dynHostConfig.findUnique({
       where: { domainId },
       include: {
-        domain: { select: { id: true, name: true } }
+        domain: { select: { id: true, name: true, ovhCredentialId: true } }
       }
     });
 
@@ -48,12 +48,17 @@ router.get('/domain/:domainId', async (req, res) => {
       return res.status(404).json({ error: 'DynHost config not found' });
     }
 
+    // For OVH_API, hasCredentials is true if domain has OVH credentials linked
+    const hasCredentials = config.provider === 'OVH_API'
+      ? !!config.domain?.ovhCredentialId
+      : !!(config.username && config.password);
+
     // Don't send encrypted credentials
     res.json({
       ...config,
       username: '********',
       password: '********',
-      hasCredentials: !!(config.username && config.password)
+      hasCredentials
     });
   } catch (error) {
     console.error('Error fetching DynHost config:', error);
@@ -115,7 +120,7 @@ router.post('/domain/:domainId', async (req, res) => {
           checkInterval: checkInterval || 300
         },
         include: {
-          domain: { select: { id: true, name: true } }
+          domain: { select: { id: true, name: true, ovhCredentialId: true } }
         }
       });
 
@@ -130,12 +135,25 @@ router.post('/domain/:domainId', async (req, res) => {
         userId: req.session?.user?.id
       });
     } else {
-      // Create new - credentials required
-      if (!username || !password) {
+      // Create new - credentials required (except for OVH_API which uses domain's OVH credentials)
+      const isOvhApi = provider === 'OVH_API';
+
+      if (!isOvhApi && (!username || !password)) {
         return res.status(400).json({ error: 'username and password are required for new config' });
       }
 
-      const encrypted = encryptCredentials(username, password);
+      // For OVH_API, verify domain has OVH credentials
+      if (isOvhApi && !domain.ovhCredentialId) {
+        return res.status(400).json({ error: 'Domain must have OVH credentials linked to use OVH API mode' });
+      }
+
+      // For OVH_API, use placeholder values (actual auth is done via OVH API)
+      let encrypted = null;
+      if (isOvhApi) {
+        encrypted = { username: 'OVH_API', password: 'OVH_API' };
+      } else {
+        encrypted = encryptCredentials(username, password);
+      }
 
       config = await prisma.dynHostConfig.create({
         data: {
@@ -148,7 +166,7 @@ router.post('/domain/:domainId', async (req, res) => {
           checkInterval: checkInterval || 300
         },
         include: {
-          domain: { select: { id: true, name: true } }
+          domain: { select: { id: true, name: true, ovhCredentialId: true } }
         }
       });
 
@@ -242,18 +260,25 @@ router.get('/', async (req, res) => {
   try {
     const configs = await prisma.dynHostConfig.findMany({
       include: {
-        domain: { select: { id: true, name: true } }
+        domain: { select: { id: true, name: true, ovhCredentialId: true } }
       },
       orderBy: { hostname: 'asc' }
     });
 
     // Hide credentials
-    const safeConfigs = configs.map(c => ({
-      ...c,
-      username: '********',
-      password: '********',
-      hasCredentials: !!(c.username && c.password)
-    }));
+    const safeConfigs = configs.map(c => {
+      // For OVH_API, hasCredentials is true if domain has OVH credentials linked
+      const hasCredentials = c.provider === 'OVH_API'
+        ? !!c.domain?.ovhCredentialId
+        : !!(c.username && c.password);
+
+      return {
+        ...c,
+        username: '********',
+        password: '********',
+        hasCredentials
+      };
+    });
 
     res.json(safeConfigs);
   } catch (error) {

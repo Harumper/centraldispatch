@@ -399,10 +399,17 @@ export default function Domains() {
   const handleSaveDynhost = () => {
     if (!editingDomain) return;
 
-    // For new config, credentials are required
+    // For new config, credentials are required (except for OVH_API which uses domain's OVH credentials)
     const isNewConfig = !dynhostConfig?.hasCredentials;
-    if (isNewConfig && (!dynhostForm.username || !dynhostForm.password)) {
+    const isOvhApi = dynhostForm.provider === 'OVH_API';
+    if (isNewConfig && !isOvhApi && (!dynhostForm.username || !dynhostForm.password)) {
       toast.error('Username and password are required for new DynHost configuration');
+      return;
+    }
+
+    // For OVH_API, check that the domain has OVH credentials linked
+    if (isOvhApi && !editingDomain?.ovhCredentialId) {
+      toast.error('Please link OVH credentials to this domain first (General tab)');
       return;
     }
 
