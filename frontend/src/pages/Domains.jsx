@@ -46,6 +46,7 @@ export default function Domains() {
     certificateType: 'LETSENCRYPT',
     ovhCredentialId: '',
     wildcardSans: [],
+    wwwRedirect: 'NONE',
   });
   const [dynhostForm, setDynhostForm] = useState({
     enabled: false,
@@ -350,6 +351,7 @@ export default function Domains() {
       certificateType: 'LETSENCRYPT',
       ovhCredentialId: '',
       wildcardSans: [],
+      wwwRedirect: 'NONE',
     });
     setDynhostForm({
       enabled: false,
@@ -377,6 +379,7 @@ export default function Domains() {
       certificateType: domain.certificateType || 'LETSENCRYPT',
       ovhCredentialId: domain.ovhCredentialId || '',
       wildcardSans: domain.wildcardSans || [],
+      wwwRedirect: domain.wwwRedirect || 'NONE',
     });
     setShowModal(true);
   };
@@ -838,10 +841,13 @@ export default function Domains() {
                     </div>
                   )}
 
-                  {formData.provider === 'OVH' && ovhCredentials?.length > 0 && (
+                  {ovhCredentials?.length > 0 && (
                     <div>
                       <label className="block text-sm text-gray-400 mb-1">
                         OVH Credential
+                        <span className="text-gray-500 text-xs ml-2">
+                          (for DNS sync, DynHost API, etc.)
+                        </span>
                       </label>
                       <select
                         value={formData.ovhCredentialId}
@@ -857,6 +863,9 @@ export default function Domains() {
                           </option>
                         ))}
                       </select>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Required for OVH API DynHost and DNS synchronization
+                      </p>
                     </div>
                   )}
                   <div>
@@ -877,6 +886,29 @@ export default function Domains() {
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-400 mb-1">
+                      WWW Redirect
+                    </label>
+                    <select
+                      value={formData.wwwRedirect}
+                      onChange={(e) =>
+                        setFormData({ ...formData, wwwRedirect: e.target.value })
+                      }
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                    >
+                      <option value="NONE">None</option>
+                      <option value="APEX_TO_WWW">
+                        {formData.name || 'domain.com'} → www.{formData.name || 'domain.com'}
+                      </option>
+                      <option value="WWW_TO_APEX">
+                        www.{formData.name || 'domain.com'} → {formData.name || 'domain.com'}
+                      </option>
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Permanent 301 redirect between apex domain and www subdomain
+                    </p>
                   </div>
                   <div className="flex items-center">
                     <label className="flex items-center">
@@ -1238,16 +1270,29 @@ export default function Domains() {
                   </div>
 
                   {dynhostForm.provider === 'OVH_API' ? (
-                    <div className="p-4 bg-blue-900/30 border border-blue-700 rounded-lg">
-                      <p className="text-sm text-blue-300">
-                        <strong>OVH API mode:</strong> Uses the OVH credentials configured for this domain.
-                        {!editingDomain?.ovhCredentialId && (
-                          <span className="text-yellow-400 block mt-1">
-                            Warning: No OVH credentials are linked to this domain. Please configure them first.
-                          </span>
-                        )}
-                      </p>
-                    </div>
+                    editingDomain?.ovhCredentialId ? (
+                      <div className="p-4 bg-green-900/30 border border-green-700 rounded-lg">
+                        <p className="text-sm text-green-300">
+                          <strong>OVH API mode:</strong> Uses the OVH credentials configured for this domain.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-yellow-900/30 border border-yellow-600 rounded-lg">
+                        <p className="text-sm text-yellow-300">
+                          <strong>OVH API mode:</strong> No OVH credentials linked to this domain.
+                        </p>
+                        <p className="text-sm text-yellow-200 mt-2">
+                          Please go to the <strong>General</strong> tab and select an OVH Credential first.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('general')}
+                          className="mt-3 px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white text-sm rounded-lg transition-colors"
+                        >
+                          Go to General Tab
+                        </button>
+                      </div>
+                    )
                   ) : (
                     <div className="grid grid-cols-2 gap-4">
                       <div>

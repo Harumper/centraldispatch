@@ -166,6 +166,12 @@ enum DomainStatus {
   PENDING_SYNC
 }
 
+enum WwwRedirect {
+  NONE
+  APEX_TO_WWW
+  WWW_TO_APEX
+}
+
 model Domain {
   id              String          @id @default(uuid())
   name            String          @unique
@@ -185,6 +191,9 @@ model Domain {
 
   // HTTPS redirect configuration
   forceHttps      Boolean         @default(true)
+
+  // WWW redirect configuration (apex ↔ www)
+  wwwRedirect     WwwRedirect     @default(NONE)
 
   // Certificate configuration
   certificateType CertificateType @default(LETSENCRYPT)
