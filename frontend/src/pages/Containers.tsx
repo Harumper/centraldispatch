@@ -59,31 +59,31 @@ export default function Containers() {
 
   const createMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => traefikApi.createInstance(data),
-    onSuccess: () => { toast.success('Instance created'); queryClient.invalidateQueries(['traefik-instances']); closeModal(); },
+    onSuccess: () => { toast.success('Instance created'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); closeModal(); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to create'),
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => traefikApi.updateInstance(id, data),
-    onSuccess: () => { toast.success('Instance updated'); queryClient.invalidateQueries(['traefik-instances']); closeModal(); },
+    onSuccess: () => { toast.success('Instance updated'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); closeModal(); },
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deleteInstance(id),
-    onSuccess: () => { toast.success('Instance deleted'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: () => { toast.success('Instance deleted'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to delete'),
   });
   const deployMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deploy(id),
-    onSuccess: () => { toast.success('Instance deployed'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: () => { toast.success('Instance deployed'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to deploy'),
   });
   const startMutation = useMutation({
     mutationFn: (id: string) => traefikApi.start(id),
-    onSuccess: () => { toast.success('Instance started'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: () => { toast.success('Instance started'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to start'),
   });
   const stopMutation = useMutation({
     mutationFn: (id: string) => traefikApi.stop(id),
-    onSuccess: () => { toast.success('Instance stopped'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: () => { toast.success('Instance stopped'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to stop'),
   });
   const generateConfigMutation = useMutation({
@@ -94,19 +94,19 @@ export default function Containers() {
 
   const updateContainerMutation = useMutation({
     mutationFn: (id: string) => traefikApi.update(id),
-    onSuccess: (data: any) => { toast.success(data.data?.message || 'Updated to latest version'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: (data: any) => { toast.success(data.data?.message || 'Updated to latest version'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to update'),
   });
 
   const deployWafMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deployWaf(id),
-    onSuccess: () => { toast.success('WAF deployed'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: () => { toast.success('WAF deployed'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to deploy WAF'),
   });
 
   const undeployWafMutation = useMutation({
     mutationFn: (id: string) => traefikApi.undeployWaf(id),
-    onSuccess: () => { toast.success('WAF removed'); queryClient.invalidateQueries(['traefik-instances']); },
+    onSuccess: () => { toast.success('WAF removed'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to remove WAF'),
   });
 

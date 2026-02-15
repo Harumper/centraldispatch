@@ -40,7 +40,7 @@ export default function OvhCredentials() {
   });
 
   const createMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, OvhFormData>({
-    mutationFn: (data) => editingId ? ovhApi.updateCredential(editingId, data) : ovhApi.createCredential(data),
+    mutationFn: (data) => editingId ? ovhApi.updateCredential(editingId, data as unknown as Record<string, unknown>) : ovhApi.createCredential(data as unknown as Record<string, unknown>),
     onSuccess: () => {
       toast.success(editingId ? 'Credential updated' : 'Credential added');
       queryClient.invalidateQueries({ queryKey: ['ovh-credentials'] });

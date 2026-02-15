@@ -55,7 +55,7 @@ export default function ApiKeyFormModal({ onClose, onCreated }: ApiKeyFormModalP
         expiresAt: expiresAt || undefined,
       };
 
-      const response = await apiKeysApi.create(data);
+      const response = await apiKeysApi.create(data as unknown as Record<string, unknown>);
       toast.success('API Key created');
       onCreated(response.data.token);
     } catch (err) {

@@ -3,6 +3,7 @@ import ReactFlow, {
   Background,
   Controls,
   MiniMap,
+  ConnectionMode,
   ReactFlowProvider,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -96,7 +97,7 @@ export default function Canvas() {
               <button
                 onClick={() => setViewMode('canvas')}
                 className={`flex items-center px-3 py-1.5 rounded transition-colors ${
-                  viewMode === 'canvas'
+                  (viewMode as ViewMode) === 'canvas'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-400 hover:text-white'
                 }`}
@@ -143,7 +144,7 @@ export default function Canvas() {
         onPaneClick={onPaneClick}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        connectionMode="loose"
+        connectionMode={ConnectionMode.Loose}
         fitView
         className="bg-gray-900"
         defaultEdgeOptions={{ type: 'smoothstep', animated: true }}

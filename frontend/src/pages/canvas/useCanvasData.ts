@@ -176,10 +176,16 @@ export function useCanvasData(showInternet: boolean) {
     },
   });
 
-  const applyAllChanges = useMutation({
-    mutationFn: () => traefikApi.applyAll(),
+  interface ApplyAllResponse {
+    data: {
+      results: Array<{ success: boolean }>;
+    };
+  }
+
+  const applyAllChanges = useMutation<ApplyAllResponse, Error, void>({
+    mutationFn: () => traefikApi.applyAll() as Promise<ApplyAllResponse>,
     onSuccess: (response) => {
-      const results = (response.data as { results: Array<{ success: boolean }> }).results || [];
+      const results = response.data.results || [];
       const successCount = results.filter((r) => r.success).length;
       const failCount = results.filter((r) => !r.success).length;
       if (failCount === 0) {

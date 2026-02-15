@@ -140,7 +140,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
       (c) => c.type === 'position' && 'position' in c && c.position
     );
     if (positionChanges.length > 0) {
-      const movedNodeIds = positionChanges.map((c) => c.id);
+      const movedNodeIds = positionChanges.map((c) => 'id' in c ? c.id : '').filter(Boolean);
       const updatedEdges = get().edges.map((edge) => {
         if (movedNodeIds.includes(edge.source) || movedNodeIds.includes(edge.target)) {
           const sourceNode = newNodes.find((n) => n.id === edge.source);

@@ -7,10 +7,10 @@ import { channelTypeIcons, channelTypeColors } from './notifications/constants';
 import ChannelModal from './notifications/ChannelModal';
 import NotificationSidebar from './notifications/NotificationSidebar';
 import StatsBar from './notifications/StatsBar';
-import type { NotificationChannel, NotificationLog } from '../types/models';
+import type { NotificationChannel, NotificationLog, NotificationEvent } from '../types/models';
 
 interface NotificationEventOption {
-  value: string;
+  value: NotificationEvent;
   label: string;
 }
 

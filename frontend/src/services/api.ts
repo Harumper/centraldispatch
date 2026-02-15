@@ -82,7 +82,7 @@ export const routeApi = {
   getRoutes: (params?: Record<string, unknown>) => api.get('/routes', { params }),
   getRoute: (id: string) => api.get(`/routes/${id}`),
   createRoute: (data: Record<string, unknown>) => api.post('/routes', data),
-  updateRoute: (id: string, data: Record<string, unknown>) => api.put(`/routes/${id}`, data),
+  updateRoute: (id: string, data: Record<string, unknown> | object) => api.put(`/routes/${id}`, data),
   toggleRoute: (id: string) => api.patch(`/routes/${id}/toggle`),
   deleteRoute: (id: string) => api.delete(`/routes/${id}`),
 };
@@ -158,9 +158,9 @@ export const certificateApi = {
 };
 
 export const importApi = {
-  preview: (config: string, traefikId: string) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
-  import: (config: string, traefikId: string) => api.post('/import/yaml', { config, traefikId, dryRun: false }),
-  export: (traefikId: string) => api.get('/import/yaml/export', { params: { traefikId } }),
+  preview: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
+  import: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: false }),
+  export: (traefikId: string | null) => api.get('/import/yaml/export', { params: { traefikId } }),
 };
 
 export const middlewareApi = {
@@ -191,7 +191,7 @@ export const settingsApi = {
 export const apiKeysApi = {
   list: () => api.get('/api-keys'),
   get: (id: string) => api.get(`/api-keys/${id}`),
-  create: (data: Record<string, unknown>) => api.post('/api-keys', data),
+  create: (data: Record<string, unknown> | object) => api.post('/api-keys', data),
   update: (id: string, data: Record<string, unknown>) => api.patch(`/api-keys/${id}`, data),
   toggle: (id: string) => api.patch(`/api-keys/${id}/toggle`),
   delete: (id: string) => api.delete(`/api-keys/${id}`),
@@ -226,14 +226,14 @@ export const containerUpdatesApi = {
 };
 
 export const usersApi = {
-  getMe: (): Promise<AxiosResponse> => api.get('/users/me').then(r => r.data),
-  getRoles: (): Promise<AxiosResponse> => api.get('/users/roles').then(r => r.data),
-  list: (params?: Record<string, unknown>): Promise<AxiosResponse> => api.get('/users', { params }).then(r => r.data),
-  get: (id: string): Promise<AxiosResponse> => api.get(`/users/${id}`).then(r => r.data),
-  create: (data: Record<string, unknown>): Promise<AxiosResponse> => api.post('/users', data).then(r => r.data),
-  update: (id: string, data: Record<string, unknown>): Promise<AxiosResponse> => api.put(`/users/${id}`, data).then(r => r.data),
-  delete: (id: string): Promise<AxiosResponse> => api.delete(`/users/${id}`).then(r => r.data),
-  approve: (id: string, role: string): Promise<AxiosResponse> => api.post(`/users/${id}/approve`, { role }).then(r => r.data),
-  reject: (id: string): Promise<AxiosResponse> => api.post(`/users/${id}/reject`).then(r => r.data),
-  getStats: (): Promise<AxiosResponse> => api.get('/users/stats/summary').then(r => r.data),
+  getMe: (): Promise<unknown> => api.get('/users/me').then(r => r.data),
+  getRoles: (): Promise<unknown> => api.get('/users/roles').then(r => r.data),
+  list: (params?: Record<string, unknown>): Promise<unknown> => api.get('/users', { params }).then(r => r.data),
+  get: (id: string): Promise<unknown> => api.get(`/users/${id}`).then(r => r.data),
+  create: (data: Record<string, unknown>): Promise<unknown> => api.post('/users', data).then(r => r.data),
+  update: (id: string, data: Record<string, unknown>): Promise<unknown> => api.put(`/users/${id}`, data).then(r => r.data),
+  delete: (id: string): Promise<unknown> => api.delete(`/users/${id}`).then(r => r.data),
+  approve: (id: string, role: string): Promise<unknown> => api.post(`/users/${id}/approve`, { role }).then(r => r.data),
+  reject: (id: string): Promise<unknown> => api.post(`/users/${id}/reject`).then(r => r.data),
+  getStats: (): Promise<unknown> => api.get('/users/stats/summary').then(r => r.data),
 };

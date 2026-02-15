@@ -20,7 +20,7 @@ interface LogToolbarProps {
   stats: LogStats;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  searchInputRef: RefObject<HTMLInputElement | null>;
+  searchInputRef: RefObject<HTMLInputElement>;
   filter: LogFilter;
   onFilterChange: (filter: LogFilter) => void;
   isStreaming: boolean;

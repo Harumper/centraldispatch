@@ -46,13 +46,13 @@ export default function Users() {
 
   const { data: users = [], isLoading, error } = useQuery<User[]>({
     queryKey: ['users', { search, status: statusFilter, role: roleFilter }],
-    queryFn: () => usersApi.list({ search, status: statusFilter, role: roleFilter }),
+    queryFn: () => usersApi.list({ search, status: statusFilter, role: roleFilter }) as Promise<User[]>,
     enabled: isAdmin,
   });
 
   const { data: myInfo } = useQuery<MyInfo>({
     queryKey: ['users', 'me'],
-    queryFn: usersApi.getMe,
+    queryFn: () => usersApi.getMe() as Promise<MyInfo>,
   });
 
   const createMutation = useMutation({

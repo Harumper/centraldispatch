@@ -115,8 +115,8 @@ export default function DomainFormModal({
           {activeTab === 'dynhost' && editingDomain && (
             <DynHostTab
               domain={editingDomain}
-              publicIp={publicIp}
-              onSwitchTab={setActiveTab}
+              publicIp={publicIp ?? null}
+              onSwitchTab={setActiveTab as (tab: string) => void}
             />
           )}
 
