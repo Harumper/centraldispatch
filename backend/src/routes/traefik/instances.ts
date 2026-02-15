@@ -1,0 +1,123 @@
+/**
+ * Instance Routes
+ * Handles reading and deleting Traefik instances (GET / DELETE).
+ * Create and update operations are in instanceMutations.ts.
+ *
+ * Both routers are merged here so the parent module can import
+ * a single default router from this file (facade pattern).
+ */
+
+import { Router, Request, Response } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import mutationsRouter from './instanceMutations.js';
+
+const router = Router();
+
+// Mount mutation routes (POST, PUT) from the extracted module
+router.use(mutationsRouter);
+
+// Get all Traefik instances
+router.get('/instances', async (req: Request, res: Response) => {
+  try {
+    const instances = await prisma.traefikInstance.findMany({
+      include: {
+        domains: true,
+        children: true,
+        config: true,
+        entryPoints: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    res.json(instances);
+  } catch (error) {
+    console.error('Error fetching instances:', error);
+    res.status(500).json({ error: 'Failed to fetch instances' });
+  }
+});
+
+// Get instance by ID
+router.get('/instances/:id', async (req: Request, res: Response) => {
+  try {
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id: req.params.id },
+      include: {
+        domains: {
+          include: { routes: true }
+        },
+        children: true,
+        parent: true,
+        config: true,
+        entryPoints: {
+          orderBy: { port: 'asc' }
+        }
+      }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error fetching instance:', error);
+    res.status(500).json({ error: 'Failed to fetch instance' });
+  }
+});
+
+// Delete instance
+router.delete('/instances/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { domains: true, children: true, parent: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.children.length > 0) {
+      return res.status(400).json({
+        error: 'Cannot delete instance with child instances'
+      });
+    }
+
+    // Detach domains first
+    await prisma.domain.updateMany({
+      where: { traefikId: id },
+      data: { traefikId: null }
+    });
+
+    // Mark parent as dirty if this instance was a child
+    if (instance.parent) {
+      await prisma.traefikInstance.update({
+        where: { id: instance.parent.id },
+        data: { configDirty: true }
+      });
+    }
+
+    // Delete config and instance
+    await prisma.traefikConfig.deleteMany({ where: { instanceId: id } });
+    await prisma.traefikInstance.delete({ where: { id } });
+
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      resourceName: instance.name,
+      previousState: instance,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting instance:', error);
+    res.status(500).json({ error: 'Failed to delete instance' });
+  }
+});
+
+export default router;

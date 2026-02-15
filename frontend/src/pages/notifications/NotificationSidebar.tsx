@@ -1,0 +1,112 @@
+import {
+  CheckCircleIcon,
+  XCircleIcon,
+} from '@heroicons/react/24/outline';
+import { channelTypeColors, eventCategories } from './constants';
+import type { NotificationChannel, NotificationLog } from '../../types/models';
+
+interface NotificationEvent {
+  value: string;
+  label: string;
+}
+
+interface LogWithChannel extends NotificationLog {
+  channel?: Pick<NotificationChannel, 'name' | 'type'>;
+}
+
+interface NotificationSidebarProps {
+  logs: LogWithChannel[];
+  events: NotificationEvent[];
+  expandedLogs: boolean;
+  onToggleExpanded: () => void;
+  formatDate: (date: string | null | undefined) => string;
+}
+
+export default function NotificationSidebar({
+  logs,
+  events,
+  expandedLogs,
+  onToggleExpanded,
+  formatDate,
+}: NotificationSidebarProps) {
+  return (
+    <div className="space-y-6">
+      {/* Recent logs */}
+      <div className="bg-gray-800 rounded-xl border border-gray-700">
+        <div className="flex items-center justify-between p-4 border-b border-gray-700">
+          <h3 className="text-lg font-medium text-white">Recent Activity</h3>
+          <button
+            onClick={onToggleExpanded}
+            className="text-xs text-primary-400 hover:text-primary-300"
+          >
+            {expandedLogs ? 'Show less' : 'Show all'}
+          </button>
+        </div>
+
+        {logs.length > 0 ? (
+          <div className="divide-y divide-gray-700">
+            {(expandedLogs ? logs : logs.slice(0, 5)).map((log) => (
+              <div
+                key={log.id}
+                className="flex items-start gap-3 p-3"
+              >
+                {log.success ? (
+                  <CheckCircleIcon className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
+                ) : (
+                  <XCircleIcon className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm text-white truncate">{log.subject}</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className={`px-1.5 py-0.5 text-xs rounded ${channelTypeColors[log.channel?.type || ''] || 'bg-gray-700'}`}>
+                      {log.channel?.name || 'Unknown'}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {formatDate(log.createdAt)}
+                    </span>
+                  </div>
+                  {log.error && (
+                    <p className="text-xs text-red-400 mt-1 truncate">{log.error}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-6 text-center text-gray-500 text-sm">
+            No recent activity
+          </div>
+        )}
+      </div>
+
+      {/* Available Event Types */}
+      <div className="bg-gray-800 rounded-xl border border-gray-700 p-4">
+        <h3 className="text-lg font-medium text-white mb-4">Available Events</h3>
+        <div className="space-y-4">
+          {Object.entries(eventCategories).map(([category, categoryEvents]) => (
+            <div key={category}>
+              <div className="text-xs font-medium text-gray-500 uppercase mb-2">
+                {category}
+              </div>
+              <div className="space-y-1">
+                {categoryEvents.map((eventValue) => {
+                  const event = events?.find((e) => e.value === eventValue);
+                  if (!event) return null;
+                  return (
+                    <div
+                      key={eventValue}
+                      className="flex items-center gap-2 text-sm text-gray-400 py-1"
+                    >
+                      <div className="w-1.5 h-1.5 rounded-full bg-gray-600"></div>
+                      {event.label}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

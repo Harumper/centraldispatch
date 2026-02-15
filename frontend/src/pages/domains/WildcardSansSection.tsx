@@ -1,0 +1,141 @@
+import type { Domain } from '../../types/models';
+import type { DomainFormData } from './GeneralTab';
+
+interface WildcardAnalysis {
+  missingWildcards?: { wildcard: string; subdomains: string[] }[];
+  routesAnalyzed: number;
+}
+
+interface WildcardSansSectionProps {
+  formData: DomainFormData;
+  setFormData: React.Dispatch<React.SetStateAction<DomainFormData>>;
+  editingDomain: Domain | null;
+  wildcardAnalysis: WildcardAnalysis | null;
+  isAnalyzingWildcards: boolean;
+  onSyncWildcards: (domainId: string) => void;
+  isSyncingWildcards: boolean;
+}
+
+export default function WildcardSansSection({
+  formData,
+  setFormData,
+  editingDomain,
+  wildcardAnalysis,
+  isAnalyzingWildcards,
+  onSyncWildcards,
+  isSyncingWildcards,
+}: WildcardSansSectionProps) {
+  return (
+    <div>
+      <label className="block text-sm text-gray-400 mb-1">
+        Wildcard SANs (sous-domaines multi-niveaux)
+      </label>
+
+      {/* Auto-detection panel - only when editing existing domain */}
+      {editingDomain && (
+        <div className="mb-3 p-3 bg-gray-700/50 rounded-lg border border-gray-600">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-gray-300 font-medium">Detection automatique</span>
+            {isAnalyzingWildcards ? (
+              <span className="text-xs text-gray-500">Analyse en cours...</span>
+            ) : wildcardAnalysis?.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onSyncWildcards(editingDomain.id)}
+                disabled={isSyncingWildcards}
+                className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors disabled:opacity-50"
+              >
+                {isSyncingWildcards ? 'Sync...' : 'Synchroniser'}
+              </button>
+            ) : (
+              <span className="text-xs text-green-400">OK</span>
+            )}
+          </div>
+
+          {isAnalyzingWildcards ? (
+            <div className="flex items-center gap-2 text-gray-400 text-sm">
+              <div className="animate-spin h-4 w-4 border-2 border-primary-500 border-t-transparent rounded-full"></div>
+              Analyse des routes...
+            </div>
+          ) : wildcardAnalysis ? (
+            <div className="space-y-2">
+              {wildcardAnalysis.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
+                <div className="text-sm">
+                  <span className="text-yellow-400">Wildcards manquants :</span>
+                  <ul className="mt-1 space-y-1">
+                    {wildcardAnalysis.missingWildcards.map((wc, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs">
+                        <span className="text-yellow-300 font-mono">{wc.wildcard}</span>
+                        <span className="text-gray-500">&larr;</span>
+                        <span className="text-gray-400">
+                          {wc.subdomains.slice(0, 3).join(', ')}
+                          {wc.subdomains.length > 3 && ` +${wc.subdomains.length - 3}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : wildcardAnalysis.routesAnalyzed > 0 ? (
+                <p className="text-xs text-green-400">
+                  Tous les wildcards necessaires sont configures ({wildcardAnalysis.routesAnalyzed} routes analysees)
+                </p>
+              ) : (
+                <p className="text-xs text-gray-500">
+                  Aucune route avec sous-sous-domaine detectee
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-gray-500">
+              Ajoutez des routes avec sous-sous-domaines pour activer la detection
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Manual wildcard list */}
+      <div className="space-y-2">
+        {(formData.wildcardSans || []).map((san, index) => (
+          <div key={index} className="flex gap-2">
+            <input
+              type="text"
+              value={san}
+              onChange={(e) => {
+                const newSans = [...formData.wildcardSans];
+                newSans[index] = e.target.value;
+                setFormData({ ...formData, wildcardSans: newSans });
+              }}
+              placeholder="*.api.example.com"
+              className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const newSans = formData.wildcardSans.filter((_, i) => i !== index);
+                setFormData({ ...formData, wildcardSans: newSans });
+              }}
+              className="px-3 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30"
+            >
+              &#10005;
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => {
+            setFormData({
+              ...formData,
+              wildcardSans: [...(formData.wildcardSans || []), `*.api.${formData.name || 'example.com'}`],
+            });
+          }}
+          className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-primary-400"
+        >
+          + Ajouter un wildcard SAN manuellement
+        </button>
+      </div>
+      <p className="text-xs text-gray-500 mt-1">
+        Pour les sous-sous-domaines (ex: dev.api.example.com), ajoutez *.api.example.com
+      </p>
+    </div>
+  );
+}

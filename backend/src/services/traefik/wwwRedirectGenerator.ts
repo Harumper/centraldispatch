@@ -1,0 +1,122 @@
+/**
+ * WWW Redirect Generator
+ * Generates WWW redirect routers and middleware for a domain.
+ * Handles APEX_TO_WWW (domain.com -> www.domain.com)
+ * and WWW_TO_APEX (www.domain.com -> domain.com)
+ */
+
+/** Domain object relevant to WWW redirect generation */
+interface DomainForWwwRedirect {
+  name: string;
+  wwwRedirect: string | null;
+  certificateType: string;
+  wildcardSans: string[];
+  routes: Array<{ name: string }>;
+}
+
+/** Mutable dynamic config structure */
+interface DynamicConfigMutable {
+  http: {
+    routers: Record<string, any>;
+    services: Record<string, any>;
+    middlewares: Record<string, any>;
+  };
+  [key: string]: any;
+}
+
+/**
+ * Generate WWW redirect routers and middleware for a domain
+ * @param config - The dynamic config object to mutate
+ * @param domain - The domain object
+ * @param httpEntryPoints - HTTP entry point names
+ * @param httpsEntryPoints - HTTPS entry point names
+ * @param serviceName - Existing service name to attach to redirect routers
+ * @param isMkcert - Whether the domain uses mkcert certificate
+ */
+export function generateWwwRedirect(
+  config: DynamicConfigMutable,
+  domain: DomainForWwwRedirect,
+  httpEntryPoints: string[],
+  httpsEntryPoints: string[],
+  serviceName: string | null,
+  isMkcert: boolean
+): void {
+  if (!domain.wwwRedirect || domain.wwwRedirect === 'NONE') {
+    return;
+  }
+
+  const domainSlug: string = domain.name.replace(/\./g, '-');
+  let sourceHost: string;
+  let targetHost: string;
+
+  if (domain.wwwRedirect === 'APEX_TO_WWW') {
+    sourceHost = domain.name;
+    targetHost = `www.${domain.name}`;
+  } else if (domain.wwwRedirect === 'WWW_TO_APEX') {
+    sourceHost = `www.${domain.name}`;
+    targetHost = domain.name;
+  } else {
+    return;
+  }
+
+  const escapedSource: string = sourceHost.replace(/\./g, '[.]');
+
+  // Create redirect middleware
+  const middlewareName: string = `redirect-www-${domainSlug}`;
+  config.http.middlewares[middlewareName] = {
+    redirectRegex: {
+      regex: `^https?://${escapedSource}/(.*)`,
+      replacement: `https://${targetHost}/\${1}`,
+      permanent: true
+    }
+  };
+
+  // We need a service to attach to the routers - use noop or existing service
+  // Traefik requires a service even with redirect middleware, use the provided one or create a noop
+  const redirectServiceName: string = serviceName || `noop-www-${domainSlug}`;
+  if (!serviceName) {
+    config.http.services[redirectServiceName] = {
+      loadBalancer: {
+        servers: [{ url: 'http://127.0.0.1' }]
+      }
+    };
+  }
+
+  // ACME challenge exclusion for Let's Encrypt
+  const acmeExclusion: string = isMkcert ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+
+  // TLS config
+  const tlsConfig: Record<string, any> = isMkcert
+    ? {}
+    : {
+        certResolver: 'letsencrypt',
+        domains: [{
+          main: domain.name,
+          sans: [
+            `*.${domain.name}`,
+            ...(domain.wildcardSans || [])
+          ]
+        }]
+      };
+
+  // HTTPS router for redirect
+  config.http.routers[`redirect-www-${domainSlug}-https`] = {
+    rule: `Host(\`${sourceHost}\`)${acmeExclusion}`,
+    entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+    middlewares: [middlewareName],
+    service: redirectServiceName,
+    tls: tlsConfig,
+    priority: 10
+  };
+
+  // HTTP router for redirect (if HTTP entry points exist)
+  if (httpEntryPoints.length > 0) {
+    config.http.routers[`redirect-www-${domainSlug}-http`] = {
+      rule: `Host(\`${sourceHost}\`)${acmeExclusion}`,
+      entryPoints: httpEntryPoints,
+      middlewares: [middlewareName],
+      service: redirectServiceName,
+      priority: 10
+    };
+  }
+}

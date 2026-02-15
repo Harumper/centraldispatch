@@ -24,8 +24,9 @@ WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
+COPY tsconfig.json ./
 
-# Install all dependencies (including devDependencies for Prisma)
+# Install all dependencies (including devDependencies for Prisma + TypeScript)
 RUN npm ci
 
 # Copy Prisma schema
@@ -36,6 +37,9 @@ RUN npx prisma generate --schema=./src/prisma/schema.prisma
 
 # Copy source code
 COPY . .
+
+# Build TypeScript
+RUN npm run build
 
 # Stage 3: Production
 FROM node:20-alpine AS production
@@ -60,7 +64,10 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
-# Copy source code
+# Copy built JavaScript from TypeScript compilation
+COPY --from=builder /app/dist ./dist
+
+# Copy source code (for .js files not yet migrated + prisma schema)
 COPY --chown=nodejs:nodejs . .
 
 # Copy entrypoint script

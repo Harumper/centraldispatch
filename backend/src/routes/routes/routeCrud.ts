@@ -1,0 +1,253 @@
+import { Router } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+import wafService from '../../services/wafService.js';
+
+const router = Router();
+
+/**
+ * Validate and normalize service URL based on route type
+ */
+export function validateServiceUrl(serviceUrl, routeType) {
+  if (!serviceUrl) return serviceUrl;
+
+  if (routeType === 'HTTP') {
+    if (serviceUrl.startsWith('tcp://') || serviceUrl.startsWith('udp://')) {
+      return serviceUrl.replace(/^tcp:\/\//, 'http://').replace(/^udp:\/\//, 'http://');
+    } else if (!serviceUrl.startsWith('http://') && !serviceUrl.startsWith('https://')) {
+      return `http://${serviceUrl}`;
+    }
+  } else if (routeType === 'TCP') {
+    if (serviceUrl.startsWith('http://') || serviceUrl.startsWith('https://')) {
+      return serviceUrl.replace(/^https?:\/\//, 'tcp://');
+    } else if (!serviceUrl.startsWith('tcp://')) {
+      return `tcp://${serviceUrl}`;
+    }
+  } else if (routeType === 'UDP') {
+    if (!serviceUrl.startsWith('udp://')) {
+      return `udp://${serviceUrl.replace(/^.*:\/\//, '')}`;
+    }
+  }
+
+  return serviceUrl;
+}
+
+/**
+ * Auto-redeploy WAF container when routes change
+ * This triggers a container restart with updated settings
+ */
+export async function autoRedeployWafIfNeeded(traefikId) {
+  if (!traefikId) return;
+
+  try {
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id: traefikId },
+      select: { wafEnabled: true, wafContainerName: true, name: true }
+    });
+
+    // Only redeploy if WAF is enabled and container exists
+    if (dispatcher?.wafEnabled && dispatcher?.wafContainerName) {
+      console.log(`[Route Change] Auto-redeploying WAF for dispatcher ${dispatcher.name}`);
+      await wafService.redeploy(traefikId);
+    }
+  } catch (err) {
+    console.error('[Route Change] Auto-redeploy WAF failed:', err.message);
+  }
+}
+
+// Get all routes
+router.get('/', async (req, res) => {
+  try {
+    const { domainId, enabled } = req.query;
+
+    const where = {};
+    if (domainId) where.domainId = domainId;
+    if (enabled !== undefined) where.enabled = enabled === 'true';
+
+    const routes = await prisma.route.findMany({
+      where,
+      include: {
+        domain: {
+          select: { id: true, name: true }
+        }
+      },
+      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }]
+    });
+
+    res.json(routes);
+  } catch (error) {
+    console.error('Error fetching routes:', error);
+    res.status(500).json({ error: 'Failed to fetch routes' });
+  }
+});
+
+// Get route by ID
+router.get('/:id', async (req, res) => {
+  try {
+    const route = await prisma.route.findUnique({
+      where: { id: req.params.id },
+      include: {
+        domain: true
+      }
+    });
+
+    if (!route) {
+      return res.status(404).json({ error: 'Route not found' });
+    }
+
+    res.json(route);
+  } catch (error) {
+    console.error('Error fetching route:', error);
+    res.status(500).json({ error: 'Failed to fetch route' });
+  }
+});
+
+// Create route
+router.post('/', async (req, res) => {
+  try {
+    const {
+      name,
+      domainId,
+      serviceId,
+      type,
+      subdomain,
+      pathPrefix,
+      serviceUrl,
+      serviceName,
+      middlewares,
+      tlsEnabled,
+      certResolver,
+      priority,
+      enabled
+    } = req.body;
+
+    // Validate required fields
+    if (!domainId || !serviceUrl) {
+      return res.status(400).json({
+        error: 'domainId and serviceUrl are required'
+      });
+    }
+
+    const routeType = type || 'HTTP';
+    const validatedServiceUrl = validateServiceUrl(serviceUrl, routeType);
+
+    const route = await prisma.route.create({
+      data: {
+        name: name || `route-${Date.now()}`,
+        domainId,
+        serviceId: serviceId || null,
+        type: routeType,
+        subdomain: subdomain || '@',
+        pathPrefix,
+        serviceUrl: validatedServiceUrl,
+        serviceName,
+        middlewares: middlewares || [],
+        tlsEnabled: tlsEnabled !== false,
+        certResolver: certResolver || 'letsencrypt',
+        priority: priority || 0,
+        enabled: enabled !== false
+      },
+      include: {
+        domain: { select: { id: true, name: true, traefikId: true } }
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.ROUTE,
+      resourceType: 'Route',
+      resourceId: route.id,
+      resourceName: route.name,
+      newState: route,
+      userId: req.session?.user?.id
+    });
+
+    // Auto-apply config if route's domain is assigned to a Traefik instance
+    if (route.domain?.traefikId) {
+      traefikService.autoApplyConfig(route.domain.traefikId).catch(err => {
+        console.error('[Route Create] Auto-apply failed:', err);
+      });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(route.domain.traefikId);
+    }
+
+    res.status(201).json(route);
+  } catch (error) {
+    console.error('Error creating route:', error);
+    res.status(500).json({ error: 'Failed to create route' });
+  }
+});
+
+// Update route
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    const previous = await prisma.route.findUnique({ where: { id } });
+
+    const routeType = updates.type || previous?.type || 'HTTP';
+    const validatedServiceUrl = updates.serviceUrl
+      ? validateServiceUrl(updates.serviceUrl, routeType)
+      : updates.serviceUrl;
+
+    const route = await prisma.route.update({
+      where: { id },
+      data: {
+        name: updates.name,
+        serviceId: updates.serviceId,
+        type: updates.type,
+        subdomain: updates.subdomain,
+        pathPrefix: updates.pathPrefix,
+        serviceUrl: validatedServiceUrl,
+        serviceName: updates.serviceName,
+        middlewares: updates.middlewares,
+        tlsEnabled: updates.tlsEnabled,
+        certResolver: updates.certResolver,
+        priority: updates.priority,
+        enabled: updates.enabled,
+        websocket: updates.websocket,
+        stripPrefix: updates.stripPrefix,
+        passHostHeader: updates.passHostHeader,
+        // WAF settings
+        wafEnabled: updates.wafEnabled,
+        wafMode: updates.wafMode,
+        wafLevel: updates.wafLevel,
+        wafCustomRules: updates.wafCustomRules
+      },
+      include: {
+        domain: { select: { id: true, name: true, traefikId: true } }
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.ROUTE,
+      resourceType: 'Route',
+      resourceId: route.id,
+      resourceName: route.name,
+      previousState: previous,
+      newState: route,
+      userId: req.session?.user?.id
+    });
+
+    // Auto-apply config if route's domain is assigned to a Traefik instance
+    if (route.domain?.traefikId) {
+      traefikService.autoApplyConfig(route.domain.traefikId).catch(err => {
+        console.error('[Route Update] Auto-apply failed:', err);
+      });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(route.domain.traefikId);
+    }
+
+    res.json(route);
+  } catch (error) {
+    console.error('Error updating route:', error);
+    res.status(500).json({ error: 'Failed to update route' });
+  }
+});
+
+export default router;

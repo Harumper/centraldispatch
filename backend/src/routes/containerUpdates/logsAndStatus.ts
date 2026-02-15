@@ -1,0 +1,157 @@
+// ===========================================
+// Container Update Routes — Logs & Status
+// Logs, history, status, and schedule endpoints
+// ===========================================
+
+import { Router } from 'express';
+import { PrismaClient } from '@prisma/client';
+import {
+  getUpdateConfig,
+  getUpdateLogs,
+  getPendingUpdates,
+  cleanupOldLogs
+} from '../../services/containerUpdateService.js';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+// ===========================================
+// Logs & History
+// ===========================================
+
+/**
+ * GET /api/container-updates/logs
+ * Get update check logs
+ */
+router.get('/logs', async (req, res) => {
+  try {
+    const { instanceId, limit = 50, offset = 0 } = req.query;
+
+    const where = {};
+    if (instanceId) {
+      where.instanceId = instanceId;
+    }
+
+    const [logs, total] = await Promise.all([
+      prisma.containerUpdateLog.findMany({
+        where,
+        orderBy: { checkedAt: 'desc' },
+        take: parseInt(limit),
+        skip: parseInt(offset)
+      }),
+      prisma.containerUpdateLog.count({ where })
+    ]);
+
+    res.json({
+      logs,
+      total,
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
+  } catch (error) {
+    console.error('[ContainerUpdates] Error getting logs:', error);
+    res.status(500).json({ error: 'Failed to get logs' });
+  }
+});
+
+/**
+ * GET /api/container-updates/pending
+ * Get pending updates (available but not applied)
+ */
+router.get('/pending', async (req, res) => {
+  try {
+    const pending = await getPendingUpdates();
+    res.json(pending);
+  } catch (error) {
+    console.error('[ContainerUpdates] Error getting pending updates:', error);
+    res.status(500).json({ error: 'Failed to get pending updates' });
+  }
+});
+
+/**
+ * DELETE /api/container-updates/logs
+ * Clean up old logs
+ */
+router.delete('/logs', async (req, res) => {
+  try {
+    const count = await cleanupOldLogs();
+    res.json({ message: `Cleaned up ${count} old log entries` });
+  } catch (error) {
+    console.error('[ContainerUpdates] Error cleaning logs:', error);
+    res.status(500).json({ error: 'Failed to clean up logs' });
+  }
+});
+
+// ===========================================
+// Status & Stats
+// ===========================================
+
+/**
+ * GET /api/container-updates/status
+ * Get overall update status
+ */
+router.get('/status', async (req, res) => {
+  try {
+    const config = await getUpdateConfig();
+    const pendingUpdates = await getPendingUpdates();
+
+    // Get instances info
+    const instances = await prisma.traefikInstance.findMany({
+      select: {
+        id: true,
+        name: true,
+        status: true
+      }
+    });
+
+    // Get recent activity
+    const recentLogs = await prisma.containerUpdateLog.findMany({
+      orderBy: { checkedAt: 'desc' },
+      take: 5
+    });
+
+    res.json({
+      config: {
+        enabled: config.enabled,
+        autoUpdate: config.autoUpdate,
+        checkSchedule: config.checkSchedule,
+        lastCheckAt: config.lastCheckAt,
+        lastUpdateAt: config.lastUpdateAt
+      },
+      instances: {
+        total: instances.length,
+        running: instances.filter(i => i.status === 'RUNNING').length,
+        excluded: config.excludeInstances.length
+      },
+      pendingUpdates: pendingUpdates.length,
+      pendingInstances: pendingUpdates.map(p => ({
+        instanceId: p.instanceId,
+        instanceName: p.instanceName,
+        checkedAt: p.checkedAt
+      })),
+      recentActivity: recentLogs
+    });
+  } catch (error) {
+    console.error('[ContainerUpdates] Error getting status:', error);
+    res.status(500).json({ error: 'Failed to get status' });
+  }
+});
+
+/**
+ * GET /api/container-updates/schedules
+ * Get common schedule presets
+ */
+router.get('/schedules', (req, res) => {
+  res.json([
+    { label: 'Every hour', value: '0 * * * *' },
+    { label: 'Every 6 hours', value: '0 */6 * * *' },
+    { label: 'Every 12 hours', value: '0 */12 * * *' },
+    { label: 'Daily at midnight', value: '0 0 * * *' },
+    { label: 'Daily at 3 AM', value: '0 3 * * *' },
+    { label: 'Weekly on Sunday at 3 AM', value: '0 3 * * 0' },
+    { label: 'Monthly on the 1st at 3 AM', value: '0 3 1 * *' }
+  ]);
+});
+
+
+export default router;

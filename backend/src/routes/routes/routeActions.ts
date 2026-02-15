@@ -1,0 +1,137 @@
+import { Router } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+import { autoRedeployWafIfNeeded } from './routeCrud.js';
+
+const router = Router();
+
+// Toggle route enabled/disabled
+router.patch('/:id/toggle', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const current = await prisma.route.findUnique({
+      where: { id },
+      include: { domain: { select: { traefikId: true } } }
+    });
+    if (!current) {
+      return res.status(404).json({ error: 'Route not found' });
+    }
+
+    const route = await prisma.route.update({
+      where: { id },
+      data: { enabled: !current.enabled }
+    });
+
+    // Auto-apply config if route's domain is assigned to a Traefik instance
+    if (current.domain?.traefikId) {
+      traefikService.autoApplyConfig(current.domain.traefikId).catch(err => {
+        console.error('[Route Toggle] Auto-apply failed:', err);
+      });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(current.domain.traefikId);
+    }
+
+    res.json(route);
+  } catch (error) {
+    console.error('Error toggling route:', error);
+    res.status(500).json({ error: 'Failed to toggle route' });
+  }
+});
+
+// Delete route
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const route = await prisma.route.findUnique({
+      where: { id },
+      include: { domain: { select: { traefikId: true } } }
+    });
+    if (!route) {
+      return res.status(404).json({ error: 'Route not found' });
+    }
+
+    const traefikIdToUpdate = route.domain?.traefikId;
+
+    await prisma.route.delete({ where: { id } });
+
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.ROUTE,
+      resourceType: 'Route',
+      resourceId: id,
+      resourceName: route.name,
+      previousState: route,
+      userId: req.session?.user?.id
+    });
+
+    // Auto-apply config if route's domain was assigned to a Traefik instance
+    if (traefikIdToUpdate) {
+      traefikService.autoApplyConfig(traefikIdToUpdate).catch(err => {
+        console.error('[Route Delete] Auto-apply failed:', err);
+      });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(traefikIdToUpdate);
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting route:', error);
+    res.status(500).json({ error: 'Failed to delete route' });
+  }
+});
+
+// Bulk create routes for a domain
+router.post('/bulk', async (req, res) => {
+  try {
+    const { domainId, routes } = req.body;
+
+    if (!domainId || !routes || !Array.isArray(routes)) {
+      return res.status(400).json({ error: 'Invalid request' });
+    }
+
+    // Get domain to find associated Traefik instance
+    const domain = await prisma.domain.findUnique({
+      where: { id: domainId },
+      select: { traefikId: true }
+    });
+
+    const created = await prisma.route.createMany({
+      data: routes.map(r => ({
+        name: r.name || `route-${Date.now()}`,
+        domainId,
+        type: r.type || 'HTTP',
+        subdomain: r.subdomain || '@',
+        pathPrefix: r.pathPrefix,
+        serviceUrl: r.serviceUrl,
+        serviceName: r.serviceName,
+        middlewares: r.middlewares || [],
+        tlsEnabled: r.tlsEnabled !== false,
+        certResolver: r.certResolver || 'letsencrypt',
+        priority: r.priority || 0,
+        enabled: r.enabled !== false
+      }))
+    });
+
+    // Auto-apply config if domain is assigned to a Traefik instance
+    if (domain?.traefikId) {
+      traefikService.autoApplyConfig(domain.traefikId).catch(err => {
+        console.error('[Route Bulk Create] Auto-apply failed:', err);
+      });
+
+      // Auto-redeploy WAF if enabled (async, don't block response)
+      autoRedeployWafIfNeeded(domain.traefikId);
+    }
+
+    res.status(201).json({ count: created.count });
+  } catch (error) {
+    console.error('Error bulk creating routes:', error);
+    res.status(500).json({ error: 'Failed to create routes' });
+  }
+});
+
+export default router;

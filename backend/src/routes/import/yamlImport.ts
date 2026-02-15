@@ -1,0 +1,266 @@
+import { Router } from 'express';
+import yaml from 'js-yaml';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import dnsService from '../../services/dnsService.js';
+import certificateService from '../../services/certificateService.js';
+import {
+  groupEntriesByDomain,
+  buildSummary,
+  type ImportResults,
+  type ParsedEntry
+} from './yamlParsingHelpers.js';
+
+const router = Router();
+
+/**
+ * Process a single domain group — create/find the domain,
+ * then iterate its entries to create services and routes.
+ */
+async function processDomainGroup(
+  domainName: string,
+  entries: ParsedEntry[],
+  traefikId: string | undefined,
+  dryRun: boolean,
+  results: ImportResults
+): Promise<void> {
+  const isLocal = dnsService.isLocalDomain(domainName);
+
+  let domain = await prisma.domain.findUnique({
+    where: { name: domainName }
+  });
+
+  if (!domain) {
+    if (dryRun) {
+      results.domains.push({
+        name: domainName,
+        isLocal,
+        provider: isLocal ? 'LOCAL' : 'MANUAL',
+        certificateType: isLocal ? 'MKCERT' : 'LETSENCRYPT',
+        wouldCreate: true,
+        dryRun: true
+      });
+    } else {
+      const provider = isLocal ? 'LOCAL' : 'MANUAL';
+      const certType = isLocal ? 'MKCERT' : 'LETSENCRYPT';
+
+      domain = await prisma.domain.create({
+        data: {
+          name: domainName,
+          description: 'Imported from YAML',
+          provider,
+          certificateType: certType,
+          traefikId: traefikId || null
+        }
+      });
+
+      if (isLocal) {
+        try {
+          await dnsService.setupLocalDomain(domainName);
+          await certificateService.generateCertificate(domain.id);
+        } catch (e) {
+          console.error('Error setting up local domain:', e);
+        }
+      }
+
+      results.domains.push({
+        name: domainName,
+        id: domain.id,
+        isLocal,
+        created: true
+      });
+    }
+  } else {
+    results.domains.push({
+      name: domainName,
+      id: domain.id,
+      isLocal,
+      created: false,
+      existing: true
+    });
+  }
+
+  for (const entry of entries) {
+    await processEntry(entry, domain, isLocal, dryRun, results);
+  }
+}
+
+/**
+ * Process a single YAML entry — create/find the service, then
+ * create the route if it doesn't already exist.
+ */
+async function processEntry(
+  entry: ParsedEntry,
+  domain: any | null,
+  isLocal: boolean,
+  dryRun: boolean,
+  results: ImportResults
+): Promise<void> {
+  let service = await prisma.service.findFirst({
+    where: {
+      host: entry.targetInfo.host,
+      port: entry.targetInfo.port
+    }
+  });
+
+  if (!service && !dryRun) {
+    service = await prisma.service.create({
+      data: {
+        name: entry.name,
+        description: `Backend for ${entry.fullDomain}`,
+        host: entry.targetInfo.host,
+        port: entry.targetInfo.port,
+        protocol: entry.targetInfo.protocol,
+        type: entry.targetInfo.protocol.toUpperCase()
+      }
+    });
+
+    results.services.push({
+      name: entry.name,
+      id: service.id,
+      host: entry.targetInfo.host,
+      port: entry.targetInfo.port,
+      created: true
+    });
+  } else if (service) {
+    results.services.push({
+      name: entry.name,
+      id: service?.id,
+      host: entry.targetInfo.host,
+      port: entry.targetInfo.port,
+      created: false,
+      existing: true
+    });
+  }
+
+  const existingRoute = domain
+    ? await prisma.route.findFirst({
+        where: {
+          domainId: domain.id,
+          subdomain: entry.subdomain || '@'
+        }
+      })
+    : null;
+
+  if (existingRoute) {
+    results.skipped.push({
+      name: entry.name,
+      domain: entry.fullDomain,
+      reason: 'Route already exists'
+    });
+    return;
+  }
+
+  if (!dryRun && domain) {
+    // TLS enabled for both local (mkcert) and public (Let's Encrypt)
+    const routeData: any = {
+      name: entry.name,
+      domainId: domain.id,
+      serviceId: service?.id,
+      subdomain: entry.subdomain || '@',
+      serviceUrl: entry.target,
+      serviceName: entry.name,
+      tlsEnabled: true,
+      websocket: entry.websocket || false
+    };
+
+    // Only set certResolver for public domains
+    if (!isLocal) {
+      routeData.certResolver = 'letsencrypt';
+    }
+
+    const route = await prisma.route.create({ data: routeData });
+
+    results.routes.push({
+      name: entry.name,
+      id: route.id,
+      domain: entry.fullDomain,
+      target: entry.target,
+      created: true
+    });
+  } else if (dryRun) {
+    results.routes.push({
+      name: entry.name,
+      domain: entry.fullDomain,
+      target: entry.target,
+      dryRun: true
+    });
+  }
+}
+
+/**
+ * Import routes from YAML configuration
+ */
+router.post('/yaml', async (req, res) => {
+  try {
+    const { config, traefikId, dryRun = false } = req.body;
+
+    if (!config) {
+      return res.status(400).json({ error: 'Config YAML is required' });
+    }
+
+    let parsed: any;
+    try {
+      parsed = yaml.load(config);
+    } catch (e: any) {
+      return res.status(400).json({ error: 'Invalid YAML: ' + e.message });
+    }
+
+    if (!parsed || typeof parsed !== 'object') {
+      return res.status(400).json({ error: 'YAML must be an object with route definitions' });
+    }
+
+    const results: ImportResults = {
+      domains: [],
+      services: [],
+      routes: [],
+      errors: [],
+      skipped: []
+    };
+
+    const domainGroups = groupEntriesByDomain(parsed, results);
+
+    for (const [domainName, entries] of Object.entries(domainGroups)) {
+      await processDomainGroup(domainName, entries, traefikId, dryRun, results);
+    }
+
+    if (!dryRun) {
+      await logAudit({
+        action: AuditAction.CREATE,
+        category: AuditCategory.SYSTEM,
+        resourceType: 'Import',
+        resourceId: 'yaml-import',
+        resourceName: 'YAML Import',
+        newState: {
+          domainsCreated: results.domains.filter((d: any) => d.created).length,
+          servicesCreated: results.services.filter((s: any) => s.created).length,
+          routesCreated: results.routes.filter((r: any) => r.created).length
+        },
+        userId: req.session?.user?.id
+      });
+    }
+
+    res.json({
+      success: true,
+      dryRun,
+      summary: buildSummary(results),
+      details: results
+    });
+  } catch (error: any) {
+    console.error('Import error:', error);
+    res.status(500).json({ error: 'Import failed: ' + error.message });
+  }
+});
+
+/**
+ * Preview import without making changes
+ */
+router.post('/yaml/preview', async (req, res) => {
+  req.body.dryRun = true;
+  const originalJson = res.json.bind(res);
+  res.json = (data: any) => originalJson({ ...data, preview: true });
+
+  return router.handle(req, res, () => {});
+});
+
+export default router;

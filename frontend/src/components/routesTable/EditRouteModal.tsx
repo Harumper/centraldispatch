@@ -1,0 +1,161 @@
+import { XMarkIcon } from '@heroicons/react/24/outline';
+import type { UseMutationResult } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
+import type { FlatRoute, EditFormState } from './types';
+
+interface EditRouteModalProps {
+  editingRoute: FlatRoute;
+  editForm: EditFormState;
+  setEditForm: React.Dispatch<React.SetStateAction<EditFormState>>;
+  onClose: () => void;
+  onSave: () => void;
+  updateRouteMutation: UseMutationResult<unknown, Error, { routeId: string; data: EditFormState }, unknown>;
+}
+
+export default function EditRouteModal({
+  editingRoute,
+  editForm,
+  setEditForm,
+  onClose,
+  onSave,
+  updateRouteMutation,
+}: EditRouteModalProps) {
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-lg font-semibold text-white">Edit Route</h3>
+          <button onClick={onClose} className="p-1 text-gray-400 hover:text-white">
+            <XMarkIcon className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Domain</label>
+            <div className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-400">
+              {editingRoute.domainName}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Subdomain</label>
+            <input
+              type="text"
+              value={editForm.subdomain}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, subdomain: e.target.value })}
+              placeholder="@ for root, or subdomain name"
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+            />
+            <p className="text-xs text-gray-500 mt-1">Use @ for root domain, or enter subdomain (e.g., api, app.dev)</p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Path Prefix (optional)</label>
+            <input
+              type="text"
+              value={editForm.pathPrefix}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, pathPrefix: e.target.value })}
+              placeholder="/api, /v1, etc."
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Route Type</label>
+            <select
+              value={editForm.type}
+              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEditForm({ ...editForm, type: e.target.value })}
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+            >
+              <option value="HTTP">HTTP/HTTPS</option>
+              <option value="TCP">TCP</option>
+              <option value="UDP">UDP</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Service URL</label>
+            <input
+              type="text"
+              value={editForm.serviceUrl}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, serviceUrl: e.target.value })}
+              placeholder="http://service:8080"
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editForm.enabled}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, enabled: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-300">Enabled</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editForm.tlsEnabled}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, tlsEnabled: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-300">TLS</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editForm.websocket}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, websocket: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-300">WebSocket</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editForm.stripPrefix}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, stripPrefix: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-300">Strip Prefix</span>
+            </label>
+          </div>
+
+          <div className="p-3 bg-gray-900 rounded-lg">
+            <div className="text-xs text-gray-500 mb-1">Preview</div>
+            <div className="text-sm text-white font-mono">
+              {editForm.subdomain === '@'
+                ? editingRoute.domainName
+                : `${editForm.subdomain}.${editingRoute.domainName}`}
+              {editForm.pathPrefix && <span className="text-gray-500">{editForm.pathPrefix}</span>}
+              <span className="text-gray-600"> → </span>
+              <span className="text-orange-400">{editForm.serviceUrl || '...'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 mt-6">
+          <button onClick={onClose} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">
+            Cancel
+          </button>
+          <button
+            onClick={onSave}
+            disabled={updateRouteMutation.isPending}
+            className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg transition-colors disabled:opacity-50"
+          >
+            {updateRouteMutation.isPending ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
+
+        {updateRouteMutation.isError && (
+          <div className="mt-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-300 text-sm">
+            {(updateRouteMutation.error as AxiosError<{ error?: string }>)?.response?.data?.error || 'Failed to update route'}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

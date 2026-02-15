@@ -1,0 +1,208 @@
+import {
+  ScaleIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
+import type { WizardFormData } from '../ServiceWizard';
+import type { LoadBalancerStrategy } from '../../types/models';
+
+interface StepServiceInfoProps {
+  formData: WizardFormData;
+  setFormData: (data: WizardFormData) => void;
+}
+
+export default function StepServiceInfo({ formData, setFormData }: StepServiceInfoProps) {
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm text-gray-400 mb-1">Name *</label>
+        <input
+          type="text"
+          value={formData.name}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, name: e.target.value })}
+          placeholder="My Backend Service"
+          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm text-gray-400 mb-1">Description</label>
+        <input
+          type="text"
+          value={formData.description}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, description: e.target.value })}
+          placeholder="Optional description"
+          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+        />
+      </div>
+
+      {/* Load Balancer Toggle */}
+      <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={formData.loadBalancer}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, loadBalancer: e.target.checked })}
+            className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+          />
+          <div className="flex items-center gap-2">
+            <ScaleIcon className="h-5 w-5 text-purple-400" />
+            <span className="text-white font-medium">Enable Load Balancer</span>
+          </div>
+        </label>
+        <p className="text-xs text-gray-500 mt-2 ml-7">
+          Distribute traffic across multiple backend servers
+        </p>
+      </div>
+
+      {/* Single Backend Mode */}
+      {!formData.loadBalancer && (
+        <div className="grid grid-cols-3 gap-4">
+          <div className="col-span-2">
+            <label className="block text-sm text-gray-400 mb-1">Host/IP *</label>
+            <input
+              type="text"
+              value={formData.host}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, host: e.target.value })}
+              placeholder="192.168.1.100 or hostname"
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-1">Port *</label>
+            <input
+              type="number"
+              value={formData.port}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, port: e.target.value })}
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Load Balancer Configuration */}
+      {formData.loadBalancer && (
+        <div className="space-y-4 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg">
+          <div>
+            <label className="block text-sm text-gray-400 mb-1">Strategy</label>
+            <select
+              value={formData.lbStrategy}
+              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, lbStrategy: e.target.value as LoadBalancerStrategy })}
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-purple-500"
+            >
+              <option value="ROUND_ROBIN">Round Robin</option>
+              <option value="WEIGHTED">Weighted</option>
+              <option value="FAILOVER">Failover</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Backend Servers *</label>
+            <div className="space-y-2">
+              {formData.backends.map((backend, index) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={backend.url}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      const newBackends = [...formData.backends];
+                      newBackends[index].url = e.target.value;
+                      setFormData({ ...formData, backends: newBackends });
+                    }}
+                    placeholder="http://server:8080"
+                    className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
+                  />
+                  {formData.lbStrategy === 'WEIGHTED' && (
+                    <input
+                      type="number"
+                      value={backend.weight}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        const newBackends = [...formData.backends];
+                        newBackends[index].weight = parseInt(e.target.value, 10) || 1;
+                        setFormData({ ...formData, backends: newBackends });
+                      }}
+                      min="1"
+                      max="100"
+                      className="w-20 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
+                      title="Weight"
+                    />
+                  )}
+                  {formData.backends.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newBackends = formData.backends.filter((_, i) => i !== index);
+                        setFormData({ ...formData, backends: newBackends });
+                      }}
+                      className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({
+                  ...formData,
+                  backends: [...formData.backends, { url: '', weight: 1 }]
+                });
+              }}
+              className="mt-2 flex items-center gap-1 text-sm text-purple-400 hover:text-purple-300"
+            >
+              <PlusIcon className="h-4 w-4" /> Add Backend
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.lbStickySessions}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, lbStickySessions: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+              />
+              <span className="text-sm text-gray-300">Sticky Sessions</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.lbHealthCheck}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, lbHealthCheck: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+              />
+              <span className="text-sm text-gray-300">Health Check</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.lbPassHostHeader}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, lbPassHostHeader: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
+              />
+              <span className="text-sm text-gray-300">Pass Host Header</span>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Protocol */}
+      <div>
+        <label className="block text-sm text-gray-400 mb-1">Backend Protocol</label>
+        <select
+          value={formData.protocol}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, protocol: e.target.value })}
+          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+        >
+          <option value="http">HTTP</option>
+          <option value="https">HTTPS</option>
+          <option value="h2c">H2C (HTTP/2 sans TLS)</option>
+          <option value="tcp">TCP</option>
+          <option value="udp">UDP</option>
+        </select>
+      </div>
+    </div>
+  );
+}

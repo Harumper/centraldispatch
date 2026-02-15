@@ -1,0 +1,181 @@
+/**
+ * DNS Service - Technitium DNS Server Integration (Facade)
+ * Manages local DNS zones and records for internal routing.
+ * Delegates record operations and local domain management to submodules.
+ */
+
+import type {
+  DnsApiResponse,
+  DnsApiClient,
+  DnsRecord,
+  DeleteRecordParams,
+  SetupLocalDomainResult,
+  DnsStatus
+} from './dns/types.js';
+import {
+  listZones as _listZones,
+  createZone as _createZone,
+  deleteZone as _deleteZone,
+  getRecords as _getRecords,
+  addRecord as _addRecord,
+  deleteRecord as _deleteRecord
+} from './dns/recordManager.js';
+import {
+  setupLocalDomain as _setupLocalDomain,
+  removeLocalDomain as _removeLocalDomain
+} from './dns/localDomainManager.js';
+
+const DNS_SERVER_URL: string = process.env.DNS_SERVER_URL || 'http://localhost:5380';
+const DNS_ADMIN_PASSWORD: string = process.env.DNS_ADMIN_PASSWORD || 'admin';
+const DNS_SERVER_IP: string = process.env.DNS_SERVER_IP || '127.0.0.1';
+
+// Local domain suffixes that should use local DNS
+const LOCAL_SUFFIXES: string[] = ['.local', '.lan', '.home', '.internal', '.test', '.localhost'];
+
+class DnsService implements DnsApiClient {
+  private token: string | null;
+  private tokenExpiry: number | null;
+
+  constructor() {
+    this.token = null;
+    this.tokenExpiry = null;
+  }
+
+  /**
+   * Check if a domain is considered local
+   */
+  isLocalDomain(domain: string): boolean {
+    return LOCAL_SUFFIXES.some(suffix => domain.endsWith(suffix));
+  }
+
+  /**
+   * Get auth token from Technitium
+   */
+  async getToken(): Promise<string> {
+    if (this.token && this.tokenExpiry && Date.now() < this.tokenExpiry) {
+      return this.token;
+    }
+
+    try {
+      const response = await fetch(
+        `${DNS_SERVER_URL}/api/user/login?user=admin&pass=${encodeURIComponent(DNS_ADMIN_PASSWORD)}&includeInfo=false`,
+        { method: 'GET' }
+      );
+
+      const data: DnsApiResponse = await response.json() as DnsApiResponse;
+
+      if (data.status === 'ok') {
+        this.token = data.token!;
+        // Token valid for 30 minutes, refresh after 25
+        this.tokenExpiry = Date.now() + 25 * 60 * 1000;
+        return this.token;
+      } else {
+        throw new Error(data.errorMessage || 'Failed to authenticate with DNS server');
+      }
+    } catch (error: unknown) {
+      console.error('DNS Auth error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Make authenticated API request to Technitium
+   */
+  async apiRequest(endpoint: string, params: Record<string, any> = {}): Promise<DnsApiResponse> {
+    const token = await this.getToken();
+    const url = new URL(`${DNS_SERVER_URL}${endpoint}`);
+    url.searchParams.set('token', token);
+
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        url.searchParams.set(key, value);
+      }
+    });
+
+    const response = await fetch(url.toString(), { method: 'GET' });
+    const data: DnsApiResponse = await response.json() as DnsApiResponse;
+
+    if (data.status !== 'ok') {
+      throw new Error(data.errorMessage || `DNS API error: ${endpoint}`);
+    }
+
+    return data;
+  }
+
+  // --- Delegated record operations ---
+
+  async listZones(): Promise<any[]> {
+    return _listZones(this);
+  }
+
+  async createZone(domain: string): Promise<DnsApiResponse> {
+    return _createZone(this, domain);
+  }
+
+  async deleteZone(domain: string): Promise<boolean> {
+    return _deleteZone(this, domain);
+  }
+
+  async getRecords(zone: string, subdomain: string = '@'): Promise<any[]> {
+    return _getRecords(this, zone, subdomain);
+  }
+
+  async addRecord(zone: string, record: DnsRecord): Promise<DnsApiResponse> {
+    return _addRecord(this, zone, record);
+  }
+
+  async deleteRecord(zone: string, params: DeleteRecordParams): Promise<boolean> {
+    return _deleteRecord(this, zone, params);
+  }
+
+  // --- Delegated local domain operations ---
+
+  async setupLocalDomain(domain: string, serverIp: string = DNS_SERVER_IP): Promise<SetupLocalDomainResult> {
+    return _setupLocalDomain(this, domain, serverIp);
+  }
+
+  async removeLocalDomain(domain: string): Promise<{ success: boolean }> {
+    return _removeLocalDomain(this, domain);
+  }
+
+  // --- Status and settings (kept inline — small) ---
+
+  async getStatus(): Promise<DnsStatus> {
+    try {
+      const token = await this.getToken();
+      const response = await fetch(`${DNS_SERVER_URL}/api/dashboard/stats/get?token=${token}&type=LastHour`);
+      const data = await response.json() as DnsApiResponse;
+
+      return {
+        online: data.status === 'ok',
+        stats: data.response?.stats || {},
+        serverIp: DNS_SERVER_IP,
+        localSuffixes: LOCAL_SUFFIXES
+      };
+    } catch (error: unknown) {
+      return {
+        online: false,
+        error: error instanceof Error ? error.message : String(error),
+        serverIp: DNS_SERVER_IP,
+        localSuffixes: LOCAL_SUFFIXES
+      };
+    }
+  }
+
+  async setForwarders(forwarders: string[] = ['8.8.8.8', '1.1.1.1']): Promise<DnsApiResponse> {
+    const data = await this.apiRequest('/api/settings/set', {
+      forwarders: forwarders.join(','),
+      forwarderProtocol: 'Udp'
+    });
+    return data;
+  }
+
+  async getSettings(): Promise<any> {
+    const data = await this.apiRequest('/api/settings/get');
+    return data.response;
+  }
+}
+
+// Export singleton instance
+const dnsService = new DnsService();
+export default dnsService;

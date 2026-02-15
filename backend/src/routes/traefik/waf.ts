@@ -1,0 +1,292 @@
+import { Router } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+import wafService from '../../services/wafService.js';
+
+const router = Router();
+
+// Get WAF status for a dispatcher
+router.get('/instances/:id/waf/status', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const status = await wafService.getStatus(id);
+    res.json(status);
+  } catch (error) {
+    console.error('Error getting WAF status:', error);
+    res.status(500).json({ error: 'Failed to get WAF status' });
+  }
+});
+
+// Deploy WAF container for a dispatcher
+router.post('/instances/:id/waf/deploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true, wafEnabled: true, name: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF can only be deployed on DISPATCHER instances' });
+    }
+
+    if (!instance.wafEnabled) {
+      return res.status(400).json({ error: 'WAF is not enabled on this instance. Enable it first.' });
+    }
+
+    const result = await wafService.deploy(id);
+
+    // Auto-apply parent config to route through WAF
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    if (dispatcher?.parentId) {
+      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
+        console.error('[WAF Deploy] Auto-apply parent failed:', err);
+      });
+    }
+
+    await logAudit({
+      action: AuditAction.DEPLOY,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'WAF',
+      resourceId: id,
+      resourceName: result.containerName,
+      message: 'WAF container deployed',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error deploying WAF:', error);
+    res.status(500).json({ error: error.message || 'Failed to deploy WAF' });
+  }
+});
+
+// Undeploy WAF container
+router.post('/instances/:id/waf/undeploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await wafService.undeploy(id);
+
+    // Auto-apply parent config to route directly to dispatcher
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    if (dispatcher?.parentId) {
+      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
+        console.error('[WAF Undeploy] Auto-apply parent failed:', err);
+      });
+    }
+
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'WAF',
+      resourceId: id,
+      message: 'WAF container undeployed',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error undeploying WAF:', error);
+    res.status(500).json({ error: error.message || 'Failed to undeploy WAF' });
+  }
+});
+
+// Get WAF logs
+router.get('/instances/:id/waf/logs', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { lines = 100 } = req.query;
+    const result = await wafService.getLogs(id, parseInt(lines));
+    res.json(result);
+  } catch (error) {
+    console.error('Error getting WAF logs:', error);
+    res.status(500).json({ error: 'Failed to get WAF logs' });
+  }
+});
+
+// Update WAF settings
+router.patch('/instances/:id/waf/settings', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { wafEnabled, wafMode, wafLevel } = req.body;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF settings can only be modified on DISPATCHER instances' });
+    }
+
+    const updated = await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        wafEnabled: wafEnabled !== undefined ? wafEnabled : undefined,
+        wafMode: wafMode || undefined,
+        wafLevel: wafLevel || undefined
+      },
+      select: {
+        id: true,
+        wafEnabled: true,
+        wafMode: true,
+        wafLevel: true,
+        wafContainerName: true
+      }
+    });
+
+    // If WAF is enabled and container exists, redeploy with new settings
+    if (updated.wafEnabled && updated.wafContainerName) {
+      await wafService.deploy(id);
+    }
+
+    // Auto-apply parent config
+    const dispatcher = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { parentId: true }
+    });
+    if (dispatcher?.parentId) {
+      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
+        console.error('[WAF Settings] Auto-apply parent failed:', err);
+      });
+    }
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'WAF',
+      resourceId: id,
+      message: `WAF settings updated: enabled=${updated.wafEnabled}, mode=${updated.wafMode}, level=${updated.wafLevel}`,
+      userId: req.session?.user?.id
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error('Error updating WAF settings:', error);
+    res.status(500).json({ error: 'Failed to update WAF settings' });
+  }
+});
+
+// Redeploy WAF container (useful when routes change)
+router.post('/instances/:id/waf/redeploy', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true, wafEnabled: true, wafContainerName: true, name: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF can only be redeployed on DISPATCHER instances' });
+    }
+
+    if (!instance.wafEnabled) {
+      return res.status(400).json({ error: 'WAF is not enabled on this instance' });
+    }
+
+    if (!instance.wafContainerName) {
+      return res.status(400).json({ error: 'WAF container not deployed. Deploy it first.' });
+    }
+
+    const result = await wafService.redeploy(id);
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'WAF',
+      resourceId: id,
+      resourceName: instance.wafContainerName,
+      message: 'WAF container redeployed with updated route configuration',
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error redeploying WAF:', error);
+    res.status(500).json({ error: error.message || 'Failed to redeploy WAF' });
+  }
+});
+
+// Get WAF exclusions for a dispatcher
+router.get('/instances/:id/waf/exclusions', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await wafService.getExclusions(id);
+    res.json(result);
+  } catch (error) {
+    console.error('Error getting WAF exclusions:', error);
+    res.status(500).json({ error: 'Failed to get WAF exclusions' });
+  }
+});
+
+// Update WAF exclusions
+router.put('/instances/:id/waf/exclusions', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { exclusions } = req.body;
+
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { role: true, name: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (instance.role !== 'DISPATCHER') {
+      return res.status(400).json({ error: 'WAF exclusions can only be set on DISPATCHER instances' });
+    }
+
+    const result = await wafService.updateExclusions(id, exclusions);
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'WAF',
+      resourceId: id,
+      resourceName: instance.name,
+      message: `WAF exclusions updated: ${exclusions.length} rule(s)`,
+      userId: req.session?.user?.id
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating WAF exclusions:', error);
+    res.status(500).json({ error: error.message || 'Failed to update WAF exclusions' });
+  }
+});
+
+// Get WAF exclusion presets
+router.get('/waf/exclusion-presets', async (req, res) => {
+  try {
+    const presets = wafService.getExclusionPresets();
+    res.json(presets);
+  } catch (error) {
+    console.error('Error getting WAF exclusion presets:', error);
+    res.status(500).json({ error: 'Failed to get exclusion presets' });
+  }
+});
+
+export default router;

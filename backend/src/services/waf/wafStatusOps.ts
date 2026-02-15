@@ -1,0 +1,173 @@
+/**
+ * WAF Status Operations
+ * Status checks, logs retrieval, exclusion queries, and container listing.
+ */
+
+import Docker from 'dockerode';
+import prisma from '../../config/database.js';
+import { getExclusionPresets as getPresetsFromConfig } from './wafConfigGenerator.js';
+
+const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
+
+export interface WafExclusionsResult {
+  enabled: boolean;
+  exclusions: any[];
+}
+
+export interface WafStatus {
+  enabled: boolean;
+  status: string;
+  containerName?: string;
+  mode?: string;
+  level?: string;
+  routesTotal?: number;
+  routesProtected?: number;
+  exclusions: any[];
+}
+
+export interface WafLogsResult {
+  logs: string;
+  error?: string;
+}
+
+export interface WafContainerInfo {
+  id: string;
+  name: string;
+  state: string;
+  status: string;
+  dispatcherId: string;
+  dispatcherName: string;
+}
+
+/** Fetch all routes for a dispatcher */
+export async function getRoutesForDispatcher(dispatcherId: string): Promise<any[]> {
+  const domains = await prisma.domain.findMany({
+    where: { traefikId: dispatcherId },
+    include: {
+      routes: {
+        where: { enabled: true },
+        include: { domain: true }
+      }
+    }
+  });
+
+  const routes: any[] = [];
+  for (const domain of domains) {
+    routes.push(...domain.routes);
+  }
+  return routes;
+}
+
+/** Get WAF exclusions for a dispatcher */
+export async function getExclusions(dispatcherId: string): Promise<WafExclusionsResult> {
+  const dispatcher = await prisma.traefikInstance.findUnique({
+    where: { id: dispatcherId },
+    select: { wafExclusions: true, wafEnabled: true }
+  });
+
+  return {
+    enabled: dispatcher?.wafEnabled || false,
+    exclusions: (dispatcher?.wafExclusions as any[]) || []
+  };
+}
+
+/** Get common exclusion presets (delegates to config generator) */
+export function getExclusionPresets(): any[] {
+  return getPresetsFromConfig();
+}
+
+/** Get WAF status for a dispatcher */
+export async function getStatus(dispatcherId: string): Promise<WafStatus> {
+  const dispatcher = await prisma.traefikInstance.findUnique({
+    where: { id: dispatcherId }
+  });
+
+  if (!dispatcher?.wafContainerName) {
+    return {
+      enabled: dispatcher?.wafEnabled || false,
+      status: 'NOT_DEPLOYED',
+      exclusions: (dispatcher?.wafExclusions as any[]) || []
+    };
+  }
+
+  try {
+    const container = docker.getContainer(dispatcher.wafContainerName);
+    const info = await container.inspect();
+
+    const routes = await getRoutesForDispatcher(dispatcherId);
+    const routesProtected = routes.filter((r: any) =>
+      r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
+    ).length;
+
+    return {
+      enabled: dispatcher.wafEnabled,
+      status: info.State.Running ? 'RUNNING' : 'STOPPED',
+      containerName: dispatcher.wafContainerName,
+      mode: dispatcher.wafMode,
+      level: dispatcher.wafLevel,
+      routesTotal: routes.length,
+      routesProtected,
+      exclusions: (dispatcher.wafExclusions as any[]) || []
+    };
+  } catch (err: unknown) {
+    if ((err as any).statusCode === 404) {
+      return {
+        enabled: dispatcher.wafEnabled,
+        status: 'NOT_FOUND',
+        exclusions: (dispatcher.wafExclusions as any[]) || []
+      };
+    }
+    throw err;
+  }
+}
+
+/** Get WAF container logs */
+export async function getLogs(dispatcherId: string, lines: number = 100): Promise<WafLogsResult> {
+  const dispatcher = await prisma.traefikInstance.findUnique({
+    where: { id: dispatcherId }
+  });
+
+  if (!dispatcher?.wafContainerName) return { logs: '' };
+
+  try {
+    const container = docker.getContainer(dispatcher.wafContainerName);
+    const logs = await container.logs({
+      stdout: true,
+      stderr: true,
+      tail: lines,
+      timestamps: true
+    });
+
+    const logString = logs.toString('utf8')
+      .replace(/[\x00-\x08]/g, '')
+      .split('\n')
+      .filter((line: string) => line.trim())
+      .join('\n');
+
+    return { logs: logString };
+  } catch (err: unknown) {
+    return { logs: '', error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** List all WAF containers */
+export async function listContainers(): Promise<WafContainerInfo[]> {
+  try {
+    const containers = await docker.listContainers({
+      all: true,
+      filters: { label: ['traefik-manager=waf'] }
+    });
+
+    return containers.map((c) => ({
+      id: c.Id.substring(0, 12),
+      name: c.Names[0].replace('/', ''),
+      state: c.State,
+      status: c.Status,
+      dispatcherId: c.Labels['traefik-manager.dispatcher.id'],
+      dispatcherName: c.Labels['traefik-manager.dispatcher']
+    }));
+  } catch (err: unknown) {
+    console.error('[WafService] Error listing containers:', err instanceof Error ? err.message : String(err));
+    return [];
+  }
+}

@@ -1,0 +1,170 @@
+import { Router } from 'express';
+import yaml from 'js-yaml';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+
+const router = Router();
+
+// Get generated config preview (without saving) - returns YAML strings
+router.get('/instances/:id/config-preview', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { config: true, entryPoints: true }
+    });
+
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    const config = await traefikService.generateConfig(id);
+
+    // Generate docker-compose preview
+    const path = await import('path');
+    const configPath = path.join(traefikService.configBasePath, instance.containerName);
+    const dockerCompose = traefikService.generateDockerCompose(instance, configPath);
+
+    // Return as YAML strings for display
+    res.json({
+      staticConfig: yaml.dump(config.staticConfig),
+      dynamicConfig: yaml.dump(config.dynamicConfig),
+      dockerCompose: yaml.dump(dockerCompose)
+    });
+  } catch (error) {
+    console.error('Error generating config preview:', error);
+    res.status(500).json({ error: 'Failed to generate config preview' });
+  }
+});
+
+// Get all instances with pending changes
+router.get('/pending-changes', async (req, res) => {
+  try {
+    const dirtyInstances = await prisma.traefikInstance.findMany({
+      where: { configDirty: true },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        status: true,
+        configDirty: true,
+        lastConfigAppliedAt: true,
+        updatedAt: true
+      }
+    });
+    res.json({
+      count: dirtyInstances.length,
+      instances: dirtyInstances
+    });
+  } catch (error) {
+    console.error('Error fetching pending changes:', error);
+    res.status(500).json({ error: 'Failed to fetch pending changes' });
+  }
+});
+
+// Mark instance as dirty (config needs regeneration)
+router.patch('/instances/:id/mark-dirty', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: { configDirty: true }
+    });
+    res.json(instance);
+  } catch (error) {
+    console.error('Error marking instance dirty:', error);
+    res.status(500).json({ error: 'Failed to mark instance' });
+  }
+});
+
+// Apply changes to a single instance (generate config + hot reload)
+router.post('/instances/:id/apply', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Generate config
+    const config = await traefikService.generateConfig(id);
+
+    // Mark as clean
+    await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        configDirty: false,
+        lastConfigAppliedAt: new Date()
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      message: 'Config applied',
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true, config });
+  } catch (error) {
+    console.error('Error applying config:', error);
+    res.status(500).json({ error: 'Failed to apply config' });
+  }
+});
+
+// Apply all pending changes (bulk operation)
+router.post('/apply-all', async (req, res) => {
+  try {
+    const dirtyInstances = await prisma.traefikInstance.findMany({
+      where: { configDirty: true }
+    });
+
+    if (dirtyInstances.length === 0) {
+      return res.json({ success: true, applied: 0, message: 'No pending changes' });
+    }
+
+    const results = [];
+    const errors = [];
+
+    for (const instance of dirtyInstances) {
+      try {
+        // Generate config for this instance
+        await traefikService.generateConfig(instance.id);
+
+        // Mark as clean
+        await prisma.traefikInstance.update({
+          where: { id: instance.id },
+          data: {
+            configDirty: false,
+            lastConfigAppliedAt: new Date()
+          }
+        });
+
+        results.push({ id: instance.id, name: instance.name, success: true });
+      } catch (err) {
+        console.error(`Error applying config for ${instance.name}:`, err);
+        errors.push({ id: instance.id, name: instance.name, error: err.message });
+      }
+    }
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      message: `Bulk config apply: ${results.length} succeeded, ${errors.length} failed`,
+      userId: req.session?.user?.id
+    });
+
+    res.json({
+      success: errors.length === 0,
+      applied: results.length,
+      failed: errors.length,
+      results,
+      errors
+    });
+  } catch (error) {
+    console.error('Error applying all configs:', error);
+    res.status(500).json({ error: 'Failed to apply configs' });
+  }
+});
+
+export default router;

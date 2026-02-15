@@ -1,0 +1,232 @@
+import { Router } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+
+/**
+ * Auto-apply Traefik config for all instances using this service.
+ * Finds all routes linked to the service, then their domains, then their Traefik instances.
+ */
+export async function autoApplyForService(serviceId: string): Promise<number> {
+  try {
+    // Find all routes using this service
+    const routes = await prisma.route.findMany({
+      where: { serviceId },
+      include: {
+        domain: {
+          select: { traefikId: true }
+        }
+      }
+    });
+
+    // Collect unique Traefik instance IDs
+    const traefikIds = [...new Set(
+      routes
+        .filter(r => r.domain?.traefikId)
+        .map(r => r.domain.traefikId)
+    )];
+
+    // Auto-apply config for each instance
+    for (const traefikId of traefikIds) {
+      console.log(`[Service Update] Auto-applying config for Traefik instance ${traefikId}`);
+      await traefikService.autoApplyConfig(traefikId);
+    }
+
+    return traefikIds.length;
+  } catch (err) {
+    console.error('[Service Update] Auto-apply failed:', err.message);
+    return 0;
+  }
+}
+
+const router = Router();
+
+// Create service
+router.post('/', async (req, res) => {
+  try {
+    const {
+      name,
+      description,
+      host,
+      port,
+      type,
+      protocol,
+      healthEndpoint,
+      healthCheckMethod,
+      healthCheckInterval,
+      tags,
+      environment,
+      positionX,
+      positionY,
+      // Load balancer settings
+      loadBalancer,
+      lbStrategy,
+      lbStickySessions,
+      lbCookieName,
+      lbHealthCheck,
+      lbHealthPath,
+      lbHealthInterval,
+      lbHealthTimeout,
+      lbPassHostHeader,
+      backends
+    } = req.body;
+
+    if (!name) {
+      return res.status(400).json({ error: 'name is required' });
+    }
+
+    // If not using load balancer, host is required
+    if (!loadBalancer && !host) {
+      return res.status(400).json({ error: 'host is required for non-load-balanced services' });
+    }
+
+    // If using load balancer, at least one backend is required
+    if (loadBalancer && (!backends || backends.length === 0)) {
+      return res.status(400).json({ error: 'At least one backend is required for load-balanced services' });
+    }
+
+    const service = await prisma.service.create({
+      data: {
+        name,
+        description,
+        host: loadBalancer ? null : host,
+        port: loadBalancer ? null : (port || 80),
+        type: type || 'HTTP',
+        protocol: protocol || 'http',
+        healthEndpoint,
+        healthCheckMethod: healthCheckMethod || 'TCP',
+        healthCheckInterval: healthCheckInterval || 60,
+        tags: tags || [],
+        environment,
+        positionX: positionX || 0,
+        positionY: positionY || 0,
+        // Load balancer settings
+        loadBalancer: loadBalancer || false,
+        lbStrategy: lbStrategy || 'ROUND_ROBIN',
+        lbStickySessions: lbStickySessions || false,
+        lbCookieName: lbCookieName || null,
+        lbHealthCheck: lbHealthCheck !== false,
+        lbHealthPath: lbHealthPath || null,
+        lbHealthInterval: lbHealthInterval || '10s',
+        lbHealthTimeout: lbHealthTimeout || '3s',
+        lbPassHostHeader: lbPassHostHeader !== false,
+        // Create backends if load balancer is enabled
+        backends: loadBalancer && backends ? {
+          create: backends.map(b => ({
+            url: b.url,
+            weight: b.weight || 1
+          }))
+        } : undefined
+      },
+      include: {
+        backends: true
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: 'SERVICE',
+      resourceType: 'Service',
+      resourceId: service.id,
+      resourceName: service.name,
+      newState: service,
+      userId: req.session?.user?.id
+    });
+
+    res.status(201).json(service);
+  } catch (error) {
+    if (error.code === 'P2002') {
+      return res.status(400).json({ error: 'Service with this host:port already exists' });
+    }
+    console.error('Error creating service:', error);
+    res.status(500).json({ error: 'Failed to create service' });
+  }
+});
+
+// Update service
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    const previous = await prisma.service.findUnique({
+      where: { id },
+      include: { backends: true }
+    });
+
+    // Handle backends update if provided
+    if (updates.backends !== undefined) {
+      // Delete existing backends
+      await prisma.serviceBackend.deleteMany({
+        where: { serviceId: id }
+      });
+
+      // Create new backends if load balancer is enabled
+      if (updates.loadBalancer && updates.backends && updates.backends.length > 0) {
+        await prisma.serviceBackend.createMany({
+          data: updates.backends.map(b => ({
+            serviceId: id,
+            url: b.url,
+            weight: b.weight || 1
+          }))
+        });
+      }
+    }
+
+    const service = await prisma.service.update({
+      where: { id },
+      data: {
+        name: updates.name,
+        description: updates.description,
+        host: updates.loadBalancer ? null : updates.host,
+        port: updates.loadBalancer ? null : updates.port,
+        type: updates.type,
+        protocol: updates.protocol,
+        healthEndpoint: updates.healthEndpoint,
+        healthCheckMethod: updates.healthCheckMethod,
+        healthCheckInterval: updates.healthCheckInterval,
+        tags: updates.tags,
+        environment: updates.environment,
+        status: updates.status,
+        positionX: updates.positionX,
+        positionY: updates.positionY,
+        // Load balancer settings
+        loadBalancer: updates.loadBalancer,
+        lbStrategy: updates.lbStrategy,
+        lbStickySessions: updates.lbStickySessions,
+        lbCookieName: updates.lbCookieName,
+        lbHealthCheck: updates.lbHealthCheck,
+        lbHealthPath: updates.lbHealthPath,
+        lbHealthInterval: updates.lbHealthInterval,
+        lbHealthTimeout: updates.lbHealthTimeout,
+        lbPassHostHeader: updates.lbPassHostHeader
+      },
+      include: {
+        backends: true
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: 'SERVICE',
+      resourceType: 'Service',
+      resourceId: service.id,
+      resourceName: service.name,
+      previousState: previous,
+      newState: service,
+      userId: req.session?.user?.id
+    });
+
+    // Auto-apply Traefik config for all instances using this service
+    autoApplyForService(id).catch(err => {
+      console.error('[Service Update] Auto-apply failed:', err);
+    });
+
+    res.json(service);
+  } catch (error) {
+    console.error('Error updating service:', error);
+    res.status(500).json({ error: 'Failed to update service' });
+  }
+});
+
+export default router;

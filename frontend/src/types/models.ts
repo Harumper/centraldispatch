@@ -1,0 +1,396 @@
+// Enums (mirrored from Prisma for frontend use)
+
+export type TraefikRole = 'MASTER' | 'DISPATCHER';
+export type TraefikStatus = 'RUNNING' | 'STOPPED' | 'ERROR' | 'PENDING';
+export type TransportProtocol = 'TCP' | 'UDP';
+export type RoutingMode = 'HTTP' | 'HTTPS' | 'TCP_PASSTHROUGH' | 'UDP_PASSTHROUGH';
+export type DomainProvider = 'OVH' | 'CLOUDFLARE' | 'MANUAL' | 'LOCAL';
+export type DomainStatus = 'ACTIVE' | 'INACTIVE' | 'ERROR' | 'PENDING_SYNC';
+export type WwwRedirect = 'NONE' | 'APEX_TO_WWW' | 'WWW_TO_APEX';
+export type CertificateType = 'LETSENCRYPT' | 'MKCERT' | 'MANUAL' | 'NONE';
+export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'NS' | 'PTR' | 'CAA';
+export type DnsRecordStatus = 'SYNCED' | 'PENDING' | 'ERROR' | 'LOCAL_ONLY';
+export type DynHostProvider = 'OVH' | 'OVH_API' | 'NOIP' | 'DYNDNS' | 'CLOUDFLARE';
+export type ServiceType = 'HTTP' | 'HTTPS' | 'TCP' | 'UDP';
+export type ServiceStatus = 'ONLINE' | 'OFFLINE' | 'UNKNOWN' | 'MAINTENANCE';
+export type HealthCheckMethod = 'TCP' | 'HEAD' | 'GET' | 'NONE';
+export type LoadBalancerStrategy = 'ROUND_ROBIN' | 'WEIGHTED' | 'FAILOVER';
+export type RouteType = 'HTTP' | 'TCP' | 'UDP';
+export type WafMode = 'BLOCK' | 'DETECT';
+export type WafLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'PARANOID';
+export type UserRole = 'ADMIN' | 'OPERATOR' | 'VIEWER';
+export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'PENDING';
+export type NotificationChannelType = 'EMAIL' | 'DISCORD' | 'SIGNAL';
+export type NotificationEvent =
+  | 'CONTAINER_UPDATE_AVAILABLE' | 'CONTAINER_UPDATED' | 'CONTAINER_UPDATE_FAILED'
+  | 'CONTAINER_STOPPED' | 'CONTAINER_STARTED'
+  | 'CERTIFICATE_EXPIRING' | 'CERTIFICATE_RENEWED' | 'CERTIFICATE_RENEWAL_FAILED'
+  | 'BACKUP_COMPLETED' | 'BACKUP_FAILED'
+  | 'SERVICE_UNHEALTHY' | 'SERVICE_RECOVERED'
+  | 'SYSTEM_ERROR';
+export type AcmeChallengeType = 'HTTP' | 'DNS';
+export type DnsProviderType = 'OVH' | 'CLOUDFLARE' | 'ROUTE53' | 'DIGITALOCEAN' | 'GANDI';
+export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
+
+// Models
+
+export interface TraefikInstance {
+  id: string;
+  name: string;
+  description?: string | null;
+  role: TraefikRole;
+  status: TraefikStatus;
+  containerName: string;
+  httpPort: number;
+  httpsPort: number;
+  dashboardPort?: number | null;
+  positionX: number;
+  positionY: number;
+  configDirty: boolean;
+  lastConfigAppliedAt?: string | null;
+  dockerEnabled: boolean;
+  dockerNetwork?: string | null;
+  dockerExposedByDefault: boolean;
+  wafEnabled: boolean;
+  wafContainerName?: string | null;
+  wafMode: WafMode;
+  wafLevel: WafLevel;
+  wafPort: number;
+  wafExclusions: WafExclusion[];
+  parentId?: string | null;
+  parent?: TraefikInstance | null;
+  children?: TraefikInstance[];
+  domains?: Domain[];
+  entryPoints?: EntryPoint[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WafExclusion {
+  path: string;
+  ruleIds: string[];
+  description?: string;
+}
+
+export interface EntryPoint {
+  id: string;
+  traefikId: string;
+  name: string;
+  port: number;
+  transport: TransportProtocol;
+  routingMode: RoutingMode;
+  tlsEnabled: boolean;
+  certResolver?: string | null;
+  proxyProtocol: boolean;
+  forwardedHeaders: boolean;
+  description?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Domain {
+  id: string;
+  name: string;
+  description?: string | null;
+  provider: DomainProvider;
+  status: DomainStatus;
+  traefikId?: string | null;
+  traefik?: TraefikInstance | null;
+  positionX: number;
+  positionY: number;
+  autoSync: boolean;
+  lastSyncAt?: string | null;
+  syncError?: string | null;
+  forceHttps: boolean;
+  wwwRedirect: WwwRedirect;
+  certificateType: CertificateType;
+  wildcardSans: string[];
+  localCertificate?: LocalCertificate | null;
+  dynHost?: DynHostConfig | null;
+  records?: DnsRecord[];
+  routes?: Route[];
+  ovhCredentialId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DnsRecord {
+  id: string;
+  domainId: string;
+  subdomain: string;
+  type: DnsRecordType;
+  value: string;
+  ttl: number;
+  priority?: number | null;
+  ovhRecordId?: string | null;
+  status: DnsRecordStatus;
+  traefikEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DynHostConfig {
+  id: string;
+  domainId: string;
+  provider: DynHostProvider;
+  hostname: string;
+  username: string;
+  password: string;
+  enabled: boolean;
+  lastIp?: string | null;
+  lastUpdate?: string | null;
+  lastError?: string | null;
+  checkInterval: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocalCertificate {
+  id: string;
+  domainId: string;
+  certPath: string;
+  keyPath: string;
+  expiresAt: string;
+  generatedAt: string;
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  description?: string | null;
+  host?: string | null;
+  port?: number | null;
+  type: ServiceType;
+  protocol: string;
+  loadBalancer: boolean;
+  lbStrategy: LoadBalancerStrategy;
+  lbStickySessions: boolean;
+  lbCookieName?: string | null;
+  lbHealthCheck: boolean;
+  lbHealthPath?: string | null;
+  lbHealthInterval: string;
+  lbHealthTimeout: string;
+  lbPassHostHeader: boolean;
+  backends?: ServiceBackend[];
+  status: ServiceStatus;
+  lastCheckedAt?: string | null;
+  healthEndpoint?: string | null;
+  healthCheckMethod: HealthCheckMethod;
+  healthCheckInterval: number;
+  positionX: number;
+  positionY: number;
+  tags: string[];
+  environment?: string | null;
+  routes?: Route[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ServiceBackend {
+  id: string;
+  serviceId: string;
+  url: string;
+  weight: number;
+  healthy: boolean;
+  lastHealthCheck?: string | null;
+  healthError?: string | null;
+}
+
+export interface Route {
+  id: string;
+  name: string;
+  domainId: string;
+  domain?: Domain;
+  serviceId?: string | null;
+  service?: Service | null;
+  type: RouteType;
+  subdomain: string;
+  pathPrefix?: string | null;
+  serviceUrl: string;
+  serviceName?: string | null;
+  middlewares: unknown[];
+  tlsEnabled: boolean;
+  certResolver: string;
+  priority: number;
+  enabled: boolean;
+  stripPrefix: boolean;
+  passHostHeader: boolean;
+  websocket: boolean;
+  customHeaders?: Record<string, string> | null;
+  basicAuth?: string | null;
+  ipWhitelist: string[];
+  wafEnabled: boolean;
+  wafMode: WafMode;
+  wafLevel: WafLevel;
+  wafCustomRules: string[];
+  responseTimeout: number;
+  idleTimeout: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface User {
+  id: string;
+  keycloakId?: string | null;
+  email: string;
+  name?: string | null;
+  role: UserRole;
+  status: UserStatus;
+  keycloakRoles: string[];
+  useKeycloakRole: boolean;
+  lastLoginAt?: string | null;
+  lastLoginIp?: string | null;
+  loginCount: number;
+  createdBy?: string | null;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OvhCredential {
+  id: string;
+  name: string;
+  appKey: string;
+  appSecret: string;
+  consumerKey: string;
+  endpoint: string;
+  isActive: boolean;
+  lastUsedAt?: string | null;
+  lastError?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationChannel {
+  id: string;
+  name: string;
+  type: NotificationChannelType;
+  enabled: boolean;
+  events: NotificationEvent[];
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  smtpSecure: boolean;
+  smtpUser?: string | null;
+  emailFrom?: string | null;
+  emailTo: string[];
+  discordWebhookUrl?: string | null;
+  discordUsername?: string | null;
+  discordAvatarUrl?: string | null;
+  signalApiUrl?: string | null;
+  signalSenderNumber?: string | null;
+  signalRecipients: string[];
+  description?: string | null;
+  lastUsedAt?: string | null;
+  lastError?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationLog {
+  id: string;
+  channelId: string;
+  event: NotificationEvent;
+  subject: string;
+  message: string;
+  success: boolean;
+  error?: string | null;
+  recipient?: string | null;
+  createdAt: string;
+}
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  allowedIps: string[];
+  expiresAt?: string | null;
+  description?: string | null;
+  createdBy: string;
+  isActive: boolean;
+  lastUsedAt?: string | null;
+  usageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppSettings {
+  id: string;
+  acmeEmail?: string | null;
+  acmeServer: string;
+  acmeChallengeType: AcmeChallengeType;
+  dnsProvider?: DnsProviderType | null;
+  dnsDelayBeforeCheck: number;
+  dnsResolvers: string[];
+  ovhCredentialId?: string | null;
+  defaultCertResolver: string;
+}
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  category: string;
+  resourceType: string;
+  resourceId: string;
+  resourceName?: string | null;
+  userId?: string | null;
+  userEmail?: string | null;
+  message?: string | null;
+  error?: string | null;
+  createdAt: string;
+}
+
+export interface ContainerUpdateConfig {
+  id: string;
+  enabled: boolean;
+  checkSchedule: string;
+  autoUpdate: boolean;
+  maintenanceWindowEnabled: boolean;
+  maintenanceWindowStart: number;
+  maintenanceWindowEnd: number;
+  excludeInstances: string[];
+  notifyOnAvailable: boolean;
+  notifyOnUpdate: boolean;
+  notifyOnFailure: boolean;
+  lastCheckAt?: string | null;
+  lastUpdateAt?: string | null;
+}
+
+export interface ContainerUpdateLog {
+  id: string;
+  instanceId: string;
+  instanceName: string;
+  currentImage: string;
+  currentDigest?: string | null;
+  newDigest?: string | null;
+  updateAvailable: boolean;
+  updateApplied: boolean;
+  success?: boolean | null;
+  error?: string | null;
+  checkedAt: string;
+  appliedAt?: string | null;
+}
+
+export interface CriticalErrorLog {
+  id: string;
+  service: string;
+  operation: string;
+  message: string;
+  stack?: string | null;
+  instanceId?: string | null;
+  instanceName?: string | null;
+  metadata?: Record<string, unknown> | null;
+  severity: ErrorSeverity;
+  resolved: boolean;
+  resolvedAt?: string | null;
+  resolvedBy?: string | null;
+  occurredAt: string;
+}
+
+export interface MiddlewarePreset {
+  id: string;
+  name: string;
+  description?: string | null;
+  config: Record<string, unknown>;
+  isSystem: boolean;
+}

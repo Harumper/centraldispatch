@@ -1,0 +1,95 @@
+/**
+ * Container Manager
+ * Handles deploying Traefik instances as Docker containers.
+ * Delegates docker-compose generation and container creation to composeGenerator.
+ *
+ * Re-exports generateDockerCompose and createContainer so existing
+ * imports from this module continue to work (facade pattern).
+ */
+
+import path from 'path';
+import fs from 'fs/promises';
+import yaml from 'js-yaml';
+import Docker from 'dockerode';
+import prisma from '../../config/database.js';
+import { docker, CONFIG_BASE_PATH } from './dockerClient.js';
+import {
+  generateDockerCompose,
+  createContainer,
+  type CredentialContext,
+  type InstanceForDeploy,
+  type OvhCredential,
+  type DockerComposeStructure
+} from './composeGenerator.js';
+
+// Re-export everything from composeGenerator so callers that import
+// from containerManager still get these symbols.
+export { generateDockerCompose, createContainer };
+export type { CredentialContext, InstanceForDeploy, OvhCredential, DockerComposeStructure };
+
+/** Deploy result */
+interface DeployInstanceResult {
+  success: boolean;
+  message: string;
+}
+
+/**
+ * Deploy a Traefik instance container
+ * @param instanceId - The instance ID
+ * @param generateConfigFn - Callback to generate config (avoids circular dep)
+ * @param getCredentialContextFn - Returns { globalSettings, ovhCredential } after config generation
+ * @returns { success, message }
+ */
+export async function deployInstance(
+  instanceId: string,
+  generateConfigFn: (id: string) => Promise<void>,
+  getCredentialContextFn?: () => CredentialContext
+): Promise<DeployInstanceResult> {
+  const instance = await prisma.traefikInstance.findUnique({
+    where: { id: instanceId },
+    include: { config: true, entryPoints: true }
+  });
+
+  if (!instance) {
+    throw new Error('Instance not found');
+  }
+
+  // Generate config first (this also loads global settings and OVH credentials)
+  await generateConfigFn(instanceId);
+
+  // Get credential context after config generation has loaded them
+  const credentialContext: CredentialContext = getCredentialContextFn ? getCredentialContextFn() : {};
+
+  const configPath: string = path.join(CONFIG_BASE_PATH, instance.containerName);
+
+  // Create docker-compose for this instance
+  const composeContent: DockerComposeStructure = generateDockerCompose(instance as any, configPath, credentialContext);
+
+  await fs.writeFile(
+    path.join(configPath, 'docker-compose.yml'),
+    yaml.dump(composeContent)
+  );
+
+  // Try to create/start container
+  try {
+    const containers = await docker.listContainers({
+      all: true,
+      filters: { name: [instance.containerName] }
+    });
+
+    if (containers.length > 0) {
+      const container: Docker.Container = docker.getContainer(containers[0].Id);
+      if (containers[0].State !== 'running') {
+        await container.start();
+      }
+    } else {
+      await createContainer(instance as any, configPath, credentialContext);
+    }
+
+    return { success: true, message: 'Instance deployed' };
+  } catch (error: unknown) {
+    console.error('Deploy error:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to deploy: ${message}`);
+  }
+}

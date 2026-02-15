@@ -53,5 +53,5 @@ npx prisma generate --schema=/app/src/prisma/schema.prisma
 
 echo "=== Starting application ==="
 
-# Start the application
+# Start the application using tsx (supports both .js and .ts files)
 exec npm run dev

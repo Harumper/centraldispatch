@@ -1,0 +1,221 @@
+/**
+ * Config Applier
+ * Handles auto-applying Traefik configuration after modifications,
+ * batch-applying dirty instances, and querying Docker-discovered routes.
+ */
+
+import Docker from 'dockerode';
+import prisma from '../../config/database.js';
+import { docker } from './dockerClient.js';
+import { logError } from '../errorLogService.js';
+
+/** Result from autoApplyConfig */
+interface AutoApplyResult {
+  applied: boolean;
+  instanceName?: string;
+  reason?: string;
+  error?: string;
+}
+
+/** Result from autoApplyAllDirty */
+interface AutoApplyAllResult {
+  applied: number;
+  total?: number;
+  message?: string;
+  results?: Array<AutoApplyResult & { id: string }>;
+  error?: string;
+}
+
+/** A Docker-discovered route from Traefik API */
+interface DockerRoute {
+  name: string;
+  rule: string;
+  service: string;
+  entryPoints: string[];
+  status: string;
+  tls: boolean;
+  priority: number;
+}
+
+/**
+ * Auto-apply configuration for an instance.
+ * Called after modifications to domains, routes, etc.
+ * Regenerates the config and marks the instance as clean.
+ * @param instanceId - The instance ID
+ * @param generateConfigFn - Callback to generate config (avoids circular dep)
+ * @returns { applied, instanceName?, reason?, error? }
+ */
+export async function autoApplyConfig(
+  instanceId: string,
+  generateConfigFn: (id: string) => Promise<void>
+): Promise<AutoApplyResult> {
+  let instance: { id: string; name: string; status: string; containerName: string; parentId: string | null } | null = null;
+  try {
+    // Check if instance exists and is deployed
+    instance = await prisma.traefikInstance.findUnique({
+      where: { id: instanceId },
+      select: { id: true, name: true, status: true, containerName: true, parentId: true }
+    });
+
+    if (!instance) {
+      console.warn(`[AutoApply] Instance ${instanceId} not found`);
+      return { applied: false, reason: 'Instance not found' };
+    }
+
+    // Generate new config
+    console.log(`[AutoApply] Regenerating config for ${instance.name}...`);
+    await generateConfigFn(instanceId);
+
+    // Mark as clean
+    await prisma.traefikInstance.update({
+      where: { id: instanceId },
+      data: {
+        configDirty: false,
+        lastConfigAppliedAt: new Date()
+      }
+    });
+
+    console.log(`[AutoApply] Config applied for ${instance.name}`);
+
+    // If this instance has a parent, also regenerate parent's config
+    // (because Master routes to children based on their domains)
+    if (instance.parentId) {
+      console.log(`[AutoApply] Also updating parent config...`);
+      await autoApplyConfig(instance.parentId, generateConfigFn);
+    }
+
+    return { applied: true, instanceName: instance.name };
+  } catch (error: unknown) {
+    console.error(`[AutoApply] Error applying config for ${instanceId}:`, error);
+
+    // Log error (but don't await to avoid blocking)
+    logError({
+      service: 'traefikService',
+      operation: 'autoApplyConfig',
+      error,
+      severity: 'ERROR',
+      instanceId,
+      instanceName: instance?.name
+    }).catch(() => {}); // Ignore logging errors
+
+    const message = error instanceof Error ? error.message : String(error);
+    return { applied: false, error: message };
+  }
+}
+
+/**
+ * Auto-apply configuration for all dirty instances.
+ * Can be called periodically or after bulk operations.
+ * @param generateConfigFn - Callback to generate config (avoids circular dep)
+ * @returns { applied, total?, message?, results?, error? }
+ */
+export async function autoApplyAllDirty(
+  generateConfigFn: (id: string) => Promise<void>
+): Promise<AutoApplyAllResult> {
+  try {
+    const dirtyInstances = await prisma.traefikInstance.findMany({
+      where: { configDirty: true },
+      select: { id: true, name: true }
+    });
+
+    if (dirtyInstances.length === 0) {
+      return { applied: 0, message: 'No dirty instances' };
+    }
+
+    console.log(`[AutoApply] Found ${dirtyInstances.length} dirty instances`);
+
+    const results: Array<AutoApplyResult & { id: string }> = [];
+    for (const inst of dirtyInstances) {
+      const result: AutoApplyResult = await autoApplyConfig(inst.id, generateConfigFn);
+      results.push({ ...result, id: inst.id });
+    }
+
+    const successCount: number = results.filter(r => r.applied).length;
+    console.log(`[AutoApply] Applied ${successCount}/${dirtyInstances.length} configs`);
+
+    return { applied: successCount, total: dirtyInstances.length, results };
+  } catch (error: unknown) {
+    console.error('[AutoApply] Error applying all configs:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    return { applied: 0, error: message };
+  }
+}
+
+/**
+ * Get Docker-discovered routes from Traefik API.
+ * Queries the Traefik container's API to get routes from the Docker provider.
+ * @param containerName - The Traefik container name
+ * @returns Array of Docker-discovered routes
+ */
+export async function getDockerRoutes(containerName: string): Promise<DockerRoute[]> {
+  try {
+    const containers = await docker.listContainers({
+      all: true,
+      filters: { name: [containerName] }
+    });
+
+    if (containers.length === 0) {
+      throw new Error('Container not deployed');
+    }
+
+    const container: Docker.Container = docker.getContainer(containers[0].Id);
+
+    // NOTE: container.createExec is Dockerode API, NOT child_process
+    const dockerExec = await container.createExec({
+      Cmd: ['wget', '-qO-', 'http://localhost:8080/api/http/routers'],
+      AttachStdout: true,
+      AttachStderr: true
+    });
+
+    const stream = await dockerExec.start({ hijack: true, stdin: false });
+
+    return new Promise<DockerRoute[]>((resolve, reject) => {
+      let data: string = '';
+
+      stream.on('data', (chunk: Buffer) => {
+        // Docker stream has 8-byte header per chunk
+        if (chunk.length > 8) {
+          data += chunk.slice(8).toString('utf8');
+        }
+      });
+
+      stream.on('end', () => {
+        try {
+          // Parse JSON response
+          const routers: any[] = JSON.parse(data);
+
+          // Filter for Docker provider routes only
+          const dockerRoutes: DockerRoute[] = routers
+            .filter((router: any) => router.provider === 'docker')
+            .map((router: any) => ({
+              name: router.name as string,
+              rule: router.rule as string,
+              service: router.service as string,
+              entryPoints: (router.entryPoints || []) as string[],
+              status: router.status as string,
+              tls: router.tls ? true : false,
+              priority: router.priority as number
+            }));
+
+          resolve(dockerRoutes);
+        } catch (parseError: unknown) {
+          console.error('[getDockerRoutes] Parse error:', parseError, 'Data:', data);
+          resolve([]);
+        }
+      });
+
+      stream.on('error', (err: Error) => {
+        reject(err);
+      });
+
+      // Timeout after 5 seconds
+      setTimeout(() => {
+        resolve([]);
+      }, 5000);
+    });
+  } catch (error: unknown) {
+    console.error('[getDockerRoutes] Error:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to get Docker routes: ${message}`);
+  }
+}

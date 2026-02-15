@@ -1,0 +1,135 @@
+// ===========================================
+// Event Notifiers
+// Convenience functions for common notification events
+// ===========================================
+
+import type { NotifyResult } from './types.js';
+import { notify } from './channelDispatcher.js';
+
+async function notifyContainerUpdateAvailable(
+  instanceName: string,
+  currentImage: string,
+  newDigest: string | null
+): Promise<NotifyResult> {
+  return notify(
+    'CONTAINER_UPDATE_AVAILABLE',
+    `🔄 Update Available: ${instanceName}`,
+    `A new image is available for container "${instanceName}".\n\nImage: ${currentImage}\nNew digest: ${newDigest?.substring(0, 20)}...`
+  );
+}
+
+async function notifyContainerUpdated(
+  instanceName: string,
+  success: boolean,
+  error: string | null = null
+): Promise<NotifyResult> {
+  if (success) {
+    return notify(
+      'CONTAINER_UPDATED',
+      `✅ Container Updated: ${instanceName}`,
+      `Container "${instanceName}" has been successfully updated to the latest image.`
+    );
+  } else {
+    return notify(
+      'CONTAINER_UPDATE_FAILED',
+      `❌ Update Failed: ${instanceName}`,
+      `Failed to update container "${instanceName}".\n\nError: ${error}`
+    );
+  }
+}
+
+async function notifyContainerStopped(instanceName: string): Promise<NotifyResult> {
+  return notify(
+    'CONTAINER_STOPPED',
+    `⚠️ Container Stopped: ${instanceName}`,
+    `Container "${instanceName}" has stopped unexpectedly.`
+  );
+}
+
+async function notifyContainerStarted(instanceName: string): Promise<NotifyResult> {
+  return notify(
+    'CONTAINER_STARTED',
+    `▶️ Container Started: ${instanceName}`,
+    `Container "${instanceName}" has been started.`
+  );
+}
+
+async function notifyCertificateExpiring(domainName: string, expiresAt: Date): Promise<NotifyResult> {
+  const daysLeft = Math.ceil((new Date(expiresAt).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+  return notify(
+    'CERTIFICATE_EXPIRING',
+    `⚠️ Certificate Expiring: ${domainName}`,
+    `The SSL certificate for "${domainName}" will expire in ${daysLeft} days.\n\nExpires: ${expiresAt.toISOString()}`
+  );
+}
+
+async function notifyCertificateRenewed(domainName: string): Promise<NotifyResult> {
+  return notify(
+    'CERTIFICATE_RENEWED',
+    `✅ Certificate Renewed: ${domainName}`,
+    `The SSL certificate for "${domainName}" has been successfully renewed.`
+  );
+}
+
+async function notifyCertificateRenewalFailed(domainName: string, error: string): Promise<NotifyResult> {
+  return notify(
+    'CERTIFICATE_RENEWAL_FAILED',
+    `❌ Certificate Renewal Failed: ${domainName}`,
+    `Failed to renew the SSL certificate for "${domainName}".\n\nError: ${error}`
+  );
+}
+
+async function notifyBackupCompleted(backupPath: string): Promise<NotifyResult> {
+  return notify(
+    'BACKUP_COMPLETED',
+    `✅ Backup Completed`,
+    `A backup has been successfully created.\n\nPath: ${backupPath}`
+  );
+}
+
+async function notifyBackupFailed(error: string): Promise<NotifyResult> {
+  return notify(
+    'BACKUP_FAILED',
+    `❌ Backup Failed`,
+    `Failed to create a backup.\n\nError: ${error}`
+  );
+}
+
+async function notifyServiceUnhealthy(serviceName: string, error: string): Promise<NotifyResult> {
+  return notify(
+    'SERVICE_UNHEALTHY',
+    `🔴 Service Unhealthy: ${serviceName}`,
+    `Service "${serviceName}" is reporting as unhealthy.\n\nDetails: ${error}`
+  );
+}
+
+async function notifyServiceRecovered(serviceName: string): Promise<NotifyResult> {
+  return notify(
+    'SERVICE_RECOVERED',
+    `🟢 Service Recovered: ${serviceName}`,
+    `Service "${serviceName}" has recovered and is now healthy.`
+  );
+}
+
+async function notifySystemError(context: string, error: string): Promise<NotifyResult> {
+  return notify(
+    'SYSTEM_ERROR',
+    `🚨 System Error`,
+    `An error occurred in Traefik Manager.\n\nContext: ${context}\nError: ${error}`
+  );
+}
+
+export {
+  notifyContainerUpdateAvailable,
+  notifyContainerUpdated,
+  notifyContainerStopped,
+  notifyContainerStarted,
+  notifyCertificateExpiring,
+  notifyCertificateRenewed,
+  notifyCertificateRenewalFailed,
+  notifyBackupCompleted,
+  notifyBackupFailed,
+  notifyServiceUnhealthy,
+  notifyServiceRecovered,
+  notifySystemError
+};

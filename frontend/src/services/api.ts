@@ -1,0 +1,239 @@
+import axios, { AxiosInstance, AxiosResponse } from 'axios';
+
+const api: AxiosInstance = axios.create({
+  baseURL: import.meta.env.VITE_API_URL
+    ? `${import.meta.env.VITE_API_URL}/api`
+    : '/api',
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Response interceptor for error handling
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;
+
+// API functions
+export const traefikApi = {
+  getInstances: () => api.get('/traefik/instances'),
+  getInstance: (id: string) => api.get(`/traefik/instances/${id}`),
+  createInstance: (data: Record<string, unknown>) => api.post('/traefik/instances', data),
+  updateInstance: (id: string, data: Record<string, unknown>) => api.put(`/traefik/instances/${id}`, data),
+  updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/traefik/instances/${id}/position`, position),
+  setParent: (id: string, parentId: string | null) => api.patch(`/traefik/instances/${id}/parent`, { parentId }),
+  deleteInstance: (id: string) => api.delete(`/traefik/instances/${id}`),
+  generateConfig: (id: string) => api.post(`/traefik/instances/${id}/generate-config`),
+  deploy: (id: string) => api.post(`/traefik/instances/${id}/deploy`),
+  start: (id: string) => api.post(`/traefik/instances/${id}/start`),
+  stop: (id: string) => api.post(`/traefik/instances/${id}/stop`),
+  update: (id: string) => api.post(`/traefik/instances/${id}/update`),
+  getVersion: (id: string) => api.get(`/traefik/instances/${id}/version`),
+  getHierarchy: () => api.get('/traefik/hierarchy'),
+  // Entry Points
+  getEntryPoints: (id: string) => api.get(`/traefik/instances/${id}/entrypoints`),
+  createEntryPoint: (id: string, data: Record<string, unknown>) => api.post(`/traefik/instances/${id}/entrypoints`, data),
+  updateEntryPoint: (id: string, epId: string, data: Record<string, unknown>) => api.put(`/traefik/instances/${id}/entrypoints/${epId}`, data),
+  deleteEntryPoint: (id: string, epId: string) => api.delete(`/traefik/instances/${id}/entrypoints/${epId}`),
+  createDefaultEntryPoints: (id: string) => api.post(`/traefik/instances/${id}/entrypoints/defaults`),
+  getConfigPreview: (id: string) => api.get(`/traefik/instances/${id}/config-preview`),
+  // Pending changes
+  getPendingChanges: () => api.get('/traefik/pending-changes'),
+  applyInstance: (id: string) => api.post(`/traefik/instances/${id}/apply`),
+  applyAll: () => api.post('/traefik/apply-all'),
+  // Docker routes
+  getDockerRoutes: (id: string) => api.get(`/traefik/instances/${id}/docker-routes`),
+  getAllDockerRoutes: () => api.get('/traefik/docker-routes'),
+  // WAF management
+  getWafStatus: (id: string) => api.get(`/traefik/instances/${id}/waf/status`),
+  deployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/deploy`),
+  undeployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/undeploy`),
+  redeployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/redeploy`),
+  getWafLogs: (id: string, lines = 100) => api.get(`/traefik/instances/${id}/waf/logs`, { params: { lines } }),
+  updateWafSettings: (id: string, data: Record<string, unknown>) => api.patch(`/traefik/instances/${id}/waf/settings`, data),
+  // WAF Exclusions
+  getWafExclusions: (id: string) => api.get(`/traefik/instances/${id}/waf/exclusions`),
+  updateWafExclusions: (id: string, exclusions: unknown[]) => api.put(`/traefik/instances/${id}/waf/exclusions`, { exclusions }),
+  getWafExclusionPresets: () => api.get('/traefik/waf/exclusion-presets'),
+};
+
+export const domainApi = {
+  getDomains: (params?: Record<string, unknown>) => api.get('/domains', { params }),
+  getDomain: (id: string) => api.get(`/domains/${id}`),
+  createDomain: (data: Record<string, unknown>) => api.post('/domains', data),
+  updateDomain: (id: string, data: Record<string, unknown>) => api.put(`/domains/${id}`, data),
+  updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/domains/${id}/position`, position),
+  assignToTraefik: (id: string, traefikId: string | null) => api.patch(`/domains/${id}/assign`, { traefikId }),
+  deleteDomain: (id: string) => api.delete(`/domains/${id}`),
+  analyzeWildcards: (id: string) => api.get(`/domains/${id}/wildcards/analyze`),
+  syncWildcards: (id: string, options: Record<string, unknown> = {}) => api.post(`/domains/${id}/wildcards/sync`, options),
+};
+
+export const routeApi = {
+  getRoutes: (params?: Record<string, unknown>) => api.get('/routes', { params }),
+  getRoute: (id: string) => api.get(`/routes/${id}`),
+  createRoute: (data: Record<string, unknown>) => api.post('/routes', data),
+  updateRoute: (id: string, data: Record<string, unknown>) => api.put(`/routes/${id}`, data),
+  toggleRoute: (id: string) => api.patch(`/routes/${id}/toggle`),
+  deleteRoute: (id: string) => api.delete(`/routes/${id}`),
+};
+
+export const serviceApi = {
+  getServices: (params?: Record<string, unknown>) => api.get('/services', { params }),
+  getService: (id: string) => api.get(`/services/${id}`),
+  createService: (data: Record<string, unknown>) => api.post('/services', data),
+  updateService: (id: string, data: Record<string, unknown>) => api.put(`/services/${id}`, data),
+  updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/services/${id}/position`, position),
+  deleteService: (id: string) => api.delete(`/services/${id}`),
+  checkHealth: (id: string) => api.post(`/services/${id}/health`),
+  checkAllHealth: () => api.post('/services/health/all'),
+};
+
+export const ovhApi = {
+  getCredentials: () => api.get('/ovh/credentials'),
+  getCredential: (id: string) => api.get(`/ovh/credentials/${id}`),
+  createCredential: (data: Record<string, unknown>) => api.post('/ovh/credentials', data),
+  updateCredential: (id: string, data: Record<string, unknown>) => api.put(`/ovh/credentials/${id}`, data),
+  deleteCredential: (id: string) => api.delete(`/ovh/credentials/${id}`),
+  testConnection: (id: string) => api.post(`/ovh/credentials/${id}/test`),
+  listDomains: (id: string) => api.get(`/ovh/credentials/${id}/domains`),
+  syncDomain: (domainId: string) => api.post(`/ovh/sync/${domainId}`),
+};
+
+export const dnsApi = {
+  getRecords: (domainId: string) => api.get(`/dns/domain/${domainId}`),
+  createRecord: (data: Record<string, unknown>) => api.post('/dns', data),
+  updateRecord: (id: string, data: Record<string, unknown>) => api.put(`/dns/${id}`, data),
+  deleteRecord: (id: string) => api.delete(`/dns/${id}`),
+  toggleTraefik: (id: string) => api.patch(`/dns/${id}/traefik`),
+};
+
+export const systemApi = {
+  getStats: () => api.get('/system/stats'),
+  getAuditLogs: (params?: Record<string, unknown>) => api.get('/system/audit', { params }),
+  getPreferences: () => api.get('/system/preferences'),
+  updatePreferences: (data: Record<string, unknown>) => api.put('/system/preferences', data),
+  getRouteConflicts: (instanceId: string) => api.get('/system/validation/conflicts', { params: { instanceId } }),
+  getRouteIssues: (instanceId: string) => api.get('/system/validation/issues', { params: { instanceId } }),
+  validatePreDeploy: (instanceId: string) => api.get(`/system/validation/pre-deploy/${instanceId}`),
+  getBackups: () => api.get('/system/backups'),
+  createBackup: () => api.post('/system/backups'),
+  getBackup: (name: string) => api.get(`/system/backups/${name}`),
+  deleteBackup: (name: string) => api.delete(`/system/backups/${name}`),
+  getSchedulerStatus: () => api.get('/system/scheduler/status'),
+  triggerBackup: () => api.post('/system/scheduler/backup'),
+  triggerCertRenewal: () => api.post('/system/scheduler/cert-renewal'),
+  getExpiringCerts: (days = 30) => api.get('/system/certificates/expiring', { params: { days } }),
+};
+
+export const dynhostApi = {
+  getPublicIp: () => api.get('/dynhost/ip'),
+  getSchedulerStatus: () => api.get('/dynhost/scheduler/status'),
+  getAll: () => api.get('/dynhost'),
+  getConfig: (domainId: string) => api.get(`/dynhost/domain/${domainId}`),
+  saveConfig: (domainId: string, data: Record<string, unknown>) => api.post(`/dynhost/domain/${domainId}`, data),
+  deleteConfig: (domainId: string) => api.delete(`/dynhost/domain/${domainId}`),
+  testUpdate: (domainId: string) => api.post(`/dynhost/domain/${domainId}/test`),
+};
+
+export const certificateApi = {
+  getStatus: () => api.get('/certificates/status'),
+  initMkcert: () => api.post('/certificates/init'),
+  getCaRootInfo: () => api.get('/certificates/ca-root/info'),
+  downloadCaRoot: () => api.get('/certificates/ca-root', { responseType: 'blob' }),
+  getAll: () => api.get('/certificates'),
+  getCertificate: (domainId: string) => api.get(`/certificates/domain/${domainId}`),
+  generateCertificate: (domainId: string) => api.post(`/certificates/domain/${domainId}/generate`),
+  deleteCertificate: (domainId: string) => api.delete(`/certificates/domain/${domainId}`),
+  checkLocal: (domainName: string) => api.get(`/certificates/check-local/${domainName}`),
+};
+
+export const importApi = {
+  preview: (config: string, traefikId: string) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
+  import: (config: string, traefikId: string) => api.post('/import/yaml', { config, traefikId, dryRun: false }),
+  export: (traefikId: string) => api.get('/import/yaml/export', { params: { traefikId } }),
+};
+
+export const middlewareApi = {
+  getPresets: () => api.get('/middlewares/presets'),
+  getPreset: (name: string) => api.get(`/middlewares/presets/${name}`),
+  createPreset: (data: Record<string, unknown>) => api.post('/middlewares/presets', data),
+  updatePreset: (name: string, data: Record<string, unknown>) => api.put(`/middlewares/presets/${name}`, data),
+  deletePreset: (name: string) => api.delete(`/middlewares/presets/${name}`),
+};
+
+export const canvasApi = {
+  getState: () => api.get('/canvas/state'),
+  updateState: (state: Record<string, unknown>) => api.put('/canvas/state', state),
+  getConnections: () => api.get('/canvas/connections'),
+  toggleConnection: (edgeId: string, enabled: boolean) => api.put(`/canvas/connections/${edgeId}`, { enabled }),
+  removeConnection: (edgeId: string) => api.delete(`/canvas/connections/${edgeId}`),
+  getInternetNode: () => api.get('/canvas/internet'),
+  updateInternetNode: (data: Record<string, unknown>) => api.put('/canvas/internet', data),
+};
+
+export const settingsApi = {
+  getSettings: () => api.get('/settings'),
+  updateSettings: (data: Record<string, unknown>) => api.put('/settings', data),
+  updateAcmeEmail: (email: string) => api.patch('/settings/acme-email', { email }),
+  getAcmeStatus: () => api.get('/settings/acme-status'),
+};
+
+export const apiKeysApi = {
+  list: () => api.get('/api-keys'),
+  get: (id: string) => api.get(`/api-keys/${id}`),
+  create: (data: Record<string, unknown>) => api.post('/api-keys', data),
+  update: (id: string, data: Record<string, unknown>) => api.patch(`/api-keys/${id}`, data),
+  toggle: (id: string) => api.patch(`/api-keys/${id}/toggle`),
+  delete: (id: string) => api.delete(`/api-keys/${id}`),
+  getScopes: () => api.get('/api-keys/scopes/available'),
+};
+
+export const notificationsApi = {
+  listChannels: () => api.get('/notifications/channels'),
+  getChannel: (id: string) => api.get(`/notifications/channels/${id}`),
+  createChannel: (data: Record<string, unknown>) => api.post('/notifications/channels', data),
+  updateChannel: (id: string, data: Record<string, unknown>) => api.patch(`/notifications/channels/${id}`, data),
+  toggleChannel: (id: string) => api.patch(`/notifications/channels/${id}/toggle`),
+  deleteChannel: (id: string) => api.delete(`/notifications/channels/${id}`),
+  testChannel: (id: string) => api.post(`/notifications/channels/${id}/test`),
+  getEvents: () => api.get('/notifications/events'),
+  getLogs: (params?: Record<string, unknown>) => api.get('/notifications/logs', { params }),
+  clearLogs: (olderThanDays = 30) => api.delete('/notifications/logs', { params: { olderThanDays } }),
+  getStats: () => api.get('/notifications/stats'),
+};
+
+export const containerUpdatesApi = {
+  getConfig: () => api.get('/container-updates/config'),
+  updateConfig: (data: Record<string, unknown>) => api.patch('/container-updates/config', data),
+  checkAll: () => api.post('/container-updates/check'),
+  checkInstance: (instanceId: string) => api.post(`/container-updates/check/${instanceId}`),
+  updateInstance: (instanceId: string) => api.post(`/container-updates/update/${instanceId}`),
+  getLogs: (params?: Record<string, unknown>) => api.get('/container-updates/logs', { params }),
+  getPending: () => api.get('/container-updates/pending'),
+  getStatus: () => api.get('/container-updates/status'),
+  clearLogs: () => api.delete('/container-updates/logs'),
+  getSchedules: () => api.get('/container-updates/schedules'),
+};
+
+export const usersApi = {
+  getMe: (): Promise<AxiosResponse> => api.get('/users/me').then(r => r.data),
+  getRoles: (): Promise<AxiosResponse> => api.get('/users/roles').then(r => r.data),
+  list: (params?: Record<string, unknown>): Promise<AxiosResponse> => api.get('/users', { params }).then(r => r.data),
+  get: (id: string): Promise<AxiosResponse> => api.get(`/users/${id}`).then(r => r.data),
+  create: (data: Record<string, unknown>): Promise<AxiosResponse> => api.post('/users', data).then(r => r.data),
+  update: (id: string, data: Record<string, unknown>): Promise<AxiosResponse> => api.put(`/users/${id}`, data).then(r => r.data),
+  delete: (id: string): Promise<AxiosResponse> => api.delete(`/users/${id}`).then(r => r.data),
+  approve: (id: string, role: string): Promise<AxiosResponse> => api.post(`/users/${id}/approve`, { role }).then(r => r.data),
+  reject: (id: string): Promise<AxiosResponse> => api.post(`/users/${id}/reject`).then(r => r.data),
+  getStats: (): Promise<AxiosResponse> => api.get('/users/stats/summary').then(r => r.data),
+};

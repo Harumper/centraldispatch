@@ -1,0 +1,115 @@
+import { Router } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+
+const router = Router();
+
+// Get unassigned domains (for drag & drop)
+router.get('/unassigned', async (req, res) => {
+  try {
+    const domains = await prisma.domain.findMany({
+      where: { traefikId: null },
+      orderBy: { name: 'asc' }
+    });
+    res.json(domains);
+  } catch (error) {
+    console.error('Error fetching unassigned domains:', error);
+    res.status(500).json({ error: 'Failed to fetch domains' });
+  }
+});
+
+// Assign domain to Traefik instance
+router.patch('/:id/assign', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { traefikId } = req.body;
+
+    // Get previous domain to check old traefik assignment
+    const previousDomain = await prisma.domain.findUnique({
+      where: { id },
+      select: { traefikId: true, name: true }
+    });
+
+    // Validate: If assigning to a Dispatcher with a parent (internal dispatcher),
+    // the domain should not already be assigned to the parent Master
+    // This would create duplicate routes
+    if (traefikId) {
+      const targetInstance = await prisma.traefikInstance.findUnique({
+        where: { id: traefikId },
+        select: { id: true, role: true, parentId: true, name: true }
+      });
+
+      if (targetInstance?.parentId) {
+        // Assigning to an internal dispatcher - check if domain is on parent
+        const parentDomains = await prisma.domain.findMany({
+          where: { traefikId: targetInstance.parentId },
+          select: { name: true }
+        });
+        const domainOnParent = parentDomains.find(d => d.name === previousDomain?.name);
+        if (domainOnParent) {
+          return res.status(400).json({
+            error: `Domain ${previousDomain.name} is already assigned to parent Master. Remove it from Master first.`,
+            code: 'DOMAIN_ON_PARENT'
+          });
+        }
+      }
+
+      if (targetInstance?.role === 'MASTER') {
+        // Assigning to a Master - check if domain is on any of its children
+        const childDomains = await prisma.domain.findMany({
+          where: {
+            traefik: { parentId: traefikId }
+          },
+          select: { name: true, traefik: { select: { name: true } } }
+        });
+        const domainOnChild = childDomains.find(d => d.name === previousDomain?.name);
+        if (domainOnChild) {
+          return res.status(400).json({
+            error: `Domain ${previousDomain.name} is already assigned to child dispatcher ${domainOnChild.traefik.name}. Remove it from child first.`,
+            code: 'DOMAIN_ON_CHILD'
+          });
+        }
+      }
+    }
+
+    const domain = await prisma.domain.update({
+      where: { id },
+      data: { traefikId },
+      include: {
+        traefik: { select: { id: true, name: true } }
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.DOMAIN,
+      resourceType: 'Domain',
+      resourceId: domain.id,
+      resourceName: domain.name,
+      message: `Assigned to Traefik: ${domain.traefik?.name || 'unassigned'}`,
+      userId: req.session?.user?.id
+    });
+
+    // Auto-apply config for new Traefik instance
+    if (traefikId) {
+      traefikService.autoApplyConfig(traefikId).catch(err => {
+        console.error('[Domain Assign] Auto-apply failed:', err);
+      });
+    }
+
+    // Auto-apply config for old Traefik instance if it was different
+    if (previousDomain?.traefikId && previousDomain.traefikId !== traefikId) {
+      traefikService.autoApplyConfig(previousDomain.traefikId).catch(err => {
+        console.error('[Domain Assign] Auto-apply old traefik failed:', err);
+      });
+    }
+
+    res.json(domain);
+  } catch (error) {
+    console.error('Error assigning domain:', error);
+    res.status(500).json({ error: 'Failed to assign domain' });
+  }
+});
+
+export default router;

@@ -1,0 +1,261 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { systemApi, traefikApi } from '../services/api';
+import type { TraefikInstance, AuditLog } from '../types/models';
+import {
+  ServerStackIcon,
+  GlobeAltIcon,
+  ArrowPathIcon,
+  DocumentTextIcon,
+  Squares2X2Icon,
+} from '@heroicons/react/24/outline';
+
+interface StatsData {
+  traefik?: {
+    total: number;
+    running: number;
+  };
+  domains?: {
+    total: number;
+  };
+  routes?: number;
+}
+
+interface AuditLogsResponse {
+  logs: AuditLog[];
+}
+
+interface StatCardProps {
+  title: string;
+  value: number;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  color: string;
+  link?: string;
+}
+
+function StatCard({ title, value, icon: Icon, color, link }: StatCardProps) {
+  const content = (
+    <div className={`bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-${color}-500 transition-colors`}>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-gray-400 text-sm">{title}</p>
+          <p className="text-3xl font-bold text-white mt-1">{value}</p>
+        </div>
+        <div className={`p-3 bg-${color}-500/20 rounded-lg`}>
+          <Icon className={`h-6 w-6 text-${color}-400`} />
+        </div>
+      </div>
+    </div>
+  );
+
+  if (link) {
+    return <Link to={link}>{content}</Link>;
+  }
+  return content;
+}
+
+export default function Dashboard() {
+  const { data: stats } = useQuery<StatsData>({
+    queryKey: ['stats'],
+    queryFn: () => systemApi.getStats().then((res) => res.data),
+  });
+
+  const { data: instances } = useQuery<TraefikInstance[]>({
+    queryKey: ['traefik-instances'],
+    queryFn: () => traefikApi.getInstances().then((res) => res.data),
+  });
+
+  const { data: auditLogs } = useQuery<AuditLogsResponse>({
+    queryKey: ['audit-logs'],
+    queryFn: () => systemApi.getAuditLogs({ limit: 5 }).then((res) => res.data),
+  });
+
+  return (
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+        <p className="text-gray-400 mt-1">Overview of your Traefik infrastructure</p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard
+          title="Traefik Instances"
+          value={stats?.traefik?.total || 0}
+          icon={ServerStackIcon}
+          color="purple"
+          link="/traefik"
+        />
+        <StatCard
+          title="Running"
+          value={stats?.traefik?.running || 0}
+          icon={ArrowPathIcon}
+          color="green"
+        />
+        <StatCard
+          title="Domains"
+          value={stats?.domains?.total || 0}
+          icon={GlobeAltIcon}
+          color="blue"
+          link="/domains"
+        />
+        <StatCard
+          title="Routes"
+          value={stats?.routes || 0}
+          icon={DocumentTextIcon}
+          color="orange"
+        />
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h2 className="text-lg font-semibold text-white mb-4">Quick Actions</h2>
+          <div className="space-y-3">
+            <Link
+              to="/canvas"
+              className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
+            >
+              <Squares2X2Icon className="h-8 w-8 text-primary-400 mr-4" />
+              <div>
+                <p className="text-white font-medium">Open Canvas</p>
+                <p className="text-gray-400 text-sm">
+                  Drag & drop interface to manage your infrastructure
+                </p>
+              </div>
+            </Link>
+            <Link
+              to="/traefik"
+              className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
+            >
+              <ServerStackIcon className="h-8 w-8 text-purple-400 mr-4" />
+              <div>
+                <p className="text-white font-medium">Add Traefik Instance</p>
+                <p className="text-gray-400 text-sm">
+                  Create a new master or dispatcher instance
+                </p>
+              </div>
+            </Link>
+            <Link
+              to="/domains"
+              className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
+            >
+              <GlobeAltIcon className="h-8 w-8 text-green-400 mr-4" />
+              <div>
+                <p className="text-white font-medium">Add Domain</p>
+                <p className="text-gray-400 text-sm">
+                  Register a new domain to manage
+                </p>
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        {/* Recent Activity */}
+        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h2 className="text-lg font-semibold text-white mb-4">Recent Activity</h2>
+          <div className="space-y-3">
+            {auditLogs?.logs?.length && auditLogs.logs.length > 0 ? (
+              auditLogs.logs.map((log) => (
+                <div
+                  key={log.id}
+                  className="flex items-center justify-between py-2 border-b border-gray-700 last:border-0"
+                >
+                  <div>
+                    <p className="text-white text-sm">
+                      <span className="text-primary-400">{log.action}</span> {log.resourceType}
+                    </p>
+                    <p className="text-gray-400 text-xs">{log.resourceName}</p>
+                  </div>
+                  <span className="text-gray-500 text-xs">
+                    {new Date(log.createdAt).toLocaleTimeString()}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-400 text-sm">No recent activity</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Traefik Instances Overview */}
+      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-white">Traefik Instances</h2>
+          <Link to="/traefik" className="text-primary-400 hover:text-primary-300 text-sm">
+            View all
+          </Link>
+        </div>
+        {instances && instances.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-gray-400 text-sm border-b border-gray-700">
+                  <th className="pb-3">Name</th>
+                  <th className="pb-3">Role</th>
+                  <th className="pb-3">Status</th>
+                  <th className="pb-3">Ports</th>
+                  <th className="pb-3">Domains</th>
+                </tr>
+              </thead>
+              <tbody>
+                {instances.slice(0, 5).map((instance) => (
+                  <tr key={instance.id} className="border-b border-gray-700/50">
+                    <td className="py-3 text-white">{instance.name}</td>
+                    <td className="py-3">
+                      <span
+                        className={`text-xs px-2 py-1 rounded ${
+                          instance.role === 'MASTER'
+                            ? 'bg-purple-500/20 text-purple-300'
+                            : 'bg-blue-500/20 text-blue-300'
+                        }`}
+                      >
+                        {instance.role}
+                      </span>
+                    </td>
+                    <td className="py-3">
+                      <span
+                        className={`flex items-center text-sm ${
+                          instance.status === 'RUNNING'
+                            ? 'text-green-400'
+                            : instance.status === 'STOPPED'
+                            ? 'text-red-400'
+                            : 'text-gray-400'
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full mr-2 ${
+                            instance.status === 'RUNNING'
+                              ? 'bg-green-400'
+                              : instance.status === 'STOPPED'
+                              ? 'bg-red-400'
+                              : 'bg-gray-400'
+                          }`}
+                        />
+                        {instance.status}
+                      </span>
+                    </td>
+                    <td className="py-3 text-gray-300 text-sm">
+                      {instance.httpPort}/{instance.httpsPort}
+                    </td>
+                    <td className="py-3 text-gray-300 text-sm">
+                      {instance.domains?.length || 0}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-gray-400 text-center py-8">
+            No Traefik instances yet.{' '}
+            <Link to="/traefik" className="text-primary-400 hover:underline">
+              Create one
+            </Link>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

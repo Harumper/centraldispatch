@@ -1,0 +1,188 @@
+/**
+ * Master Routing Generator
+ * Generates routing configuration for Master instances that route
+ * traffic to child Dispatcher instances based on domain assignments.
+ */
+
+import { generateWwwRedirect } from './wwwRedirectGenerator.js';
+
+/** Domain assigned to a child dispatcher */
+interface ChildDomain {
+  name: string;
+  certificateType: string;
+  forceHttps: boolean;
+  wwwRedirect: string | null;
+  wildcardSans: string[];
+  routes: Array<{ name: string }>;
+}
+
+/** Child dispatcher instance */
+interface ChildInstance {
+  name: string;
+  containerName: string;
+  wafEnabled: boolean;
+  wafContainerName: string | null;
+  wafPort: number;
+  domains: ChildDomain[];
+  entryPoints: Array<{
+    routingMode: string;
+    port: number;
+  }>;
+}
+
+/** Master instance with children and domains */
+interface MasterInstance {
+  role: string;
+  children: ChildInstance[];
+  [key: string]: any;
+}
+
+/** Mutable dynamic config structure */
+interface DynamicConfigMutable {
+  http: {
+    routers: Record<string, any>;
+    services: Record<string, any>;
+    middlewares: Record<string, any>;
+  };
+  [key: string]: any;
+}
+
+/**
+ * Generate master-to-child routing configuration
+ * @param config - The dynamic config object to mutate
+ * @param instance - The master instance with children and their domains
+ * @param httpEntryPoints - HTTP entry point names
+ * @param httpsEntryPoints - HTTPS entry point names
+ */
+export function generateMasterRouting(
+  config: DynamicConfigMutable,
+  instance: MasterInstance,
+  httpEntryPoints: string[],
+  httpsEntryPoints: string[]
+): void {
+  if (instance.role !== 'MASTER' || !instance.children || instance.children.length === 0) {
+    return;
+  }
+
+  for (const child of instance.children) {
+    // Get domains assigned to this child
+    const childDomains: ChildDomain[] = child.domains || [];
+
+    // Skip children with no domains assigned
+    if (childDomains.length === 0) {
+      console.warn(`[TraefikService] Child ${child.name} has no domains assigned, skipping`);
+      continue;
+    }
+
+    // Determine child's internal HTTP port (from entry points or fallback to 80)
+    const childHttpEntryPoint = child.entryPoints?.find(ep => ep.routingMode === 'HTTP');
+    const childInternalPort: number = childHttpEntryPoint?.port || 80;
+
+    // Create a service for this child dispatcher
+    // If WAF is enabled, route through WAF container instead of directly to dispatcher
+    const childServiceName: string = `service-dispatcher-${child.containerName}`;
+    let targetUrl: string;
+    if (child.wafEnabled && child.wafContainerName) {
+      // Route through WAF container (NGINX + ModSecurity) which proxies to dispatcher
+      const wafPort: number = child.wafPort || 8080;
+      targetUrl = `http://${child.wafContainerName}:${wafPort}`;
+      console.log(`[TraefikService] WAF enabled for ${child.name}, routing through ${child.wafContainerName}`);
+    } else {
+      // Route directly to dispatcher
+      targetUrl = `http://${child.containerName}:${childInternalPort}`;
+    }
+    config.http.services[childServiceName] = {
+      loadBalancer: {
+        servers: [
+          { url: targetUrl }
+        ],
+        passHostHeader: true  // IMPORTANT: Forward Host header to dispatcher
+        // Note: No healthCheck - dispatcher's /ping endpoint is on API port, not web port
+      }
+    };
+
+    // Create routes for each domain assigned to this child
+    for (const domain of childDomains) {
+      // Skip domains without any enabled routes - no point routing to empty dispatcher
+      const hasRoutes: boolean = !!(domain.routes && domain.routes.length > 0);
+      if (!hasRoutes) {
+        console.warn(`[TraefikService] Domain ${domain.name} has no enabled routes, skipping Master route`);
+        continue;
+      }
+
+      const domainSlug: string = domain.name.replace(/\./g, '-');
+
+      // Determine TLS configuration based on domain's certificate type
+      const isMkcert: boolean = domain.certificateType === 'MKCERT';
+      const tlsConfig: Record<string, any> = isMkcert
+        ? {}  // Empty = use certificate from tls.certificates section
+        : {
+            certResolver: 'letsencrypt',
+            // Request wildcard certificate covering root + all subdomains
+            // Include additional wildcardSans for multi-level subdomains (e.g., *.api.example.com)
+            domains: [{
+              main: domain.name,
+              sans: [
+                `*.${domain.name}`,
+                ...(domain.wildcardSans || [])
+              ]
+            }]
+          };
+
+      // Route for root domain
+      const rootRouterName: string = `router-${domainSlug}-root`;
+      config.http.routers[rootRouterName] = {
+        rule: `Host(\`${domain.name}\`)`,
+        service: childServiceName,
+        entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+        priority: 1
+      };
+      // Add TLS for HTTPS
+      if (httpsEntryPoints.length > 0) {
+        config.http.routers[rootRouterName].tls = tlsConfig;
+      }
+
+      // Route for all subdomains (Traefik v3 regex syntax)
+      // Priority -10 so Docker provider routes (auto-discovered) take precedence
+      const subRouterName: string = `router-${domainSlug}-wildcard`;
+      const escapedDomain: string = domain.name.replace(/\./g, '[.]');
+      config.http.routers[subRouterName] = {
+        rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)`,
+        service: childServiceName,
+        entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+        priority: -10
+      };
+      if (httpsEntryPoints.length > 0) {
+        config.http.routers[subRouterName].tls = tlsConfig;
+      }
+
+      // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
+      // IMPORTANT: Exclude ACME challenge path to allow Let's Encrypt HTTP-01 validation
+      // Note: ACME challenge exclusion not needed for MKCERT domains
+      if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
+        const acmeExclusion: string = isMkcert ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+
+        // Redirect root domain
+        config.http.routers[`redirect-${domainSlug}-root`] = {
+          rule: `Host(\`${domain.name}\`)${acmeExclusion}`,
+          entryPoints: httpEntryPoints,
+          middlewares: ['redirect-to-https'],
+          service: childServiceName,
+          priority: 1
+        };
+        // Redirect subdomains (Traefik v3 regex syntax)
+        // Priority -10 so Docker provider routes (auto-discovered) take precedence
+        config.http.routers[`redirect-${domainSlug}-wildcard`] = {
+          rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)${acmeExclusion}`,
+          entryPoints: httpEntryPoints,
+          middlewares: ['redirect-to-https'],
+          service: childServiceName,
+          priority: -10
+        };
+      }
+
+      // Generate WWW redirect for this domain (Master mode)
+      generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName, isMkcert);
+    }
+  }
+}

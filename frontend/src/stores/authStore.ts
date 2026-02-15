@@ -1,0 +1,93 @@
+import { create } from 'zustand';
+import api from '../services/api';
+
+interface User {
+  id: string;
+  username: string;
+  email?: string;
+  role: string;
+  permissions?: string[];
+}
+
+interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  checkAuth: () => Promise<void>;
+  login: () => void;
+  logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
+  hasPermission: (permission: string) => boolean;
+  hasAnyPermission: (permissions: string[]) => boolean;
+  hasRole: (role: string) => boolean;
+  isAdmin: () => boolean;
+  isOperator: () => boolean;
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: null,
+  isAuthenticated: false,
+  isLoading: true,
+
+  checkAuth: async () => {
+    try {
+      const response = await api.get('/auth/check');
+      if (response.data.authenticated) {
+        set({
+          user: response.data.user,
+          isAuthenticated: true,
+          isLoading: false
+        });
+      } else {
+        set({ user: null, isAuthenticated: false, isLoading: false });
+      }
+    } catch {
+      set({ user: null, isAuthenticated: false, isLoading: false });
+    }
+  },
+
+  login: () => {
+    window.location.href = `${import.meta.env.VITE_API_URL || ''}/api/auth/login`;
+  },
+
+  logout: async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+    set({ user: null, isAuthenticated: false });
+    window.location.href = '/login';
+  },
+
+  setUser: (user) => set({ user, isAuthenticated: !!user }),
+
+  hasPermission: (permission) => {
+    const { user } = get();
+    return user?.permissions?.includes(permission) || false;
+  },
+
+  hasAnyPermission: (permissions) => {
+    const { user } = get();
+    if (!user?.permissions) return false;
+    return permissions.some(p => user.permissions!.includes(p));
+  },
+
+  hasRole: (role) => {
+    const { user } = get();
+    return user?.role === role;
+  },
+
+  isAdmin: () => {
+    const { user } = get();
+    return user?.role === 'ADMIN';
+  },
+
+  isOperator: () => {
+    const { user } = get();
+    return user?.role === 'ADMIN' || user?.role === 'OPERATOR';
+  },
+}));
+
+// Check auth on load
+useAuthStore.getState().checkAuth();

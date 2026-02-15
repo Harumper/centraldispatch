@@ -1,0 +1,231 @@
+/**
+ * Instance Mutation Routes
+ * Handles creating and updating Traefik instances (POST / PUT).
+ * Extracted from instances.ts to keep file sizes manageable.
+ */
+
+import { Router, Request, Response } from 'express';
+import prisma from '../../config/database.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+
+const router = Router();
+
+/**
+ * Validate that a port number is between 1 and 65535.
+ * Throws if invalid.
+ */
+function validatePort(port: any, portName: string): void {
+  if (port !== undefined && port !== null && port !== '') {
+    const portNum = parseInt(port);
+    if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
+      throw new Error(`${portName} must be between 1 and 65535`);
+    }
+  }
+}
+
+/**
+ * Validate that a parent instance exists and has MASTER role.
+ * Returns null if valid, or a { status, error } object to send as response.
+ */
+async function validateParent(parentId: string): Promise<{ status: number; error: string } | null> {
+  const parent = await prisma.traefikInstance.findUnique({
+    where: { id: parentId }
+  });
+
+  if (!parent) {
+    return { status: 404, error: 'Parent instance not found' };
+  }
+
+  if (parent.role !== 'MASTER') {
+    return {
+      status: 400,
+      error: 'Parent instance must have MASTER role. Only a Master can route to child dispatchers.'
+    };
+  }
+
+  return null;
+}
+
+// Create new Traefik instance
+router.post('/instances', async (req: Request, res: Response) => {
+  try {
+    const {
+      name,
+      description,
+      role,
+      parentId,
+      httpPort,
+      httpsPort,
+      dashboardPort,
+      positionX,
+      positionY,
+      dockerEnabled,
+      dockerNetwork,
+      dockerExposedByDefault,
+      wafEnabled,
+      wafMode,
+      wafLevel
+    } = req.body;
+
+    validatePort(httpPort, 'HTTP port');
+    validatePort(httpsPort, 'HTTPS port');
+    validatePort(dashboardPort, 'Dashboard port');
+
+    if (parentId) {
+      const parentError = await validateParent(parentId);
+      if (parentError) {
+        return res.status(parentError.status).json({ error: parentError.error });
+      }
+    }
+
+    const containerName = `traefik-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+
+    const instance = await prisma.traefikInstance.create({
+      data: {
+        name,
+        description,
+        role: role || 'DISPATCHER',
+        parentId,
+        containerName,
+        httpPort: httpPort || 80,
+        httpsPort: httpsPort || 443,
+        dashboardPort,
+        positionX: positionX || 0,
+        positionY: positionY || 0,
+        dockerEnabled: dockerEnabled || false,
+        dockerNetwork: dockerNetwork || null,
+        dockerExposedByDefault: dockerExposedByDefault || false,
+        wafEnabled: wafEnabled || false,
+        wafMode: wafMode || 'BLOCK',
+        wafLevel: wafLevel || 'MEDIUM',
+        config: {
+          create: {
+            staticConfig: {},
+            dynamicConfig: {},
+            entrypoints: [
+              { name: 'web', address: ':80' },
+              { name: 'websecure', address: ':443' }
+            ]
+          }
+        }
+      },
+      include: { config: true }
+    });
+
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: instance.id,
+      resourceName: instance.name,
+      newState: instance,
+      userId: req.session?.user?.id,
+      userEmail: req.session?.user?.email
+    });
+
+    if (parentId) {
+      traefikService.autoApplyConfig(parentId).catch(err => {
+        console.error('[Instance Create] Auto-apply parent failed:', err);
+      });
+    }
+
+    res.status(201).json(instance);
+  } catch (error) {
+    console.error('Error creating instance:', error);
+    res.status(500).json({ error: 'Failed to create instance' });
+  }
+});
+
+// Update instance
+router.put('/instances/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    const previous = await prisma.traefikInstance.findUnique({
+      where: { id },
+      include: { children: true }
+    });
+
+    if (!previous) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    if (updates.httpPort) validatePort(updates.httpPort, 'HTTP port');
+    if (updates.httpsPort) validatePort(updates.httpsPort, 'HTTPS port');
+    if (updates.dashboardPort) validatePort(updates.dashboardPort, 'Dashboard port');
+
+    // Validate role change
+    if (updates.role && updates.role !== previous.role) {
+      if (previous.role === 'MASTER' && previous.children.length > 0) {
+        return res.status(400).json({
+          error: 'Cannot change role from MASTER to DISPATCHER: instance has child dispatchers. Remove children first.'
+        });
+      }
+      if (updates.role === 'MASTER' && previous.parentId) {
+        return res.status(400).json({
+          error: 'Cannot change role to MASTER: instance has a parent. A Master cannot have a parent.'
+        });
+      }
+    }
+
+    // Validate parent change
+    if (updates.parentId && updates.parentId !== previous.parentId) {
+      const parentError = await validateParent(updates.parentId);
+      if (parentError) {
+        return res.status(parentError.status).json({ error: parentError.error });
+      }
+    }
+
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: {
+        name: updates.name,
+        description: updates.description,
+        role: updates.role,
+        parentId: updates.parentId,
+        httpPort: updates.httpPort,
+        httpsPort: updates.httpsPort,
+        dashboardPort: updates.dashboardPort,
+        positionX: updates.positionX,
+        positionY: updates.positionY,
+        dockerEnabled: updates.dockerEnabled,
+        dockerNetwork: updates.dockerNetwork,
+        dockerExposedByDefault: updates.dockerExposedByDefault,
+        wafEnabled: updates.wafEnabled,
+        wafMode: updates.wafMode,
+        wafLevel: updates.wafLevel
+      },
+      include: { config: true }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: instance.id,
+      resourceName: instance.name,
+      previousState: previous,
+      newState: instance,
+      userId: req.session?.user?.id
+    });
+
+    traefikService.autoApplyConfig(id).catch(err => {
+      console.error('[Instance Update] Auto-apply failed:', err);
+    });
+
+    if (instance.parentId) {
+      traefikService.autoApplyConfig(instance.parentId).catch(err => {
+        console.error('[Instance Update] Auto-apply parent failed:', err);
+      });
+    }
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error updating instance:', error);
+    res.status(500).json({ error: 'Failed to update instance' });
+  }
+});
+
+export default router;
