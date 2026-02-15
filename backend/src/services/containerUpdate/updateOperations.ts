@@ -61,8 +61,9 @@ async function updateInstance(instanceId: string): Promise<{ success: boolean }>
     const containerInfo = containers[0];
     const container = docker.getContainer(containerInfo.Id);
 
-    // Pull the latest image
-    const imageName = containerInfo.Image || 'traefik:latest';
+    // Get the actual image name (containerInfo.Image can be a sha256 digest)
+    const containerDetails = await container.inspect();
+    const imageName = containerDetails.Config?.Image || containerInfo.Image || 'traefik:latest';
     console.log(`[ContainerUpdate] Pulling latest image: ${imageName}`);
     await pullLatestImage(imageName);
 

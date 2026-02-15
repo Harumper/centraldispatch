@@ -91,7 +91,9 @@ async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
       }
 
       const containerInfo = containers[0];
-      const imageName = containerInfo.Image || 'traefik:latest';
+      // containerInfo.Image can be a sha256 digest — inspect to get the real image name
+      const containerDetails = await docker.getContainer(containerInfo.Id).inspect();
+      const imageName = containerDetails.Config?.Image || containerInfo.Image || 'traefik:latest';
 
       const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
 
