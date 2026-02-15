@@ -57,8 +57,8 @@ export function generateWwwRedirect(
   const middlewareName: string = `redirect-www-${domainSlug}`;
   config.http.middlewares[middlewareName] = {
     redirectRegex: {
-      regex: `^https?://${escapedSource}/(.*)`,
-      replacement: `https://${targetHost}/\${1}`,
+      regex: `^https?://${escapedSource}(.*)`,
+      replacement: `https://${targetHost}\${1}`,
       permanent: true
     }
   };
