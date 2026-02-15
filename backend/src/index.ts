@@ -43,7 +43,6 @@ dotenv.config();
 const app = express();
 // Internal port (inside container) - different from API_PORT which is external
 const PORT = process.env.INTERNAL_PORT || 3000;
-const isProduction = process.env.NODE_ENV === 'production';
 const useSecureCookies = process.env.SECURE_COOKIES === 'true'; // Explicit opt-in for HTTPS
 
 // PostgreSQL session store
@@ -149,7 +148,7 @@ app.use((req, res) => {
 });
 
 // Error handler
-app.use((err, req, res, next) => {
+app.use((err: Error & { status?: number }, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('Error:', err);
   res.status(err.status || 500).json({
     error: err.message || 'Internal server error',
@@ -161,7 +160,7 @@ app.use((err, req, res, next) => {
 // Start Server
 // ===========================================
 
-app.listen(PORT, '0.0.0.0', async () => {
+app.listen(Number(PORT), '0.0.0.0', async () => {
   const authMode = process.env.KEYCLOAK_ENABLED === 'true' ? 'Keycloak SSO' : 'Dev Mode (auto-login)';
 
   console.log(`

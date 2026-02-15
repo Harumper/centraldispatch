@@ -28,7 +28,7 @@ interface CheckAllResult {
     instanceId: string;
     instanceName: string;
     imageName: string;
-    [key: string]: any;
+    [key: string]: unknown;
   }>;
 }
 

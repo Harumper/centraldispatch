@@ -55,7 +55,7 @@ router.get('/login', async (req, res) => {
       req.session.user = {
         id: devUser.id,
         email: devUser.email,
-        name: devUser.name,
+        name: devUser.name ?? undefined,
         devMode: true,
         dbUserId: devUser.id
       };
@@ -68,7 +68,7 @@ router.get('/login', async (req, res) => {
     req.session.codeVerifier = codeVerifier;
 
     // Explicitly save session before redirect
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
         if (err) {
           console.error('[Auth Login] Session save error:', err);
@@ -126,11 +126,11 @@ router.get('/callback', async (req, res) => {
     );
 
     console.log('[Auth Callback] Token received, fetching user info...');
-    const userinfo = await client.userinfo(tokenSet.access_token);
+    const userinfo = await client.userinfo(tokenSet);
     console.log('[Auth Callback] User:', userinfo.email || userinfo.preferred_username);
 
     // Sync user to local database
-    const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
+    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || 'unknown';
     const { user: dbUser, keycloakRoles } = await syncUserFromKeycloak(userinfo, tokenSet, clientIp);
 
     // Check if user is allowed to login
@@ -146,7 +146,7 @@ router.get('/callback', async (req, res) => {
 
     req.session.user = {
       id: userinfo.sub,
-      email: userinfo.email,
+      email: userinfo.email as string,
       name: userinfo.name || userinfo.preferred_username,
       roles: keycloakRoles,
       dbUserId: dbUser?.id
@@ -159,14 +159,15 @@ router.get('/callback', async (req, res) => {
     };
 
     res.redirect(getFrontendUrl());
-  } catch (error) {
-    console.error('[Auth Callback] Error:', error.message);
-    console.error('[Auth Callback] Error name:', error.name);
-    if (error.error) console.error('[Auth Callback] OAuth error:', error.error);
-    if (error.error_description) console.error('[Auth Callback] OAuth error desc:', error.error_description);
+  } catch (error: unknown) {
+    const err = error as Record<string, string>;
+    console.error('[Auth Callback] Error:', err.message);
+    console.error('[Auth Callback] Error name:', err.name);
+    if (err.error) console.error('[Auth Callback] OAuth error:', err.error);
+    if (err.error_description) console.error('[Auth Callback] OAuth error desc:', err.error_description);
     console.error('[Auth Callback] Full error:', error);
 
-    const errorType = error.error || 'auth_failed';
+    const errorType = err.error || 'auth_failed';
     res.redirect(`${getFrontendUrl()}/login?error=${errorType}`);
   }
 });
@@ -176,7 +177,7 @@ router.get('/check', async (req, res) => {
   if (req.session.user) {
     try {
       const role = await getEffectiveRole(req.session.user);
-      const permissions = getPermissionsForRole(role);
+      const permissions = getPermissionsForRole(role || 'VIEWER');
 
       if (req.session.user.dbUserId) {
         const dbUser = await prisma.user.findUnique({
@@ -219,7 +220,7 @@ router.get('/me', async (req, res) => {
 
   try {
     const role = await getEffectiveRole(req.session.user);
-    const permissions = getPermissionsForRole(role);
+    const permissions = getPermissionsForRole(role || 'VIEWER');
 
     res.json({
       ...req.session.user,
@@ -245,7 +246,7 @@ router.post('/logout', async (req, res) => {
       }
     }
 
-    req.session.destroy();
+    req.session.destroy(() => {});
     res.json({ success: true });
   } catch (error) {
     console.error('Logout error:', error);

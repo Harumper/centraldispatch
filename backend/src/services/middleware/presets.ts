@@ -1,10 +1,14 @@
+import type { Prisma } from '@prisma/client';
+
+type JsonValue = Prisma.InputJsonValue | null;
+
 export interface MiddlewarePresetConfig {
-  headers?: Record<string, any>;
-  rateLimit?: Record<string, any>;
-  compress?: Record<string, any>;
-  retry?: Record<string, any>;
-  forwardAuth?: Record<string, any>;
-  [key: string]: any;
+  headers?: Record<string, JsonValue>;
+  rateLimit?: Record<string, JsonValue>;
+  compress?: Record<string, JsonValue>;
+  retry?: Record<string, JsonValue>;
+  forwardAuth?: Record<string, JsonValue>;
+  [key: string]: Record<string, JsonValue> | undefined;
 }
 
 export interface SystemPreset {

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, ContainerUpdateConfig } from '@prisma/client';
 import { checkContainerUpdate } from './containerUpdate/imageDigestService.js';
 import {
   getUpdateLogs,
@@ -56,7 +56,7 @@ async function getUpdateConfig(): Promise<UpdateConfig> {
 /**
  * Update the configuration.
  */
-async function updateConfig(data: Partial<ContainerUpdateConfigDTO>): Promise<any> {
+async function updateConfig(data: Partial<ContainerUpdateConfigDTO>): Promise<ContainerUpdateConfig> {
   return prisma.containerUpdateConfig.upsert({
     where: { id: 'default' },
     update: data,

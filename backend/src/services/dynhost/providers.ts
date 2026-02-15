@@ -196,10 +196,10 @@ export async function updateOvhApi(config: DynHostConfig, ip: string, ovhCredent
     const client = ovhService.getClient(ovhCredential);
 
     // Find the record ID for this subdomain
-    const recordIds: number[] = await client.requestPromised('GET', `/domain/zone/${domainName}/record`, {
+    const recordIds = await client.requestPromised('GET', `/domain/zone/${domainName}/record`, {
       fieldType: 'A',
       subDomain: subdomain === '@' ? '' : subdomain
-    });
+    }) as number[];
 
     if (recordIds.length === 0) {
       // Create new A record if it doesn't exist

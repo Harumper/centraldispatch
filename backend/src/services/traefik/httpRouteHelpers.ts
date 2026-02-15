@@ -3,6 +3,8 @@
  * Builds middlewares and service configs for HTTP/HTTPS routes.
  */
 
+import type { TraefikRouterConfig, TraefikServiceConfig, TraefikMiddlewareConfig } from './dynamicConfigGenerator.js';
+
 /** Route with full relations from Prisma (including optional linked service) */
 interface RouteWithService {
   name: string;
@@ -17,7 +19,7 @@ interface RouteWithService {
   passHostHeader: boolean;
   websocket: boolean;
   responseTimeout: number;
-  middlewares: any;
+  middlewares: string[];
   customHeaders: Record<string, string> | null;
   ipWhitelist: string[];
   basicAuth: string | null;
@@ -39,9 +41,9 @@ interface RouteWithService {
 
 /** HTTP section of the dynamic config */
 interface HttpConfig {
-  routers: Record<string, any>;
-  services: Record<string, any>;
-  middlewares: Record<string, any>;
+  routers: Record<string, TraefikRouterConfig>;
+  services: Record<string, TraefikServiceConfig>;
+  middlewares: Record<string, TraefikMiddlewareConfig>;
 }
 
 /**
@@ -107,16 +109,16 @@ export function buildRouteMiddlewares(
  * Handles linked service backends, weighted LB, sticky sessions, health checks,
  * and single-backend fallback.
  */
-export function buildServiceConfig(route: RouteWithService): Record<string, any> {
-  const serviceConfig: Record<string, any> = {
-    loadBalancer: {}
+export function buildServiceConfig(route: RouteWithService): TraefikServiceConfig {
+  const serviceConfig: TraefikServiceConfig = {
+    loadBalancer: { servers: [] }
   };
 
   const linkedService = route.service;
-  if (linkedService?.backends?.length > 0) {
+  if (linkedService && linkedService.backends && linkedService.backends.length > 0) {
     // Use backends from the linked service (source of truth)
     serviceConfig.loadBalancer.servers = linkedService.backends.map((backend: { url: string; weight: number | null }) => {
-      const server: Record<string, any> = { url: backend.url };
+      const server: { url: string; weight?: number } = { url: backend.url };
       if (linkedService.lbStrategy === 'WEIGHTED' && backend.weight) {
         server.weight = backend.weight;
       }

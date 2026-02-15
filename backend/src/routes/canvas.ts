@@ -18,12 +18,12 @@ const defaultState = {
 };
 
 // Helper to ensure directory exists
-async function ensureDir(filePath) {
+async function ensureDir(filePath: string) {
   const dir = path.dirname(filePath);
   try {
     await fs.mkdir(dir, { recursive: true });
   } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
   }
 }
 
@@ -33,7 +33,7 @@ async function readState() {
     const data = await fs.readFile(CANVAS_STATE_PATH, 'utf-8');
     return { ...defaultState, ...JSON.parse(data) };
   } catch (error) {
-    if (error.code === 'ENOENT') {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return defaultState;
     }
     throw error;
@@ -41,7 +41,7 @@ async function readState() {
 }
 
 // Helper to write state
-async function writeState(state) {
+async function writeState(state: Record<string, unknown>) {
   await ensureDir(CANVAS_STATE_PATH);
   await fs.writeFile(CANVAS_STATE_PATH, JSON.stringify(state, null, 2));
 }

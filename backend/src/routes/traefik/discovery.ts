@@ -20,7 +20,14 @@ router.get('/hierarchy', async (req, res) => {
     });
 
     // Build tree structure
-    const buildTree = (parentId = null) => {
+    interface InstanceTreeNode {
+      id: string;
+      name: string;
+      [key: string]: unknown;
+      children: InstanceTreeNode[];
+    }
+
+    const buildTree = (parentId: string | null = null): InstanceTreeNode[] => {
       return instances
         .filter(i => i.parentId === parentId)
         .map(instance => ({
@@ -106,7 +113,7 @@ router.get('/docker-routes', async (req, res) => {
           instanceId: instance.id,
           instanceName: instance.name,
           routes: [],
-          error: err.message
+          error: (err as Error).message
         });
       }
     }

@@ -3,6 +3,7 @@
  * Pre-configured middlewares for common applications
  */
 
+import type { MiddlewarePreset } from '@prisma/client';
 import prisma from '../config/database.js';
 import { SYSTEM_PRESETS } from './middleware/presets.js';
 import type { CreatePresetData, UpdatePresetData } from './middleware/presets.js';
@@ -45,7 +46,7 @@ class MiddlewareService {
   /**
    * Get all presets
    */
-  async getAllPresets(): Promise<any[]> {
+  async getAllPresets(): Promise<MiddlewarePreset[]> {
     return prisma.middlewarePreset.findMany({
       orderBy: [
         { isSystem: 'desc' },
@@ -57,7 +58,7 @@ class MiddlewareService {
   /**
    * Get preset by name
    */
-  async getPreset(name: string): Promise<any> {
+  async getPreset(name: string): Promise<MiddlewarePreset | null> {
     return prisma.middlewarePreset.findUnique({
       where: { name }
     });
@@ -66,7 +67,7 @@ class MiddlewareService {
   /**
    * Create custom preset
    */
-  async createPreset(data: CreatePresetData): Promise<any> {
+  async createPreset(data: CreatePresetData): Promise<MiddlewarePreset> {
     return prisma.middlewarePreset.create({
       data: {
         name: data.name,
@@ -80,7 +81,7 @@ class MiddlewareService {
   /**
    * Update preset (only non-system)
    */
-  async updatePreset(name: string, data: UpdatePresetData): Promise<any> {
+  async updatePreset(name: string, data: UpdatePresetData): Promise<MiddlewarePreset> {
     const preset = await prisma.middlewarePreset.findUnique({
       where: { name }
     });
@@ -105,7 +106,7 @@ class MiddlewareService {
   /**
    * Delete preset (only non-system)
    */
-  async deletePreset(name: string): Promise<any> {
+  async deletePreset(name: string): Promise<MiddlewarePreset> {
     const preset = await prisma.middlewarePreset.findUnique({
       where: { name }
     });
@@ -126,16 +127,16 @@ class MiddlewareService {
   /**
    * Convert preset to Traefik middleware config
    */
-  async resolvePresets(presetNames: string[]): Promise<Record<string, any>> {
+  async resolvePresets(presetNames: string[]): Promise<Record<string, unknown>> {
     const presets = await prisma.middlewarePreset.findMany({
       where: {
         name: { in: presetNames }
       }
     });
 
-    const merged: Record<string, any> = {};
+    const merged: Record<string, unknown> = {};
     for (const preset of presets) {
-      Object.assign(merged, preset.config as Record<string, any>);
+      Object.assign(merged, preset.config as Record<string, unknown>);
     }
 
     return merged;

@@ -5,9 +5,11 @@
 
 import { Router } from 'express';
 import Docker from 'dockerode';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { apiKeyAuth, requireScope } from '../../middleware/apiKeyAuth.js';
 import { getDockerHostIp, transformPorts } from './ipamMain.js';
+import { AuthenticatedRequest } from '../../types/api.js';
 
 const router = Router();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -40,7 +42,7 @@ router.get('/ipam/containers', requireScope('export:read', 'export:containers'),
 
       // Filter by label if specified
       if (label) {
-        const [labelKey, labelValue] = label.split('=');
+        const [labelKey, labelValue] = (label as string).split('=');
         if (container.Labels[labelKey] !== labelValue) continue;
       }
 
@@ -140,7 +142,7 @@ router.get('/ipam/routes', requireScope('export:read', 'export:routes'), async (
   try {
     const { enabled } = req.query;
 
-    const where = {};
+    const where: Prisma.RouteWhereInput = {};
     if (enabled !== undefined) {
       where.enabled = enabled === 'true';
     }
@@ -235,15 +237,15 @@ router.get('/health', async (req, res) => {
       docker: 'connected',
       database: 'connected',
       apiKey: {
-        name: req.apiKey.name,
-        scopes: req.apiKey.scopes
+        name: (req as AuthenticatedRequest).apiKey?.name,
+        scopes: (req as AuthenticatedRequest).apiKey?.scopes
       }
     });
   } catch (error) {
     res.status(503).json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
-      error: error.message
+      error: (error as Error).message
     });
   }
 });

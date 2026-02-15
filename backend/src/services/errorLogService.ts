@@ -1,4 +1,9 @@
+import { ErrorSeverity, Prisma } from '@prisma/client';
 import prisma from '../config/database.js';
+
+import type { CriticalErrorLog } from '@prisma/client';
+
+type JsonRecord = Record<string, Prisma.InputJsonValue | null>;
 
 interface ErrorData {
   service: string;
@@ -8,7 +13,7 @@ interface ErrorData {
   severity: string;
   instanceId: string | null;
   instanceName: string | null;
-  metadata: Record<string, any> | null;
+  metadata: JsonRecord | null;
   occurredAt: Date;
 }
 
@@ -19,7 +24,7 @@ interface LogErrorParams {
   severity?: string;
   instanceId?: string | null;
   instanceName?: string | null;
-  metadata?: Record<string, any> | null;
+  metadata?: JsonRecord | null;
 }
 
 interface GetErrorsParams {
@@ -31,7 +36,7 @@ interface GetErrorsParams {
 }
 
 interface GetErrorsResult {
-  errors: any[];
+  errors: CriticalErrorLog[];
   total: number;
   limit: number;
   offset: number;
@@ -105,10 +110,10 @@ export async function logError({
         operation,
         message: errorMessage,
         stack: errorStack,
-        severity,
+        severity: severity as ErrorSeverity,
         instanceId: instanceId ?? undefined,
         instanceName: instanceName ?? undefined,
-        metadata
+        metadata: metadata ?? Prisma.JsonNull
       }
     });
   } catch (dbError: unknown) {
@@ -136,9 +141,9 @@ export async function getErrors({
   limit = 50,
   offset = 0
 }: GetErrorsParams = {}): Promise<GetErrorsResult> {
-  const where: Record<string, any> = {};
+  const where: Prisma.CriticalErrorLogWhereInput = {};
   if (service) where.service = service;
-  if (severity) where.severity = severity;
+  if (severity) where.severity = severity as ErrorSeverity;
   if (resolved !== null) where.resolved = resolved;
 
   const [errors, total] = await Promise.all([
@@ -199,7 +204,7 @@ export async function getErrorStats(): Promise<ErrorStats> {
 /**
  * Mark error as resolved
  */
-export async function resolveError(errorId: string, resolvedBy: string | null = null): Promise<any> {
+export async function resolveError(errorId: string, resolvedBy: string | null = null): Promise<CriticalErrorLog> {
   return prisma.criticalErrorLog.update({
     where: { id: errorId },
     data: {
@@ -213,7 +218,7 @@ export async function resolveError(errorId: string, resolvedBy: string | null = 
 /**
  * Mark multiple errors as resolved
  */
-export async function resolveErrors(errorIds: string[], resolvedBy: string | null = null): Promise<any> {
+export async function resolveErrors(errorIds: string[], resolvedBy: string | null = null): Promise<Prisma.BatchPayload> {
   return prisma.criticalErrorLog.updateMany({
     where: { id: { in: errorIds } },
     data: {
@@ -248,12 +253,12 @@ export async function cleanupOldErrors(daysToKeep: number = 30): Promise<number>
 /**
  * Helper to wrap async operations with error logging
  */
-export function withErrorLogging<T extends (...args: any[]) => Promise<any>>(
+export function withErrorLogging<A extends unknown[], R>(
   service: string,
   operation: string,
-  asyncFn: T
-): (...args: Parameters<T>) => Promise<ReturnType<T>> {
-  return async (...args: Parameters<T>): Promise<ReturnType<T>> => {
+  asyncFn: (...args: A) => Promise<R>
+): (...args: A) => Promise<R> {
+  return async (...args: A): Promise<R> => {
     try {
       return await asyncFn(...args);
     } catch (error: unknown) {

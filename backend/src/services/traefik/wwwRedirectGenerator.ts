@@ -5,6 +5,8 @@
  * and WWW_TO_APEX (www.domain.com -> domain.com)
  */
 
+import type { DynamicConfigMutable } from './dynamicConfigGenerator.js';
+
 /** Domain object relevant to WWW redirect generation */
 interface DomainForWwwRedirect {
   name: string;
@@ -12,16 +14,6 @@ interface DomainForWwwRedirect {
   certificateType: string;
   wildcardSans: string[];
   routes: Array<{ name: string }>;
-}
-
-/** Mutable dynamic config structure */
-interface DynamicConfigMutable {
-  http: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-    middlewares: Record<string, any>;
-  };
-  [key: string]: any;
 }
 
 /**
@@ -86,7 +78,7 @@ export function generateWwwRedirect(
   const acmeExclusion: string = isMkcert ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
 
   // TLS config
-  const tlsConfig: Record<string, any> = isMkcert
+  const tlsConfig: Record<string, unknown> = isMkcert
     ? {}
     : {
         certResolver: 'letsencrypt',

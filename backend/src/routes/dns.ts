@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import dnsService from '../services/dnsService.js';
 import { logAudit, AuditAction } from '../utils/audit.js';
 
@@ -46,7 +47,7 @@ router.post('/zones', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error creating zone:', error);
-    res.status(500).json({ error: error.message || 'Failed to create DNS zone' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to create DNS zone' });
   }
 });
 
@@ -66,7 +67,7 @@ router.delete('/zones/:zone', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting zone:', error);
-    res.status(500).json({ error: error.message || 'Failed to delete DNS zone' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to delete DNS zone' });
   }
 });
 
@@ -75,7 +76,7 @@ router.get('/zones/:zone/records', async (req, res) => {
   try {
     const { zone } = req.params;
     const { subdomain } = req.query;
-    const records = await dnsService.getRecords(zone, subdomain || '@');
+    const records = await dnsService.getRecords(zone, (subdomain as string | undefined) || '@');
     res.json(records);
   } catch (error) {
     console.error('Error getting records:', error);
@@ -110,7 +111,7 @@ router.post('/zones/:zone/records', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error adding record:', error);
-    res.status(500).json({ error: error.message || 'Failed to add DNS record' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to add DNS record' });
   }
 });
 
@@ -138,7 +139,7 @@ router.delete('/zones/:zone/records', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting record:', error);
-    res.status(500).json({ error: error.message || 'Failed to delete DNS record' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to delete DNS record' });
   }
 });
 
@@ -161,13 +162,13 @@ router.post('/local/setup', async (req, res) => {
       resourceType: 'LocalDomain',
       resourceId: domain,
       resourceName: domain,
-      newState: result,
+      newState: result as unknown as Prisma.InputJsonValue,
       userId: req.session?.user?.id
     });
     res.json(result);
   } catch (error) {
     console.error('Error setting up local domain:', error);
-    res.status(500).json({ error: error.message || 'Failed to setup local domain' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to setup local domain' });
   }
 });
 
@@ -187,7 +188,7 @@ router.delete('/local/:domain', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error removing local domain:', error);
-    res.status(500).json({ error: error.message || 'Failed to remove local domain' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to remove local domain' });
   }
 });
 

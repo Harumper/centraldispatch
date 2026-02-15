@@ -160,8 +160,8 @@ export async function getDockerRoutes(containerName: string): Promise<DockerRout
 
     const container: Docker.Container = docker.getContainer(containers[0].Id);
 
-    // NOTE: container.createExec is Dockerode API, NOT child_process
-    const dockerExec = await container.createExec({
+    // NOTE: container.exec is Dockerode API, NOT child_process
+    const dockerExec = await container.exec({
       Cmd: ['wget', '-qO-', 'http://localhost:8080/api/http/routers'],
       AttachStdout: true,
       AttachStderr: true
@@ -182,12 +182,23 @@ export async function getDockerRoutes(containerName: string): Promise<DockerRout
       stream.on('end', () => {
         try {
           // Parse JSON response
-          const routers: any[] = JSON.parse(data);
+          interface TraefikRouterApiResponse {
+            name: string;
+            rule: string;
+            service: string;
+            entryPoints?: string[];
+            status: string;
+            tls?: Record<string, unknown>;
+            priority: number;
+            provider: string;
+          }
+
+          const routers: TraefikRouterApiResponse[] = JSON.parse(data);
 
           // Filter for Docker provider routes only
           const dockerRoutes: DockerRoute[] = routers
-            .filter((router: any) => router.provider === 'docker')
-            .map((router: any) => ({
+            .filter((router: TraefikRouterApiResponse) => router.provider === 'docker')
+            .map((router: TraefikRouterApiResponse) => ({
               name: router.name as string,
               rule: router.rule as string,
               service: router.service as string,

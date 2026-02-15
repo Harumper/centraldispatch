@@ -40,16 +40,44 @@ interface GlobalSettingsForStaticConfig {
   dnsResolvers?: string[];
 }
 
+/** Entry point config in static config */
+interface StaticEntryPointConfig {
+  address: string;
+  proxyProtocol?: { trustedIPs: string[] };
+  forwardedHeaders?: { trustedIPs: string[] };
+}
+
+/** Docker provider config */
+interface DockerProviderConfig {
+  exposedByDefault: boolean;
+  watch: boolean;
+  network?: string;
+}
+
+/** Traefik static config structure */
+interface TraefikStaticConfig {
+  api: { dashboard: boolean; insecure: boolean };
+  ping?: Record<string, never>;
+  entryPoints: Record<string, StaticEntryPointConfig>;
+  providers: {
+    file: { filename: string; watch: boolean };
+    docker?: DockerProviderConfig;
+  };
+  log: { level: string };
+  certificatesResolvers?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /**
  * Generate the static Traefik configuration
  * @param instance - The Traefik instance with entryPoints, config, etc.
  * @param globalSettings - Global app settings (ACME email, challenge type, etc.)
  * @returns The static config object
  */
-export function generateStaticConfig(instance: InstanceForStaticConfig, globalSettings: GlobalSettingsForStaticConfig | null): Record<string, any> {
+export function generateStaticConfig(instance: InstanceForStaticConfig, globalSettings: GlobalSettingsForStaticConfig | null): Record<string, unknown> {
   const isInternalDispatcher: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
 
-  const config: Record<string, any> = {
+  const config: TraefikStaticConfig = {
     api: {
       dashboard: true,
       insecure: instance.dashboardPort ? true : false
@@ -145,7 +173,7 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
 
     // Only add certificate resolver if email is configured
     if (acmeEmail) {
-      const acmeConfig: Record<string, any> = {
+      const acmeConfig: Record<string, unknown> = {
         email: acmeEmail,
         storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
         caServer: acmeServer,

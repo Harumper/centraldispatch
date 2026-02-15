@@ -3,7 +3,7 @@
 // Core logic for sending notifications to channels
 // ===========================================
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, NotificationEvent as NotificationEventEnum } from '@prisma/client';
 import { sendEmail } from './emailSender.js';
 import { sendDiscord } from './discordSender.js';
 import { sendSignal } from './signalSender.js';
@@ -38,13 +38,13 @@ async function sendToChannel(
   try {
     switch (channel.type) {
       case 'EMAIL':
-        results = await sendEmail(channel, subject, message);
+        results = await sendEmail(channel as unknown as Parameters<typeof sendEmail>[0], subject, message);
         break;
       case 'DISCORD':
-        results = await sendDiscord(channel, subject, message);
+        results = await sendDiscord(channel as unknown as Parameters<typeof sendDiscord>[0], subject, message);
         break;
       case 'SIGNAL':
-        results = await sendSignal(channel, subject, message);
+        results = await sendSignal(channel as unknown as Parameters<typeof sendSignal>[0], subject, message);
         break;
       default:
         throw new Error(`Unknown channel type: ${channel.type}`);
@@ -55,7 +55,7 @@ async function sendToChannel(
       await prisma.notificationLog.create({
         data: {
           channelId: channel.id,
-          event: event,
+          event: event as NotificationEventEnum,
           subject: subject,
           message: message.substring(0, 5000),
           success: result.success,
@@ -88,7 +88,7 @@ async function sendToChannel(
     await prisma.notificationLog.create({
       data: {
         channelId: channel.id,
-        event: event,
+        event: event as NotificationEventEnum,
         subject: subject,
         message: message.substring(0, 5000),
         success: false,
@@ -119,7 +119,7 @@ async function notify(event: string, subject: string, message: string): Promise<
     where: {
       enabled: true,
       events: {
-        has: event
+        has: event as NotificationEventEnum
       }
     }
   });

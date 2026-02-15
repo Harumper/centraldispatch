@@ -12,6 +12,7 @@ import {
   updateInstance,
   checkContainerUpdate
 } from '../../services/containerUpdateService.js';
+import type { ContainerUpdateConfigDTO } from '../../types/settings.js';
 import Docker from 'dockerode';
 
 const router = Router();
@@ -72,7 +73,7 @@ router.patch('/config', async (req, res) => {
       return res.status(400).json({ error: 'Maintenance window end must be between 0 and 23' });
     }
 
-    const updateData = {};
+    const updateData: Partial<ContainerUpdateConfigDTO> = {};
 
     if (enabled !== undefined) updateData.enabled = enabled;
     if (checkSchedule !== undefined) updateData.checkSchedule = checkSchedule;
@@ -194,7 +195,7 @@ router.post('/update/:instanceId', async (req, res) => {
     });
   } catch (error) {
     console.error('[ContainerUpdates] Error updating instance:', error);
-    res.status(500).json({ error: error.message || 'Failed to update instance' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to update instance' });
   }
 });
 

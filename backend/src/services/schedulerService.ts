@@ -196,10 +196,10 @@ export function stopScheduler(): void {
  * Get scheduler status
  */
 export async function getSchedulerStatus(): Promise<SchedulerStatus> {
-  let containerUpdateConfig: any = null;
+  let containerUpdateConfig: Awaited<ReturnType<typeof getUpdateConfig>> | null = null;
   try {
     containerUpdateConfig = await getUpdateConfig();
-  } catch (e: unknown) {
+  } catch (_e: unknown) {
     // Config may not exist yet
   }
 
@@ -236,14 +236,14 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
 /**
  * Manually trigger a backup
  */
-export async function triggerBackup(userId: string | null = null): Promise<any> {
+export async function triggerBackup(userId: string | null = null): Promise<Awaited<ReturnType<typeof backupService.createBackup>>> {
   return backupService.createBackup(userId);
 }
 
 /**
  * Manually trigger certificate renewal check
  */
-export async function triggerCertRenewalCheck(): Promise<any> {
+export async function triggerCertRenewalCheck(): Promise<Awaited<ReturnType<typeof checkAndRenewCertificates>>> {
   return checkAndRenewCertificates();
 }
 

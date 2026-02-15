@@ -16,9 +16,11 @@ const execAsync = promisify(exec);
 // Base directory for certificates
 const CERTS_BASE_DIR: string = process.env.CERTS_DIR || '/app/certs';
 
+import type { LocalCertificate } from '@prisma/client';
+
 interface GenerateCertificateResult {
   success: boolean;
-  certificate: any;
+  certificate: LocalCertificate;
   message: string;
 }
 
@@ -26,7 +28,7 @@ interface CertificateInfoResult {
   exists: boolean;
   filesExist?: boolean;
   certificateType: string;
-  certificate?: any;
+  certificate?: LocalCertificate;
 }
 
 interface DeleteCertificateResult {
@@ -34,9 +36,9 @@ interface DeleteCertificateResult {
   message: string;
 }
 
-interface CertWithStatus {
+interface CertWithStatus extends LocalCertificate {
   filesExist: boolean;
-  [key: string]: any;
+  domain: { id: string; name: string; certificateType: string };
 }
 
 /**

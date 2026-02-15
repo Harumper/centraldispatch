@@ -8,6 +8,7 @@ import path from 'path';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH } from './dockerClient.js';
+import type { InstanceForDeploy } from './composeGenerator.js';
 
 /** Result from stop/start operations */
 interface LifecycleResult {
@@ -151,7 +152,7 @@ export async function getInstanceStatus(instanceId: string): Promise<InstanceSta
 export async function updateInstance(
   instanceId: string,
   generateConfigFn: (id: string) => Promise<void>,
-  createContainerFn: (instance: any, configPath: string) => Promise<Docker.Container>
+  createContainerFn: (instance: InstanceForDeploy, configPath: string) => Promise<Docker.Container>
 ): Promise<UpdateResult> {
   const instance = await prisma.traefikInstance.findUnique({
     where: { id: instanceId },
@@ -167,12 +168,12 @@ export async function updateInstance(
   try {
     // 1. Pull the latest image
     console.log(`Pulling latest image for ${instance.containerName}...`);
-    await new Promise<any[]>((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       docker.pull(imageName, (err: Error | null, stream: NodeJS.ReadableStream) => {
         if (err) return reject(err);
-        docker.modem.followProgress(stream, (err: Error | null, output: any[]) => {
+        docker.modem.followProgress(stream, (err: Error | null) => {
           if (err) return reject(err);
-          resolve(output);
+          resolve();
         });
       });
     });

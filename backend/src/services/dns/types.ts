@@ -6,7 +6,7 @@ export interface DnsApiResponse {
   status: string;
   token?: string;
   errorMessage?: string;
-  response?: Record<string, any>;
+  response?: Record<string, unknown>;
   [key: string]: unknown;
 }
 
@@ -33,12 +33,12 @@ export interface SetupLocalDomainResult {
 
 export interface DnsStatus {
   online: boolean;
-  stats?: Record<string, any>;
+  stats?: Record<string, unknown>;
   error?: string;
   serverIp: string;
   localSuffixes: string[];
 }
 
 export interface DnsApiClient {
-  apiRequest(endpoint: string, params?: Record<string, any>): Promise<DnsApiResponse>;
+  apiRequest(endpoint: string, params?: Record<string, string | number | boolean>): Promise<DnsApiResponse>;
 }

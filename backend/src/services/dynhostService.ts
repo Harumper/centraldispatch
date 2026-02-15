@@ -184,8 +184,8 @@ export async function checkAllDynHosts(): Promise<DynHostCheckAllResult[]> {
  */
 export function encryptCredentials(username: string, password: string): EncryptedCredentials {
   return {
-    username: encrypt(username),
-    password: encrypt(password)
+    username: encrypt(username) ?? '',
+    password: encrypt(password) ?? ''
   };
 }
 

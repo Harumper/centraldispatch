@@ -87,7 +87,7 @@ router.delete('/:id', requirePermission('users:delete'), async (req, res) => {
     }
 
     // Prevent self-deletion
-    if (existingUser.email === req.session.user.email) {
+    if (existingUser.email === req.session!.user!.email) {
       return res.status(400).json({
         error: 'Cannot delete your own account'
       });
@@ -133,7 +133,7 @@ router.post('/:id/approve', requirePermission('users:write'), async (req, res) =
       data: {
         status: 'ACTIVE',
         role: role || 'VIEWER',
-        createdBy: req.session.user.email
+        createdBy: req.session!.user!.email
       }
     });
 
@@ -159,7 +159,7 @@ router.post('/:id/reject', requirePermission('users:write'), async (req, res) =>
     }
 
     // Prevent self-deactivation
-    if (user.email === req.session.user.email) {
+    if (user.email === req.session!.user!.email) {
       return res.status(400).json({
         error: 'Cannot deactivate your own account'
       });
@@ -210,8 +210,8 @@ router.get('/stats/summary', requirePermission('users:read'), async (req, res) =
 
     res.json({
       total,
-      byStatus: byStatus.reduce((acc, s) => ({ ...acc, [s.status]: s._count.id }), {}),
-      byRole: byRole.reduce((acc, r) => ({ ...acc, [r.role]: r._count.id }), {}),
+      byStatus: byStatus.reduce((acc: Record<string, number>, s: { status: string; _count: { id: number } }) => ({ ...acc, [s.status]: s._count.id }), {} as Record<string, number>),
+      byRole: byRole.reduce((acc: Record<string, number>, r: { role: string; _count: { id: number } }) => ({ ...acc, [r.role]: r._count.id }), {} as Record<string, number>),
       recentLogins
     });
   } catch (error) {

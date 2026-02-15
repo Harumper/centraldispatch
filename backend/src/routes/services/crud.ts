@@ -22,7 +22,7 @@ export async function autoApplyForService(serviceId: string): Promise<number> {
     // Collect unique Traefik instance IDs
     const traefikIds = [...new Set(
       routes
-        .filter(r => r.domain?.traefikId)
+        .filter((r): r is typeof r & { domain: { traefikId: string } } => !!r.domain?.traefikId)
         .map(r => r.domain.traefikId)
     )];
 
@@ -34,7 +34,7 @@ export async function autoApplyForService(serviceId: string): Promise<number> {
 
     return traefikIds.length;
   } catch (err) {
-    console.error('[Service Update] Auto-apply failed:', err.message);
+    console.error('[Service Update] Auto-apply failed:', (err as Error).message);
     return 0;
   }
 }
@@ -112,7 +112,7 @@ router.post('/', async (req, res) => {
         lbPassHostHeader: lbPassHostHeader !== false,
         // Create backends if load balancer is enabled
         backends: loadBalancer && backends ? {
-          create: backends.map(b => ({
+          create: backends.map((b: { url: string; weight?: number }) => ({
             url: b.url,
             weight: b.weight || 1
           }))
@@ -135,7 +135,7 @@ router.post('/', async (req, res) => {
 
     res.status(201).json(service);
   } catch (error) {
-    if (error.code === 'P2002') {
+    if ((error as { code?: string }).code === 'P2002') {
       return res.status(400).json({ error: 'Service with this host:port already exists' });
     }
     console.error('Error creating service:', error);
@@ -164,7 +164,7 @@ router.put('/:id', async (req, res) => {
       // Create new backends if load balancer is enabled
       if (updates.loadBalancer && updates.backends && updates.backends.length > 0) {
         await prisma.serviceBackend.createMany({
-          data: updates.backends.map(b => ({
+          data: updates.backends.map((b: { url: string; weight?: number }) => ({
             serviceId: id,
             url: b.url,
             weight: b.weight || 1

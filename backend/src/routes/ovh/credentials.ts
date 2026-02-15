@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import prisma from '../../config/database.js';
-import { encrypt, decrypt } from '../../utils/encryption.js';
+import { encrypt } from '../../utils/encryption.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
 
@@ -74,9 +74,9 @@ router.post('/credentials', async (req, res) => {
     const credential = await prisma.ovhCredential.create({
       data: {
         name,
-        appKey: encrypt(appKey),
-        appSecret: encrypt(appSecret),
-        consumerKey: encrypt(consumerKey),
+        appKey: encrypt(appKey) ?? '',
+        appSecret: encrypt(appSecret) ?? '',
+        consumerKey: encrypt(consumerKey) ?? '',
         endpoint: endpoint || 'ovh-eu'
       },
       select: {
@@ -99,7 +99,7 @@ router.post('/credentials', async (req, res) => {
 
     res.status(201).json(credential);
   } catch (error) {
-    if (error.code === 'P2002') {
+    if ((error as { code?: string }).code === 'P2002') {
       return res.status(400).json({ error: 'Credential name already exists' });
     }
     console.error('Error creating credential:', error);
@@ -113,7 +113,7 @@ router.put('/credentials/:id', async (req, res) => {
     const { id } = req.params;
     const { name, appKey, appSecret, consumerKey, endpoint, isActive } = req.body;
 
-    const updates = { name, endpoint, isActive };
+    const updates: Record<string, unknown> = { name, endpoint, isActive };
 
     // Only update secrets if provided
     if (appKey) updates.appKey = encrypt(appKey);

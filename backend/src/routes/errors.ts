@@ -17,8 +17,8 @@ router.get('/stats', async (req, res) => {
 // Get recent errors (from memory - fast)
 router.get('/recent', async (req, res) => {
   try {
-    const { limit = 20 } = req.query;
-    const errors = errorLogService.getRecentErrors(parseInt(limit));
+    const { limit = '20' } = req.query;
+    const errors = errorLogService.getRecentErrors(parseInt(String(limit)));
     res.json(errors);
   } catch (error) {
     console.error('Error getting recent errors:', error);
@@ -29,14 +29,14 @@ router.get('/recent', async (req, res) => {
 // Get errors with filters
 router.get('/', async (req, res) => {
   try {
-    const { service, severity, resolved, limit = 50, offset = 0 } = req.query;
+    const { service, severity, resolved, limit = '50', offset = '0' } = req.query;
 
     const result = await errorLogService.getErrors({
-      service,
-      severity,
+      service: service as string | undefined,
+      severity: severity as string | undefined,
       resolved: resolved !== undefined ? resolved === 'true' : null,
-      limit: parseInt(limit),
-      offset: parseInt(offset)
+      limit: parseInt(String(limit)),
+      offset: parseInt(String(offset))
     });
 
     res.json(result);

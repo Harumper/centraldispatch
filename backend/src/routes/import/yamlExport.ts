@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import yaml from 'js-yaml';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 
 const router = Router();
@@ -11,9 +12,9 @@ router.get('/yaml/export', async (req, res) => {
   try {
     const { traefikId } = req.query;
 
-    const where = {};
+    const where: Prisma.DomainWhereInput = {};
     if (traefikId) {
-      where.traefikId = traefikId;
+      where.traefikId = traefikId as string;
     }
 
     const domains = await prisma.domain.findMany({
@@ -27,12 +28,12 @@ router.get('/yaml/export', async (req, res) => {
       }
     });
 
-    const config = {};
+    const config: Record<string, Record<string, unknown>> = {};
 
     for (const domain of domains) {
       for (const route of domain.routes) {
-        const fullDomain = route.subdomain === '@' 
-          ? domain.name 
+        const fullDomain = route.subdomain === '@'
+          ? domain.name
           : `${route.subdomain}.${domain.name}`;
 
         const key = route.name || route.serviceName || fullDomain.replace(/\./g, '_');
@@ -58,7 +59,7 @@ router.get('/yaml/export', async (req, res) => {
     res.type('text/yaml').send(yamlOutput);
   } catch (error) {
     console.error('Export error:', error);
-    res.status(500).json({ error: 'Export failed: ' + error.message });
+    res.status(500).json({ error: 'Export failed: ' + (error as Error).message });
   }
 });
 

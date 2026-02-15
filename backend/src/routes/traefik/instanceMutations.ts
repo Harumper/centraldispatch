@@ -15,9 +15,9 @@ const router = Router();
  * Validate that a port number is between 1 and 65535.
  * Throws if invalid.
  */
-function validatePort(port: any, portName: string): void {
+function validatePort(port: string | number | undefined | null, portName: string): void {
   if (port !== undefined && port !== null && port !== '') {
-    const portNum = parseInt(port);
+    const portNum = parseInt(String(port));
     if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
       throw new Error(`${portName} must be between 1 and 65535`);
     }

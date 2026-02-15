@@ -48,7 +48,7 @@ class WafService {
     return getExclusions(dispatcherId);
   }
 
-  getExclusionPresets(): any[] {
+  getExclusionPresets(): ReturnType<typeof getExclusionPresets> {
     return getExclusionPresets();
   }
 
@@ -60,7 +60,7 @@ class WafService {
     return getLogs(dispatcherId, lines);
   }
 
-  async getRoutesForDispatcher(dispatcherId: string): Promise<any[]> {
+  async getRoutesForDispatcher(dispatcherId: string): ReturnType<typeof getRoutesForDispatcher> {
     return getRoutesForDispatcher(dispatcherId);
   }
 

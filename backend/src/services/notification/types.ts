@@ -23,7 +23,7 @@ export interface NotifyResult {
     channelId: string;
     channelName: string;
     channelType: string;
-    [key: string]: any;
+    [key: string]: unknown;
   }>;
 }
 

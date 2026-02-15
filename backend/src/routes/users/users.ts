@@ -3,6 +3,7 @@
  * Public endpoints (me, roles) and admin list/get/create
  */
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import {
   requirePermission,
@@ -30,7 +31,7 @@ router.get('/me', async (req, res) => {
     }
 
     // Find or get user info
-    let user = await prisma.user.findFirst({
+    const user = await prisma.user.findFirst({
       where: {
         OR: [
           { keycloakId: sessionUser.id },
@@ -41,7 +42,7 @@ router.get('/me', async (req, res) => {
 
     // Get effective role
     const role = await getEffectiveRole(sessionUser);
-    const permissions = getPermissionsForRole(role);
+    const permissions = getPermissionsForRole(role ?? '');
 
     res.json({
       id: user?.id || sessionUser.id,
@@ -83,20 +84,20 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
   try {
     const { status, role, search } = req.query;
 
-    const where = {};
+    const where: Prisma.UserWhereInput = {};
 
     if (status) {
-      where.status = status;
+      where.status = String(status) as Prisma.UserWhereInput['status'];
     }
 
     if (role) {
-      where.role = role;
+      where.role = String(role) as Prisma.UserWhereInput['role'];
     }
 
     if (search) {
       where.OR = [
-        { email: { contains: search, mode: 'insensitive' } },
-        { name: { contains: search, mode: 'insensitive' } }
+        { email: { contains: String(search), mode: 'insensitive' } },
+        { name: { contains: String(search), mode: 'insensitive' } }
       ];
     }
 
@@ -196,7 +197,7 @@ router.post('/', requirePermission('users:write'), async (req, res) => {
         status: status || 'ACTIVE',
         useKeycloakRole: useKeycloakRole ?? false,
         notes,
-        createdBy: req.session.user.email
+        createdBy: req.session!.user!.email
       }
     });
 

@@ -66,7 +66,7 @@ router.post('/instances/:id/waf/deploy', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error deploying WAF:', error);
-    res.status(500).json({ error: error.message || 'Failed to deploy WAF' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to deploy WAF' });
   }
 });
 
@@ -99,7 +99,7 @@ router.post('/instances/:id/waf/undeploy', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error undeploying WAF:', error);
-    res.status(500).json({ error: error.message || 'Failed to undeploy WAF' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to undeploy WAF' });
   }
 });
 
@@ -107,8 +107,8 @@ router.post('/instances/:id/waf/undeploy', async (req, res) => {
 router.get('/instances/:id/waf/logs', async (req, res) => {
   try {
     const { id } = req.params;
-    const { lines = 100 } = req.query;
-    const result = await wafService.getLogs(id, parseInt(lines));
+    const { lines = '100' } = req.query;
+    const result = await wafService.getLogs(id, parseInt(String(lines)));
     res.json(result);
   } catch (error) {
     console.error('Error getting WAF logs:', error);
@@ -224,7 +224,7 @@ router.post('/instances/:id/waf/redeploy', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error redeploying WAF:', error);
-    res.status(500).json({ error: error.message || 'Failed to redeploy WAF' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to redeploy WAF' });
   }
 });
 
@@ -274,7 +274,7 @@ router.put('/instances/:id/waf/exclusions', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error updating WAF exclusions:', error);
-    res.status(500).json({ error: error.message || 'Failed to update WAF exclusions' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to update WAF exclusions' });
   }
 });
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import net from 'net';
+import { ServiceStatus, Service } from '@prisma/client';
 import prisma from '../../config/database.js';
 
 /**
@@ -9,7 +10,7 @@ import prisma from '../../config/database.js';
  * @param {number} timeout - ms
  * @returns {Promise<{online: boolean, responseTime: number}>}
  */
-export async function checkTcpConnection(host, port, timeout = 3000) {
+export async function checkTcpConnection(host: string, port: number, timeout = 3000) {
   return new Promise((resolve) => {
     const start = Date.now();
     const socket = new net.Socket();
@@ -41,7 +42,7 @@ export async function checkTcpConnection(host, port, timeout = 3000) {
  * @param {Object} service
  * @returns {Promise<{status: string, responseTime: number|null}>}
  */
-async function performHealthCheck(service) {
+async function performHealthCheck(service: Service) {
   const { host, port, protocol, healthEndpoint, healthCheckMethod } = service;
 
   // Skip if health check disabled
@@ -51,7 +52,7 @@ async function performHealthCheck(service) {
 
   // TCP connection check (lightest)
   if (healthCheckMethod === 'TCP' || service.type === 'TCP' || service.type === 'UDP') {
-    const result = await checkTcpConnection(host, port);
+    const result = await checkTcpConnection(host!, port!) as { online: boolean; responseTime: number | null };
     return {
       status: result.online ? 'ONLINE' : 'OFFLINE',
       responseTime: result.responseTime
@@ -107,7 +108,7 @@ router.post('/:id/health', async (req, res) => {
     await prisma.service.update({
       where: { id },
       data: {
-        status,
+        status: status as ServiceStatus,
         lastCheckedAt: new Date()
       }
     });
@@ -128,7 +129,6 @@ router.post('/:id/health', async (req, res) => {
 router.post('/health/all', async (req, res) => {
   try {
     const services = await prisma.service.findMany();
-    const results = [];
 
     // Run checks in parallel for better performance
     const checks = await Promise.all(
@@ -137,7 +137,7 @@ router.post('/health/all', async (req, res) => {
 
         await prisma.service.update({
           where: { id: service.id },
-          data: { status, lastCheckedAt: new Date() }
+          data: { status: status as ServiceStatus, lastCheckedAt: new Date() }
         });
 
         return {

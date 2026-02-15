@@ -1,4 +1,5 @@
 import Docker from 'dockerode';
+import type { JsonValue } from '@prisma/client/runtime/library';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -21,7 +22,7 @@ interface WafExclusionItem {
   description?: string;
 }
 
-interface ExclusionPreset {
+export interface ExclusionPreset {
   id: string;
   name: string;
   description: string;
@@ -34,7 +35,7 @@ interface DispatcherLike {
   id: string;
   wafLevel: string;
   wafMode: string;
-  wafExclusions?: WafExclusionItem[] | any;
+  wafExclusions?: WafExclusionItem[] | JsonValue;
 }
 
 /**
@@ -149,7 +150,7 @@ export async function createContainer(
   networkName: string,
   backendUrl: string,
   exclusionsPath: string
-): Promise<any> {
+): Promise<Docker.Container> {
   const imageName = WAF_IMAGE;
 
   // WAF configuration
@@ -162,13 +163,13 @@ export async function createContainer(
     await docker.getImage(imageName).inspect();
     console.log(`[WafService] Image ${imageName} already exists`);
   } catch (err: unknown) {
-    if ((err as any).statusCode === 404) {
+    if ((err as { statusCode?: number }).statusCode === 404) {
       console.log(`[WafService] Pulling image ${imageName}...`);
       await new Promise<void>((resolve, reject) => {
-        docker.pull(imageName, (err: Error | null, stream: NodeJS.ReadableStream) => {
-          if (err) return reject(err);
-          docker.modem.followProgress(stream, (err: Error | null, output: any[]) => {
-            if (err) return reject(err);
+        docker.pull(imageName, (pullErr: Error | null, stream: NodeJS.ReadableStream) => {
+          if (pullErr) return reject(pullErr);
+          docker.modem.followProgress(stream, (progressErr: Error | null, _output: { status?: string }[]) => {
+            if (progressErr) return reject(progressErr);
             console.log(`[WafService] Image ${imageName} pulled successfully`);
             resolve();
           });

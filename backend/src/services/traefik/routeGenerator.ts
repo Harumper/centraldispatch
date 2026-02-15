@@ -8,7 +8,7 @@
  * - httpRouteHelpers.ts for middleware and service config building
  */
 
-import type { EntryPointSets } from './dynamicConfigGenerator.js';
+import type { EntryPointSets, DynamicConfigMutable } from './dynamicConfigGenerator.js';
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
 
@@ -26,7 +26,7 @@ interface RouteWithService {
   passHostHeader: boolean;
   websocket: boolean;
   responseTimeout: number;
-  middlewares: any;
+  middlewares: string[];
   customHeaders: Record<string, string> | null;
   ipWhitelist: string[];
   basicAuth: string | null;
@@ -63,24 +63,6 @@ interface InstanceForRoutes {
     name: string;
     routingMode: string;
   }>;
-}
-
-/** Mutable dynamic config structure */
-interface DynamicConfigMutable {
-  http: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-    middlewares: Record<string, any>;
-  };
-  tcp: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-  };
-  udp: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-  };
-  [key: string]: any;
 }
 
 /**

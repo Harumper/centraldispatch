@@ -1,10 +1,10 @@
 /**
  * Keycloak Client Initialization and User Sync
  */
-import { Issuer, generators } from 'openid-client';
+import { Issuer, Client, generators } from 'openid-client';
 import prisma from '../../config/database.js';
 
-let keycloakClient = null;
+let keycloakClient: Client | null = null;
 
 // Get URLs from environment
 const getServerHost = () => process.env.SERVER_HOST || 'localhost';
@@ -30,7 +30,7 @@ export async function getKeycloakClient() {
     );
 
     keycloakClient = new issuer.Client({
-      client_id: process.env.KEYCLOAK_CLIENT_ID,
+      client_id: process.env.KEYCLOAK_CLIENT_ID || '',
       client_secret: process.env.KEYCLOAK_CLIENT_SECRET,
       redirect_uris: [`${getApiUrl()}/api/auth/callback`],
       response_types: ['code']
@@ -47,9 +47,25 @@ export async function getKeycloakClient() {
  * Sync user from Keycloak to local database
  * Creates user if not exists, updates login info
  */
-export async function syncUserFromKeycloak(userinfo, tokenSet, clientIp) {
+interface KeycloakUserInfo {
+  sub: string;
+  email?: string;
+  name?: string;
+  preferred_username?: string;
+  [key: string]: unknown;
+}
+
+interface KeycloakTokenSet {
+  access_token?: string;
+  refresh_token?: string;
+  id_token?: string;
+  expires_at?: number;
+  [key: string]: unknown;
+}
+
+export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenSet: KeycloakTokenSet, clientIp: string) {
   try {
-    let keycloakRoles = [];
+    let keycloakRoles: string[] = [];
 
     if (tokenSet?.access_token) {
       try {
@@ -61,20 +77,24 @@ export async function syncUserFromKeycloak(userinfo, tokenSet, clientIp) {
           keycloakRoles = [...tokenPayload.realm_access.roles];
         }
 
-        const clientId = process.env.KEYCLOAK_CLIENT_ID;
-        if (tokenPayload.resource_access?.[clientId]?.roles) {
+        const clientId = process.env.KEYCLOAK_CLIENT_ID || '';
+        if (clientId && tokenPayload.resource_access?.[clientId]?.roles) {
           keycloakRoles = [...keycloakRoles, ...tokenPayload.resource_access[clientId].roles];
         }
       } catch (e) {
-        console.error('[Auth] Failed to decode token for roles:', e.message);
+        console.error('[Auth] Failed to decode token for roles:', (e as Error).message);
       }
     }
+
+    const email = userinfo.email as string;
+    const sub = userinfo.sub;
+    const displayName = (userinfo.name || userinfo.preferred_username) as string | undefined;
 
     let user = await prisma.user.findFirst({
       where: {
         OR: [
-          { keycloakId: userinfo.sub },
-          { email: userinfo.email }
+          { keycloakId: sub },
+          { email }
         ]
       }
     });
@@ -83,8 +103,8 @@ export async function syncUserFromKeycloak(userinfo, tokenSet, clientIp) {
       user = await prisma.user.update({
         where: { id: user.id },
         data: {
-          keycloakId: userinfo.sub,
-          name: userinfo.name || userinfo.preferred_username || user.name,
+          keycloakId: sub,
+          name: displayName || user.name,
           keycloakRoles,
           lastLoginAt: new Date(),
           lastLoginIp: clientIp,
@@ -98,9 +118,9 @@ export async function syncUserFromKeycloak(userinfo, tokenSet, clientIp) {
 
       user = await prisma.user.create({
         data: {
-          keycloakId: userinfo.sub,
-          email: userinfo.email,
-          name: userinfo.name || userinfo.preferred_username,
+          keycloakId: sub,
+          email,
+          name: displayName,
           role: isFirstUser ? 'ADMIN' : 'VIEWER',
           status: isFirstUser ? 'ACTIVE' : 'PENDING',
           keycloakRoles,

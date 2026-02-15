@@ -3,13 +3,13 @@ import path from 'path';
 import yaml from 'js-yaml';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
-import type { BackupResult } from './types.js';
+import type { BackupResult, BackupData } from './types.js';
 
 /**
  * Collect all data from the database for a backup snapshot.
  */
-async function collectBackupData(): Promise<Record<string, any>> {
-  const backup: Record<string, any> = {
+async function collectBackupData(): Promise<BackupData> {
+  const backup: BackupData = {
     timestamp: new Date().toISOString(),
     version: '1.0',
     instances: [],
@@ -32,7 +32,6 @@ async function collectBackupData(): Promise<Record<string, any>> {
     name: i.name,
     role: i.role,
     containerName: i.containerName,
-    traefikImage: i.traefikImage,
     httpPort: i.httpPort,
     httpsPort: i.httpsPort,
     dashboardPort: i.dashboardPort,
@@ -43,9 +42,9 @@ async function collectBackupData(): Promise<Record<string, any>> {
     parentId: i.parentId,
     entryPoints: i.entryPoints.map(ep => ({
       name: ep.name,
-      protocol: ep.protocol,
+      transport: ep.transport,
       port: ep.port,
-      httpRedirect: ep.httpRedirect
+      tlsEnabled: ep.tlsEnabled
     })),
     staticConfig: i.config?.staticConfig,
     dynamicConfig: i.config?.dynamicConfig
@@ -108,11 +107,11 @@ async function collectBackupData(): Promise<Record<string, any>> {
     description: s.description,
     type: s.type,
     loadBalancer: s.loadBalancer,
-    healthCheck: s.healthCheck,
+    lbHealthCheck: s.lbHealthCheck,
     backends: s.backends.map(b => ({
       url: b.url,
       weight: b.weight,
-      enabled: b.enabled
+      healthy: b.healthy
     }))
   }));
 
@@ -121,9 +120,8 @@ async function collectBackupData(): Promise<Record<string, any>> {
   backup.middlewarePresets = presets.map(p => ({
     name: p.name,
     description: p.description,
-    type: p.type,
     config: p.config,
-    isBuiltIn: p.isBuiltIn
+    isSystem: p.isSystem
   }));
 
   return backup;
@@ -134,8 +132,8 @@ async function collectBackupData(): Promise<Record<string, any>> {
  */
 async function writeBackupFiles(
   backupPath: string,
-  backup: Record<string, any>,
-  instances: Array<{ containerName: string; config: { staticConfig?: any; dynamicConfig?: any } | null }>
+  backup: BackupData,
+  instances: Array<{ containerName: string; config: { staticConfig?: unknown; dynamicConfig?: unknown } | null }>
 ): Promise<void> {
   await fs.writeFile(
     path.join(backupPath, 'backup.json'),

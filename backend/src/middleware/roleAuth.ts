@@ -2,7 +2,7 @@
  * Role-Based Access Control (RBAC) Middleware
  * Checks user roles and permissions before allowing access
  */
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import prisma from '../config/database.js';
 import {
   ROLE_PERMISSIONS,

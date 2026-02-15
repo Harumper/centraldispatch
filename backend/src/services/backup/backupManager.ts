@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
-import type { BackupListItem, InstanceExport } from './types.js';
+import type { BackupData, BackupListItem, InstanceExport } from './types.js';
 
 /**
  * List available backups from the backup directory.
@@ -50,7 +50,7 @@ async function listBackups(backupDir: string): Promise<BackupListItem[]> {
 /**
  * Get full backup details by name.
  */
-async function getBackup(backupDir: string, backupName: string): Promise<any> {
+async function getBackup(backupDir: string, backupName: string): Promise<BackupData> {
   const metaPath = path.join(backupDir, backupName, 'backup.json');
 
   try {

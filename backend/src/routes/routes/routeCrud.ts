@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
@@ -9,7 +10,7 @@ const router = Router();
 /**
  * Validate and normalize service URL based on route type
  */
-export function validateServiceUrl(serviceUrl, routeType) {
+export function validateServiceUrl(serviceUrl: string, routeType: string) {
   if (!serviceUrl) return serviceUrl;
 
   if (routeType === 'HTTP') {
@@ -37,7 +38,7 @@ export function validateServiceUrl(serviceUrl, routeType) {
  * Auto-redeploy WAF container when routes change
  * This triggers a container restart with updated settings
  */
-export async function autoRedeployWafIfNeeded(traefikId) {
+export async function autoRedeployWafIfNeeded(traefikId: string) {
   if (!traefikId) return;
 
   try {
@@ -52,7 +53,7 @@ export async function autoRedeployWafIfNeeded(traefikId) {
       await wafService.redeploy(traefikId);
     }
   } catch (err) {
-    console.error('[Route Change] Auto-redeploy WAF failed:', err.message);
+    console.error('[Route Change] Auto-redeploy WAF failed:', (err as Error).message);
   }
 }
 
@@ -61,8 +62,8 @@ router.get('/', async (req, res) => {
   try {
     const { domainId, enabled } = req.query;
 
-    const where = {};
-    if (domainId) where.domainId = domainId;
+    const where: Prisma.RouteWhereInput = {};
+    if (domainId) where.domainId = String(domainId);
     if (enabled !== undefined) where.enabled = enabled === 'true';
 
     const routes = await prisma.route.findMany({

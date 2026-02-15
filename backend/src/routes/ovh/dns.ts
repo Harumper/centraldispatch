@@ -9,7 +9,7 @@ const router = Router();
 router.get('/domains/:domain/records', async (req, res) => {
   try {
     const { domain } = req.params;
-    const { credentialId } = req.query;
+    const credentialId = req.query.credentialId as string | undefined;
 
     if (!credentialId) {
       return res.status(400).json({ error: 'credentialId is required' });
@@ -60,7 +60,7 @@ router.post('/domains/:domain/records', async (req, res) => {
       action: AuditAction.CREATE,
       category: AuditCategory.DNS,
       resourceType: 'DnsRecord',
-      resourceId: record.id?.toString(),
+      resourceId: record.id?.toString() ?? '',
       resourceName: `${subdomain}.${domain}`,
       message: 'Created on OVH',
       userId: req.session?.user?.id
@@ -77,7 +77,7 @@ router.post('/domains/:domain/records', async (req, res) => {
 router.delete('/domains/:domain/records/:recordId', async (req, res) => {
   try {
     const { domain, recordId } = req.params;
-    const { credentialId } = req.query;
+    const credentialId = req.query.credentialId as string | undefined;
 
     if (!credentialId) {
       return res.status(400).json({ error: 'credentialId is required' });
@@ -91,7 +91,7 @@ router.delete('/domains/:domain/records/:recordId', async (req, res) => {
       return res.status(404).json({ error: 'Credential not found' });
     }
 
-    await ovhService.deleteDnsRecord(credential, domain, recordId);
+    await ovhService.deleteDnsRecord(credential, domain, parseInt(recordId, 10));
 
     await logAudit({
       action: AuditAction.DELETE,
@@ -127,7 +127,7 @@ router.post('/sync/:domainId', async (req, res) => {
       return res.status(400).json({ error: 'No OVH credential linked to this domain' });
     }
 
-    const result = await ovhService.syncDomain(domain);
+    const result = await ovhService.syncDomain(domain as unknown as Parameters<typeof ovhService.syncDomain>[0]);
 
     await prisma.domain.update({
       where: { id: domainId },

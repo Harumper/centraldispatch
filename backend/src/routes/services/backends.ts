@@ -131,7 +131,7 @@ router.post('/:id/backends/health', async (req, res) => {
           const host = url.hostname;
           const port = parseInt(url.port) || (url.protocol === 'https:' ? 443 : 80);
 
-          const { online, responseTime } = await checkTcpConnection(host, port);
+          const { online, responseTime } = await checkTcpConnection(host, port) as { online: boolean; responseTime: number };
 
           // Update backend health status
           await prisma.serviceBackend.update({
@@ -156,7 +156,7 @@ router.post('/:id/backends/health', async (req, res) => {
             data: {
               healthy: false,
               lastHealthCheck: new Date(),
-              healthError: e.message
+              healthError: (e as Error).message
             }
           });
 
@@ -164,7 +164,7 @@ router.post('/:id/backends/health', async (req, res) => {
             id: backend.id,
             url: backend.url,
             healthy: false,
-            error: e.message,
+            error: (e as Error).message,
             checkedAt: new Date()
           };
         }

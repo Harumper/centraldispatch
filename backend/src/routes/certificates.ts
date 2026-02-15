@@ -19,7 +19,7 @@ router.get('/status', async (req, res) => {
     res.json(status);
   } catch (error) {
     console.error('Error checking mkcert status:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -30,7 +30,7 @@ router.post('/init', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error initializing mkcert:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -45,7 +45,7 @@ router.get('/ca-root', async (req, res) => {
     res.send(result.certificate);
   } catch (error) {
     console.error('Error getting CA root:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -59,7 +59,7 @@ router.get('/ca-root/info', async (req, res) => {
     });
   } catch (error) {
     console.error('Error getting CA root info:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -86,7 +86,7 @@ router.get('/check-local/:domainName', async (req, res) => {
     });
   } catch (error) {
     console.error('Error checking domain:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -98,8 +98,8 @@ router.get('/domain/:domainId', async (req, res) => {
     res.json(info);
   } catch (error) {
     console.error('Error getting certificate info:', error);
-    if (error.message === 'Domain not found') {
-      return res.status(404).json({ error: error.message });
+    if ((error as Error).message === 'Domain not found') {
+      return res.status(404).json({ error: (error as Error).message });
     }
     res.status(500).json({ error: 'Failed to get certificate info' });
   }
@@ -115,10 +115,10 @@ router.post('/domain/:domainId/generate', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error generating certificate:', error);
-    if (error.message === 'Domain not found') {
-      return res.status(404).json({ error: error.message });
+    if ((error as Error).message === 'Domain not found') {
+      return res.status(404).json({ error: (error as Error).message });
     }
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -132,8 +132,8 @@ router.delete('/domain/:domainId', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error deleting certificate:', error);
-    if (error.message === 'Domain not found' || error.message.includes('No certificate')) {
-      return res.status(404).json({ error: error.message });
+    if ((error as Error).message === 'Domain not found' || (error as Error).message.includes('No certificate')) {
+      return res.status(404).json({ error: (error as Error).message });
     }
     res.status(500).json({ error: 'Failed to delete certificate' });
   }

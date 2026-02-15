@@ -81,14 +81,14 @@ class DnsService implements DnsApiClient {
   /**
    * Make authenticated API request to Technitium
    */
-  async apiRequest(endpoint: string, params: Record<string, any> = {}): Promise<DnsApiResponse> {
+  async apiRequest(endpoint: string, params: Record<string, string | number | boolean> = {}): Promise<DnsApiResponse> {
     const token = await this.getToken();
     const url = new URL(`${DNS_SERVER_URL}${endpoint}`);
     url.searchParams.set('token', token);
 
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
-        url.searchParams.set(key, value);
+        url.searchParams.set(key, String(value));
       }
     });
 
@@ -104,7 +104,7 @@ class DnsService implements DnsApiClient {
 
   // --- Delegated record operations ---
 
-  async listZones(): Promise<any[]> {
+  async listZones(): Promise<Record<string, unknown>[]> {
     return _listZones(this);
   }
 
@@ -116,7 +116,7 @@ class DnsService implements DnsApiClient {
     return _deleteZone(this, domain);
   }
 
-  async getRecords(zone: string, subdomain: string = '@'): Promise<any[]> {
+  async getRecords(zone: string, subdomain: string = '@'): Promise<Record<string, unknown>[]> {
     return _getRecords(this, zone, subdomain);
   }
 
@@ -148,7 +148,7 @@ class DnsService implements DnsApiClient {
 
       return {
         online: data.status === 'ok',
-        stats: data.response?.stats || {},
+        stats: (data.response?.stats as Record<string, unknown>) || {},
         serverIp: DNS_SERVER_IP,
         localSuffixes: LOCAL_SUFFIXES
       };
@@ -170,7 +170,7 @@ class DnsService implements DnsApiClient {
     return data;
   }
 
-  async getSettings(): Promise<any> {
+  async getSettings(): Promise<Record<string, unknown> | undefined> {
     const data = await this.apiRequest('/api/settings/get');
     return data.response;
   }

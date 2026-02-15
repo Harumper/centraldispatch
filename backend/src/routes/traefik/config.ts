@@ -142,7 +142,7 @@ router.post('/apply-all', async (req, res) => {
         results.push({ id: instance.id, name: instance.name, success: true });
       } catch (err) {
         console.error(`Error applying config for ${instance.name}:`, err);
-        errors.push({ id: instance.id, name: instance.name, error: err.message });
+        errors.push({ id: instance.id, name: instance.name, error: (err as Error).message });
       }
     }
 
@@ -150,6 +150,7 @@ router.post('/apply-all', async (req, res) => {
       action: AuditAction.UPDATE,
       category: AuditCategory.TRAEFIK,
       resourceType: 'TraefikInstance',
+      resourceId: 'all',
       message: `Bulk config apply: ${results.length} succeeded, ${errors.length} failed`,
       userId: req.session?.user?.id
     });

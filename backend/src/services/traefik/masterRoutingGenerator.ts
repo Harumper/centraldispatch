@@ -5,6 +5,9 @@
  */
 
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
+import type {
+  DynamicConfigMutable,
+} from './dynamicConfigGenerator.js';
 
 /** Domain assigned to a child dispatcher */
 interface ChildDomain {
@@ -34,17 +37,7 @@ interface ChildInstance {
 interface MasterInstance {
   role: string;
   children: ChildInstance[];
-  [key: string]: any;
-}
-
-/** Mutable dynamic config structure */
-interface DynamicConfigMutable {
-  http: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-    middlewares: Record<string, any>;
-  };
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
@@ -114,7 +107,7 @@ export function generateMasterRouting(
 
       // Determine TLS configuration based on domain's certificate type
       const isMkcert: boolean = domain.certificateType === 'MKCERT';
-      const tlsConfig: Record<string, any> = isMkcert
+      const tlsConfig: Record<string, unknown> = isMkcert
         ? {}  // Empty = use certificate from tls.certificates section
         : {
             certResolver: 'letsencrypt',

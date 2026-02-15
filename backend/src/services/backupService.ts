@@ -6,10 +6,10 @@ import {
   cleanupOldBackups,
   exportInstanceConfig
 } from './backup/backupManager.js';
-import type { BackupResult, BackupListItem, InstanceExport } from './backup/types.js';
+import type { BackupData, BackupResult, BackupListItem, InstanceExport } from './backup/types.js';
 
 // Re-export types for consumers
-export type { BackupResult, BackupListItem, InstanceExport };
+export type { BackupData, BackupResult, BackupListItem, InstanceExport };
 
 const BACKUP_DIR: string = process.env.BACKUP_DIR || '/app/backups';
 const MAX_BACKUPS: number = parseInt(process.env.MAX_BACKUPS || '10', 10);
@@ -38,7 +38,7 @@ class BackupService {
     return listBackups(this.backupDir);
   }
 
-  async getBackup(backupName: string): Promise<any> {
+  async getBackup(backupName: string): Promise<BackupData> {
     return getBackup(this.backupDir, backupName);
   }
 

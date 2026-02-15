@@ -4,7 +4,7 @@
 // ===========================================
 
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma, NotificationEvent } from '@prisma/client';
 import { getAvailableEvents } from '../../services/notificationService.js';
 
 const router = Router();
@@ -30,14 +30,14 @@ router.get('/logs', async (req, res) => {
   try {
     const { channelId, event, success, limit = 100, offset = 0 } = req.query;
 
-    const where = {};
+    const where: Prisma.NotificationLogWhereInput = {};
 
     if (channelId) {
-      where.channelId = channelId;
+      where.channelId = String(channelId);
     }
 
     if (event) {
-      where.event = event;
+      where.event = String(event) as NotificationEvent;
     }
 
     if (success !== undefined) {
@@ -48,8 +48,8 @@ router.get('/logs', async (req, res) => {
       prisma.notificationLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: parseInt(limit),
-        skip: parseInt(offset),
+        take: parseInt(String(limit)),
+        skip: parseInt(String(offset)),
         include: {
           channel: {
             select: {
@@ -66,8 +66,8 @@ router.get('/logs', async (req, res) => {
     res.json({
       logs,
       total,
-      limit: parseInt(limit),
-      offset: parseInt(offset)
+      limit: parseInt(String(limit)),
+      offset: parseInt(String(offset))
     });
   } catch (error) {
     console.error('[Notifications] Error getting logs:', error);
@@ -84,7 +84,7 @@ router.delete('/logs', async (req, res) => {
     const { olderThanDays = 30 } = req.query;
 
     const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - parseInt(olderThanDays));
+    cutoffDate.setDate(cutoffDate.getDate() - parseInt(String(olderThanDays)));
 
     const deleted = await prisma.notificationLog.deleteMany({
       where: {
@@ -143,10 +143,10 @@ router.get('/stats', async (req, res) => {
       channels: {
         total: totalChannels,
         enabled: enabledChannels,
-        byType: channelsByType.reduce((acc, item) => {
+        byType: channelsByType.reduce((acc: Record<string, number>, item) => {
           acc[item.type] = item._count.type;
           return acc;
-        }, {})
+        }, {} as Record<string, number>)
       },
       logs: {
         total: totalLogs,

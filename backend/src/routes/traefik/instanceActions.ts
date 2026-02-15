@@ -33,7 +33,7 @@ router.patch('/instances/:id/acme-email', async (req, res) => {
     }
 
     // Update or create TraefikConfig
-    const config = await prisma.traefikConfig.upsert({
+    await prisma.traefikConfig.upsert({
       where: { instanceId: id },
       update: { acmeEmail: email },
       create: {

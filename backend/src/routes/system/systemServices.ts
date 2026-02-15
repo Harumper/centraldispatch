@@ -13,7 +13,7 @@ const router = Router();
 router.get('/validation/conflicts', async (req, res) => {
   try {
     const { instanceId } = req.query;
-    const result = await validationService.detectRouteConflicts(instanceId || null);
+    const result = await validationService.detectRouteConflicts((instanceId as string | undefined) || null);
     res.json(result);
   } catch (error) {
     console.error('Error detecting conflicts:', error);
@@ -25,7 +25,7 @@ router.get('/validation/conflicts', async (req, res) => {
 router.get('/validation/issues', async (req, res) => {
   try {
     const { instanceId } = req.query;
-    const result = await validationService.detectRouteIssues(instanceId || null);
+    const result = await validationService.detectRouteIssues((instanceId as string | undefined) || null);
     res.json(result);
   } catch (error) {
     console.error('Error detecting issues:', error);
@@ -80,7 +80,7 @@ router.get('/backups/:name', async (req, res) => {
     res.json(backup);
   } catch (error) {
     console.error('Error getting backup:', error);
-    res.status(404).json({ error: error.message });
+    res.status(404).json({ error: (error as Error).message });
   }
 });
 
@@ -138,8 +138,8 @@ router.post('/scheduler/cert-renewal', async (req, res) => {
 // Get expiring certificates
 router.get('/certificates/expiring', async (req, res) => {
   try {
-    const { days = 30 } = req.query;
-    const certs = await schedulerService.getCertificatesExpiringSoon(parseInt(days));
+    const { days = '30' } = req.query;
+    const certs = await schedulerService.getCertificatesExpiringSoon(parseInt(String(days)));
     res.json(certs);
   } catch (error) {
     console.error('Error getting expiring certs:', error);

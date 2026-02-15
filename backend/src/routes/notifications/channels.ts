@@ -102,10 +102,10 @@ router.post('/channels', async (req, res) => {
         smtpPort: smtpPort || 587,
         smtpSecure: smtpSecure || false,
         smtpUser,
-        smtpPass: encryptedData.smtpPass,
+        smtpPass: encryptedData.smtpPass as string | null | undefined,
         emailFrom,
         emailTo: emailTo || [],
-        discordWebhookUrl: encryptedData.discordWebhookUrl,
+        discordWebhookUrl: encryptedData.discordWebhookUrl as string | null | undefined,
         discordUsername,
         discordAvatarUrl,
         signalApiUrl,
@@ -212,9 +212,9 @@ router.post('/channels/:id/test', async (req, res) => {
   try {
     const result = await testChannel(req.params.id);
     res.json(result);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[Notifications] Error testing channel:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 

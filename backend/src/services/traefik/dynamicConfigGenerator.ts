@@ -8,6 +8,52 @@ import { generateMasterRouting } from './masterRoutingGenerator.js';
 import { generateDomainRoutes } from './routeGenerator.js';
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
 
+/** Traefik router configuration */
+export interface TraefikRouterConfig {
+  rule: string;
+  service: string;
+  entryPoints: string[];
+  priority?: number;
+  tls?: Record<string, unknown>;
+  middlewares?: string[];
+  [key: string]: unknown;
+}
+
+/** Traefik service configuration */
+export interface TraefikServiceConfig {
+  loadBalancer: {
+    servers: Array<{ url?: string; address?: string; weight?: number }>;
+    passHostHeader?: boolean;
+    sticky?: Record<string, unknown>;
+    healthCheck?: Record<string, unknown>;
+    responseForwarding?: Record<string, unknown>;
+  };
+}
+
+/** Traefik middleware configuration */
+export type TraefikMiddlewareConfig = Record<string, unknown>;
+
+/** Traefik TCP router configuration */
+export interface TraefikTcpRouterConfig {
+  rule: string;
+  service: string;
+  entryPoints: string[];
+  tls?: { passthrough: boolean };
+}
+
+/** Traefik TCP/UDP service configuration */
+export interface TraefikTcpUdpServiceConfig {
+  loadBalancer: {
+    servers: Array<{ address: string }>;
+  };
+}
+
+/** Traefik UDP router configuration */
+export interface TraefikUdpRouterConfig {
+  service: string;
+  entryPoints: string[];
+}
+
 /** Domain with routes and local certificate info */
 interface DomainForDynamicConfig {
   name: string;
@@ -21,7 +67,7 @@ interface DomainForDynamicConfig {
   } | null;
   routes: Array<{
     name: string;
-    [key: string]: any;
+    [key: string]: unknown;
   }>;
 }
 
@@ -30,40 +76,71 @@ interface InstanceForDynamicConfig {
   role: string;
   parentId: string | null;
   domains: DomainForDynamicConfig[];
-  children: any[];
+  children: ChildInstance[];
   entryPoints: Array<{
     name: string;
     port: number;
     transport: string;
     routingMode: string;
   }>;
-  [key: string]: any;
+  [key: string]: unknown;
+}
+
+/** Domain on a child dispatcher (may not include localCertificate) */
+interface ChildDomainConfig {
+  name: string;
+  certificateType: string;
+  wwwRedirect: string | null;
+  forceHttps: boolean;
+  wildcardSans: string[];
+  localCertificate?: {
+    certPath: string;
+    keyPath: string;
+  } | null;
+  routes: Array<{
+    name: string;
+    [key: string]: unknown;
+  }>;
+}
+
+/** Child instance referenced by master */
+interface ChildInstance {
+  name: string;
+  containerName: string;
+  wafEnabled: boolean;
+  wafContainerName: string | null;
+  wafPort: number;
+  domains: ChildDomainConfig[];
+  entryPoints: Array<{
+    routingMode: string;
+    port: number;
+  }>;
 }
 
 /** Context passed to dynamic config generation */
 interface DynamicConfigContext {
-  globalSettings: Record<string, any> | null;
+  globalSettings: Record<string, unknown> | null;
 }
 
 /** Mutable dynamic config structure used internally */
-interface DynamicConfigMutable {
+export interface DynamicConfigMutable {
   http: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-    middlewares: Record<string, any>;
+    routers: Record<string, TraefikRouterConfig>;
+    services: Record<string, TraefikServiceConfig>;
+    middlewares: Record<string, TraefikMiddlewareConfig>;
   };
   tcp: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
+    routers: Record<string, TraefikTcpRouterConfig>;
+    services: Record<string, TraefikTcpUdpServiceConfig>;
   };
   udp: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
+    routers: Record<string, TraefikUdpRouterConfig>;
+    services: Record<string, TraefikTcpUdpServiceConfig>;
   };
   tls: {
     certificates: Array<{ certFile: string; keyFile: string }>;
   };
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /** Entry point sets grouped by routing mode */
@@ -95,11 +172,11 @@ interface ParsedServiceAddress {
  * Parse TCP/UDP service URL and extract host:port
  * Returns { host, port, address } or null if invalid
  */
-export function parseServiceAddress(serviceUrl: string | null | undefined, protocol: string = 'tcp'): ParsedServiceAddress | null {
+export function parseServiceAddress(serviceUrl: string | null | undefined, _protocol: string = 'tcp'): ParsedServiceAddress | null {
   if (!serviceUrl) return null;
 
   // Try to match protocol://host:port or just host:port
-  const urlMatch = serviceUrl.match(/(?:(?:tcp|udp|http|https):\/\/)?([^:\/\s]+):(\d+)/);
+  const urlMatch = serviceUrl.match(/(?:(?:tcp|udp|http|https):\/\/)?([^:/\s]+):(\d+)/);
   if (!urlMatch) {
     console.warn(`[TraefikService] Invalid service URL format: ${serviceUrl}`);
     return null;
@@ -122,7 +199,7 @@ export function parseServiceAddress(serviceUrl: string | null | undefined, proto
  * @param context - { globalSettings }
  * @returns The dynamic config object
  */
-export function generateDynamicConfig(instance: InstanceForDynamicConfig, context: DynamicConfigContext): Record<string, any> {
+export function generateDynamicConfig(instance: InstanceForDynamicConfig, _context: DynamicConfigContext): Record<string, unknown> {
   const config: DynamicConfigMutable = {
     http: {
       routers: {},
@@ -202,7 +279,7 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
 
   // Generate routes for domains
   const entryPointSets: EntryPointSets = { httpEntryPoints, httpsEntryPoints, tcpEntryPoints, udpEntryPoints };
-  generateDomainRoutes(config, instance, entryPointSets);
+  generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets);
 
   // Generate WWW redirects for direct domains (one per domain)
   for (const domain of instance.domains) {
@@ -224,35 +301,39 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
  * Traefik v3 doesn't accept empty definitions
  */
 function cleanupEmptySections(config: DynamicConfigMutable): void {
+  const httpSection = config.http as Partial<DynamicConfigMutable['http']>;
   if (Object.keys(config.http.routers).length === 0) {
-    delete (config.http as any).routers;
+    delete httpSection.routers;
   }
   if (Object.keys(config.http.services).length === 0) {
-    delete (config.http as any).services;
+    delete httpSection.services;
   }
   if (Object.keys(config.http.middlewares).length === 0) {
-    delete (config.http as any).middlewares;
+    delete httpSection.middlewares;
   }
   // Remove http section entirely if empty
+  const configPartial = config as Partial<DynamicConfigMutable>;
   if (Object.keys(config.http).length === 0) {
-    delete (config as any).http;
+    delete configPartial.http;
   }
   // Clean up TCP section - check both routers and services
   if (Object.keys(config.tcp.routers).length === 0 && Object.keys(config.tcp.services).length === 0) {
-    delete (config as any).tcp;
+    delete configPartial.tcp;
   } else {
     // Remove empty sub-sections
-    if (Object.keys(config.tcp.routers).length === 0) delete (config.tcp as any).routers;
-    if (Object.keys(config.tcp.services).length === 0) delete (config.tcp as any).services;
+    const tcpSection = config.tcp as Partial<DynamicConfigMutable['tcp']>;
+    if (Object.keys(config.tcp.routers).length === 0) delete tcpSection.routers;
+    if (Object.keys(config.tcp.services).length === 0) delete tcpSection.services;
   }
   // Clean up UDP section - check both routers and services
   if (Object.keys(config.udp.routers).length === 0 && Object.keys(config.udp.services).length === 0) {
-    delete (config as any).udp;
+    delete configPartial.udp;
   } else {
-    if (Object.keys(config.udp.routers).length === 0) delete (config.udp as any).routers;
-    if (Object.keys(config.udp.services).length === 0) delete (config.udp as any).services;
+    const udpSection = config.udp as Partial<DynamicConfigMutable['udp']>;
+    if (Object.keys(config.udp.routers).length === 0) delete udpSection.routers;
+    if (Object.keys(config.udp.services).length === 0) delete udpSection.services;
   }
   if (config.tls.certificates.length === 0) {
-    delete (config as any).tls;
+    delete configPartial.tls;
   }
 }

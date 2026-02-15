@@ -21,7 +21,10 @@ export interface InstanceForDeploy {
   dashboardPort: number | null;
   dockerEnabled: boolean;
   dockerNetwork: string | null;
-  config: any;
+  config: {
+    acmeEmail: string | null;
+    acmeStorage: string | null;
+  } | null;
   entryPoints: Array<{
     name: string;
     port: number;
@@ -42,7 +45,7 @@ export interface OvhCredential {
 export interface CredentialContext {
   globalSettings?: {
     acmeChallengeType?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   } | null;
   ovhCredential?: OvhCredential | null;
 }
@@ -57,7 +60,7 @@ interface ComposeServiceConfig {
   environment?: string[];
   volumes: string[];
   networks: string[];
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /** Docker compose file structure */
@@ -124,7 +127,7 @@ export function generateDockerCompose(
 
   const environment: string[] = buildDnsEnvVars(credentialContext);
 
-  const serviceConfig: Record<string, any> = {
+  const serviceConfig: ComposeServiceConfig = {
     image: 'traefik:latest',
     container_name: instance.containerName,
     restart: 'unless-stopped',

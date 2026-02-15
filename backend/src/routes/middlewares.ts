@@ -56,7 +56,7 @@ router.post('/presets', async (req, res) => {
 
     res.status(201).json(preset);
   } catch (error) {
-    if (error.code === 'P2002') {
+    if ((error as { code?: string }).code === 'P2002') {
       return res.status(400).json({ error: 'Preset name already exists' });
     }
     console.error('Error creating preset:', error);
@@ -86,11 +86,11 @@ router.put('/presets/:name', async (req, res) => {
 
     res.json(preset);
   } catch (error) {
-    if (error.message === 'Cannot modify system presets') {
-      return res.status(403).json({ error: error.message });
+    if ((error as Error).message === 'Cannot modify system presets') {
+      return res.status(403).json({ error: (error as Error).message });
     }
-    if (error.message === 'Preset not found') {
-      return res.status(404).json({ error: error.message });
+    if ((error as Error).message === 'Preset not found') {
+      return res.status(404).json({ error: (error as Error).message });
     }
     console.error('Error updating preset:', error);
     res.status(500).json({ error: 'Failed to update preset' });
@@ -113,11 +113,11 @@ router.delete('/presets/:name', async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    if (error.message === 'Cannot delete system presets') {
-      return res.status(403).json({ error: error.message });
+    if ((error as Error).message === 'Cannot delete system presets') {
+      return res.status(403).json({ error: (error as Error).message });
     }
-    if (error.message === 'Preset not found') {
-      return res.status(404).json({ error: error.message });
+    if ((error as Error).message === 'Preset not found') {
+      return res.status(404).json({ error: (error as Error).message });
     }
     console.error('Error deleting preset:', error);
     res.status(500).json({ error: 'Failed to delete preset' });

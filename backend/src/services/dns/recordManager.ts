@@ -8,9 +8,9 @@ import type { DnsApiClient, DnsApiResponse, DnsRecord, DeleteRecordParams } from
 /**
  * List all zones
  */
-async function listZones(client: DnsApiClient): Promise<any[]> {
+async function listZones(client: DnsApiClient): Promise<Record<string, unknown>[]> {
   const data = await client.apiRequest('/api/zones/list');
-  return data.response?.zones || [];
+  return (data.response?.zones as Record<string, unknown>[]) || [];
 }
 
 /**
@@ -51,12 +51,12 @@ async function deleteZone(client: DnsApiClient, domain: string): Promise<boolean
 /**
  * Get records for a zone
  */
-async function getRecords(client: DnsApiClient, zone: string, subdomain: string = '@'): Promise<any[]> {
+async function getRecords(client: DnsApiClient, zone: string, subdomain: string = '@'): Promise<Record<string, unknown>[]> {
   const data = await client.apiRequest('/api/zones/records/get', {
     zone,
     domain: subdomain === '@' ? zone : `${subdomain}.${zone}`
   });
-  return data.response?.records || [];
+  return (data.response?.records as Record<string, unknown>[]) || [];
 }
 
 /**
@@ -69,7 +69,7 @@ async function addRecord(
 ): Promise<DnsApiResponse> {
   const domain = subdomain === '@' ? zone : `${subdomain}.${zone}`;
 
-  const params: Record<string, any> = {
+  const params: Record<string, string | number | boolean> = {
     zone,
     domain,
     type,
@@ -116,7 +116,7 @@ async function deleteRecord(
 ): Promise<boolean> {
   const domain = subdomain === '@' ? zone : `${subdomain}.${zone}`;
 
-  const params: Record<string, any> = {
+  const params: Record<string, string | number | boolean> = {
     zone,
     domain,
     type

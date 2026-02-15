@@ -4,11 +4,20 @@
  */
 
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { VALID_SCOPES } from './apiKeys.js';
 
 const router = Router();
+
+interface ApiKeyUpdateBody {
+  name?: string;
+  description?: string | null;
+  scopes?: string[];
+  allowedIps?: string[];
+  expiresAt?: string | null;
+}
 
 /**
  * PATCH /api/api-keys/:id
@@ -16,7 +25,7 @@ const router = Router();
  */
 router.patch('/:id', async (req, res) => {
   try {
-    const { name, description, scopes, allowedIps, expiresAt } = req.body;
+    const { name, description, scopes, allowedIps, expiresAt } = req.body as ApiKeyUpdateBody;
     const userId = req.session?.user?.id || 'system';
 
     const existing = await prisma.apiKey.findUnique({
@@ -27,7 +36,7 @@ router.patch('/:id', async (req, res) => {
       return res.status(404).json({ error: 'API Key not found' });
     }
 
-    const updateData = {};
+    const updateData: Prisma.ApiKeyUpdateInput = {};
 
     if (name !== undefined) {
       if (!name.trim()) {
@@ -41,7 +50,7 @@ router.patch('/:id', async (req, res) => {
     }
 
     if (scopes !== undefined) {
-      const invalidScopes = scopes.filter(s => !VALID_SCOPES.includes(s));
+      const invalidScopes = scopes.filter((s: string) => !VALID_SCOPES.includes(s));
       if (invalidScopes.length > 0) {
         return res.status(400).json({
           error: `Invalid scopes: ${invalidScopes.join(', ')}`,

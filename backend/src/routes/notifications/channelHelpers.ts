@@ -44,7 +44,7 @@ export interface ChannelCreateBody {
  * Mask sensitive fields on a notification channel object.
  * Returns a shallow copy with smtpPass and discordWebhookUrl redacted.
  */
-export function maskChannel<T extends Record<string, any>>(channel: T): T {
+export function maskChannel<T extends Record<string, unknown>>(channel: T): T {
   return {
     ...channel,
     smtpPass: channel.smtpPass ? '********' : null,
@@ -95,9 +95,9 @@ export function validateChannelCreate(body: ChannelCreateBody): string | null {
  * return the cleaned data object.
  */
 export function sanitiseUpdateData(
-  raw: Record<string, any>,
-  encryptFn: (data: Record<string, any>) => Record<string, any>
-): Record<string, any> {
+  raw: Record<string, unknown>,
+  encryptFn: (data: Record<string, unknown>) => Record<string, unknown>
+): Record<string, unknown> {
   const data = { ...raw };
 
   if (data.smtpPass && data.smtpPass !== '********') {

@@ -14,8 +14,8 @@ const router = Router();
  * Example: api.phd.example.test on domain example.test
  * Returns: ['*.phd.example.test'] (for sub-subdomain)
  */
-function extractRequiredWildcards(subdomain, domainName) {
-  const wildcards = [];
+function extractRequiredWildcards(subdomain: string, domainName: string) {
+  const wildcards: string[] = [];
 
   if (!subdomain || subdomain === '@') {
     return wildcards;
@@ -39,7 +39,7 @@ function extractRequiredWildcards(subdomain, domainName) {
 /**
  * Analyze all routes for a domain and return required wildcard SANs
  */
-async function analyzeRoutesForWildcards(domainId) {
+async function analyzeRoutesForWildcards(domainId: string) {
   const domain = await prisma.domain.findUnique({
     where: { id: domainId },
     include: {
@@ -115,7 +115,7 @@ router.get('/:id/wildcards/analyze', async (req, res) => {
     res.json(analysis);
   } catch (error) {
     console.error('Error analyzing wildcards:', error);
-    res.status(500).json({ error: error.message || 'Failed to analyze wildcards' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to analyze wildcards' });
   }
 });
 
@@ -140,7 +140,7 @@ router.post('/:id/wildcards/sync', async (req, res) => {
     }
 
     // Optionally remove unused wildcards
-    const removed = [];
+    const removed: string[] = [];
     if (removeUnused) {
       const usedWildcards = analysis.suggestions
         .filter(s => !s.isUnused)
@@ -186,7 +186,7 @@ router.post('/:id/wildcards/sync', async (req, res) => {
     });
   } catch (error) {
     console.error('Error syncing wildcards:', error);
-    res.status(500).json({ error: error.message || 'Failed to sync wildcards' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to sync wildcards' });
   }
 });
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction } from '../../utils/audit.js';
 
@@ -12,9 +13,9 @@ router.get('/', async (req, res) => {
   try {
     const { status, environment } = req.query;
 
-    const where = {};
-    if (status) where.status = status;
-    if (environment) where.environment = environment;
+    const where: Prisma.ServiceWhereInput = {};
+    if (status) where.status = String(status) as Prisma.ServiceWhereInput['status'];
+    if (environment) where.environment = String(environment);
 
     const services = await prisma.service.findMany({
       where,

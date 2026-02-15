@@ -5,9 +5,6 @@ import path from 'path';
 
 const execAsync: (command: string) => Promise<{ stdout: string; stderr: string }> = promisify(exec);
 
-// mkcert CA directory
-const MKCERT_CA_DIR: string = process.env.MKCERT_CA_DIR || '/root/.local/share/mkcert';
-
 interface MkcertStatus {
   installed: boolean;
   initialized: boolean;

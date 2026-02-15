@@ -52,21 +52,25 @@ interface DomainWithRecords {
   }>;
 }
 
+interface OvhClient {
+  requestPromised(method: string, path: string, data?: Record<string, unknown>): Promise<unknown>;
+}
+
 class OvhService {
-  getClient(credential: OvhCredential): any {
-    return new Ovh({
+  getClient(credential: OvhCredential): OvhClient {
+    return new (Ovh as unknown as new (opts: Record<string, string>) => OvhClient)({
       endpoint: credential.endpoint || 'ovh-eu',
-      appKey: decrypt(credential.appKey),
-      appSecret: decrypt(credential.appSecret),
-      consumerKey: decrypt(credential.consumerKey)
+      appKey: decrypt(credential.appKey) || '',
+      appSecret: decrypt(credential.appSecret) || '',
+      consumerKey: decrypt(credential.consumerKey) || ''
     });
   }
 
-  async testConnection(credential: OvhCredential): Promise<{ success: boolean; account?: any; error?: string }> {
+  async testConnection(credential: OvhCredential): Promise<{ success: boolean; account?: Record<string, unknown>; error?: string }> {
     try {
       const client = this.getClient(credential);
       // Test with /domain/zone instead of /me to avoid permission issues
-      const domains: string[] = await client.requestPromised('GET', '/domain/zone');
+      const domains = await client.requestPromised('GET', '/domain/zone') as string[];
       return {
         success: true,
         account: {
@@ -85,7 +89,7 @@ class OvhService {
   async listDomains(credential: OvhCredential): Promise<string[]> {
     try {
       const client = this.getClient(credential);
-      const domains: string[] = await client.requestPromised('GET', '/domain/zone');
+      const domains = await client.requestPromised('GET', '/domain/zone') as string[];
       return domains;
     } catch (error: unknown) {
       console.error('OVH listDomains error:', error);
@@ -98,12 +102,12 @@ class OvhService {
       const client = this.getClient(credential);
 
       // Get all record IDs
-      const recordIds: number[] = await client.requestPromised('GET', `/domain/zone/${domain}/record`);
+      const recordIds = await client.requestPromised('GET', `/domain/zone/${domain}/record`) as number[];
 
       // Fetch each record's details
       const records: OvhDnsRecord[] = await Promise.all(
         recordIds.map(async (id: number) => {
-          const record = await client.requestPromised('GET', `/domain/zone/${domain}/record/${id}`);
+          const record = await client.requestPromised('GET', `/domain/zone/${domain}/record/${id}`) as { id: number; subDomain?: string; fieldType: string; target: string; ttl: number };
           return {
             id: record.id,
             subdomain: record.subDomain || '@',
@@ -121,7 +125,7 @@ class OvhService {
     }
   }
 
-  async createDnsRecord(credential: OvhCredential, domain: string, { subdomain, fieldType, target, ttl }: CreateDnsRecordParams): Promise<any> {
+  async createDnsRecord(credential: OvhCredential, domain: string, { subdomain, fieldType, target, ttl }: CreateDnsRecordParams): Promise<{ id?: number; subDomain?: string; fieldType?: string; target?: string; ttl?: number }> {
     try {
       const client = this.getClient(credential);
 
@@ -130,7 +134,7 @@ class OvhService {
         fieldType,
         target,
         ttl: ttl || 3600
-      });
+      }) as { id?: number; subDomain?: string; fieldType?: string; target?: string; ttl?: number };
 
       // Refresh the zone
       await client.requestPromised('POST', `/domain/zone/${domain}/refresh`);
@@ -180,8 +184,6 @@ class OvhService {
 
   async syncDomain(domain: DomainWithRecords): Promise<SyncResult> {
     try {
-      const client = this.getClient(domain.ovhCredential);
-
       // Get records from OVH
       const ovhRecords = await this.getDnsRecords(domain.ovhCredential, domain.name);
 

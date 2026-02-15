@@ -97,7 +97,7 @@ router.post('/instances/:id/entrypoints', async (req, res) => {
     res.status(201).json(entryPoint);
   } catch (error) {
     console.error('Error creating entry point:', error);
-    if (error.code === 'P2002') {
+    if ((error as { code?: string }).code === 'P2002') {
       res.status(400).json({ error: 'Entry point name or port already exists for this instance' });
     } else {
       res.status(500).json({ error: 'Failed to create entry point' });
@@ -151,7 +151,7 @@ router.put('/instances/:id/entrypoints/:epId', async (req, res) => {
     res.json(entryPoint);
   } catch (error) {
     console.error('Error updating entry point:', error);
-    if (error.code === 'P2002') {
+    if ((error as { code?: string }).code === 'P2002') {
       res.status(400).json({ error: 'Entry point name or port already exists' });
     } else {
       res.status(500).json({ error: 'Failed to update entry point' });
@@ -228,7 +228,7 @@ router.post('/instances/:id/entrypoints/defaults', async (req, res) => {
     }
 
     // Create default HTTP and HTTPS entry points
-    const defaults = await prisma.entryPoint.createMany({
+    await prisma.entryPoint.createMany({
       data: [
         {
           traefikId: id,

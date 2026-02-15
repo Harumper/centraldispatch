@@ -49,7 +49,7 @@ router.patch('/:id/assign', async (req, res) => {
         const domainOnParent = parentDomains.find(d => d.name === previousDomain?.name);
         if (domainOnParent) {
           return res.status(400).json({
-            error: `Domain ${previousDomain.name} is already assigned to parent Master. Remove it from Master first.`,
+            error: `Domain ${previousDomain!.name} is already assigned to parent Master. Remove it from Master first.`,
             code: 'DOMAIN_ON_PARENT'
           });
         }
@@ -66,7 +66,7 @@ router.patch('/:id/assign', async (req, res) => {
         const domainOnChild = childDomains.find(d => d.name === previousDomain?.name);
         if (domainOnChild) {
           return res.status(400).json({
-            error: `Domain ${previousDomain.name} is already assigned to child dispatcher ${domainOnChild.traefik.name}. Remove it from child first.`,
+            error: `Domain ${previousDomain!.name} is already assigned to child dispatcher ${domainOnChild.traefik!.name}. Remove it from child first.`,
             code: 'DOMAIN_ON_CHILD'
           });
         }

@@ -18,16 +18,13 @@ import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTrae
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes } from './traefik/configApplier.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
-
-interface CredentialContext {
-  globalSettings: any;
-  ovhCredential: any;
-}
+import type { CredentialContext, InstanceForDeploy, DockerComposeStructure } from './traefik/containerManager.js';
+import type { AppSettings, OvhCredential, Prisma } from '@prisma/client';
 
 class TraefikService {
   configBasePath: string;
-  private _globalSettings: any;
-  private _ovhCredential: any;
+  private _globalSettings: AppSettings | null;
+  private _ovhCredential: OvhCredential | null;
 
   constructor() {
     // Paths now come from dockerClient.js, but keep references for generateConfig
@@ -117,36 +114,41 @@ class TraefikService {
     await prisma.traefikConfig.update({
       where: { instanceId },
       data: {
-        staticConfig,
-        dynamicConfig,
+        staticConfig: staticConfig as unknown as Prisma.InputJsonObject,
+        dynamicConfig: dynamicConfig as unknown as Prisma.InputJsonObject,
         version: { increment: 1 }
       }
     });
 
-    return { staticConfig, dynamicConfig };
+    return { staticConfig: staticConfig as unknown as TraefikStaticConfig, dynamicConfig: dynamicConfig as unknown as TraefikDynamicConfig };
   }
 
   // --- Helper proxies (for backward compat if called directly) ---
 
-  normalizeCertPath(certPath: string): string {
+  normalizeCertPath(certPath: string): string | null | undefined {
     return normalizeCertPath(certPath);
   }
 
-  parseServiceAddress(serviceUrl: string, protocol?: string): { url: string } {
+  parseServiceAddress(serviceUrl: string, protocol?: string): ReturnType<typeof parseServiceAddress> {
     return parseServiceAddress(serviceUrl, protocol);
+  }
+
+  /** Wrapper that generates config and discards the return value (for callbacks expecting Promise<void>) */
+  private async _generateConfigVoid(instanceId: string): Promise<void> {
+    await this.generateConfig(instanceId);
   }
 
   // --- Container Management ---
 
-  async deployInstance(instanceId: string): Promise<any> {
+  async deployInstance(instanceId: string): ReturnType<typeof deployInstance> {
     return deployInstance(
       instanceId,
-      this.generateConfig.bind(this),
+      this._generateConfigVoid.bind(this),
       () => ({ globalSettings: this._globalSettings, ovhCredential: this._ovhCredential })
     );
   }
 
-  generateDockerCompose(instance: any, configPath: string): any {
+  generateDockerCompose(instance: InstanceForDeploy, configPath: string): DockerComposeStructure {
     const credentialContext: CredentialContext = {
       globalSettings: this._globalSettings,
       ovhCredential: this._ovhCredential
@@ -154,7 +156,7 @@ class TraefikService {
     return generateDockerCompose(instance, configPath, credentialContext);
   }
 
-  async createContainer(instance: any, configPath: string): Promise<any> {
+  async createContainer(instance: InstanceForDeploy, configPath: string): ReturnType<typeof createContainer> {
     const credentialContext: CredentialContext = {
       globalSettings: this._globalSettings,
       ovhCredential: this._ovhCredential
@@ -164,56 +166,56 @@ class TraefikService {
 
   // --- Container Lifecycle ---
 
-  async stopInstance(instanceId: string): Promise<any> {
+  async stopInstance(instanceId: string): ReturnType<typeof stopInstance> {
     return stopInstance(instanceId);
   }
 
-  async startInstance(instanceId: string): Promise<any> {
+  async startInstance(instanceId: string): ReturnType<typeof startInstance> {
     return startInstance(instanceId);
   }
 
-  async getInstanceStatus(instanceId: string): Promise<any> {
+  async getInstanceStatus(instanceId: string): ReturnType<typeof getInstanceStatus> {
     return getInstanceStatus(instanceId);
   }
 
-  async updateInstance(instanceId: string): Promise<any> {
+  async updateInstance(instanceId: string): ReturnType<typeof updateInstance> {
     return updateInstance(
       instanceId,
-      this.generateConfig.bind(this),
+      this._generateConfigVoid.bind(this),
       this.createContainer.bind(this)
     );
   }
 
-  async getTraefikVersion(instanceId: string): Promise<any> {
+  async getTraefikVersion(instanceId: string): ReturnType<typeof getTraefikVersion> {
     return getTraefikVersion(instanceId);
   }
 
   // --- Logs ---
 
-  async getContainerLogs(instanceId: string, options?: Record<string, unknown>): Promise<any> {
+  async getContainerLogs(instanceId: string, options?: Record<string, unknown>): ReturnType<typeof getContainerLogs> {
     return getContainerLogs(instanceId, options);
   }
 
   async streamContainerLogs(
     instanceId: string,
-    onData: (data: string) => void,
+    onData: (data: { type: string; message: string; timestamp: string }) => void,
     onError: (error: Error) => void,
     onEnd: () => void
-  ): Promise<any> {
+  ): ReturnType<typeof streamContainerLogs> {
     return streamContainerLogs(instanceId, onData, onError, onEnd);
   }
 
   // --- Config Apply ---
 
-  async autoApplyConfig(instanceId: string): Promise<any> {
-    return autoApplyConfig(instanceId, this.generateConfig.bind(this));
+  async autoApplyConfig(instanceId: string): ReturnType<typeof autoApplyConfig> {
+    return autoApplyConfig(instanceId, this._generateConfigVoid.bind(this));
   }
 
-  async autoApplyAllDirty(): Promise<any> {
-    return autoApplyAllDirty(this.generateConfig.bind(this));
+  async autoApplyAllDirty(): ReturnType<typeof autoApplyAllDirty> {
+    return autoApplyAllDirty(this._generateConfigVoid.bind(this));
   }
 
-  async getDockerRoutes(containerName: string): Promise<any> {
+  async getDockerRoutes(containerName: string): ReturnType<typeof getDockerRoutes> {
     return getDockerRoutes(containerName);
   }
 

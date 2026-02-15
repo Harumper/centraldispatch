@@ -18,6 +18,14 @@ export interface SessionUser {
 declare module 'express-session' {
   interface SessionData {
     user?: SessionUser;
+    codeVerifier?: string;
+    tokens?: {
+      access_token?: string;
+      refresh_token?: string;
+      id_token?: string;
+      expires_at?: number;
+      [key: string]: unknown;
+    };
   }
 }
 

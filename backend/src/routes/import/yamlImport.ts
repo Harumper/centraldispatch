@@ -4,11 +4,13 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import dnsService from '../../services/dnsService.js';
 import certificateService from '../../services/certificateService.js';
+import { ServiceType, Prisma } from '@prisma/client';
 import {
   groupEntriesByDomain,
   buildSummary,
   type ImportResults,
-  type ParsedEntry
+  type ParsedEntry,
+  type YamlEntry
 } from './yamlParsingHelpers.js';
 
 const router = Router();
@@ -91,7 +93,7 @@ async function processDomainGroup(
  */
 async function processEntry(
   entry: ParsedEntry,
-  domain: any | null,
+  domain: { id: string; name: string } | null,
   isLocal: boolean,
   dryRun: boolean,
   results: ImportResults
@@ -111,7 +113,7 @@ async function processEntry(
         host: entry.targetInfo.host,
         port: entry.targetInfo.port,
         protocol: entry.targetInfo.protocol,
-        type: entry.targetInfo.protocol.toUpperCase()
+        type: entry.targetInfo.protocol.toUpperCase() as ServiceType
       }
     });
 
@@ -153,7 +155,7 @@ async function processEntry(
 
   if (!dryRun && domain) {
     // TLS enabled for both local (mkcert) and public (Let's Encrypt)
-    const routeData: any = {
+    const routeData: Prisma.RouteUncheckedCreateInput = {
       name: entry.name,
       domainId: domain.id,
       serviceId: service?.id,
@@ -161,13 +163,10 @@ async function processEntry(
       serviceUrl: entry.target,
       serviceName: entry.name,
       tlsEnabled: true,
-      websocket: entry.websocket || false
+      websocket: entry.websocket || false,
+      // Only set certResolver for public domains
+      certResolver: !isLocal ? 'letsencrypt' : undefined
     };
-
-    // Only set certResolver for public domains
-    if (!isLocal) {
-      routeData.certResolver = 'letsencrypt';
-    }
 
     const route = await prisma.route.create({ data: routeData });
 
@@ -199,11 +198,11 @@ router.post('/yaml', async (req, res) => {
       return res.status(400).json({ error: 'Config YAML is required' });
     }
 
-    let parsed: any;
+    let parsed: Record<string, YamlEntry>;
     try {
-      parsed = yaml.load(config);
-    } catch (e: any) {
-      return res.status(400).json({ error: 'Invalid YAML: ' + e.message });
+      parsed = yaml.load(config) as Record<string, YamlEntry>;
+    } catch (e: unknown) {
+      return res.status(400).json({ error: 'Invalid YAML: ' + (e as Error).message });
     }
 
     if (!parsed || typeof parsed !== 'object') {
@@ -232,9 +231,9 @@ router.post('/yaml', async (req, res) => {
         resourceId: 'yaml-import',
         resourceName: 'YAML Import',
         newState: {
-          domainsCreated: results.domains.filter((d: any) => d.created).length,
-          servicesCreated: results.services.filter((s: any) => s.created).length,
-          routesCreated: results.routes.filter((r: any) => r.created).length
+          domainsCreated: results.domains.filter((d) => d.created).length,
+          servicesCreated: results.services.filter((s) => s.created).length,
+          routesCreated: results.routes.filter((r) => r.created).length
         },
         userId: req.session?.user?.id
       });
@@ -246,9 +245,9 @@ router.post('/yaml', async (req, res) => {
       summary: buildSummary(results),
       details: results
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Import error:', error);
-    res.status(500).json({ error: 'Import failed: ' + error.message });
+    res.status(500).json({ error: 'Import failed: ' + (error as Error).message });
   }
 });
 
@@ -258,9 +257,9 @@ router.post('/yaml', async (req, res) => {
 router.post('/yaml/preview', async (req, res) => {
   req.body.dryRun = true;
   const originalJson = res.json.bind(res);
-  res.json = (data: any) => originalJson({ ...data, preview: true });
+  res.json = (data: Record<string, unknown>) => originalJson({ ...data, preview: true });
 
-  return router.handle(req, res, () => {});
+  return (router as unknown as { handle: (req: unknown, res: unknown, next: () => void) => void }).handle(req, res, () => {});
 });
 
 export default router;

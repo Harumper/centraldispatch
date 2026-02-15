@@ -124,7 +124,7 @@ router.post('/', async (req, res) => {
     }
 
     // Validate scopes
-    const invalidScopes = scopes.filter(s => !VALID_SCOPES.includes(s));
+    const invalidScopes = scopes.filter((s: string) => !VALID_SCOPES.includes(s));
     if (invalidScopes.length > 0) {
       return res.status(400).json({
         error: `Invalid scopes: ${invalidScopes.join(', ')}`,
@@ -135,7 +135,7 @@ router.post('/', async (req, res) => {
     // Validate IPs format
     if (allowedIps.length > 0) {
       const ipRegex = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
-      const invalidIps = allowedIps.filter(ip => !ipRegex.test(ip));
+      const invalidIps = allowedIps.filter((ip: string) => !ipRegex.test(ip));
       if (invalidIps.length > 0) {
         return res.status(400).json({
           error: `Invalid IP format: ${invalidIps.join(', ')}`,

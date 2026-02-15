@@ -30,13 +30,13 @@ function getAvailableEvents(): NotificationEvent[] {
 /**
  * Encrypt sensitive fields before saving
  */
-function encryptChannelData(data: Record<string, any>): Record<string, any> {
+function encryptChannelData(data: Record<string, unknown>): Record<string, unknown> {
   const encrypted = { ...data };
   if (encrypted.smtpPass) {
-    encrypted.smtpPass = encrypt(encrypted.smtpPass);
+    encrypted.smtpPass = encrypt(encrypted.smtpPass as string);
   }
   if (encrypted.discordWebhookUrl) {
-    encrypted.discordWebhookUrl = encrypt(encrypted.discordWebhookUrl);
+    encrypted.discordWebhookUrl = encrypt(encrypted.discordWebhookUrl as string);
   }
   return encrypted;
 }

@@ -8,14 +8,21 @@ const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 /**
  * Pull the latest image for a container from the registry.
  */
-async function pullLatestImage(imageName: string): Promise<any[]> {
+interface PullProgressEvent {
+  status: string;
+  id?: string;
+  progress?: string;
+  progressDetail?: Record<string, unknown>;
+}
+
+async function pullLatestImage(imageName: string): Promise<PullProgressEvent[]> {
   return new Promise((resolve, reject) => {
     docker.pull(imageName, (err: Error | null, stream: NodeJS.ReadableStream) => {
       if (err) {
         return reject(err);
       }
 
-      docker.modem.followProgress(stream, (err: Error | null, output: any[]) => {
+      docker.modem.followProgress(stream, (err: Error | null, output: PullProgressEvent[]) => {
         if (err) {
           return reject(err);
         }

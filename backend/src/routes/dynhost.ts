@@ -17,7 +17,7 @@ router.get('/ip', async (req, res) => {
     res.json({ ip });
   } catch (error) {
     console.error('Error getting public IP:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -28,7 +28,7 @@ router.get('/scheduler/status', async (req, res) => {
     res.json(status);
   } catch (error) {
     console.error('Error getting scheduler status:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
@@ -251,7 +251,7 @@ router.post('/domain/:domainId/test', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error testing DynHost:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 

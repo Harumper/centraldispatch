@@ -4,10 +4,9 @@
 // ===========================================
 
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import {
   getUpdateConfig,
-  getUpdateLogs,
   getPendingUpdates,
   cleanupOldLogs
 } from '../../services/containerUpdateService.js';
@@ -25,19 +24,19 @@ const prisma = new PrismaClient();
  */
 router.get('/logs', async (req, res) => {
   try {
-    const { instanceId, limit = 50, offset = 0 } = req.query;
+    const { instanceId, limit = '50', offset = '0' } = req.query;
 
-    const where = {};
+    const where: Prisma.ContainerUpdateLogWhereInput = {};
     if (instanceId) {
-      where.instanceId = instanceId;
+      where.instanceId = String(instanceId);
     }
 
     const [logs, total] = await Promise.all([
       prisma.containerUpdateLog.findMany({
         where,
         orderBy: { checkedAt: 'desc' },
-        take: parseInt(limit),
-        skip: parseInt(offset)
+        take: parseInt(String(limit)),
+        skip: parseInt(String(offset))
       }),
       prisma.containerUpdateLog.count({ where })
     ]);
@@ -45,8 +44,8 @@ router.get('/logs', async (req, res) => {
     res.json({
       logs,
       total,
-      limit: parseInt(limit),
-      offset: parseInt(offset)
+      limit: parseInt(String(limit)),
+      offset: parseInt(String(offset))
     });
   } catch (error) {
     console.error('[ContainerUpdates] Error getting logs:', error);

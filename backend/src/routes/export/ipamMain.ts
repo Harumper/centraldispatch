@@ -25,7 +25,7 @@ export function getDockerHostIp(fallbackGateway = null) {
   // 2. Try to get from network interfaces (first non-internal IPv4)
   const nets = networkInterfaces();
   for (const name of Object.keys(nets)) {
-    for (const net of nets[name]) {
+    for (const net of nets[name]!) {
       // Skip internal and non-IPv4
       if (net.family === 'IPv4' && !net.internal) {
         return net.address;
@@ -41,14 +41,14 @@ export function getDockerHostIp(fallbackGateway = null) {
  * Transform Docker port mappings to GridIPAM format
  * Adds hostIp and renames fields for clarity
  */
-export function transformPorts(dockerPorts, defaultHostIp) {
+export function transformPorts(dockerPorts: Docker.Port[] | undefined, defaultHostIp: string) {
   if (!dockerPorts || !Array.isArray(dockerPorts)) {
     return [];
   }
 
   return dockerPorts
-    .filter(p => p.PublicPort) // Only include ports that are actually mapped to host
-    .map(p => ({
+    .filter((p: Docker.Port) => p.PublicPort) // Only include ports that are actually mapped to host
+    .map((p: Docker.Port) => ({
       hostPort: p.PublicPort,
       containerPort: p.PrivatePort,
       protocol: p.Type || 'tcp',
@@ -66,24 +66,18 @@ router.use(apiKeyAuth);
  */
 router.get('/ipam', requireScope('export:read'), async (req, res) => {
   try {
-    const result = {
-      exportedAt: new Date().toISOString(),
-      source: 'traefik-manager',
-      version: '1.0',
-      instanceId: process.env.INSTANCE_ID || 'default',
-      containers: [],
-      services: [],
-      routes: [],
-      networks: []
-    };
+    const containerEntries: Record<string, unknown>[] = [];
+    const serviceEntries: Record<string, unknown>[] = [];
+    const routeEntries: Record<string, unknown>[] = [];
+    const networkEntries: Record<string, unknown>[] = [];
 
     // 1. Get Docker containers with their IPs
-    const containers = await docker.listContainers({ all: false });
+    const dockerContainers = await docker.listContainers({ all: false });
 
     // Determine Docker host IP (for external access)
     const dockerHostIp = getDockerHostIp();
 
-    for (const container of containers) {
+    for (const container of dockerContainers) {
       const networks = container.NetworkSettings?.Networks || {};
 
       // Transform ports once per container (same ports for all networks)
@@ -91,7 +85,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
 
       for (const [networkName, networkInfo] of Object.entries(networks)) {
         if (networkInfo.IPAddress) {
-          result.containers.push({
+          containerEntries.push({
             id: container.Id,
             shortId: container.Id.slice(0, 12),
             name: container.Names[0]?.replace(/^\//, '') || container.Id.slice(0, 12),
@@ -129,7 +123,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
     });
 
     for (const svc of dbServices) {
-      const serviceData = {
+      serviceEntries.push({
         id: svc.id,
         name: svc.name,
         description: svc.description,
@@ -161,9 +155,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
         tags: svc.tags,
         environment: svc.environment,
         lastCheckedAt: svc.lastCheckedAt
-      };
-
-      result.services.push(serviceData);
+      });
     }
 
     // 3. Get routes from database
@@ -175,7 +167,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
     });
 
     for (const route of dbRoutes) {
-      result.routes.push({
+      routeEntries.push({
         id: route.id,
         name: route.name,
         type: route.type,
@@ -205,7 +197,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
       const gateway = network.IPAM?.Config?.[0]?.Gateway;
 
       if (subnet) {
-        result.networks.push({
+        networkEntries.push({
           id: network.Id,
           name: network.Name,
           driver: network.Driver,
@@ -220,28 +212,37 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
     }
 
     // Stats summary
-    const allPorts = result.containers.flatMap(c => c.ports || []);
-    result.stats = {
-      totalContainers: result.containers.length,
-      totalServices: result.services.length,
-      totalRoutes: result.routes.length,
-      totalNetworks: result.networks.length,
-      uniqueIps: [...new Set(result.containers.map(c => c.ipAddress))].length,
-      runningContainers: result.containers.filter(c => c.state === 'running').length,
-      // External port stats
-      totalExposedPorts: allPorts.length,
-      uniqueHostPorts: [...new Set(allPorts.map(p => p.hostPort))].length
-    };
+    const allPorts = containerEntries.flatMap((c) => (c.ports as Record<string, unknown>[]) || []);
 
-    // Add Docker host IP to root response
-    result.dockerHostIp = dockerHostIp;
+    const result: Record<string, unknown> = {
+      exportedAt: new Date().toISOString(),
+      source: 'traefik-manager',
+      version: '1.0',
+      instanceId: process.env.INSTANCE_ID || 'default',
+      containers: containerEntries,
+      services: serviceEntries,
+      routes: routeEntries,
+      networks: networkEntries,
+      stats: {
+        totalContainers: containerEntries.length,
+        totalServices: serviceEntries.length,
+        totalRoutes: routeEntries.length,
+        totalNetworks: networkEntries.length,
+        uniqueIps: [...new Set(containerEntries.map((c) => c.ipAddress as string))].length,
+        runningContainers: containerEntries.filter((c) => c.state === 'running').length,
+        // External port stats
+        totalExposedPorts: allPorts.length,
+        uniqueHostPorts: [...new Set(allPorts.map((p) => p.hostPort as number))].length
+      },
+      dockerHostIp
+    };
 
     res.json(result);
   } catch (error) {
     console.error('Export IPAM error:', error);
     res.status(500).json({
       error: 'Failed to export data',
-      details: error.message
+      details: (error as Error).message
     });
   }
 });

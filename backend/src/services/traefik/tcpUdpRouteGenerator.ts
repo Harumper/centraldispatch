@@ -3,6 +3,10 @@
  * Generates TCP passthrough and UDP route configurations.
  */
 
+import type {
+  DynamicConfigMutable,
+} from './dynamicConfigGenerator.js';
+
 /** Parsed service address (host:port) */
 export interface ParsedServiceAddress {
   host: string;
@@ -11,27 +15,17 @@ export interface ParsedServiceAddress {
 }
 
 /** Mutable dynamic config structure (TCP/UDP sections) */
-interface DynamicConfigForTcpUdp {
-  tcp: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-  };
-  udp: {
-    routers: Record<string, any>;
-    services: Record<string, any>;
-  };
-  [key: string]: any;
-}
+type DynamicConfigForTcpUdp = Pick<DynamicConfigMutable, 'tcp' | 'udp'>;
 
 /**
  * Parse TCP/UDP service URL and extract host:port
  * Returns { host, port, address } or null if invalid
  */
-export function parseServiceAddress(serviceUrl: string | null | undefined, protocol: string = 'tcp'): ParsedServiceAddress | null {
+export function parseServiceAddress(serviceUrl: string | null | undefined, _protocol: string = 'tcp'): ParsedServiceAddress | null {
   if (!serviceUrl) return null;
 
   // Try to match protocol://host:port or just host:port
-  const urlMatch = serviceUrl.match(/(?:(?:tcp|udp|http|https):\/\/)?([^:\/\s]+):(\d+)/);
+  const urlMatch = serviceUrl.match(/(?:(?:tcp|udp|http|https):\/\/)?([^:/\s]+):(\d+)/);
   if (!urlMatch) {
     console.warn(`[TraefikService] Invalid service URL format: ${serviceUrl}`);
     return null;

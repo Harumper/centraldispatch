@@ -13,7 +13,7 @@ import type {
 export async function detectRouteConflicts(traefikInstanceId: string | null = null): Promise<RouteConflictResult> {
   const conflicts: RouteConflict[] = [];
 
-  const where: Record<string, any> = { enabled: true };
+  const where: { enabled: boolean; domain?: { traefikId: string } } = { enabled: true };
   if (traefikInstanceId) {
     where.domain = { traefikId: traefikInstanceId };
   }
@@ -80,13 +80,13 @@ export async function detectRouteConflicts(traefikInstanceId: string | null = nu
 export async function detectRouteIssues(traefikInstanceId: string | null = null): Promise<RouteIssueResult> {
   const issues: RouteIssue[] = [];
 
-  const where: Record<string, any> = { enabled: true };
+  const issueWhere: { enabled: boolean; domain?: { traefikId: string } } = { enabled: true };
   if (traefikInstanceId) {
-    where.domain = { traefikId: traefikInstanceId };
+    issueWhere.domain = { traefikId: traefikInstanceId };
   }
 
   const routes = await prisma.route.findMany({
-    where,
+    where: issueWhere,
     include: {
       domain: {
         select: { name: true, certificateType: true, traefikId: true }

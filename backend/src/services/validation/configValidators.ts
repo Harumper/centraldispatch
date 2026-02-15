@@ -1,6 +1,26 @@
 import yaml from 'js-yaml';
 import type { ValidationResult, ValidationIssue } from './types.js';
 
+interface TraefikConfigInput {
+  entryPoints?: Record<string, unknown>;
+  providers?: Record<string, unknown>;
+  api?: { dashboard?: boolean; insecure?: boolean };
+  [key: string]: unknown;
+}
+
+interface DynamicRouterEntry {
+  rule?: string;
+  service?: string;
+  [key: string]: unknown;
+}
+
+interface DynamicServiceEntry {
+  loadBalancer?: {
+    servers?: Array<{ url: string }>;
+  };
+  [key: string]: unknown;
+}
+
 /**
  * Validate Traefik YAML configuration syntax
  */
@@ -25,7 +45,7 @@ export function validateYamlSyntax(configString: string): ValidationResult {
 /**
  * Validate Traefik static config structure
  */
-export function validateStaticConfig(config: Record<string, any>): ValidationResult {
+export function validateStaticConfig(config: TraefikConfigInput): ValidationResult {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
 
@@ -56,13 +76,13 @@ export function validateStaticConfig(config: Record<string, any>): ValidationRes
 /**
  * Validate Traefik dynamic config structure
  */
-export function validateDynamicConfig(config: Record<string, any>): ValidationResult {
+export function validateDynamicConfig(config: { http?: { routers?: Record<string, DynamicRouterEntry>; services?: Record<string, DynamicServiceEntry> }; [key: string]: unknown }): ValidationResult {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
 
   const http = config.http || {};
-  const routers: Record<string, any> = http.routers || {};
-  const services: Record<string, any> = http.services || {};
+  const routers: Record<string, DynamicRouterEntry> = http.routers || {};
+  const services: Record<string, DynamicServiceEntry> = http.services || {};
 
   for (const [routerName, router] of Object.entries(routers)) {
     if (router.service && !services[router.service]) {
@@ -81,7 +101,7 @@ export function validateDynamicConfig(config: Record<string, any>): ValidationRe
 
     if (router.rule) {
       const validRuleParts = ['Host', 'PathPrefix', 'Path', 'Headers', 'Method', 'Query', 'ClientIP'];
-      const hasValidPart = validRuleParts.some(part => router.rule.includes(part + '('));
+      const hasValidPart = validRuleParts.some(part => router.rule!.includes(part + '('));
       if (!hasValidPart) {
         warnings.push({
           type: 'SUSPICIOUS_RULE',
@@ -92,7 +112,7 @@ export function validateDynamicConfig(config: Record<string, any>): ValidationRe
   }
 
   for (const [serviceName, service] of Object.entries(services)) {
-    const lb = (service as any).loadBalancer;
+    const lb = service.loadBalancer;
     if (!lb || !lb.servers || lb.servers.length === 0) {
       warnings.push({
         type: 'EMPTY_SERVICE',

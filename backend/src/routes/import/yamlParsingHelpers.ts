@@ -39,12 +39,31 @@ export interface ParsedEntry {
   websocket: boolean;
 }
 
+export interface ImportResultItem {
+  name?: string;
+  id?: string;
+  created?: boolean;
+  existing?: boolean;
+  dryRun?: boolean;
+  wouldCreate?: boolean;
+  isLocal?: boolean;
+  provider?: string;
+  certificateType?: string;
+  host?: string;
+  port?: number;
+  domain?: string;
+  target?: string;
+  error?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
+
 export interface ImportResults {
-  domains: any[];
-  services: any[];
-  routes: any[];
-  errors: any[];
-  skipped: any[];
+  domains: ImportResultItem[];
+  services: ImportResultItem[];
+  routes: ImportResultItem[];
+  errors: ImportResultItem[];
+  skipped: ImportResultItem[];
 }
 
 // -----------------------------------------------
@@ -96,7 +115,7 @@ export function parseTarget(target: string): TargetInfo | null {
       port: parseInt(url.port) || (url.protocol === 'https:' ? 443 : 80)
     };
   } catch {
-    const match = target.match(/^(https?):\/\/([^:\/]+):?(\d+)?/);
+    const match = target.match(/^(https?):\/\/([^:/]+):?(\d+)?/);
     if (match) {
       return {
         protocol: match[1],
@@ -160,11 +179,11 @@ export function groupEntriesByDomain(
  */
 export function buildSummary(results: ImportResults) {
   return {
-    domainsCreated: results.domains.filter((d: any) => d.created).length,
-    domainsExisting: results.domains.filter((d: any) => d.existing).length,
-    servicesCreated: results.services.filter((s: any) => s.created).length,
-    servicesExisting: results.services.filter((s: any) => s.existing).length,
-    routesCreated: results.routes.filter((r: any) => r.created).length,
+    domainsCreated: results.domains.filter((d) => d.created).length,
+    domainsExisting: results.domains.filter((d) => d.existing).length,
+    servicesCreated: results.services.filter((s) => s.created).length,
+    servicesExisting: results.services.filter((s) => s.existing).length,
+    routesCreated: results.routes.filter((r) => r.created).length,
     skipped: results.skipped.length,
     errors: results.errors.length
   };

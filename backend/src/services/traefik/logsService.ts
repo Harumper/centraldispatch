@@ -169,7 +169,7 @@ export async function streamContainerLogs(
 
     // Return a function to stop the stream
     return () => {
-      (stream as any).destroy();
+      (stream as NodeJS.ReadableStream & { destroy: () => void }).destroy();
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

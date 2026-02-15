@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 
 const router = Router();
@@ -47,18 +48,18 @@ router.get('/stats', async (req, res) => {
 // Get audit logs
 router.get('/audit', async (req, res) => {
   try {
-    const { category, action, limit = 50, offset = 0 } = req.query;
+    const { category, action, limit = '50', offset = '0' } = req.query;
 
-    const where = {};
-    if (category) where.category = category;
-    if (action) where.action = action;
+    const where: Prisma.AuditLogWhereInput = {};
+    if (category) where.category = String(category) as Prisma.AuditLogWhereInput['category'];
+    if (action) where.action = String(action) as Prisma.AuditLogWhereInput['action'];
 
     const [logs, total] = await Promise.all([
       prisma.auditLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: parseInt(limit),
-        skip: parseInt(offset)
+        take: parseInt(String(limit)),
+        skip: parseInt(String(offset))
       }),
       prisma.auditLog.count({ where })
     ]);
@@ -66,8 +67,8 @@ router.get('/audit', async (req, res) => {
     res.json({
       logs,
       total,
-      limit: parseInt(limit),
-      offset: parseInt(offset)
+      limit: parseInt(String(limit)),
+      offset: parseInt(String(offset))
     });
   } catch (error) {
     console.error('Error fetching audit logs:', error);
@@ -167,9 +168,9 @@ router.delete('/audit', async (req, res) => {
   try {
     const { olderThan } = req.query;
 
-    const where = {};
+    const where: Prisma.AuditLogWhereInput = {};
     if (olderThan) {
-      where.createdAt = { lt: new Date(olderThan) };
+      where.createdAt = { lt: new Date(String(olderThan)) };
     }
 
     const result = await prisma.auditLog.deleteMany({ where });

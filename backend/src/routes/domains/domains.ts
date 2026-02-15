@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import dnsService from '../../services/dnsService.js';
@@ -12,10 +13,10 @@ router.get('/', async (req, res) => {
   try {
     const { traefikId, provider, status } = req.query;
 
-    const where = {};
-    if (traefikId) where.traefikId = traefikId;
-    if (provider) where.provider = provider;
-    if (status) where.status = status;
+    const where: Prisma.DomainWhereInput = {};
+    if (traefikId) where.traefikId = String(traefikId);
+    if (provider) where.provider = provider as Prisma.EnumDomainProviderFilter;
+    if (status) where.status = status as Prisma.EnumDomainStatusFilter;
 
     const domains = await prisma.domain.findMany({
       where,
@@ -113,7 +114,7 @@ router.post('/', async (req, res) => {
         positionY: positionY || 0,
         wildcardSans: wildcardSans || [],
         wwwRedirect: wwwRedirect || 'NONE'
-      },
+      } as Prisma.DomainUncheckedCreateInput,
       include: {
         traefik: { select: { id: true, name: true } }
       }
@@ -144,7 +145,7 @@ router.post('/', async (req, res) => {
       resourceType: 'Domain',
       resourceId: domain.id,
       resourceName: domain.name,
-      newState: { ...domain, dnsResult, certResult },
+      newState: { ...domain, dnsResult, certResult } as unknown as Prisma.InputJsonValue,
       userId: req.session?.user?.id
     });
 
@@ -164,7 +165,7 @@ router.post('/', async (req, res) => {
 
     res.status(201).json(response);
   } catch (error) {
-    if (error.code === 'P2002') {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return res.status(400).json({ error: 'Domain already exists' });
     }
     console.error('Error creating domain:', error);
@@ -194,7 +195,7 @@ router.put('/:id', async (req, res) => {
         positionY: updates.positionY,
         wildcardSans: updates.wildcardSans,
         wwwRedirect: updates.wwwRedirect
-      },
+      } as Prisma.DomainUncheckedUpdateInput,
       include: {
         traefik: { select: { id: true, name: true } }
       }

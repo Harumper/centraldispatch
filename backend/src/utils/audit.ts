@@ -1,6 +1,6 @@
 import prisma from '../config/database.js';
 import type { AuditAction as PrismaAuditAction, AuditCategory as PrismaAuditCategory } from '@prisma/client';
-import type { JsonValue } from '@prisma/client/runtime/library';
+import type { Prisma } from '@prisma/client';
 
 interface LogAuditParams {
   action: PrismaAuditAction;
@@ -8,11 +8,12 @@ interface LogAuditParams {
   resourceType: string;
   resourceId: string;
   resourceName?: string | null;
-  previousState?: JsonValue | null;
-  newState?: JsonValue | null;
+  previousState?: Prisma.InputJsonValue | null;
+  newState?: Prisma.InputJsonValue | null;
   userId?: string | null;
   userEmail?: string | null;
   userIp?: string | null;
+  ipAddress?: string | null;
   message?: string | null;
   error?: string | null;
 }
@@ -39,8 +40,8 @@ export async function logAudit({
         resourceType,
         resourceId,
         resourceName,
-        previousState,
-        newState,
+        previousState: previousState ?? undefined,
+        newState: newState ?? undefined,
         userId,
         userEmail,
         userIp,

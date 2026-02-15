@@ -185,7 +185,7 @@ router.post('/instances/:id/update', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error updating instance:', error);
-    res.status(500).json({ error: error.message || 'Failed to update instance' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to update instance' });
   }
 });
 
@@ -205,12 +205,12 @@ router.get('/instances/:id/version', async (req, res) => {
 router.get('/instances/:id/logs', async (req, res) => {
   try {
     const { id } = req.params;
-    const { tail = 100 } = req.query;
-    const logs = await traefikService.getContainerLogs(id, { tail: parseInt(tail) });
+    const { tail = '100' } = req.query;
+    const logs = await traefikService.getContainerLogs(id, { tail: parseInt(String(tail)) });
     res.json(logs);
   } catch (error) {
     console.error('Error getting logs:', error);
-    res.status(500).json({ error: error.message || 'Failed to get logs' });
+    res.status(500).json({ error: (error as Error).message || 'Failed to get logs' });
   }
 });
 
@@ -247,7 +247,7 @@ router.get('/instances/:id/logs/stream', async (req, res) => {
       }
     );
   } catch (error) {
-    res.write(`data: ${JSON.stringify({ type: 'error', message: error.message })}\n\n`);
+    res.write(`data: ${JSON.stringify({ type: 'error', message: (error as Error).message })}\n\n`);
     res.end();
     return;
   }

@@ -4,14 +4,23 @@
  */
 
 import Docker from 'dockerode';
+import type { JsonValue } from '@prisma/client/runtime/library';
 import prisma from '../../config/database.js';
-import { getExclusionPresets as getPresetsFromConfig } from './wafConfigGenerator.js';
+import { getExclusionPresets as getPresetsFromConfig, type ExclusionPreset } from './wafConfigGenerator.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
+/** A route returned by getRoutesForDispatcher with its domain relation */
+export interface DispatcherRoute {
+  id: string;
+  name: string;
+  wafEnabled: boolean;
+  [key: string]: unknown;
+}
+
 export interface WafExclusionsResult {
   enabled: boolean;
-  exclusions: any[];
+  exclusions: JsonValue[];
 }
 
 export interface WafStatus {
@@ -22,7 +31,7 @@ export interface WafStatus {
   level?: string;
   routesTotal?: number;
   routesProtected?: number;
-  exclusions: any[];
+  exclusions: JsonValue[];
 }
 
 export interface WafLogsResult {
@@ -40,7 +49,7 @@ export interface WafContainerInfo {
 }
 
 /** Fetch all routes for a dispatcher */
-export async function getRoutesForDispatcher(dispatcherId: string): Promise<any[]> {
+export async function getRoutesForDispatcher(dispatcherId: string): Promise<DispatcherRoute[]> {
   const domains = await prisma.domain.findMany({
     where: { traefikId: dispatcherId },
     include: {
@@ -51,7 +60,7 @@ export async function getRoutesForDispatcher(dispatcherId: string): Promise<any[
     }
   });
 
-  const routes: any[] = [];
+  const routes: DispatcherRoute[] = [];
   for (const domain of domains) {
     routes.push(...domain.routes);
   }
@@ -67,12 +76,12 @@ export async function getExclusions(dispatcherId: string): Promise<WafExclusions
 
   return {
     enabled: dispatcher?.wafEnabled || false,
-    exclusions: (dispatcher?.wafExclusions as any[]) || []
+    exclusions: (dispatcher?.wafExclusions as JsonValue[]) || []
   };
 }
 
 /** Get common exclusion presets (delegates to config generator) */
-export function getExclusionPresets(): any[] {
+export function getExclusionPresets(): ExclusionPreset[] {
   return getPresetsFromConfig();
 }
 
@@ -86,7 +95,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
     return {
       enabled: dispatcher?.wafEnabled || false,
       status: 'NOT_DEPLOYED',
-      exclusions: (dispatcher?.wafExclusions as any[]) || []
+      exclusions: (dispatcher?.wafExclusions as JsonValue[]) || []
     };
   }
 
@@ -95,7 +104,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
     const info = await container.inspect();
 
     const routes = await getRoutesForDispatcher(dispatcherId);
-    const routesProtected = routes.filter((r: any) =>
+    const routesProtected = routes.filter((r) =>
       r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
     ).length;
 
@@ -107,14 +116,14 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
       level: dispatcher.wafLevel,
       routesTotal: routes.length,
       routesProtected,
-      exclusions: (dispatcher.wafExclusions as any[]) || []
+      exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
     };
   } catch (err: unknown) {
-    if ((err as any).statusCode === 404) {
+    if ((err as { statusCode?: number }).statusCode === 404) {
       return {
         enabled: dispatcher.wafEnabled,
         status: 'NOT_FOUND',
-        exclusions: (dispatcher.wafExclusions as any[]) || []
+        exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
       };
     }
     throw err;
@@ -138,8 +147,10 @@ export async function getLogs(dispatcherId: string, lines: number = 100): Promis
       timestamps: true
     });
 
-    const logString = logs.toString('utf8')
-      .replace(/[\x00-\x08]/g, '')
+    const rawLog = logs.toString('utf8');
+    // eslint-disable-next-line no-control-regex
+    const cleanedLog = rawLog.replace(/[\x00-\x08]/g, '');
+    const logString = cleanedLog
       .split('\n')
       .filter((line: string) => line.trim())
       .join('\n');
@@ -158,7 +169,7 @@ export async function listContainers(): Promise<WafContainerInfo[]> {
       filters: { label: ['traefik-manager=waf'] }
     });
 
-    return containers.map((c) => ({
+    return containers.map((c: Docker.ContainerInfo) => ({
       id: c.Id.substring(0, 12),
       name: c.Names[0].replace('/', ''),
       state: c.State,

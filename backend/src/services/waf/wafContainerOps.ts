@@ -6,6 +6,7 @@
 import Docker from 'dockerode';
 import fs from 'fs/promises';
 import path from 'path';
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import {
   getContainerName,
@@ -71,7 +72,7 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
     await existing.remove();
     await createContainer(dispatcher, containerName, networkName, backendUrl, exclusionsPath);
   } catch (err: unknown) {
-    if ((err as any).statusCode === 404) {
+    if ((err as { statusCode?: number }).statusCode === 404) {
       await createContainer(dispatcher, containerName, networkName, backendUrl, exclusionsPath);
       console.log(`[WafService] Created and started ${containerName}`);
     } else {
@@ -85,10 +86,10 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   });
 
   const routes = await getRoutesForDispatcher(dispatcherId);
-  const routesProtected = routes.filter((r: any) =>
+  const routesProtected = routes.filter((r) =>
     r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
   ).length;
-  const exclusions = (dispatcher.wafExclusions as any[]) || [];
+  const exclusions = (dispatcher.wafExclusions as unknown as WafExclusion[]) || [];
 
   return {
     success: true,
@@ -117,7 +118,7 @@ export async function undeploy(dispatcherId: string): Promise<WafUndeployResult>
     await container.remove();
     console.log(`[WafService] Removed container ${containerName}`);
   } catch (err: unknown) {
-    if ((err as any).statusCode !== 404) throw err;
+    if ((err as { statusCode?: number }).statusCode !== 404) throw err;
   }
 
   try {
@@ -163,7 +164,7 @@ export async function updateExclusions(dispatcherId: string, exclusions: WafExcl
 
   await prisma.traefikInstance.update({
     where: { id: dispatcherId },
-    data: { wafExclusions: exclusions as any }
+    data: { wafExclusions: exclusions as unknown as Prisma.InputJsonValue }
   });
 
   const dispatcher = await prisma.traefikInstance.findUnique({
