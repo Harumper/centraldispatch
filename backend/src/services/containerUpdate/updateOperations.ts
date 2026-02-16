@@ -157,6 +157,18 @@ async function logUpdateSuccess(
   instance: { id: string; name: string },
   imageName: string
 ): Promise<void> {
+  // Mark all pending check entries for this instance as applied
+  await prisma.containerUpdateLog.updateMany({
+    where: {
+      instanceId: instance.id,
+      updateAvailable: true,
+      updateApplied: false
+    },
+    data: {
+      updateApplied: true,
+      appliedAt: new Date()
+    }
+  });
   await prisma.containerUpdateLog.create({
     data: {
       instanceId: instance.id,
