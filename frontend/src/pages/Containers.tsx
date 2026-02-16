@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { traefikApi, containerUpdatesApi } from '../services/api';
 import type { TraefikInstance } from '../types/models';
 import LogsModal from '../components/LogsModal';
+import UpdateProgressModal from '../components/updateProgressModal';
 import WafTab from './containers/WafTab';
 import UpdatesTab from './containers/UpdatesTab';
 import EntryPointsModal from './containers/EntryPointsModal';
@@ -40,6 +41,8 @@ export default function Containers() {
   const [configLoading, setConfigLoading] = useState(false);
   const [showExclusionsModal, setShowExclusionsModal] = useState(false);
   const [exclusionsInstance, setExclusionsInstance] = useState<TraefikInstance | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [updateJobInfo, setUpdateJobInfo] = useState<{ instanceId: string; instanceName: string; jobId: string } | null>(null);
 
   // Queries
   const { data: instances, isLoading } = useQuery<TraefikInstance[]>({
@@ -57,57 +60,53 @@ export default function Containers() {
     refetchInterval: activeTab === 'updates' ? 10000 : false,
   });
 
+  const invalidateInstances = () => queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+  const onMutError = (msg: string) => (error: any) => toast.error(error.response?.data?.error || msg);
+
   const createMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => traefikApi.createInstance(data),
-    onSuccess: () => { toast.success('Instance created'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); closeModal(); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to create'),
+    onSuccess: () => { toast.success('Instance created'); invalidateInstances(); closeModal(); },
+    onError: onMutError('Failed to create'),
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => traefikApi.updateInstance(id, data),
-    onSuccess: () => { toast.success('Instance updated'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); closeModal(); },
+    onSuccess: () => { toast.success('Instance updated'); invalidateInstances(); closeModal(); },
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deleteInstance(id),
-    onSuccess: () => { toast.success('Instance deleted'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to delete'),
+    onSuccess: () => { toast.success('Instance deleted'); invalidateInstances(); },
+    onError: onMutError('Failed to delete'),
   });
   const deployMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deploy(id),
-    onSuccess: () => { toast.success('Instance deployed'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to deploy'),
+    onSuccess: () => { toast.success('Instance deployed'); invalidateInstances(); },
+    onError: onMutError('Failed to deploy'),
   });
   const startMutation = useMutation({
     mutationFn: (id: string) => traefikApi.start(id),
-    onSuccess: () => { toast.success('Instance started'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to start'),
+    onSuccess: () => { toast.success('Instance started'); invalidateInstances(); },
+    onError: onMutError('Failed to start'),
   });
   const stopMutation = useMutation({
     mutationFn: (id: string) => traefikApi.stop(id),
-    onSuccess: () => { toast.success('Instance stopped'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to stop'),
+    onSuccess: () => { toast.success('Instance stopped'); invalidateInstances(); },
+    onError: onMutError('Failed to stop'),
   });
   const generateConfigMutation = useMutation({
     mutationFn: (id: string) => traefikApi.generateConfig(id),
     onSuccess: () => toast.success('Config generated'),
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to generate config'),
-  });
-
-  const updateContainerMutation = useMutation({
-    mutationFn: (id: string) => traefikApi.update(id),
-    onSuccess: (data: any) => { toast.success(data.data?.message || 'Updated to latest version'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to update'),
+    onError: onMutError('Failed to generate config'),
   });
 
   const deployWafMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deployWaf(id),
-    onSuccess: () => { toast.success('WAF deployed'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to deploy WAF'),
+    onSuccess: () => { toast.success('WAF deployed'); invalidateInstances(); },
+    onError: onMutError('Failed to deploy WAF'),
   });
-
   const undeployWafMutation = useMutation({
     mutationFn: (id: string) => traefikApi.undeployWaf(id),
-    onSuccess: () => { toast.success('WAF removed'); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to remove WAF'),
+    onSuccess: () => { toast.success('WAF removed'); invalidateInstances(); },
+    onError: onMutError('Failed to remove WAF'),
   });
 
   // Helpers
@@ -159,7 +158,7 @@ export default function Containers() {
       case 'entrypoints': setSelectedInstance(instance); setShowEntryPointsModal(true); break;
       case 'update':
         if (confirm('Update to latest Traefik version?\n\nThis will:\n1. Pull latest image\n2. Stop container\n3. Remove old container\n4. Create and start new container')) {
-          updateContainerMutation.mutate(instance.id);
+          startUpdate(instance.id, instance.name);
         }
         break;
       case 'edit': handleEdit(instance); break;
@@ -169,10 +168,21 @@ export default function Containers() {
     }
   };
 
+  const startUpdate = async (instanceId: string, instanceName: string) => {
+    try {
+      const res = await containerUpdatesApi.updateInstance(instanceId);
+      const { jobId } = res.data as { jobId: string; message: string };
+      setUpdateJobInfo({ instanceId, instanceName, jobId });
+      setShowUpdateModal(true);
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || 'Failed to start update');
+    }
+  };
+
   const masterInstances = instances?.filter((i) => i.role === 'MASTER') || [];
   const wafContainers = instances?.filter((i) => i.wafContainerName) || [];
   const isAnyLoading = deployMutation.isPending || startMutation.isPending || stopMutation.isPending ||
-    generateConfigMutation.isPending || updateContainerMutation.isPending;
+    generateConfigMutation.isPending;
 
   return (
     <div className="p-8">
@@ -193,38 +203,22 @@ export default function Containers() {
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6">
-        <button
-          onClick={() => setActiveTab('traefik')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
-            activeTab === 'traefik' ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
-          }`}
-        >
-          <ServerStackIcon className="h-5 w-5" />
-          Traefik ({instances?.length || 0})
-        </button>
-        <button
-          onClick={() => setActiveTab('waf')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
-            activeTab === 'waf' ? 'bg-amber-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
-          }`}
-        >
-          <ShieldCheckIcon className="h-5 w-5" />
-          WAF ({wafContainers.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('updates')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
-            activeTab === 'updates' ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
-          }`}
-        >
-          <ArrowDownTrayIcon className="h-5 w-5" />
-          Updates
-          {updateStatus?.pendingUpdates > 0 && (
-            <span className="px-1.5 py-0.5 text-xs bg-emerald-500/30 rounded-full">
-              {updateStatus.pendingUpdates}
-            </span>
-          )}
-        </button>
+        {([
+          { key: 'traefik' as TabKey, icon: ServerStackIcon, color: 'primary', label: `Traefik (${instances?.length || 0})` },
+          { key: 'waf' as TabKey, icon: ShieldCheckIcon, color: 'amber', label: `WAF (${wafContainers.length})` },
+          { key: 'updates' as TabKey, icon: ArrowDownTrayIcon, color: 'emerald', label: 'Updates' },
+        ]).map(({ key, icon: Icon, color, label }) => (
+          <button key={key} onClick={() => setActiveTab(key)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
+              activeTab === key ? `bg-${color}-600 text-white` : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
+            }`}>
+            <Icon className="h-5 w-5" />
+            {label}
+            {key === 'updates' && updateStatus?.pendingUpdates > 0 && (
+              <span className="px-1.5 py-0.5 text-xs bg-emerald-500/30 rounded-full">{updateStatus.pendingUpdates}</span>
+            )}
+          </button>
+        ))}
       </div>
 
       {/* Tab Content */}
@@ -253,7 +247,7 @@ export default function Containers() {
           onViewDispatchers={() => setActiveTab('traefik')}
         />
       ) : (
-        <UpdatesTab updateStatus={updateStatus} updateLogs={updateLogs} />
+        <UpdatesTab updateStatus={updateStatus} updateLogs={updateLogs} onStartUpdate={startUpdate} />
       )}
 
       {/* Modals */}
@@ -291,6 +285,14 @@ export default function Containers() {
         <LogsModal
           instance={logsInstance}
           onClose={() => { setShowLogsModal(false); setLogsInstance(null); }}
+        />
+      )}
+      {showUpdateModal && updateJobInfo && (
+        <UpdateProgressModal
+          instanceId={updateJobInfo.instanceId}
+          instanceName={updateJobInfo.instanceName}
+          jobId={updateJobInfo.jobId}
+          onClose={() => { setShowUpdateModal(false); setUpdateJobInfo(null); }}
         />
       )}
     </div>

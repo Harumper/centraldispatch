@@ -163,22 +163,8 @@ export async function updateInstance(
     throw new Error('Instance not found');
   }
 
-  const imageName: string = 'traefik:latest';
-
   try {
-    // 1. Pull the latest image
-    console.log(`Pulling latest image for ${instance.containerName}...`);
-    await new Promise<void>((resolve, reject) => {
-      docker.pull(imageName, (err: Error | null, stream: NodeJS.ReadableStream) => {
-        if (err) return reject(err);
-        docker.modem.followProgress(stream, (err: Error | null) => {
-          if (err) return reject(err);
-          resolve();
-        });
-      });
-    });
-
-    // 2. Find and stop the container
+    // 1. Find the container and get its real image name
     const containers = await docker.listContainers({
       all: true,
       filters: { name: [instance.containerName] }
@@ -190,6 +176,22 @@ export async function updateInstance(
 
     const containerInfo = containers[0];
     const container: Docker.Container = docker.getContainer(containerInfo.Id);
+
+    // Get real image name from container inspect (avoids sha256 digest)
+    const containerDetails = await container.inspect();
+    const imageName: string = containerDetails.Config?.Image || containerInfo.Image || 'traefik:latest';
+
+    // 2. Pull the latest image
+    console.log(`Pulling latest image ${imageName} for ${instance.containerName}...`);
+    await new Promise<void>((resolve, reject) => {
+      docker.pull(imageName, (err: Error | null, stream: NodeJS.ReadableStream) => {
+        if (err) return reject(err);
+        docker.modem.followProgress(stream, (err: Error | null) => {
+          if (err) return reject(err);
+          resolve();
+        });
+      });
+    });
 
     // 3. Stop if running
     if (containerInfo.State === 'running') {

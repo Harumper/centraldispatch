@@ -9,11 +9,12 @@ import {
   getUpdateConfig,
   updateConfig,
   checkAllUpdates,
-  updateInstance,
-  checkContainerUpdate
+  checkContainerUpdate,
+  startUpdateJob
 } from '../../services/containerUpdateService.js';
 import type { ContainerUpdateConfigDTO } from '../../types/settings.js';
 import Docker from 'dockerode';
+import updateStreamRouter from './updateStream.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -173,7 +174,7 @@ router.post('/check/:instanceId', async (req, res) => {
 
 /**
  * POST /api/container-updates/update/:instanceId
- * Manually update a specific instance
+ * Start an async update job. Returns 202 with jobId immediately.
  */
 router.post('/update/:instanceId', async (req, res) => {
   try {
@@ -187,16 +188,15 @@ router.post('/update/:instanceId', async (req, res) => {
 
     console.log(`[ContainerUpdates] Manual update triggered for ${instance.name}`);
 
-    await updateInstance(req.params.instanceId);
-
-    res.json({
-      success: true,
-      message: `Instance ${instance.name} updated successfully`
-    });
+    const result = startUpdateJob(req.params.instanceId, instance.name);
+    res.status(202).json(result);
   } catch (error) {
-    console.error('[ContainerUpdates] Error updating instance:', error);
-    res.status(500).json({ error: (error as Error).message || 'Failed to update instance' });
+    console.error('[ContainerUpdates] Error starting update:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to start update' });
   }
 });
+
+// Mount SSE stream sub-router
+router.use('/', updateStreamRouter);
 
 export default router;

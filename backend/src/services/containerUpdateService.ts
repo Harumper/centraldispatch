@@ -5,7 +5,9 @@ import {
   getPendingUpdates,
   cleanupOldLogs
 } from './containerUpdate/updateLogService.js';
-import { pullLatestImage, updateInstance } from './containerUpdate/updateOperations.js';
+import { pullLatestImage, updateInstance, updateInstanceWithProgress } from './containerUpdate/updateOperations.js';
+import { startUpdateJob } from './containerUpdate/updateWorker.js';
+import { updateProgressEmitter } from './containerUpdate/updateProgressEmitter.js';
 import {
   checkAllUpdates as checkAllUpdatesImpl,
   isInMaintenanceWindow
@@ -81,6 +83,9 @@ export {
   checkContainerUpdate,
   checkAllUpdates,
   updateInstance,
+  updateInstanceWithProgress,
+  startUpdateJob,
+  updateProgressEmitter,
   getUpdateLogs,
   getPendingUpdates,
   cleanupOldLogs,

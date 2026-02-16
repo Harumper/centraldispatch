@@ -3,6 +3,7 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import validationService from '../../services/validationService.js';
+import { startUpdateJob } from '../../services/containerUpdateService.js';
 
 const router = Router();
 
@@ -167,25 +168,30 @@ router.post('/instances/:id/start', async (req, res) => {
   }
 });
 
-// Update instance (pull latest image, recreate container)
+// Update instance (pull latest image, recreate container) — non-blocking
 router.post('/instances/:id/update', async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await traefikService.updateInstance(id);
+    const instance = await prisma.traefikInstance.findUnique({ where: { id } });
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+
+    const result = startUpdateJob(id, instance.name);
 
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.TRAEFIK,
       resourceType: 'TraefikInstance',
       resourceId: id,
-      message: 'Instance updated to latest Traefik version',
+      message: 'Instance update started (async)',
       userId: req.session?.user?.id
     });
 
-    res.json(result);
+    res.status(202).json(result);
   } catch (error) {
-    console.error('Error updating instance:', error);
-    res.status(500).json({ error: (error as Error).message || 'Failed to update instance' });
+    console.error('Error starting update:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to start update' });
   }
 });
 

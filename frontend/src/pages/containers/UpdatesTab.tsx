@@ -1,6 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
-import { containerUpdatesApi } from '../../services/api';
 import {
   ArrowsRightLeftIcon,
   ClockIcon,
@@ -34,11 +31,10 @@ interface UpdateLogsData {
 interface UpdatesTabProps {
   updateStatus: UpdateStatusData | undefined;
   updateLogs: UpdateLogsData | undefined;
+  onStartUpdate: (instanceId: string, instanceName: string) => void;
 }
 
-export default function UpdatesTab({ updateStatus, updateLogs }: UpdatesTabProps) {
-  const queryClient = useQueryClient();
-
+export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: UpdatesTabProps) {
   return (
     <div className="space-y-6">
       {/* Status Cards */}
@@ -104,14 +100,7 @@ export default function UpdatesTab({ updateStatus, updateLogs }: UpdatesTabProps
                 <button
                   onClick={() => {
                     if (confirm(`Update ${pending.instanceName} to the latest version?`)) {
-                      containerUpdatesApi.updateInstance(pending.instanceId)
-                        .then(() => {
-                          toast.success(`${pending.instanceName} updated successfully`);
-                          queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
-                          queryClient.invalidateQueries({ queryKey: ['container-update-logs'] });
-                          queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-                        })
-                        .catch((err: { response?: { data?: { error?: string } } }) => toast.error(err.response?.data?.error || 'Update failed'));
+                      onStartUpdate(pending.instanceId, pending.instanceName);
                     }
                   }}
                   className="px-3 py-1.5 bg-amber-500/20 text-amber-400 rounded-lg hover:bg-amber-500/30 text-sm font-medium"

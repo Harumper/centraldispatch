@@ -1,0 +1,212 @@
+import { useState, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  CheckCircleIcon,
+  XCircleIcon,
+  XMarkIcon,
+  ArrowPathIcon,
+} from '@heroicons/react/24/outline';
+
+const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
+
+type StepName = 'pulling' | 'stopping' | 'removing' | 'deploying' | 'verifying' | 'complete' | 'error' | 'rollback';
+type StepStatus = 'pending' | 'in_progress' | 'done' | 'error';
+
+interface ProgressEvent {
+  jobId: string;
+  instanceId: string;
+  step: StepName;
+  status: StepStatus;
+  message: string;
+  detail?: string;
+  timestamp: number;
+}
+
+interface StepState {
+  name: StepName;
+  label: string;
+  status: StepStatus;
+  message: string;
+  detail?: string;
+}
+
+interface UpdateProgressModalProps {
+  instanceId: string;
+  instanceName: string;
+  jobId: string;
+  onClose: () => void;
+}
+
+const STEP_DEFINITIONS: { name: StepName; label: string }[] = [
+  { name: 'pulling', label: 'Pulling image' },
+  { name: 'stopping', label: 'Stopping container' },
+  { name: 'removing', label: 'Removing old container' },
+  { name: 'deploying', label: 'Deploying new container' },
+  { name: 'verifying', label: 'Verifying health' },
+];
+
+export default function UpdateProgressModal({ instanceId, instanceName, jobId, onClose }: UpdateProgressModalProps) {
+  const queryClient = useQueryClient();
+  const [steps, setSteps] = useState<StepState[]>(
+    STEP_DEFINITIONS.map(s => ({ ...s, status: 'pending', message: '' }))
+  );
+  const [finished, setFinished] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [rollbackMessage, setRollbackMessage] = useState('');
+  const eventSourceRef = useRef<EventSource | null>(null);
+
+  useEffect(() => {
+    const url = `${API_URL}/api/container-updates/update/${instanceId}/stream?jobId=${encodeURIComponent(jobId)}`;
+    const es = new EventSource(url, { withCredentials: true });
+    eventSourceRef.current = es;
+
+    es.onmessage = (event: MessageEvent) => {
+      try {
+        const data: ProgressEvent = JSON.parse(event.data);
+        handleProgressEvent(data);
+      } catch (e) {
+        console.error('[UpdateProgressModal] Failed to parse SSE event:', e);
+      }
+    };
+
+    es.onerror = () => {
+      es.close();
+      setFinished(true);
+    };
+
+    return () => {
+      es.close();
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instanceId, jobId]);
+
+  const handleProgressEvent = (event: ProgressEvent) => {
+    const { step, status, message, detail } = event;
+
+    if (step === 'complete') {
+      setFinished(true);
+      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+      queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
+      queryClient.invalidateQueries({ queryKey: ['container-update-logs'] });
+      return;
+    }
+
+    if (step === 'error') {
+      setFinished(true);
+      setHasError(true);
+      setErrorMessage(message);
+      return;
+    }
+
+    if (step === 'rollback') {
+      setRollbackMessage(message);
+      return;
+    }
+
+    setSteps(prev => prev.map(s => {
+      if (s.name === step) {
+        return { ...s, status: status as StepStatus, message, detail };
+      }
+      return s;
+    }));
+  };
+
+  const handleClose = () => {
+    eventSourceRef.current?.close();
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+      <div className="bg-gray-900 rounded-xl w-full max-w-lg border border-gray-700 shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between p-5 border-b border-gray-700">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Updating {instanceName}</h2>
+            <p className="text-sm text-gray-400 mt-0.5">
+              {finished ? (hasError ? 'Update failed' : 'Update complete') : 'Update in progress...'}
+            </p>
+          </div>
+          {finished && (
+            <button onClick={handleClose} className="text-gray-400 hover:text-white transition-colors">
+              <XMarkIcon className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Steps */}
+        <div className="p-5 space-y-3">
+          {steps.map((step) => (
+            <StepRow key={step.name} step={step} />
+          ))}
+
+          {rollbackMessage && (
+            <div className="mt-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+              <p className="text-sm text-amber-400">{rollbackMessage}</p>
+            </div>
+          )}
+
+          {hasError && errorMessage && (
+            <div className="mt-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+              <p className="text-sm text-red-400">{errorMessage}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-5 border-t border-gray-700 flex justify-end">
+          <button
+            onClick={handleClose}
+            disabled={!finished}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              finished
+                ? 'bg-primary-600 hover:bg-primary-700 text-white'
+                : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            {finished ? 'Close' : 'Updating...'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepRow({ step }: { step: StepState }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="mt-0.5 flex-shrink-0">
+        <StepIcon status={step.status} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className={`text-sm font-medium ${
+            step.status === 'done' ? 'text-green-400' :
+            step.status === 'error' ? 'text-red-400' :
+            step.status === 'in_progress' ? 'text-white' :
+            'text-gray-500'
+          }`}>
+            {step.label}
+          </span>
+        </div>
+        {step.detail && step.status === 'in_progress' && (
+          <p className="text-xs text-gray-500 font-mono truncate mt-0.5">{step.detail}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StepIcon({ status }: { status: StepStatus }) {
+  switch (status) {
+    case 'done':
+      return <CheckCircleIcon className="h-5 w-5 text-green-400" />;
+    case 'error':
+      return <XCircleIcon className="h-5 w-5 text-red-400" />;
+    case 'in_progress':
+      return <ArrowPathIcon className="h-5 w-5 text-primary-400 animate-spin" />;
+    default:
+      return <div className="h-5 w-5 rounded-full border-2 border-gray-600" />;
+  }
+}
