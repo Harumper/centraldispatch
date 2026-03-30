@@ -106,8 +106,19 @@ export default function ServiceDetail() {
     updateMut.mutate({ loadBalancer: backends.length > 0, backends: backends.filter(b => b.url.trim()) });
   };
 
+  const getServiceUrl = (svc: Service): string => {
+    if (svc.backends?.length) return svc.backends[0].url;
+    if (svc.host) return `${svc.protocol || 'http'}://${svc.host}:${svc.port || 80}`;
+    return '';
+  };
+
   const startEditBackends = () => {
-    setBackends((service?.backends || []).map(b => ({ url: b.url, weight: b.weight || 1 })));
+    const existing = (service?.backends || []).map(b => ({ url: b.url, weight: b.weight || 1 }));
+    // If no backends but has legacy host:port, seed the form with it
+    if (existing.length === 0 && service?.host) {
+      existing.push({ url: `${service.protocol || 'http'}://${service.host}:${service.port || 80}`, weight: 1 });
+    }
+    setBackends(existing);
     setIsEditingBackends(true);
   };
 
@@ -137,7 +148,10 @@ export default function ServiceDetail() {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-white">{service.name}</h1>
-              <div className="flex items-center gap-2 mt-1">
+              {getServiceUrl(service) && (
+                <p className="text-sm text-gray-400 font-mono mt-0.5">{getServiceUrl(service)}</p>
+              )}
+              <div className="flex items-center gap-2 mt-1.5">
                 <span className={`text-xs px-2 py-0.5 rounded border ${statusColors[service.status]}`}>{service.status}</span>
                 {service.environment && (
                   <span className={`text-xs px-2 py-0.5 rounded ${envColors[service.environment] || 'bg-gray-700 text-gray-300'}`}>{service.environment}</span>
@@ -201,7 +215,7 @@ export default function ServiceDetail() {
         <div className="flex items-center justify-between border-b border-gray-700 pb-4 mb-6">
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold text-white">Backends</h2>
-            <span className="text-sm text-gray-400">({service.backends?.length || 0})</span>
+            <span className="text-sm text-gray-400">({service.backends?.length || (service.host ? 1 : 0)})</span>
             {service.lbStrategy && <span className="text-xs text-gray-500">Strategy: {service.lbStrategy.toLowerCase().replace('_', ' ')}</span>}
           </div>
           {!isEditingBackends && <button onClick={startEditBackends} className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg"><PencilIcon className="h-4 w-4" /></button>}
@@ -236,7 +250,17 @@ export default function ServiceDetail() {
                 {service.lbStrategy === 'WEIGHTED' && b.weight && <span className="text-sm text-gray-500">weight: {b.weight}</span>}
               </div>
             ))}
-            {(!service.backends || service.backends.length === 0) && <p className="text-gray-500 text-center py-4">No backends configured</p>}
+            {(!service.backends || service.backends.length === 0) && (
+              service.host ? (
+                <div className="p-4 bg-gray-900/50 rounded-lg flex items-center gap-3">
+                  <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${service.status === 'ONLINE' ? 'bg-green-400' : 'bg-gray-400'}`} />
+                  <span className="text-base font-mono text-white flex-1">{getServiceUrl(service)}</span>
+                  <span className="text-xs text-amber-400">legacy (host:port)</span>
+                </div>
+              ) : (
+                <p className="text-gray-500 text-center py-4">No backends configured</p>
+              )
+            )}
           </div>
         )}
       </div>
