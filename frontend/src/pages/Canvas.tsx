@@ -148,11 +148,13 @@ export default function Canvas() {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
+        snapToGrid
+        snapGrid={[20, 20]}
         fitView
         className="bg-gray-900"
         defaultEdgeOptions={{ type: 'smoothstep', animated: true }}
       >
-        <Background color="#374151" gap={20} size={1} />
+        <Background color="#374151" gap={20} size={1} variant={"dots" as any} />
         <Controls className="bg-gray-800 border-gray-700" />
         <MiniMap nodeColor={minimapNodeColor} className="bg-gray-800 border-gray-700" />
 
