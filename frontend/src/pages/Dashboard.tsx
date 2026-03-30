@@ -84,7 +84,7 @@ export default function Dashboard() {
           value={stats?.traefik?.total || 0}
           icon={ServerStackIcon}
           color="purple"
-          link="/traefik"
+          link="/containers"
         />
         <StatCard
           title="Running"
@@ -125,7 +125,7 @@ export default function Dashboard() {
               </div>
             </Link>
             <Link
-              to="/traefik"
+              to="/containers"
               className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
             >
               <ServerStackIcon className="h-8 w-8 text-purple-400 mr-4" />
@@ -183,7 +183,7 @@ export default function Dashboard() {
       <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-white">Traefik Instances</h2>
-          <Link to="/traefik" className="text-primary-400 hover:text-primary-300 text-sm">
+          <Link to="/containers" className="text-primary-400 hover:text-primary-300 text-sm">
             View all
           </Link>
         </div>
@@ -250,7 +250,7 @@ export default function Dashboard() {
         ) : (
           <p className="text-gray-400 text-center py-8">
             No Traefik instances yet.{' '}
-            <Link to="/traefik" className="text-primary-400 hover:underline">
+            <Link to="/containers" className="text-primary-400 hover:underline">
               Create one
             </Link>
           </p>

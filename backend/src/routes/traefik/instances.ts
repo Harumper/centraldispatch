@@ -85,23 +85,22 @@ router.delete('/instances/:id', async (req: Request, res: Response) => {
       });
     }
 
-    // Detach domains first
-    await prisma.domain.updateMany({
-      where: { traefikId: id },
-      data: { traefikId: null }
-    });
+    // Detach domains, delete config and instance atomically
+    await prisma.$transaction([
+      prisma.domain.updateMany({ where: { traefikId: id }, data: { traefikId: null } }),
+      prisma.traefikConfig.deleteMany({ where: { instanceId: id } }),
+      prisma.traefikInstance.delete({ where: { id } })
+    ]);
 
-    // Mark parent as dirty if this instance was a child
+    // Mark parent as dirty (outside transaction — different entity)
     if (instance.parent) {
       await prisma.traefikInstance.update({
         where: { id: instance.parent.id },
         data: { configDirty: true }
+      }).catch(err => {
+        console.warn('[Instance Delete] Failed to mark parent dirty:', (err as Error).message);
       });
     }
-
-    // Delete config and instance
-    await prisma.traefikConfig.deleteMany({ where: { instanceId: id } });
-    await prisma.traefikInstance.delete({ where: { id } });
 
     await logAudit({
       action: AuditAction.DELETE,

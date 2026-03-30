@@ -332,11 +332,14 @@ model Service {
 
   routes          Route[]
 
+  archivedAt      DateTime?
+
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
   @@index([status])
   @@index([loadBalancer])
+  @@index([archivedAt])
 }
 
 // Service backend for load balancing (multiple servers per service)

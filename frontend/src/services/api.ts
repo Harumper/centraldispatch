@@ -94,6 +94,9 @@ export const serviceApi = {
   updateService: (id: string, data: Record<string, unknown>) => api.put(`/services/${id}`, data),
   updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/services/${id}/position`, position),
   deleteService: (id: string) => api.delete(`/services/${id}`),
+  permanentDeleteService: (id: string) => api.delete(`/services/${id}?permanent=true`),
+  getArchivedServices: () => api.get('/services/archived'),
+  restoreService: (id: string) => api.post(`/services/${id}/restore`),
   checkHealth: (id: string) => api.post(`/services/${id}/health`),
   checkAllHealth: () => api.post('/services/health/all'),
 };

@@ -7,6 +7,7 @@ import ServiceWizard from '../components/ServiceWizard';
 import ServiceDrawer from '../components/ServiceDrawer';
 import ServiceGroup from './services/ServiceGroup';
 import ServiceCard from './services/ServiceCard';
+import ArchivedSection from './services/ArchivedSection';
 import {
   PlusIcon,
   ArrowPathIcon,
@@ -136,11 +137,11 @@ export default function Services() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => serviceApi.deleteService(id),
     onSuccess: () => {
-      toast.success('Service deleted');
+      toast.success('Service archived');
       queryClient.invalidateQueries({ queryKey: ['services'] });
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to delete');
+      toast.error(error.response?.data?.error || 'Failed to archive');
     },
   });
 
@@ -287,6 +288,12 @@ export default function Services() {
           </button>
         </div>
       )}
+
+      {/* Archived Services */}
+      <ArchivedSection
+        isExpanded={expandedGroups.has('archived')}
+        onToggle={() => toggleGroup('archived')}
+      />
 
       {/* Service Wizard Modal */}
       <ServiceWizard

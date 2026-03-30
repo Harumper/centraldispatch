@@ -154,23 +154,21 @@ router.put('/:id', async (req, res) => {
       include: { backends: true }
     });
 
-    // Handle backends update if provided
+    // Handle backends update if provided — atomic delete + create
     if (updates.backends !== undefined) {
-      // Delete existing backends
-      await prisma.serviceBackend.deleteMany({
-        where: { serviceId: id }
+      const validBackends = (updates.backends || []).filter((b: { url: string }) => b.url?.trim());
+      await prisma.$transaction(async (tx) => {
+        await tx.serviceBackend.deleteMany({ where: { serviceId: id } });
+        if (validBackends.length > 0) {
+          await tx.serviceBackend.createMany({
+            data: validBackends.map((b: { url: string; weight?: number }) => ({
+              serviceId: id,
+              url: b.url,
+              weight: b.weight || 1
+            }))
+          });
+        }
       });
-
-      // Create new backends if load balancer is enabled
-      if (updates.loadBalancer && updates.backends && updates.backends.length > 0) {
-        await prisma.serviceBackend.createMany({
-          data: updates.backends.map((b: { url: string; weight?: number }) => ({
-            serviceId: id,
-            url: b.url,
-            weight: b.weight || 1
-          }))
-        });
-      }
     }
 
     const service = await prisma.service.update({

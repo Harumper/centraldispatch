@@ -182,6 +182,7 @@ export interface Service {
   tags: string[];
   environment?: string | null;
   routes?: Route[];
+  archivedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -266,10 +266,12 @@ router.delete('/:id', async (req, res) => {
 
     const traefikIdToUpdate = domain.traefikId;
 
-    // Delete related records and routes first
-    await prisma.dnsRecord.deleteMany({ where: { domainId: id } });
-    await prisma.route.deleteMany({ where: { domainId: id } });
-    await prisma.domain.delete({ where: { id } });
+    // Delete related records, routes, and domain atomically
+    await prisma.$transaction([
+      prisma.dnsRecord.deleteMany({ where: { domainId: id } }),
+      prisma.route.deleteMany({ where: { domainId: id } }),
+      prisma.domain.delete({ where: { id } })
+    ]);
 
     await logAudit({
       action: AuditAction.DELETE,
