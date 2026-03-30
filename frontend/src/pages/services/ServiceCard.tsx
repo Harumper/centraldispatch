@@ -9,7 +9,7 @@ import {
   ShieldCheckIcon,
   ScaleIcon,
   ShieldExclamationIcon,
-  EyeIcon,
+  PencilIcon,
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceStatus } from '../../types/models';
 
@@ -206,9 +206,9 @@ export default function ServiceCard({
           <button
             onClick={() => onView(service)}
             className="p-2 text-primary-400 hover:bg-primary-500/20 rounded-lg transition-colors"
-            title="View / Edit"
+            title="Edit"
           >
-            <EyeIcon className="h-4 w-4" />
+            <PencilIcon className="h-4 w-4" />
           </button>
           <button
             onClick={() => {
