@@ -17,6 +17,7 @@ import type { AxiosError } from 'axios';
 interface EntryPointsModalProps {
   selectedInstance: TraefikInstance;
   onClose: () => void;
+  inline?: boolean;
 }
 
 const getRoutingModeLabel = (mode: RoutingMode): string => {
@@ -43,7 +44,7 @@ const defaultEpFormData: EntryPointFormData = {
   forwardedHeaders: true, description: '',
 };
 
-export default function EntryPointsModal({ selectedInstance, onClose }: EntryPointsModalProps) {
+export default function EntryPointsModal({ selectedInstance, onClose, inline }: EntryPointsModalProps) {
   const confirm = useConfirm();
   const [entryPoints, setEntryPoints] = useState<EntryPoint[]>([]);
   const [showEntryPointForm, setShowEntryPointForm] = useState<boolean>(false);
@@ -127,14 +128,15 @@ export default function EntryPointsModal({ selectedInstance, onClose }: EntryPoi
 
   const handleClose = (): void => { setShowEntryPointForm(false); resetEpForm(); onClose(); };
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-xl w-full max-w-3xl border border-gray-700 max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-gray-700 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-white">Entry Points - {selectedInstance.name}</h2>
-          <button onClick={handleClose} className="p-1 text-gray-400 hover:text-white"><XMarkIcon className="h-6 w-6" /></button>
-        </div>
-        <div className="p-6">
+  const content = (
+        <div>
+          {!inline && (
+            <div className="p-6 border-b border-gray-700 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-white">Entry Points - {selectedInstance.name}</h2>
+              <button onClick={handleClose} className="p-1 text-gray-400 hover:text-white"><XMarkIcon className="h-6 w-6" /></button>
+            </div>
+          )}
+        <div className={inline ? '' : 'p-6'}>
           {!showEntryPointForm ? (
             selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
               <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6 text-center">
@@ -234,6 +236,15 @@ export default function EntryPointsModal({ selectedInstance, onClose }: EntryPoi
             </form>
           )}
         </div>
+      </div>
+  );
+
+  if (inline) return content;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-gray-800 rounded-xl w-full max-w-3xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+        {content}
       </div>
     </div>
   );

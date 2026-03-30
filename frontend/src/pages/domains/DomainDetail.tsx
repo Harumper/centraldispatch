@@ -1,0 +1,235 @@
+import { useState, useEffect, FormEvent } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi } from '../../services/api';
+import { useConfirm } from '../../components/ConfirmModal';
+import GeneralTab from './GeneralTab';
+import { DOMAIN_FORM_INITIAL } from './GeneralTab';
+import type { DomainFormData } from './GeneralTab';
+import RoutesTab from './RoutesTab';
+import DynHostTab from './DynHostTab';
+import CertificateTab from './CertificateTab';
+import {
+  ArrowLeftIcon,
+  GlobeAltIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
+import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
+
+type TabKey = 'general' | 'routes' | 'dynhost' | 'certificate';
+
+const TAB_LABELS: Record<TabKey, string> = {
+  general: 'General',
+  routes: 'Routes',
+  dynhost: 'DynHost',
+  certificate: 'Certificate',
+};
+const TABS: TabKey[] = ['general', 'routes', 'dynhost', 'certificate'];
+
+interface WildcardAnalysis {
+  missingWildcards?: { wildcard: string; subdomains: string[] }[];
+  routesAnalyzed: number;
+  currentWildcards?: string[];
+}
+
+export default function DomainDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [formData, setFormData] = useState<DomainFormData>(DOMAIN_FORM_INITIAL);
+  const [domainRoutes, setDomainRoutes] = useState<Route[]>([]);
+  const [wildcardAnalysis, setWildcardAnalysis] = useState<WildcardAnalysis | null>(null);
+  const [isAnalyzingWildcards, setIsAnalyzingWildcards] = useState(false);
+
+  const { data: domain, isLoading } = useQuery<Domain>({
+    queryKey: ['domain', id],
+    queryFn: () => domainApi.getDomain(id!).then((res) => res.data),
+    enabled: !!id,
+  });
+
+  const { data: instances } = useQuery<TraefikInstance[]>({
+    queryKey: ['traefik-instances'],
+    queryFn: () => traefikApi.getInstances().then((res) => res.data),
+  });
+
+  const { data: ovhCredentials } = useQuery<OvhCredential[]>({
+    queryKey: ['ovh-credentials'],
+    queryFn: () => ovhApi.getCredentials().then((res) => res.data),
+  });
+
+  const { data: publicIp } = useQuery<string>({
+    queryKey: ['public-ip'],
+    queryFn: () => dynhostApi.getPublicIp().then((res) => res.data.ip),
+  });
+
+  // Load form data when domain is fetched
+  useEffect(() => {
+    if (domain) {
+      setFormData({
+        name: domain.name,
+        description: domain.description || '',
+        provider: domain.provider,
+        traefikId: domain.traefikId || '',
+        autoSync: domain.autoSync,
+        certificateType: domain.certificateType || 'LETSENCRYPT',
+        ovhCredentialId: domain.ovhCredentialId || '',
+        wildcardSans: domain.wildcardSans || [],
+        wwwRedirect: domain.wwwRedirect || 'NONE',
+      });
+
+      routeApi.getRoutes({ domainId: domain.id })
+        .then((res) => setDomainRoutes(res.data))
+        .catch(() => setDomainRoutes([]));
+
+      if (domain.certificateType === 'LETSENCRYPT') {
+        setIsAnalyzingWildcards(true);
+        domainApi.analyzeWildcards(domain.id)
+          .then((res) => setWildcardAnalysis(res.data))
+          .catch(() => setWildcardAnalysis(null))
+          .finally(() => setIsAnalyzingWildcards(false));
+      }
+    }
+  }, [domain]);
+
+  const updateMutation = useMutation({
+    mutationFn: (data: Record<string, unknown>) => domainApi.updateDomain(id!, data),
+    onSuccess: () => {
+      toast.success('Domain updated');
+      queryClient.invalidateQueries({ queryKey: ['domain', id] });
+      queryClient.invalidateQueries({ queryKey: ['domains'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => domainApi.deleteDomain(id!),
+    onSuccess: () => {
+      toast.success('Domain deleted');
+      queryClient.invalidateQueries({ queryKey: ['domains'] });
+      navigate('/domains');
+    },
+  });
+
+  const syncWildcardsMutation = useMutation({
+    mutationFn: () => domainApi.syncWildcards(id!),
+    onSuccess: (res) => {
+      const data = res.data as WildcardAnalysis & { added?: string[] };
+      if (data.added?.length) {
+        toast.success(`Wildcards added: ${data.added.join(', ')}`);
+        setFormData(prev => ({ ...prev, wildcardSans: data.currentWildcards || prev.wildcardSans }));
+        domainApi.analyzeWildcards(id!)
+          .then((res) => setWildcardAnalysis(res.data))
+          .catch(() => {});
+      } else {
+        toast.success('Wildcards already up to date');
+      }
+    },
+    onError: (error: any) => toast.error(error.response?.data?.error || 'Sync failed'),
+  });
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    updateMutation.mutate({
+      ...formData,
+      traefikId: formData.traefikId || null,
+      ovhCredentialId: formData.ovhCredentialId || null,
+    });
+  };
+
+  const handleDelete = async () => {
+    if (!domain) return;
+    if (await confirm({
+      title: 'Delete domain',
+      message: `Delete "${domain.name}"? All routes and DNS records will be deleted.`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    })) {
+      deleteMutation.mutate();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-8 flex justify-center py-24">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
+      </div>
+    );
+  }
+
+  if (!domain) {
+    return (
+      <div className="p-8">
+        <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
+          <ArrowLeftIcon className="h-4 w-4" /> Back to Domains
+        </button>
+        <div className="text-center py-24 text-gray-400">Domain not found</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-8 max-w-4xl mx-auto">
+      <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+        <ArrowLeftIcon className="h-4 w-4" /> Back to Domains
+      </button>
+
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-xl bg-cyan-500/20">
+            <GlobeAltIcon className="h-7 w-7 text-cyan-400" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">{domain.name}</h1>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{domain.provider}</span>
+              <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
+            </div>
+          </div>
+        </div>
+        <button onClick={handleDelete} className="flex items-center gap-2 px-3 py-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-colors">
+          <TrashIcon className="h-4 w-4" /> Delete
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 mb-6">
+        {TABS.map((tab) => (
+          <button key={tab} onClick={() => setActiveTab(tab)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === tab ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}>
+            {TAB_LABELS[tab]}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+        {activeTab === 'general' && (
+          <GeneralTab
+            formData={formData} setFormData={setFormData}
+            editingDomain={domain} instances={instances}
+            ovhCredentials={ovhCredentials}
+            wildcardAnalysis={wildcardAnalysis}
+            isAnalyzingWildcards={isAnalyzingWildcards}
+            onSyncWildcards={() => syncWildcardsMutation.mutate()}
+            isSyncingWildcards={syncWildcardsMutation.isPending}
+            onSubmit={handleSubmit} onCancel={() => navigate('/domains')}
+          />
+        )}
+        {activeTab === 'routes' && (
+          <RoutesTab domain={domain} domainRoutes={domainRoutes} />
+        )}
+        {activeTab === 'dynhost' && (
+          <DynHostTab domain={domain} publicIp={publicIp ?? null} onSwitchTab={setActiveTab as (tab: string) => void} />
+        )}
+        {activeTab === 'certificate' && (
+          <CertificateTab domain={domain} />
+        )}
+      </div>
+    </div>
+  );
+}

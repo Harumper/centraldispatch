@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../components/ConfirmModal';
 import { traefikApi, containerUpdatesApi } from '../services/api';
@@ -46,6 +47,7 @@ export default function Containers() {
   const [updateJobInfo, setUpdateJobInfo] = useState<{ instanceId: string; instanceName: string; jobId: string } | null>(null);
 
   const confirm = useConfirm();
+  const navigate = useNavigate();
   const closeModal = () => { setShowModal(false); setFormData(INITIAL_FORM_DATA); setEditingInstance(null); };
 
   // Queries
@@ -73,9 +75,7 @@ export default function Containers() {
 
   // Helpers
   const handleEdit = (instance: TraefikInstance) => {
-    setEditingInstance(instance);
-    setFormData(instanceToFormData(instance));
-    setShowModal(true);
+    navigate(`/containers/${instance.id}`);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
