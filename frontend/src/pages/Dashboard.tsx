@@ -33,16 +33,24 @@ interface StatCardProps {
   link?: string;
 }
 
+const colorMap: Record<string, { border: string; bg: string; text: string }> = {
+  purple: { border: 'hover:border-purple-500', bg: 'bg-purple-500/20', text: 'text-purple-400' },
+  green: { border: 'hover:border-green-500', bg: 'bg-green-500/20', text: 'text-green-400' },
+  blue: { border: 'hover:border-blue-500', bg: 'bg-blue-500/20', text: 'text-blue-400' },
+  orange: { border: 'hover:border-orange-500', bg: 'bg-orange-500/20', text: 'text-orange-400' },
+};
+
 function StatCard({ title, value, icon: Icon, color, link }: StatCardProps) {
+  const c = colorMap[color] || colorMap.blue;
   const content = (
-    <div className={`bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-${color}-500 transition-colors`}>
+    <div className={`bg-gray-800 rounded-xl p-6 border border-gray-700 ${c.border} transition-colors`}>
       <div className="flex items-center justify-between">
         <div>
           <p className="text-gray-400 text-sm">{title}</p>
           <p className="text-3xl font-bold text-white mt-1">{value}</p>
         </div>
-        <div className={`p-3 bg-${color}-500/20 rounded-lg`}>
-          <Icon className={`h-6 w-6 text-${color}-400`} />
+        <div className={`p-3 ${c.bg} rounded-lg`}>
+          <Icon className={`h-6 w-6 ${c.text}`} />
         </div>
       </div>
     </div>

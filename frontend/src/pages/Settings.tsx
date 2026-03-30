@@ -41,8 +41,11 @@ export default function Settings() {
 
   const toggleTheme = () => {
     const newTheme = preferences?.theme === 'dark' ? 'light' : 'dark';
-    updatePreferences.mutate({ theme: newTheme });
-    document.documentElement.classList.toggle('dark', newTheme === 'dark');
+    updatePreferences.mutate({ theme: newTheme }, {
+      onSuccess: () => {
+        document.documentElement.classList.toggle('dark', newTheme === 'dark');
+      },
+    });
   };
 
   return (

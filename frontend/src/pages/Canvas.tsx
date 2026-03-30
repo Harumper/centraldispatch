@@ -54,9 +54,12 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
 
 export default function Canvas() {
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const [viewMode, setViewMode] = useState<ViewMode>('canvas');
-  const [showServices, setShowServices] = useState(true);
-  const [showInternet, setShowInternet] = useState(true);
+  const [viewMode, _setViewMode] = useState<ViewMode>(() => (localStorage.getItem('canvas-view') as ViewMode) || 'canvas');
+  const setViewMode = (v: ViewMode) => { _setViewMode(v); localStorage.setItem('canvas-view', v); };
+  const [showServices, _setShowServices] = useState(() => localStorage.getItem('canvas-show-services') !== 'false');
+  const setShowServices = (v: boolean | ((prev: boolean) => boolean)) => { _setShowServices(prev => { const next = typeof v === 'function' ? v(prev) : v; localStorage.setItem('canvas-show-services', String(next)); return next; }); };
+  const [showInternet, _setShowInternet] = useState(() => localStorage.getItem('canvas-show-internet') !== 'false');
+  const setShowInternet = (v: boolean | ((prev: boolean) => boolean)) => { _setShowInternet(prev => { const next = typeof v === 'function' ? v(prev) : v; localStorage.setItem('canvas-show-internet', String(next)); return next; }); };
 
   const {
     nodes,

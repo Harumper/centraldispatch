@@ -59,6 +59,7 @@ export default function Layout() {
             <NavLink
               key={item.name}
               to={item.href}
+              end={item.href === '/'}
               className={({ isActive }: { isActive: boolean }) =>
                 `flex items-center px-4 py-3 rounded-lg transition-colors ${
                   isActive
