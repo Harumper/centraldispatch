@@ -39,6 +39,18 @@ export default function Services() {
   const [showDrawer, setShowDrawer] = useState<boolean>(false);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
+  // Fetch services with routes included
+  const { data: services, isLoading } = useQuery<Service[]>({
+    queryKey: ['services'],
+    queryFn: () => serviceApi.getServices({ includeRoutes: true }).then((res: AxiosResponse) => res.data),
+  });
+
+  // Fetch domains for grouping
+  const { data: domains } = useQuery<Domain[]>({
+    queryKey: ['domains'],
+    queryFn: () => domainApi.getDomains().then((res: AxiosResponse) => res.data),
+  });
+
   // Check URL params for auto-open wizard
   useEffect(() => {
     if (searchParams.get('add') === 'true') {
@@ -54,23 +66,10 @@ export default function Services() {
       if (service) {
         setSelectedService(service);
         setShowDrawer(true);
-        // Clear state to avoid re-opening on re-render
         window.history.replaceState({}, '');
       }
     }
   }, [location.state, services]);
-
-  // Fetch services with routes included
-  const { data: services, isLoading } = useQuery<Service[]>({
-    queryKey: ['services'],
-    queryFn: () => serviceApi.getServices({ includeRoutes: true }).then((res: AxiosResponse) => res.data),
-  });
-
-  // Fetch domains for grouping
-  const { data: domains } = useQuery<Domain[]>({
-    queryKey: ['domains'],
-    queryFn: () => domainApi.getDomains().then((res: AxiosResponse) => res.data),
-  });
 
   // Group services by domain
   const groupedServices = useMemo<GroupedServices>(() => {
