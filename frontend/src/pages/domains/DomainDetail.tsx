@@ -170,20 +170,25 @@ export default function DomainDetail() {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> Back to Domains
       </button>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center gap-6">
           <div className="p-3 rounded-xl bg-cyan-500/20">
             <GlobeAltIcon className="h-7 w-7 text-cyan-400" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white">{domain.name}</h1>
-            <div className="flex items-center gap-2 mt-1">
+            {domain.traefikId && instances && (
+              <p className="text-sm text-gray-400 mt-0.5">
+                Assigned to <span className="text-gray-300">{instances.find(i => i.id === domain.traefikId)?.name || 'Unknown instance'}</span>
+              </p>
+            )}
+            <div className="flex items-center gap-2 mt-1.5">
               <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{domain.provider}</span>
               <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
             </div>
@@ -195,10 +200,10 @@ export default function DomainDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
         {TABS.map((tab) => (
           <button key={tab} onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               activeTab === tab ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
             }`}>
             {TAB_LABELS[tab]}
@@ -207,7 +212,7 @@ export default function DomainDetail() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
         {activeTab === 'general' && (
           <GeneralTab
             formData={formData} setFormData={setFormData}
