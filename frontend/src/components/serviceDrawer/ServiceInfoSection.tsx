@@ -107,7 +107,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   };
 
   const getServiceUrl = (): string => {
-    if (service?.loadBalancer && service?.backends?.length && service.backends.length > 0) {
+    if (service?.backends?.length && service.backends.length > 0) {
       return service.backends[0].url;
     }
     return `${service?.protocol || 'http'}://${service?.host || ''}:${service?.port || 80}`;

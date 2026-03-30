@@ -76,13 +76,12 @@ export default function EditRouteModal({
 
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Service URL</label>
-            <input
-              type="text"
-              value={editForm.serviceUrl}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, serviceUrl: e.target.value })}
-              placeholder="http://service:8080"
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
-            />
+            <div className="px-3 py-2 bg-gray-900/50 border border-gray-700 rounded-lg text-gray-300 font-mono text-sm">
+              {editingRoute.service?.backends?.length
+                ? editingRoute.service.backends[0].url
+                : editingRoute.serviceUrl || 'No backend configured'}
+            </div>
+            <p className="text-xs text-gray-600 mt-1">To change the backend URL, edit the service in the Services page.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -132,7 +131,7 @@ export default function EditRouteModal({
                 : `${editForm.subdomain}.${editingRoute.domainName}`}
               {editForm.pathPrefix && <span className="text-gray-500">{editForm.pathPrefix}</span>}
               <span className="text-gray-600"> → </span>
-              <span className="text-orange-400">{editForm.serviceUrl || '...'}</span>
+              <span className="text-orange-400">{editingRoute.service?.backends?.[0]?.url || editingRoute.serviceUrl || '...'}</span>
             </div>
           </div>
         </div>

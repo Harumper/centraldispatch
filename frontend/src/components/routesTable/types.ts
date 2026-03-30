@@ -10,7 +10,6 @@ export interface EditFormState {
   subdomain: string;
   pathPrefix: string;
   type: string;
-  serviceUrl: string;
   enabled: boolean;
   tlsEnabled: boolean;
   websocket: boolean;

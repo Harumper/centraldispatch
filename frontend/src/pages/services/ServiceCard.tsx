@@ -131,6 +131,15 @@ export default function ServiceCard({
                     {service.backends?.length || 0} backends ({service.lbStrategy?.toLowerCase().replace('_', ' ')})
                   </span>
                 </span>
+              ) : service.backends?.length ? (
+                <span className="flex items-center font-mono text-xs">
+                  {service.status === 'ONLINE' ? (
+                    <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
+                  ) : (
+                    <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
+                  )}
+                  {service.backends[0].url}
+                </span>
               ) : (
                 <span className="flex items-center font-mono text-xs">
                   {service.status === 'ONLINE' ? (

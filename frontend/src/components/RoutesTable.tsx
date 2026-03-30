@@ -20,7 +20,7 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
 
   const [editingRoute, setEditingRoute] = useState<FlatRoute | null>(null);
   const [editForm, setEditForm] = useState<EditFormState>({
-    subdomain: '', pathPrefix: '', type: 'HTTP', serviceUrl: '',
+    subdomain: '', pathPrefix: '', type: 'HTTP',
     enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
   });
 
@@ -40,7 +40,6 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
       subdomain: route.subdomain || '@',
       pathPrefix: route.pathPrefix || '',
       type: route.type || 'HTTP',
-      serviceUrl: route.serviceUrl || '',
       enabled: route.enabled !== false,
       tlsEnabled: route.tlsEnabled !== false,
       websocket: route.websocket || false,

@@ -25,7 +25,6 @@ const DEFAULT_ROUTE_FORM: DrawerRouteFormData = {
   subdomain: '@',
   pathPrefix: '',
   type: 'HTTP',
-  serviceUrl: '',
   enabled: true,
   tlsEnabled: true,
   websocket: false,
@@ -103,13 +102,13 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
   });
 
   const getDefaultServiceUrl = (): string => {
-    if (service.loadBalancer) return service.backends?.[0]?.url || '';
+    if (service.backends?.length) return service.backends[0].url;
+    if (service.loadBalancer) return '';
     return `${service.protocol}://${service.host}:${service.port}`;
   };
 
   const handleAddRoute = (): void => {
     resetRouteForm();
-    setRouteForm(prev => ({ ...prev, serviceUrl: getDefaultServiceUrl() }));
     setEditingRoute(null);
     setShowAddRoute(true);
   };
@@ -120,7 +119,6 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
       subdomain: route.subdomain || '@',
       pathPrefix: route.pathPrefix || '',
       type: route.type || 'HTTP',
-      serviceUrl: route.serviceUrl || '',
       enabled: route.enabled !== false,
       tlsEnabled: route.tlsEnabled !== false,
       websocket: route.websocket || false,
@@ -134,10 +132,9 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
   };
 
   const handleSaveRoute = (): void => {
-    const serviceUrl = getDefaultServiceUrl();
     const data: Record<string, unknown> = {
       ...routeForm,
-      serviceUrl: routeForm.serviceUrl || serviceUrl,
+      serviceUrl: getDefaultServiceUrl(),
       serviceName: service.name,
       serviceId: service.id,
     };

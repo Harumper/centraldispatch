@@ -14,7 +14,6 @@ export interface DrawerRouteFormData {
   subdomain: string;
   pathPrefix: string;
   type: RouteType;
-  serviceUrl: string;
   enabled: boolean;
   tlsEnabled: boolean;
   websocket: boolean;
