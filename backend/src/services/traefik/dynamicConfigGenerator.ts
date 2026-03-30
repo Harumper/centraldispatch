@@ -66,6 +66,7 @@ interface DomainForDynamicConfig {
     keyPath: string;
   } | null;
   routes: Array<{
+    id: string;
     name: string;
     [key: string]: unknown;
   }>;
@@ -98,6 +99,7 @@ interface ChildDomainConfig {
     keyPath: string;
   } | null;
   routes: Array<{
+    id: string;
     name: string;
     [key: string]: unknown;
   }>;
@@ -284,8 +286,9 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, _conte
   // Generate WWW redirects for direct domains (one per domain)
   for (const domain of instance.domains) {
     const isMkcert: boolean = domain.certificateType === 'MKCERT';
-    const serviceName: string | null = domain.routes.length > 0
-      ? `service-${domain.routes[0].name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
+    const firstRoute = domain.routes[0];
+    const serviceName: string | null = firstRoute
+      ? `service-${firstRoute.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${firstRoute.id.slice(0, 8)}`
       : null;
     generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName, isMkcert);
   }

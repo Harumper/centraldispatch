@@ -14,6 +14,7 @@ import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js
 
 /** Route with full relations from Prisma (including optional linked service) */
 interface RouteWithService {
+  id: string;
   name: string;
   type: string;
   subdomain: string;
@@ -80,8 +81,10 @@ export function generateDomainRoutes(
 
   for (const domain of instance.domains) {
     for (const route of domain.routes) {
-      const routerName: string = `router-${route.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
-      const serviceName: string = `service-${route.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+      const slug: string = route.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+      const uniqueSuffix: string = route.id.slice(0, 8);
+      const routerName: string = `router-${slug}-${uniqueSuffix}`;
+      const serviceName: string = `service-${slug}-${uniqueSuffix}`;
 
       if (route.type === 'TCP') {
         generateTcpRoute(

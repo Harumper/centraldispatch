@@ -223,6 +223,21 @@ router.put('/:id', async (req, res) => {
       }
     });
 
+    // Sync linked service backend when serviceUrl changes
+    if (validatedServiceUrl && previous?.serviceUrl !== validatedServiceUrl && route.serviceId) {
+      const backends = await prisma.serviceBackend.findMany({
+        where: { serviceId: route.serviceId }
+      });
+      // Only sync if service has a single backend (multi-backend = managed via services page)
+      if (backends.length === 1) {
+        await prisma.serviceBackend.update({
+          where: { id: backends[0].id },
+          data: { url: validatedServiceUrl }
+        });
+        console.log(`[Route Update] Synced service backend to ${validatedServiceUrl}`);
+      }
+    }
+
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.ROUTE,

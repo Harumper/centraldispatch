@@ -16,7 +16,7 @@ interface ChildDomain {
   forceHttps: boolean;
   wwwRedirect: string | null;
   wildcardSans: string[];
-  routes: Array<{ name: string }>;
+  routes: Array<{ id: string; name: string }>;
 }
 
 /** Child dispatcher instance */

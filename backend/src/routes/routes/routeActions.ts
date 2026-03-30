@@ -55,8 +55,22 @@ router.delete('/:id', async (req, res) => {
     }
 
     const traefikIdToUpdate = route.domain?.traefikId;
+    const orphanServiceId = route.serviceId;
 
     await prisma.route.delete({ where: { id } });
+
+    // Clean up orphaned service if no other routes use it
+    if (orphanServiceId) {
+      const otherRoutes = await prisma.route.count({
+        where: { serviceId: orphanServiceId }
+      });
+      if (otherRoutes === 0) {
+        await prisma.service.delete({ where: { id: orphanServiceId } }).catch(err => {
+          console.warn('[Route Delete] Failed to clean up orphaned service:', (err as Error).message);
+        });
+        console.log(`[Route Delete] Cleaned up orphaned service ${orphanServiceId}`);
+      }
+    }
 
     await logAudit({
       action: AuditAction.DELETE,

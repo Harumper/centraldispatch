@@ -13,7 +13,7 @@ interface DomainForWwwRedirect {
   wwwRedirect: string | null;
   certificateType: string;
   wildcardSans: string[];
-  routes: Array<{ name: string }>;
+  routes: Array<{ id: string; name: string }>;
 }
 
 /**
