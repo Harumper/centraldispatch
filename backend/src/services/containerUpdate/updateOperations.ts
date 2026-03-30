@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import Docker from 'dockerode';
 import { logError } from '../errorLogService.js';
+import { checkContainerUpdate } from './imageDigestService.js';
 
 const prisma = new PrismaClient();
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -77,6 +78,19 @@ async function updateInstanceWithProgress(
     const containerDetails = await container.inspect();
     const imageName = containerDetails.Config?.Image || containerInfo.Image || 'traefik:latest';
 
+    // Pre-flight: check if update is needed
+    emit('pulling', 'in_progress', 'Checking for updates...');
+    try {
+      const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
+      if (checkResult && !checkResult.updateAvailable) {
+        emit('complete', 'done', `Already up to date — ${imageName} is the latest version`);
+        return { success: true };
+      }
+    } catch {
+      // If check fails, proceed with update anyway
+      console.log('[ContainerUpdate] Pre-flight check failed, proceeding with update');
+    }
+
     // Step 1: Pull
     emit('pulling', 'in_progress', `Pulling image: ${imageName}`);
     await pullLatestImage(imageName, (event) => {
@@ -108,29 +122,35 @@ async function updateInstanceWithProgress(
     try {
       await traefikService.deployInstance(instanceId);
     } catch (deployError) {
-      // Rollback: try to redeploy with existing config
-      emit('rollback', 'in_progress', 'Deploy failed, attempting rollback...');
+      emit('rollback', 'in_progress', 'Deploy failed. Attempting to redeploy with existing config...');
       try {
         await traefikService.deployInstance(instanceId);
-        emit('rollback', 'done', 'Rollback succeeded — old config redeployed');
+        emit('rollback', 'done', 'Redeploy succeeded');
       } catch (rollbackError) {
-        emit('rollback', 'error', `Rollback failed: ${(rollbackError as Error).message}`);
+        emit('rollback', 'error', `Redeploy also failed: ${(rollbackError as Error).message}`);
       }
-      throw deployError;
+      throw new Error(`Deploy failed: ${(deployError as Error).message}`);
     }
     emit('deploying', 'done', 'Instance redeployed');
 
-    // Step 5: Verify health
+    // Step 5: Verify health (check at 5s, then 10s)
     emit('verifying', 'in_progress', 'Waiting for container to start...');
     await new Promise(resolve => setTimeout(resolve, 5000));
 
-    const postContainers = await docker.listContainers({
+    let postContainers = await docker.listContainers({
       filters: { name: [instance.containerName] }
     });
     if (postContainers.length === 0 || postContainers[0].State !== 'running') {
-      throw new Error('Container is not running after deploy');
+      emit('verifying', 'in_progress', 'Container not ready yet, waiting 5 more seconds...');
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      postContainers = await docker.listContainers({
+        filters: { name: [instance.containerName] }
+      });
     }
-    emit('verifying', 'done', 'Container is running');
+    if (postContainers.length === 0 || postContainers[0].State !== 'running') {
+      throw new Error('Verification failed: container is not running after deploy');
+    }
+    emit('verifying', 'done', 'Container is running and healthy');
 
     // Log the update
     await logUpdateSuccess(instance, imageName);

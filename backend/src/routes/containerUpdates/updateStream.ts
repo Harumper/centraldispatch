@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import prisma from '../../config/database.js';
 import { updateProgressEmitter } from '../../services/containerUpdateService.js';
 import type { UpdateProgressEvent } from '../../services/containerUpdate/updateProgressEmitter.js';
 
@@ -7,8 +8,9 @@ const router = Router();
 /**
  * GET /api/container-updates/update/:instanceId/stream?jobId=xxx
  * SSE endpoint for streaming update progress events.
+ * Falls back to DB logs if job has expired from memory.
  */
-router.get('/update/:instanceId/stream', (req, res) => {
+router.get('/update/:instanceId/stream', async (req, res) => {
   const { instanceId } = req.params;
   const jobId = String(req.query.jobId || '');
 
@@ -19,7 +21,30 @@ router.get('/update/:instanceId/stream', (req, res) => {
 
   const job = updateProgressEmitter.getJob(jobId);
   if (!job || job.instanceId !== instanceId) {
-    res.status(404).json({ error: 'Job not found' });
+    // Fallback: check DB for final state
+    const lastLog = await prisma.containerUpdateLog.findFirst({
+      where: { instanceId },
+      orderBy: { checkedAt: 'desc' }
+    });
+
+    if (lastLog) {
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      const fallbackEvent = {
+        jobId, instanceId,
+        step: lastLog.success ? 'complete' : 'error',
+        status: lastLog.success ? 'done' : 'error',
+        message: lastLog.success
+          ? `Update completed (from logs)`
+          : `Update failed: ${lastLog.error || 'Unknown error'}`,
+        timestamp: lastLog.checkedAt.getTime(),
+      };
+      res.write(`data: ${JSON.stringify(fallbackEvent)}\n\n`);
+      res.end();
+      return;
+    }
+
+    res.status(404).json({ error: 'Job not found and no logs available' });
     return;
   }
 

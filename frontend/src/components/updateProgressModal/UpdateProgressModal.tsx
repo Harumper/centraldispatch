@@ -5,6 +5,7 @@ import {
   XCircleIcon,
   XMarkIcon,
   ArrowPathIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 
 const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
@@ -13,13 +14,10 @@ type StepName = 'pulling' | 'stopping' | 'removing' | 'deploying' | 'verifying' 
 type StepStatus = 'pending' | 'in_progress' | 'done' | 'error';
 
 interface ProgressEvent {
-  jobId: string;
-  instanceId: string;
   step: StepName;
   status: StepStatus;
   message: string;
   detail?: string;
-  timestamp: number;
 }
 
 interface StepState {
@@ -54,9 +52,32 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [rollbackMessage, setRollbackMessage] = useState('');
+  const [alreadyUpToDate, setAlreadyUpToDate] = useState(false);
+  const [connectionLost, setConnectionLost] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [autoCloseIn, setAutoCloseIn] = useState(-1);
   const eventSourceRef = useRef<EventSource | null>(null);
+  const startTimeRef = useRef(Date.now());
 
+  // Elapsed timer
   useEffect(() => {
+    if (finished) return;
+    const interval = setInterval(() => setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000)), 1000);
+    return () => clearInterval(interval);
+  }, [finished]);
+
+  // Auto-close countdown after success
+  useEffect(() => {
+    if (autoCloseIn <= 0) return;
+    const timeout = setTimeout(() => {
+      if (autoCloseIn === 1) { handleClose(); return; }
+      setAutoCloseIn(autoCloseIn - 1);
+    }, 1000);
+    return () => clearTimeout(timeout);
+  }, [autoCloseIn]);
+
+  const connectSSE = () => {
+    setConnectionLost(false);
     const url = `${API_URL}/api/container-updates/update/${instanceId}/stream?jobId=${encodeURIComponent(jobId)}`;
     const es = new EventSource(url, { withCredentials: true });
     eventSourceRef.current = es;
@@ -66,26 +87,32 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
         const data: ProgressEvent = JSON.parse(event.data);
         handleProgressEvent(data);
       } catch (e) {
-        console.error('[UpdateProgressModal] Failed to parse SSE event:', e);
+        console.error('[UpdateModal] Failed to parse SSE event:', e);
       }
     };
 
     es.onerror = () => {
       es.close();
-      setFinished(true);
+      if (!finished) setConnectionLost(true);
     };
+  };
 
-    return () => {
-      es.close();
-    };
+  useEffect(() => {
+    connectSSE();
+    return () => { eventSourceRef.current?.close(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceId, jobId]);
 
   const handleProgressEvent = (event: ProgressEvent) => {
-    const { step, status, message, detail } = event;
+    const { step, status, message } = event;
 
     if (step === 'complete') {
       setFinished(true);
+      setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
+      if (message.toLowerCase().includes('up to date')) {
+        setAlreadyUpToDate(true);
+      }
+      setAutoCloseIn(5);
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
       queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
       queryClient.invalidateQueries({ queryKey: ['container-update-logs'] });
@@ -96,6 +123,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
       setFinished(true);
       setHasError(true);
       setErrorMessage(message);
+      setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
       return;
     }
 
@@ -104,17 +132,38 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
       return;
     }
 
-    setSteps(prev => prev.map(s => {
-      if (s.name === step) {
-        return { ...s, status: status as StepStatus, message, detail };
-      }
-      return s;
-    }));
+    setSteps(prev => prev.map(s => s.name === step ? { ...s, status, message, detail: event.detail } : s));
   };
 
   const handleClose = () => {
     eventSourceRef.current?.close();
     onClose();
+  };
+
+  const handleRetryConnection = () => {
+    eventSourceRef.current?.close();
+    connectSSE();
+  };
+
+  const formatElapsed = (s: number): string => {
+    if (s < 60) return `${s}s`;
+    return `${Math.floor(s / 60)}m ${s % 60}s`;
+  };
+
+  const getStatusText = (): string => {
+    if (connectionLost) return 'Connection lost';
+    if (alreadyUpToDate) return 'Already up to date';
+    if (hasError) return 'Update failed';
+    if (finished) return `Update complete (${formatElapsed(elapsed)})`;
+    return `Updating... ${formatElapsed(elapsed)}`;
+  };
+
+  const getStatusColor = (): string => {
+    if (connectionLost) return 'text-amber-400';
+    if (alreadyUpToDate) return 'text-blue-400';
+    if (hasError) return 'text-red-400';
+    if (finished) return 'text-green-400';
+    return 'text-gray-400';
   };
 
   return (
@@ -123,32 +172,49 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-gray-700">
           <div>
-            <h2 className="text-lg font-semibold text-white">Updating {instanceName}</h2>
-            <p className="text-sm text-gray-400 mt-0.5">
-              {finished ? (hasError ? 'Update failed' : 'Update complete') : 'Update in progress...'}
-            </p>
+            <h2 className="text-lg font-semibold text-white">{instanceName}</h2>
+            <p className={`text-sm mt-0.5 ${getStatusColor()}`}>{getStatusText()}</p>
           </div>
-          {finished && (
-            <button onClick={handleClose} className="text-gray-400 hover:text-white transition-colors">
-              <XMarkIcon className="h-5 w-5" />
-            </button>
-          )}
+          <button onClick={handleClose} className="text-gray-400 hover:text-white transition-colors">
+            <XMarkIcon className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* Steps */}
+        {/* Content */}
         <div className="p-5 space-y-3">
-          {steps.map((step) => (
-            <StepRow key={step.name} step={step} />
-          ))}
+          {alreadyUpToDate ? (
+            <div className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+              <CheckCircleIcon className="h-8 w-8 text-blue-400 flex-shrink-0" />
+              <div>
+                <p className="text-white font-medium">No update needed</p>
+                <p className="text-sm text-gray-400 mt-0.5">This container is already running the latest version.</p>
+              </div>
+            </div>
+          ) : connectionLost ? (
+            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+              <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />
+              <p className="text-white font-medium">Connection lost</p>
+              <p className="text-sm text-gray-400 text-center">The update may still be running in the background.</p>
+              <button onClick={handleRetryConnection}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm transition-colors">
+                Retry connection
+              </button>
+            </div>
+          ) : (
+            <>
+              {steps.map((step) => (
+                <StepRow key={step.name} step={step} />
+              ))}
+            </>
+          )}
 
           {rollbackMessage && (
-            <div className="mt-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
               <p className="text-sm text-amber-400">{rollbackMessage}</p>
             </div>
           )}
-
           {hasError && errorMessage && (
-            <div className="mt-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
               <p className="text-sm text-red-400">{errorMessage}</p>
             </div>
           )}
@@ -156,16 +222,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
 
         {/* Footer */}
         <div className="p-5 border-t border-gray-700 flex justify-end">
-          <button
-            onClick={handleClose}
-            disabled={!finished}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              finished
-                ? 'bg-primary-600 hover:bg-primary-700 text-white'
-                : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-            }`}
-          >
-            {finished ? 'Close' : 'Updating...'}
+          <button onClick={handleClose}
+            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-white">
+            {autoCloseIn > 0 ? `Close (${autoCloseIn}s)` : 'Close'}
           </button>
         </div>
       </div>
@@ -177,36 +236,21 @@ function StepRow({ step }: { step: StepState }) {
   return (
     <div className="flex items-start gap-3">
       <div className="mt-0.5 flex-shrink-0">
-        <StepIcon status={step.status} />
+        {step.status === 'done' ? <CheckCircleIcon className="h-5 w-5 text-green-400" /> :
+         step.status === 'error' ? <XCircleIcon className="h-5 w-5 text-red-400" /> :
+         step.status === 'in_progress' ? <ArrowPathIcon className="h-5 w-5 text-primary-400 animate-spin" /> :
+         <div className="h-5 w-5 rounded-full border-2 border-gray-600" />}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className={`text-sm font-medium ${
-            step.status === 'done' ? 'text-green-400' :
-            step.status === 'error' ? 'text-red-400' :
-            step.status === 'in_progress' ? 'text-white' :
-            'text-gray-500'
-          }`}>
-            {step.label}
-          </span>
-        </div>
+        <span className={`text-sm font-medium ${
+          step.status === 'done' ? 'text-green-400' :
+          step.status === 'error' ? 'text-red-400' :
+          step.status === 'in_progress' ? 'text-white' : 'text-gray-500'
+        }`}>{step.label}</span>
         {step.detail && step.status === 'in_progress' && (
           <p className="text-xs text-gray-500 font-mono truncate mt-0.5">{step.detail}</p>
         )}
       </div>
     </div>
   );
-}
-
-function StepIcon({ status }: { status: StepStatus }) {
-  switch (status) {
-    case 'done':
-      return <CheckCircleIcon className="h-5 w-5 text-green-400" />;
-    case 'error':
-      return <XCircleIcon className="h-5 w-5 text-red-400" />;
-    case 'in_progress':
-      return <ArrowPathIcon className="h-5 w-5 text-primary-400 animate-spin" />;
-    default:
-      return <div className="h-5 w-5 rounded-full border-2 border-gray-600" />;
-  }
 }
