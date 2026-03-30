@@ -1,5 +1,6 @@
 import type { TraefikInstance } from '../../types/models';
 import { StatusBadge, RoleBadge, ActionMenu, getWafModeColor } from './StatusBadge';
+import { useConfirm } from '../../components/ConfirmModal';
 import {
   PlayIcon,
   StopIcon,
@@ -168,6 +169,7 @@ function InstanceCard({
 function WafStatusCell({ instance, deployWafMutation, undeployWafMutation }: {
   instance: TraefikInstance; deployWafMutation: any; undeployWafMutation: any;
 }) {
+  const confirm = useConfirm();
   return (
     <div className="bg-gray-900/50 rounded-lg p-3">
       <div className="text-xs text-gray-500 mb-1">WAF</div>
@@ -179,7 +181,7 @@ function WafStatusCell({ instance, deployWafMutation, undeployWafMutation }: {
               {instance.wafMode}
             </span>
             <button
-              onClick={() => { if (confirm('Remove WAF container?')) { undeployWafMutation.mutate(instance.id); } }}
+              onClick={async () => { if (await confirm({ title: 'Remove WAF', message: 'Remove WAF container?', confirmLabel: 'Remove', variant: 'warning' })) { undeployWafMutation.mutate(instance.id); } }}
               disabled={undeployWafMutation.isPending}
               className="ml-auto text-xs text-red-400 hover:text-red-300"
             >

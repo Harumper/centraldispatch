@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { apiKeysApi } from '../services/api';
+import { useConfirm } from '../components/ConfirmModal';
 import type { ApiKey } from '../types/models';
 import { AxiosError, AxiosResponse } from 'axios';
 import ApiKeyFormModal from './apiKeys/ApiKeyFormModal';
@@ -18,6 +19,7 @@ import { formatDate } from '../utils/formatDate';
 
 export default function ApiKeys() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [showCreate, setShowCreate] = useState<boolean>(false);
   const [newToken, setNewToken] = useState<string | null>(null);
 
@@ -170,7 +172,7 @@ export default function ApiKeys() {
                     <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${key.isActive ? 'translate-x-6' : 'translate-x-1'}`} />
                   </button>
                   <button
-                    onClick={() => { if (confirm(`Revoke API Key "${key.name}"? This cannot be undone.`)) deleteMutation.mutate(key.id); }}
+                    onClick={async () => { if (await confirm({ title: 'Revoke API Key', message: `Revoke API Key "${key.name}"? This cannot be undone.`, confirmLabel: 'Revoke', variant: 'danger' })) deleteMutation.mutate(key.id); }}
                     disabled={deleteMutation.isPending}
                     className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
                   >

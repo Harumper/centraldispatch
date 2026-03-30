@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BellIcon, PlusIcon, TrashIcon, PencilIcon, BeakerIcon, ClockIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { notificationsApi } from '../services/api';
+import { useConfirm } from '../components/ConfirmModal';
 import { channelTypeIcons, channelTypeColors } from './notifications/constants';
 import ChannelModal from './notifications/ChannelModal';
 import NotificationSidebar from './notifications/NotificationSidebar';
@@ -26,6 +27,7 @@ interface LogsResponse {
 
 export default function Notifications() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [showCreate, setShowCreate] = useState(false);
   const [editChannel, setEditChannel] = useState<NotificationChannel | null>(null);
   const [expandedLogs, setExpandedLogs] = useState(false);
@@ -243,8 +245,8 @@ export default function Notifications() {
                         Edit
                       </button>
                       <button
-                        onClick={() => {
-                          if (confirm(`Delete channel "${channel.name}"? This cannot be undone.`)) {
+                        onClick={async () => {
+                          if (await confirm({ title: 'Delete Channel', message: `Delete channel "${channel.name}"? This cannot be undone.`, confirmLabel: 'Delete', variant: 'danger' })) {
                             deleteMutation.mutate(channel.id);
                           }
                         }}

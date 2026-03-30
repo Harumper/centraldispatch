@@ -7,6 +7,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types';
 import { getWafModeColor } from './StatusBadge';
+import { useConfirm } from '../../components/ConfirmModal';
 
 interface WafTabProps {
   wafContainers: TraefikInstance[];
@@ -17,6 +18,7 @@ interface WafTabProps {
 }
 
 export default function WafTab({ wafContainers, openExclusionsModal, onUndeployWaf, undeployWafPending, onViewDispatchers }: WafTabProps) {
+  const confirm = useConfirm();
   return (
     <div className="space-y-6">
       {/* WAF Info Banner */}
@@ -80,8 +82,8 @@ export default function WafTab({ wafContainers, openExclusionsModal, onUndeployW
                       )}
                     </button>
                     <button
-                      onClick={() => {
-                        if (confirm('Remove this WAF container?\n\nTraffic will go directly to the dispatcher without filtering.')) {
+                      onClick={async () => {
+                        if (await confirm({ title: 'Remove WAF Container', message: 'Remove this WAF container? Traffic will go directly to the dispatcher without filtering.', confirmLabel: 'Remove', variant: 'warning' })) {
                           onUndeployWaf(instance.id);
                         }
                       }}

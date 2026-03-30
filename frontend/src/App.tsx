@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
 import Layout from './components/Layout';
+import { ConfirmProvider } from './components/ConfirmModal';
 import Dashboard from './pages/Dashboard';
 import { CanvasPage as Canvas } from './pages/Canvas';
 import Domains from './pages/Domains';
@@ -38,6 +39,7 @@ function ProtectedRoute({ children }: ProtectedRouteProps) {
 
 function App() {
   return (
+    <ConfirmProvider>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route
@@ -61,6 +63,7 @@ function App() {
         <Route path="docs" element={<Documentation />} />
       </Route>
     </Routes>
+    </ConfirmProvider>
   );
 }
 

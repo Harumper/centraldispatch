@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
+import { useConfirm } from '../../components/ConfirmModal';
 import {
   ArchiveBoxIcon,
   ArrowUturnLeftIcon,
@@ -16,6 +17,7 @@ interface ArchivedSectionProps {
 
 export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectionProps) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
 
   const { data: archivedServices } = useQuery<Service[]>({
     queryKey: ['services-archived'],
@@ -81,7 +83,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                   <ArrowUturnLeftIcon className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => { if (confirm('Permanently delete this service?')) permanentDeleteMutation.mutate(service.id); }}
+                  onClick={async () => { if (await confirm({ title: 'Delete Service', message: 'Permanently delete this service?', confirmLabel: 'Delete', variant: 'danger' })) permanentDeleteMutation.mutate(service.id); }}
                   disabled={permanentDeleteMutation.isPending}
                   className="p-1.5 text-red-400 hover:bg-red-500/10 rounded"
                   title="Delete permanently"

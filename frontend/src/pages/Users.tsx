@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
+import { useConfirm } from '../components/ConfirmModal';
 import UserModal from './users/UserModal';
 import ApprovalModal from './users/ApprovalModal';
 import UserTable from './users/UserTable';
@@ -34,6 +35,7 @@ interface MyInfo {
 
 export default function Users() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const { user: currentUser } = useAuthStore();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -102,8 +104,8 @@ export default function Users() {
     }
   };
 
-  const handleDelete = (user: User) => {
-    if (confirm(`Are you sure you want to delete ${user.name || user.email}?`)) {
+  const handleDelete = async (user: User) => {
+    if (await confirm({ title: 'Delete User', message: `Are you sure you want to delete ${user.name || user.email}?`, confirmLabel: 'Delete', variant: 'danger' })) {
       deleteMutation.mutate(user.id);
     }
   };

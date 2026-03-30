@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../components/ConfirmModal';
 import { traefikApi, containerUpdatesApi } from '../services/api';
 import type { TraefikInstance } from '../types/models';
 import LogsModal from '../components/LogsModal';
@@ -44,6 +45,7 @@ export default function Containers() {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [updateJobInfo, setUpdateJobInfo] = useState<{ instanceId: string; instanceName: string; jobId: string } | null>(null);
 
+  const confirm = useConfirm();
   const closeModal = () => { setShowModal(false); setFormData(INITIAL_FORM_DATA); setEditingInstance(null); };
 
   // Queries
@@ -119,18 +121,20 @@ export default function Containers() {
     }
   };
 
-  const handleAction = (instance: TraefikInstance, action: ActionKey) => {
+  const handleAction = async (instance: TraefikInstance, action: ActionKey) => {
     switch (action) {
       case 'logs': setLogsInstance(instance); setShowLogsModal(true); break;
       case 'config': loadConfigPreview(instance); break;
       case 'generate': generateConfigMutation.mutate(instance.id); break;
       case 'entrypoints': setSelectedInstance(instance); setShowEntryPointsModal(true); break;
       case 'update':
-        if (confirm('Update to latest Traefik version?')) startUpdate(instance.id, instance.name);
+        if (await confirm({ title: 'Update instance', message: `Update "${instance.name}" to latest Traefik version?\n\nThis will pull the latest image, stop, remove, and recreate the container.`, confirmLabel: 'Update', variant: 'warning' }))
+          startUpdate(instance.id, instance.name);
         break;
       case 'edit': handleEdit(instance); break;
       case 'delete':
-        if (confirm('Delete this instance?')) deleteMutation.mutate(instance.id);
+        if (await confirm({ title: 'Delete instance', message: `Delete "${instance.name}"? This cannot be undone.`, confirmLabel: 'Delete', variant: 'danger' }))
+          deleteMutation.mutate(instance.id);
         break;
     }
   };

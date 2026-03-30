@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { certificateApi } from '../../services/api';
+import { useConfirm } from '../../components/ConfirmModal';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import type { Domain, CertificateType } from '../../types';
 
@@ -27,6 +28,7 @@ const CERT_TYPE_LABELS: Record<CertificateType, { label: string; color: string }
 
 export default function CertificateTab({ domain }: CertificateTabProps) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [certInfo, setCertInfo] = useState<CertificateInfo | null>(null);
 
   useEffect(() => {
@@ -123,7 +125,7 @@ export default function CertificateTab({ domain }: CertificateTabProps) {
                   {generateCertMutation.isPending ? 'Regenerating...' : 'Regenerate'}
                 </button>
                 <button type="button"
-                  onClick={() => { if (confirm('Delete this certificate?')) deleteCertMutation.mutate(domain.id); }}
+                  onClick={async () => { if (await confirm({ title: 'Delete Certificate', message: 'Delete this certificate?', confirmLabel: 'Delete', variant: 'danger' })) deleteCertMutation.mutate(domain.id); }}
                   className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">Delete</button>
               </>
             )}

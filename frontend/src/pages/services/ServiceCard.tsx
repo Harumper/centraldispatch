@@ -12,6 +12,7 @@ import {
   PencilIcon,
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceStatus } from '../../types/models';
+import { useConfirm } from '../../components/ConfirmModal';
 
 interface ServiceCardProps {
   service: Service;
@@ -101,6 +102,7 @@ export default function ServiceCard({
   onHealthCheck,
   isHealthChecking,
 }: ServiceCardProps) {
+  const confirm = useConfirm();
   return (
     <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700/50 hover:border-gray-600 transition-colors">
       <div className="flex items-start justify-between">
@@ -211,8 +213,8 @@ export default function ServiceCard({
             <PencilIcon className="h-4 w-4" />
           </button>
           <button
-            onClick={() => {
-              if (confirm('Delete this service?')) {
+            onClick={async () => {
+              if (await confirm({ title: 'Archive service', message: `Archive "${service.name}"? It can be restored within 30 days.`, confirmLabel: 'Archive', variant: 'warning' })) {
                 onDelete(service.id);
               }
             }}

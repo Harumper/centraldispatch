@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
+import { useConfirm } from '../../components/ConfirmModal';
 import {
   PlusIcon,
   XMarkIcon,
@@ -43,6 +44,7 @@ const defaultEpFormData: EntryPointFormData = {
 };
 
 export default function EntryPointsModal({ selectedInstance, onClose }: EntryPointsModalProps) {
+  const confirm = useConfirm();
   const [entryPoints, setEntryPoints] = useState<EntryPoint[]>([]);
   const [showEntryPointForm, setShowEntryPointForm] = useState<boolean>(false);
   const [editingEntryPoint, setEditingEntryPoint] = useState<EntryPoint | null>(null);
@@ -166,7 +168,7 @@ export default function EntryPointsModal({ selectedInstance, onClose }: EntryPoi
                         </div>
                         <div className="flex items-center gap-2">
                           <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-gray-400 hover:text-white"><PencilIcon className="h-4 w-4" /></button>
-                          <button onClick={() => { if (confirm('Delete?')) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
+                          <button onClick={async () => { if (await confirm({ title: 'Delete Entry Point', message: 'Delete this entry point?', confirmLabel: 'Delete', variant: 'danger' })) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
                             className="p-1 text-red-400 hover:text-red-300"><TrashIcon className="h-4 w-4" /></button>
                         </div>
                       </div>

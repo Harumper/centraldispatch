@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ovhApi } from '../services/api';
+import { useConfirm } from '../components/ConfirmModal';
 import type { OvhCredential } from '../types/models';
 import {
   PlusIcon,
@@ -27,6 +28,7 @@ interface TestConnectionResponse {
 
 export default function OvhCredentials() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [showModal, setShowModal] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
@@ -150,7 +152,7 @@ export default function OvhCredentials() {
                     <PencilIcon className="h-5 w-5" />
                   </button>
                   <button
-                    onClick={() => { if (confirm('Delete this credential?')) deleteMutation.mutate(cred.id); }}
+                    onClick={async () => { if (await confirm({ title: 'Delete Credential', message: 'Delete this credential?', confirmLabel: 'Delete', variant: 'danger' })) deleteMutation.mutate(cred.id); }}
                     className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors" title="Delete"
                   >
                     <TrashIcon className="h-5 w-5" />

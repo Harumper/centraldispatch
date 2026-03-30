@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { dynhostApi } from '../../services/api';
+import { useConfirm } from '../../components/ConfirmModal';
 import type { Domain, DynHostProvider } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
 
@@ -46,6 +47,7 @@ const DYNHOST_FORM_INITIAL: DynHostFormState = {
 
 export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTabProps) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [dynhostForm, setDynhostForm] = useState<DynHostFormState>(DYNHOST_FORM_INITIAL);
   const [dynhostConfig, setDynhostConfig] = useState<DynHostConfigData | null>(null);
 
@@ -235,7 +237,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
                 disabled={testDynhostMutation.isPending}>
                 {testDynhostMutation.isPending ? 'Testing...' : 'Test Update'}
               </button>
-              <button type="button" onClick={() => { if (confirm('Delete DynHost configuration?')) deleteDynhostMutation.mutate(domain.id); }}
+              <button type="button" onClick={async () => { if (await confirm({ title: 'Delete DynHost', message: 'Delete DynHost configuration?', confirmLabel: 'Delete', variant: 'danger' })) deleteDynhostMutation.mutate(domain.id); }}
                 className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">Delete</button>
             </>
           )}

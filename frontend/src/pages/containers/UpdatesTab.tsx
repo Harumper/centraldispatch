@@ -8,6 +8,7 @@ import {
   DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import type { ContainerUpdateConfig, ContainerUpdateLog } from '../../types';
+import { useConfirm } from '../../components/ConfirmModal';
 
 interface UpdateStatusData {
   config?: ContainerUpdateConfig;
@@ -35,6 +36,7 @@ interface UpdatesTabProps {
 }
 
 export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: UpdatesTabProps) {
+  const confirm = useConfirm();
   return (
     <div className="space-y-6">
       {/* Status Cards */}
@@ -98,8 +100,8 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                   <span className="text-gray-500 text-sm ml-2">Checked: {new Date(pending.checkedAt).toLocaleString()}</span>
                 </div>
                 <button
-                  onClick={() => {
-                    if (confirm(`Update ${pending.instanceName} to the latest version?`)) {
+                  onClick={async () => {
+                    if (await confirm({ title: 'Update Instance', message: `Update ${pending.instanceName} to the latest version?`, confirmLabel: 'Update', variant: 'warning' })) {
                       onStartUpdate(pending.instanceId, pending.instanceName);
                     }
                   }}

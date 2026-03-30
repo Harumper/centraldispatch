@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { routeApi, domainApi } from '../../services/api';
+import { useConfirm } from '../../components/ConfirmModal';
 import {
   PlusIcon,
   GlobeAltIcon,
@@ -34,6 +35,7 @@ const DEFAULT_ROUTE_FORM: DrawerRouteFormData = {
 
 export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: RoutesSectionProps) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [showAddRoute, setShowAddRoute] = useState<boolean>(false);
   const [routeForm, setRouteForm] = useState<DrawerRouteFormData>({ ...DEFAULT_ROUTE_FORM });
@@ -180,7 +182,7 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
               <RouteItem key={route.id} route={route}
                 onToggle={() => toggleRouteMutation.mutate(route.id)}
                 onEdit={() => handleEditRoute(route)}
-                onDelete={() => { if (confirm('Supprimer cette route ?')) deleteRouteMutation.mutate(route.id); }}
+                onDelete={async () => { if (await confirm({ title: 'Delete Route', message: 'Supprimer cette route ?', confirmLabel: 'Delete', variant: 'danger' })) deleteRouteMutation.mutate(route.id); }}
               />
             ))
           ) : !showAddRoute && (

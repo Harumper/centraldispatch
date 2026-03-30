@@ -1,3 +1,4 @@
+import { useConfirm } from '../../components/ConfirmModal';
 import {
   TrashIcon,
   CogIcon,
@@ -42,6 +43,7 @@ interface DomainCardProps {
 }
 
 export default function DomainCard({ domain, onEdit, onDelete, onSync }: DomainCardProps) {
+  const confirm = useConfirm();
   return (
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
       <div className="flex items-start justify-between">
@@ -110,10 +112,9 @@ export default function DomainCard({ domain, onEdit, onDelete, onSync }: DomainC
             <CogIcon className="h-5 w-5" />
           </button>
           <button
-            onClick={() => {
-              if (confirm('Delete this domain?')) {
+            onClick={async () => {
+              if (await confirm({ title: 'Delete domain', message: `Delete "${domain.name}"? All routes and DNS records will be deleted.`, confirmLabel: 'Delete', variant: 'danger' }))
                 onDelete(domain.id);
-              }
             }}
             className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
             title="Delete"
