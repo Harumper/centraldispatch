@@ -9,6 +9,7 @@ import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
+import ServiceDetail from './pages/services/ServiceDetail';
 import Login from './pages/Login';
 import Documentation from './pages/Documentation';
 import ApiKeys from './pages/ApiKeys';
@@ -55,6 +56,7 @@ function App() {
         <Route path="domains" element={<Domains />} />
         <Route path="containers" element={<Containers />} />
         <Route path="services" element={<Services />} />
+        <Route path="services/:id" element={<ServiceDetail />} />
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="api-keys" element={<ApiKeys />} />
         <Route path="notifications" element={<Notifications />} />

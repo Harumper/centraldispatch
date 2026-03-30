@@ -24,7 +24,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
   };
 
   const goToService = (serviceId: string) => {
-    navigate('/services', { state: { openServiceId: serviceId } });
+    navigate(`/services/${serviceId}`);
   };
 
   return (

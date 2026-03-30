@@ -1,10 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams, useLocation } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi } from '../services/api';
 import ServiceWizard from '../components/ServiceWizard';
-import ServiceDrawer from '../components/ServiceDrawer';
 import ServiceGroup from './services/ServiceGroup';
 import ServiceCard from './services/ServiceCard';
 import ArchivedSection from './services/ArchivedSection';
@@ -32,12 +31,11 @@ export default function Services() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
 
-  // Wizard and drawer state
+  // Wizard state
   const [showWizard, setShowWizard] = useState<boolean>(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
-  const [selectedService, setSelectedService] = useState<Service | null>(null);
-  const [showDrawer, setShowDrawer] = useState<boolean>(false);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   // Fetch services with routes included
@@ -59,18 +57,14 @@ export default function Services() {
     }
   }, [searchParams]);
 
-  // Auto-open service drawer when navigated from domain routes
+  // Auto-navigate to service detail when coming from domain routes
   useEffect(() => {
     const openServiceId = (location.state as { openServiceId?: string } | null)?.openServiceId;
-    if (openServiceId && services) {
-      const service = services.find(s => s.id === openServiceId);
-      if (service) {
-        setSelectedService(service);
-        setShowDrawer(true);
-        window.history.replaceState({}, '');
-      }
+    if (openServiceId) {
+      window.history.replaceState({}, '');
+      navigate(`/services/${openServiceId}`);
     }
-  }, [location.state, services]);
+  }, [location.state, navigate]);
 
   // Group services by domain
   const groupedServices = useMemo<GroupedServices>(() => {
@@ -169,17 +163,12 @@ export default function Services() {
   });
 
   const handleViewService = (service: Service) => {
-    setSelectedService(service);
-    setShowDrawer(true);
+    navigate(`/services/${service.id}`);
   };
 
   const handleCloseWizard = () => {
     setShowWizard(false);
     setEditingService(null);
-  };
-
-  const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['services'] });
   };
 
   return (
@@ -300,17 +289,6 @@ export default function Services() {
         isOpen={showWizard}
         onClose={handleCloseWizard}
         editingService={editingService}
-      />
-
-      {/* Service Drawer */}
-      <ServiceDrawer
-        service={selectedService}
-        isOpen={showDrawer}
-        onClose={() => {
-          setShowDrawer(false);
-          setSelectedService(null);
-        }}
-        onRefresh={handleRefresh}
       />
     </div>
   );
