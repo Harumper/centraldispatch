@@ -8,6 +8,7 @@ import ChannelModal from './notifications/ChannelModal';
 import NotificationSidebar from './notifications/NotificationSidebar';
 import StatsBar from './notifications/StatsBar';
 import type { NotificationChannel, NotificationLog, NotificationEvent } from '../types/models';
+import { formatDate } from '../utils/formatDate';
 
 interface NotificationEventOption {
   value: NotificationEvent;
@@ -84,10 +85,6 @@ export default function Notifications() {
       toast.error(err.response?.data?.error || 'Failed to send test'),
   });
 
-  const formatDate = (date: string | null | undefined): string => {
-    if (!date) return 'Never';
-    return new Date(date).toLocaleString();
-  };
 
   const getEventLabel = (eventValue: string): string => {
     const event = events?.find((e) => e.value === eventValue);

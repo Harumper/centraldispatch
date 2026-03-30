@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { ContainerUpdateConfig } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
+import { formatDate } from '../../utils/formatDate';
 
 interface SchedulePreset {
   value: string;
@@ -68,10 +69,6 @@ export default function ContainerUpdatesSection() {
     onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || 'Check failed'),
   });
 
-  const formatDate = (date: string | null | undefined): string => {
-    if (!date) return 'Never';
-    return new Date(date).toLocaleString();
-  };
 
   if (isLoading) {
     return (

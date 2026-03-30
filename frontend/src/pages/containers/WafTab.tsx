@@ -5,7 +5,8 @@ import {
   XCircleIcon,
   DocumentTextIcon,
 } from '@heroicons/react/24/outline';
-import type { TraefikInstance, WafMode } from '../../types';
+import type { TraefikInstance } from '../../types';
+import { getWafModeColor } from './StatusBadge';
 
 interface WafTabProps {
   wafContainers: TraefikInstance[];
@@ -14,14 +15,6 @@ interface WafTabProps {
   undeployWafPending: boolean;
   onViewDispatchers: () => void;
 }
-
-const getWafModeColor = (mode: WafMode): string => {
-  switch (mode) {
-    case 'BLOCK': return 'bg-red-500/20 text-red-300';
-    case 'DETECT': return 'bg-yellow-500/20 text-yellow-300';
-    default: return 'bg-gray-500/20 text-gray-300';
-  }
-};
 
 export default function WafTab({ wafContainers, openExclusionsModal, onUndeployWaf, undeployWafPending, onViewDispatchers }: WafTabProps) {
   return (

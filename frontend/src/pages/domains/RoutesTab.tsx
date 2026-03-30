@@ -11,7 +11,6 @@ import type { Domain, Route } from '../../types';
 interface RoutesTabProps {
   domain: Domain;
   domainRoutes: Route[];
-  setDomainRoutes: React.Dispatch<React.SetStateAction<Route[]>>;
 }
 
 export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {

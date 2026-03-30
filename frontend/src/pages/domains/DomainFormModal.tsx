@@ -108,7 +108,6 @@ export default function DomainFormModal({
             <RoutesTab
               domain={editingDomain}
               domainRoutes={domainRoutes}
-              setDomainRoutes={setDomainRoutes}
             />
           )}
 

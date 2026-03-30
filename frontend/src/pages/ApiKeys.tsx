@@ -14,6 +14,7 @@ import { apiKeysApi } from '../services/api';
 import type { ApiKey } from '../types/models';
 import { AxiosError, AxiosResponse } from 'axios';
 import ApiKeyFormModal from './apiKeys/ApiKeyFormModal';
+import { formatDate } from '../utils/formatDate';
 
 export default function ApiKeys() {
   const queryClient = useQueryClient();
@@ -48,10 +49,6 @@ export default function ApiKeys() {
     toast.success('Copied to clipboard');
   };
 
-  const formatDate = (date: string | null | undefined): string => {
-    if (!date) return 'Never';
-    return new Date(date).toLocaleString();
-  };
 
   return (
     <div className="p-8">
