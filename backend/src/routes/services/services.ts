@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
@@ -102,11 +103,19 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Service not found' });
     }
 
-    // Unlink routes first
-    await prisma.route.updateMany({
+    // Collect affected Traefik instances before deleting
+    const affectedRoutes = await prisma.route.findMany({
       where: { serviceId: id },
-      data: { serviceId: null }
+      include: { domain: { select: { traefikId: true } } }
     });
+    const traefikIds = [...new Set(
+      affectedRoutes
+        .filter(r => r.domain?.traefikId)
+        .map(r => r.domain!.traefikId!)
+    )];
+
+    // Delete all routes linked to this service
+    await prisma.route.deleteMany({ where: { serviceId: id } });
 
     await prisma.service.delete({ where: { id } });
 
@@ -119,6 +128,13 @@ router.delete('/:id', async (req, res) => {
       previousState: service,
       userId: req.session?.user?.id
     });
+
+    // Auto-apply config for affected instances
+    for (const traefikId of traefikIds) {
+      traefikService.autoApplyConfig(traefikId).catch(err => {
+        console.error('[Service Delete] Auto-apply failed:', err);
+      });
+    }
 
     res.json({ success: true });
   } catch (error) {
