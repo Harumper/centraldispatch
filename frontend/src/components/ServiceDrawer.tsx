@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../services/api';
@@ -21,8 +20,6 @@ interface ServiceDrawerProps {
   onRefresh?: () => void;
 }
 
-type SectionName = 'info' | 'backends' | 'routes' | '';
-
 const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'bg-green-500/20 text-green-300 border-green-500/50',
   OFFLINE: 'bg-red-500/20 text-red-300 border-red-500/50',
@@ -32,7 +29,6 @@ const statusColors: Record<ServiceStatus, string> = {
 
 export default function ServiceDrawer({ service, isOpen, onClose, onRefresh }: ServiceDrawerProps) {
   const queryClient = useQueryClient();
-  const [activeSection, setActiveSection] = useState<SectionName>('info');
 
   const healthCheckMutation = useMutation({
     mutationFn: (id: string) => serviceApi.checkHealth(id),
@@ -48,22 +44,11 @@ export default function ServiceDrawer({ service, isOpen, onClose, onRefresh }: S
 
   if (!isOpen || !service) return null;
 
-  const toggleSection = (section: SectionName) => {
-    setActiveSection(activeSection === section ? '' : section);
-  };
-
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/30 z-40"
-        onClick={onClose}
-      />
-
-      {/* Drawer */}
-      <div className="fixed right-0 top-0 h-full w-full max-w-lg bg-gray-800 border-l border-gray-700 z-50 flex flex-col shadow-2xl">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-gray-800 rounded-xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col shadow-2xl border border-gray-700">
         {/* Header */}
-        <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+        <div className="p-5 border-b border-gray-700 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-lg ${
               service.status === 'ONLINE' ? 'bg-green-500/20' : 'bg-gray-700'
@@ -105,30 +90,30 @@ export default function ServiceDrawer({ service, isOpen, onClose, onRefresh }: S
           </div>
         </div>
 
-        {/* Content */}
+        {/* Content — all sections visible */}
         <div className="flex-1 overflow-y-auto">
           <ServiceInfoSection
             service={service}
-            isOpen={activeSection === 'info'}
-            onToggle={() => toggleSection('info')}
+            isOpen={true}
+            onToggle={() => {}}
             onRefresh={onRefresh}
           />
 
           <BackendsSection
             service={service}
-            isOpen={activeSection === 'backends'}
-            onToggle={() => toggleSection('backends')}
+            isOpen={true}
+            onToggle={() => {}}
             onRefresh={onRefresh}
           />
 
           <RoutesSection
             service={service}
-            isOpen={activeSection === 'routes'}
-            onToggle={() => toggleSection('routes')}
+            isOpen={true}
+            onToggle={() => {}}
             onRefresh={onRefresh}
           />
         </div>
       </div>
-    </>
+    </div>
   );
 }

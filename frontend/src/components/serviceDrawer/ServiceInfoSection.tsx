@@ -5,8 +5,6 @@ import { serviceApi } from '../../services/api';
 import {
   PencilIcon,
   ServerIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 import type { Service } from '../../types/models';
 
@@ -115,32 +113,20 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
 
   return (
     <div className="border-b border-gray-700">
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 hover:bg-gray-750"
-      >
+      <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
-          {isOpen ? (
-            <ChevronDownIcon className="h-4 w-4 text-gray-400" />
-          ) : (
-            <ChevronRightIcon className="h-4 w-4 text-gray-400" />
-          )}
           <ServerIcon className="h-4 w-4 text-gray-400" />
           <span className="text-white font-medium">Informations</span>
         </div>
         {!isEditing && (
           <button
-            onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-              e.stopPropagation();
-              setIsEditing(true);
-              if (!isOpen) onToggle();
-            }}
+            onClick={() => setIsEditing(true)}
             className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
           >
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
-      </button>
+      </div>
 
       {isOpen && (
         <div className="p-4 pt-0 space-y-4">

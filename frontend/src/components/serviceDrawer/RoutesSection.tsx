@@ -5,8 +5,6 @@ import { routeApi, domainApi } from '../../services/api';
 import {
   PlusIcon,
   GlobeAltIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 import { RouteForm, RouteItem } from './RouteEditModal';
 import type { DrawerRouteFormData } from './RouteEditModal';
@@ -155,19 +153,18 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
 
   return (
     <div className="border-b border-gray-700">
-      <button onClick={onToggle} className="w-full flex items-center justify-between p-4 hover:bg-gray-750">
+      <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
-          {isOpen ? <ChevronDownIcon className="h-4 w-4 text-gray-400" /> : <ChevronRightIcon className="h-4 w-4 text-gray-400" />}
           <GlobeAltIcon className="h-4 w-4 text-cyan-400" />
           <span className="text-white font-medium">Routes</span>
           <span className="text-xs text-gray-500">({service.routes?.length || 0})</span>
         </div>
         <button
-          onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleAddRoute(); if (!isOpen) onToggle(); }}
+          onClick={handleAddRoute}
           className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded" title="Add route">
           <PlusIcon className="h-4 w-4" />
         </button>
-      </button>
+      </div>
 
       {isOpen && (
         <div className="p-4 pt-0 space-y-3">

@@ -4,8 +4,6 @@ import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
 import {
   ScaleIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
   PencilIcon,
   PlusIcon,
   TrashIcon,
@@ -79,33 +77,21 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
 
   return (
     <div className="border-b border-gray-700">
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 hover:bg-gray-750"
-      >
+      <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
-          {isOpen ? (
-            <ChevronDownIcon className="h-4 w-4 text-gray-400" />
-          ) : (
-            <ChevronRightIcon className="h-4 w-4 text-gray-400" />
-          )}
           <ScaleIcon className="h-4 w-4 text-purple-400" />
           <span className="text-white font-medium">Backends</span>
           <span className="text-xs text-gray-500">({service.backends?.length || 0})</span>
         </div>
         {!isEditing && (
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              startEditing();
-              if (!isOpen) onToggle();
-            }}
+            onClick={startEditing}
             className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
           >
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
-      </button>
+      </div>
 
       {isOpen && (
         <div className="p-4 pt-0 space-y-2">
