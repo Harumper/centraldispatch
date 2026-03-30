@@ -18,6 +18,7 @@ interface ServiceGroupService {
   port?: number | null;
   status: ServiceStatus;
   routes?: { id: string }[];
+  backends?: { url: string }[];
 }
 
 interface ServiceGroupNodeData {
