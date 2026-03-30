@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi } from '../services/api';
 import ServiceWizard from '../components/ServiceWizard';
@@ -30,6 +30,7 @@ interface GroupedServices {
 export default function Services() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
 
   // Wizard and drawer state
   const [showWizard, setShowWizard] = useState<boolean>(false);
@@ -44,6 +45,20 @@ export default function Services() {
       setShowWizard(true);
     }
   }, [searchParams]);
+
+  // Auto-open service drawer when navigated from domain routes
+  useEffect(() => {
+    const openServiceId = (location.state as { openServiceId?: string } | null)?.openServiceId;
+    if (openServiceId && services) {
+      const service = services.find(s => s.id === openServiceId);
+      if (service) {
+        setSelectedService(service);
+        setShowDrawer(true);
+        // Clear state to avoid re-opening on re-render
+        window.history.replaceState({}, '');
+      }
+    }
+  }, [location.state, services]);
 
   // Fetch services with routes included
   const { data: services, isLoading } = useQuery<Service[]>({

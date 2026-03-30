@@ -118,6 +118,7 @@ export default function ServiceDrawer({ service, isOpen, onClose, onRefresh }: S
             service={service}
             isOpen={activeSection === 'backends'}
             onToggle={() => toggleSection('backends')}
+            onRefresh={onRefresh}
           />
 
           <RoutesSection

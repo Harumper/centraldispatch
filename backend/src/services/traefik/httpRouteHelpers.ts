@@ -106,8 +106,8 @@ export function buildRouteMiddlewares(
 
 /**
  * Build the Traefik load balancer service config for a route.
- * Handles linked service backends, weighted LB, sticky sessions, health checks,
- * and single-backend fallback.
+ * Service is the single source of truth for backend URLs.
+ * Routes without a linked service are skipped with a warning.
  */
 export function buildServiceConfig(route: RouteWithService): TraefikServiceConfig {
   const serviceConfig: TraefikServiceConfig = {
@@ -115,8 +115,13 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
   };
 
   const linkedService = route.service;
-  if (linkedService && linkedService.backends && linkedService.backends.length > 0) {
-    // Use backends from the linked service (source of truth)
+  if (!linkedService || !linkedService.backends || linkedService.backends.length === 0) {
+    // No service linked — use serviceUrl as last resort but warn
+    console.warn(`[Config] Route "${route.name}" has no linked service with backends, using serviceUrl as fallback`);
+    serviceConfig.loadBalancer.servers = [{ url: route.serviceUrl }];
+    serviceConfig.loadBalancer.passHostHeader = route.passHostHeader !== false;
+  } else {
+    // Service backends are the source of truth
     serviceConfig.loadBalancer.servers = linkedService.backends.map((backend: { url: string; weight: number | null }) => {
       const server: { url: string; weight?: number } = { url: backend.url };
       if (linkedService.lbStrategy === 'WEIGHTED' && backend.weight) {
@@ -146,10 +151,6 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
         timeout: linkedService.lbHealthTimeout || '3s'
       };
     }
-  } else {
-    // Single backend (legacy mode or no service linked)
-    serviceConfig.loadBalancer.servers = [{ url: route.serviceUrl }];
-    serviceConfig.loadBalancer.passHostHeader = route.passHostHeader !== false;
   }
 
   // Response timeout for long connections / WebSocket

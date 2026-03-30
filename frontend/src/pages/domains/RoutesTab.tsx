@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { routeApi } from '../../services/api';
 import {
   PencilIcon,
   ShieldExclamationIcon,
   XMarkIcon,
+  ArrowTopRightOnSquareIcon,
 } from '@heroicons/react/24/outline';
 import type { Domain, Route, RouteType, WafMode, WafLevel } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
@@ -14,7 +16,6 @@ interface RouteFormState {
   subdomain: string;
   pathPrefix: string;
   type: RouteType;
-  serviceUrl: string;
   enabled: boolean;
   tlsEnabled: boolean;
   websocket: boolean;
@@ -31,12 +32,13 @@ interface RoutesTabProps {
 }
 
 const ROUTE_FORM_INITIAL: RouteFormState = {
-  subdomain: '', pathPrefix: '', type: 'HTTP', serviceUrl: '',
+  subdomain: '', pathPrefix: '', type: 'HTTP',
   enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
   wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 };
 
 export default function RoutesTab({ domain, domainRoutes, setDomainRoutes }: RoutesTabProps) {
+  const navigate = useNavigate();
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [routeForm, setRouteForm] = useState<RouteFormState>(ROUTE_FORM_INITIAL);
 
@@ -59,7 +61,7 @@ export default function RoutesTab({ domain, domainRoutes, setDomainRoutes }: Rou
   const handleEditRoute = (route: Route): void => {
     setRouteForm({
       subdomain: route.subdomain || '@', pathPrefix: route.pathPrefix || '',
-      type: route.type || 'HTTP', serviceUrl: route.serviceUrl || '',
+      type: route.type || 'HTTP',
       enabled: route.enabled !== false, tlsEnabled: route.tlsEnabled !== false,
       websocket: route.websocket || false, stripPrefix: route.stripPrefix || false,
       wafEnabled: route.wafEnabled || false, wafMode: route.wafMode || 'BLOCK',
@@ -71,6 +73,13 @@ export default function RoutesTab({ domain, domainRoutes, setDomainRoutes }: Rou
   const handleSaveRoute = (): void => {
     if (!editingRoute) return;
     updateRouteMutation.mutate({ routeId: editingRoute.id, data: routeForm });
+  };
+
+  const getRouteBackendUrl = (route: Route): string => {
+    if (route.service?.backends?.length) {
+      return route.service.backends[0].url;
+    }
+    return route.serviceUrl || 'No backend configured';
   };
 
   return (
@@ -89,7 +98,7 @@ export default function RoutesTab({ domain, domainRoutes, setDomainRoutes }: Rou
             const fullDomain = route.subdomain === '@' ? domain.name : `${route.subdomain}.${domain.name}`;
             return (
               <div key={route.id} className="flex items-center justify-between p-3 bg-gray-700/50 rounded-lg group">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-cyan-400 font-mono">{fullDomain}</span>
                     {route.pathPrefix && <span className="text-xs text-gray-500">{route.pathPrefix}</span>}
@@ -103,7 +112,19 @@ export default function RoutesTab({ domain, domainRoutes, setDomainRoutes }: Rou
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">&rarr; {route.serviceUrl}</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-gray-500">&rarr; {getRouteBackendUrl(route)}</span>
+                    {route.service && (
+                      <button
+                        onClick={() => navigate('/services', { state: { openServiceId: route.service?.id } })}
+                        className="text-xs text-primary-400 hover:text-primary-300 flex items-center gap-0.5"
+                        title="Edit in Services"
+                      >
+                        <ArrowTopRightOnSquareIcon className="h-3 w-3" />
+                        <span>{route.service.name}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <button onClick={() => handleEditRoute(route)} className="p-2 text-gray-400 hover:text-white hover:bg-gray-600 rounded-lg transition-colors" title="Edit route">
                   <PencilIcon className="h-4 w-4" />
@@ -114,7 +135,7 @@ export default function RoutesTab({ domain, domainRoutes, setDomainRoutes }: Rou
         </div>
       )}
 
-      {/* Route Edit Modal */}
+      {/* Route Edit Modal — routing config only, no service URL */}
       {editingRoute && (
         <RouteEditModal
           routeForm={routeForm}
@@ -147,6 +168,18 @@ function RouteEditModal({ routeForm, setRouteForm, editingRoute, onClose, onSave
           <button onClick={onClose} className="p-1 text-gray-400 hover:text-white"><XMarkIcon className="h-5 w-5" /></button>
         </div>
         <div className="space-y-4">
+          {/* Service URL — read-only info */}
+          {editingRoute.service && (
+            <div className="p-3 bg-gray-900/50 rounded-lg">
+              <p className="text-xs text-gray-500 mb-1">Service: {editingRoute.service.name}</p>
+              <p className="text-sm text-gray-300 font-mono">
+                {editingRoute.service.backends?.length
+                  ? editingRoute.service.backends[0].url
+                  : editingRoute.serviceUrl}
+              </p>
+              <p className="text-xs text-gray-600 mt-1">To change the backend URL, edit the service in the Services page.</p>
+            </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Subdomain</label>
             <input type="text" value={routeForm.subdomain}
@@ -159,13 +192,6 @@ function RouteEditModal({ routeForm, setRouteForm, editingRoute, onClose, onSave
             <input type="text" value={routeForm.pathPrefix}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRouteForm({ ...routeForm, pathPrefix: e.target.value })}
               placeholder="/api, /v1, etc."
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1">Service URL</label>
-            <input type="text" value={routeForm.serviceUrl}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRouteForm({ ...routeForm, serviceUrl: e.target.value })}
-              placeholder="http://service:8080"
               className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500" />
           </div>
           <div>
