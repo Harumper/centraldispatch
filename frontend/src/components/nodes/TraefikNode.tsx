@@ -34,7 +34,7 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
   return (
     <div
       className={clsx(
-        'px-4 py-3 rounded-lg border-2 min-w-[200px] transition-all',
+        'px-4 py-3 rounded-lg border-2 w-[240px] transition-all',
         roleColors[data.role] || 'border-gray-500 bg-gray-500/10',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
       )}

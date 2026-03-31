@@ -73,7 +73,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
         'rounded-lg border-2 transition-all',
         statusColors[data.status] || 'border-gray-500 bg-gray-500/10',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
-        expanded ? 'min-w-[280px]' : 'min-w-[180px]'
+        'w-[240px]'
       )}
     >
       {/* Handles */}

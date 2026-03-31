@@ -45,7 +45,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
         'rounded-lg border-2 transition-all bg-gray-800/90',
         offlineCount > 0 ? 'border-orange-500' : 'border-orange-400',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
-        expanded ? 'min-w-[300px]' : 'min-w-[180px]'
+        'w-[240px]'
       )}
     >
       {/* Handles */}

@@ -45,7 +45,7 @@ function InternetNode({ data, selected }: NodeProps<InternetNodeData>) {
   return (
     <div
       className={clsx(
-        'px-5 py-4 rounded-xl border-2 min-w-[180px] transition-all relative overflow-hidden',
+        'px-5 py-4 rounded-xl border-2 w-[240px] transition-all relative overflow-hidden',
         isOnline
           ? 'border-emerald-500 bg-gradient-to-br from-emerald-900/30 to-emerald-950/50'
           : 'border-red-500 bg-gradient-to-br from-red-900/30 to-red-950/50',

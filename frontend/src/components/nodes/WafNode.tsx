@@ -24,7 +24,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
   return (
     <div
       className={clsx(
-        'px-4 py-3 rounded-lg border-2 min-w-[180px] transition-all',
+        'px-4 py-3 rounded-lg border-2 w-[240px] transition-all',
         'border-amber-500 bg-amber-500/10',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
       )}

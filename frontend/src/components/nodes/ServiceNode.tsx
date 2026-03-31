@@ -91,10 +91,9 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
   return (
     <div
       className={clsx(
-        'rounded-lg border-2 min-w-[200px] transition-all',
+        'rounded-lg border-2 w-[240px] transition-all',
         statusBorders[data.status] || 'border-gray-500 bg-gray-500/10',
-        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
-        isExpanded && 'min-w-[280px]'
+        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
       )}
     >
       {/* 1 handle per side - orange for services */}
