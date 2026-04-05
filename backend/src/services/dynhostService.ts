@@ -126,7 +126,7 @@ export async function checkAndUpdateConfig(configId: string): Promise<DynHostChe
     await prisma.dynHostConfig.update({
       where: { id: configId },
       data: {
-        lastError: error instanceof Error ? error.message : String(error),
+        lastError: error instanceof Error ? error.message : (typeof error === 'object' && error !== null ? JSON.stringify(error) : String(error)),
         lastUpdate: new Date()
       }
     });

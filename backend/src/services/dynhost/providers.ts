@@ -226,7 +226,16 @@ export async function updateOvhApi(config: DynHostConfig, ip: string, ovhCredent
     return { success: true, message: `Updated to ${ip} via OVH API` };
   } catch (error: unknown) {
     console.error('OVH API error:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
+    let errorMessage: string;
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    } else if (typeof error === 'object' && error !== null) {
+      // OVH API returns objects like { error: 403, message: "..." }
+      const e = error as Record<string, unknown>;
+      errorMessage = e.message ? String(e.message) : JSON.stringify(error);
+    } else {
+      errorMessage = String(error);
+    }
     throw new Error(`OVH API error: ${errorMessage}`);
   }
 }
