@@ -62,10 +62,10 @@ function InstanceCard({ instance, onAction }: {
             <button
               onClick={() => navigate(`/containers/${instance.id}`)}
               className="flex items-center gap-2 px-3 py-2 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors"
-              title="Edit instance"
+              title="View details"
             >
               <PencilIcon className="h-4 w-4" />
-              <span className="text-sm font-medium">Edit</span>
+              <span className="text-sm font-medium">Details</span>
             </button>
             <ActionMenu instance={instance} onAction={(action) => onAction(instance, action)} isLoading={false} />
           </div>
