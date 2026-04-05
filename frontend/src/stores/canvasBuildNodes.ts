@@ -3,8 +3,9 @@ import type { TraefikInstance, Domain, Service } from '../types/models';
 
 const NODE_W = 240;
 const NODE_H = 120;
-const RANK_GAP = 180; // vertical gap between ranks
-const MIN_RADIUS = 200; // minimum arc radius for children spread
+const NODE_SPACING = 60; // minimum gap between nodes
+const RANK_GAP = 200; // vertical gap between ranks
+const ARC_DEGREES = 270; // arc spread in degrees
 const EDGE_STYLE = { strokeWidth: 2 };
 const COLORS = { traefik: '#10b981', waf: '#f59e0b', domain: '#0ea5e9', service: '#f97316' };
 
@@ -12,21 +13,34 @@ type Pos = { x: number; y: number };
 type BuildResult = { nodes: Node[]; edges: Edge[] };
 
 /**
- * Place children in a 180° arc (semicircle) below a parent node.
- * Returns positions centered under parentPos.
+ * Place children in a 270° arc below a parent node.
+ * Radius auto-calculated to prevent overlapping based on node width.
  */
-function arcLayout(parentPos: Pos, count: number, radius?: number): Pos[] {
+function arcLayout(parentPos: Pos, count: number): Pos[] {
   if (count === 0) return [];
   if (count === 1) return [{ x: parentPos.x, y: parentPos.y + RANK_GAP }];
 
-  const r = radius || Math.max(MIN_RADIUS, count * 80);
+  // Calculate minimum radius so nodes don't overlap
+  // Chord between adjacent nodes must be >= NODE_W + NODE_SPACING
+  const arcRad = (ARC_DEGREES / 180) * Math.PI;
+  const angleBetween = arcRad / (count - 1);
+  const minChord = NODE_W + NODE_SPACING;
+  // chord = 2 * r * sin(angleBetween / 2) => r = minChord / (2 * sin(angleBetween / 2))
+  const r = Math.max(200, minChord / (2 * Math.sin(angleBetween / 2)));
+
+  // Arc centered below parent: from (π + halfArc) to (π - halfArc)
+  // This puts the arc opening downward
+  const halfArc = arcRad / 2;
+  const startAngle = Math.PI / 2 + halfArc; // left side
+  const endAngle = Math.PI / 2 - halfArc;   // right side
+
   const positions: Pos[] = [];
   for (let i = 0; i < count; i++) {
-    // Spread from π (left) to 0 (right) — 180° arc below parent
-    const angle = Math.PI - (i / (count - 1)) * Math.PI;
+    const t = i / (count - 1);
+    const angle = startAngle + t * (endAngle - startAngle);
     positions.push({
       x: parentPos.x + r * Math.cos(angle),
-      y: parentPos.y + RANK_GAP + r * Math.sin(angle) * 0.5, // flatten the arc vertically
+      y: parentPos.y + RANK_GAP + r - r * Math.sin(angle), // offset so top of arc is at RANK_GAP
     });
   }
   return positions;
