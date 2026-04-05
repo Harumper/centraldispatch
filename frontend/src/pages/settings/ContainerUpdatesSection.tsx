@@ -72,14 +72,14 @@ export default function ContainerUpdatesSection() {
 
   if (isLoading) {
     return (
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+      <div>
         <div className="animate-pulse h-40 bg-gray-700 rounded"></div>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+    <div>
       <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
         <ArrowPathIcon className="h-5 w-5 mr-2 text-blue-400" />Container Auto-Updates
       </h2>

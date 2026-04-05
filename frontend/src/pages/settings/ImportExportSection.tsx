@@ -102,17 +102,17 @@ export default function ImportExportSection() {
   };
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+    <div>
       <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
         <DocumentTextIcon className="h-5 w-5 mr-2" />Import / Export YAML
       </h2>
 
       <div className="mb-4">
-        <label className="block text-sm text-gray-400 mb-2">Instance Traefik (optionnel)</label>
+        <label className="block text-sm text-gray-400 mb-2">Traefik Instance (optional)</label>
         <select value={selectedTraefik}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedTraefik(e.target.value)}
           className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500">
-          <option value="">Toutes les instances</option>
+          <option value="">All instances</option>
           {traefikInstances?.map((t) => (<option key={t.id} value={t.id}>{t.name} ({t.role})</option>))}
         </select>
       </div>
@@ -121,7 +121,7 @@ export default function ImportExportSection() {
         <label className="block text-sm text-gray-400 mb-2">Configuration YAML</label>
         <textarea value={yamlConfig}
           onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setYamlConfig(e.target.value)}
-          placeholder={`# Exemple de configuration:\nmy-app:\n  domain: app.example.com\n  target: http://10.0.0.10:3000\n\nmy-api:\n  domain: api.example.com\n  target: https://10.0.0.10:8443\n  option: insecureTransport`}
+          placeholder={`# Example configuration:\nmy-app:\n  domain: app.example.com\n  target: http://10.0.0.10:3000\n\nmy-api:\n  domain: api.example.com\n  target: https://10.0.0.10:8443\n  option: insecureTransport`}
           rows={10}
           className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white font-mono text-sm focus:ring-2 focus:ring-primary-500 placeholder-gray-500" />
       </div>
@@ -129,50 +129,50 @@ export default function ImportExportSection() {
       <div className="flex gap-3 mb-4">
         <button onClick={() => previewMutation.mutate()} disabled={!yamlConfig.trim() || previewMutation.isPending}
           className="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors">
-          <DocumentTextIcon className="h-4 w-4 mr-2" />{previewMutation.isPending ? 'Analyse...' : 'Previsualiser'}
+          <DocumentTextIcon className="h-4 w-4 mr-2" />{previewMutation.isPending ? 'Analyzing...' : 'Preview'}
         </button>
         <button onClick={() => importMutation.mutate()} disabled={!yamlConfig.trim() || importMutation.isPending}
           className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors">
-          <ArrowUpTrayIcon className="h-4 w-4 mr-2" />{importMutation.isPending ? 'Import...' : 'Importer'}
+          <ArrowUpTrayIcon className="h-4 w-4 mr-2" />{importMutation.isPending ? 'Importing...' : 'Import'}
         </button>
         <button onClick={handleExport}
           className="flex items-center px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors ml-auto">
-          <ArrowDownTrayIcon className="h-4 w-4 mr-2" />Exporter
+          <ArrowDownTrayIcon className="h-4 w-4 mr-2" />Export
         </button>
       </div>
 
       {showPreview && previewResult && (
         <div className="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
-          <h3 className="text-white font-medium mb-3">Previsualisation</h3>
+          <h3 className="text-white font-medium mb-3">Preview</h3>
           <div className="grid grid-cols-4 gap-3 mb-4">
             <div className="bg-gray-700 rounded p-3 text-center">
               <div className="text-2xl font-bold text-blue-400">{previewResult.summary?.domainsCreated || 0}</div>
-              <div className="text-xs text-gray-400">Domaines a creer</div>
+              <div className="text-xs text-gray-400">Domains to create</div>
             </div>
             <div className="bg-gray-700 rounded p-3 text-center">
               <div className="text-2xl font-bold text-green-400">{previewResult.summary?.servicesCreated || 0}</div>
-              <div className="text-xs text-gray-400">Services a creer</div>
+              <div className="text-xs text-gray-400">Services to create</div>
             </div>
             <div className="bg-gray-700 rounded p-3 text-center">
               <div className="text-2xl font-bold text-purple-400">{previewResult.summary?.routesCreated || previewResult.details?.routes?.length || 0}</div>
-              <div className="text-xs text-gray-400">Routes a creer</div>
+              <div className="text-xs text-gray-400">Routes to create</div>
             </div>
             <div className="bg-gray-700 rounded p-3 text-center">
               <div className="text-2xl font-bold text-yellow-400">{previewResult.summary?.skipped || 0}</div>
-              <div className="text-xs text-gray-400">Ignorees</div>
+              <div className="text-xs text-gray-400">Skipped</div>
             </div>
           </div>
 
           {previewResult.details?.domains && previewResult.details.domains.length > 0 && (
             <div className="mb-3">
-              <h4 className="text-sm text-gray-400 mb-2">Domaines</h4>
+              <h4 className="text-sm text-gray-400 mb-2">Domains</h4>
               <div className="space-y-1">
                 {previewResult.details.domains.map((d, i) => (
                   <div key={i} className="flex items-center text-sm">
                     {d.wouldCreate || d.created ? <CheckCircleIcon className="h-4 w-4 text-green-400 mr-2" /> : <ExclamationTriangleIcon className="h-4 w-4 text-yellow-400 mr-2" />}
                     <span className="text-white">{d.name}</span>
                     {d.isLocal && <span className="ml-2 px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded">LOCAL</span>}
-                    {d.existing && <span className="ml-2 text-gray-500 text-xs">existant</span>}
+                    {d.existing && <span className="ml-2 text-gray-500 text-xs">existing</span>}
                   </div>
                 ))}
               </div>
@@ -197,7 +197,7 @@ export default function ImportExportSection() {
 
           {previewResult.details?.errors && previewResult.details.errors.length > 0 && (
             <div>
-              <h4 className="text-sm text-red-400 mb-2">Erreurs</h4>
+              <h4 className="text-sm text-red-400 mb-2">Errors</h4>
               <div className="space-y-1">
                 {previewResult.details.errors.map((e, i) => (
                   <div key={i} className="flex items-center text-sm">
@@ -210,7 +210,7 @@ export default function ImportExportSection() {
           )}
 
           <button onClick={() => setShowPreview(false)} className="mt-3 text-sm text-gray-400 hover:text-white">
-            Fermer la previsualisation
+            Close preview
           </button>
         </div>
       )}
