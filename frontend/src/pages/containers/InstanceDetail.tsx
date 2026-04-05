@@ -197,7 +197,8 @@ export default function InstanceDetail() {
         {activeTab === 'config' && (
           <ConfigSection instance={instance} formData={formData} setFormData={setFormData}
             isEditing={isEditing} onStartEdit={startEditing} onCancel={() => setIsEditing(false)}
-            onSubmit={handleSubmit} masterInstances={masterInstances} isPending={updateMutation.isPending} />
+            onSubmit={handleSubmit} masterInstances={masterInstances} isPending={updateMutation.isPending}
+            onDelete={handleDelete} hasDomains={hasDomains} />
         )}
         {activeTab === 'entrypoints' && (
           <EntryPointsModal selectedInstance={instance} onClose={noop} inline />
@@ -220,26 +221,6 @@ export default function InstanceDetail() {
             <div className="text-center py-12 text-gray-400">Click tab to load config preview</div>
           )
         )}
-      </div>
-
-      {/* Danger Zone */}
-      <div className="mt-8 bg-red-500/5 border border-red-500/20 rounded-xl p-6">
-        <div className="flex items-center gap-2 mb-3">
-          <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-          <h3 className="text-red-400 font-medium">Danger Zone</h3>
-        </div>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-300">Delete this instance</p>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {hasDomains ? 'Detach all domains before deleting this instance.' : 'This action cannot be undone.'}
-            </p>
-          </div>
-          <button onClick={handleDelete} disabled={hasDomains}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            <TrashIcon className="h-4 w-4" /> Delete Instance
-          </button>
-        </div>
       </div>
 
       {/* Update Progress Modal */}
