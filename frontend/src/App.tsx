@@ -7,6 +7,7 @@ import { CanvasPage as Canvas } from './pages/Canvas';
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
+import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
@@ -62,6 +63,7 @@ function App() {
         <Route path="services" element={<Services />} />
         <Route path="services/:id" element={<ServiceDetail />} />
         <Route path="ovh" element={<OvhCredentials />} />
+        <Route path="ovh/:id" element={<OvhCredentialDetail />} />
         <Route path="api-keys" element={<ApiKeys />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="users" element={<Users />} />

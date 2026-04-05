@@ -44,7 +44,10 @@ router.get('/credentials/:id', async (req, res) => {
         lastError: true,
         createdAt: true,
         domains: {
-          select: { id: true, name: true }
+          select: { id: true, name: true, provider: true }
+        },
+        _count: {
+          select: { domains: true }
         }
       }
     });
