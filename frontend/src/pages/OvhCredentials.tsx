@@ -70,21 +70,36 @@ export default function OvhCredentials() {
             <div key={cred.id} className={`bg-gray-800 rounded-xl p-6 border transition-colors cursor-pointer hover:border-gray-500 ${
               cred.isActive ? 'border-green-500/30' : 'border-red-500/30'
             }`} onClick={() => navigate(`/ovh/${cred.id}`)}>
-              <div className="flex items-start gap-4">
-                <div className={`p-3 rounded-lg relative ${cred.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-                  <CloudIcon className={`h-6 w-6 ${cred.isActive ? 'text-green-400' : 'text-red-400'}`} />
-                  <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-gray-800 ${cred.isActive ? 'bg-green-400' : 'bg-red-400'}`} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-semibold text-white">{cred.name}</h3>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{cred.endpoint}</span>
-                    <span className="text-xs text-gray-500">{cred._count?.domains || 0} domains</span>
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-start gap-4">
+                  <div className={`p-3 rounded-lg relative ${cred.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
+                    <CloudIcon className={`h-6 w-6 ${cred.isActive ? 'text-green-400' : 'text-red-400'}`} />
+                    <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-gray-800 ${cred.isActive ? 'bg-green-400' : 'bg-red-400'}`} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">{cred.name}</h3>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{cred.endpoint}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded ${cred.isActive ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                        {cred.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <span className={`text-xs px-2 py-1 rounded ${cred.isActive ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                  {cred.isActive ? 'Active' : 'Inactive'}
-                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-4 text-sm">
+                <div>
+                  <p className="text-xs text-gray-500">Domains linked</p>
+                  <p className="text-white mt-0.5">{cred._count?.domains || 0}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Last used</p>
+                  <p className="text-white mt-0.5">{cred.lastUsedAt ? new Date(cred.lastUsedAt).toLocaleDateString() : 'Never'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Created</p>
+                  <p className="text-white mt-0.5">{new Date(cred.createdAt).toLocaleDateString()}</p>
+                </div>
               </div>
             </div>
           ))}
