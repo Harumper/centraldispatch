@@ -43,7 +43,7 @@ interface CanvasState {
     services?: Service[],
     canvasState?: Record<string, unknown> | null,
     viewMode?: string
-  ) => void;
+  ) => Promise<void>;
 }
 
 export const useCanvasStore = create<CanvasState>((set, get) => ({
@@ -270,8 +270,8 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   clearCanvas: () => set({ nodes: [], edges: [], selectedNode: null }),
 
-  loadFromApi: (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global') => {
-    const { nodes, edges } = buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode);
+  loadFromApi: async (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global') => {
+    const { nodes, edges } = await buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode);
     set({ nodes, edges });
   },
 }));
