@@ -8,24 +8,22 @@ import GeneralTab from './GeneralTab';
 import { DOMAIN_FORM_INITIAL } from './GeneralTab';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
-import DynHostTab from './DynHostTab';
-import CertificateTab from './CertificateTab';
+import DnsCertificateTab from './DnsCertificateTab';
 import {
   ArrowLeftIcon,
   GlobeAltIcon,
-  TrashIcon,
+  AdjustmentsHorizontalIcon,
+  DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
 
-type TabKey = 'general' | 'routes' | 'dynhost' | 'certificate';
+type TabKey = 'config' | 'dns-cert' | 'routes';
 
-const TAB_LABELS: Record<TabKey, string> = {
-  general: 'General',
-  routes: 'Routes',
-  dynhost: 'DynHost',
-  certificate: 'Certificate',
-};
-const TABS: TabKey[] = ['general', 'routes', 'dynhost', 'certificate'];
+const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'config', label: 'Configuration', Icon: AdjustmentsHorizontalIcon },
+  { key: 'dns-cert', label: 'DNS & Certificate', Icon: GlobeAltIcon },
+  { key: 'routes', label: 'Routes', Icon: DocumentTextIcon },
+];
 
 interface WildcardAnalysis {
   missingWildcards?: { wildcard: string; subdomains: string[] }[];
@@ -38,7 +36,7 @@ export default function DomainDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [activeTab, setActiveTab] = useState<TabKey>('config');
   const [formData, setFormData] = useState<DomainFormData>(DOMAIN_FORM_INITIAL);
   const [domainRoutes, setDomainRoutes] = useState<Route[]>([]);
   const [wildcardAnalysis, setWildcardAnalysis] = useState<WildcardAnalysis | null>(null);
@@ -176,7 +174,7 @@ export default function DomainDetail() {
       </button>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center mb-8">
         <div className="flex items-center gap-6">
           <div className="p-3 rounded-xl bg-cyan-500/20">
             <GlobeAltIcon className="h-7 w-7 text-cyan-400" />
@@ -194,26 +192,24 @@ export default function DomainDetail() {
             </div>
           </div>
         </div>
-        <button onClick={handleDelete} className="flex items-center gap-2 px-3 py-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-colors">
-          <TrashIcon className="h-4 w-4" /> Delete
-        </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
-        {TABS.map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab)}
-            className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === tab ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+        {TAB_CONFIG.map(({ key, label, Icon }) => (
+          <button key={key} onClick={() => setActiveTab(key)}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
             }`}>
-            {TAB_LABELS[tab]}
+            <Icon className="h-4 w-4" />
+            {label}
           </button>
         ))}
       </div>
 
       {/* Tab Content */}
       <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
-        {activeTab === 'general' && (
+        {activeTab === 'config' && (
           <GeneralTab
             formData={formData} setFormData={setFormData}
             editingDomain={domain} instances={instances}
@@ -223,16 +219,19 @@ export default function DomainDetail() {
             onSyncWildcards={() => syncWildcardsMutation.mutate()}
             isSyncingWildcards={syncWildcardsMutation.isPending}
             onSubmit={handleSubmit} onCancel={() => navigate('/domains')}
+            onDelete={handleDelete}
+            hasRoutes={domainRoutes.length > 0}
+          />
+        )}
+        {activeTab === 'dns-cert' && (
+          <DnsCertificateTab
+            domain={domain}
+            publicIp={publicIp ?? null}
+            onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)}
           />
         )}
         {activeTab === 'routes' && (
           <RoutesTab domain={domain} domainRoutes={domainRoutes} />
-        )}
-        {activeTab === 'dynhost' && (
-          <DynHostTab domain={domain} publicIp={publicIp ?? null} onSwitchTab={setActiveTab as (tab: string) => void} />
-        )}
-        {activeTab === 'certificate' && (
-          <CertificateTab domain={domain} />
         )}
       </div>
     </div>

@@ -1,7 +1,4 @@
-import { useConfirm } from '../../components/ConfirmModal';
 import {
-  TrashIcon,
-  CogIcon,
   ArrowPathIcon,
   GlobeAltIcon,
   LinkIcon,
@@ -38,12 +35,10 @@ const certTypeLabels: Record<CertificateType, { label: string; color: string }> 
 interface DomainCardProps {
   domain: DomainWithCounts;
   onEdit: (domain: DomainWithCounts) => void;
-  onDelete: (id: string) => void;
   onSync: (id: string) => void;
 }
 
-export default function DomainCard({ domain, onEdit, onDelete, onSync }: DomainCardProps) {
-  const confirm = useConfirm();
+export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) {
   return (
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
       <div className="flex items-start justify-between">
@@ -106,20 +101,9 @@ export default function DomainCard({ domain, onEdit, onDelete, onSync }: DomainC
           )}
           <button
             onClick={() => onEdit(domain)}
-            className="p-2 text-gray-400 hover:bg-gray-700 rounded-lg transition-colors"
-            title="Edit"
+            className="px-3 py-1.5 text-sm text-gray-300 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
           >
-            <CogIcon className="h-5 w-5" />
-          </button>
-          <button
-            onClick={async () => {
-              if (await confirm({ title: 'Delete domain', message: `Delete "${domain.name}"? All routes and DNS records will be deleted.`, confirmLabel: 'Delete', variant: 'danger' }))
-                onDelete(domain.id);
-            }}
-            className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
-            title="Delete"
-          >
-            <TrashIcon className="h-5 w-5" />
+            Details
           </button>
         </div>
       </div>

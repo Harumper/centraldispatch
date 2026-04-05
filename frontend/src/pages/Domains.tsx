@@ -46,15 +46,6 @@ export default function Domains() {
     onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to create'),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => domainApi.deleteDomain(id),
-    onSuccess: () => {
-      toast.success('Domain deleted');
-      queryClient.invalidateQueries({ queryKey: ['domains'] });
-    },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Failed to delete'),
-  });
-
   const syncMutation = useMutation({
     mutationFn: (id: string) => ovhApi.syncDomain(id),
     onSuccess: () => {
@@ -117,7 +108,6 @@ export default function Domains() {
           {domains.map((domain) => (
             <DomainCard key={domain.id} domain={domain}
               onEdit={(d) => navigate(`/domains/${d.id}`)}
-              onDelete={(id) => deleteMutation.mutate(id)}
               onSync={(id) => syncMutation.mutate(id)}
             />
           ))}
