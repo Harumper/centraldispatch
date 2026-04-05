@@ -1,0 +1,73 @@
+{
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "create": "Create",
+  "update": "Update",
+  "close": "Close",
+  "details": "Details",
+  "back": "Back",
+  "loading": "Loading...",
+  "saving": "Saving...",
+  "creating": "Creating...",
+  "deleting": "Deleting...",
+  "search": "Search...",
+  "noResults": "No results",
+  "confirm": "Confirm",
+  "yes": "Yes",
+  "no": "No",
+  "or": "or",
+  "and": "and",
+  "none": "None",
+  "all": "All",
+  "enabled": "Enabled",
+  "disabled": "Disabled",
+  "never": "Never",
+  "notSpecified": "Not specified",
+  "expandAll": "Expand all",
+  "collapseAll": "Collapse all",
+  "dangerZone": "Danger Zone",
+  "advanced": "Advanced",
+  "general": "General",
+  "configuration": "Configuration",
+  "routes": "Routes",
+  "settings": "Settings",
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "running": "Running",
+    "stopped": "Stopped",
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "unknown": "Unknown",
+    "error": "Error",
+    "maintenance": "Maintenance"
+  },
+  "roles": {
+    "master": "Master",
+    "dispatcher": "Dispatcher",
+    "admin": "Admin",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  },
+  "time": {
+    "lastUsed": "Last used",
+    "lastChecked": "Last checked",
+    "created": "Created",
+    "updated": "Updated",
+    "never": "Never"
+  },
+  "errors": {
+    "generic": "An error occurred",
+    "notFound": "Not found",
+    "loadFailed": "Failed to load data",
+    "saveFailed": "Failed to save",
+    "deleteFailed": "Failed to delete"
+  },
+  "empty": {
+    "noData": "No data available",
+    "noItems": "No items yet"
+  }
+}

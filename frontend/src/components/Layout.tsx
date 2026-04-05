@@ -1,4 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import {
   HomeIcon,
@@ -16,7 +17,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 interface NavItem {
-  name: string;
+  key: string;
   href: string;
   icon: React.ForwardRefExoticComponent<
     React.PropsWithoutRef<React.SVGProps<SVGSVGElement>> & {
@@ -27,21 +28,22 @@ interface NavItem {
 }
 
 const navigation: NavItem[] = [
-  { name: 'Dashboard', href: '/', icon: HomeIcon },
-  { name: 'Canvas', href: '/canvas', icon: Squares2X2Icon },
-  { name: 'Containers', href: '/containers', icon: ServerStackIcon },
-  { name: 'Domains', href: '/domains', icon: GlobeAltIcon },
-  { name: 'Services', href: '/services', icon: CubeIcon },
-  { name: 'OVH Credentials', href: '/ovh', icon: CloudIcon },
-  { name: 'API Keys', href: '/api-keys', icon: KeyIcon },
-  { name: 'Notifications', href: '/notifications', icon: BellIcon },
-  { name: 'Users', href: '/users', icon: UsersIcon },
-  { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
-  { name: 'Documentation', href: '/docs', icon: BookOpenIcon },
+  { key: 'dashboard', href: '/', icon: HomeIcon },
+  { key: 'canvas', href: '/canvas', icon: Squares2X2Icon },
+  { key: 'containers', href: '/containers', icon: ServerStackIcon },
+  { key: 'domains', href: '/domains', icon: GlobeAltIcon },
+  { key: 'services', href: '/services', icon: CubeIcon },
+  { key: 'ovhCredentials', href: '/ovh', icon: CloudIcon },
+  { key: 'apiKeys', href: '/api-keys', icon: KeyIcon },
+  { key: 'notifications', href: '/notifications', icon: BellIcon },
+  { key: 'users', href: '/users', icon: UsersIcon },
+  { key: 'settings', href: '/settings', icon: Cog6ToothIcon },
+  { key: 'documentation', href: '/docs', icon: BookOpenIcon },
 ];
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
+  const { t } = useTranslation('nav');
 
   return (
     <div className="min-h-screen bg-gray-900 flex">
@@ -50,14 +52,14 @@ export default function Layout() {
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-gray-700">
           <ServerStackIcon className="h-8 w-8 text-primary-500" />
-          <span className="ml-3 text-xl font-bold text-white">Traefik Manager</span>
+          <span className="ml-3 text-xl font-bold text-white">{t('appName')}</span>
         </div>
 
         {/* Navigation */}
         <nav className="flex-1 px-4 py-4 space-y-1">
           {navigation.map((item) => (
             <NavLink
-              key={item.name}
+              key={item.key}
               to={item.href}
               end={item.href === '/'}
               className={({ isActive }: { isActive: boolean }) =>
@@ -69,7 +71,7 @@ export default function Layout() {
               }
             >
               <item.icon className="h-5 w-5 mr-3" />
-              {item.name}
+              {t(item.key)}
             </NavLink>
           ))}
         </nav>
@@ -92,7 +94,7 @@ export default function Layout() {
             className="flex items-center w-full px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition-colors"
           >
             <ArrowRightOnRectangleIcon className="h-5 w-5 mr-3" />
-            Logout
+            {t('logout')}
           </button>
         </div>
       </aside>

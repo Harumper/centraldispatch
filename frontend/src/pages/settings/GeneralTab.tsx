@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { systemApi } from '../../services/api';
 
@@ -15,6 +16,7 @@ interface SystemStats {
 
 export default function GeneralTab() {
   const queryClient = useQueryClient();
+  const { i18n } = useTranslation();
 
   const { data: preferences } = useQuery<Preferences>({
     queryKey: ['preferences'],
@@ -86,6 +88,25 @@ export default function GeneralTab() {
             <p className="text-xs text-gray-400 mb-1">DNS Records</p>
             <p className="text-xl font-bold text-white">{stats?.dnsRecords || 0}</p>
           </div>
+        </div>
+      </div>
+
+      {/* Language */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Language</h3>
+        <div className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg">
+          <div>
+            <p className="text-white font-medium">Interface Language</p>
+            <p className="text-gray-400 text-xs mt-0.5">Choose the display language for the interface</p>
+          </div>
+          <select
+            value={i18n.language?.split('-')[0] || 'en'}
+            onChange={(e) => i18n.changeLanguage(e.target.value)}
+            className="px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+          >
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+          </select>
         </div>
       </div>
 

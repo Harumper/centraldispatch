@@ -1,0 +1,73 @@
+{
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "delete": "Supprimer",
+  "edit": "Modifier",
+  "create": "Créer",
+  "update": "Mettre à jour",
+  "close": "Fermer",
+  "details": "Détails",
+  "back": "Retour",
+  "loading": "Chargement...",
+  "saving": "Enregistrement...",
+  "creating": "Création...",
+  "deleting": "Suppression...",
+  "search": "Rechercher...",
+  "noResults": "Aucun résultat",
+  "confirm": "Confirmer",
+  "yes": "Oui",
+  "no": "Non",
+  "or": "ou",
+  "and": "et",
+  "none": "Aucun",
+  "all": "Tous",
+  "enabled": "Activé",
+  "disabled": "Désactivé",
+  "never": "Jamais",
+  "notSpecified": "Non spécifié",
+  "expandAll": "Tout déplier",
+  "collapseAll": "Tout replier",
+  "dangerZone": "Zone de danger",
+  "advanced": "Avancé",
+  "general": "Général",
+  "configuration": "Configuration",
+  "routes": "Routes",
+  "settings": "Paramètres",
+  "status": {
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "running": "En cours",
+    "stopped": "Arrêté",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "pending": "En attente",
+    "unknown": "Inconnu",
+    "error": "Erreur",
+    "maintenance": "Maintenance"
+  },
+  "roles": {
+    "master": "Maître",
+    "dispatcher": "Répartiteur",
+    "admin": "Administrateur",
+    "editor": "Éditeur",
+    "viewer": "Lecteur"
+  },
+  "time": {
+    "lastUsed": "Dernière utilisation",
+    "lastChecked": "Dernière vérification",
+    "created": "Créé le",
+    "updated": "Modifié le",
+    "never": "Jamais"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue",
+    "notFound": "Introuvable",
+    "loadFailed": "Échec du chargement",
+    "saveFailed": "Échec de l'enregistrement",
+    "deleteFailed": "Échec de la suppression"
+  },
+  "empty": {
+    "noData": "Aucune donnée disponible",
+    "noItems": "Aucun élément"
+  }
+}

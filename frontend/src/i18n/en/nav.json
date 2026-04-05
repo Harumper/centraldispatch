@@ -1,0 +1,15 @@
+{
+  "dashboard": "Dashboard",
+  "canvas": "Canvas",
+  "containers": "Containers",
+  "domains": "Domains",
+  "services": "Services",
+  "ovhCredentials": "OVH Credentials",
+  "apiKeys": "API Keys",
+  "notifications": "Notifications",
+  "users": "Users",
+  "settings": "Settings",
+  "documentation": "Documentation",
+  "logout": "Logout",
+  "appName": "Traefik Manager"
+}
