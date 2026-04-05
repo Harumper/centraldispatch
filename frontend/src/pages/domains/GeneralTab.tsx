@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Domain, TraefikInstance, WwwRedirect } from '../../types/models';
 
 export type DomainProvider = 'MANUAL' | 'OVH' | 'CLOUDFLARE' | 'LOCAL';
@@ -35,11 +36,13 @@ interface GeneralTabProps {
 }
 
 export default function GeneralTab({ formData, setFormData, editingDomain, instances, onSubmit, onCancel }: GeneralTabProps) {
+  const { t } = useTranslation(['domains', 'common']);
+
   return (
     <form onSubmit={onSubmit} className="space-y-8">
       {/* Identity */}
       <section className="border-b border-gray-700 pb-6">
-        <h4 className={sectionTitle}>Identity</h4>
+        <h4 className={sectionTitle}>{t('domains:general.identity')}</h4>
         <div className="mt-4 space-y-4">
           <div>
             <label className="block text-sm text-gray-400 mb-1">Domain Name</label>
@@ -47,7 +50,7 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
               placeholder="example.com" className={inputClass} required disabled={!!editingDomain} />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Description</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('domains:general.description')}</label>
             <input type="text" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })}
               placeholder="Optional description" className={inputClass} />
           </div>
@@ -56,17 +59,17 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
 
       {/* Infrastructure */}
       <section className="border-b border-gray-700 pb-6">
-        <h4 className={sectionTitle}>Infrastructure</h4>
+        <h4 className={sectionTitle}>{t('domains:general.infrastructure')}</h4>
         <div className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Traefik Instance</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('domains:general.traefikInstance')}</label>
             <select value={formData.traefikId} onChange={e => setFormData({ ...formData, traefikId: e.target.value })} className={inputClass}>
               <option value="">Not assigned</option>
               {instances?.map(i => <option key={i.id} value={i.id}>{i.name} ({i.role})</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">WWW Redirect</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('domains:general.wwwRedirect')}</label>
             <select value={formData.wwwRedirect} onChange={e => setFormData({ ...formData, wwwRedirect: e.target.value as WwwRedirect })} className={inputClass}>
               <option value="NONE">None</option>
               <option value="APEX_TO_WWW">{formData.name || 'domain.com'} → www.{formData.name || 'domain.com'}</option>
@@ -79,9 +82,9 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
 
       {/* Actions */}
       <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+        <button type="button" onClick={onCancel} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
         <button type="submit" className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-          {editingDomain ? 'Update' : 'Save'}
+          {editingDomain ? t('common:update') : t('common:save')}
         </button>
       </div>
     </form>

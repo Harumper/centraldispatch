@@ -25,7 +25,8 @@
     "chooseLanguage": "Choose language",
     "theme": "Theme",
     "darkMode": "Dark Mode",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "preferencesSaved": "Preferences saved"
   },
   "acme": {
     "acmeConfig": "ACME Configuration",
@@ -73,6 +74,7 @@
     "name": "Name",
     "email": "Email",
     "role": "Role",
-    "userId": "User ID"
+    "userId": "User ID",
+    "managedByKeycloak": "Account details are managed through your identity provider (Keycloak)."
   }
 }

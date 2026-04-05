@@ -5,6 +5,7 @@ import {
   EllipsisVerticalIcon,
 } from '@heroicons/react/24/outline';
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Service, ServiceStatus } from '../../types/models';
 
 interface ServiceCardProps {
@@ -37,6 +38,7 @@ function getServiceUrl(service: Service): string {
 export default function ServiceCard({
   service, onView, onHealthCheck, isHealthChecking,
 }: ServiceCardProps) {
+  const { t } = useTranslation(['services', 'common']);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -90,7 +92,7 @@ export default function ServiceCard({
         <div className="flex items-center gap-1 flex-shrink-0">
           <button onClick={() => onView(service)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary-400 hover:bg-primary-500/20 rounded-lg transition-colors">
-            <EyeIcon className="h-4 w-4" /> Details
+            <EyeIcon className="h-4 w-4" /> {t('common:details')}
           </button>
           <div className="relative" ref={menuRef}>
             <button onClick={() => setMenuOpen(!menuOpen)}
@@ -101,7 +103,7 @@ export default function ServiceCard({
               <div className="absolute right-0 top-full mt-1 w-44 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-10 py-1">
                 <button onClick={() => { setMenuOpen(false); onHealthCheck(service.id); }} disabled={isHealthChecking}
                   className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 transition-colors">
-                  <ArrowPathIcon className={`h-4 w-4 ${isHealthChecking ? 'animate-spin' : ''}`} /> Health Check
+                  <ArrowPathIcon className={`h-4 w-4 ${isHealthChecking ? 'animate-spin' : ''}`} /> {t('services:healthCheck')}
                 </button>
               </div>
             )}

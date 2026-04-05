@@ -1,6 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
@@ -24,12 +25,13 @@ import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/
 
 type TabKey = 'general' | 'certificate' | 'dynhost' | 'routes' | 'advanced';
 
-const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
-  { key: 'certificate', label: 'Certificate', Icon: ShieldCheckIcon },
-  { key: 'dynhost', label: 'DynHost', Icon: SignalIcon },
-  { key: 'routes', label: 'Routes', Icon: DocumentTextIcon },
-  { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
+// Tab labels are translated inside the component via useTranslation
+const TAB_KEYS: Array<{ key: TabKey; Icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'general', Icon: AdjustmentsHorizontalIcon },
+  { key: 'certificate', Icon: ShieldCheckIcon },
+  { key: 'dynhost', Icon: SignalIcon },
+  { key: 'routes', Icon: DocumentTextIcon },
+  { key: 'advanced', Icon: ExclamationTriangleIcon },
 ];
 
 interface WildcardAnalysis {
@@ -39,6 +41,7 @@ interface WildcardAnalysis {
 }
 
 export default function DomainDetail() {
+  const { t } = useTranslation(['domains', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -171,9 +174,9 @@ export default function DomainDetail() {
     return (
       <div className="p-8">
         <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> Back to Domains
+          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
         </button>
-        <div className="text-center py-24 text-gray-400">Domain not found</div>
+        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -181,7 +184,7 @@ export default function DomainDetail() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> Back to Domains
+        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
       </button>
 
       {/* Header */}
@@ -207,13 +210,13 @@ export default function DomainDetail() {
 
       {/* Tabs */}
       <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
-        {TAB_CONFIG.map(({ key, label, Icon }) => (
+        {TAB_KEYS.map(({ key, Icon }) => (
           <button key={key} onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
             }`}>
             <Icon className="h-4 w-4" />
-            {label}
+            {t(`domains:tabs.${key}`)}
           </button>
         ))}
       </div>

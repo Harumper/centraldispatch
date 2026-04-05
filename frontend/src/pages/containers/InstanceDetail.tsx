@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { traefikApi, containerUpdatesApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
@@ -26,6 +27,7 @@ import type { AxiosResponse } from 'axios';
 type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced';
 
 export default function InstanceDetail() {
+  const { t } = useTranslation(['containers', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -121,9 +123,9 @@ export default function InstanceDetail() {
     return (
       <div className="p-8">
         <button onClick={() => navigate('/containers')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> Back to Containers
+          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
         </button>
-        <div className="text-center py-24 text-gray-400">Instance not found</div>
+        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -134,7 +136,7 @@ export default function InstanceDetail() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/containers')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> Back to Containers
+        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
       </button>
 
       {/* Header */}
@@ -154,20 +156,20 @@ export default function InstanceDetail() {
         <div className="flex flex-wrap items-center gap-2">
           {instance.status === 'RUNNING' ? (
             <button onClick={() => stopMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors">
-              <StopIcon className="h-4 w-4" /> Stop
+              <StopIcon className="h-4 w-4" /> {t('containers:stop')}
             </button>
           ) : instance.status === 'STOPPED' ? (
             <button onClick={() => startMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 transition-colors">
-              <PlayIcon className="h-4 w-4" /> Start
+              <PlayIcon className="h-4 w-4" /> {t('containers:start')}
             </button>
           ) : null}
           <button onClick={() => deployMutation.mutate(id!)} disabled={deployMutation.isPending}
             className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:opacity-50 transition-colors">
-            <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} /> Deploy
+            <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} /> {t('containers:deploy')}
           </button>
           <button onClick={handleUpdate} disabled={instance.status === 'PENDING'}
             className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 text-cyan-400 rounded-lg hover:bg-cyan-500/30 disabled:opacity-50 transition-colors">
-            <ArrowUpCircleIcon className="h-4 w-4" /> Update
+            <ArrowUpCircleIcon className="h-4 w-4" /> {t('containers:update')}
           </button>
         </div>
       </div>
@@ -175,14 +177,14 @@ export default function InstanceDetail() {
       {/* Tabs */}
       <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
         {([
-          { key: 'config' as TabKey, icon: AdjustmentsHorizontalIcon, label: 'Configuration' },
-          { key: 'entrypoints' as TabKey, icon: ServerStackIcon, label: 'Entry Points' },
+          { key: 'config' as TabKey, icon: AdjustmentsHorizontalIcon, label: t('containers:tabs.configuration') },
+          { key: 'entrypoints' as TabKey, icon: ServerStackIcon, label: t('containers:tabs.entryPoints') },
           ...(instance.role === 'DISPATCHER' && instance.wafEnabled
-            ? [{ key: 'waf' as TabKey, icon: ShieldCheckIcon, label: 'WAF' }]
+            ? [{ key: 'waf' as TabKey, icon: ShieldCheckIcon, label: t('containers:tabs.waf') }]
             : []),
-          { key: 'logs' as TabKey, icon: CommandLineIcon, label: 'Logs' },
-          { key: 'preview' as TabKey, icon: DocumentTextIcon, label: 'Config Preview' },
-          { key: 'advanced' as TabKey, icon: ExclamationTriangleIcon, label: 'Advanced' },
+          { key: 'logs' as TabKey, icon: CommandLineIcon, label: t('containers:tabs.logs') },
+          { key: 'preview' as TabKey, icon: DocumentTextIcon, label: t('containers:tabs.configPreview') },
+          { key: 'advanced' as TabKey, icon: ExclamationTriangleIcon, label: t('containers:tabs.advanced') },
         ]).map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => { setActiveTab(key); if (key === 'preview') loadPreview(); }}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
@@ -226,19 +228,19 @@ export default function InstanceDetail() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-              <h3 className="text-red-400 font-medium">Danger Zone</h3>
+              <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
             </div>
             <div className="border border-red-500/20 rounded-lg p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-300">Delete this instance</p>
+                  <p className="text-sm text-gray-300">{t('containers:deleteInstance')}</p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    {hasDomains ? 'Detach all domains before deleting.' : 'This action cannot be undone.'}
+                    {hasDomains ? t('containers:danger.detachDomainsFirst') : t('containers:danger.deleteDescription')}
                   </p>
                 </div>
                 <button onClick={handleDelete} disabled={hasDomains}
                   className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                  <TrashIcon className="h-4 w-4" /> Delete Instance
+                  <TrashIcon className="h-4 w-4" /> {t('containers:deleteInstance')}
                 </button>
               </div>
             </div>

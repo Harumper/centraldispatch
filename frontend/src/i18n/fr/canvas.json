@@ -1,18 +1,28 @@
 {
   "allDomains": "Tous les domaines",
   "legend": "Légende",
+  "hide": "Masquer",
   "connections": "Connexions",
   "nodeColors": {
     "internet": "Internet",
-    "master": "Maître",
-    "dispatcher": "Répartiteur",
-    "domain": "Domaine",
+    "master": "Traefik Maître",
+    "dispatcher": "Traefik Répartiteur",
+    "waf": "WAF (ModSecurity)",
+    "domain": "Domaine / Bloc de domaine",
     "service": "Service",
     "backend": "Backend"
   },
+  "connectionColors": {
+    "internetTraefik": "Internet \u2192 Traefik",
+    "traefikDomain": "Traefik \u2192 Domaine",
+    "domainService": "Domaine \u2192 Service",
+    "traefikTraefik": "Traefik \u2192 Traefik",
+    "waf": "Connexion WAF"
+  },
+  "internet": "Internet",
   "internetToggle": "Afficher le nœud Internet",
   "refresh": "Actualiser",
-  "configSynced": "Configuration synchronisée",
+  "configSynced": "Config synchronisée",
   "applyChanges": "Appliquer les modifications",
   "applying": "Application en cours...",
   "pendingChanges": "Modifications en attente"

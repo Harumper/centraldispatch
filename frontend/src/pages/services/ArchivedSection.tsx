@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
@@ -16,6 +17,7 @@ interface ArchivedSectionProps {
 }
 
 export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectionProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
 
@@ -56,7 +58,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
         onClick={onToggle}
       >
         <ArchiveBoxIcon className="h-5 w-5 text-amber-400" />
-        <span className="text-white font-medium">Archived</span>
+        <span className="text-white font-medium">{t('services:archive')}</span>
         <span className="text-xs text-gray-500">({archivedServices.length})</span>
         <span className="text-xs text-gray-600 ml-auto">Auto-purged after 30 days</span>
       </div>

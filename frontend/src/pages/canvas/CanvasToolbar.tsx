@@ -1,4 +1,5 @@
 import type { UseMutationResult } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Panel } from 'reactflow';
 import {
   ArrowPathIcon,
@@ -39,6 +40,8 @@ export default function CanvasToolbar({
   applyAllChanges,
   onRefresh,
 }: CanvasToolbarProps) {
+  const { t } = useTranslation(['canvas']);
+
   return (
     <>
       {/* Top Left - Domain Selector */}
@@ -49,7 +52,7 @@ export default function CanvasToolbar({
             onChange={(e) => setSelectedDomain(e.target.value)}
             className="bg-gray-800 border-gray-700 rounded-lg text-white px-2 py-1 focus:outline-none focus:border-primary-500"
           >
-            <option value="global">All domains</option>
+            <option value="global">{t('canvas:allDomains')}</option>
             {domains.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
@@ -67,10 +70,10 @@ export default function CanvasToolbar({
               ? 'bg-emerald-600/20 border-emerald-600/50 text-emerald-400'
               : 'bg-gray-800 border-gray-700 text-gray-300 hover:text-white'
           }`}
-          title={showInternet ? 'Hide Internet' : 'Show Internet'}
+          title={t('canvas:internetToggle')}
         >
           <GlobeAltIcon className="h-4 w-4 mr-1" />
-          Internet
+          {t('canvas:internet')}
         </button>
 
         {/* Pending Changes Indicator */}
@@ -83,14 +86,14 @@ export default function CanvasToolbar({
           >
             <ExclamationTriangleIcon className="h-5 w-5" />
             <span className="font-medium">
-              {applyAllChanges.isPending ? 'Applying...' : `Apply Changes (${pendingChanges.count})`}
+              {applyAllChanges.isPending ? t('canvas:applying') : `${t('canvas:applyChanges')} (${pendingChanges.count})`}
             </span>
           </button>
         )}
         {pendingChanges?.count === 0 && (
           <div className="flex items-center gap-2 px-4 py-2 bg-green-600/20 rounded-lg border border-green-600/50 text-green-400">
             <CheckCircleIcon className="h-5 w-5" />
-            <span className="text-sm">Config synced</span>
+            <span className="text-sm">{t('canvas:configSynced')}</span>
           </div>
         )}
         <button

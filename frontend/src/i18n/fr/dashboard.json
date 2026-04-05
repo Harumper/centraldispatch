@@ -2,18 +2,29 @@
   "title": "Tableau de bord",
   "subtitle": "Vue d'ensemble de votre infrastructure Traefik",
   "stats": {
-    "instances": "Instances",
+    "instances": "Instances Traefik",
     "running": "En cours",
     "domains": "Domaines",
     "routes": "Routes"
   },
   "quickActions": {
-    "title": "Actions rapides"
+    "title": "Actions rapides",
+    "openCanvas": "Ouvrir le Canvas",
+    "openCanvasDesc": "Interface glisser-déposer pour gérer votre infrastructure",
+    "addInstance": "Ajouter une instance Traefik",
+    "addInstanceDesc": "Créer une nouvelle instance maître ou répartiteur",
+    "addDomain": "Ajouter un domaine",
+    "addDomainDesc": "Enregistrer un nouveau domaine à gérer"
   },
   "recentActivity": {
     "title": "Activité récente",
     "viewAll": "Tout voir",
     "noActivity": "Aucune activité récente"
+  },
+  "instancesOverview": {
+    "title": "Instances Traefik",
+    "viewAll": "Tout voir",
+    "empty": "Aucune instance Traefik pour le moment."
   },
   "table": {
     "name": "Nom",

@@ -1,18 +1,28 @@
 {
-  "allDomains": "All Domains",
+  "allDomains": "All domains",
   "legend": "Legend",
+  "hide": "Hide",
   "connections": "Connections",
   "nodeColors": {
     "internet": "Internet",
-    "master": "Master",
-    "dispatcher": "Dispatcher",
-    "domain": "Domain",
+    "master": "Master Traefik",
+    "dispatcher": "Dispatcher Traefik",
+    "waf": "WAF (ModSecurity)",
+    "domain": "Domain / Domain Block",
     "service": "Service",
     "backend": "Backend"
   },
+  "connectionColors": {
+    "internetTraefik": "Internet \u2192 Traefik",
+    "traefikDomain": "Traefik \u2192 Domain",
+    "domainService": "Domain \u2192 Service",
+    "traefikTraefik": "Traefik \u2192 Traefik",
+    "waf": "WAF Connection"
+  },
+  "internet": "Internet",
   "internetToggle": "Show Internet node",
   "refresh": "Refresh",
-  "configSynced": "Configuration synced",
+  "configSynced": "Config synced",
   "applyChanges": "Apply Changes",
   "applying": "Applying...",
   "pendingChanges": "Pending changes"

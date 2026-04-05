@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -28,6 +29,7 @@ interface GroupedServices {
 }
 
 export default function Services() {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -165,23 +167,23 @@ export default function Services() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">Services</h1>
-          <p className="text-gray-400 mt-1">Manage your backend services and applications</p>
+          <h1 className="text-2xl font-bold text-white">{t('services:title')}</h1>
+          <p className="text-gray-400 mt-1">{t('services:subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={collapseAll}
             className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
-            title="Collapse all"
+            title={t('common:collapseAll')}
           >
-            Collapse all
+            {t('common:collapseAll')}
           </button>
           <button
             onClick={expandAll}
             className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
-            title="Expand all"
+            title={t('common:expandAll')}
           >
-            Expand all
+            {t('common:expandAll')}
           </button>
           <button
             onClick={() => checkAllHealthMutation.mutate()}
@@ -189,7 +191,7 @@ export default function Services() {
             className="flex items-center px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white disabled:opacity-50"
           >
             <ArrowPathIcon className={`h-5 w-5 mr-2 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
-            Check All Health
+            {t('services:checkAllHealth')}
           </button>
           <button
             onClick={() => {
@@ -199,7 +201,7 @@ export default function Services() {
             className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
           >
             <PlusIcon className="h-5 w-5 mr-2" />
-            Add Service
+            {t('services:addService')}
           </button>
         </div>
       </div>
@@ -258,12 +260,12 @@ export default function Services() {
       ) : (
         <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
           <ServerIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-          <p className="text-gray-400">No services yet</p>
+          <p className="text-gray-400">{t('services:noServices')}</p>
           <button
             onClick={() => setShowWizard(true)}
             className="mt-4 text-primary-400 hover:text-primary-300"
           >
-            Add your first service
+            {t('services:addService')}
           </button>
         </div>
       )}

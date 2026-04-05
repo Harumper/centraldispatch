@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { systemApi, traefikApi } from '../services/api';
 import type { TraefikInstance, AuditLog } from '../types/models';
@@ -63,6 +64,8 @@ function StatCard({ title, value, icon: Icon, color, link }: StatCardProps) {
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation(['dashboard', 'common']);
+
   const { data: stats } = useQuery<StatsData>({
     queryKey: ['stats'],
     queryFn: () => systemApi.getStats().then((res) => res.data),
@@ -81,34 +84,34 @@ export default function Dashboard() {
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-        <p className="text-gray-400 mt-1">Overview of your Traefik infrastructure</p>
+        <h1 className="text-2xl font-bold text-white">{t('dashboard:title')}</h1>
+        <p className="text-gray-400 mt-1">{t('dashboard:subtitle')}</p>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <StatCard
-          title="Traefik Instances"
+          title={t('dashboard:stats.instances')}
           value={stats?.traefik?.total || 0}
           icon={ServerStackIcon}
           color="purple"
           link="/containers"
         />
         <StatCard
-          title="Running"
+          title={t('dashboard:stats.running')}
           value={stats?.traefik?.running || 0}
           icon={ArrowPathIcon}
           color="green"
         />
         <StatCard
-          title="Domains"
+          title={t('dashboard:stats.domains')}
           value={stats?.domains?.total || 0}
           icon={GlobeAltIcon}
           color="blue"
           link="/domains"
         />
         <StatCard
-          title="Routes"
+          title={t('dashboard:stats.routes')}
           value={stats?.routes || 0}
           icon={DocumentTextIcon}
           color="orange"
@@ -118,7 +121,7 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-          <h2 className="text-lg font-semibold text-white mb-4">Quick Actions</h2>
+          <h2 className="text-lg font-semibold text-white mb-4">{t('dashboard:quickActions.title')}</h2>
           <div className="space-y-3">
             <Link
               to="/canvas"
@@ -126,9 +129,9 @@ export default function Dashboard() {
             >
               <Squares2X2Icon className="h-8 w-8 text-primary-400 mr-4" />
               <div>
-                <p className="text-white font-medium">Open Canvas</p>
+                <p className="text-white font-medium">{t('dashboard:quickActions.openCanvas')}</p>
                 <p className="text-gray-400 text-sm">
-                  Drag & drop interface to manage your infrastructure
+                  {t('dashboard:quickActions.openCanvasDesc')}
                 </p>
               </div>
             </Link>
@@ -138,9 +141,9 @@ export default function Dashboard() {
             >
               <ServerStackIcon className="h-8 w-8 text-purple-400 mr-4" />
               <div>
-                <p className="text-white font-medium">Add Traefik Instance</p>
+                <p className="text-white font-medium">{t('dashboard:quickActions.addInstance')}</p>
                 <p className="text-gray-400 text-sm">
-                  Create a new master or dispatcher instance
+                  {t('dashboard:quickActions.addInstanceDesc')}
                 </p>
               </div>
             </Link>
@@ -150,9 +153,9 @@ export default function Dashboard() {
             >
               <GlobeAltIcon className="h-8 w-8 text-green-400 mr-4" />
               <div>
-                <p className="text-white font-medium">Add Domain</p>
+                <p className="text-white font-medium">{t('dashboard:quickActions.addDomain')}</p>
                 <p className="text-gray-400 text-sm">
-                  Register a new domain to manage
+                  {t('dashboard:quickActions.addDomainDesc')}
                 </p>
               </div>
             </Link>
@@ -161,7 +164,7 @@ export default function Dashboard() {
 
         {/* Recent Activity */}
         <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-          <h2 className="text-lg font-semibold text-white mb-4">Recent Activity</h2>
+          <h2 className="text-lg font-semibold text-white mb-4">{t('dashboard:recentActivity.title')}</h2>
           <div className="space-y-3">
             {auditLogs?.logs?.length && auditLogs.logs.length > 0 ? (
               auditLogs.logs.map((log) => (
@@ -181,7 +184,7 @@ export default function Dashboard() {
                 </div>
               ))
             ) : (
-              <p className="text-gray-400 text-sm">No recent activity</p>
+              <p className="text-gray-400 text-sm">{t('dashboard:recentActivity.noActivity')}</p>
             )}
           </div>
         </div>
@@ -190,9 +193,9 @@ export default function Dashboard() {
       {/* Traefik Instances Overview */}
       <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">Traefik Instances</h2>
+          <h2 className="text-lg font-semibold text-white">{t('dashboard:instancesOverview.title')}</h2>
           <Link to="/containers" className="text-primary-400 hover:text-primary-300 text-sm">
-            View all
+            {t('dashboard:instancesOverview.viewAll')}
           </Link>
         </div>
         {instances && instances.length > 0 ? (
@@ -200,11 +203,11 @@ export default function Dashboard() {
             <table className="w-full">
               <thead>
                 <tr className="text-left text-gray-400 text-sm border-b border-gray-700">
-                  <th className="pb-3">Name</th>
-                  <th className="pb-3">Role</th>
-                  <th className="pb-3">Status</th>
-                  <th className="pb-3">Ports</th>
-                  <th className="pb-3">Domains</th>
+                  <th className="pb-3">{t('dashboard:table.name')}</th>
+                  <th className="pb-3">{t('dashboard:table.role')}</th>
+                  <th className="pb-3">{t('dashboard:table.status')}</th>
+                  <th className="pb-3">{t('dashboard:table.ports')}</th>
+                  <th className="pb-3">{t('dashboard:table.domains')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -257,9 +260,9 @@ export default function Dashboard() {
           </div>
         ) : (
           <p className="text-gray-400 text-center py-8">
-            No Traefik instances yet.{' '}
+            {t('dashboard:instancesOverview.empty')}{' '}
             <Link to="/containers" className="text-primary-400 hover:underline">
-              Create one
+              {t('dashboard:createOne')}
             </Link>
           </p>
         )}

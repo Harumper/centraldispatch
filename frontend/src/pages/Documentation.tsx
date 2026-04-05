@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BookOpenIcon,
   ShieldExclamationIcon,
@@ -21,18 +22,19 @@ import ContainerUpdatesSection from './documentation/ContainerUpdatesSection';
 
 type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'docker' | 'notifications' | 'updates';
 
-const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'waf', label: 'WAF', Icon: ShieldExclamationIcon },
-  { key: 'load-balancer', label: 'Load Balancer', Icon: ScaleIcon },
-  { key: 'traefik', label: 'Traefik', Icon: ServerStackIcon },
-  { key: 'domains', label: 'Domains', Icon: GlobeAltIcon },
-  { key: 'services', label: 'Services', Icon: CubeIcon },
-  { key: 'docker', label: 'Docker', Icon: ArrowPathIcon },
-  { key: 'notifications', label: 'Notifications', Icon: BellIcon },
-  { key: 'updates', label: 'Updates', Icon: ArrowDownTrayIcon },
+const TAB_CONFIG: Array<{ key: TabKey; i18nKey: string; Icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'waf', i18nKey: 'waf', Icon: ShieldExclamationIcon },
+  { key: 'load-balancer', i18nKey: 'loadBalancer', Icon: ScaleIcon },
+  { key: 'traefik', i18nKey: 'traefik', Icon: ServerStackIcon },
+  { key: 'domains', i18nKey: 'domains', Icon: GlobeAltIcon },
+  { key: 'services', i18nKey: 'services', Icon: CubeIcon },
+  { key: 'docker', i18nKey: 'docker', Icon: ArrowPathIcon },
+  { key: 'notifications', i18nKey: 'notifications', Icon: BellIcon },
+  { key: 'updates', i18nKey: 'updates', Icon: ArrowDownTrayIcon },
 ];
 
 export default function Documentation() {
+  const { t } = useTranslation(['docs', 'common']);
   const [activeTab, setActiveTab] = useState<TabKey>('waf');
 
   return (
@@ -41,20 +43,20 @@ export default function Documentation() {
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-1">
           <BookOpenIcon className="h-7 w-7 text-primary-500" />
-          <h1 className="text-2xl font-bold text-white">Documentation</h1>
+          <h1 className="text-2xl font-bold text-white">{t('docs:title')}</h1>
         </div>
-        <p className="text-gray-400 mt-1">Complete guide to Traefik Manager features</p>
+        <p className="text-gray-400 mt-1">{t('docs:subtitle')}</p>
       </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 mb-8 pb-4 border-b border-gray-700/50">
-        {TAB_CONFIG.map(({ key, label, Icon }) => (
+        {TAB_CONFIG.map(({ key, i18nKey, Icon }) => (
           <button key={key} onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
             }`}>
             <Icon className="h-4 w-4" />
-            {label}
+            {t(`docs:tabs.${i18nKey}`)}
           </button>
         ))}
       </div>

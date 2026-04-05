@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { domainApi, traefikApi, ovhApi, certificateApi } from '../services/api';
 import {
@@ -15,6 +16,7 @@ import GeneralTab, { DOMAIN_FORM_INITIAL } from './domains/GeneralTab';
 import type { DomainFormData } from './domains/GeneralTab';
 
 export default function Domains() {
+  const { t } = useTranslation(['domains', 'common']);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showCreate, setShowCreate] = useState(false);
@@ -79,17 +81,17 @@ export default function Domains() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">Domains</h1>
-          <p className="text-gray-400 mt-1">Manage your domains, DynHost and certificates</p>
+          <h1 className="text-2xl font-bold text-white">{t('domains:title')}</h1>
+          <p className="text-gray-400 mt-1">{t('domains:subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button onClick={downloadCaRoot}
             className="flex items-center px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white">
-            <ArrowDownTrayIcon className="h-5 w-5 mr-2" />CA Root
+            <ArrowDownTrayIcon className="h-5 w-5 mr-2" />{t('domains:caRoot')}
           </button>
           <button onClick={() => { setFormData({ ...DOMAIN_FORM_INITIAL }); setShowCreate(true); }}
             className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-            <PlusIcon className="h-5 w-5 mr-2" />Add Domain
+            <PlusIcon className="h-5 w-5 mr-2" />{t('domains:addDomain')}
           </button>
         </div>
       </div>
@@ -110,7 +112,7 @@ export default function Domains() {
       ) : (
         <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
           <GlobeAltIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-          <p className="text-gray-400">No domains yet</p>
+          <p className="text-gray-400">{t('domains:noDomains')}</p>
           <button onClick={() => setShowCreate(true)} className="mt-4 text-primary-400 hover:text-primary-300">
             Add your first domain
           </button>

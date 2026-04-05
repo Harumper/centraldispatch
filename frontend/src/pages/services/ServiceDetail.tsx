@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -36,12 +37,12 @@ const envColors: Record<string, string> = {
 
 type TabKey = 'general' | 'backends' | 'routes' | 'advanced';
 
-const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
-  { key: 'backends', label: 'Backends', Icon: ServerStackIcon },
-  { key: 'routes', label: 'Routes', Icon: DocumentTextIcon },
-  { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
-];
+const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
+  general: AdjustmentsHorizontalIcon,
+  backends: ServerStackIcon,
+  routes: DocumentTextIcon,
+  advanced: ExclamationTriangleIcon,
+};
 
 function getServiceUrl(svc: Service): string {
   if (svc.backends?.length) return svc.backends[0].url;
@@ -50,6 +51,7 @@ function getServiceUrl(svc: Service): string {
 }
 
 export default function ServiceDetail() {
+  const { t } = useTranslation(['services', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -93,9 +95,9 @@ export default function ServiceDetail() {
     return (
       <div className="p-8 max-w-5xl mx-auto">
         <button onClick={() => navigate('/services')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> Back to Services
+          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('services:title')}
         </button>
-        <div className="text-center py-24 text-gray-400">Service not found</div>
+        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -103,7 +105,7 @@ export default function ServiceDetail() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/services')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> Back to Services
+        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('services:title')}
       </button>
 
       {/* Header */}
@@ -127,21 +129,24 @@ export default function ServiceDetail() {
         </div>
         <button onClick={() => healthMut.mutate()} disabled={healthMut.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-gray-300 transition-colors">
-          <ArrowPathIcon className={`h-4 w-4 ${healthMut.isPending ? 'animate-spin' : ''}`} /> Health Check
+          <ArrowPathIcon className={`h-4 w-4 ${healthMut.isPending ? 'animate-spin' : ''}`} /> {t('services:healthCheck')}
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
-        {TAB_CONFIG.map(({ key, label, Icon }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
-            }`}>
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
+        {(['general', 'backends', 'routes', 'advanced'] as TabKey[]).map((key) => {
+          const Icon = TAB_ICONS[key];
+          return (
+            <button key={key} onClick={() => setActiveTab(key)}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+              }`}>
+              <Icon className="h-4 w-4" />
+              {t(`services:tabs.${key}`)}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
@@ -153,17 +158,17 @@ export default function ServiceDetail() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-              <h3 className="text-red-400 font-medium">Danger Zone</h3>
+              <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
             </div>
             <div className="border border-red-500/20 rounded-lg p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-300">Archive this service</p>
-                  <p className="text-xs text-gray-500 mt-0.5">The service can be restored within 30 days.</p>
+                  <p className="text-sm text-gray-300">{t('services:advanced.archiveService')}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{t('services:advanced.restoreWithin30Days')}</p>
                 </div>
                 <button onClick={handleArchive}
                   className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
-                  <TrashIcon className="h-4 w-4" /> Archive
+                  <TrashIcon className="h-4 w-4" /> {t('services:archive')}
                 </button>
               </div>
             </div>

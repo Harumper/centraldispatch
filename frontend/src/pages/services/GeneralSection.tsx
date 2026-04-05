@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
@@ -29,6 +30,7 @@ function InfoCard({ label, value }: { label: string; value: string | undefined }
 }
 
 export default function GeneralSection({ service, onRefresh }: GeneralSectionProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<InfoForm>({
@@ -71,7 +73,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Service Information</h2>
+        <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('services:general.serviceInfo')}</h2>
         {!isEditing && (
           <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">
             <PencilIcon className="h-4 w-4" />
@@ -83,18 +85,18 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Name</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.name')}</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Protocol</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.protocol')}</label>
               <select value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })} className={inputClass}>
                 <option value="http">HTTP</option><option value="https">HTTPS</option>
                 <option value="h2c">H2C</option><option value="tcp">TCP</option><option value="udp">UDP</option>
               </select>
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Environment</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.environment')}</label>
               <select value={form.environment} onChange={e => setForm({ ...form, environment: e.target.value })} className={inputClass}>
                 <option value="">None</option><option value="production">Production</option>
                 <option value="staging">Staging</option><option value="development">Development</option>
@@ -102,7 +104,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
               </select>
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Health Check Method</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.healthCheckMethod')}</label>
               <select value={form.healthCheckMethod} onChange={e => setForm({ ...form, healthCheckMethod: e.target.value })} className={inputClass}>
                 <option value="TCP">TCP (port open)</option><option value="HEAD">HTTP HEAD</option>
                 <option value="GET">HTTP GET</option><option value="ICMP">ICMP Ping</option>
@@ -110,40 +112,40 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
               </select>
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Health Endpoint</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.healthEndpoint')}</label>
               <input type="text" value={form.healthEndpoint} onChange={e => setForm({ ...form, healthEndpoint: e.target.value })} placeholder="/health" className={inputClass} />
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Check Interval (seconds)</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.checkInterval')}</label>
               <input type="number" value={form.healthCheckInterval} min={10} onChange={e => setForm({ ...form, healthCheckInterval: e.target.value })} className={inputClass} />
             </div>
           </div>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">Description</label>
+            <label className="text-sm text-gray-400 mb-1 block">{t('services:general.description')}</label>
             <input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} />
           </div>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">Tags</label>
+            <label className="text-sm text-gray-400 mb-1 block">{t('services:general.tags')}</label>
             <input type="text" value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} placeholder="api, backend, nodejs" className={inputClass} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={updateMut.isPending}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
-              {updateMut.isPending ? 'Saving...' : 'Save'}
+              {updateMut.isPending ? t('common:saving') : t('common:save')}
             </button>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-6">
-          <InfoCard label="Name" value={service.name} />
-          <InfoCard label="Protocol" value={service.protocol?.toUpperCase()} />
-          <InfoCard label="Description" value={service.description || '-'} />
-          <InfoCard label="Environment" value={service.environment || '-'} />
-          <InfoCard label="Health Check" value={service.healthCheckMethod || 'TCP'} />
-          <InfoCard label="Health Endpoint" value={service.healthEndpoint || '-'} />
-          <InfoCard label="Check Interval" value={`${service.healthCheckInterval || 60}s`} />
-          <InfoCard label="Tags" value={service.tags?.length ? service.tags.join(', ') : '-'} />
+          <InfoCard label={t('services:general.name')} value={service.name} />
+          <InfoCard label={t('services:general.protocol')} value={service.protocol?.toUpperCase()} />
+          <InfoCard label={t('services:general.description')} value={service.description || '-'} />
+          <InfoCard label={t('services:general.environment')} value={service.environment || '-'} />
+          <InfoCard label={t('services:general.healthCheckMethod')} value={service.healthCheckMethod || 'TCP'} />
+          <InfoCard label={t('services:general.healthEndpoint')} value={service.healthEndpoint || '-'} />
+          <InfoCard label={t('services:general.checkInterval')} value={`${service.healthCheckInterval || 60}s`} />
+          <InfoCard label={t('services:general.tags')} value={service.tags?.length ? service.tags.join(', ') : '-'} />
         </div>
       )}
     </div>

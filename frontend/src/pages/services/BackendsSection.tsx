@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
@@ -24,6 +25,7 @@ function getServiceUrl(svc: Service): string {
 }
 
 export default function BackendsSection({ service, onRefresh }: BackendsSectionProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [backends, setBackends] = useState<{ url: string; weight: number }[]>([]);
@@ -59,7 +61,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Backends</h2>
+          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('services:backends.title')}</h2>
           <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-400">{backendCount}</span>
           {service.lbStrategy && (
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
@@ -94,13 +96,13 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
           ))}
           <button onClick={() => setBackends([...backends, { url: '', weight: 1 }])}
             className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1">
-            <PlusIcon className="h-4 w-4" /> Add backend
+            <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
           </button>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={updateMut.isPending}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
-              {updateMut.isPending ? 'Saving...' : 'Save'}
+              {updateMut.isPending ? t('common:saving') : t('common:save')}
             </button>
           </div>
         </div>
@@ -120,10 +122,10 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
               <div className="p-4 bg-gray-900/50 rounded-lg flex items-center gap-3">
                 <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${service.status === 'ONLINE' ? 'bg-green-400' : 'bg-gray-400'}`} />
                 <span className="text-base font-mono text-white flex-1">{getServiceUrl(service)}</span>
-                <span className="text-xs text-amber-400">legacy (host:port)</span>
+                <span className="text-xs text-amber-400">{t('services:backends.legacy')}</span>
               </div>
             ) : (
-              <p className="text-gray-500 text-center py-4">No backends configured</p>
+              <p className="text-gray-500 text-center py-4">{t('services:backends.noBackends')}</p>
             )
           )}
         </div>

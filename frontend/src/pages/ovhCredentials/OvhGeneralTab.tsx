@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { endpoints } from './OvhCredentialForm';
 
 interface InfoCardProps { label: string; value: string }
@@ -38,39 +39,40 @@ const INPUT_CLASS = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 round
 
 export default function OvhGeneralTab({ credential, isEditing, editName, editEndpoint, setEditName,
   setEditEndpoint, onStartEdit, onSave, onCancel }: GeneralTabProps) {
+  const { t } = useTranslation(['ovh', 'common']);
   return (
     <div className="space-y-8">
       {/* Information Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Information</h3>
+          <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('ovh:general.information')}</h3>
           {!isEditing ? (
-            <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">Edit</button>
+            <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
           ) : (
             <div className="flex gap-2">
-              <button onClick={onCancel} className="text-sm text-gray-400 hover:text-white">Cancel</button>
-              <button onClick={onSave} className="text-sm text-primary-400 hover:text-primary-300 font-medium">Save</button>
+              <button onClick={onCancel} className="text-sm text-gray-400 hover:text-white">{t('common:cancel')}</button>
+              <button onClick={onSave} className="text-sm text-primary-400 hover:text-primary-300 font-medium">{t('common:save')}</button>
             </div>
           )}
         </div>
         {!isEditing ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <InfoCard label="Name" value={credential.name} />
-            <InfoCard label="Endpoint" value={credential.endpoint} />
-            <InfoCard label="Status" value={credential.isActive ? 'Active' : 'Inactive'} />
-            <InfoCard label="Created" value={new Date(credential.createdAt).toLocaleDateString()} />
-            <InfoCard label="Last Used" value={credential.lastUsedAt ? new Date(credential.lastUsedAt).toLocaleDateString() : 'Never'} />
-            <InfoCard label="Domains" value={String(credential.domains.length)} />
+            <InfoCard label={t('ovh:general.name')} value={credential.name} />
+            <InfoCard label={t('ovh:general.endpoint')} value={credential.endpoint} />
+            <InfoCard label={t('ovh:general.status')} value={credential.isActive ? t('common:status.active') : t('common:status.inactive')} />
+            <InfoCard label={t('ovh:general.created')} value={new Date(credential.createdAt).toLocaleDateString()} />
+            <InfoCard label={t('ovh:general.lastUsed')} value={credential.lastUsedAt ? new Date(credential.lastUsedAt).toLocaleDateString() : t('common:never')} />
+            <InfoCard label={t('ovh:general.domains')} value={String(credential.domains.length)} />
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Name</label>
+              <label className="block text-sm text-gray-400 mb-1">{t('ovh:general.name')}</label>
               <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                 className={INPUT_CLASS} />
             </div>
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Endpoint</label>
+              <label className="block text-sm text-gray-400 mb-1">{t('ovh:general.endpoint')}</label>
               <select value={editEndpoint} onChange={(e) => setEditEndpoint(e.target.value)} className={INPUT_CLASS}>
                 {endpoints.map((ep) => (
                   <option key={ep.value} value={ep.value}>{ep.label}</option>

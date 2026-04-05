@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../components/ConfirmModal';
 import { traefikApi, containerUpdatesApi } from '../services/api';
@@ -20,6 +21,7 @@ import { PlusIcon } from '@heroicons/react/24/outline';
 type ActionKey = 'logs' | 'config' | 'deploy' | 'update' | 'delete';
 
 export default function Containers() {
+  const { t } = useTranslation(['containers', 'common']);
   const [showModal, setShowModal] = useState(false);
   const [editingInstance, setEditingInstance] = useState<TraefikInstance | null>(null);
   const [formData, setFormData] = useState<InstanceFormData>(INITIAL_FORM_DATA);
@@ -118,14 +120,14 @@ export default function Containers() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">Containers</h1>
-          <p className="text-gray-400 mt-1">Manage Traefik instances</p>
+          <h1 className="text-2xl font-bold text-white">{t('containers:title')}</h1>
+          <p className="text-gray-400 mt-1">{t('containers:subtitle')}</p>
         </div>
         <button
           onClick={() => { setFormData(INITIAL_FORM_DATA); setEditingInstance(null); setShowModal(true); }}
           className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white font-medium"
         >
-          <PlusIcon className="h-5 w-5" />New Instance
+          <PlusIcon className="h-5 w-5" />{t('containers:newInstance')}
         </button>
       </div>
 

@@ -2,18 +2,29 @@
   "title": "Dashboard",
   "subtitle": "Overview of your Traefik infrastructure",
   "stats": {
-    "instances": "Instances",
+    "instances": "Traefik Instances",
     "running": "Running",
     "domains": "Domains",
     "routes": "Routes"
   },
   "quickActions": {
-    "title": "Quick Actions"
+    "title": "Quick Actions",
+    "openCanvas": "Open Canvas",
+    "openCanvasDesc": "Drag & drop interface to manage your infrastructure",
+    "addInstance": "Add Traefik Instance",
+    "addInstanceDesc": "Create a new master or dispatcher instance",
+    "addDomain": "Add Domain",
+    "addDomainDesc": "Register a new domain to manage"
   },
   "recentActivity": {
     "title": "Recent Activity",
     "viewAll": "View all",
     "noActivity": "No recent activity"
+  },
+  "instancesOverview": {
+    "title": "Traefik Instances",
+    "viewAll": "View all",
+    "empty": "No Traefik instances yet."
   },
   "table": {
     "name": "Name",

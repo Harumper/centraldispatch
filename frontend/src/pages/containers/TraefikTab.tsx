@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { TraefikInstance } from '../../types/models';
 import { StatusBadge, RoleBadge, ActionMenu } from './StatusBadge';
 import { ServerStackIcon, PencilIcon } from '@heroicons/react/24/outline';
@@ -11,11 +12,13 @@ interface TraefikTabProps {
 }
 
 export default function TraefikTab({ instances, onAction }: TraefikTabProps) {
+  const { t } = useTranslation(['containers', 'common']);
+
   if (instances.length === 0) {
     return (
       <div className="text-center py-16 bg-gray-800 rounded-xl border border-gray-700">
         <ServerStackIcon className="h-16 w-16 text-gray-600 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-white mb-2">No Traefik instances</h3>
+        <h3 className="text-lg font-medium text-white mb-2">{t('containers:noInstances')}</h3>
         <p className="text-gray-400 mb-6">Get started by creating your first instance</p>
       </div>
     );
@@ -36,6 +39,7 @@ function InstanceCard({ instance, onAction }: {
   instance: TraefikInstance;
   onAction: (instance: TraefikInstance, action: ActionKey) => void;
 }) {
+  const { t } = useTranslation(['containers', 'common']);
   const navigate = useNavigate();
 
   return (
@@ -65,7 +69,7 @@ function InstanceCard({ instance, onAction }: {
               title="View details"
             >
               <PencilIcon className="h-4 w-4" />
-              <span className="text-sm font-medium">Details</span>
+              <span className="text-sm font-medium">{t('common:details')}</span>
             </button>
             <ActionMenu instance={instance} onAction={(action) => onAction(instance, action)} isLoading={false} />
           </div>
@@ -85,17 +89,17 @@ function InstanceCard({ instance, onAction }: {
             </div>
           )}
           <div className="bg-gray-900/50 rounded-lg p-3">
-            <div className="text-xs text-gray-500 mb-1">Domains</div>
+            <div className="text-xs text-gray-500 mb-1">{t('containers:config.domains')}</div>
             <div className="text-sm text-gray-300">{instance.domains?.length || 0} assigned</div>
           </div>
           {instance.dockerEnabled && (
             <div className="bg-gray-900/50 rounded-lg p-3">
-              <div className="text-xs text-gray-500 mb-1">Docker Network</div>
+              <div className="text-xs text-gray-500 mb-1">{t('containers:config.dockerNetwork')}</div>
               <div className="text-sm text-blue-300">{instance.dockerNetwork || 'default'}</div>
             </div>
           )}
           <div className="bg-gray-900/50 rounded-lg p-3">
-            <div className="text-xs text-gray-500 mb-1">Container</div>
+            <div className="text-xs text-gray-500 mb-1">{t('containers:config.container')}</div>
             <div className="text-sm text-gray-300 font-mono truncate">{instance.containerName}</div>
           </div>
         </div>

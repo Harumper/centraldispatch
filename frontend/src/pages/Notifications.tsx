@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { BellIcon, PlusIcon } from '@heroicons/react/24/outline';
@@ -13,6 +14,7 @@ interface NotificationEventOption {
 }
 
 export default function Notifications() {
+  const { t } = useTranslation(['notifications', 'common']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
@@ -32,15 +34,15 @@ export default function Notifications() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">Notifications</h1>
-          <p className="text-gray-400 mt-1">Configure alerting channels (Email, Discord, Signal)</p>
+          <h1 className="text-2xl font-bold text-white">{t('notifications:title')}</h1>
+          <p className="text-gray-400 mt-1">{t('notifications:subtitle')}</p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
           className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
         >
           <PlusIcon className="w-5 h-5" />
-          Add Channel
+          {t('notifications:addChannel')}
         </button>
       </div>
 
@@ -52,11 +54,11 @@ export default function Notifications() {
       ) : channels?.length === 0 ? (
         <div className="text-center py-24 bg-gray-800 rounded-xl border border-gray-700">
           <BellIcon className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-          <p className="text-gray-400">No notification channels configured</p>
+          <p className="text-gray-400">{t('notifications:noChannels')}</p>
           <p className="text-sm text-gray-500 mb-4">Add a channel to start receiving alerts</p>
           <button onClick={() => setShowCreate(true)}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-            Add Your First Channel
+            {t('notifications:addChannel')}
           </button>
         </div>
       ) : (

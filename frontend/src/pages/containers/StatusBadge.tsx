@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TraefikInstance, TraefikStatus, TraefikRole, WafMode } from '../../types/models';
 import {
   CheckCircleIcon,
@@ -106,16 +107,17 @@ export function ActionMenu({ instance, onAction, isLoading }: ActionMenuProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const deployLabel = instance.status === 'PENDING' ? 'Deploy' : 'Redeploy';
+  const { t } = useTranslation(['containers', 'common']);
+  const deployLabel = instance.status === 'PENDING' ? t('containers:deploy') : t('containers:redeploy');
 
   const actions: MenuItem[] = [
-    { key: 'logs', label: 'View Logs', icon: CommandLineIcon, color: 'text-orange-400' },
-    { key: 'config', label: 'Preview Config', icon: DocumentTextIcon, color: 'text-cyan-400' },
+    { key: 'logs', label: t('containers:viewLogs'), icon: CommandLineIcon, color: 'text-orange-400' },
+    { key: 'config', label: t('containers:previewConfig'), icon: DocumentTextIcon, color: 'text-cyan-400' },
     { key: 'deploy', label: deployLabel, icon: ArrowPathIcon, color: 'text-blue-400' },
     { type: 'divider' },
-    { key: 'update', label: 'Update Traefik', icon: ArrowUpCircleIcon, color: 'text-emerald-400', disabled: instance.status === 'PENDING' },
+    { key: 'update', label: t('containers:update'), icon: ArrowUpCircleIcon, color: 'text-emerald-400', disabled: instance.status === 'PENDING' },
     { type: 'divider' },
-    { key: 'delete', label: 'Delete', icon: TrashIcon, color: 'text-red-400', disabled: instance.status === 'RUNNING' },
+    { key: 'delete', label: t('common:delete'), icon: TrashIcon, color: 'text-red-400', disabled: instance.status === 'RUNNING' },
   ];
 
   return (

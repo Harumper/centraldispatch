@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { containerUpdatesApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import {
@@ -22,6 +23,7 @@ interface PendingUpdatesSectionProps {
 }
 
 export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesSectionProps) {
+  const { t } = useTranslation(['containers', 'common']);
   const confirm = useConfirm();
 
   const { data: updateStatus } = useQuery<UpdateStatusData>({
@@ -38,7 +40,7 @@ export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesS
     <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-5">
       <h3 className="text-lg font-semibold text-amber-400 mb-3 flex items-center gap-2">
         <ExclamationTriangleIcon className="h-5 w-5" />
-        {updateStatus.pendingUpdates} Pending Update{updateStatus.pendingUpdates > 1 ? 's' : ''} Available
+        {updateStatus.pendingUpdates} {t('containers:pendingUpdates.title')}
       </h3>
       <div className="space-y-2">
         {updateStatus.pendingInstances?.map((pending) => (
@@ -63,7 +65,7 @@ export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesS
               className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 text-amber-400 rounded-lg hover:bg-amber-500/30 transition-colors text-sm font-medium"
             >
               <ArrowUpCircleIcon className="h-4 w-4" />
-              Apply Update
+              {t('containers:pendingUpdates.applyUpdate')}
             </button>
           </div>
         ))}

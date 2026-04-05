@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -15,14 +16,15 @@ import type { AxiosError, AxiosResponse } from 'axios';
 
 type TabKey = 'general' | 'secrets' | 'domains' | 'advanced';
 
-const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
-  { key: 'secrets', label: 'Secrets', Icon: KeyIcon },
-  { key: 'domains', label: 'Domains', Icon: GlobeAltIcon },
-  { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
-];
+const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
+  general: AdjustmentsHorizontalIcon,
+  secrets: KeyIcon,
+  domains: GlobeAltIcon,
+  advanced: ExclamationTriangleIcon,
+};
 
 export default function OvhCredentialDetail() {
+  const { t } = useTranslation(['ovh', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -103,9 +105,9 @@ export default function OvhCredentialDetail() {
     return (
       <div className="p-8 max-w-5xl mx-auto">
         <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> Back to OVH Credentials
+          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('ovh:title')}
         </button>
-        <div className="text-center py-24 text-gray-400">Credential not found</div>
+        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -115,7 +117,7 @@ export default function OvhCredentialDetail() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> Back to OVH Credentials
+        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('ovh:title')}
       </button>
 
       {/* Header */}
@@ -139,21 +141,24 @@ export default function OvhCredentialDetail() {
         <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-colors disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-spin' : ''}`} />
-          {testMutation.isPending ? 'Testing...' : 'Test Connection'}
+          {t('ovh:testConnection')}
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
-        {TAB_CONFIG.map(({ key, label, Icon }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
-            }`}>
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
+        {(['general', 'secrets', 'domains', 'advanced'] as TabKey[]).map((key) => {
+          const TabIcon = TAB_ICONS[key];
+          return (
+            <button key={key} onClick={() => setActiveTab(key)}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+              }`}>
+              <TabIcon className="h-4 w-4" />
+              {t(`ovh:tabs.${key}`)}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
@@ -218,32 +223,33 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
   setSecrets: (v: { appKey: string; appSecret: string; consumerKey: string }) => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation(['ovh', 'common']);
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Update API Secrets</h3>
-        <p className="text-xs text-gray-500 mb-4">All three fields are required. Current secrets are never displayed for security.</p>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('ovh:secrets.updateSecrets')}</h3>
+        <p className="text-xs text-gray-500 mb-4">{t('ovh:secrets.allFieldsRequired')}</p>
       </div>
       <div className="space-y-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Application Key</label>
+          <label className="block text-sm text-gray-400 mb-1">{t('ovh:secrets.appKey')}</label>
           <input type="text" value={secrets.appKey} onChange={e => setSecrets({ ...secrets, appKey: e.target.value })}
             placeholder="Enter new app key" className={INPUT_CLS} />
         </div>
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Application Secret</label>
+          <label className="block text-sm text-gray-400 mb-1">{t('ovh:secrets.appSecret')}</label>
           <input type="password" value={secrets.appSecret} onChange={e => setSecrets({ ...secrets, appSecret: e.target.value })}
             placeholder="Enter new app secret" className={INPUT_CLS} />
         </div>
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Consumer Key</label>
+          <label className="block text-sm text-gray-400 mb-1">{t('ovh:secrets.consumerKey')}</label>
           <input type="password" value={secrets.consumerKey} onChange={e => setSecrets({ ...secrets, consumerKey: e.target.value })}
             placeholder="Enter new consumer key" className={INPUT_CLS} />
         </div>
       </div>
       <div className="flex justify-end">
         <button onClick={onSave} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-          Save Secrets
+          {t('ovh:secrets.saveSecrets')}
         </button>
       </div>
     </div>
@@ -253,25 +259,26 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
 interface AdvancedTabProps { domainCount: number; onDelete: () => void }
 
 function AdvancedTab({ domainCount, onDelete }: AdvancedTabProps) {
+  const { t } = useTranslation(['ovh', 'common']);
   return (
     <div>
       <div className="flex items-center gap-2 mb-4">
         <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-        <h3 className="text-red-400 font-medium">Danger Zone</h3>
+        <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
       </div>
       <div className="border border-red-500/20 rounded-lg p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-gray-300">Delete this credential</p>
+            <p className="text-sm text-gray-300">{t('ovh:advanced.deleteCredential')}</p>
             {domainCount > 0 ? (
-              <p className="text-xs text-yellow-400 mt-0.5">Unlink all {domainCount} domain(s) first before deleting.</p>
+              <p className="text-xs text-yellow-400 mt-0.5">{t('ovh:advanced.unlinkDomainsFirst')}</p>
             ) : (
               <p className="text-xs text-gray-500 mt-0.5">This action cannot be undone.</p>
             )}
           </div>
           <button onClick={onDelete} disabled={domainCount > 0}
             className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            <TrashIcon className="h-4 w-4" /> Delete
+            <TrashIcon className="h-4 w-4" /> {t('common:delete')}
           </button>
         </div>
       </div>

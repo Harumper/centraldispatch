@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   ArrowPathIcon,
   GlobeAltIcon,
@@ -39,6 +40,8 @@ interface DomainCardProps {
 }
 
 export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) {
+  const { t } = useTranslation(['domains', 'common']);
+
   return (
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
       <div className="flex items-start justify-between">
@@ -94,7 +97,7 @@ export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) 
             <button
               onClick={() => onSync(domain.id)}
               className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
-              title="Sync with OVH"
+              title={t('domains:sync')}
             >
               <ArrowPathIcon className="h-5 w-5" />
             </button>
@@ -103,7 +106,7 @@ export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) 
             onClick={() => onEdit(domain)}
             className="px-3 py-1.5 text-sm text-gray-300 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
           >
-            Details
+            {t('common:details')}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -14,6 +15,7 @@ interface OvhCredentialWithCount extends OvhCredential {
 }
 
 export default function OvhCredentials() {
+  const { t } = useTranslation(['ovh', 'common']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
@@ -42,12 +44,12 @@ export default function OvhCredentials() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">OVH Credentials</h1>
-          <p className="text-gray-400 mt-1">Manage your OVH API credentials</p>
+          <h1 className="text-2xl font-bold text-white">{t('ovh:title')}</h1>
+          <p className="text-gray-400 mt-1">{t('ovh:subtitle')}</p>
         </div>
         <button onClick={() => setShowModal(true)} className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
           <PlusIcon className="h-5 w-5 mr-2" />
-          Add Credential
+          {t('ovh:addCredential')}
         </button>
       </div>
 
@@ -89,15 +91,15 @@ export default function OvhCredentials() {
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm">
                 <div>
-                  <p className="text-xs text-gray-500">Domains linked</p>
+                  <p className="text-xs text-gray-500">{t('ovh:domainsLinked')}</p>
                   <p className="text-white mt-0.5">{cred._count?.domains || 0}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">Last used</p>
-                  <p className="text-white mt-0.5">{cred.lastUsedAt ? new Date(cred.lastUsedAt).toLocaleDateString() : 'Never'}</p>
+                  <p className="text-xs text-gray-500">{t('common:time.lastUsed')}</p>
+                  <p className="text-white mt-0.5">{cred.lastUsedAt ? new Date(cred.lastUsedAt).toLocaleDateString() : t('common:never')}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">Created</p>
+                  <p className="text-xs text-gray-500">{t('common:time.created')}</p>
                   <p className="text-white mt-0.5">{new Date(cred.createdAt).toLocaleDateString()}</p>
                 </div>
               </div>
@@ -107,8 +109,8 @@ export default function OvhCredentials() {
       ) : (
         <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
           <CloudIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-          <p className="text-gray-400">No OVH credentials yet</p>
-          <button onClick={() => setShowModal(true)} className="mt-4 text-primary-400 hover:text-primary-300">Add your first credential</button>
+          <p className="text-gray-400">{t('ovh:noCredentials')}</p>
+          <button onClick={() => setShowModal(true)} className="mt-4 text-primary-400 hover:text-primary-300">{t('ovh:addCredential')}</button>
         </div>
       )}
 

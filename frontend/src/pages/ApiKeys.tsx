@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   KeyIcon,
@@ -18,6 +19,7 @@ import ApiKeyFormModal from './apiKeys/ApiKeyFormModal';
 import { formatDate } from '../utils/formatDate';
 
 export default function ApiKeys() {
+  const { t } = useTranslation(['apikeys', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [showCreate, setShowCreate] = useState<boolean>(false);
@@ -57,9 +59,9 @@ export default function ApiKeys() {
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">API Keys</h1>
+          <h1 className="text-2xl font-bold text-white">{t('apikeys:title')}</h1>
           <p className="text-gray-400">
-            Manage API keys for external integrations (GridIPAM, scripts, CI/CD)
+            {t('apikeys:subtitle')}
           </p>
         </div>
         <button
@@ -67,7 +69,7 @@ export default function ApiKeys() {
           className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
         >
           <PlusIcon className="w-5 h-5" />
-          Create API Key
+          {t('apikeys:createApiKey')}
         </button>
       </div>
 
@@ -77,7 +79,7 @@ export default function ApiKeys() {
           <div className="flex items-start gap-3">
             <EyeSlashIcon className="w-6 h-6 text-yellow-400 mt-0.5 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-yellow-400">Save your API Key now!</p>
+              <p className="font-semibold text-yellow-400">{t('apikeys:saveApiKeyNow')}</p>
               <p className="text-sm text-yellow-400/80 mb-3">
                 This token will only be shown once. Copy it to GridIPAM or your integration.
               </p>
@@ -88,7 +90,7 @@ export default function ApiKeys() {
                 </button>
               </div>
               <button onClick={() => setNewToken(null)} className="mt-3 text-sm text-yellow-400/70 hover:text-yellow-400">
-                I've saved it, dismiss this message
+                {t('apikeys:dismiss')}
               </button>
             </div>
           </div>
@@ -100,7 +102,7 @@ export default function ApiKeys() {
         <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
           <div className="flex items-center gap-2 mb-3">
             <GlobeAltIcon className="w-5 h-5 text-primary-400" />
-            <h3 className="text-sm font-medium text-white">Export Endpoint</h3>
+            <h3 className="text-sm font-medium text-white">{t('apikeys:exportEndpoint')}</h3>
           </div>
           <div className="flex items-center gap-2 mb-2">
             <code className="text-xs text-primary-400 bg-gray-900 px-2 py-1 rounded flex-1 truncate">GET /api/export/ipam</code>
@@ -115,7 +117,7 @@ export default function ApiKeys() {
         <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
           <div className="flex items-center gap-2 mb-3">
             <KeyIcon className="w-5 h-5 text-green-400" />
-            <h3 className="text-sm font-medium text-white">Active Keys</h3>
+            <h3 className="text-sm font-medium text-white">{t('apikeys:activeKeys')}</h3>
           </div>
           <div className="text-3xl font-bold text-white">{apiKeys?.filter((k) => k.isActive).length || 0}</div>
           <p className="text-xs text-gray-500 mt-1">{apiKeys?.length || 0} total keys configured</p>
@@ -123,7 +125,7 @@ export default function ApiKeys() {
         <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
           <div className="flex items-center gap-2 mb-3">
             <ShieldCheckIcon className="w-5 h-5 text-amber-400" />
-            <h3 className="text-sm font-medium text-white">Security</h3>
+            <h3 className="text-sm font-medium text-white">{t('apikeys:security')}</h3>
           </div>
           <p className="text-xs text-gray-400">
             Keys are hashed using SHA-256. Only the prefix is stored for identification. Restrict IPs for production use.
@@ -139,7 +141,7 @@ export default function ApiKeys() {
       ) : apiKeys?.length === 0 ? (
         <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
           <KeyIcon className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-          <p className="text-gray-400">No API Keys configured</p>
+          <p className="text-gray-400">{t('apikeys:noKeys')}</p>
           <p className="text-sm text-gray-500">Create one to allow GridIPAM to fetch container IPs</p>
         </div>
       ) : (
@@ -190,12 +192,12 @@ export default function ApiKeys() {
                   </div>
                 </div>
                 <div>
-                  <span className="text-gray-500 block mb-1">Allowed IPs</span>
+                  <span className="text-gray-500 block mb-1">{t('apikeys:allowedIps')}</span>
                   <span className="text-gray-300">{key.allowedIps?.length > 0 ? key.allowedIps.join(', ') : 'All'}</span>
                 </div>
                 <div>
-                  <span className="text-gray-500 block mb-1">Last Used</span>
-                  <span className="text-gray-300">{key.lastUsedAt ? formatDate(key.lastUsedAt) : 'Never'}</span>
+                  <span className="text-gray-500 block mb-1">{t('common:time.lastUsed')}</span>
+                  <span className="text-gray-300">{key.lastUsedAt ? formatDate(key.lastUsedAt) : t('common:never')}</span>
                 </div>
                 <div>
                   <span className="text-gray-500 block mb-1">Usage Count</span>

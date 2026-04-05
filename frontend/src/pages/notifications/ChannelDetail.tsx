@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -28,15 +29,16 @@ interface NotificationEventOption {
 
 type TabKey = 'general' | 'config' | 'events' | 'logs' | 'advanced';
 
-const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
-  { key: 'config', label: 'Configuration', Icon: CogIcon },
-  { key: 'events', label: 'Events', Icon: BellIcon },
-  { key: 'logs', label: 'Logs', Icon: DocumentTextIcon },
-  { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
-];
+const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
+  general: AdjustmentsHorizontalIcon,
+  config: CogIcon,
+  events: BellIcon,
+  logs: DocumentTextIcon,
+  advanced: ExclamationTriangleIcon,
+};
 
 export default function ChannelDetail() {
+  const { t } = useTranslation(['notifications', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -109,9 +111,9 @@ export default function ChannelDetail() {
       <div className="p-8 max-w-5xl mx-auto">
         <button onClick={() => navigate('/notifications')}
           className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> Back to Notifications
+          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('notifications:title')}
         </button>
-        <div className="text-center py-24 text-gray-400">Channel not found</div>
+        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -123,7 +125,7 @@ export default function ChannelDetail() {
     <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/notifications')}
         className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> Back to Notifications
+        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('notifications:title')}
       </button>
 
       {/* Header */}
@@ -146,21 +148,25 @@ export default function ChannelDetail() {
         </div>
         <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-gray-300 transition-colors">
-          <BeakerIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-pulse' : ''}`} /> Test
+          <BeakerIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-pulse' : ''}`} /> {t('notifications:testNotification')}
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
-        {TAB_CONFIG.map(({ key, label, Icon: TabIcon }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
-            }`}>
-            <TabIcon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
+        {(['general', 'config', 'events', 'logs', 'advanced'] as TabKey[]).map((key) => {
+          const TabIcon = TAB_ICONS[key];
+          const tabLabelKey = key === 'config' ? 'configuration' : key;
+          return (
+            <button key={key} onClick={() => setActiveTab(key)}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+              }`}>
+              <TabIcon className="h-4 w-4" />
+              {t(`notifications:tabs.${tabLabelKey}`)}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
@@ -173,7 +179,7 @@ export default function ChannelDetail() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-              <h3 className="text-red-400 font-medium">Danger Zone</h3>
+              <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
             </div>
             <div className="border border-red-500/20 rounded-lg p-5">
               <div className="flex items-center justify-between">
@@ -183,7 +189,7 @@ export default function ChannelDetail() {
                 </div>
                 <button onClick={handleDelete} disabled={deleteMutation.isPending}
                   className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
-                  <TrashIcon className="h-4 w-4" /> Delete
+                  <TrashIcon className="h-4 w-4" /> {t('common:delete')}
                 </button>
               </div>
             </div>

@@ -16,7 +16,7 @@ interface SystemStats {
 
 export default function GeneralTab() {
   const queryClient = useQueryClient();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation(['settings', 'common']);
 
   const { data: preferences } = useQuery<Preferences>({
     queryKey: ['preferences'],
@@ -31,7 +31,7 @@ export default function GeneralTab() {
   const updatePreferences = useMutation({
     mutationFn: (data: Record<string, unknown>) => systemApi.updatePreferences(data),
     onSuccess: () => {
-      toast.success('Preferences saved');
+      toast.success(t('settings:general.preferencesSaved'));
       queryClient.invalidateQueries({ queryKey: ['preferences'] });
     },
   });
@@ -49,18 +49,18 @@ export default function GeneralTab() {
     <div className="space-y-8">
       {/* Application */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Application</h3>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.application')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">Version</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.version')}</p>
             <p className="text-white font-medium">2.0.0</p>
           </div>
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">Architecture</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.architecture')}</p>
             <p className="text-white font-medium">Multi-Traefik</p>
           </div>
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">Database</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.database')}</p>
             <p className="text-white font-medium">PostgreSQL</p>
           </div>
         </div>
@@ -68,24 +68,24 @@ export default function GeneralTab() {
 
       {/* System Status */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">System Status</h3>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.systemStatus')}</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">Traefik Instances</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.traefikInstances')}</p>
             <p className="text-xl font-bold text-white">{stats?.traefik?.total || 0}</p>
-            <p className="text-green-400 text-xs">{stats?.traefik?.running || 0} running</p>
+            <p className="text-green-400 text-xs">{stats?.traefik?.running || 0} {t('settings:general.running')}</p>
           </div>
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">Domains</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.domains')}</p>
             <p className="text-xl font-bold text-white">{stats?.domains?.total || 0}</p>
-            <p className="text-green-400 text-xs">{stats?.domains?.active || 0} active</p>
+            <p className="text-green-400 text-xs">{stats?.domains?.active || 0} {t('settings:general.active')}</p>
           </div>
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">Routes</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.routes')}</p>
             <p className="text-xl font-bold text-white">{stats?.routes || 0}</p>
           </div>
           <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">DNS Records</p>
+            <p className="text-xs text-gray-400 mb-1">{t('settings:general.dnsRecords')}</p>
             <p className="text-xl font-bold text-white">{stats?.dnsRecords || 0}</p>
           </div>
         </div>
@@ -93,11 +93,11 @@ export default function GeneralTab() {
 
       {/* Language */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Language</h3>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.language')}</h3>
         <div className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg">
           <div>
-            <p className="text-white font-medium">Interface Language</p>
-            <p className="text-gray-400 text-xs mt-0.5">Choose the display language for the interface</p>
+            <p className="text-white font-medium">{t('settings:general.interfaceLanguage')}</p>
+            <p className="text-gray-400 text-xs mt-0.5">{t('settings:general.chooseLanguage')}</p>
           </div>
           <select
             value={i18n.language?.split('-')[0] || 'en'}
@@ -112,11 +112,11 @@ export default function GeneralTab() {
 
       {/* Theme */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Theme</h3>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.theme')}</h3>
         <div className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg">
           <div>
-            <p className="text-white font-medium">Dark Mode</p>
-            <p className="text-gray-400 text-xs mt-0.5">Toggle between dark and light themes</p>
+            <p className="text-white font-medium">{t('settings:general.darkMode')}</p>
+            <p className="text-gray-400 text-xs mt-0.5">{t('settings:general.toggleTheme')}</p>
           </div>
           <button
             onClick={toggleTheme}

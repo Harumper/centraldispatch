@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ShieldExclamationIcon,
   ArrowTopRightOnSquareIcon,
@@ -14,6 +15,7 @@ interface RoutesTabProps {
 }
 
 export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
+  const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
 
   const getRouteBackendUrl = (route: Route): string => {
@@ -31,10 +33,10 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-400">
-          {domainRoutes.length} route{domainRoutes.length !== 1 ? 's' : ''} configured
+          {domainRoutes.length} {t('common:routes').toLowerCase()}
         </p>
         <p className="text-xs text-gray-600">
-          To edit routes, go to the Services page
+          {t('domains:routes.editInServices')}
         </p>
       </div>
 
@@ -46,7 +48,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
             onClick={() => navigate('/services?add=true')}
             className="mt-2 text-primary-400 hover:text-primary-300 text-sm"
           >
-            Create a service with a route
+            {t('domains:routes.createService')}
           </button>
         </div>
       ) : (
@@ -89,7 +91,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                     <button
                       onClick={() => goToService(route.service!.id)}
                       className="flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 px-2 py-1 rounded hover:bg-primary-500/10 transition-colors"
-                      title="Edit in Services"
+                      title={t('domains:routes.editInServices')}
                     >
                       <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
                       Edit
