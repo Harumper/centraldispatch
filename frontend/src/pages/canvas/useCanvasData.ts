@@ -16,13 +16,11 @@ interface PositionPayload {
 }
 
 /** Encapsulates all canvas data fetching, mutations, side-effects, and event handlers. */
-export function useCanvasData(showInternet: boolean) {
+export function useCanvasData(showInternet: boolean, selectedDomain: string) {
   const queryClient = useQueryClient();
   const {
     nodes,
     edges,
-    selectedNode,
-    setSelectedNode,
     onNodesChange,
     onEdgesChange,
     onConnect,
@@ -72,9 +70,9 @@ export function useCanvasData(showInternet: boolean) {
 
   useEffect(() => {
     if (instances && domains && !canvasStateLoading) {
-      loadFromApi(instances, domains, services || [], canvasState);
+      loadFromApi(instances, domains, services || [], canvasState, selectedDomain);
     }
-  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi]);
+  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi, selectedDomain]);
 
   // Apply persisted connection states to edges
   useEffect(() => {
@@ -224,6 +222,8 @@ export function useCanvasData(showInternet: boolean) {
         }
       } else if (node.id.startsWith('traefik-')) {
         updateTraefikPosition.mutate({ id: node.id.replace('traefik-', ''), position });
+      } else if (node.id.startsWith('domain-block-')) {
+        updateDomainPosition.mutate({ id: node.id.replace('domain-block-', ''), position });
       } else if (node.id.startsWith('domain-')) {
         updateDomainPosition.mutate({ id: node.id.replace('domain-', ''), position });
       } else if (node.id.startsWith('service-')) {
@@ -268,13 +268,6 @@ export function useCanvasData(showInternet: boolean) {
     [assignDomain, onConnect, setTraefikParent, connectInternetToTraefik]
   );
 
-  const onNodeClick = useCallback(
-    (_event: React.MouseEvent, node: Node) => setSelectedNode(node),
-    [setSelectedNode]
-  );
-
-  const onPaneClick = useCallback(() => setSelectedNode(null), [setSelectedNode]);
-
   const handleRefresh = useCallback(() => {
     refetchInstances();
     refetchDomains();
@@ -286,20 +279,16 @@ export function useCanvasData(showInternet: boolean) {
     // Store state
     nodes,
     edges,
-    selectedNode,
     onNodesChange,
     onEdgesChange,
     // Fetched data
     domains,
-    services,
     pendingChanges,
     // Mutations
     applyAllChanges,
     // Handlers
     onNodeDragStop,
     handleConnect,
-    onNodeClick,
-    onPaneClick,
     handleRefresh,
   };
 }

@@ -1,26 +1,31 @@
-import type { Node } from 'reactflow';
+import { useState } from 'react';
 import { Panel } from 'reactflow';
-import DockerRoutesPanel from '../../components/DockerRoutesPanel';
+import { InformationCircleIcon } from '@heroicons/react/24/outline';
 
-interface CanvasControlsProps {
-  selectedNode: Node | null;
-}
+export default function CanvasControls() {
+  const [legendOpen, setLegendOpen] = useState(false);
 
-/** Returns the detail page link for a given canvas node. */
-function getNodeLink(node: Node): string {
-  if (node.type === 'traefikNode') return `/traefik?id=${node.data.id}`;
-  if (node.type === 'domainNode') return `/domains?id=${node.data.id}`;
-  if (node.type === 'serviceNode') return `/services?id=${node.data.id}`;
-  return '#';
-}
-
-export default function CanvasControls({ selectedNode }: CanvasControlsProps) {
   return (
-    <>
-      {/* Legend */}
-      <Panel position="bottom-left">
+    <Panel position="bottom-left">
+      {!legendOpen ? (
+        <button
+          onClick={() => setLegendOpen(true)}
+          className="flex items-center gap-1 px-3 py-2 bg-gray-800 rounded-lg border border-gray-700 hover:bg-gray-700 transition-colors text-gray-300"
+        >
+          <InformationCircleIcon className="h-4 w-4" />
+          <span className="text-xs">Legend</span>
+        </button>
+      ) : (
         <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
-          <h3 className="text-white text-sm font-semibold mb-3">Legend</h3>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-white text-sm font-semibold">Legend</h3>
+            <button
+              onClick={() => setLegendOpen(false)}
+              className="text-gray-400 hover:text-white text-xs"
+            >
+              Hide
+            </button>
+          </div>
           <div className="space-y-2 text-xs">
             <div className="flex items-center">
               <div className="w-4 h-4 rounded bg-emerald-500 mr-2" />
@@ -40,7 +45,7 @@ export default function CanvasControls({ selectedNode }: CanvasControlsProps) {
             </div>
             <div className="flex items-center">
               <div className="w-4 h-4 rounded bg-green-500 mr-2" />
-              <span className="text-gray-300">Domain</span>
+              <span className="text-gray-300">Domain / Domain Block</span>
             </div>
             <div className="flex items-center">
               <div className="w-4 h-4 rounded bg-orange-500 mr-2" />
@@ -70,55 +75,8 @@ export default function CanvasControls({ selectedNode }: CanvasControlsProps) {
               <span className="text-gray-400">WAF Connection</span>
             </div>
           </div>
-          <div className="mt-3 pt-3 border-t border-gray-700 text-xs space-y-1">
-            <p className="text-gray-400">
-              Drag from handles to connect
-            </p>
-            <p className="text-emerald-400/80">
-              Click switches to toggle connections
-            </p>
-          </div>
         </div>
-      </Panel>
-
-      {/* Docker Routes + Selected Node Info */}
-      <Panel position="bottom-right" className="flex flex-col gap-2">
-        <DockerRoutesPanel />
-
-        {selectedNode && (
-          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 w-64">
-            <h3 className="text-white font-semibold mb-2">
-              {selectedNode.data.name || 'Internet'}
-            </h3>
-            <div className="space-y-1 text-sm text-gray-400">
-              <p>Type: {(selectedNode.type ?? '').replace('Node', '')}</p>
-              {selectedNode.data.role && <p>Role: {selectedNode.data.role}</p>}
-              {selectedNode.data.status && <p>Status: {selectedNode.data.status}</p>}
-              {selectedNode.data.provider && (
-                <p>Provider: {selectedNode.data.provider}</p>
-              )}
-              {selectedNode.data.host && (
-                <p className="font-mono text-xs">
-                  {selectedNode.data.protocol}://{selectedNode.data.host}:{selectedNode.data.port}
-                </p>
-              )}
-              {selectedNode.type === 'internetNode' && (
-                <p className="text-emerald-400 text-xs">External traffic entrypoint</p>
-              )}
-            </div>
-            {selectedNode.type !== 'internetNode' && (
-              <div className="mt-3 pt-3 border-t border-gray-700">
-                <a
-                  href={getNodeLink(selectedNode)}
-                  className="text-primary-400 hover:text-primary-300 text-sm"
-                >
-                  View details &rarr;
-                </a>
-              </div>
-            )}
-          </div>
-        )}
-      </Panel>
-    </>
+      )}
+    </Panel>
   );
 }

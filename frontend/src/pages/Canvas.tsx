@@ -1,34 +1,31 @@
-import { useState } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import ReactFlow, {
   Background,
   Controls,
   MiniMap,
   ConnectionMode,
   ReactFlowProvider,
+  useReactFlow,
 } from 'reactflow';
+import type { Node } from 'reactflow';
 import 'reactflow/dist/style.css';
+import { useNavigate } from 'react-router-dom';
 import TraefikNode from '../components/nodes/TraefikNode';
 import DomainNode from '../components/nodes/DomainNode';
+import DomainBlockNode from '../components/nodes/DomainBlockNode';
 import ServiceNode from '../components/nodes/ServiceNode';
 import ServiceGroupNode from '../components/nodes/ServiceGroupNode';
 import InternetNode from '../components/nodes/InternetNode';
 import WafNode from '../components/nodes/WafNode';
 import SwitchEdge from '../components/edges/SwitchEdge';
-import RoutesTable from '../components/RoutesTable';
 import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasControls from './canvas/CanvasControls';
 import { useCanvasData } from './canvas/useCanvasData';
-import {
-  ArrowPathIcon,
-  Squares2X2Icon,
-  TableCellsIcon,
-} from '@heroicons/react/24/outline';
-
-type ViewMode = 'canvas' | 'table';
 
 const nodeTypes = {
   traefikNode: TraefikNode,
   domainNode: DomainNode,
+  domainBlockNode: DomainBlockNode,
   serviceNode: ServiceNode,
   serviceGroupNode: ServiceGroupNode,
   internetNode: InternetNode,
@@ -46,6 +43,7 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
     return node.data.role === 'MASTER' ? '#a855f7' : '#3b82f6';
   }
   if (node.type === 'wafNode') return '#f59e0b';
+  if (node.type === 'domainBlockNode') return '#22c55e';
   if (node.type === 'serviceNode') {
     return node.data.status === 'ONLINE' ? '#22c55e' : '#ef4444';
   }
@@ -53,98 +51,58 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
 }
 
 export default function Canvas() {
-  const [showAddMenu, setShowAddMenu] = useState(false);
-  const [viewMode, _setViewMode] = useState<ViewMode>(() => (localStorage.getItem('canvas-view') as ViewMode) || 'canvas');
-  const setViewMode = (v: ViewMode) => { _setViewMode(v); localStorage.setItem('canvas-view', v); };
-  const [showServices, _setShowServices] = useState(() => localStorage.getItem('canvas-show-services') !== 'false');
-  const setShowServices = (v: boolean | ((prev: boolean) => boolean)) => { _setShowServices(prev => { const next = typeof v === 'function' ? v(prev) : v; localStorage.setItem('canvas-show-services', String(next)); return next; }); };
-  const [showInternet, _setShowInternet] = useState(() => localStorage.getItem('canvas-show-internet') !== 'false');
-  const setShowInternet = (v: boolean | ((prev: boolean) => boolean)) => { _setShowInternet(prev => { const next = typeof v === 'function' ? v(prev) : v; localStorage.setItem('canvas-show-internet', String(next)); return next; }); };
+  const navigate = useNavigate();
+  const { fitView } = useReactFlow();
+
+  const [selectedDomain, _setSelectedDomain] = useState(
+    () => localStorage.getItem('canvas-selected-domain') || 'global'
+  );
+  const setSelectedDomain = (v: string) => {
+    _setSelectedDomain(v);
+    localStorage.setItem('canvas-selected-domain', v);
+  };
+
+  const [showInternet, _setShowInternet] = useState(
+    () => localStorage.getItem('canvas-show-internet') !== 'false'
+  );
+  const setShowInternet = (v: boolean | ((prev: boolean) => boolean)) => {
+    _setShowInternet((prev) => {
+      const next = typeof v === 'function' ? v(prev) : v;
+      localStorage.setItem('canvas-show-internet', String(next));
+      return next;
+    });
+  };
 
   const {
-    nodes,
-    edges,
-    selectedNode,
-    onNodesChange,
-    onEdgesChange,
-    domains,
-    services,
-    pendingChanges,
-    applyAllChanges,
-    onNodeDragStop,
-    handleConnect,
-    onNodeClick,
-    onPaneClick,
-    handleRefresh,
-  } = useCanvasData(showInternet);
+    nodes, edges, onNodesChange, onEdgesChange,
+    domains, pendingChanges, applyAllChanges,
+    onNodeDragStop, handleConnect, handleRefresh,
+  } = useCanvasData(showInternet, selectedDomain);
 
-  // Filter nodes/edges based on service visibility toggle
-  const filteredNodes = showServices
-    ? nodes
-    : nodes.filter((n) => n.type !== 'serviceNode');
+  // Fit view when domain selection changes
+  useEffect(() => {
+    setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 200);
+  }, [selectedDomain, fitView]);
 
-  const filteredEdges = showServices
-    ? edges
-    : edges.filter(
-        (e) => !e.source.startsWith('service-') && !e.target.startsWith('service-')
-      );
+  const onNodeDoubleClick = useCallback(
+    (_event: React.MouseEvent, node: Node) => {
+      if (node.type === 'traefikNode') navigate(`/containers/${node.data.id}`);
+      else if (node.type === 'domainNode' || node.type === 'domainBlockNode') navigate(`/domains/${node.data.id}`);
+      else if (node.type === 'serviceNode') navigate(`/services/${node.data.id}`);
+    },
+    [navigate]
+  );
 
-  // Table view
-  if (viewMode === 'table') {
-    return (
-      <div className="h-screen w-full flex flex-col">
-        <div className="flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700">
-          <h1 className="text-white font-semibold">Routes Table</h1>
-          <div className="flex gap-2">
-            <div className="flex bg-gray-700 rounded-lg p-1">
-              <button
-                onClick={() => setViewMode('canvas')}
-                className={`flex items-center px-3 py-1.5 rounded transition-colors ${
-                  (viewMode as ViewMode) === 'canvas'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <Squares2X2Icon className="h-4 w-4 mr-1" />
-                Canvas
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={`flex items-center px-3 py-1.5 rounded transition-colors ${
-                  viewMode === 'table'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <TableCellsIcon className="h-4 w-4 mr-1" />
-                Table
-              </button>
-            </div>
-            <button
-              onClick={handleRefresh}
-              className="p-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
-            >
-              <ArrowPathIcon className="h-5 w-5 text-gray-300" />
-            </button>
-          </div>
-        </div>
-        <RoutesTable domains={domains} services={services} />
-      </div>
-    );
-  }
-
-  // Canvas view
   return (
     <div className="h-screen w-full">
       <ReactFlow
-        nodes={filteredNodes}
-        edges={filteredEdges}
+        nodes={nodes}
+        edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={handleConnect}
         onNodeDragStop={onNodeDragStop}
-        onNodeClick={onNodeClick}
-        onPaneClick={onPaneClick}
+        onNodeDoubleClick={onNodeDoubleClick}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
@@ -159,20 +117,17 @@ export default function Canvas() {
         <MiniMap nodeColor={minimapNodeColor} className="bg-gray-800 border-gray-700" />
 
         <CanvasToolbar
-          viewMode={viewMode}
-          setViewMode={setViewMode}
+          selectedDomain={selectedDomain}
+          setSelectedDomain={setSelectedDomain}
+          domains={domains || []}
           showInternet={showInternet}
           setShowInternet={setShowInternet}
-          showServices={showServices}
-          setShowServices={setShowServices}
           pendingChanges={pendingChanges}
           applyAllChanges={applyAllChanges}
           onRefresh={handleRefresh}
-          showAddMenu={showAddMenu}
-          setShowAddMenu={setShowAddMenu}
         />
 
-        <CanvasControls selectedNode={selectedNode} />
+        <CanvasControls />
       </ReactFlow>
     </div>
   );

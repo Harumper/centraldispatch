@@ -2,280 +2,231 @@ import type { Node, Edge } from 'reactflow';
 import { getBestHandles, Position } from './canvasEdgeUtils';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
-interface CanvasState {
-  serviceGroups?: Record<string, { position: Position }>;
+const EDGE_STYLE = { strokeWidth: 2 };
+const COLORS = { traefik: '#10b981', waf: '#f59e0b', domain: '#0ea5e9', service: '#f97316' };
+
+type BuildResult = { nodes: Node[]; edges: Edge[] };
+
+function makeEdge(
+  id: string, source: string, target: string,
+  srcPos: Position, tgtPos: Position, color: string,
+  label?: string
+): Edge {
+  const { sourceHandle, targetHandle } = getBestHandles(srcPos, tgtPos);
+  const edge: Edge = {
+    id, source, target, sourceHandle, targetHandle,
+    type: 'smoothstep', animated: true,
+    style: { stroke: color, ...EDGE_STYLE },
+  };
+  if (label !== undefined) {
+    edge.label = label;
+    edge.labelStyle = { fill: '#9ca3af', fontSize: 10 };
+    edge.labelBgStyle = { fill: '#1f2937', fillOpacity: 0.8 };
+  }
+  return edge;
 }
 
-const SERVICE_GROUP_THRESHOLD = 5;
+function autoPos(posX: number, posY: number, autoX: number, autoY: number): Position {
+  return (posX === 0 && posY === 0) ? { x: autoX, y: autoY } : { x: posX, y: posY };
+}
+
+function getServicesForDomain(services: Service[], domainId: string): Service[] {
+  const result: Service[] = [];
+  services.forEach((s) => {
+    if (s.routes?.some((r) => r.domainId === domainId) && !result.find((x) => x.id === s.id)) {
+      result.push(s);
+    }
+  });
+  return result;
+}
 
 /**
  * Build canvas nodes and edges from API data.
- * Extracted from canvasStore to keep it under 300 lines.
+ * Supports "global" view (overview with domain blocks) and domain detail view.
  */
 export function buildCanvasFromApi(
   traefikInstances: TraefikInstance[],
   domains: Domain[],
   services: Service[] = [],
-  canvasState: CanvasState | null = null
-): { nodes: Node[]; edges: Edge[] } {
+  canvasState: any = null,
+  viewMode: string = 'global'
+): BuildResult {
+  if (viewMode === 'global') {
+    return buildGlobalView(traefikInstances, domains, services);
+  }
+  return buildDomainDetailView(traefikInstances, domains, services, viewMode);
+}
+
+function buildGlobalView(
+  traefikInstances: TraefikInstance[], domains: Domain[], services: Service[]
+): BuildResult {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
+  const tPos: Record<string, Position> = {};
+  const wPos: Record<string, Position> = {};
 
-  const traefikPositions: Record<string, Position> = {};
-  const domainPositions: Record<string, Position> = {};
-  const servicePositions: Record<string, Position> = {};
-  const serviceGroupPositions: Record<string, Position> = {};
-  const wafPositions: Record<string, Position> = {};
+  addTraefikNodes(traefikInstances, tPos, nodes);
+  addWafNodes(traefikInstances, tPos, wPos, nodes);
+  buildTraefikEdges(traefikInstances, tPos, wPos, edges);
 
-  // Add Traefik nodes
-  traefikInstances.forEach((traefik) => {
-    const position = { x: traefik.positionX || 100, y: traefik.positionY || 100 };
-    traefikPositions[traefik.id] = position;
+  domains.forEach((domain, index) => {
+    const linked = getServicesForDomain(services, domain.id);
+    const onlineCount = linked.filter((s) => s.status === 'ONLINE').length;
+    const dPos = domain.traefikId ? tPos[domain.traefikId] : null;
+    const position = autoPos(
+      domain.positionX, domain.positionY,
+      dPos ? dPos.x + 300 : 400,
+      dPos ? dPos.y + index * 120 : 100 + index * 120
+    );
+
     nodes.push({
-      id: `traefik-${traefik.id}`,
-      type: 'traefikNode',
-      position,
-      data: traefik,
+      id: `domain-${domain.id}`, type: 'domainBlockNode', position,
+      data: {
+        id: domain.id, name: domain.name, provider: domain.provider,
+        certificateType: domain.certificateType, status: domain.status,
+        serviceCount: linked.length, onlineCount,
+        offlineCount: linked.length - onlineCount,
+      },
     });
-  });
 
-  // Add WAF nodes for dispatchers with WAF enabled
-  traefikInstances.forEach((traefik) => {
-    if (traefik.wafEnabled && traefik.wafContainerName && traefik.parentId) {
-      const parentPos = traefikPositions[traefik.parentId];
-      const dispatcherPos = traefikPositions[traefik.id];
-
-      if (parentPos && dispatcherPos) {
-        const wafPosition = {
-          x: (parentPos.x + dispatcherPos.x) / 2,
-          y: (parentPos.y + dispatcherPos.y) / 2,
-        };
-        wafPositions[traefik.id] = wafPosition;
-
-        nodes.push({
-          id: `waf-${traefik.id}`,
-          type: 'wafNode',
-          position: wafPosition,
-          data: {
-            containerName: traefik.wafContainerName,
-            mode: traefik.wafMode,
-            level: traefik.wafLevel,
-            dispatcherName: traefik.name,
-            dispatcherId: traefik.id,
-          },
-        });
-      }
+    if (domain.traefikId && tPos[domain.traefikId]) {
+      edges.push(makeEdge(
+        `edge-domain-${domain.id}`, `traefik-${domain.traefikId}`,
+        `domain-${domain.id}`, tPos[domain.traefikId], position, COLORS.domain
+      ));
     }
   });
-
-  // Add edges for Traefik parent-child relationships (with WAF if enabled)
-  buildTraefikEdges(traefikInstances, traefikPositions, wafPositions, edges);
-
-  // Add Domain nodes
-  domains.forEach((domain) => {
-    const position = { x: domain.positionX || 400, y: domain.positionY || 100 };
-    domainPositions[domain.id] = position;
-    nodes.push({
-      id: `domain-${domain.id}`,
-      type: 'domainNode',
-      position,
-      data: domain,
-    });
-  });
-
-  // Add edges from Traefik to Domain
-  domains.forEach((domain) => {
-    if (domain.traefikId && traefikPositions[domain.traefikId]) {
-      const sourcePos = traefikPositions[domain.traefikId];
-      const targetPos = domainPositions[domain.id];
-      const { sourceHandle, targetHandle } = getBestHandles(sourcePos, targetPos);
-
-      edges.push({
-        id: `edge-domain-${domain.id}`,
-        source: `traefik-${domain.traefikId}`,
-        target: `domain-${domain.id}`,
-        sourceHandle,
-        targetHandle,
-        type: 'smoothstep',
-        animated: true,
-        style: { stroke: '#0ea5e9', strokeWidth: 2 },
-      });
-    }
-  });
-
-  // Build service nodes and edges (with grouping logic)
-  buildServiceNodesAndEdges(
-    services, domains, domainPositions, servicePositions,
-    serviceGroupPositions, canvasState, nodes, edges
-  );
 
   return { nodes, edges };
 }
 
-function buildTraefikEdges(
-  traefikInstances: TraefikInstance[],
-  traefikPositions: Record<string, Position>,
-  wafPositions: Record<string, Position>,
-  edges: Edge[]
-): void {
-  traefikInstances.forEach((traefik) => {
-    if (!traefik.parentId || !traefikPositions[traefik.parentId]) return;
+function buildDomainDetailView(
+  traefikInstances: TraefikInstance[], domains: Domain[],
+  services: Service[], domainId: string
+): BuildResult {
+  const nodes: Node[] = [];
+  const edges: Edge[] = [];
+  const tPos: Record<string, Position> = {};
+  const wPos: Record<string, Position> = {};
 
-    const sourcePos = traefikPositions[traefik.parentId];
-    const targetPos = traefikPositions[traefik.id];
+  const domain = domains.find((d) => d.id === domainId);
+  if (!domain) return { nodes, edges };
 
-    if (traefik.wafEnabled && traefik.wafContainerName && wafPositions[traefik.id]) {
-      const wafPos = wafPositions[traefik.id];
-
-      const { sourceHandle: sh1, targetHandle: th1 } = getBestHandles(sourcePos, wafPos);
-      edges.push({
-        id: `edge-traefik-${traefik.parentId}-waf-${traefik.id}`,
-        source: `traefik-${traefik.parentId}`,
-        target: `waf-${traefik.id}`,
-        sourceHandle: sh1,
-        targetHandle: th1,
-        type: 'smoothstep',
-        animated: true,
-        style: { stroke: '#f59e0b', strokeWidth: 2 },
-      });
-
-      const { sourceHandle: sh2, targetHandle: th2 } = getBestHandles(wafPos, targetPos);
-      edges.push({
-        id: `edge-waf-${traefik.id}-traefik-${traefik.id}`,
-        source: `waf-${traefik.id}`,
-        target: `traefik-${traefik.id}`,
-        sourceHandle: sh2,
-        targetHandle: th2,
-        type: 'smoothstep',
-        animated: true,
-        style: { stroke: '#f59e0b', strokeWidth: 2 },
-      });
-    } else {
-      const { sourceHandle, targetHandle } = getBestHandles(sourcePos, targetPos);
-      edges.push({
-        id: `edge-traefik-${traefik.parentId}-${traefik.id}`,
-        source: `traefik-${traefik.parentId}`,
-        target: `traefik-${traefik.id}`,
-        sourceHandle,
-        targetHandle,
-        type: 'smoothstep',
-        animated: true,
-        style: { stroke: '#10b981', strokeWidth: 2 },
-      });
+  // Collect only relevant traefik instances (dispatcher + optional master)
+  const relevant: TraefikInstance[] = [];
+  const dispatcher = traefikInstances.find((t) => t.id === domain.traefikId);
+  if (dispatcher) {
+    relevant.push(dispatcher);
+    if (dispatcher.parentId) {
+      const master = traefikInstances.find((t) => t.id === dispatcher.parentId);
+      if (master) relevant.push(master);
     }
+  }
+
+  addTraefikNodes(relevant, tPos, nodes);
+  addWafNodes(relevant, tPos, wPos, nodes);
+  buildTraefikEdges(relevant, tPos, wPos, edges);
+
+  const dPos = domain.traefikId ? tPos[domain.traefikId] : null;
+  const domainPosition = autoPos(
+    domain.positionX, domain.positionY,
+    dPos ? dPos.x + 300 : 400, dPos ? dPos.y : 100
+  );
+
+  nodes.push({
+    id: `domain-${domain.id}`, type: 'domainNode',
+    position: domainPosition, data: domain,
+  });
+
+  if (domain.traefikId && tPos[domain.traefikId]) {
+    edges.push(makeEdge(
+      `edge-domain-${domain.id}`, `traefik-${domain.traefikId}`,
+      `domain-${domain.id}`, tPos[domain.traefikId], domainPosition, COLORS.domain
+    ));
+  }
+
+  // Service nodes linked to this domain via routes
+  const linked = getServicesForDomain(services, domainId);
+  linked.forEach((service, index) => {
+    const sPos = autoPos(
+      service.positionX, service.positionY,
+      domainPosition.x + 300, domainPosition.y + index * 100
+    );
+    nodes.push({
+      id: `service-${service.id}`, type: 'serviceNode',
+      position: sPos, data: service,
+    });
+
+    const route = service.routes?.find((r) => r.domainId === domainId);
+    const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;
+    edges.push(makeEdge(
+      `edge-service-${service.id}-domain-${domainId}`,
+      `domain-${domainId}`, `service-${service.id}`,
+      domainPosition, sPos, COLORS.service, label
+    ));
+  });
+
+  return { nodes, edges };
+}
+
+// --- Shared helpers ---
+
+function addTraefikNodes(
+  instances: TraefikInstance[], positions: Record<string, Position>, nodes: Node[]
+): void {
+  instances.forEach((t) => {
+    const position = { x: t.positionX || 100, y: t.positionY || 100 };
+    positions[t.id] = position;
+    nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position, data: t });
   });
 }
 
-function buildServiceNodesAndEdges(
-  services: Service[],
-  domains: Domain[],
-  domainPositions: Record<string, Position>,
-  servicePositions: Record<string, Position>,
-  serviceGroupPositions: Record<string, Position>,
-  canvasState: CanvasState | null,
-  nodes: Node[],
-  edges: Edge[]
+function addWafNodes(
+  instances: TraefikInstance[], tPos: Record<string, Position>,
+  wPos: Record<string, Position>, nodes: Node[]
 ): void {
-  // Count services per domain to decide grouping
-  const servicesByDomain: Record<string, Service[]> = {};
-  services.forEach((service) => {
-    service.routes?.forEach((route) => {
-      if (route.domainId) {
-        if (!servicesByDomain[route.domainId]) {
-          servicesByDomain[route.domainId] = [];
-        }
-        if (!servicesByDomain[route.domainId].find((s) => s.id === service.id)) {
-          servicesByDomain[route.domainId].push(service);
-        }
-      }
-    });
-  });
+  instances.forEach((t) => {
+    if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
+    const pPos = tPos[t.parentId];
+    const dPos = tPos[t.id];
+    if (!pPos || !dPos) return;
 
-  const groupedServiceIds = new Set<string>();
-  const processedDomainGroups = new Set<string>();
-
-  // Create service groups for domains with many services
-  Object.entries(servicesByDomain).forEach(([domainId, domainServices]) => {
-    if (domainServices.length < SERVICE_GROUP_THRESHOLD) return;
-
-    const domain = domains.find((d) => d.id === domainId);
-    const groupId = `service-group-${domainId}`;
-
-    const savedGroupPos = canvasState?.serviceGroups?.[groupId]?.position;
-    const domainPos = domainPositions[domainId] || { x: 400, y: 100 };
-    const position = savedGroupPos || { x: domainPos.x + 300, y: domainPos.y };
-
-    serviceGroupPositions[groupId] = position;
-    processedDomainGroups.add(domainId);
-
+    const position = { x: (pPos.x + dPos.x) / 2, y: (pPos.y + dPos.y) / 2 };
+    wPos[t.id] = position;
     nodes.push({
-      id: groupId,
-      type: 'serviceGroupNode',
-      position,
+      id: `waf-${t.id}`, type: 'wafNode', position,
       data: {
-        name: domain ? `${domain.name} Services` : 'Services',
-        domainId,
-        services: domainServices,
+        containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel,
+        dispatcherName: t.name, dispatcherId: t.id,
       },
     });
-
-    domainServices.forEach((s) => groupedServiceIds.add(s.id));
-
-    const { sourceHandle, targetHandle } = getBestHandles(domainPos, position);
-    edges.push({
-      id: `edge-group-${domainId}`,
-      source: `domain-${domainId}`,
-      target: groupId,
-      sourceHandle,
-      targetHandle,
-      type: 'smoothstep',
-      animated: true,
-      style: { stroke: '#f97316', strokeWidth: 2 },
-      label: `${domainServices.length} services`,
-      labelStyle: { fill: '#9ca3af', fontSize: 10 },
-      labelBgStyle: { fill: '#1f2937', fillOpacity: 0.8 },
-    });
   });
+}
 
-  // Add individual Service nodes (non-grouped only)
-  services.forEach((service) => {
-    if (groupedServiceIds.has(service.id)) return;
+function buildTraefikEdges(
+  instances: TraefikInstance[], tPos: Record<string, Position>,
+  wPos: Record<string, Position>, edges: Edge[]
+): void {
+  instances.forEach((t) => {
+    if (!t.parentId || !tPos[t.parentId]) return;
+    const srcPos = tPos[t.parentId];
+    const tgtPos = tPos[t.id];
 
-    const position = { x: service.positionX || 700, y: service.positionY || 100 };
-    servicePositions[service.id] = position;
-    nodes.push({
-      id: `service-${service.id}`,
-      type: 'serviceNode',
-      position,
-      data: service,
-    });
-  });
-
-  // Add edges from Domain to individual Services (non-grouped only)
-  services.forEach((service) => {
-    if (groupedServiceIds.has(service.id)) return;
-
-    service.routes?.forEach((route) => {
-      if (!route.domainId || !domainPositions[route.domainId]) return;
-      if (processedDomainGroups.has(route.domainId)) return;
-
-      const sourcePos = domainPositions[route.domainId];
-      const targetPos = servicePositions[service.id];
-      const { sourceHandle, targetHandle } = getBestHandles(sourcePos, targetPos);
-
-      edges.push({
-        id: `edge-service-${service.id}-domain-${route.domainId}-${route.id || route.subdomain}`,
-        source: `domain-${route.domainId}`,
-        target: `service-${service.id}`,
-        sourceHandle,
-        targetHandle,
-        type: 'smoothstep',
-        animated: true,
-        style: { stroke: '#f97316', strokeWidth: 2 },
-        label: route.subdomain === '@' ? '/' : route.subdomain,
-        labelStyle: { fill: '#9ca3af', fontSize: 10 },
-        labelBgStyle: { fill: '#1f2937', fillOpacity: 0.8 },
-      });
-    });
+    if (t.wafEnabled && t.wafContainerName && wPos[t.id]) {
+      const wp = wPos[t.id];
+      edges.push(makeEdge(
+        `edge-traefik-${t.parentId}-waf-${t.id}`,
+        `traefik-${t.parentId}`, `waf-${t.id}`, srcPos, wp, COLORS.waf
+      ));
+      edges.push(makeEdge(
+        `edge-waf-${t.id}-traefik-${t.id}`,
+        `waf-${t.id}`, `traefik-${t.id}`, wp, tgtPos, COLORS.waf
+      ));
+    } else {
+      edges.push(makeEdge(
+        `edge-traefik-${t.parentId}-${t.id}`,
+        `traefik-${t.parentId}`, `traefik-${t.id}`, srcPos, tgtPos, COLORS.traefik
+      ));
+    }
   });
 }

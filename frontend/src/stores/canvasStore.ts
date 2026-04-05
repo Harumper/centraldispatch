@@ -37,12 +37,12 @@ interface CanvasState {
   updateNodeData: (nodeId: string, data: Record<string, unknown>) => void;
   removeNode: (nodeId: string) => void;
   clearCanvas: () => void;
-  SERVICE_GROUP_THRESHOLD: number;
   loadFromApi: (
     traefikInstances: TraefikInstance[],
     domains: Domain[],
     services?: Service[],
-    canvasState?: Record<string, unknown> | null
+    canvasState?: Record<string, unknown> | null,
+    viewMode?: string
   ) => void;
 }
 
@@ -270,10 +270,8 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   clearCanvas: () => set({ nodes: [], edges: [], selectedNode: null }),
 
-  SERVICE_GROUP_THRESHOLD: 5,
-
-  loadFromApi: (traefikInstances, domains, services = [], canvasState = null) => {
-    const { nodes, edges } = buildCanvasFromApi(traefikInstances, domains, services, canvasState);
+  loadFromApi: (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global') => {
+    const { nodes, edges } = buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode);
     set({ nodes, edges });
   },
 }));
