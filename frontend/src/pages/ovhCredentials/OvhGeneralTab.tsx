@@ -85,7 +85,7 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
             </div>
           </div>
         )}
-        {credential.lastError && (
+        {credential.lastError && !credential.isActive && (
           <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
             <p className="text-sm text-red-400">Last error: {credential.lastError}</p>
           </div>
@@ -100,12 +100,13 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
           <InfoCard label="App Secret" value="••••••••" />
           <InfoCard label="Consumer Key" value="••••••••" />
         </div>
-        {!showSecrets ? (
+        {!showSecrets && isEditing && (
           <button onClick={() => setShowSecrets(true)}
             className="px-4 py-2 text-sm bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors">
             Update Secrets
           </button>
-        ) : (
+        )}
+        {showSecrets && (
           <div className="border border-gray-600 rounded-lg p-4 space-y-3">
             <p className="text-xs text-gray-500">All three fields are required when updating secrets.</p>
             <div>
