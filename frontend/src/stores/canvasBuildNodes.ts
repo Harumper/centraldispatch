@@ -24,45 +24,29 @@ const ELK_OPTIONS = {
   'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
 };
 
-const SERVICES_PER_ROW = 4;
-
 /**
- * Apply ELK layout to structure nodes (excludes child service nodes).
- * Service nodes are positioned inside their container via parentNode.
+ * Apply ELK hierarchical layout to all nodes.
  */
 async function applyElkLayout(nodes: Node[], edges: Edge[]): Promise<void> {
   if (nodes.length === 0) return;
 
-  // Only layout top-level nodes (not children of a container)
-  const topLevel = nodes.filter((n) => !n.parentNode);
-  if (topLevel.length === 0) return;
-
-  // Only edges between top-level nodes
-  const topIds = new Set(topLevel.map((n) => n.id));
-  const topEdges = edges.filter((e) => topIds.has(e.source) && topIds.has(e.target));
-
   const elkGraph = {
     id: 'root',
     layoutOptions: ELK_OPTIONS,
-    children: topLevel.map((n) => ({
-      id: n.id,
-      width: n.style?.width ? Number(n.style.width) : NODE_W,
-      height: n.style?.height ? Number(n.style.height) : NODE_H,
-    })),
-    edges: topEdges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+    children: nodes.map((n) => ({ id: n.id, width: NODE_W, height: NODE_H })),
+    edges: edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
   };
 
   const layout = await elk.layout(elkGraph);
   if (layout.children) {
     layout.children.forEach((elkNode) => {
-      const node = topLevel.find((n) => n.id === elkNode.id);
+      const node = nodes.find((n) => n.id === elkNode.id);
       if (node && elkNode.x !== undefined && elkNode.y !== undefined) {
         node.position = { x: elkNode.x, y: elkNode.y };
       }
     });
   }
 
-  // All edges go bottom → top
   edges.forEach((edge) => {
     edge.sourceHandle = 'bottom';
     edge.targetHandle = 'top';
@@ -238,43 +222,25 @@ function buildDomainDetailView(
     edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
   }
 
-  // Services inside a container node (group/bag)
+  // Services grouped in a single expandable node
   const linked = getServicesForDomain(services, domainId);
   if (linked.length > 0) {
-    const cols = Math.min(linked.length, SERVICES_PER_ROW);
-    const rows = Math.ceil(linked.length / SERVICES_PER_ROW);
-    const padding = 20;
-    const headerH = 40;
-    const gapX = 20;
-    const gapY = 20;
-    const innerW = NODE_W;
-    const innerH = 80; // compact service height inside container
-    const containerW = padding * 2 + cols * innerW + (cols - 1) * gapX;
-    const containerH = headerH + padding + rows * innerH + (rows - 1) * gapY + padding;
-
-    const containerId = `svc-container-${domainId}`;
+    const groupId = `service-group-${domainId}`;
     nodes.push({
-      id: containerId, type: 'serviceContainerNode', position: { x: 0, y: 0 },
-      data: { domainName: domain.name, serviceCount: linked.length, width: containerW, height: containerH },
-      style: { width: containerW, height: containerH },
+      id: groupId, type: 'serviceGroupNode', position: { x: 0, y: 0 },
+      data: {
+        name: `${domain.name} Services`,
+        services: linked.map((s) => ({
+          id: s.id, name: s.name, status: s.status,
+          host: s.host, port: s.port,
+          backends: s.backends,
+          routes: s.routes,
+        })),
+      },
     });
 
-    edges.push(makeEdge(`edge-container-${domainId}`, `domain-${domainId}`, containerId, COLORS.service));
-
-    linked.forEach((service, i) => {
-      const col = i % SERVICES_PER_ROW;
-      const row = Math.floor(i / SERVICES_PER_ROW);
-      nodes.push({
-        id: `service-${service.id}`, type: 'serviceNode',
-        position: {
-          x: padding + col * (innerW + gapX),
-          y: headerH + padding + row * (innerH + gapY),
-        },
-        data: service,
-        parentNode: containerId,
-        extent: 'parent' as const,
-      });
-    });
+    edges.push(makeEdge(`edge-svc-group-${domainId}`, `domain-${domainId}`, groupId, COLORS.service,
+      `${linked.length} service${linked.length > 1 ? 's' : ''}`));
   }
 
   return { nodes, edges };
