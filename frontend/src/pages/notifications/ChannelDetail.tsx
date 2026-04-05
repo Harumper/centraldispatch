@@ -110,10 +110,10 @@ export default function ChannelDetail() {
     return (
       <div className="p-8 max-w-5xl mx-auto">
         <button onClick={() => navigate('/notifications')}
-          className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
+          className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
           <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('notifications:title')}
         </button>
-        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
+        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -124,7 +124,7 @@ export default function ChannelDetail() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <button onClick={() => navigate('/notifications')}
-        className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+        className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('notifications:title')}
       </button>
 
@@ -135,32 +135,32 @@ export default function ChannelDetail() {
             <Icon className="h-7 w-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">{channel.name}</h1>
+            <h1 className="text-2xl font-bold text-content-primary">{channel.name}</h1>
             <div className="flex items-center gap-2 mt-1.5">
               <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
               {channel.enabled ? (
                 <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 border border-green-500/50">Active</span>
               ) : (
-                <span className="text-xs px-2 py-0.5 rounded bg-gray-500/20 text-gray-300 border border-gray-500/50">Disabled</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary border border-border">Disabled</span>
               )}
             </div>
           </div>
         </div>
         <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-gray-300 transition-colors">
+          className="flex items-center gap-2 px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary text-content-secondary transition-colors">
           <BeakerIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-pulse' : ''}`} /> {t('notifications:testNotification')}
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
+      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
         {(['general', 'config', 'events', 'logs', 'advanced'] as TabKey[]).map((key) => {
           const TabIcon = TAB_ICONS[key];
           const tabLabelKey = key === 'config' ? 'configuration' : key;
           return (
             <button key={key} onClick={() => setActiveTab(key)}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+                activeTab === key ? 'bg-primary-600 text-content-primary' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
               }`}>
               <TabIcon className="h-4 w-4" />
               {t(`notifications:tabs.${tabLabelKey}`)}
@@ -170,7 +170,7 @@ export default function ChannelDetail() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
+      <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && <ChannelGeneralTab channel={channel} onRefresh={refreshQueries} />}
         {activeTab === 'config' && <ChannelConfigTab channel={channel} onRefresh={refreshQueries} />}
         {activeTab === 'events' && <ChannelEventsTab channel={channel} events={events || []} onRefresh={refreshQueries} />}
@@ -184,11 +184,11 @@ export default function ChannelDetail() {
             <div className="border border-red-500/20 rounded-lg p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-300">Delete this channel</p>
-                  <p className="text-xs text-gray-500 mt-0.5">This action cannot be undone. All logs for this channel will also be deleted.</p>
+                  <p className="text-sm text-content-secondary">Delete this channel</p>
+                  <p className="text-xs text-content-muted mt-0.5">This action cannot be undone. All logs for this channel will also be deleted.</p>
                 </div>
                 <button onClick={handleDelete} disabled={deleteMutation.isPending}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors">
                   <TrashIcon className="h-4 w-4" /> {t('common:delete')}
                 </button>
               </div>

@@ -41,19 +41,19 @@ export default function Settings() {
     <div className="p-8 max-w-5xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white">{t('settings:title')}</h1>
-        <p className="text-gray-400 mt-1">{t('settings:subtitle')}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t('settings:title')}</h1>
+        <p className="text-content-secondary mt-1">{t('settings:subtitle')}</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
+      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
         {TAB_KEYS.map((key) => {
           const Icon = TAB_ICONS[key];
           const label = t(TAB_I18N[key]);
           return (
           <button key={key} onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+              activeTab === key ? 'bg-primary-600 text-content-primary' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
             }`}>
             <Icon className="h-4 w-4" />
             {label}
@@ -63,7 +63,7 @@ export default function Settings() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
+      <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && <GeneralTab />}
         {activeTab === 'acme' && <AcmeSection />}
         {activeTab === 'updates' && <ContainerUpdatesSection />}

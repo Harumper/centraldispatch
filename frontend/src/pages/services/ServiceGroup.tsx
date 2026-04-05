@@ -28,7 +28,7 @@ export default function ServiceGroup({
   const hasSecure = services.some(s => s.routes?.some(r => r.tlsEnabled));
 
   return (
-    <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+    <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
       {/* Accordion header */}
       <button
         onClick={onToggle}
@@ -36,12 +36,12 @@ export default function ServiceGroup({
       >
         <div className="flex items-center gap-3">
           {isExpanded ? (
-            <ChevronDownIcon className="h-5 w-5 text-gray-400" />
+            <ChevronDownIcon className="h-5 w-5 text-content-secondary" />
           ) : (
-            <ChevronRightIcon className="h-5 w-5 text-gray-400" />
+            <ChevronRightIcon className="h-5 w-5 text-content-secondary" />
           )}
           {icon}
-          <span className="text-white font-medium">{title}</span>
+          <span className="text-content-primary font-medium">{title}</span>
           {hasSecure && (
             <LockClosedIcon className="h-4 w-4 text-green-400" title="Secured services (TLS)" />
           )}
@@ -61,7 +61,7 @@ export default function ServiceGroup({
 
       {/* Accordion content */}
       {isExpanded && (
-        <div className="border-t border-gray-700 p-4 space-y-3">
+        <div className="border-t border-border p-4 space-y-3">
           {children}
         </div>
       )}

@@ -126,13 +126,13 @@ export default function Users() {
         <div className="flex items-center gap-3">
           <ShieldCheckIcon className="h-8 w-8 text-primary-500" />
           <div>
-            <h1 className="text-2xl font-bold text-white">{t('users:title')}</h1>
-            <p className="text-gray-400">{t('users:subtitle')}</p>
+            <h1 className="text-2xl font-bold text-content-primary">{t('users:title')}</h1>
+            <p className="text-content-secondary">{t('users:subtitle')}</p>
           </div>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-content-primary rounded-lg transition-colors"
         >
           <UserPlusIcon className="h-5 w-5" />
           {t('users:addUser')}
@@ -163,24 +163,24 @@ export default function Users() {
       )}
 
       {/* Filters */}
-      <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 mb-6">
+      <div className="bg-surface-secondary rounded-lg border border-border p-4 mb-6">
         <div className="flex flex-wrap gap-4">
           <div className="flex-1 min-w-[200px]">
             <div className="relative">
-              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-content-secondary" />
               <input
                 type="text"
                 placeholder={t('users:search')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-primary-500"
+            className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:ring-2 focus:ring-primary-500"
           >
             <option value="">{t('users:allStatuses')}</option>
             <option value="ACTIVE">Active</option>
@@ -190,7 +190,7 @@ export default function Users() {
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-primary-500"
+            className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:ring-2 focus:ring-primary-500"
           >
             <option value="">{t('users:allRoles')}</option>
             <option value="ADMIN">Admin</option>
@@ -201,13 +201,13 @@ export default function Users() {
       </div>
 
       {/* Users Table */}
-      <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+      <div className="bg-surface-secondary rounded-lg border border-border overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-gray-400">{t('common:loading')}</div>
+          <div className="p-8 text-center text-content-secondary">{t('common:loading')}</div>
         ) : error ? (
           <div className="p-8 text-center text-red-400">{t('common:errors.loadFailed')}: {(error as Error).message}</div>
         ) : users.length === 0 ? (
-          <div className="p-8 text-center text-gray-400">{t('users:noUsers')}</div>
+          <div className="p-8 text-center text-content-secondary">{t('users:noUsers')}</div>
         ) : (
           <UserTable
             users={users}

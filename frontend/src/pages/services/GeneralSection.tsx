@@ -18,13 +18,13 @@ interface InfoForm {
   healthCheckMethod: string; healthCheckInterval: string;
 }
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 
 function InfoCard({ label, value }: { label: string; value: string | undefined }) {
   return (
-    <div className="p-4 bg-gray-900/50 rounded-lg">
-      <p className="text-sm text-gray-400 mb-1">{label}</p>
-      <p className="text-base text-white">{value || '-'}</p>
+    <div className="p-4 bg-surface-tertiary rounded-lg">
+      <p className="text-sm text-content-secondary mb-1">{label}</p>
+      <p className="text-base text-content-primary">{value || '-'}</p>
     </div>
   );
 }
@@ -73,9 +73,9 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('services:general.serviceInfo')}</h2>
+        <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('services:general.serviceInfo')}</h2>
         {!isEditing && (
-          <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">
+          <button onClick={() => setIsEditing(true)} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
@@ -85,18 +85,18 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.name')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:general.name')}</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.protocol')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:general.protocol')}</label>
               <select value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })} className={inputClass}>
                 <option value="http">HTTP</option><option value="https">HTTPS</option>
                 <option value="h2c">H2C</option><option value="tcp">TCP</option><option value="udp">UDP</option>
               </select>
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.environment')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:general.environment')}</label>
               <select value={form.environment} onChange={e => setForm({ ...form, environment: e.target.value })} className={inputClass}>
                 <option value="">None</option><option value="production">Production</option>
                 <option value="staging">Staging</option><option value="development">Development</option>
@@ -104,7 +104,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
               </select>
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.healthCheckMethod')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:general.healthCheckMethod')}</label>
               <select value={form.healthCheckMethod} onChange={e => setForm({ ...form, healthCheckMethod: e.target.value })} className={inputClass}>
                 <option value="TCP">TCP (port open)</option><option value="HEAD">HTTP HEAD</option>
                 <option value="GET">HTTP GET</option><option value="ICMP">ICMP Ping</option>
@@ -112,24 +112,24 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
               </select>
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.healthEndpoint')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:general.healthEndpoint')}</label>
               <input type="text" value={form.healthEndpoint} onChange={e => setForm({ ...form, healthEndpoint: e.target.value })} placeholder="/health" className={inputClass} />
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:general.checkInterval')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:general.checkInterval')}</label>
               <input type="number" value={form.healthCheckInterval} min={10} onChange={e => setForm({ ...form, healthCheckInterval: e.target.value })} className={inputClass} />
             </div>
           </div>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">{t('services:general.description')}</label>
+            <label className="text-sm text-content-secondary mb-1 block">{t('services:general.description')}</label>
             <input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} />
           </div>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">{t('services:general.tags')}</label>
+            <label className="text-sm text-content-secondary mb-1 block">{t('services:general.tags')}</label>
             <input type="text" value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} placeholder="api, backend, nodejs" className={inputClass} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
+            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={updateMut.isPending}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
               {updateMut.isPending ? t('common:saving') : t('common:save')}

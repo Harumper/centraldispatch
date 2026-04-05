@@ -15,10 +15,10 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
 
   return (
     <div className="space-y-4">
-      <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700">
-        <p className="text-sm text-gray-400 mb-3">
+      <div className="p-4 bg-surface-tertiary rounded-lg border border-border">
+        <p className="text-sm text-content-secondary mb-3">
           {t('services:wizardDomain.associateDescription')}
-          <span className="text-gray-500"> {t('services:wizardDomain.optionalNote')}</span>
+          <span className="text-content-muted"> {t('services:wizardDomain.optionalNote')}</span>
         </p>
 
         {/* Domain Selection */}
@@ -30,14 +30,14 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={() => setFormData({ ...formData, createNewDomain: false })}
               className="text-primary-500 focus:ring-primary-500"
             />
-            <span className="text-white">{t('services:wizardDomain.useExistingDomain')}</span>
+            <span className="text-content-primary">{t('services:wizardDomain.useExistingDomain')}</span>
           </label>
 
           {!formData.createNewDomain && (
             <select
               value={formData.domainId}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, domainId: e.target.value })}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             >
               <option value="">{t('services:wizardDomain.noDomainOption')}</option>
               {domains?.map((domain) => (
@@ -55,7 +55,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={() => setFormData({ ...formData, createNewDomain: true, domainId: '' })}
               className="text-primary-500 focus:ring-primary-500"
             />
-            <span className="text-white">{t('services:wizardDomain.createNewDomain')}</span>
+            <span className="text-content-primary">{t('services:wizardDomain.createNewDomain')}</span>
           </label>
 
           {formData.createNewDomain && (
@@ -65,12 +65,12 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
                 value={formData.newDomainName}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, newDomainName: e.target.value })}
                 placeholder="example.com"
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               />
               <select
                 value={formData.newDomainProvider}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, newDomainProvider: e.target.value as WizardFormData['newDomainProvider'] })}
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               >
                 <option value="MANUAL">Manual</option>
                 <option value="OVH">OVH</option>
@@ -85,11 +85,11 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
       {/* Route Configuration - only show if domain selected */}
       {(formData.domainId || formData.createNewDomain) && (
         <div className="space-y-4">
-          <h3 className="text-white font-medium">{t('services:wizardDomain.routeConfiguration')}</h3>
+          <h3 className="text-content-primary font-medium">{t('services:wizardDomain.routeConfiguration')}</h3>
 
           {/* Route Type */}
           <div>
-            <label className="block text-sm text-gray-400 mb-2">{t('services:wizardDomain.routeType')}</label>
+            <label className="block text-sm text-content-secondary mb-2">{t('services:wizardDomain.routeType')}</label>
             <div className="flex gap-2">
               {(['HTTP', 'TCP', 'UDP'] as const).map((type) => (
                 <button
@@ -98,8 +98,8 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
                   onClick={() => setFormData({ ...formData, routeType: type })}
                   className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
                     formData.routeType === type
-                      ? 'bg-primary-600 border-primary-500 text-white'
-                      : 'bg-gray-700 border-gray-600 text-gray-400 hover:border-gray-500'
+                      ? 'bg-primary-600 border-primary-500 text-content-primary'
+                      : 'bg-surface-tertiary border-border-secondary text-content-secondary hover:border-content-muted'
                   }`}
                 >
                   {type}
@@ -110,15 +110,15 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
 
           {/* Subdomain */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">{t('services:wizardDomain.subdomain')}</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('services:wizardDomain.subdomain')}</label>
             <input
               type="text"
               value={formData.subdomain}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, subdomain: e.target.value })}
               placeholder="@ for root, or api, www, etc."
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-content-muted mt-1">
               {t('services:wizardDomain.subdomainHint')}
             </p>
           </div>
@@ -126,25 +126,25 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
           {/* Path Prefix (HTTP only) */}
           {formData.routeType === 'HTTP' && (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">{t('services:wizardDomain.pathPrefixOptional')}</label>
+              <label className="block text-sm text-content-secondary mb-1">{t('services:wizardDomain.pathPrefixOptional')}</label>
               <input
                 type="text"
                 value={formData.pathPrefix}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, pathPrefix: e.target.value })}
                 placeholder="/api, /v1, etc."
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               />
             </div>
           )}
 
           {/* Preview */}
-          <div className="p-4 bg-gray-900 rounded-lg">
-            <p className="text-xs text-gray-500 mb-2">{t('services:wizardDomain.preview')}</p>
+          <div className="p-4 bg-surface-primary rounded-lg">
+            <p className="text-xs text-content-muted mb-2">{t('services:wizardDomain.preview')}</p>
             <div className="flex items-center gap-2">
               <span className="text-cyan-400 font-mono">
                 {getPreviewUrl()}
               </span>
-              <span className="text-gray-500">→</span>
+              <span className="text-content-muted">→</span>
               <span className="text-orange-400 font-mono text-sm">
                 {getServiceUrl()}
               </span>

@@ -24,9 +24,9 @@ export default function ConfigPreviewModal({
   const content = (
     <div>
       {!inline && (
-        <div className="p-6 border-b border-gray-700 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-white">Config - {instance.name}</h2>
-          <button onClick={onClose} className="p-1 text-gray-400 hover:text-white">
+        <div className="p-6 border-b border-border flex items-center justify-between">
+          <h2 className="text-xl font-semibold text-content-primary">Config - {instance.name}</h2>
+          <button onClick={onClose} className="p-1 text-content-secondary hover:text-content-primary">
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
@@ -39,20 +39,20 @@ export default function ConfigPreviewModal({
         ) : configPreview ? (
           <div className="space-y-6">
             <div>
-              <h3 className="text-sm font-medium text-gray-400 mb-2">traefik.yml</h3>
-              <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono">
+              <h3 className="text-sm font-medium text-content-secondary mb-2">traefik.yml</h3>
+              <pre className="bg-surface-primary rounded-lg p-4 overflow-x-auto text-sm text-content-secondary font-mono">
                 {configPreview.staticConfig}
               </pre>
             </div>
             <div>
-              <h3 className="text-sm font-medium text-gray-400 mb-2">dynamic.yml</h3>
-              <pre className="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-gray-300 font-mono">
+              <h3 className="text-sm font-medium text-content-secondary mb-2">dynamic.yml</h3>
+              <pre className="bg-surface-primary rounded-lg p-4 overflow-x-auto text-sm text-content-secondary font-mono">
                 {configPreview.dynamicConfig}
               </pre>
             </div>
           </div>
         ) : (
-          <p className="text-center text-gray-400">Failed to load config</p>
+          <p className="text-center text-content-secondary">Failed to load config</p>
         )}
       </div>
     </div>
@@ -61,8 +61,8 @@ export default function ConfigPreviewModal({
   if (inline) return content;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-xl w-full max-w-4xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50 p-4">
+      <div className="bg-surface-secondary rounded-xl w-full max-w-4xl border border-border max-h-[90vh] overflow-y-auto">
         {content}
       </div>
     </div>

@@ -4,9 +4,9 @@ import { endpoints } from './OvhCredentialForm';
 interface InfoCardProps { label: string; value: string }
 function InfoCard({ label, value }: InfoCardProps) {
   return (
-    <div className="p-4 bg-gray-900/50 rounded-lg">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className="text-base text-white">{value}</p>
+    <div className="p-4 bg-surface-tertiary rounded-lg">
+      <p className="text-xs text-content-muted mb-1">{label}</p>
+      <p className="text-base text-content-primary">{value}</p>
     </div>
   );
 }
@@ -35,7 +35,7 @@ interface GeneralTabProps {
   onCancel: () => void;
 }
 
-const INPUT_CLASS = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50';
+const INPUT_CLASS = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function OvhGeneralTab({ credential, isEditing, editName, editEndpoint, setEditName,
   setEditEndpoint, onStartEdit, onSave, onCancel }: GeneralTabProps) {
@@ -45,12 +45,12 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
       {/* Information Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('ovh:general.information')}</h3>
+          <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('ovh:general.information')}</h3>
           {!isEditing ? (
             <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
           ) : (
             <div className="flex gap-2">
-              <button onClick={onCancel} className="text-sm text-gray-400 hover:text-white">{t('common:cancel')}</button>
+              <button onClick={onCancel} className="text-sm text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
               <button onClick={onSave} className="text-sm text-primary-400 hover:text-primary-300 font-medium">{t('common:save')}</button>
             </div>
           )}
@@ -67,12 +67,12 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
         ) : (
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-gray-400 mb-1">{t('ovh:general.name')}</label>
+              <label className="block text-sm text-content-secondary mb-1">{t('ovh:general.name')}</label>
               <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                 className={INPUT_CLASS} />
             </div>
             <div>
-              <label className="block text-sm text-gray-400 mb-1">{t('ovh:general.endpoint')}</label>
+              <label className="block text-sm text-content-secondary mb-1">{t('ovh:general.endpoint')}</label>
               <select value={editEndpoint} onChange={(e) => setEditEndpoint(e.target.value)} className={INPUT_CLASS}>
                 {endpoints.map((ep) => (
                   <option key={ep.value} value={ep.value}>{ep.label}</option>

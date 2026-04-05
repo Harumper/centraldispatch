@@ -58,18 +58,18 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('notifications:events.subscribeEvents')}</h3>
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('notifications:events.subscribeEvents')}</h3>
         <div className="flex items-center gap-3">
           <button onClick={selectAll} className="text-xs text-primary-400 hover:text-primary-300">{t('notifications:events.selectAll')}</button>
-          <span className="text-gray-600">|</span>
-          <button onClick={deselectAll} className="text-xs text-gray-400 hover:text-gray-300">{t('notifications:events.deselectAll')}</button>
+          <span className="text-content-muted">|</span>
+          <button onClick={deselectAll} className="text-xs text-content-secondary hover:text-content-secondary">{t('notifications:events.deselectAll')}</button>
         </div>
       </div>
 
       <div className="space-y-6">
         {Object.entries(eventCategories).map(([category, categoryEvents]) => (
           <div key={category}>
-            <div className="text-xs font-medium text-gray-500 uppercase mb-2">{category}</div>
+            <div className="text-xs font-medium text-content-muted uppercase mb-2">{category}</div>
             <div className="space-y-1">
               {categoryEvents.map((eventValue) => {
                 const event = events.find(e => e.value === eventValue);
@@ -78,12 +78,12 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
                 return (
                   <label key={eventValue}
                     className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors ${
-                      isSelected ? 'bg-primary-500/10 border border-primary-500/50' : 'bg-gray-900/50 border border-transparent hover:bg-gray-700/50'
+                      isSelected ? 'bg-primary-500/10 border border-primary-500/50' : 'bg-surface-tertiary border border-transparent hover:bg-surface-tertiary/50'
                     }`}>
                     <input type="checkbox" checked={isSelected}
                       onChange={() => toggleEvent(eventValue as NotificationEvent)}
-                      className="rounded bg-gray-900 border-gray-600 text-primary-500" />
-                    <span className="text-sm text-gray-300">{event.label}</span>
+                      className="rounded bg-surface-primary border-border-secondary text-primary-500" />
+                    <span className="text-sm text-content-secondary">{event.label}</span>
                   </label>
                 );
               })}
@@ -92,10 +92,10 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
         ))}
       </div>
 
-      <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-700">
-        <p className="text-sm text-gray-500">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''} selected</p>
+      <div className="flex items-center justify-between mt-6 pt-4 border-t border-border">
+        <p className="text-sm text-content-muted">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''} selected</p>
         <button onClick={handleSave} disabled={updateMutation.isPending || !hasChanges}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
+          className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
           {updateMutation.isPending ? t('common:saving') : t('common:save')}
         </button>
       </div>

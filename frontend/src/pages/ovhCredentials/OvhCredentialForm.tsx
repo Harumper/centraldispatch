@@ -28,7 +28,7 @@ const endpoints: Endpoint[] = [
   { value: 'soyoustart-ca', label: 'So You Start Canada' },
 ];
 
-const INPUT_CLASS = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50';
+const INPUT_CLASS = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function OvhCredentialForm({ onSubmit, onClose }: OvhCredentialFormProps) {
   const [formData, setFormData] = useState<OvhFormData>({
@@ -36,18 +36,18 @@ export default function OvhCredentialForm({ onSubmit, onClose }: OvhCredentialFo
   });
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md border border-gray-700">
-        <h2 className="text-xl font-semibold text-white mb-4">Add OVH Credential</h2>
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50">
+      <div className="bg-surface-secondary rounded-xl p-6 w-full max-w-md border border-border">
+        <h2 className="text-xl font-semibold text-content-primary mb-4">Add OVH Credential</h2>
         <form onSubmit={(e) => onSubmit(e, formData)} className="space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Name</label>
+            <label className="block text-sm text-content-secondary mb-1">Name</label>
             <input type="text" value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="My OVH Account" className={INPUT_CLASS} required />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Endpoint</label>
+            <label className="block text-sm text-content-secondary mb-1">Endpoint</label>
             <select value={formData.endpoint}
               onChange={(e) => setFormData({ ...formData, endpoint: e.target.value })}
               className={INPUT_CLASS}>
@@ -57,30 +57,30 @@ export default function OvhCredentialForm({ onSubmit, onClose }: OvhCredentialFo
             </select>
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Application Key</label>
+            <label className="block text-sm text-content-secondary mb-1">Application Key</label>
             <input type="text" value={formData.appKey}
               onChange={(e) => setFormData({ ...formData, appKey: e.target.value })}
               className={`${INPUT_CLASS} font-mono`} required />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Application Secret</label>
+            <label className="block text-sm text-content-secondary mb-1">Application Secret</label>
             <input type="password" value={formData.appSecret}
               onChange={(e) => setFormData({ ...formData, appSecret: e.target.value })}
               className={`${INPUT_CLASS} font-mono`} required />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Consumer Key</label>
+            <label className="block text-sm text-content-secondary mb-1">Consumer Key</label>
             <input type="password" value={formData.consumerKey}
               onChange={(e) => setFormData({ ...formData, consumerKey: e.target.value })}
               className={`${INPUT_CLASS} font-mono`} required />
           </div>
           <div className="flex justify-end gap-3 mt-6">
             <button type="button" onClick={onClose}
-              className="px-4 py-2 text-gray-400 hover:text-white transition-colors">
+              className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">
               Cancel
             </button>
             <button type="submit"
-              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
+              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-content-primary">
               Add Credential
             </button>
           </div>

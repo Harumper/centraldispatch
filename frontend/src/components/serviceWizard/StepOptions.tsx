@@ -17,19 +17,19 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
     <div className="space-y-4">
       {/* TLS & Security */}
       {hasDomain && (
-        <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700 space-y-4">
-          <h3 className="text-white font-medium">{t('services:wizardOptions.security')}</h3>
+        <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-4">
+          <h3 className="text-content-primary font-medium">{t('services:wizardOptions.security')}</h3>
 
           <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.tlsEnabled}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, tlsEnabled: e.target.checked })}
-              className="rounded bg-gray-700 border-gray-600 text-green-500 focus:ring-green-500"
+              className="rounded bg-surface-tertiary border-border-secondary text-green-500 focus:ring-green-500"
             />
             <div>
-              <span className="text-white">{t('services:wizardOptions.enableTls')}</span>
-              <p className="text-xs text-gray-500">{t('services:wizardOptions.tlsDescription')}</p>
+              <span className="text-content-primary">{t('services:wizardOptions.enableTls')}</span>
+              <p className="text-xs text-content-muted">{t('services:wizardOptions.tlsDescription')}</p>
             </div>
           </label>
 
@@ -40,33 +40,33 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                   type="checkbox"
                   checked={formData.wafEnabled}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, wafEnabled: e.target.checked })}
-                  className="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-amber-500"
+                  className="rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500"
                 />
                 <div>
-                  <span className="text-white">{t('services:wizardOptions.enableWaf')}</span>
-                  <p className="text-xs text-gray-500">{t('services:wizardOptions.wafDescription')}</p>
+                  <span className="text-content-primary">{t('services:wizardOptions.enableWaf')}</span>
+                  <p className="text-xs text-content-muted">{t('services:wizardOptions.wafDescription')}</p>
                 </div>
               </label>
 
               {formData.wafEnabled && (
                 <div className="grid grid-cols-2 gap-3 pl-8">
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">{t('services:wizardOptions.mode')}</label>
+                    <label className="block text-xs text-content-muted mb-1">{t('services:wizardOptions.mode')}</label>
                     <select
                       value={formData.wafMode}
                       onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, wafMode: e.target.value as WafMode })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm text-white"
+                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded text-sm text-content-primary"
                     >
                       <option value="BLOCK">{t('services:wizardOptions.block')}</option>
                       <option value="DETECT">{t('services:wizardOptions.detectOnly')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">{t('services:wizardOptions.level')}</label>
+                    <label className="block text-xs text-content-muted mb-1">{t('services:wizardOptions.level')}</label>
                     <select
                       value={formData.wafLevel}
                       onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, wafLevel: e.target.value as WafLevel })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm text-white"
+                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded text-sm text-content-primary"
                     >
                       <option value="LOW">Low</option>
                       <option value="MEDIUM">Medium</option>
@@ -83,8 +83,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
 
       {/* Route Options */}
       {hasDomain && formData.routeType === 'HTTP' && (
-        <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700 space-y-3">
-          <h3 className="text-white font-medium">{t('services:wizardOptions.routeOptions')}</h3>
+        <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-3">
+          <h3 className="text-content-primary font-medium">{t('services:wizardOptions.routeOptions')}</h3>
 
           <div className="flex flex-wrap gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -92,9 +92,9 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                 type="checkbox"
                 checked={formData.websocket}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, websocket: e.target.checked })}
-                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+                className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
-              <span className="text-sm text-gray-300">{t('services:routes.websocket')}</span>
+              <span className="text-sm text-content-secondary">{t('services:routes.websocket')}</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer">
@@ -102,24 +102,24 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                 type="checkbox"
                 checked={formData.stripPrefix}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, stripPrefix: e.target.checked })}
-                className="rounded bg-gray-700 border-gray-600 text-primary-500"
+                className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
-              <span className="text-sm text-gray-300">{t('services:routes.stripPrefix')}</span>
+              <span className="text-sm text-content-secondary">{t('services:routes.stripPrefix')}</span>
             </label>
           </div>
         </div>
       )}
 
       {/* Service Metadata */}
-      <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700 space-y-4">
-        <h3 className="text-white font-medium">{t('services:wizardOptions.metadata')}</h3>
+      <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-4">
+        <h3 className="text-content-primary font-medium">{t('services:wizardOptions.metadata')}</h3>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('services:general.environment')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('services:general.environment')}</label>
           <select
             value={formData.environment}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, environment: e.target.value })}
-            className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+            className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
           >
             <option value="">{t('common:notSpecified')}</option>
             <option value="production">Production</option>
@@ -130,24 +130,24 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         </div>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('services:general.tags')} ({t('services:wizardOptions.tagsPlaceholder')})</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('services:general.tags')} ({t('services:wizardOptions.tagsPlaceholder')})</label>
           <input
             type="text"
             value={formData.tags}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, tags: e.target.value })}
             placeholder={t('services:wizardOptions.tagsPlaceholder')}
-            className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+            className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
           />
         </div>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('services:general.healthEndpoint')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('services:general.healthEndpoint')}</label>
           <input
             type="text"
             value={formData.healthEndpoint}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, healthEndpoint: e.target.value })}
             placeholder="/health or /api/status"
-            className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+            className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
           />
         </div>
       </div>
@@ -157,28 +157,28 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         <h3 className="text-primary-400 font-medium mb-3">{t('services:wizardOptions.summary')}</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-400">{t('services:wizardOptions.service')}:</span>
-            <span className="text-white">{formData.name}</span>
+            <span className="text-content-secondary">{t('services:wizardOptions.service')}:</span>
+            <span className="text-content-primary">{formData.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-400">{t('services:wizardOptions.backend')}:</span>
-            <span className="text-white font-mono text-xs">{getServiceUrl()}</span>
+            <span className="text-content-secondary">{t('services:wizardOptions.backend')}:</span>
+            <span className="text-content-primary font-mono text-xs">{getServiceUrl()}</span>
           </div>
           {hasDomain && (
             <>
               <div className="flex justify-between">
-                <span className="text-gray-400">{t('services:wizardOptions.publicUrl')}:</span>
+                <span className="text-content-secondary">{t('services:wizardOptions.publicUrl')}:</span>
                 <span className="text-cyan-400 font-mono text-xs">{getPreviewUrl()}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400">{t('services:routes.tls')}:</span>
-                <span className={formData.tlsEnabled ? 'text-green-400' : 'text-gray-500'}>
+                <span className="text-content-secondary">{t('services:routes.tls')}:</span>
+                <span className={formData.tlsEnabled ? 'text-green-400' : 'text-content-muted'}>
                   {formData.tlsEnabled ? t('common:enabled') : t('common:disabled')}
                 </span>
               </div>
               {formData.wafEnabled && (
                 <div className="flex justify-between">
-                  <span className="text-gray-400">{t('services:routes.waf')}:</span>
+                  <span className="text-content-secondary">{t('services:routes.waf')}:</span>
                   <span className="text-amber-400">{formData.wafMode} / {formData.wafLevel}</span>
                 </div>
               )}

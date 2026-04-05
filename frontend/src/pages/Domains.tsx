@@ -81,12 +81,12 @@ export default function Domains() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">{t('domains:title')}</h1>
-          <p className="text-gray-400 mt-1">{t('domains:subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('domains:title')}</h1>
+          <p className="text-content-secondary mt-1">{t('domains:subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button onClick={downloadCaRoot}
-            className="flex items-center px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white">
+            className="flex items-center px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary">
             <ArrowDownTrayIcon className="h-5 w-5 mr-2" />{t('domains:caRoot')}
           </button>
           <button onClick={() => { setFormData({ ...DOMAIN_FORM_INITIAL }); setShowCreate(true); }}
@@ -110,9 +110,9 @@ export default function Domains() {
           ))}
         </div>
       ) : (
-        <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
-          <GlobeAltIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-          <p className="text-gray-400">{t('domains:noDomains')}</p>
+        <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
+          <GlobeAltIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
+          <p className="text-content-secondary">{t('domains:noDomains')}</p>
           <button onClick={() => setShowCreate(true)} className="mt-4 text-primary-400 hover:text-primary-300">
             Add your first domain
           </button>
@@ -121,10 +121,10 @@ export default function Domains() {
 
       {/* Create Domain Modal */}
       {showCreate && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl w-full max-w-2xl border border-gray-700 max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="p-6 border-b border-gray-700">
-              <h2 className="text-xl font-semibold text-white">New Domain</h2>
+        <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50">
+          <div className="bg-surface-secondary rounded-xl w-full max-w-2xl border border-border max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-6 border-b border-border">
+              <h2 className="text-xl font-semibold text-content-primary">New Domain</h2>
             </div>
             <div className="p-6 overflow-y-auto flex-1">
               <GeneralTab

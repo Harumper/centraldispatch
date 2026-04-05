@@ -104,10 +104,10 @@ export default function OvhCredentialDetail() {
   if (!credential) {
     return (
       <div className="p-8 max-w-5xl mx-auto">
-        <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
+        <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
           <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('ovh:title')}
         </button>
-        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
+        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -116,7 +116,7 @@ export default function OvhCredentialDetail() {
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+      <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('ovh:title')}
       </button>
 
@@ -127,9 +127,9 @@ export default function OvhCredentialDetail() {
             <CloudIcon className="h-7 w-7 text-blue-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">{credential.name}</h1>
+            <h1 className="text-2xl font-bold text-content-primary">{credential.name}</h1>
             <div className="flex items-center gap-2 mt-1.5">
-              <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{credential.endpoint}</span>
+              <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.endpoint}</span>
               {credential.isActive ? (
                 <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />Active</span>
               ) : (
@@ -146,13 +146,13 @@ export default function OvhCredentialDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
+      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
         {(['general', 'secrets', 'domains', 'advanced'] as TabKey[]).map((key) => {
           const TabIcon = TAB_ICONS[key];
           return (
             <button key={key} onClick={() => setActiveTab(key)}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+                activeTab === key ? 'bg-primary-600 text-content-primary' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
               }`}>
               <TabIcon className="h-4 w-4" />
               {t(`ovh:tabs.${key}`)}
@@ -162,7 +162,7 @@ export default function OvhCredentialDetail() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
+      <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && (
           <OvhGeneralTab credential={credential} isEditing={isEditing} editName={editName}
             editEndpoint={editEndpoint} setEditName={setEditName} setEditEndpoint={setEditEndpoint}
@@ -193,30 +193,30 @@ function DomainsTab({ domains, navigate }: DomainsTabProps) {
   if (!domains.length) {
     return (
       <div className="text-center py-12">
-        <GlobeAltIcon className="h-10 w-10 text-gray-500 mx-auto mb-3" />
-        <p className="text-gray-400">No domains linked to this credential</p>
-        <p className="text-sm text-gray-500 mt-1">Assign this credential to a domain in the domain settings.</p>
+        <GlobeAltIcon className="h-10 w-10 text-content-muted mx-auto mb-3" />
+        <p className="text-content-secondary">No domains linked to this credential</p>
+        <p className="text-sm text-content-muted mt-1">Assign this credential to a domain in the domain settings.</p>
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Linked Domains</h3>
+      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">Linked Domains</h3>
       {domains.map((d) => (
         <button key={d.id} onClick={() => navigate(`/domains/${d.id}`)}
-          className="w-full flex items-center justify-between p-4 bg-gray-900/50 rounded-lg hover:bg-gray-700/50 transition-colors text-left">
+          className="w-full flex items-center justify-between p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/50 transition-colors text-left">
           <div className="flex items-center gap-3">
             <GlobeAltIcon className="h-5 w-5 text-cyan-400" />
-            <span className="text-white">{d.name}</span>
+            <span className="text-content-primary">{d.name}</span>
           </div>
-          {d.provider && <span className="text-xs px-2 py-1 rounded bg-gray-700 text-gray-300">{d.provider}</span>}
+          {d.provider && <span className="text-xs px-2 py-1 rounded bg-surface-tertiary text-content-secondary">{d.provider}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-const INPUT_CLS = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white font-mono focus:outline-none focus:ring-2 focus:ring-primary-500/50';
+const INPUT_CLS = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary font-mono focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 function SecretsTab({ secrets, setSecrets, onSave }: {
   secrets: { appKey: string; appSecret: string; consumerKey: string };
@@ -227,28 +227,28 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('ovh:secrets.updateSecrets')}</h3>
-        <p className="text-xs text-gray-500 mb-4">{t('ovh:secrets.allFieldsRequired')}</p>
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('ovh:secrets.updateSecrets')}</h3>
+        <p className="text-xs text-content-muted mb-4">{t('ovh:secrets.allFieldsRequired')}</p>
       </div>
       <div className="space-y-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('ovh:secrets.appKey')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('ovh:secrets.appKey')}</label>
           <input type="text" value={secrets.appKey} onChange={e => setSecrets({ ...secrets, appKey: e.target.value })}
             placeholder="Enter new app key" className={INPUT_CLS} />
         </div>
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('ovh:secrets.appSecret')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('ovh:secrets.appSecret')}</label>
           <input type="password" value={secrets.appSecret} onChange={e => setSecrets({ ...secrets, appSecret: e.target.value })}
             placeholder="Enter new app secret" className={INPUT_CLS} />
         </div>
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('ovh:secrets.consumerKey')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('ovh:secrets.consumerKey')}</label>
           <input type="password" value={secrets.consumerKey} onChange={e => setSecrets({ ...secrets, consumerKey: e.target.value })}
             placeholder="Enter new consumer key" className={INPUT_CLS} />
         </div>
       </div>
       <div className="flex justify-end">
-        <button onClick={onSave} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+        <button onClick={onSave} className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors">
           {t('ovh:secrets.saveSecrets')}
         </button>
       </div>
@@ -269,15 +269,15 @@ function AdvancedTab({ domainCount, onDelete }: AdvancedTabProps) {
       <div className="border border-red-500/20 rounded-lg p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-gray-300">{t('ovh:advanced.deleteCredential')}</p>
+            <p className="text-sm text-content-secondary">{t('ovh:advanced.deleteCredential')}</p>
             {domainCount > 0 ? (
               <p className="text-xs text-yellow-400 mt-0.5">{t('ovh:advanced.unlinkDomainsFirst')}</p>
             ) : (
-              <p className="text-xs text-gray-500 mt-0.5">This action cannot be undone.</p>
+              <p className="text-xs text-content-muted mt-0.5">This action cannot be undone.</p>
             )}
           </div>
           <button onClick={onDelete} disabled={domainCount > 0}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             <TrashIcon className="h-4 w-4" /> {t('common:delete')}
           </button>
         </div>

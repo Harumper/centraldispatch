@@ -7,7 +7,7 @@ import type { OvhCredential, AppSettings, AcmeChallengeType, DnsProviderType } f
 
 interface AcmeStatus { configured: boolean }
 
-const inputClass = 'w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500';
+const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
 
 export default function AcmeSection() {
   const queryClient = useQueryClient();
@@ -87,7 +87,7 @@ export default function AcmeSection() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
+      <h2 className="text-lg font-semibold text-content-primary mb-4 flex items-center">
         <ShieldCheckIcon className="h-5 w-5 mr-2 text-green-400" />
         ACME / Let's Encrypt
       </h2>
@@ -104,37 +104,37 @@ export default function AcmeSection() {
 
       <div className="space-y-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-2 flex items-center">
+          <label className="block text-sm text-content-secondary mb-2 flex items-center">
             <EnvelopeIcon className="h-4 w-4 mr-1" />ACME Email Address
           </label>
-          <p className="text-xs text-gray-500 mb-2">
+          <p className="text-xs text-content-muted mb-2">
             This email will be used for Let's Encrypt certificate registration and expiration notifications.
           </p>
           <div className="flex gap-3">
             <input type="email" value={acmeEmail}
               onChange={(e) => { setAcmeEmail(e.target.value); setAcmeEmailEditing(true); }}
               placeholder="admin@yourdomain.com"
-              className={`flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent`}
+              className={`flex-1 bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500 focus:border-transparent`}
             />
             <button onClick={() => updateAcmeEmailMutation.mutate(acmeEmail)}
               disabled={!acmeEmail || updateAcmeEmailMutation.isPending || acmeEmail === appSettings?.acmeEmail}
-              className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors">
+              className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
               {updateAcmeEmailMutation.isPending ? 'Saving...' : 'Save'}
             </button>
           </div>
         </div>
 
-        <div className="pt-4 border-t border-gray-700">
-          <label className="block text-sm text-gray-400 mb-2 flex items-center">
+        <div className="pt-4 border-t border-border">
+          <label className="block text-sm text-content-secondary mb-2 flex items-center">
             <ServerIcon className="h-4 w-4 mr-1" />Challenge Type
           </label>
-          <p className="text-xs text-gray-500 mb-3">
+          <p className="text-xs text-content-muted mb-3">
             HTTP challenge requires port 80 open. DNS challenge works behind firewalls but requires DNS provider API.
           </p>
           <div className="flex gap-4 mb-4">
             {(['HTTP', 'DNS'] as const).map((type) => (
               <label key={type} className={`flex-1 p-4 rounded-lg border-2 cursor-pointer transition-colors ${
-                challengeType === type ? 'border-primary-500 bg-primary-500/10' : 'border-gray-600 hover:border-gray-500'
+                challengeType === type ? 'border-primary-500 bg-primary-500/10' : 'border-border-secondary hover:border-border-secondary'
               }`}>
                 <input type="radio" name="challengeType" value={type} checked={challengeType === type}
                   onChange={() => { setChallengeType(type); setDnsSettingsEditing(true); }} className="sr-only" />
@@ -142,9 +142,9 @@ export default function AcmeSection() {
                   {type === 'HTTP'
                     ? <GlobeAltIcon className="h-5 w-5 text-blue-400 mr-2" />
                     : <ServerIcon className="h-5 w-5 text-green-400 mr-2" />}
-                  <span className="text-white font-medium">{type === 'HTTP' ? 'HTTP-01' : 'DNS-01'}</span>
+                  <span className="text-content-primary font-medium">{type === 'HTTP' ? 'HTTP-01' : 'DNS-01'}</span>
                 </div>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-content-secondary">
                   {type === 'HTTP'
                     ? 'Standard challenge via port 80. Simple but requires public access.'
                     : 'Challenge via DNS TXT records. Works behind firewalls, supports wildcards.'}
@@ -154,9 +154,9 @@ export default function AcmeSection() {
           </div>
 
           {challengeType === 'DNS' && (
-            <div className="bg-gray-700/50 rounded-lg p-4 space-y-4">
+            <div className="bg-surface-tertiary/50 rounded-lg p-4 space-y-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-2">DNS Provider</label>
+                <label className="block text-sm text-content-secondary mb-2">DNS Provider</label>
                 <select value={dnsProvider}
                   onChange={(e) => setEditingField(setDnsProvider)(e.target.value as DnsProviderType | '')}
                   className={inputClass}>
@@ -170,7 +170,7 @@ export default function AcmeSection() {
               </div>
               {dnsProvider === 'OVH' && (
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">OVH Credential</label>
+                  <label className="block text-sm text-content-secondary mb-2">OVH Credential</label>
                   <select value={ovhCredentialId}
                     onChange={(e) => setEditingField(setOvhCredentialId)(e.target.value)}
                     className={inputClass}>
@@ -186,13 +186,13 @@ export default function AcmeSection() {
               )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">Delay Before Check (seconds)</label>
+                  <label className="block text-sm text-content-secondary mb-2">Delay Before Check (seconds)</label>
                   <input type="number" value={dnsDelayBeforeCheck} min="0" max="300"
                     onChange={(e) => setEditingField(setDnsDelayBeforeCheck)(parseInt(e.target.value) || 0)}
                     className={inputClass} />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">DNS Resolvers</label>
+                  <label className="block text-sm text-content-secondary mb-2">DNS Resolvers</label>
                   <input type="text" value={dnsResolvers} placeholder="8.8.8.8:53, 1.1.1.1:53"
                     onChange={(e) => setEditingField(setDnsResolvers)(e.target.value)}
                     className={inputClass} />
@@ -204,20 +204,20 @@ export default function AcmeSection() {
           <div className="mt-4 flex justify-end">
             <button onClick={handleSaveDnsSettings}
               disabled={!dnsSettingsEditing || updateDnsSettingsMutation.isPending || (challengeType === 'DNS' && !dnsProvider)}
-              className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg transition-colors">
+              className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
               {updateDnsSettingsMutation.isPending ? 'Saving...' : 'Save Challenge Settings'}
             </button>
           </div>
         </div>
 
-        <div className="pt-3 border-t border-gray-700">
+        <div className="pt-3 border-t border-border">
           <div className="flex items-center justify-between py-2">
-            <span className="text-gray-400 text-sm">ACME Server</span>
-            <span className="text-white text-xs font-mono truncate ml-2">{appSettings?.acmeServer || 'letsencrypt.org'}</span>
+            <span className="text-content-secondary text-sm">ACME Server</span>
+            <span className="text-content-primary text-xs font-mono truncate ml-2">{appSettings?.acmeServer || 'letsencrypt.org'}</span>
           </div>
           <div className="flex items-center justify-between py-2">
-            <span className="text-gray-400 text-sm">Cert Resolver</span>
-            <span className="text-white text-sm">{appSettings?.defaultCertResolver || 'letsencrypt'}</span>
+            <span className="text-content-secondary text-sm">Cert Resolver</span>
+            <span className="text-content-primary text-sm">{appSettings?.defaultCertResolver || 'letsencrypt'}</span>
           </div>
         </div>
       </div>

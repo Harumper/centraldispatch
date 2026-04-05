@@ -43,7 +43,7 @@ export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) 
   const { t } = useTranslation(['domains', 'common']);
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+    <div className="bg-surface-secondary rounded-xl p-6 border border-border">
       <div className="flex items-start justify-between">
         <div className="flex items-start">
           <div className="p-3 bg-green-500/20 rounded-lg mr-4">
@@ -51,7 +51,7 @@ export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) 
           </div>
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h3 className="text-lg font-semibold text-white">{domain.name}</h3>
+              <h3 className="text-lg font-semibold text-content-primary">{domain.name}</h3>
               <span className={`text-xs px-2 py-1 rounded ${providerLabels[domain.provider]?.color}`}>
                 {providerLabels[domain.provider]?.label}
               </span>
@@ -74,9 +74,9 @@ export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) 
               )}
             </div>
             {domain.description && (
-              <p className="text-gray-400 text-sm mt-1">{domain.description}</p>
+              <p className="text-content-secondary text-sm mt-1">{domain.description}</p>
             )}
-            <div className="flex gap-4 mt-2 text-sm text-gray-400 flex-wrap">
+            <div className="flex gap-4 mt-2 text-sm text-content-secondary flex-wrap">
               {domain.traefik && (
                 <span className="flex items-center">
                   <LinkIcon className="h-4 w-4 mr-1" />
@@ -104,7 +104,7 @@ export default function DomainCard({ domain, onEdit, onSync }: DomainCardProps) 
           )}
           <button
             onClick={() => onEdit(domain)}
-            className="px-3 py-1.5 text-sm text-gray-300 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
+            className="px-3 py-1.5 text-sm text-content-secondary bg-surface-tertiary hover:bg-surface-tertiary rounded-lg transition-colors"
           >
             {t('common:details')}
           </button>

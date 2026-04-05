@@ -120,8 +120,8 @@ export default function Containers() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">{t('containers:title')}</h1>
-          <p className="text-gray-400 mt-1">{t('containers:subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('containers:title')}</h1>
+          <p className="text-content-secondary mt-1">{t('containers:subtitle')}</p>
         </div>
         <button
           onClick={() => { setFormData(INITIAL_FORM_DATA); setEditingInstance(null); setShowModal(true); }}

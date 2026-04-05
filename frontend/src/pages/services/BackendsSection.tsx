@@ -16,7 +16,7 @@ interface BackendsSectionProps {
   onRefresh: () => void;
 }
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 
 function getServiceUrl(svc: Service): string {
   if (svc.backends?.length) return svc.backends[0].url;
@@ -61,8 +61,8 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('services:backends.title')}</h2>
-          <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-400">{backendCount}</span>
+          <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('services:backends.title')}</h2>
+          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{backendCount}</span>
           {service.lbStrategy && (
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
               {service.lbStrategy.toLowerCase().replace('_', ' ')}
@@ -70,7 +70,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
           )}
         </div>
         {!isEditing && (
-          <button onClick={startEdit} className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">
+          <button onClick={startEdit} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
@@ -86,7 +86,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
               {service.lbStrategy === 'WEIGHTED' && (
                 <input type="number" value={b.weight} min={1}
                   onChange={e => { const u = [...backends]; u[i] = { ...u[i], weight: parseInt(e.target.value) || 1 }; setBackends(u); }}
-                  className="w-20 px-3 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50" />
+                  className="w-20 px-3 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50" />
               )}
               <button onClick={() => setBackends(backends.filter((_, j) => j !== i))}
                 className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg">
@@ -99,7 +99,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
           </button>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
+            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={updateMut.isPending}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
               {updateMut.isPending ? t('common:saving') : t('common:save')}
@@ -109,23 +109,23 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       ) : (
         <div className="space-y-3">
           {service.backends?.map((b: ServiceBackend, i: number) => (
-            <div key={b.id || i} className="p-4 bg-gray-900/50 rounded-lg flex items-center gap-3">
+            <div key={b.id || i} className="p-4 bg-surface-tertiary rounded-lg flex items-center gap-3">
               <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${b.healthy !== false ? 'bg-green-400' : 'bg-red-400'}`} />
-              <span className="text-base font-mono text-white flex-1">{b.url}</span>
+              <span className="text-base font-mono text-content-primary flex-1">{b.url}</span>
               {service.lbStrategy === 'WEIGHTED' && b.weight && (
-                <span className="text-sm text-gray-500">weight: {b.weight}</span>
+                <span className="text-sm text-content-muted">weight: {b.weight}</span>
               )}
             </div>
           ))}
           {(!service.backends || service.backends.length === 0) && (
             service.host ? (
-              <div className="p-4 bg-gray-900/50 rounded-lg flex items-center gap-3">
+              <div className="p-4 bg-surface-tertiary rounded-lg flex items-center gap-3">
                 <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${service.status === 'ONLINE' ? 'bg-green-400' : 'bg-gray-400'}`} />
-                <span className="text-base font-mono text-white flex-1">{getServiceUrl(service)}</span>
+                <span className="text-base font-mono text-content-primary flex-1">{getServiceUrl(service)}</span>
                 <span className="text-xs text-amber-400">{t('services:backends.legacy')}</span>
               </div>
             ) : (
-              <p className="text-gray-500 text-center py-4">{t('services:backends.noBackends')}</p>
+              <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>
             )
           )}
         </div>

@@ -46,13 +46,13 @@ export default function Layout() {
   const { t } = useTranslation('nav');
 
   return (
-    <div className="min-h-screen bg-gray-900 flex">
+    <div className="min-h-screen bg-surface-primary flex">
       {/* Sidebar */}
-      <aside className="w-64 bg-gray-800 border-r border-gray-700 flex flex-col">
+      <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col">
         {/* Logo */}
-        <div className="h-16 flex items-center px-6 border-b border-gray-700">
+        <div className="h-16 flex items-center px-6 border-b border-border">
           <ServerStackIcon className="h-8 w-8 text-primary-500" />
-          <span className="ml-3 text-xl font-bold text-white">{t('appName')}</span>
+          <span className="ml-3 text-xl font-bold text-content-primary">{t('appName')}</span>
         </div>
 
         {/* Navigation */}
@@ -65,8 +65,8 @@ export default function Layout() {
               className={({ isActive }: { isActive: boolean }) =>
                 `flex items-center px-4 py-3 rounded-lg transition-colors ${
                   isActive
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                    ? 'bg-primary-600 text-content-primary'
+                    : 'text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
                 }`
               }
             >
@@ -77,21 +77,21 @@ export default function Layout() {
         </nav>
 
         {/* User section */}
-        <div className="p-4 border-t border-gray-700">
+        <div className="p-4 border-t border-border">
           <div className="flex items-center mb-3">
             <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center">
-              <span className="text-white text-sm font-medium">
+              <span className="text-content-primary text-sm font-medium">
                 {user?.name?.charAt(0) || user?.email?.charAt(0) || 'U'}
               </span>
             </div>
             <div className="ml-3">
-              <p className="text-sm font-medium text-white">{user?.name || 'User'}</p>
-              <p className="text-xs text-gray-400">{user?.email || ''}</p>
+              <p className="text-sm font-medium text-content-primary">{user?.name || 'User'}</p>
+              <p className="text-xs text-content-secondary">{user?.email || ''}</p>
             </div>
           </div>
           <button
             onClick={logout}
-            className="flex items-center w-full px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition-colors"
+            className="flex items-center w-full px-4 py-2 text-sm text-content-secondary hover:bg-surface-tertiary rounded-lg transition-colors"
           >
             <ArrowRightOnRectangleIcon className="h-5 w-5 mr-3" />
             {t('logout')}

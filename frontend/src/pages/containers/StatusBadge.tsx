@@ -124,16 +124,16 @@ export function ActionMenu({ instance, onAction, isLoading }: ActionMenuProps) {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"
+        className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors"
       >
         <EllipsisVerticalIcon className="h-5 w-5" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 py-1">
+        <div className="absolute right-0 top-full mt-1 w-48 bg-surface-secondary border border-border rounded-lg shadow-xl z-50 py-1">
           {actions.map((action, i) =>
             action.type === 'divider' ? (
-              <div key={i} className="my-1 border-t border-gray-700" />
+              <div key={i} className="my-1 border-t border-border" />
             ) : (
               <button
                 key={action.key}
@@ -142,7 +142,7 @@ export function ActionMenu({ instance, onAction, isLoading }: ActionMenuProps) {
                   onAction(action.key);
                 }}
                 disabled={action.disabled || isLoading}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed ${action.color}`}
+                className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-surface-tertiary disabled:opacity-50 disabled:cursor-not-allowed ${action.color}`}
               >
                 <action.icon className="h-4 w-4" />
                 {action.label}

@@ -34,12 +34,12 @@ export default function Notifications() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">{t('notifications:title')}</h1>
-          <p className="text-gray-400 mt-1">{t('notifications:subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('notifications:title')}</h1>
+          <p className="text-content-secondary mt-1">{t('notifications:subtitle')}</p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors"
         >
           <PlusIcon className="w-5 h-5" />
           {t('notifications:addChannel')}
@@ -52,12 +52,12 @@ export default function Notifications() {
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
         </div>
       ) : channels?.length === 0 ? (
-        <div className="text-center py-24 bg-gray-800 rounded-xl border border-gray-700">
-          <BellIcon className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-          <p className="text-gray-400">{t('notifications:noChannels')}</p>
-          <p className="text-sm text-gray-500 mb-4">Add a channel to start receiving alerts</p>
+        <div className="text-center py-24 bg-surface-secondary rounded-xl border border-border">
+          <BellIcon className="w-12 h-12 mx-auto mb-4 text-content-muted" />
+          <p className="text-content-secondary">{t('notifications:noChannels')}</p>
+          <p className="text-sm text-content-muted mb-4">Add a channel to start receiving alerts</p>
           <button onClick={() => setShowCreate(true)}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+            className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors">
             {t('notifications:addChannel')}
           </button>
         </div>
@@ -69,27 +69,27 @@ export default function Notifications() {
 
             return (
               <button key={channel.id} onClick={() => navigate(`/notifications/${channel.id}`)}
-                className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-gray-600 transition-colors text-left">
+                className="bg-surface-secondary rounded-xl p-5 border border-border hover:border-border-secondary transition-colors text-left">
                 <div className="flex items-center gap-3 mb-3">
                   <div className={`p-2 rounded-lg ${colorClass}`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-white truncate">{channel.name}</span>
+                      <span className="font-medium text-content-primary truncate">{channel.name}</span>
                       <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
                       {channel.enabled ? (
                         <span className="px-2 py-0.5 text-xs rounded bg-green-500/20 text-green-400">Active</span>
                       ) : (
-                        <span className="px-2 py-0.5 text-xs rounded bg-gray-700 text-gray-400">Disabled</span>
+                        <span className="px-2 py-0.5 text-xs rounded bg-surface-tertiary text-content-secondary">Disabled</span>
                       )}
                     </div>
                     {channel.description && (
-                      <p className="text-sm text-gray-500 mt-1 truncate">{channel.description}</p>
+                      <p className="text-sm text-content-muted mt-1 truncate">{channel.description}</p>
                     )}
                   </div>
                 </div>
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-content-muted">
                   {channel.events?.length || 0} event{channel.events?.length !== 1 ? 's' : ''} subscribed
                 </div>
               </button>

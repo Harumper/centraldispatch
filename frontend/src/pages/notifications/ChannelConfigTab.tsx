@@ -14,9 +14,9 @@ function MaskedValue({ value, label }: { value: string | null | undefined; label
   const { t } = useTranslation(['notifications']);
   return (
     <div>
-      <label className="block text-sm text-gray-400 mb-1">{label}</label>
-      <div className="p-4 bg-gray-900/50 rounded-lg text-gray-300 font-mono text-sm">
-        {value ? '********' : <span className="text-gray-500">{t('notifications:config.notSet')}</span>}
+      <label className="block text-sm text-content-secondary mb-1">{label}</label>
+      <div className="p-4 bg-surface-tertiary rounded-lg text-content-secondary font-mono text-sm">
+        {value ? '********' : <span className="text-content-muted">{t('notifications:config.notSet')}</span>}
       </div>
     </div>
   );
@@ -26,15 +26,15 @@ function ReadOnlyField({ value, label }: { value: string | number | null | undef
   const { t } = useTranslation(['notifications']);
   return (
     <div>
-      <label className="block text-sm text-gray-400 mb-1">{label}</label>
-      <div className="p-4 bg-gray-900/50 rounded-lg text-gray-300 text-sm">
-        {value ?? <span className="text-gray-500">{t('notifications:config.notSet')}</span>}
+      <label className="block text-sm text-content-secondary mb-1">{label}</label>
+      <div className="p-4 bg-surface-tertiary rounded-lg text-content-secondary text-sm">
+        {value ?? <span className="text-content-muted">{t('notifications:config.notSet')}</span>}
       </div>
     </div>
   );
 }
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50';
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTabProps) {
   const { t } = useTranslation(['notifications', 'common']);
@@ -101,7 +101,7 @@ export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTa
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">
           {channel.type} {t('common:configuration')}
         </h3>
         {!editing && (
@@ -141,10 +141,10 @@ export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTa
       </div>
 
       {editing && (
-        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-700">
-          <button onClick={handleCancel} className="px-4 py-2 text-gray-300 hover:text-white">{t('common:cancel')}</button>
+        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
+          <button onClick={handleCancel} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
           <button onClick={handleSave} disabled={updateMutation.isPending}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
+            className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
             {updateMutation.isPending ? t('common:saving') : t('common:save')}
           </button>
         </div>
@@ -186,43 +186,43 @@ function EmailEditFields({ smtpHost, setSmtpHost, smtpPort, setSmtpPort, smtpSec
   return (
     <>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.smtpHost')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.smtpHost')}</label>
         <input type="text" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)}
           placeholder="smtp.gmail.com" className={inputClass} />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.smtpPort')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.smtpPort')}</label>
           <input type="number" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)}
             className={inputClass} />
         </div>
         <div className="flex items-end pb-1">
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={smtpSecure} onChange={(e) => setSmtpSecure(e.target.checked)}
-              className="rounded bg-gray-900 border-gray-600 text-primary-500" />
-            <span className="text-sm text-gray-300">{t('notifications:config.useTls')}</span>
+              className="rounded bg-surface-primary border-border-secondary text-primary-500" />
+            <span className="text-sm text-content-secondary">{t('notifications:config.useTls')}</span>
           </label>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.username')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.username')}</label>
           <input type="text" value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)}
             className={inputClass} />
         </div>
         <div>
-          <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.passwordKeep')}</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.passwordKeep')}</label>
           <input type="password" value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)}
             placeholder="********" className={inputClass} />
         </div>
       </div>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.fromAddress')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.fromAddress')}</label>
         <input type="text" value={emailFrom} onChange={(e) => setEmailFrom(e.target.value)}
           className={inputClass} />
       </div>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.recipientsComma')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.recipientsComma')}</label>
         <input type="text" value={emailTo} onChange={(e) => setEmailTo(e.target.value)}
           className={inputClass} />
       </div>
@@ -247,12 +247,12 @@ function DiscordEditFields({ webhookUrl, setWebhookUrl, username, setUsername }:
   return (
     <>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.webhookKeep')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.webhookKeep')}</label>
         <input type="url" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)}
           placeholder="https://discord.com/api/webhooks/..." className={inputClass} />
       </div>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.botUsername')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.botUsername')}</label>
         <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
           className={inputClass} />
       </div>
@@ -279,17 +279,17 @@ function SignalEditFields({ apiUrl, setApiUrl, senderNumber, setSenderNumber, re
   return (
     <>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.apiUrl')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.apiUrl')}</label>
         <input type="url" value={apiUrl} onChange={(e) => setApiUrl(e.target.value)}
           placeholder="http://signal:8080" className={inputClass} />
       </div>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.senderPhone')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.senderPhone')}</label>
         <input type="text" value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)}
           placeholder="+33612345678" className={inputClass} />
       </div>
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('notifications:config.recipientsComma')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('notifications:config.recipientsComma')}</label>
         <input type="text" value={recipients} onChange={(e) => setRecipients(e.target.value)}
           placeholder="+33698765432, +33611223344" className={inputClass} />
       </div>

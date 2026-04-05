@@ -101,24 +101,24 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
   }, [filteredRoutes]);
 
   return (
-    <div className="h-full flex flex-col bg-gray-900">
+    <div className="h-full flex flex-col bg-surface-primary">
       {/* Header with filters */}
-      <div className="p-4 border-b border-gray-700 space-y-3">
+      <div className="p-4 border-b border-border space-y-3">
         <div className="flex items-center gap-4">
           <div className="relative flex-1 max-w-md">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-content-secondary" />
             <input
               type="text"
               value={search}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
               placeholder="Search routes..."
-              className="w-full pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+              className="w-full pl-10 pr-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary placeholder-content-muted focus:outline-none focus:border-primary-500"
             />
           </div>
           <select
             value={filterDomain}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFilterDomain(e.target.value)}
-            className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-primary-500"
+            className="px-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
           >
             <option value="">All Domains</option>
             {domainNames.map((name) => (
@@ -128,14 +128,14 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
           <select
             value={filterStatus}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-primary-500"
+            className="px-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
           >
             <option value="">All Status</option>
             <option value="enabled">Enabled</option>
             <option value="disabled">Disabled</option>
           </select>
         </div>
-        <div className="flex items-center gap-4 text-sm text-gray-400">
+        <div className="flex items-center gap-4 text-sm text-content-secondary">
           <span>{filteredRoutes.length} routes</span>
           <span>•</span>
           <span>{Object.keys(routesByDomain).length} domains</span>
@@ -145,24 +145,24 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
       {/* Table */}
       <div className="flex-1 overflow-auto">
         <table className="w-full">
-          <thead className="bg-gray-800 sticky top-0">
+          <thead className="bg-surface-secondary sticky top-0">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Domain</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Subdomain</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Target</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Options</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Actions</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Status</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Domain</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Subdomain</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Target</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Options</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-700">
+          <tbody className="divide-y divide-border">
             {filteredRoutes.map((route, idx) => (
               <RouteRow key={route.id || idx} route={route} idx={idx} onEdit={handleEditRoute} />
             ))}
           </tbody>
         </table>
         {filteredRoutes.length === 0 && (
-          <div className="flex items-center justify-center h-40 text-gray-500">No routes found</div>
+          <div className="flex items-center justify-center h-40 text-content-muted">No routes found</div>
         )}
       </div>
 

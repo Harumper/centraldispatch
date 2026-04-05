@@ -44,11 +44,11 @@ const colorMap: Record<string, { border: string; bg: string; text: string }> = {
 function StatCard({ title, value, icon: Icon, color, link }: StatCardProps) {
   const c = colorMap[color] || colorMap.blue;
   const content = (
-    <div className={`bg-gray-800 rounded-xl p-6 border border-gray-700 ${c.border} transition-colors`}>
+    <div className={`bg-surface-secondary rounded-xl p-6 border border-border ${c.border} transition-colors`}>
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-gray-400 text-sm">{title}</p>
-          <p className="text-3xl font-bold text-white mt-1">{value}</p>
+          <p className="text-content-secondary text-sm">{title}</p>
+          <p className="text-3xl font-bold text-content-primary mt-1">{value}</p>
         </div>
         <div className={`p-3 ${c.bg} rounded-lg`}>
           <Icon className={`h-6 w-6 ${c.text}`} />
@@ -84,8 +84,8 @@ export default function Dashboard() {
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white">{t('dashboard:title')}</h1>
-        <p className="text-gray-400 mt-1">{t('dashboard:subtitle')}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t('dashboard:title')}</h1>
+        <p className="text-content-secondary mt-1">{t('dashboard:subtitle')}</p>
       </div>
 
       {/* Stats Grid */}
@@ -120,41 +120,41 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-          <h2 className="text-lg font-semibold text-white mb-4">{t('dashboard:quickActions.title')}</h2>
+        <div className="bg-surface-secondary rounded-xl p-6 border border-border">
+          <h2 className="text-lg font-semibold text-content-primary mb-4">{t('dashboard:quickActions.title')}</h2>
           <div className="space-y-3">
             <Link
               to="/canvas"
-              className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
+              className="flex items-center p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors"
             >
               <Squares2X2Icon className="h-8 w-8 text-primary-400 mr-4" />
               <div>
-                <p className="text-white font-medium">{t('dashboard:quickActions.openCanvas')}</p>
-                <p className="text-gray-400 text-sm">
+                <p className="text-content-primary font-medium">{t('dashboard:quickActions.openCanvas')}</p>
+                <p className="text-content-secondary text-sm">
                   {t('dashboard:quickActions.openCanvasDesc')}
                 </p>
               </div>
             </Link>
             <Link
               to="/containers"
-              className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
+              className="flex items-center p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors"
             >
               <ServerStackIcon className="h-8 w-8 text-purple-400 mr-4" />
               <div>
-                <p className="text-white font-medium">{t('dashboard:quickActions.addInstance')}</p>
-                <p className="text-gray-400 text-sm">
+                <p className="text-content-primary font-medium">{t('dashboard:quickActions.addInstance')}</p>
+                <p className="text-content-secondary text-sm">
                   {t('dashboard:quickActions.addInstanceDesc')}
                 </p>
               </div>
             </Link>
             <Link
               to="/domains"
-              className="flex items-center p-4 bg-gray-700/50 rounded-lg hover:bg-gray-700 transition-colors"
+              className="flex items-center p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors"
             >
               <GlobeAltIcon className="h-8 w-8 text-green-400 mr-4" />
               <div>
-                <p className="text-white font-medium">{t('dashboard:quickActions.addDomain')}</p>
-                <p className="text-gray-400 text-sm">
+                <p className="text-content-primary font-medium">{t('dashboard:quickActions.addDomain')}</p>
+                <p className="text-content-secondary text-sm">
                   {t('dashboard:quickActions.addDomainDesc')}
                 </p>
               </div>
@@ -163,37 +163,37 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Activity */}
-        <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-          <h2 className="text-lg font-semibold text-white mb-4">{t('dashboard:recentActivity.title')}</h2>
+        <div className="bg-surface-secondary rounded-xl p-6 border border-border">
+          <h2 className="text-lg font-semibold text-content-primary mb-4">{t('dashboard:recentActivity.title')}</h2>
           <div className="space-y-3">
             {auditLogs?.logs?.length && auditLogs.logs.length > 0 ? (
               auditLogs.logs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center justify-between py-2 border-b border-gray-700 last:border-0"
+                  className="flex items-center justify-between py-2 border-b border-border last:border-0"
                 >
                   <div>
-                    <p className="text-white text-sm">
+                    <p className="text-content-primary text-sm">
                       <span className="text-primary-400">{log.action}</span> {log.resourceType}
                     </p>
-                    <p className="text-gray-400 text-xs">{log.resourceName}</p>
+                    <p className="text-content-secondary text-xs">{log.resourceName}</p>
                   </div>
-                  <span className="text-gray-500 text-xs">
+                  <span className="text-content-muted text-xs">
                     {new Date(log.createdAt).toLocaleTimeString()}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="text-gray-400 text-sm">{t('dashboard:recentActivity.noActivity')}</p>
+              <p className="text-content-secondary text-sm">{t('dashboard:recentActivity.noActivity')}</p>
             )}
           </div>
         </div>
       </div>
 
       {/* Traefik Instances Overview */}
-      <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+      <div className="bg-surface-secondary rounded-xl p-6 border border-border">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">{t('dashboard:instancesOverview.title')}</h2>
+          <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:instancesOverview.title')}</h2>
           <Link to="/containers" className="text-primary-400 hover:text-primary-300 text-sm">
             {t('dashboard:instancesOverview.viewAll')}
           </Link>
@@ -202,7 +202,7 @@ export default function Dashboard() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="text-left text-gray-400 text-sm border-b border-gray-700">
+                <tr className="text-left text-content-secondary text-sm border-b border-border">
                   <th className="pb-3">{t('dashboard:table.name')}</th>
                   <th className="pb-3">{t('dashboard:table.role')}</th>
                   <th className="pb-3">{t('dashboard:table.status')}</th>
@@ -212,8 +212,8 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {instances.slice(0, 5).map((instance) => (
-                  <tr key={instance.id} className="border-b border-gray-700/50">
-                    <td className="py-3 text-white">{instance.name}</td>
+                  <tr key={instance.id} className="border-b border-border/50">
+                    <td className="py-3 text-content-primary">{instance.name}</td>
                     <td className="py-3">
                       <span
                         className={`text-xs px-2 py-1 rounded ${
@@ -232,7 +232,7 @@ export default function Dashboard() {
                             ? 'text-green-400'
                             : instance.status === 'STOPPED'
                             ? 'text-red-400'
-                            : 'text-gray-400'
+                            : 'text-content-secondary'
                         }`}
                       >
                         <span
@@ -241,16 +241,16 @@ export default function Dashboard() {
                               ? 'bg-green-400'
                               : instance.status === 'STOPPED'
                               ? 'bg-red-400'
-                              : 'bg-gray-400'
+                              : 'bg-content-secondary'
                           }`}
                         />
                         {instance.status}
                       </span>
                     </td>
-                    <td className="py-3 text-gray-300 text-sm">
+                    <td className="py-3 text-content-secondary text-sm">
                       {instance.httpPort}/{instance.httpsPort}
                     </td>
-                    <td className="py-3 text-gray-300 text-sm">
+                    <td className="py-3 text-content-secondary text-sm">
                       {instance.domains?.length || 0}
                     </td>
                   </tr>
@@ -259,7 +259,7 @@ export default function Dashboard() {
             </table>
           </div>
         ) : (
-          <p className="text-gray-400 text-center py-8">
+          <p className="text-content-secondary text-center py-8">
             {t('dashboard:instancesOverview.empty')}{' '}
             <Link to="/containers" className="text-primary-400 hover:underline">
               {t('dashboard:createOne')}

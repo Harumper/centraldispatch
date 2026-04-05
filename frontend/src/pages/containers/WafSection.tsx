@@ -139,9 +139,9 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
     : <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-500/20 text-gray-400">Not deployed</span>;
 
   return (
-    <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+    <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
       {/* WAF Status Header */}
-      <div className="p-6 border-b border-gray-700/50">
+      <div className="p-6 border-b border-border/50">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-4">
             <div className="p-3 rounded-xl bg-amber-500/20">
@@ -149,12 +149,12 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
             </div>
             <div>
               <div className="flex items-center gap-3 mb-1">
-                <h3 className="text-lg font-semibold text-white">Web Application Firewall</h3>
+                <h3 className="text-lg font-semibold text-content-primary">Web Application Firewall</h3>
                 {statusBadge}
               </div>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-content-secondary">
                 {isWafDeployed
-                  ? <>Container: <span className="text-white font-medium">{instance.wafContainerName}</span></>
+                  ? <>Container: <span className="text-content-primary font-medium">{instance.wafContainerName}</span></>
                   : 'NGINX + ModSecurity v3 + OWASP CRS protection'}
               </p>
             </div>
@@ -175,31 +175,31 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
       </div>
 
       {/* Config Grid */}
-      <div className="p-6 border-b border-gray-700/50">
+      <div className="p-6 border-b border-border/50">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-gray-900/50 rounded-lg p-3">
-            <div className="text-xs text-gray-500 mb-1">Mode</div>
+          <div className="bg-surface-tertiary rounded-lg p-3">
+            <div className="text-xs text-content-muted mb-1">Mode</div>
             <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-medium ${getWafModeColor(instance.wafMode)}`}>
               {instance.wafMode === 'BLOCK' ? <><XCircleIcon className="h-3.5 w-3.5" />Block</> : <><DocumentTextIcon className="h-3.5 w-3.5" />Detect</>}
             </span>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-content-muted mt-1">
               {instance.wafMode === 'BLOCK' ? 'Malicious requests are blocked' : 'Attacks logged but allowed'}
             </p>
           </div>
-          <div className="bg-gray-900/50 rounded-lg p-3">
-            <div className="text-xs text-gray-500 mb-1">Paranoia Level</div>
+          <div className="bg-surface-tertiary rounded-lg p-3">
+            <div className="text-xs text-content-muted mb-1">Paranoia Level</div>
             <span className={`text-sm font-medium ${level.color}`}>{level.label}</span>
-            <p className="text-xs text-gray-500 mt-1">{level.desc}</p>
+            <p className="text-xs text-content-muted mt-1">{level.desc}</p>
           </div>
-          <div className="bg-gray-900/50 rounded-lg p-3">
-            <div className="text-xs text-gray-500 mb-1">Network</div>
-            <div className="text-sm text-gray-300 font-mono">{instance.dockerNetwork || 'traefik_network'}</div>
-            <p className="text-xs text-gray-500 mt-1">Docker network</p>
+          <div className="bg-surface-tertiary rounded-lg p-3">
+            <div className="text-xs text-content-muted mb-1">Network</div>
+            <div className="text-sm text-content-secondary font-mono">{instance.dockerNetwork || 'traefik_network'}</div>
+            <p className="text-xs text-content-muted mt-1">Docker network</p>
           </div>
-          <div className="bg-gray-900/50 rounded-lg p-3">
-            <div className="text-xs text-gray-500 mb-1">Backend</div>
-            <div className="text-sm text-gray-300 font-mono truncate">{instance.containerName}:80</div>
-            <p className="text-xs text-gray-500 mt-1">Proxied to dispatcher</p>
+          <div className="bg-surface-tertiary rounded-lg p-3">
+            <div className="text-xs text-content-muted mb-1">Backend</div>
+            <div className="text-sm text-content-secondary font-mono truncate">{instance.containerName}:80</div>
+            <p className="text-xs text-content-muted mt-1">Proxied to dispatcher</p>
           </div>
         </div>
       </div>
@@ -208,7 +208,7 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
       {isWafDeployed && (
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-medium text-gray-400 flex items-center gap-2">
+            <h4 className="text-sm font-medium text-content-secondary flex items-center gap-2">
               <ShieldExclamationIcon className="h-4 w-4 text-amber-400" />
               Rule Exclusions ({exclusions.length})
             </h4>
@@ -216,17 +216,17 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
 
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 flex items-start gap-2">
             <ExclamationTriangleIcon className="h-4 w-4 text-blue-400 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-gray-300">Rule exclusions bypass specific ModSecurity rules for certain URL paths. Use to fix false positives without disabling protection.</p>
+            <p className="text-xs text-content-secondary">Rule exclusions bypass specific ModSecurity rules for certain URL paths. Use to fix false positives without disabling protection.</p>
           </div>
           {presets.length > 0 && (
             <div>
-              <div className="text-xs text-gray-500 mb-2">Quick Add Presets</div>
+              <div className="text-xs text-content-muted mb-2">Quick Add Presets</div>
               <div className="flex flex-wrap gap-2">
                 {presets.map((preset) => (
                   <button key={preset.id} onClick={() => applyPreset(preset)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-sm" title={preset.description}>
-                    <PlusIcon className="h-3.5 w-3.5 text-gray-400" />
-                    <span className="text-white">{preset.name}</span>
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-sm" title={preset.description}>
+                    <PlusIcon className="h-3.5 w-3.5 text-content-secondary" />
+                    <span className="text-content-primary">{preset.name}</span>
                   </button>
                 ))}
               </div>
@@ -237,10 +237,10 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
           {exclusions.length > 0 ? (
             <div className="space-y-2">
               {exclusions.map((excl, i) => (
-                <div key={i} className="flex items-start justify-between p-3 bg-gray-900/50 rounded-lg">
+                <div key={i} className="flex items-start justify-between p-3 bg-surface-tertiary rounded-lg">
                   <div className="flex-1">
-                    <span className="text-white font-mono text-sm">{excl.path}</span>
-                    {excl.description && <p className="text-gray-400 text-xs mt-1 mb-1.5">{excl.description}</p>}
+                    <span className="text-content-primary font-mono text-sm">{excl.path}</span>
+                    {excl.description && <p className="text-content-secondary text-xs mt-1 mb-1.5">{excl.description}</p>}
                     <div className="flex flex-wrap gap-1 mt-1">
                       {excl.ruleIds.map((id) => (
                         <span key={id} className="text-xs px-2 py-0.5 bg-red-500/20 text-red-300 rounded font-mono">{id}</span>
@@ -254,25 +254,25 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
               ))}
             </div>
           ) : (
-            <div className="text-center py-6 bg-gray-900/50 rounded-lg">
-              <ShieldCheckIcon className="h-8 w-8 text-gray-600 mx-auto mb-2" />
-              <p className="text-gray-400 text-sm">No exclusions configured</p>
+            <div className="text-center py-6 bg-surface-tertiary rounded-lg">
+              <ShieldCheckIcon className="h-8 w-8 text-content-muted mx-auto mb-2" />
+              <p className="text-content-secondary text-sm">No exclusions configured</p>
             </div>
           )}
 
           {/* Add Custom Exclusion Form */}
-          <div className="border-t border-gray-700 pt-4">
-            <div className="text-xs text-gray-500 mb-2">Add Custom Exclusion</div>
+          <div className="border-t border-border pt-4">
+            <div className="text-xs text-content-muted mb-2">Add Custom Exclusion</div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {(['path', 'ruleIds', 'description'] as const).map((field) => (
                 <input key={field} type="text" value={newExclusion[field]}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewExclusion({ ...newExclusion, [field]: e.target.value })}
                   placeholder={{ path: 'URL Path (e.g. /oauth/)', ruleIds: 'Rule IDs (e.g. 930120, 931130)', description: 'Description' }[field]}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
               ))}
             </div>
             <button onClick={addExclusion}
-              className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white text-sm">
+              className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary text-sm">
               <PlusIcon className="h-4 w-4" />Add Exclusion
             </button>
           </div>

@@ -24,19 +24,19 @@ export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
 
   return (
     <div>
-      <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-6">{t('notifications:logs.recentLogs')}</h3>
+      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-6">{t('notifications:logs.recentLogs')}</h3>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
         </div>
       ) : logs.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
+        <div className="text-center py-12 text-content-muted">
           <p>{t('notifications:logs.noLogs')}</p>
           <p className="text-sm mt-1">{t('notifications:logs.noLogsHint')}</p>
         </div>
       ) : (
-        <div className="divide-y divide-gray-700">
+        <div className="divide-y divide-border">
           {logs.map((log) => (
             <div key={log.id} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
               {log.success ? (
@@ -46,13 +46,13 @@ export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-white truncate">{log.subject}</span>
-                  <span className="text-xs text-gray-500 flex-shrink-0">{formatDate(log.createdAt)}</span>
+                  <span className="text-sm text-content-primary truncate">{log.subject}</span>
+                  <span className="text-xs text-content-muted flex-shrink-0">{formatDate(log.createdAt)}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-gray-500">{log.event.replace(/_/g, ' ')}</span>
+                  <span className="text-xs text-content-muted">{log.event.replace(/_/g, ' ')}</span>
                   {log.recipient && (
-                    <span className="text-xs text-gray-500 font-mono">{log.recipient}</span>
+                    <span className="text-xs text-content-muted font-mono">{log.recipient}</span>
                   )}
                 </div>
                 {log.error && (

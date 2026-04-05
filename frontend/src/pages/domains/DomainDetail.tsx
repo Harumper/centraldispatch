@@ -173,17 +173,17 @@ export default function DomainDetail() {
   if (!domain) {
     return (
       <div className="p-8">
-        <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
+        <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
           <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
         </button>
-        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
+        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
       </div>
     );
   }
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+      <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
       </button>
 
@@ -194,14 +194,14 @@ export default function DomainDetail() {
             <GlobeAltIcon className="h-7 w-7 text-cyan-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">{domain.name}</h1>
+            <h1 className="text-2xl font-bold text-content-primary">{domain.name}</h1>
             {domain.traefikId && instances && (
-              <p className="text-sm text-gray-400 mt-0.5">
-                Assigned to <span className="text-gray-300">{instances.find(i => i.id === domain.traefikId)?.name || 'Unknown instance'}</span>
+              <p className="text-sm text-content-secondary mt-0.5">
+                Assigned to <span className="text-content-secondary">{instances.find(i => i.id === domain.traefikId)?.name || 'Unknown instance'}</span>
               </p>
             )}
             <div className="flex items-center gap-2 mt-1.5">
-              <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{domain.provider}</span>
+              <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{domain.provider}</span>
               <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
             </div>
           </div>
@@ -209,11 +209,11 @@ export default function DomainDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
+      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
         {TAB_KEYS.map(({ key, Icon }) => (
           <button key={key} onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+              activeTab === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
             }`}>
             <Icon className="h-4 w-4" />
             {t(`domains:tabs.${key}`)}
@@ -222,7 +222,7 @@ export default function DomainDetail() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
+      <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && (
           <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
             instances={instances} onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />

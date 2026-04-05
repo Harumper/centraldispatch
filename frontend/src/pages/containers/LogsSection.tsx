@@ -150,15 +150,15 @@ export default function LogsSection({ instance }: LogsSectionProps) {
   return (
     <div className="flex flex-col h-[600px] -m-8 rounded-xl overflow-hidden">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-gray-800 border-b border-gray-700">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface-secondary border-b border-border">
         <div className="flex items-center gap-3">
           {/* Tail selector */}
-          <label className="flex items-center gap-2 text-sm text-gray-400">
+          <label className="flex items-center gap-2 text-sm text-content-secondary">
             <span>Lines:</span>
             <select
               value={tailLines}
               onChange={e => setTailLines(Number(e.target.value))}
-              className="px-2 py-1 bg-gray-700 border border-gray-600 rounded-lg text-sm text-white focus:outline-none focus:border-primary-500"
+              className="px-2 py-1 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500"
             >
               {TAIL_OPTIONS.map(n => (
                 <option key={n} value={n}>Last {n}</option>
@@ -171,7 +171,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
             <select
               value={filter}
               onChange={e => setFilter(e.target.value as LogFilter)}
-              className="appearance-none pl-8 pr-6 py-1 bg-gray-700 border border-gray-600 rounded-lg text-sm text-white focus:outline-none focus:border-primary-500"
+              className="appearance-none pl-8 pr-6 py-1 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500"
             >
               <option value="all">All</option>
               <option value="stdout">Stdout</option>
@@ -179,28 +179,28 @@ export default function LogsSection({ instance }: LogsSectionProps) {
               <option value="error">Errors</option>
               <option value="warn">Warnings</option>
             </select>
-            <FunnelIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+            <FunnelIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted pointer-events-none" />
           </div>
 
           {/* Search */}
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search..."
-              className="pl-8 pr-7 py-1 w-40 bg-gray-700 border border-gray-600 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-56 transition-all"
+              className="pl-8 pr-7 py-1 w-40 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-56 transition-all"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white">
+              <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary">
                 <XMarkIcon className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
           {/* Stats */}
-          <div className="flex items-center gap-2 text-xs text-gray-500">
+          <div className="flex items-center gap-2 text-xs text-content-muted">
             <span>{stats.total} lines</span>
             {stats.errors > 0 && <span className="text-red-400">{stats.errors} errors</span>}
             {stats.warnings > 0 && <span className="text-yellow-400">{stats.warnings} warnings</span>}
@@ -212,7 +212,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
           <button
             onClick={() => setIsStreaming(prev => !prev)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              isStreaming ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+              isStreaming ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary'
             }`}
             title={isStreaming ? 'Pause stream' : 'Resume stream'}
           >
@@ -220,19 +220,19 @@ export default function LogsSection({ instance }: LogsSectionProps) {
           </button>
 
           <button onClick={loadLogs} disabled={isLoading}
-            className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors disabled:opacity-50"
+            className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-surface-tertiary hover:text-content-primary transition-colors disabled:opacity-50"
             title="Refresh logs">
             <ArrowPathIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
 
           <button onClick={copyLogs}
-            className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
+            className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-surface-tertiary hover:text-content-primary transition-colors"
             title="Copy logs">
             <DocumentDuplicateIcon className="h-4 w-4" />
           </button>
 
           <button onClick={downloadLogs}
-            className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
+            className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-surface-tertiary hover:text-content-primary transition-colors"
             title="Download logs">
             <ArrowDownTrayIcon className="h-4 w-4" />
           </button>
@@ -246,8 +246,8 @@ export default function LogsSection({ instance }: LogsSectionProps) {
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-gray-500">
-            <p className="text-lg font-medium text-gray-400">
+          <div className="flex flex-col items-center justify-center h-full text-content-muted">
+            <p className="text-lg font-medium text-content-secondary">
               {instance.status !== 'RUNNING' ? 'Container not running' : searchQuery ? 'No matches found' : 'Waiting for logs...'}
             </p>
             <p className="text-sm mt-1">
@@ -262,8 +262,8 @@ export default function LogsSection({ instance }: LogsSectionProps) {
                 const time = formatTime(log.timestamp);
                 return (
                   <tr key={log.id} className={`${styles.bg} hover:bg-white/5 border-l-2 ${styles.border}`}>
-                    <td className="py-0.5 px-3 text-right text-gray-600 select-none w-12 text-xs">{idx + 1}</td>
-                    {time && <td className="py-0.5 px-2 text-gray-500 select-none w-20 text-xs whitespace-nowrap">{time}</td>}
+                    <td className="py-0.5 px-3 text-right text-content-muted select-none w-12 text-xs">{idx + 1}</td>
+                    {time && <td className="py-0.5 px-2 text-content-muted select-none w-20 text-xs whitespace-nowrap">{time}</td>}
                     <td className={`py-0.5 px-3 ${styles.text} whitespace-pre-wrap break-all`}>
                       {parseAnsi(log.message).map((seg, j) => (
                         <span key={j} className={seg.className || undefined}>{seg.text}</span>
@@ -279,8 +279,8 @@ export default function LogsSection({ instance }: LogsSectionProps) {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between px-4 py-2 border-t border-gray-700 bg-gray-800/50 text-xs">
-        <span className="text-gray-400">
+      <div className="flex items-center justify-between px-4 py-2 border-t border-border bg-surface-secondary/50 text-xs">
+        <span className="text-content-secondary">
           {filteredLogs.length} / {logs.length} lines
           {searchQuery && ` matching "${searchQuery}"`}
         </span>

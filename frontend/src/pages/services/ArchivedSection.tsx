@@ -54,25 +54,25 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
   return (
     <div className="mt-6">
       <div
-        className="flex items-center gap-2 p-4 bg-gray-800 rounded-xl border border-gray-700 cursor-pointer hover:border-gray-600"
+        className="flex items-center gap-2 p-4 bg-surface-secondary rounded-xl border border-border cursor-pointer hover:border-border-secondary"
         onClick={onToggle}
       >
         <ArchiveBoxIcon className="h-5 w-5 text-amber-400" />
-        <span className="text-white font-medium">{t('services:archive')}</span>
-        <span className="text-xs text-gray-500">({archivedServices.length})</span>
-        <span className="text-xs text-gray-600 ml-auto">{t('services:archiveSection.autoPurge')}</span>
+        <span className="text-content-primary font-medium">{t('services:archive')}</span>
+        <span className="text-xs text-content-muted">({archivedServices.length})</span>
+        <span className="text-xs text-content-muted ml-auto">{t('services:archiveSection.autoPurge')}</span>
       </div>
       {isExpanded && (
         <div className="mt-2 space-y-2">
           {archivedServices.map((service) => (
-            <div key={service.id} className="flex items-center justify-between p-3 bg-gray-800/50 rounded-lg border border-gray-700/50">
+            <div key={service.id} className="flex items-center justify-between p-3 bg-surface-secondary/50 rounded-lg border border-border/50">
               <div>
-                <span className="text-gray-400">{service.name}</span>
-                <span className="text-xs text-gray-600 ml-2">
+                <span className="text-content-secondary">{service.name}</span>
+                <span className="text-xs text-content-muted ml-2">
                   {t('services:archiveSection.archived')} {service.archivedAt ? new Date(service.archivedAt).toLocaleDateString() : ''}
                 </span>
                 {service.backends?.[0] && (
-                  <span className="text-xs text-gray-600 ml-2 font-mono">{service.backends[0].url}</span>
+                  <span className="text-xs text-content-muted ml-2 font-mono">{service.backends[0].url}</span>
                 )}
               </div>
               <div className="flex gap-1">

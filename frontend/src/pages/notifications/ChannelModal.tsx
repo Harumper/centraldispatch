@@ -98,9 +98,9 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 overflow-y-auto py-8">
-      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-2xl border border-gray-700 m-4">
-        <h2 className="text-xl font-bold text-white mb-4">
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50 overflow-y-auto py-8">
+      <div className="bg-surface-secondary rounded-xl p-6 w-full max-w-2xl border border-border m-4">
+        <h2 className="text-xl font-bold text-content-primary mb-4">
           {isEdit ? t('notifications:modal.editChannel') : t('notifications:modal.addChannel')}
         </h2>
 
@@ -108,18 +108,18 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
           {!isEdit && <ChannelTypeSelector type={type} setType={setType} channelTypeIcons={channelTypeIcons} />}
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">{t('notifications:general.name')} <span className="text-red-400">*</span></label>
+            <label className="block text-sm font-medium text-content-secondary mb-1">{t('notifications:general.name')} <span className="text-red-400">*</span></label>
             <input type="text" value={name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
               placeholder="Production Alerts"
-              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
+              className="w-full bg-surface-primary border border-border rounded-lg px-3 py-2 text-content-primary placeholder-content-muted focus:outline-none focus:border-primary-500"
               required />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">{t('notifications:general.description')}</label>
+            <label className="block text-sm font-medium text-content-secondary mb-1">{t('notifications:general.description')}</label>
             <input type="text" value={description} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDescription(e.target.value)}
               placeholder="Critical alerts for the ops team"
-              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500" />
+              className="w-full bg-surface-primary border border-border rounded-lg px-3 py-2 text-content-primary placeholder-content-muted focus:outline-none focus:border-primary-500" />
           </div>
 
           {type === 'EMAIL' && (
@@ -141,15 +141,15 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
           {/* Events */}
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-sm font-medium text-gray-300">{t('notifications:events.eventsToNotify')}</label>
+              <label className="text-sm font-medium text-content-secondary">{t('notifications:events.eventsToNotify')}</label>
               <button type="button" onClick={toggleAllEvents} className="text-xs text-primary-400 hover:text-primary-300">
                 {selectedEvents.length === events.length ? t('notifications:events.deselectAll') : t('notifications:events.selectAll')}
               </button>
             </div>
-            <div className="max-h-60 overflow-y-auto space-y-3 p-3 bg-gray-900 rounded-lg">
+            <div className="max-h-60 overflow-y-auto space-y-3 p-3 bg-surface-primary rounded-lg">
               {Object.entries(eventCategories).map(([category, categoryEvents]) => (
                 <div key={category}>
-                  <div className="text-xs font-medium text-gray-500 uppercase mb-1">{category}</div>
+                  <div className="text-xs font-medium text-content-muted uppercase mb-1">{category}</div>
                   <div className="space-y-1">
                     {categoryEvents.map((eventValue) => {
                       const event = events.find(e => e.value === eventValue);
@@ -158,12 +158,12 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
                         <label key={eventValue}
                           className={`flex items-center gap-2 p-2 rounded cursor-pointer ${
                             selectedEvents.includes(eventValue as NotificationEvent)
-                              ? 'bg-primary-500/10 border border-primary-500/50' : 'hover:bg-gray-800'
+                              ? 'bg-primary-500/10 border border-primary-500/50' : 'hover:bg-surface-secondary'
                           }`}>
                           <input type="checkbox" checked={selectedEvents.includes(eventValue as NotificationEvent)}
                             onChange={() => toggleEvent(eventValue as NotificationEvent)}
-                            className="rounded bg-gray-900 border-gray-600 text-primary-500" />
-                          <span className="text-sm text-gray-300">{event.label}</span>
+                            className="rounded bg-surface-primary border-border-secondary text-primary-500" />
+                          <span className="text-sm text-content-secondary">{event.label}</span>
                         </label>
                       );
                     })}
@@ -176,14 +176,14 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
           <div className="flex items-center gap-3">
             <input type="checkbox" id="enabled" checked={enabled}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEnabled(e.target.checked)}
-              className="rounded bg-gray-900 border-gray-600 text-primary-500" />
-            <label htmlFor="enabled" className="text-sm text-gray-300">{t('notifications:general.channelEnabled')}</label>
+              className="rounded bg-surface-primary border-border-secondary text-primary-500" />
+            <label htmlFor="enabled" className="text-sm text-content-secondary">{t('notifications:general.channelEnabled')}</label>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-700">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-gray-300 hover:text-white">{t('common:cancel')}</button>
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
             <button type="submit" disabled={isSubmitting || !name.trim()}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+              className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
               {isSubmitting ? (
                 <><div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>{t('common:saving')}</>
               ) : (

@@ -93,15 +93,15 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   };
 
   return (
-    <div className="border-b border-gray-700">
+    <div className="border-b border-border">
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
-          <ServerIcon className="h-4 w-4 text-gray-400" />
-          <span className="text-white font-medium">{t('services:drawer.information')}</span>
+          <ServerIcon className="h-4 w-4 text-content-secondary" />
+          <span className="text-content-primary font-medium">{t('services:drawer.information')}</span>
         </div>
         {!isEditing && (
           <button onClick={() => setIsEditing(true)}
-            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded">
+            className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
@@ -112,38 +112,38 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
           {isEditing ? (
             <>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">{t('services:general.name')}</label>
+                <label className="block text-sm text-content-secondary mb-1">{t('services:general.name')}</label>
                 <input type="text" value={serviceForm.name}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">{t('services:general.description')}</label>
+                <label className="block text-sm text-content-secondary mb-1">{t('services:general.description')}</label>
                 <input type="text" value={serviceForm.description}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, description: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
               </div>
               {!service.loadBalancer && (
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.hostIp')}</label>
+                    <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.hostIp')}</label>
                     <input type="text" value={serviceForm.host}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, host: e.target.value })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.port')}</label>
+                    <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.port')}</label>
                     <input type="number" value={serviceForm.port}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, port: e.target.value })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
                   </div>
                 </div>
               )}
               <div>
-                <label className="block text-sm text-gray-400 mb-1">{t('services:general.protocol')}</label>
+                <label className="block text-sm text-content-secondary mb-1">{t('services:general.protocol')}</label>
                 <select value={serviceForm.protocol}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setServiceForm({ ...serviceForm, protocol: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm">
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm">
                   <option value="http">HTTP</option>
                   <option value="https">HTTPS</option>
                   <option value="h2c">H2C</option>
@@ -152,17 +152,17 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">{t('services:general.healthEndpoint')}</label>
+                <label className="block text-sm text-content-secondary mb-1">{t('services:general.healthEndpoint')}</label>
                 <input type="text" value={serviceForm.healthEndpoint}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, healthEndpoint: e.target.value })}
                   placeholder="/health"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">{t('services:general.environment')}</label>
+                <label className="block text-sm text-content-secondary mb-1">{t('services:general.environment')}</label>
                 <select value={serviceForm.environment}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setServiceForm({ ...serviceForm, environment: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm">
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm">
                   <option value="">{t('common:notSpecified')}</option>
                   <option value="production">Production</option>
                   <option value="staging">Staging</option>
@@ -171,14 +171,14 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">{t('services:general.tags')}</label>
+                <label className="block text-sm text-content-secondary mb-1">{t('services:general.tags')}</label>
                 <input type="text" value={serviceForm.tags}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, tags: e.target.value })}
                   placeholder="api, backend, nodejs"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
+                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button onClick={handleCancelEdit} className="px-3 py-1.5 text-gray-400 hover:text-white text-sm">
+                <button onClick={handleCancelEdit} className="px-3 py-1.5 text-content-secondary hover:text-content-primary text-sm">
                   {t('common:cancel')}
                 </button>
                 <button onClick={handleSaveService} disabled={updateServiceMutation.isPending}
@@ -190,16 +190,16 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
           ) : (
             <div className="space-y-3">
               {service.description && (
-                <p className="text-gray-400 text-sm">{service.description}</p>
+                <p className="text-content-secondary text-sm">{service.description}</p>
               )}
-              <div className="p-3 bg-gray-900/50 rounded-lg">
-                <p className="text-xs text-gray-500 mb-1">{t('services:drawer.backendUrl')}</p>
-                <p className="text-white font-mono text-sm">{getServiceUrl()}</p>
+              <div className="p-3 bg-surface-tertiary rounded-lg">
+                <p className="text-xs text-content-muted mb-1">{t('services:drawer.backendUrl')}</p>
+                <p className="text-content-primary font-mono text-sm">{getServiceUrl()}</p>
               </div>
               {service.environment && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500">{t('services:general.environment')}:</span>
-                  <span className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300">
+                  <span className="text-xs text-content-muted">{t('services:general.environment')}:</span>
+                  <span className="text-xs px-2 py-0.5 bg-surface-tertiary rounded text-content-secondary">
                     {service.environment}
                   </span>
                 </div>
@@ -207,14 +207,14 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
               {service.tags?.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {service.tags.map((tag, idx) => (
-                    <span key={idx} className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300">
+                    <span key={idx} className="text-xs px-2 py-0.5 bg-surface-tertiary rounded text-content-secondary">
                       {tag}
                     </span>
                   ))}
                 </div>
               )}
               {service.lastCheckedAt && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-content-muted">
                   {t('services:drawer.lastHealthCheck')}: {new Date(service.lastCheckedAt).toLocaleString()}
                 </p>
               )}

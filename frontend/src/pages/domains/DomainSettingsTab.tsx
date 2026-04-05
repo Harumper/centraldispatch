@@ -20,8 +20,8 @@ export default function DomainSettingsTab({ onDelete, hasRoutes }: DomainSetting
         <div className="border border-red-500/20 rounded-lg p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-300">{t('domains:settings.deleteDomain')}</p>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-sm text-content-secondary">{t('domains:settings.deleteDomain')}</p>
+              <p className="text-xs text-content-muted mt-0.5">
                 {t('domains:settings.deleteDescription')}
               </p>
             </div>

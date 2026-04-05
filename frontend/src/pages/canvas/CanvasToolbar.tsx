@@ -46,11 +46,11 @@ export default function CanvasToolbar({
     <>
       {/* Top Left - Domain Selector */}
       <Panel position="top-left" className="flex gap-2">
-        <div className="bg-gray-800 rounded-lg border border-gray-700 p-2">
+        <div className="bg-surface-secondary rounded-lg border border-border p-2">
           <select
             value={selectedDomain}
             onChange={(e) => setSelectedDomain(e.target.value)}
-            className="bg-gray-800 border-gray-700 rounded-lg text-white px-2 py-1 focus:outline-none focus:border-primary-500"
+            className="bg-surface-secondary border-border rounded-lg text-content-primary px-2 py-1 focus:outline-none focus:border-primary-500"
           >
             <option value="global">{t('canvas:allDomains')}</option>
             {domains.map((d) => (
@@ -68,7 +68,7 @@ export default function CanvasToolbar({
           className={`flex items-center px-3 py-2 rounded-lg border transition-colors ${
             showInternet
               ? 'bg-emerald-600/20 border-emerald-600/50 text-emerald-400'
-              : 'bg-gray-800 border-gray-700 text-gray-300 hover:text-white'
+              : 'bg-surface-secondary border-border text-content-secondary hover:text-content-primary'
           }`}
           title={t('canvas:internetToggle')}
         >
@@ -98,9 +98,9 @@ export default function CanvasToolbar({
         )}
         <button
           onClick={onRefresh}
-          className="p-2 bg-gray-800 rounded-lg border border-gray-700 hover:bg-gray-700 transition-colors"
+          className="p-2 bg-surface-secondary rounded-lg border border-border hover:bg-surface-tertiary transition-colors"
         >
-          <ArrowPathIcon className="h-5 w-5 text-gray-300" />
+          <ArrowPathIcon className="h-5 w-5 text-content-secondary" />
         </button>
       </Panel>
     </>

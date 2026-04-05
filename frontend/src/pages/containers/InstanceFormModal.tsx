@@ -69,39 +69,39 @@ export default function InstanceFormModal({
   onClose,
 }: InstanceFormModalProps) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-xl w-full max-w-lg border border-gray-700 max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-gray-700">
-          <h2 className="text-xl font-semibold text-white">
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50 p-4">
+      <div className="bg-surface-secondary rounded-xl w-full max-w-lg border border-border max-h-[90vh] overflow-y-auto">
+        <div className="p-6 border-b border-border">
+          <h2 className="text-xl font-semibold text-content-primary">
             {editingInstance ? 'Edit Instance' : 'New Traefik Instance'}
           </h2>
         </div>
         <form onSubmit={onSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Name</label>
+            <label className="block text-sm text-content-secondary mb-1">Name</label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               required
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Description</label>
+            <label className="block text-sm text-content-secondary mb-1">Description</label>
             <input
               type="text"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Role</label>
+            <label className="block text-sm text-content-secondary mb-1">Role</label>
             <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value as TraefikRole })}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             >
               <option value="MASTER">Master (Public entrypoint)</option>
               <option value="DISPATCHER">Dispatcher (Internal)</option>
@@ -110,11 +110,11 @@ export default function InstanceFormModal({
 
           {formData.role === 'DISPATCHER' && masterInstances.length > 0 && (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Parent Instance</label>
+              <label className="block text-sm text-content-secondary mb-1">Parent Instance</label>
               <select
                 value={formData.parentId}
                 onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               >
                 <option value="">None</option>
                 {masterInstances.map((m) => (
@@ -127,42 +127,42 @@ export default function InstanceFormModal({
           {formData.role === 'MASTER' && (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">HTTP</label>
+                <label className="block text-sm text-content-secondary mb-1">HTTP</label>
                 <input
                   type="number"
                   value={formData.httpPort}
                   onChange={(e) => setFormData({ ...formData, httpPort: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                  className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">HTTPS</label>
+                <label className="block text-sm text-content-secondary mb-1">HTTPS</label>
                 <input
                   type="number"
                   value={formData.httpsPort}
                   onChange={(e) => setFormData({ ...formData, httpsPort: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                  className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Dashboard</label>
+                <label className="block text-sm text-content-secondary mb-1">Dashboard</label>
                 <input
                   type="number"
                   value={formData.dashboardPort}
                   onChange={(e) => setFormData({ ...formData, dashboardPort: e.target.value })}
                   placeholder="Optional"
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                  className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
                 />
               </div>
             </div>
           )}
 
           {/* Docker Provider */}
-          <div className="border-t border-gray-700 pt-4">
+          <div className="border-t border-border pt-4">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h4 className="text-sm font-medium text-gray-300">Docker Provider</h4>
-                <p className="text-xs text-gray-500">Auto-discover containers via labels</p>
+                <h4 className="text-sm font-medium text-content-secondary">Docker Provider</h4>
+                <p className="text-xs text-content-muted">Auto-discover containers via labels</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -171,7 +171,7 @@ export default function InstanceFormModal({
                   onChange={(e) => setFormData({ ...formData, dockerEnabled: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-gray-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600" />
+                <div className="w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600" />
               </label>
             </div>
             {formData.dockerEnabled && (
@@ -180,18 +180,18 @@ export default function InstanceFormModal({
                 value={formData.dockerNetwork}
                 onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
                 placeholder="Docker network name"
-                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               />
             )}
           </div>
 
           {/* WAF (Dispatcher only) */}
           {formData.role === 'DISPATCHER' && (
-            <div className="border-t border-gray-700 pt-4">
+            <div className="border-t border-border pt-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h4 className="text-sm font-medium text-gray-300">WAF Protection</h4>
-                  <p className="text-xs text-gray-500">NGINX + ModSecurity + OWASP CRS</p>
+                  <h4 className="text-sm font-medium text-content-secondary">WAF Protection</h4>
+                  <p className="text-xs text-content-muted">NGINX + ModSecurity + OWASP CRS</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -200,28 +200,28 @@ export default function InstanceFormModal({
                     onChange={(e) => setFormData({ ...formData, wafEnabled: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600" />
+                  <div className="w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600" />
                 </label>
               </div>
               {formData.wafEnabled && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">Mode</label>
+                    <label className="block text-xs text-content-muted mb-1">Mode</label>
                     <select
                       value={formData.wafMode}
                       onChange={(e) => setFormData({ ...formData, wafMode: e.target.value as WafMode })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
+                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm"
                     >
                       <option value="BLOCK">Block attacks</option>
                       <option value="DETECT">Detect only</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">Level</label>
+                    <label className="block text-xs text-content-muted mb-1">Level</label>
                     <select
                       value={formData.wafLevel}
                       onChange={(e) => setFormData({ ...formData, wafLevel: e.target.value as WafLevel })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
+                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm"
                     >
                       <option value="LOW">Low (PL1)</option>
                       <option value="MEDIUM">Medium (PL2)</option>
@@ -238,7 +238,7 @@ export default function InstanceFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-gray-400 hover:text-white"
+              className="px-4 py-2 text-content-secondary hover:text-content-primary"
             >
               Cancel
             </button>

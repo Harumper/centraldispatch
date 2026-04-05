@@ -43,7 +43,7 @@ const DEFAULT_FORM: RouteFormData = {
   wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 };
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 
 function getServiceUrl(service: Service): string {
   if (service.backends?.length) return service.backends[0].url;
@@ -134,20 +134,20 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('services:routes.title')}</h2>
-          <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-400">{service.routes?.length || 0}</span>
+          <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('services:routes.title')}</h2>
+          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{service.routes?.length || 0}</span>
         </div>
         <button onClick={() => { setEditingRoute(null); setForm({ ...DEFAULT_FORM }); setShowForm(true); }}
-          className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors" title={t('services:routes.addRoute')}>
+          className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors" title={t('services:routes.addRoute')}>
           <PlusIcon className="h-5 w-5" />
         </button>
       </div>
 
       {(showForm || editingRoute) && (
-        <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-600 mb-6 space-y-4">
-          <h4 className="text-white font-medium">{editingRoute ? t('services:routes.editRoute') : t('services:routes.newRoute')}</h4>
+        <div className="p-4 bg-surface-tertiary rounded-lg border border-border-secondary mb-6 space-y-4">
+          <h4 className="text-content-primary font-medium">{editingRoute ? t('services:routes.editRoute') : t('services:routes.newRoute')}</h4>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.domain')}</label>
+            <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.domain')}</label>
             <select value={form.domainId} disabled={!!editingRoute}
               onChange={e => setForm({ ...form, domainId: e.target.value })} className={inputClass + ' disabled:opacity-50'}>
               <option value="">{t('services:routes.selectDomain')}</option>
@@ -156,19 +156,19 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.subdomain')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.subdomain')}</label>
               <input type="text" value={form.subdomain} onChange={e => setForm({ ...form, subdomain: e.target.value })}
                 placeholder={t('services:routes.subdomainPlaceholder')} className={inputClass} />
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.routeType')}</label>
+              <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.routeType')}</label>
               <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value as RouteType })} className={inputClass}>
                 <option value="HTTP">HTTP</option><option value="TCP">TCP</option><option value="UDP">UDP</option>
               </select>
             </div>
             {form.type === 'HTTP' && (
               <div>
-                <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.pathPrefix')}</label>
+                <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.pathPrefix')}</label>
                 <input type="text" value={form.pathPrefix} onChange={e => setForm({ ...form, pathPrefix: e.target.value })}
                   placeholder="/api" className={inputClass} />
               </div>
@@ -186,13 +186,13 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
               <label key={key} className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form[key as keyof RouteFormData] as boolean}
                   onChange={e => setForm({ ...form, [key]: e.target.checked })}
-                  className={`rounded bg-gray-700 border-gray-600 text-${color}-500`} />
-                <span className="text-sm text-gray-300">{label}</span>
+                  className={`rounded bg-surface-tertiary border-border-secondary text-${color}-500`} />
+                <span className="text-sm text-content-secondary">{label}</span>
               </label>
             ))}
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={closeForm} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
+            <button onClick={closeForm} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={!form.domainId || isSaving}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
               {isSaving ? t('common:saving') : t('common:save')}
@@ -206,12 +206,12 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           {service.routes.map(route => {
             const fullDomain = route.subdomain === '@' ? route.domain?.name : `${route.subdomain}.${route.domain?.name}`;
             return (
-              <div key={route.id} className={`p-4 bg-gray-900/50 rounded-lg flex items-center justify-between ${!route.enabled ? 'opacity-50' : ''}`}>
+              <div key={route.id} className={`p-4 bg-surface-tertiary rounded-lg flex items-center justify-between ${!route.enabled ? 'opacity-50' : ''}`}>
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
                     <GlobeAltIcon className="h-4 w-4 text-cyan-400" />
-                    <span className="text-base font-mono text-white">{fullDomain}</span>
-                    {route.pathPrefix && <span className="text-sm font-mono text-gray-500">{route.pathPrefix}</span>}
+                    <span className="text-base font-mono text-content-primary">{fullDomain}</span>
+                    {route.pathPrefix && <span className="text-sm font-mono text-content-muted">{route.pathPrefix}</span>}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <span className={`text-xs px-2 py-0.5 rounded ${route.type === 'TCP' ? 'bg-blue-500/20 text-blue-300' : route.type === 'UDP' ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}`}>{route.type}</span>
@@ -226,10 +226,10 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => toggleMut.mutate(route.id)} className={`p-2 rounded-lg hover:bg-gray-700 ${route.enabled ? 'text-green-400' : 'text-gray-500'}`}>
+                  <button onClick={() => toggleMut.mutate(route.id)} className={`p-2 rounded-lg hover:bg-surface-tertiary ${route.enabled ? 'text-green-400' : 'text-gray-500'}`}>
                     {route.enabled ? <SignalIcon className="h-4 w-4" /> : <SignalSlashIcon className="h-4 w-4" />}
                   </button>
-                  <button onClick={() => handleEdit(route)} className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg">
+                  <button onClick={() => handleEdit(route)} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg">
                     <PencilIcon className="h-4 w-4" />
                   </button>
                   <button onClick={() => handleDelete(route)} className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg">
@@ -242,8 +242,8 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
         </div>
       ) : !showForm && (
         <div className="text-center py-8">
-          <GlobeAltIcon className="h-10 w-10 text-gray-600 mx-auto mb-2" />
-          <p className="text-gray-500">{t('services:routes.noRoutes')}</p>
+          <GlobeAltIcon className="h-10 w-10 text-content-muted mx-auto mb-2" />
+          <p className="text-content-muted">{t('services:routes.noRoutes')}</p>
           <button onClick={() => setShowForm(true)} className="mt-2 text-primary-400 hover:text-primary-300 text-sm">
             {t('services:routes.addARoute')}
           </button>

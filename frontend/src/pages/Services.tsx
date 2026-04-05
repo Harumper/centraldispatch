@@ -167,20 +167,20 @@ export default function Services() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white">{t('services:title')}</h1>
-          <p className="text-gray-400 mt-1">{t('services:subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('services:title')}</h1>
+          <p className="text-content-secondary mt-1">{t('services:subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={collapseAll}
-            className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
+            className="px-3 py-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors text-sm"
             title={t('common:collapseAll')}
           >
             {t('common:collapseAll')}
           </button>
           <button
             onClick={expandAll}
-            className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
+            className="px-3 py-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors text-sm"
             title={t('common:expandAll')}
           >
             {t('common:expandAll')}
@@ -188,7 +188,7 @@ export default function Services() {
           <button
             onClick={() => checkAllHealthMutation.mutate()}
             disabled={checkAllHealthMutation.isPending}
-            className="flex items-center px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors text-white disabled:opacity-50"
+            className="flex items-center px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary disabled:opacity-50"
           >
             <ArrowPathIcon className={`h-5 w-5 mr-2 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
             {t('services:checkAllHealth')}
@@ -239,7 +239,7 @@ export default function Services() {
           {groupedServices.orphans.length > 0 && (
             <ServiceGroup
               title="No domain"
-              icon={<ServerIcon className="h-5 w-5 text-gray-400" />}
+              icon={<ServerIcon className="h-5 w-5 text-content-secondary" />}
               services={groupedServices.orphans}
               isExpanded={expandedGroups.has('orphans')}
               onToggle={() => toggleGroup('orphans')}
@@ -258,9 +258,9 @@ export default function Services() {
           )}
         </div>
       ) : (
-        <div className="text-center py-12 bg-gray-800 rounded-xl border border-gray-700">
-          <ServerIcon className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-          <p className="text-gray-400">{t('services:noServices')}</p>
+        <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
+          <ServerIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
+          <p className="text-content-secondary">{t('services:noServices')}</p>
           <button
             onClick={() => setShowWizard(true)}
             className="mt-4 text-primary-400 hover:text-primary-300"

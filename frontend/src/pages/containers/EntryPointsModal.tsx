@@ -131,9 +131,9 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
   const content = (
         <div>
           {!inline && (
-            <div className="p-6 border-b border-gray-700 flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-white">Entry Points - {selectedInstance.name}</h2>
-              <button onClick={handleClose} className="p-1 text-gray-400 hover:text-white"><XMarkIcon className="h-6 w-6" /></button>
+            <div className="p-6 border-b border-border flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-content-primary">Entry Points - {selectedInstance.name}</h2>
+              <button onClick={handleClose} className="p-1 text-content-secondary hover:text-content-primary"><XMarkIcon className="h-6 w-6" /></button>
             </div>
           )}
         <div className={inline ? '' : 'p-6'}>
@@ -141,7 +141,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
             selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
               <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6 text-center">
                 <p className="text-blue-400 mb-2">Internal Dispatcher</p>
-                <p className="text-gray-400 text-sm">Entry points are managed by the Master instance</p>
+                <p className="text-content-secondary text-sm">Entry points are managed by the Master instance</p>
               </div>
             ) : (
               <>
@@ -151,25 +151,25 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
                     <PlusIcon className="h-4 w-4" />Add Entry Point
                   </button>
                   <button onClick={() => createDefaultEpMutation.mutate(selectedInstance.id)}
-                    className="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-white">Create Defaults</button>
+                    className="px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary text-content-primary">Create Defaults</button>
                 </div>
                 {entryPoints.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400">
+                  <div className="text-center py-8 text-content-secondary">
                     <BoltIcon className="h-10 w-10 mx-auto mb-2 opacity-50" /><p>No entry points configured</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {entryPoints.map((ep) => (
-                      <div key={ep.id} className="flex items-center justify-between p-4 bg-gray-700/50 rounded-lg">
+                      <div key={ep.id} className="flex items-center justify-between p-4 bg-surface-tertiary rounded-lg">
                         <div className="flex items-center gap-3">
-                          <span className="font-medium text-white">{ep.name}</span>
-                          <span className="text-gray-400 font-mono">:{ep.port}</span>
+                          <span className="font-medium text-content-primary">{ep.name}</span>
+                          <span className="text-content-secondary font-mono">:{ep.port}</span>
                           <span className={`text-xs px-2 py-0.5 rounded ${getTransportColor(ep.transport)}`}>{ep.transport}</span>
                           <span className={`text-xs px-2 py-0.5 rounded ${getRoutingColor(ep.routingMode)}`}>{getRoutingModeLabel(ep.routingMode)}</span>
                           {ep.tlsEnabled && <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">TLS</span>}
                         </div>
                         <div className="flex items-center gap-2">
-                          <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-gray-400 hover:text-white"><PencilIcon className="h-4 w-4" /></button>
+                          <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-content-secondary hover:text-content-primary"><PencilIcon className="h-4 w-4" /></button>
                           <button onClick={async () => { if (await confirm({ title: 'Delete Entry Point', message: 'Delete this entry point?', confirmLabel: 'Delete', variant: 'danger' })) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
                             className="p-1 text-red-400 hover:text-red-300"><TrashIcon className="h-4 w-4" /></button>
                         </div>
@@ -183,32 +183,32 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
             <form onSubmit={handleEpSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Name</label>
+                  <label className="block text-sm text-content-secondary mb-1">Name</label>
                   <input type="text" value={epFormData.name}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, name: e.target.value })}
-                    placeholder="web, websecure" className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" required />
+                    placeholder="web, websecure" className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary" required />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Port</label>
+                  <label className="block text-sm text-content-secondary mb-1">Port</label>
                   <input type="number" value={epFormData.port}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, port: e.target.value === '' ? '' : parseInt(e.target.value) })}
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" required />
+                    className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary" required />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Transport</label>
+                  <label className="block text-sm text-content-secondary mb-1">Transport</label>
                   <select value={epFormData.transport}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEpFormData({ ...epFormData, transport: e.target.value as TransportProtocol })}
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white">
+                    className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary">
                     <option value="TCP">TCP</option><option value="UDP">UDP</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Routing</label>
+                  <label className="block text-sm text-content-secondary mb-1">Routing</label>
                   <select value={epFormData.routingMode}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEpFormData({ ...epFormData, routingMode: e.target.value as RoutingMode })}
-                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white">
+                    className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary">
                     <option value="HTTP">HTTP</option><option value="HTTPS">HTTPS</option>
                     <option value="TCP_PASSTHROUGH">TCP Passthrough</option><option value="UDP_PASSTHROUGH">UDP Passthrough</option>
                   </select>
@@ -218,17 +218,17 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={epFormData.tlsEnabled}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, tlsEnabled: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600" /><span className="text-sm text-gray-300">TLS</span>
+                    className="rounded bg-surface-tertiary border-border-secondary" /><span className="text-sm text-content-secondary">TLS</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={epFormData.proxyProtocol}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, proxyProtocol: e.target.checked })}
-                    className="rounded bg-gray-700 border-gray-600" /><span className="text-sm text-gray-300">Proxy Protocol</span>
+                    className="rounded bg-surface-tertiary border-border-secondary" /><span className="text-sm text-content-secondary">Proxy Protocol</span>
                 </label>
               </div>
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={() => { setShowEntryPointForm(false); resetEpForm(); }}
-                  className="px-4 py-2 text-gray-400 hover:text-white">Cancel</button>
+                  className="px-4 py-2 text-content-secondary hover:text-content-primary">Cancel</button>
                 <button type="submit" className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white">
                   {editingEntryPoint ? 'Update' : 'Create'}
                 </button>
@@ -242,8 +242,8 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
   if (inline) return content;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-xl w-full max-w-3xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50 p-4">
+      <div className="bg-surface-secondary rounded-xl w-full max-w-3xl border border-border max-h-[90vh] overflow-y-auto">
         {content}
       </div>
     </div>

@@ -90,7 +90,7 @@ export default function LogViewer({
       <div
         ref={logsContainerRef}
         onScroll={onScroll}
-        className="flex-1 overflow-y-auto overflow-x-auto bg-gray-950 font-mono text-sm"
+        className="flex-1 overflow-y-auto overflow-x-auto bg-surface-primary font-mono text-sm"
       >
         {filteredLogs.length === 0 ? (
           <EmptyState instanceStatus={instanceStatus} searchQuery={searchQuery} />
@@ -107,12 +107,12 @@ export default function LogViewer({
                     className={`${styles.bg} hover:bg-white/5 group border-l-2 ${styles.border}`}
                   >
                     {showLineNumbers && (
-                      <td className="py-0.5 px-3 text-right text-gray-600 select-none w-12 text-xs">
+                      <td className="py-0.5 px-3 text-right text-content-muted select-none w-12 text-xs">
                         {idx + 1}
                       </td>
                     )}
                     {time && (
-                      <td className="py-0.5 px-2 text-gray-500 select-none w-20 text-xs whitespace-nowrap">
+                      <td className="py-0.5 px-2 text-content-muted select-none w-20 text-xs whitespace-nowrap">
                         {time}
                       </td>
                     )}
@@ -129,9 +129,9 @@ export default function LogViewer({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between px-4 py-2 border-t border-gray-700 bg-gray-800/50 text-xs">
+      <div className="flex items-center justify-between px-4 py-2 border-t border-border bg-surface-secondary/50 text-xs">
         <div className="flex items-center gap-4">
-          <span className="text-gray-400">
+          <span className="text-content-secondary">
             {filteredLogs.length} / {totalCount} lines
             {searchQuery && ` matching "${searchQuery}"`}
           </span>
@@ -144,21 +144,21 @@ export default function LogViewer({
         </div>
 
         <div className="flex items-center gap-4">
-          <label className="flex items-center gap-1.5 text-gray-400 cursor-pointer hover:text-white">
+          <label className="flex items-center gap-1.5 text-content-secondary cursor-pointer hover:text-content-primary">
             <input
               type="checkbox"
               checked={showLineNumbers}
               onChange={(e) => onToggleLineNumbers(e.target.checked)}
-              className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500"
             />
             Line numbers
           </label>
-          <label className="flex items-center gap-1.5 text-gray-400 cursor-pointer hover:text-white">
+          <label className="flex items-center gap-1.5 text-content-secondary cursor-pointer hover:text-content-primary">
             <input
               type="checkbox"
               checked={wrapLines}
               onChange={(e) => onToggleWrapLines(e.target.checked)}
-              className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500"
             />
             Wrap lines
           </label>
@@ -188,11 +188,11 @@ interface EmptyStateProps {
 function EmptyState({ instanceStatus, searchQuery }: EmptyStateProps) {
   if (instanceStatus !== 'RUNNING') {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-gray-500">
-        <div className="w-16 h-16 mb-4 rounded-full bg-gray-800 flex items-center justify-center">
+      <div className="flex flex-col items-center justify-center h-full text-content-muted">
+        <div className="w-16 h-16 mb-4 rounded-full bg-surface-secondary flex items-center justify-center">
           <PauseIcon className="h-8 w-8" />
         </div>
-        <p className="text-lg font-medium text-gray-400">Container not running</p>
+        <p className="text-lg font-medium text-content-secondary">Container not running</p>
         <p className="text-sm">Start the instance to see logs</p>
       </div>
     );
@@ -200,20 +200,20 @@ function EmptyState({ instanceStatus, searchQuery }: EmptyStateProps) {
 
   if (searchQuery) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-gray-500">
-        <MagnifyingGlassIcon className="h-12 w-12 mb-4 text-gray-600" />
-        <p className="text-lg font-medium text-gray-400">No matches found</p>
+      <div className="flex flex-col items-center justify-center h-full text-content-muted">
+        <MagnifyingGlassIcon className="h-12 w-12 mb-4 text-content-muted" />
+        <p className="text-lg font-medium text-content-secondary">No matches found</p>
         <p className="text-sm">Try a different search term</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center justify-center h-full text-gray-500">
-      <div className="w-16 h-16 mb-4 rounded-full bg-gray-800 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center h-full text-content-muted">
+      <div className="w-16 h-16 mb-4 rounded-full bg-surface-secondary flex items-center justify-center">
         <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
       </div>
-      <p className="text-lg font-medium text-gray-400">Waiting for logs...</p>
+      <p className="text-lg font-medium text-content-secondary">Waiting for logs...</p>
       <p className="text-sm">Output will appear here</p>
     </div>
   );

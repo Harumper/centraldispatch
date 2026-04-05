@@ -122,10 +122,10 @@ export default function InstanceDetail() {
   if (!instance) {
     return (
       <div className="p-8">
-        <button onClick={() => navigate('/containers')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-4">
+        <button onClick={() => navigate('/containers')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
           <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
         </button>
-        <div className="text-center py-24 text-gray-400">{t('common:errors.notFound')}</div>
+        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
       </div>
     );
   }
@@ -135,18 +135,18 @@ export default function InstanceDetail() {
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/containers')} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+      <button onClick={() => navigate('/containers')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
       </button>
 
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-          <div className={`p-3 rounded-xl ${instance.status === 'RUNNING' ? 'bg-green-500/20' : 'bg-gray-700'}`}>
-            <ServerStackIcon className={`h-7 w-7 ${instance.status === 'RUNNING' ? 'text-green-400' : 'text-gray-400'}`} />
+          <div className={`p-3 rounded-xl ${instance.status === 'RUNNING' ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
+            <ServerStackIcon className={`h-7 w-7 ${instance.status === 'RUNNING' ? 'text-green-400' : 'text-content-secondary'}`} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">{instance.name}</h1>
+            <h1 className="text-2xl font-bold text-content-primary">{instance.name}</h1>
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-xs px-2 py-0.5 rounded ${instance.role === 'MASTER' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>{instance.role}</span>
               <span className={`text-xs px-2 py-0.5 rounded ${instance.status === 'RUNNING' ? 'bg-green-500/20 text-green-300' : 'bg-gray-500/20 text-gray-300'}`}>{instance.status}</span>
@@ -175,7 +175,7 @@ export default function InstanceDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-gray-700/50">
+      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
         {([
           { key: 'config' as TabKey, icon: AdjustmentsHorizontalIcon, label: t('containers:tabs.configuration') },
           { key: 'entrypoints' as TabKey, icon: ServerStackIcon, label: t('containers:tabs.entryPoints') },
@@ -188,7 +188,7 @@ export default function InstanceDetail() {
         ]).map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => { setActiveTab(key); if (key === 'preview') loadPreview(); }}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+              activeTab === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
             }`}>
             <Icon className="h-4 w-4" />{label}
           </button>
@@ -196,7 +196,7 @@ export default function InstanceDetail() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
+      <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'config' && (
           <ConfigSection instance={instance} formData={formData} setFormData={setFormData}
             isEditing={isEditing} onStartEdit={startEditing} onCancel={() => setIsEditing(false)}
@@ -221,7 +221,7 @@ export default function InstanceDetail() {
           ) : configPreview ? (
             <ConfigPreviewModal instance={instance} configPreview={configPreview} configLoading={false} onClose={noop} inline />
           ) : (
-            <div className="text-center py-12 text-gray-400">Click tab to load config preview</div>
+            <div className="text-center py-12 text-content-secondary">Click tab to load config preview</div>
           )
         )}
         {activeTab === 'advanced' && (
@@ -233,8 +233,8 @@ export default function InstanceDetail() {
             <div className="border border-red-500/20 rounded-lg p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-300">{t('containers:deleteInstance')}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-sm text-content-secondary">{t('containers:deleteInstance')}</p>
+                  <p className="text-xs text-content-muted mt-0.5">
                     {hasDomains ? t('containers:danger.detachDomainsFirst') : t('containers:danger.deleteDescription')}
                   </p>
                 </div>

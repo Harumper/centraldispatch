@@ -18,28 +18,28 @@ export default function Login() {
   }, [isAuthenticated, navigate]);
 
   return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-surface-primary flex items-center justify-center px-4">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
             <div className="p-4 bg-primary-600 rounded-2xl">
-              <ServerStackIcon className="h-12 w-12 text-white" />
+              <ServerStackIcon className="h-12 w-12 text-content-primary" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Traefik Manager</h1>
-          <p className="text-gray-400">
+          <h1 className="text-3xl font-bold text-content-primary mb-2">Traefik Manager</h1>
+          <p className="text-content-secondary">
             Multi-instance Traefik management with drag & drop
           </p>
         </div>
 
-        <div className="bg-gray-800 rounded-xl p-8 border border-gray-700">
-          <h2 className="text-xl font-semibold text-white mb-6 text-center">
+        <div className="bg-surface-secondary rounded-xl p-8 border border-border">
+          <h2 className="text-xl font-semibold text-content-primary mb-6 text-center">
             Sign in to continue
           </h2>
 
           <button
             onClick={login}
-            className="w-full flex items-center justify-center px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors"
+            className="w-full flex items-center justify-center px-6 py-3 bg-primary-600 hover:bg-primary-700 text-content-primary font-medium rounded-lg transition-colors"
           >
             <svg
               className="h-5 w-5 mr-3"
@@ -51,12 +51,12 @@ export default function Login() {
             Sign in with Keycloak
           </button>
 
-          <div className="mt-6 text-center text-sm text-gray-400">
+          <div className="mt-6 text-center text-sm text-content-secondary">
             <p>Secure authentication powered by Keycloak</p>
           </div>
         </div>
 
-        <div className="mt-8 text-center text-sm text-gray-500">
+        <div className="mt-8 text-center text-sm text-content-muted">
           <p>Traefik Manager v2.0</p>
           <p>Manage your reverse proxy infrastructure visually</p>
         </div>

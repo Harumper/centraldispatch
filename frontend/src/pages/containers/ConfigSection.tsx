@@ -15,13 +15,13 @@ interface ConfigSectionProps {
   isPending: boolean;
 }
 
-const inputCls = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/50';
+const inputCls = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/50';
 
 function InfoField({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="p-4 bg-gray-900/50 rounded-lg">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className={`text-white text-base ${mono ? 'font-mono' : ''}`}>{value}</p>
+    <div className="p-4 bg-surface-tertiary rounded-lg">
+      <p className="text-xs text-content-muted mb-1">{label}</p>
+      <p className={`text-content-primary text-base ${mono ? 'font-mono' : ''}`}>{value}</p>
     </div>
   );
 }
@@ -35,7 +35,7 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
       {!isEditing ? (
         <div className="space-y-5">
           <div className="flex justify-between items-center">
-            <h3 className="text-white font-medium">{t('containers:config.instanceConfiguration')}</h3>
+            <h3 className="text-content-primary font-medium">{t('containers:config.instanceConfiguration')}</h3>
             <button onClick={onStartEdit} className="px-3 py-1.5 text-sm text-primary-400 hover:bg-primary-500/10 rounded-lg">{t('common:edit')}</button>
           </div>
           <div className="grid grid-cols-2 gap-6">
@@ -57,17 +57,17 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
         </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-5">
-          <h3 className="text-white font-medium">{t('common:edit')} {t('common:configuration')}</h3>
+          <h3 className="text-content-primary font-medium">{t('common:edit')} {t('common:configuration')}</h3>
           <div className="grid grid-cols-2 gap-6">
-            <div><label className="block text-sm text-gray-400 mb-1">{t('containers:config.name')}</label>
+            <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.name')}</label>
               <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className={inputCls} /></div>
-            <div><label className="block text-sm text-gray-400 mb-1">{t('containers:config.role')}</label>
+            <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.role')}</label>
               <select value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value as InstanceFormData['role'] })} className={inputCls}>
                 <option value="MASTER">Master</option><option value="DISPATCHER">Dispatcher</option>
               </select></div>
           </div>
           {formData.role === 'DISPATCHER' && masterInstances.length > 0 && (
-            <div><label className="block text-sm text-gray-400 mb-1">{t('containers:config.parentInstance')}</label>
+            <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.parentInstance')}</label>
               <select value={formData.parentId} onChange={e => setFormData({ ...formData, parentId: e.target.value })} className={inputCls}>
                 <option value="">Standalone</option>
                 {masterInstances.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -75,17 +75,17 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
           )}
           {formData.role === 'MASTER' && (
             <div className="grid grid-cols-3 gap-6">
-              <div><label className="block text-sm text-gray-400 mb-1">{t('containers:config.httpPort')}</label>
+              <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.httpPort')}</label>
                 <input type="number" value={formData.httpPort} onChange={e => setFormData({ ...formData, httpPort: e.target.value })} className={inputCls} /></div>
-              <div><label className="block text-sm text-gray-400 mb-1">{t('containers:config.httpsPort')}</label>
+              <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.httpsPort')}</label>
                 <input type="number" value={formData.httpsPort} onChange={e => setFormData({ ...formData, httpsPort: e.target.value })} className={inputCls} /></div>
-              <div><label className="block text-sm text-gray-400 mb-1">{t('containers:config.dashboardPort')}</label>
+              <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.dashboardPort')}</label>
                 <input type="number" value={formData.dashboardPort} onChange={e => setFormData({ ...formData, dashboardPort: e.target.value })} className={inputCls} /></div>
             </div>
           )}
           <InfoField label={t('containers:config.container')} value={instance.containerName} mono />
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onCancel} className="px-4 py-2 text-gray-400 hover:text-white">{t('common:cancel')}</button>
+            <button type="button" onClick={onCancel} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
             <button type="submit" disabled={isPending}
               className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50">
               {isPending ? t('common:saving') : t('common:save')}

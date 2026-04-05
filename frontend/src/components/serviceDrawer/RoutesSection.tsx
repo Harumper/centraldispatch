@@ -141,15 +141,15 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
   };
 
   return (
-    <div className="border-b border-gray-700">
+    <div className="border-b border-border">
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <GlobeAltIcon className="h-4 w-4 text-cyan-400" />
-          <span className="text-white font-medium">{t('services:routes.title')}</span>
-          <span className="text-xs text-gray-500">({service.routes?.length || 0})</span>
+          <span className="text-content-primary font-medium">{t('services:routes.title')}</span>
+          <span className="text-xs text-content-muted">({service.routes?.length || 0})</span>
         </div>
         <button onClick={handleAddRoute}
-          className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded" title={t('services:routes.addRoute')}>
+          className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded" title={t('services:routes.addRoute')}>
           <PlusIcon className="h-4 w-4" />
         </button>
       </div>
@@ -173,8 +173,8 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
             ))
           ) : !showAddRoute && (
             <div className="text-center py-6">
-              <GlobeAltIcon className="h-8 w-8 text-gray-600 mx-auto mb-2" />
-              <p className="text-gray-500 text-sm">{t('services:routes.noRoutes')}</p>
+              <GlobeAltIcon className="h-8 w-8 text-content-muted mx-auto mb-2" />
+              <p className="text-content-muted text-sm">{t('services:routes.noRoutes')}</p>
               <button onClick={handleAddRoute} className="mt-2 text-primary-400 hover:text-primary-300 text-sm">
                 {t('services:routes.addARoute')}
               </button>

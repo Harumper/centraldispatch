@@ -77,16 +77,16 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
   if (!service.loadBalancer && !hasBackends) return null;
 
   return (
-    <div className="border-b border-gray-700">
+    <div className="border-b border-border">
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <ScaleIcon className="h-4 w-4 text-purple-400" />
-          <span className="text-white font-medium">{t('services:backends.title')}</span>
-          <span className="text-xs text-gray-500">({service.backends?.length || 0})</span>
+          <span className="text-content-primary font-medium">{t('services:backends.title')}</span>
+          <span className="text-xs text-content-muted">({service.backends?.length || 0})</span>
         </div>
         {!isEditing && (
           <button onClick={startEditing}
-            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded">
+            className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
@@ -95,7 +95,7 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
       {isOpen && (
         <div className="p-4 pt-0 space-y-2">
           {service.lbStrategy && (
-            <div className="text-xs text-gray-500 mb-2">
+            <div className="text-xs text-content-muted mb-2">
               {t('services:backends.strategy')}: {service.lbStrategy.toLowerCase().replace('_', ' ')}
             </div>
           )}
@@ -107,11 +107,11 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
                   <input type="text" value={backend.url}
                     onChange={(e) => updateBackend(idx, 'url', e.target.value)}
                     placeholder="http://10.0.0.1:8080"
-                    className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-primary-500" />
+                    className="flex-1 px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary font-mono text-sm focus:outline-none focus:border-primary-500" />
                   {service.lbStrategy === 'WEIGHTED' && (
                     <input type="number" value={backend.weight}
                       onChange={(e) => updateBackend(idx, 'weight', parseInt(e.target.value) || 1)}
-                      className="w-16 px-2 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
+                      className="w-16 px-2 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500"
                       min={1} />
                   )}
                   <button onClick={() => removeBackend(idx)}
@@ -127,7 +127,7 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
               </button>
               <div className="flex justify-end gap-2 pt-2">
                 <button onClick={cancelEditing}
-                  className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
+                  className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded"
                   title={t('common:cancel')}>
                   <XMarkIcon className="h-5 w-5" />
                 </button>
@@ -141,13 +141,13 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
           ) : (
             <>
               {service.backends?.map((backend: ServiceBackend, idx: number) => (
-                <div key={backend.id || idx} className="flex items-center gap-3 p-3 bg-gray-900/50 rounded-lg">
+                <div key={backend.id || idx} className="flex items-center gap-3 p-3 bg-surface-tertiary rounded-lg">
                   <span className={`w-2 h-2 rounded-full ${
                     backend.healthy !== false ? 'bg-green-400' : 'bg-red-400'
                   }`} />
-                  <span className="text-white font-mono text-sm flex-1">{backend.url}</span>
+                  <span className="text-content-primary font-mono text-sm flex-1">{backend.url}</span>
                   {service.lbStrategy === 'WEIGHTED' && backend.weight && (
-                    <span className="text-xs text-gray-500">{t('services:backends.weight')}: {backend.weight}</span>
+                    <span className="text-xs text-content-muted">{t('services:backends.weight')}: {backend.weight}</span>
                   )}
                 </div>
               ))}

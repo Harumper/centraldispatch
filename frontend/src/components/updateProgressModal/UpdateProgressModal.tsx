@@ -161,19 +161,19 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
     if (alreadyUpToDate) return 'text-blue-400';
     if (hasError) return 'text-red-400';
     if (finished) return 'text-green-400';
-    return 'text-gray-400';
+    return 'text-content-secondary';
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-900 rounded-xl w-full max-w-lg border border-gray-700 shadow-2xl">
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50 p-4">
+      <div className="bg-surface-primary rounded-xl w-full max-w-lg border border-border shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-700">
+        <div className="flex items-center justify-between p-5 border-b border-border">
           <div>
-            <h2 className="text-lg font-semibold text-white">{instanceName}</h2>
+            <h2 className="text-lg font-semibold text-content-primary">{instanceName}</h2>
             <p className={`text-sm mt-0.5 ${getStatusColor()}`}>{getStatusText()}</p>
           </div>
-          <button onClick={handleClose} className="text-gray-400 hover:text-white transition-colors">
+          <button onClick={handleClose} className="text-content-secondary hover:text-content-primary transition-colors">
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
@@ -184,17 +184,17 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
             <div className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
               <CheckCircleIcon className="h-8 w-8 text-blue-400 flex-shrink-0" />
               <div>
-                <p className="text-white font-medium">{t('containers:updateProgress.noUpdateNeeded')}</p>
-                <p className="text-sm text-gray-400 mt-0.5">{t('containers:updateProgress.latestVersion')}</p>
+                <p className="text-content-primary font-medium">{t('containers:updateProgress.noUpdateNeeded')}</p>
+                <p className="text-sm text-content-secondary mt-0.5">{t('containers:updateProgress.latestVersion')}</p>
               </div>
             </div>
           ) : connectionLost ? (
             <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
               <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />
-              <p className="text-white font-medium">{t('containers:updateProgress.connectionLost')}</p>
-              <p className="text-sm text-gray-400 text-center">{t('containers:updateProgress.connectionLostDetail')}</p>
+              <p className="text-content-primary font-medium">{t('containers:updateProgress.connectionLost')}</p>
+              <p className="text-sm text-content-secondary text-center">{t('containers:updateProgress.connectionLostDetail')}</p>
               <button onClick={handleRetryConnection}
-                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm transition-colors">
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-content-primary rounded-lg text-sm transition-colors">
                 {t('containers:updateProgress.retryConnection')}
               </button>
             </div>
@@ -219,9 +219,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-gray-700 flex justify-end">
+        <div className="p-5 border-t border-border flex justify-end">
           <button onClick={handleClose}
-            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-white">
+            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-content-primary">
             {autoCloseIn > 0 ? t('containers:updateProgress.closeIn', { seconds: autoCloseIn }) : t('common:close')}
           </button>
         </div>
@@ -237,16 +237,16 @@ function StepRow({ step }: { step: StepState }) {
         {step.status === 'done' ? <CheckCircleIcon className="h-5 w-5 text-green-400" /> :
          step.status === 'error' ? <XCircleIcon className="h-5 w-5 text-red-400" /> :
          step.status === 'in_progress' ? <ArrowPathIcon className="h-5 w-5 text-primary-400 animate-spin" /> :
-         <div className="h-5 w-5 rounded-full border-2 border-gray-600" />}
+         <div className="h-5 w-5 rounded-full border-2 border-border-secondary" />}
       </div>
       <div className="flex-1 min-w-0">
         <span className={`text-sm font-medium ${
           step.status === 'done' ? 'text-green-400' :
           step.status === 'error' ? 'text-red-400' :
-          step.status === 'in_progress' ? 'text-white' : 'text-gray-500'
+          step.status === 'in_progress' ? 'text-content-primary' : 'text-content-muted'
         }`}>{step.label}</span>
         {step.detail && step.status === 'in_progress' && (
-          <p className="text-xs text-gray-500 font-mono truncate mt-0.5">{step.detail}</p>
+          <p className="text-xs text-content-muted font-mono truncate mt-0.5">{step.detail}</p>
         )}
       </div>
     </div>

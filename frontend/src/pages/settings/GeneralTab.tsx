@@ -24,60 +24,60 @@ export default function GeneralTab() {
     <div className="space-y-8">
       {/* Application */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.application')}</h3>
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.application')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.version')}</p>
-            <p className="text-white font-medium">2.0.0</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.version')}</p>
+            <p className="text-content-primary font-medium">2.0.0</p>
           </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.architecture')}</p>
-            <p className="text-white font-medium">Multi-Traefik</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.architecture')}</p>
+            <p className="text-content-primary font-medium">Multi-Traefik</p>
           </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.database')}</p>
-            <p className="text-white font-medium">PostgreSQL</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.database')}</p>
+            <p className="text-content-primary font-medium">PostgreSQL</p>
           </div>
         </div>
       </div>
 
       {/* System Status */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.systemStatus')}</h3>
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.systemStatus')}</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.traefikInstances')}</p>
-            <p className="text-xl font-bold text-white">{stats?.traefik?.total || 0}</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.traefikInstances')}</p>
+            <p className="text-xl font-bold text-content-primary">{stats?.traefik?.total || 0}</p>
             <p className="text-green-400 text-xs">{stats?.traefik?.running || 0} {t('settings:general.running')}</p>
           </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.domains')}</p>
-            <p className="text-xl font-bold text-white">{stats?.domains?.total || 0}</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.domains')}</p>
+            <p className="text-xl font-bold text-content-primary">{stats?.domains?.total || 0}</p>
             <p className="text-green-400 text-xs">{stats?.domains?.active || 0} {t('settings:general.active')}</p>
           </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.routes')}</p>
-            <p className="text-xl font-bold text-white">{stats?.routes || 0}</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.routes')}</p>
+            <p className="text-xl font-bold text-content-primary">{stats?.routes || 0}</p>
           </div>
-          <div className="p-4 bg-gray-900/50 rounded-lg">
-            <p className="text-xs text-gray-400 mb-1">{t('settings:general.dnsRecords')}</p>
-            <p className="text-xl font-bold text-white">{stats?.dnsRecords || 0}</p>
+          <div className="p-4 bg-surface-tertiary rounded-lg">
+            <p className="text-xs text-content-secondary mb-1">{t('settings:general.dnsRecords')}</p>
+            <p className="text-xl font-bold text-content-primary">{stats?.dnsRecords || 0}</p>
           </div>
         </div>
       </div>
 
       {/* Language */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.language')}</h3>
-        <div className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg">
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.language')}</h3>
+        <div className="flex items-center justify-between p-4 bg-surface-tertiary rounded-lg">
           <div>
-            <p className="text-white font-medium">{t('settings:general.interfaceLanguage')}</p>
-            <p className="text-gray-400 text-xs mt-0.5">{t('settings:general.chooseLanguage')}</p>
+            <p className="text-content-primary font-medium">{t('settings:general.interfaceLanguage')}</p>
+            <p className="text-content-secondary text-xs mt-0.5">{t('settings:general.chooseLanguage')}</p>
           </div>
           <select
             value={i18n.language?.split('-')[0] || 'en'}
             onChange={(e) => i18n.changeLanguage(e.target.value)}
-            className="px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+            className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
           >
             <option value="en">English</option>
             <option value="fr">Français</option>
@@ -87,11 +87,11 @@ export default function GeneralTab() {
 
       {/* Theme */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.theme')}</h3>
-        <div className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg">
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.theme')}</h3>
+        <div className="flex items-center justify-between p-4 bg-surface-tertiary rounded-lg">
           <div>
-            <p className="text-white font-medium">{t('settings:general.theme')}</p>
-            <p className="text-gray-400 text-xs mt-0.5">{t('settings:general.toggleTheme')}</p>
+            <p className="text-content-primary font-medium">{t('settings:general.theme')}</p>
+            <p className="text-content-secondary text-xs mt-0.5">{t('settings:general.toggleTheme')}</p>
           </div>
           <select
             value={currentTheme}
@@ -101,7 +101,7 @@ export default function GeneralTab() {
               localStorage.setItem('theme', theme);
               document.documentElement.className = `theme-${theme}`;
             }}
-            className="px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+            className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
           >
             <option value="dark">Dark</option>
             <option value="dim">Dim</option>

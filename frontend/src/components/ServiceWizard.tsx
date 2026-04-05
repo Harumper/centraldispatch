@@ -151,12 +151,12 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-gray-800 rounded-xl w-full max-w-2xl border border-gray-700 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="p-6 border-b border-gray-700">
+    <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-50">
+      <div className="bg-surface-secondary rounded-xl w-full max-w-2xl border border-border max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="p-6 border-b border-border">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-white">{editingService ? t('services:wizard.editService') : t('services:wizard.newService')}</h2>
-            <button onClick={onClose} className="p-1 text-gray-400 hover:text-white"><XMarkIcon className="h-6 w-6" /></button>
+            <h2 className="text-xl font-semibold text-content-primary">{editingService ? t('services:wizard.editService') : t('services:wizard.newService')}</h2>
+            <button onClick={onClose} className="p-1 text-content-secondary hover:text-content-primary"><XMarkIcon className="h-6 w-6" /></button>
           </div>
           <div className="flex items-center justify-between">
             {STEPS.map((step, idx) => {
@@ -164,13 +164,13 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
               return (
                 <div key={step.id} className="flex items-center">
                   <button onClick={() => { if (done || cur) setCurrentStep(step.id); }} disabled={!done && !cur}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${cur ? 'bg-primary-600 text-white' : done ? 'bg-green-600/20 text-green-400 hover:bg-green-600/30' : 'bg-gray-700 text-gray-500'}`}>
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${done ? 'bg-green-500' : cur ? 'bg-primary-500' : 'bg-gray-600'}`}>
-                      {done ? <CheckIcon className="h-4 w-4 text-white" /> : <span className="text-xs text-white">{step.id}</span>}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${cur ? 'bg-primary-600 text-content-primary' : done ? 'bg-green-600/20 text-green-400 hover:bg-green-600/30' : 'bg-surface-tertiary text-content-muted'}`}>
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${done ? 'bg-green-500' : cur ? 'bg-primary-500' : 'bg-border-secondary'}`}>
+                      {done ? <CheckIcon className="h-4 w-4 text-content-primary" /> : <span className="text-xs text-content-primary">{step.id}</span>}
                     </div>
                     <span className="hidden sm:inline text-sm font-medium">{t(`services:${step.nameKey}`)}</span>
                   </button>
-                  {idx < STEPS.length - 1 && <div className={`w-8 h-0.5 mx-2 ${done ? 'bg-green-500' : 'bg-gray-600'}`} />}
+                  {idx < STEPS.length - 1 && <div className={`w-8 h-0.5 mx-2 ${done ? 'bg-green-500' : 'bg-border-secondary'}`} />}
                 </div>
               );
             })}
@@ -183,8 +183,8 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
           {currentStep === 3 && <StepOptions formData={formData} setFormData={setFormData} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />}
         </div>
 
-        <div className="p-6 border-t border-gray-700 flex justify-between">
-          <button onClick={currentStep === 1 ? onClose : () => setCurrentStep(p => Math.max(p - 1, 1))} className="flex items-center px-4 py-2 text-gray-400 hover:text-white transition-colors">
+        <div className="p-6 border-t border-border flex justify-between">
+          <button onClick={currentStep === 1 ? onClose : () => setCurrentStep(p => Math.max(p - 1, 1))} className="flex items-center px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">
             <ChevronLeftIcon className="h-5 w-5 mr-1" />{currentStep === 1 ? t('common:cancel') : t('services:wizard.previous')}
           </button>
           {currentStep < 3 ? (

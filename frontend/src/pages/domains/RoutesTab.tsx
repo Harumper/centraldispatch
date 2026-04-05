@@ -32,18 +32,18 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-content-secondary">
           {domainRoutes.length} {t('common:routes').toLowerCase()}
         </p>
-        <p className="text-xs text-gray-600">
+        <p className="text-xs text-content-muted">
           {t('domains:routes.editInServices')}
         </p>
       </div>
 
       {domainRoutes.length === 0 ? (
         <div className="text-center py-8">
-          <GlobeAltIcon className="h-8 w-8 text-gray-600 mx-auto mb-2" />
-          <p className="text-gray-500">No routes configured for this domain</p>
+          <GlobeAltIcon className="h-8 w-8 text-content-muted mx-auto mb-2" />
+          <p className="text-content-muted">No routes configured for this domain</p>
           <button
             onClick={() => navigate('/services?add=true')}
             className="mt-2 text-primary-400 hover:text-primary-300 text-sm"
@@ -60,14 +60,14 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                 key={route.id}
                 className={`p-3 rounded-lg border ${
                   route.enabled
-                    ? 'bg-gray-700/50 border-gray-700/50'
-                    : 'bg-gray-800/30 border-gray-700/30 opacity-60'
+                    ? 'bg-surface-tertiary border-border/50'
+                    : 'bg-surface-secondary/30 border-border/30 opacity-60'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm text-cyan-400 font-mono">{fullDomain}</span>
-                    {route.pathPrefix && <span className="text-xs text-gray-500">{route.pathPrefix}</span>}
+                    {route.pathPrefix && <span className="text-xs text-content-muted">{route.pathPrefix}</span>}
                     {route.type !== 'HTTP' && (
                       <span className={`text-xs px-1.5 py-0.5 rounded ${route.type === 'TCP' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'}`}>
                         {route.type}
@@ -99,10 +99,10 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-1.5">
-                  <span className="text-xs text-gray-500">&rarr;</span>
-                  <span className="text-xs text-gray-400 font-mono">{getRouteBackendUrl(route)}</span>
+                  <span className="text-xs text-content-muted">&rarr;</span>
+                  <span className="text-xs text-content-secondary font-mono">{getRouteBackendUrl(route)}</span>
                   {route.service && (
-                    <span className="text-xs text-gray-600">({route.service.name})</span>
+                    <span className="text-xs text-content-muted">({route.service.name})</span>
                   )}
                 </div>
               </div>

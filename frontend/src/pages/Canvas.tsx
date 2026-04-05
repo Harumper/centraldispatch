@@ -111,12 +111,12 @@ export default function Canvas() {
         snapToGrid
         snapGrid={[20, 20]}
         fitView
-        className="bg-gray-900"
+        className="bg-surface-primary"
         defaultEdgeOptions={{ type: 'smoothstep', animated: true }}
       >
         <Background color="#374151" gap={20} size={1} variant={"dots" as any} />
-        <Controls className="bg-gray-800 border-gray-700" />
-        <MiniMap nodeColor={minimapNodeColor} className="bg-gray-800 border-gray-700" />
+        <Controls className="bg-surface-secondary border-border" />
+        <MiniMap nodeColor={minimapNodeColor} className="bg-surface-secondary border-border" />
 
         <CanvasToolbar
           selectedDomain={selectedDomain}

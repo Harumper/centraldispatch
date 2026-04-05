@@ -44,10 +44,10 @@ export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesS
       </h3>
       <div className="space-y-2">
         {updateStatus.pendingInstances?.map((pending) => (
-          <div key={pending.instanceId} className="flex items-center justify-between bg-gray-800/50 rounded-lg p-3">
+          <div key={pending.instanceId} className="flex items-center justify-between bg-surface-secondary/50 rounded-lg p-3">
             <div>
-              <span className="text-white font-medium">{pending.instanceName}</span>
-              <span className="text-gray-500 text-sm ml-2">
+              <span className="text-content-primary font-medium">{pending.instanceName}</span>
+              <span className="text-content-muted text-sm ml-2">
                 Checked: {new Date(pending.checkedAt).toLocaleString()}
               </span>
             </div>

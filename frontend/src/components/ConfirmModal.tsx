@@ -55,34 +55,34 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={{ confirm }}>
       {children}
       {state && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70]">
-          <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md mx-4 border border-gray-700 shadow-2xl">
+        <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-[70]">
+          <div className="bg-surface-secondary rounded-xl p-6 w-full max-w-md mx-4 border border-border shadow-2xl">
             <div className="flex items-start gap-4">
               <div className={`p-2 rounded-lg ${v.bg}`}>
                 <ExclamationTriangleIcon className={`h-6 w-6 ${v.text}`} />
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-semibold text-white">
+                <h3 className="text-lg font-semibold text-content-primary">
                   {state.options.title || 'Confirm'}
                 </h3>
-                <p className="text-gray-400 text-sm mt-2 whitespace-pre-line">
+                <p className="text-content-secondary text-sm mt-2 whitespace-pre-line">
                   {state.options.message}
                 </p>
               </div>
-              <button onClick={handleCancel} className="p-1 text-gray-400 hover:text-white">
+              <button onClick={handleCancel} className="p-1 text-content-secondary hover:text-content-primary">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={handleCancel}
-                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+                className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors"
               >
                 {state.options.cancelLabel || 'Cancel'}
               </button>
               <button
                 onClick={handleConfirm}
-                className={`px-4 py-2 text-white rounded-lg transition-colors ${v.btn}`}
+                className={`px-4 py-2 text-content-primary rounded-lg transition-colors ${v.btn}`}
               >
                 {state.options.confirmLabel || 'Confirm'}
               </button>
