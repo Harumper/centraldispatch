@@ -128,16 +128,6 @@ export default function Services() {
     setExpandedGroups(new Set());
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => serviceApi.deleteService(id),
-    onSuccess: () => {
-      toast.success('Service archived');
-      queryClient.invalidateQueries({ queryKey: ['services'] });
-    },
-    onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to archive');
-    },
-  });
 
   const healthCheckMutation = useMutation({
     mutationFn: (id: string) => serviceApi.checkHealth(id),
@@ -235,7 +225,7 @@ export default function Services() {
                   key={service.id}
                   service={service}
                   onView={handleViewService}
-                  onDelete={(id: string) => deleteMutation.mutate(id)}
+
                   onHealthCheck={(id: string) => healthCheckMutation.mutate(id)}
                   isHealthChecking={healthCheckMutation.isPending}
                 />
@@ -257,7 +247,7 @@ export default function Services() {
                   key={service.id}
                   service={service}
                   onView={handleViewService}
-                  onDelete={(id: string) => deleteMutation.mutate(id)}
+
                   onHealthCheck={(id: string) => healthCheckMutation.mutate(id)}
                   isHealthChecking={healthCheckMutation.isPending}
                 />

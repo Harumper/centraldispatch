@@ -1,5 +1,4 @@
 import {
-  TrashIcon,
   ArrowPathIcon,
   ServerIcon,
   EyeIcon,
@@ -7,12 +6,10 @@ import {
 } from '@heroicons/react/24/outline';
 import { useState, useRef, useEffect } from 'react';
 import type { Service, ServiceStatus } from '../../types/models';
-import { useConfirm } from '../../components/ConfirmModal';
 
 interface ServiceCardProps {
   service: Service;
   onView: (service: Service) => void;
-  onDelete: (id: string) => void;
   onHealthCheck: (id: string) => void;
   isHealthChecking: boolean;
 }
@@ -38,9 +35,8 @@ function getServiceUrl(service: Service): string {
 }
 
 export default function ServiceCard({
-  service, onView, onDelete, onHealthCheck, isHealthChecking,
+  service, onView, onHealthCheck, isHealthChecking,
 }: ServiceCardProps) {
-  const confirm = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -51,13 +47,6 @@ export default function ServiceCard({
     if (menuOpen) document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [menuOpen]);
-
-  const handleArchive = async () => {
-    setMenuOpen(false);
-    if (await confirm({ title: 'Archive service', message: `Archive "${service.name}"? It can be restored within 30 days.`, confirmLabel: 'Archive', variant: 'warning' })) {
-      onDelete(service.id);
-    }
-  };
 
   const url = getServiceUrl(service);
   const routeCount = (service as Service & { _count?: { routes?: number } })._count?.routes || service.routes?.length || 0;
@@ -113,10 +102,6 @@ export default function ServiceCard({
                 <button onClick={() => { setMenuOpen(false); onHealthCheck(service.id); }} disabled={isHealthChecking}
                   className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 transition-colors">
                   <ArrowPathIcon className={`h-4 w-4 ${isHealthChecking ? 'animate-spin' : ''}`} /> Health Check
-                </button>
-                <button onClick={handleArchive}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-gray-700 transition-colors">
-                  <TrashIcon className="h-4 w-4" /> Archive
                 </button>
               </div>
             )}
