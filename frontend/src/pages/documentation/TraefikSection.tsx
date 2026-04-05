@@ -1,23 +1,24 @@
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
 import { Alert, CodeBlock } from './DocHelpers';
 
 export default function TraefikSection() {
+  const { t } = useTranslation(['docs']);
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Traefik Instances</h2>
-        <p className="text-gray-400">
-          Management of Traefik instances with Master/Dispatcher support for distributed architectures.
-        </p>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:traefik.title')}</h2>
+        <p className="text-gray-400">{t('docs:traefik.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Roles</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.roles')}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-gray-800 rounded-lg p-4 border border-primary-500/50">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-3 h-3 rounded-full bg-primary-500" />
-              <span className="font-medium text-white">MASTER</span>
+              <span className="font-medium text-white">{t('docs:traefik.master')}</span>
             </div>
             <ul className="text-sm text-gray-400 space-y-1">
               <li>&#x2022; Public entry point (ports 80/443)</li>
@@ -29,7 +30,7 @@ export default function TraefikSection() {
           <div className="bg-gray-800 rounded-lg p-4 border border-orange-500/50">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-3 h-3 rounded-full bg-orange-500" />
-              <span className="font-medium text-white">DISPATCHER</span>
+              <span className="font-medium text-white">{t('docs:traefik.dispatcher')}</span>
             </div>
             <ul className="text-sm text-gray-400 space-y-1">
               <li>&#x2022; Receives HTTP traffic from the Master</li>
@@ -42,10 +43,8 @@ export default function TraefikSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Entry Points</h3>
-        <p className="text-gray-400 mb-3">
-          Entry Points define the ports and protocols on which Traefik listens.
-        </p>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.entryPoints')}</h3>
+        <p className="text-gray-400 mb-3">{t('docs:traefik.entryPointsDesc')}</p>
         <CodeBlock title="Typical Entry Points">
 {`web:        port 80   (HTTP)     -> Redirect to HTTPS
 websecure:  port 443  (HTTPS)    -> TLS termination
@@ -55,7 +54,7 @@ netbird:    port 33073 (UDP)     -> UDP passthrough`}
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Lifecycle</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.lifecycle')}</h3>
         <div className="flex items-center gap-2 text-sm flex-wrap">
           <span className="px-2 py-1 bg-gray-700 text-gray-300 rounded">PENDING</span>
           <ChevronRightIcon className="h-4 w-4 text-gray-500" />
@@ -68,36 +67,32 @@ netbird:    port 33073 (UDP)     -> UDP passthrough`}
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Container Updates</h3>
-        <p className="text-gray-300 mb-3">
-          Traefik containers can be updated in-place with a safe, automated workflow
-          that minimizes downtime and includes automatic rollback.
-        </p>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.containerUpdates')}</h3>
+        <p className="text-gray-300 mb-3">{t('docs:traefik.containerUpdatesDesc')}</p>
         <div className="space-y-2 text-sm text-gray-400">
           <div className="flex items-start gap-2">
             <span className="text-primary-400 font-bold">1.</span>
-            <span><strong className="text-gray-300">Pre-flight check</strong> — Compares the local image digest with the remote registry to determine if an update is available</span>
+            <span><strong className="text-gray-300">{t('docs:traefik.stepPreflight')}</strong> — {t('docs:traefik.stepPreflightDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
             <span className="text-primary-400 font-bold">2.</span>
-            <span><strong className="text-gray-300">Pull image</strong> — Downloads the latest image from the registry</span>
+            <span><strong className="text-gray-300">{t('docs:traefik.stepPull')}</strong> — {t('docs:traefik.stepPullDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
             <span className="text-primary-400 font-bold">3.</span>
-            <span><strong className="text-gray-300">Stop container</strong> — Gracefully stops the running container</span>
+            <span><strong className="text-gray-300">{t('docs:traefik.stepStop')}</strong> — {t('docs:traefik.stepStopDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
             <span className="text-primary-400 font-bold">4.</span>
-            <span><strong className="text-gray-300">Remove &amp; deploy</strong> — Removes the old container and deploys a new one with the updated image</span>
+            <span><strong className="text-gray-300">{t('docs:traefik.stepRemoveDeploy')}</strong> — {t('docs:traefik.stepRemoveDeployDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
             <span className="text-primary-400 font-bold">5.</span>
-            <span><strong className="text-gray-300">Verify health</strong> — Confirms the new container starts correctly</span>
+            <span><strong className="text-gray-300">{t('docs:traefik.stepVerify')}</strong> — {t('docs:traefik.stepVerifyDesc')}</span>
           </div>
         </div>
         <Alert type="info">
-          If the deployment fails, an <strong>automatic rollback</strong> restores the previous container state.
-          Maintenance windows can be configured to restrict when updates are applied.
+          <span dangerouslySetInnerHTML={{ __html: t('docs:traefik.alertRollback') }} />
         </Alert>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BellIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { notificationsApi } from '../../services/api';
@@ -19,6 +20,7 @@ interface ChannelModalProps {
 }
 
 export default function ChannelModal({ channel, events, onClose, onSaved }: ChannelModalProps) {
+  const { t } = useTranslation(['notifications', 'common']);
   const isEdit = !!channel;
   const [type, setType] = useState<NotificationChannelType>(channel?.type || 'EMAIL');
   const [name, setName] = useState<string>(channel?.name || '');
@@ -70,15 +72,15 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
 
       if (isEdit && channel) {
         await notificationsApi.updateChannel(channel.id, data);
-        toast.success('Channel updated');
+        toast.success(t('notifications:modal.channelUpdated'));
       } else {
         await notificationsApi.createChannel(data);
-        toast.success('Channel created');
+        toast.success(t('notifications:modal.channelCreated'));
       }
       onSaved();
     } catch (err) {
       const error = err as { response?: { data?: { error?: string } } };
-      toast.error(error.response?.data?.error || 'Failed to save channel');
+      toast.error(error.response?.data?.error || t('notifications:modal.failedSave'));
     } finally {
       setIsSubmitting(false);
     }
@@ -99,14 +101,14 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 overflow-y-auto py-8">
       <div className="bg-gray-800 rounded-xl p-6 w-full max-w-2xl border border-gray-700 m-4">
         <h2 className="text-xl font-bold text-white mb-4">
-          {isEdit ? 'Edit Channel' : 'Add Notification Channel'}
+          {isEdit ? t('notifications:modal.editChannel') : t('notifications:modal.addChannel')}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isEdit && <ChannelTypeSelector type={type} setType={setType} channelTypeIcons={channelTypeIcons} />}
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Name <span className="text-red-400">*</span></label>
+            <label className="block text-sm font-medium text-gray-300 mb-1">{t('notifications:general.name')} <span className="text-red-400">*</span></label>
             <input type="text" value={name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
               placeholder="Production Alerts"
               className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500"
@@ -114,7 +116,7 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Description</label>
+            <label className="block text-sm font-medium text-gray-300 mb-1">{t('notifications:general.description')}</label>
             <input type="text" value={description} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDescription(e.target.value)}
               placeholder="Critical alerts for the ops team"
               className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500" />
@@ -139,9 +141,9 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
           {/* Events */}
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-sm font-medium text-gray-300">Events to notify</label>
+              <label className="text-sm font-medium text-gray-300">{t('notifications:events.eventsToNotify')}</label>
               <button type="button" onClick={toggleAllEvents} className="text-xs text-primary-400 hover:text-primary-300">
-                {selectedEvents.length === events.length ? 'Deselect All' : 'Select All'}
+                {selectedEvents.length === events.length ? t('notifications:events.deselectAll') : t('notifications:events.selectAll')}
               </button>
             </div>
             <div className="max-h-60 overflow-y-auto space-y-3 p-3 bg-gray-900 rounded-lg">
@@ -175,17 +177,17 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
             <input type="checkbox" id="enabled" checked={enabled}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEnabled(e.target.checked)}
               className="rounded bg-gray-900 border-gray-600 text-primary-500" />
-            <label htmlFor="enabled" className="text-sm text-gray-300">Channel enabled</label>
+            <label htmlFor="enabled" className="text-sm text-gray-300">{t('notifications:general.channelEnabled')}</label>
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-700">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-gray-300 hover:text-white">Cancel</button>
+            <button type="button" onClick={onClose} className="px-4 py-2 text-gray-300 hover:text-white">{t('common:cancel')}</button>
             <button type="submit" disabled={isSubmitting || !name.trim()}
               className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
               {isSubmitting ? (
-                <><div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>Saving...</>
+                <><div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>{t('common:saving')}</>
               ) : (
-                <><BellIcon className="w-4 h-4" />{isEdit ? 'Update Channel' : 'Create Channel'}</>
+                <><BellIcon className="w-4 h-4" />{isEdit ? t('notifications:modal.updateChannel') : t('notifications:modal.createChannel')}</>
               )}
             </button>
           </div>

@@ -18,25 +18,43 @@
     "name": "Name",
     "description": "Description",
     "type": "Type",
-    "enabled": "Enabled"
+    "enabled": "Enabled",
+    "generalInformation": "General Information",
+    "noDescription": "No description",
+    "channelEnabled": "Channel enabled"
   },
   "config": {
     "smtpHost": "SMTP Host",
     "smtpPort": "SMTP Port",
     "username": "Username",
     "password": "Password",
-    "useTls": "Use TLS",
+    "useTls": "Use TLS/SSL (port 465)",
     "fromAddress": "From Address",
     "recipients": "Recipients",
+    "recipientsComma": "Recipients (comma separated)",
     "webhookUrl": "Webhook URL",
     "botUsername": "Bot Username",
     "apiUrl": "API URL",
-    "senderPhone": "Sender Phone"
+    "senderPhone": "Sender Phone Number",
+    "smtpConfiguration": "SMTP Configuration",
+    "discordConfiguration": "Discord Configuration",
+    "signalConfiguration": "Signal Configuration",
+    "passwordKeep": "Password (leave empty to keep)",
+    "webhookKeep": "Webhook URL (leave empty to keep)",
+    "configurationUpdated": "Configuration updated",
+    "notSet": "Not set",
+    "signalDescription": "Requires signal-cli-rest-api running.",
+    "discordWebhookHint": "Create a webhook in Discord: Server Settings > Integrations > Webhooks",
+    "recipientsPhoneComma": "Recipients (comma separated phone numbers)"
   },
   "events": {
-    "subscribeEvents": "Subscribe to Events",
+    "subscribeEvents": "Event Subscriptions",
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
+    "eventsToNotify": "Events to notify",
+    "eventsSelected": "{{count}} event selected",
+    "eventsSelected_plural": "{{count}} events selected",
+    "eventsUpdated": "Events updated",
     "categories": {
       "container": "Container Events",
       "certificate": "Certificate Events",
@@ -51,6 +69,18 @@
     "timestamp": "Timestamp",
     "success": "Success",
     "failed": "Failed",
-    "error": "Error"
+    "error": "Error",
+    "noLogs": "No logs yet for this channel",
+    "noLogsHint": "Send a test notification to generate a log entry"
+  },
+  "modal": {
+    "editChannel": "Edit Channel",
+    "addChannel": "Add Notification Channel",
+    "channelType": "Channel Type",
+    "channelUpdated": "Channel updated",
+    "channelCreated": "Channel created",
+    "failedSave": "Failed to save channel",
+    "updateChannel": "Update Channel",
+    "createChannel": "Create Channel"
   }
 }

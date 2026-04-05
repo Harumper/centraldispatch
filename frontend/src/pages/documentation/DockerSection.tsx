@@ -1,22 +1,20 @@
+import { useTranslation } from 'react-i18next';
 import { Alert, CodeBlock } from './DocHelpers';
 
 export default function DockerSection() {
+  const { t } = useTranslation(['docs']);
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Docker Provider</h2>
-        <p className="text-gray-400">
-          Auto-discovery of Docker containers via Traefik labels.
-        </p>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:docker.title')}</h2>
+        <p className="text-gray-400">{t('docs:docker.subtitle')}</p>
       </div>
 
-      <Alert type="info">
-        The Docker Provider allows Traefik to automatically detect containers
-        and create routes based on their labels.
-      </Alert>
+      <Alert type="info">{t('docs:docker.alertAutoDiscovery')}</Alert>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Configuration</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:docker.configuration')}</h3>
         <ol className="list-decimal list-inside space-y-2 text-gray-300">
           <li>Enable the Docker Provider on the Traefik instance</li>
           <li>Specify the Docker network to watch</li>
@@ -25,7 +23,7 @@ export default function DockerSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Docker Labels</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:docker.dockerLabels')}</h3>
         <CodeBlock title="docker-compose.yml">
 {`services:
   myapp:
@@ -42,7 +40,7 @@ export default function DockerSection() {
       </div>
 
       <Alert type="warning">
-        <strong>exposedByDefault: false</strong> (recommended) — Containers must
+        <strong>{t('docs:docker.alertExposedByDefault')}</strong> (recommended) — Containers must
         explicitly have <code className="bg-gray-700 px-1 rounded">traefik.enable=true</code> to be discovered.
       </Alert>
     </div>

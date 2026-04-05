@@ -58,5 +58,22 @@
   "danger": {
     "deleteDescription": "This will permanently delete the Traefik instance and its configuration. This action cannot be undone.",
     "detachDomainsFirst": "Detach all domains from this instance before deleting."
+  },
+  "updateProgress": {
+    "connectionLost": "Connection lost",
+    "alreadyUpToDate": "Already up to date",
+    "updateFailed": "Update failed",
+    "updateComplete": "Update complete ({{elapsed}})",
+    "updating": "Updating... {{elapsed}}",
+    "noUpdateNeeded": "No update needed",
+    "latestVersion": "This container is already running the latest version.",
+    "connectionLostDetail": "The update may still be running in the background.",
+    "retryConnection": "Retry connection",
+    "closeIn": "Close ({{seconds}}s)",
+    "pulling": "Pulling image",
+    "stopping": "Stopping container",
+    "removing": "Removing old container",
+    "deploying": "Deploying new container",
+    "verifying": "Verifying health"
   }
 }

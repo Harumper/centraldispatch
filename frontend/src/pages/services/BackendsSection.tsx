@@ -33,13 +33,13 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   const updateMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => serviceApi.updateService(service.id, data),
     onSuccess: () => {
-      toast.success('Backends updated');
+      toast.success(t('services:drawer.backendsUpdated'));
       queryClient.invalidateQueries({ queryKey: ['service', service.id] });
       queryClient.invalidateQueries({ queryKey: ['services'] });
       setIsEditing(false);
       onRefresh();
     },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Update failed'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('common:errors.saveFailed')),
   });
 
   const startEdit = () => {

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Domain } from '../../types/models';
 import type { WizardFormData } from '../ServiceWizard';
 
@@ -10,12 +11,14 @@ interface StepDomainRouteProps {
 }
 
 export default function StepDomainRoute({ formData, setFormData, domains, getPreviewUrl, getServiceUrl }: StepDomainRouteProps) {
+  const { t } = useTranslation(['services', 'common']);
+
   return (
     <div className="space-y-4">
       <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700">
         <p className="text-sm text-gray-400 mb-3">
-          Associate this service with a domain to create a route.
-          <span className="text-gray-500"> (Optional - can be done later)</span>
+          {t('services:wizardDomain.associateDescription')}
+          <span className="text-gray-500"> {t('services:wizardDomain.optionalNote')}</span>
         </p>
 
         {/* Domain Selection */}
@@ -27,7 +30,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={() => setFormData({ ...formData, createNewDomain: false })}
               className="text-primary-500 focus:ring-primary-500"
             />
-            <span className="text-white">Use an existing domain</span>
+            <span className="text-white">{t('services:wizardDomain.useExistingDomain')}</span>
           </label>
 
           {!formData.createNewDomain && (
@@ -36,7 +39,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, domainId: e.target.value })}
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
             >
-              <option value="">-- No domain (service without route) --</option>
+              <option value="">{t('services:wizardDomain.noDomainOption')}</option>
               {domains?.map((domain) => (
                 <option key={domain.id} value={domain.id}>
                   {domain.name} ({domain.provider})
@@ -52,7 +55,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={() => setFormData({ ...formData, createNewDomain: true, domainId: '' })}
               className="text-primary-500 focus:ring-primary-500"
             />
-            <span className="text-white">Create a new domain</span>
+            <span className="text-white">{t('services:wizardDomain.createNewDomain')}</span>
           </label>
 
           {formData.createNewDomain && (
@@ -82,11 +85,11 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
       {/* Route Configuration - only show if domain selected */}
       {(formData.domainId || formData.createNewDomain) && (
         <div className="space-y-4">
-          <h3 className="text-white font-medium">Route configuration</h3>
+          <h3 className="text-white font-medium">{t('services:wizardDomain.routeConfiguration')}</h3>
 
           {/* Route Type */}
           <div>
-            <label className="block text-sm text-gray-400 mb-2">Route type</label>
+            <label className="block text-sm text-gray-400 mb-2">{t('services:wizardDomain.routeType')}</label>
             <div className="flex gap-2">
               {(['HTTP', 'TCP', 'UDP'] as const).map((type) => (
                 <button
@@ -107,7 +110,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
 
           {/* Subdomain */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Subdomain</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('services:wizardDomain.subdomain')}</label>
             <input
               type="text"
               value={formData.subdomain}
@@ -116,14 +119,14 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
             />
             <p className="text-xs text-gray-500 mt-1">
-              Use @ for the root domain
+              {t('services:wizardDomain.subdomainHint')}
             </p>
           </div>
 
           {/* Path Prefix (HTTP only) */}
           {formData.routeType === 'HTTP' && (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Path Prefix (optional)</label>
+              <label className="block text-sm text-gray-400 mb-1">{t('services:wizardDomain.pathPrefixOptional')}</label>
               <input
                 type="text"
                 value={formData.pathPrefix}
@@ -136,7 +139,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
 
           {/* Preview */}
           <div className="p-4 bg-gray-900 rounded-lg">
-            <p className="text-xs text-gray-500 mb-2">Preview</p>
+            <p className="text-xs text-gray-500 mb-2">{t('services:wizardDomain.preview')}</p>
             <div className="flex items-center gap-2">
               <span className="text-cyan-400 font-mono">
                 {getPreviewUrl()}

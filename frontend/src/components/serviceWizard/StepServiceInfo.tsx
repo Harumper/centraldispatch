@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   ScaleIcon,
   PlusIcon,
@@ -12,26 +13,28 @@ interface StepServiceInfoProps {
 }
 
 export default function StepServiceInfo({ formData, setFormData }: StepServiceInfoProps) {
+  const { t } = useTranslation(['services', 'common']);
+
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-sm text-gray-400 mb-1">Name *</label>
+        <label className="block text-sm text-gray-400 mb-1">{t('services:general.name')} *</label>
         <input
           type="text"
           value={formData.name}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, name: e.target.value })}
-          placeholder="My Backend Service"
+          placeholder={t('services:wizardInfo.namePlaceholder')}
           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
         />
       </div>
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">Description</label>
+        <label className="block text-sm text-gray-400 mb-1">{t('services:general.description')}</label>
         <input
           type="text"
           value={formData.description}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, description: e.target.value })}
-          placeholder="Optional description"
+          placeholder={t('services:wizardInfo.descriptionPlaceholder')}
           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
         />
       </div>
@@ -47,11 +50,11 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
           />
           <div className="flex items-center gap-2">
             <ScaleIcon className="h-5 w-5 text-purple-400" />
-            <span className="text-white font-medium">Enable Load Balancer</span>
+            <span className="text-white font-medium">{t('services:wizardInfo.enableLoadBalancer')}</span>
           </div>
         </label>
         <p className="text-xs text-gray-500 mt-2 ml-7">
-          Distribute traffic across multiple backend servers
+          {t('services:wizardInfo.lbDescription')}
         </p>
       </div>
 
@@ -59,7 +62,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
       {!formData.loadBalancer && (
         <div className="grid grid-cols-3 gap-4">
           <div className="col-span-2">
-            <label className="block text-sm text-gray-400 mb-1">Host/IP *</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.hostIp')} *</label>
             <input
               type="text"
               value={formData.host}
@@ -69,7 +72,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Port *</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.port')} *</label>
             <input
               type="number"
               value={formData.port}
@@ -84,7 +87,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
       {formData.loadBalancer && (
         <div className="space-y-4 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Strategy</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('services:backends.strategy')}</label>
             <select
               value={formData.lbStrategy}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, lbStrategy: e.target.value as LoadBalancerStrategy })}
@@ -97,7 +100,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
           </div>
 
           <div>
-            <label className="block text-sm text-gray-400 mb-2">Backend Servers *</label>
+            <label className="block text-sm text-gray-400 mb-2">{t('services:wizardInfo.backendServers')} *</label>
             <div className="space-y-2">
               {formData.backends.map((backend, index) => (
                 <div key={index} className="flex gap-2">
@@ -124,7 +127,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
                       min="1"
                       max="100"
                       className="w-20 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500"
-                      title="Weight"
+                      title={t('services:backends.weight')}
                     />
                   )}
                   {formData.backends.length > 1 && (
@@ -152,7 +155,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
               }}
               className="mt-2 flex items-center gap-1 text-sm text-purple-400 hover:text-purple-300"
             >
-              <PlusIcon className="h-4 w-4" /> Add Backend
+              <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
             </button>
           </div>
 
@@ -164,7 +167,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, lbStickySessions: e.target.checked })}
                 className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
               />
-              <span className="text-sm text-gray-300">Sticky Sessions</span>
+              <span className="text-sm text-gray-300">{t('services:wizardInfo.stickySessions')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -173,7 +176,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, lbHealthCheck: e.target.checked })}
                 className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
               />
-              <span className="text-sm text-gray-300">Health Check</span>
+              <span className="text-sm text-gray-300">{t('services:wizardInfo.healthCheck')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -182,7 +185,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, lbPassHostHeader: e.target.checked })}
                 className="rounded bg-gray-700 border-gray-600 text-purple-500 focus:ring-purple-500"
               />
-              <span className="text-sm text-gray-300">Pass Host Header</span>
+              <span className="text-sm text-gray-300">{t('services:wizardInfo.passHostHeader')}</span>
             </label>
           </div>
         </div>
@@ -190,7 +193,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
 
       {/* Protocol */}
       <div>
-        <label className="block text-sm text-gray-400 mb-1">Backend Protocol</label>
+        <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.backendProtocol')}</label>
         <select
           value={formData.protocol}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, protocol: e.target.value })}

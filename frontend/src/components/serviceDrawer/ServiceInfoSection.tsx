@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
@@ -32,31 +33,22 @@ interface UpdateServiceVariables {
 }
 
 export default function ServiceInfoSection({ service, isOpen, onToggle, onRefresh }: ServiceInfoSectionProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
   const [serviceForm, setServiceForm] = useState<ServiceInfoForm>({
-    name: '',
-    description: '',
-    host: '',
-    port: 80,
-    protocol: 'http',
-    healthEndpoint: '',
-    environment: '',
-    tags: '',
+    name: '', description: '', host: '', port: 80,
+    protocol: 'http', healthEndpoint: '', environment: '', tags: '',
   });
 
   useEffect(() => {
     if (service) {
       setServiceForm({
-        name: service.name || '',
-        description: service.description || '',
-        host: service.host || '',
-        port: service.port || 80,
-        protocol: service.protocol || 'http',
-        healthEndpoint: service.healthEndpoint || '',
-        environment: service.environment || '',
-        tags: service.tags?.join(', ') || '',
+        name: service.name || '', description: service.description || '',
+        host: service.host || '', port: service.port || 80,
+        protocol: service.protocol || 'http', healthEndpoint: service.healthEndpoint || '',
+        environment: service.environment || '', tags: service.tags?.join(', ') || '',
       });
     }
   }, [service]);
@@ -64,28 +56,23 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   const updateServiceMutation = useMutation({
     mutationFn: ({ id, data }: UpdateServiceVariables) => serviceApi.updateService(id, data),
     onSuccess: () => {
-      toast.success('Service updated');
+      toast.success(t('services:drawer.serviceUpdated'));
       queryClient.invalidateQueries({ queryKey: ['services'] });
       setIsEditing(false);
       onRefresh?.();
     },
     onError: (error: { response?: { data?: { error?: string } } }) => {
-      toast.error(error.response?.data?.error || 'Failed to update service');
+      toast.error(error.response?.data?.error || t('services:drawer.failedUpdate'));
     },
   });
 
   const handleSaveService = () => {
     const data: Record<string, unknown> = {
-      name: serviceForm.name,
-      description: serviceForm.description,
-      host: serviceForm.host,
-      port: parseInt(String(serviceForm.port), 10),
-      protocol: serviceForm.protocol,
-      healthEndpoint: serviceForm.healthEndpoint,
+      name: serviceForm.name, description: serviceForm.description,
+      host: serviceForm.host, port: parseInt(String(serviceForm.port), 10),
+      protocol: serviceForm.protocol, healthEndpoint: serviceForm.healthEndpoint,
       environment: serviceForm.environment,
-      tags: serviceForm.tags
-        ? serviceForm.tags.split(',').map((t) => t.trim()).filter(Boolean)
-        : [],
+      tags: serviceForm.tags ? serviceForm.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
     };
     updateServiceMutation.mutate({ id: service.id, data });
   };
@@ -93,21 +80,15 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   const handleCancelEdit = () => {
     setIsEditing(false);
     setServiceForm({
-      name: service.name || '',
-      description: service.description || '',
-      host: service.host || '',
-      port: service.port || 80,
-      protocol: service.protocol || 'http',
-      healthEndpoint: service.healthEndpoint || '',
-      environment: service.environment || '',
-      tags: service.tags?.join(', ') || '',
+      name: service.name || '', description: service.description || '',
+      host: service.host || '', port: service.port || 80,
+      protocol: service.protocol || 'http', healthEndpoint: service.healthEndpoint || '',
+      environment: service.environment || '', tags: service.tags?.join(', ') || '',
     });
   };
 
   const getServiceUrl = (): string => {
-    if (service?.backends?.length && service.backends.length > 0) {
-      return service.backends[0].url;
-    }
+    if (service?.backends?.length && service.backends.length > 0) return service.backends[0].url;
     return `${service?.protocol || 'http'}://${service?.host || ''}:${service?.port || 80}`;
   };
 
@@ -116,13 +97,11 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <ServerIcon className="h-4 w-4 text-gray-400" />
-          <span className="text-white font-medium">Information</span>
+          <span className="text-white font-medium">{t('services:drawer.information')}</span>
         </div>
         {!isEditing && (
-          <button
-            onClick={() => setIsEditing(true)}
-            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
-          >
+          <button onClick={() => setIsEditing(true)}
+            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
@@ -133,52 +112,38 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
           {isEditing ? (
             <>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Name</label>
-                <input
-                  type="text"
-                  value={serviceForm.name}
+                <label className="block text-sm text-gray-400 mb-1">{t('services:general.name')}</label>
+                <input type="text" value={serviceForm.name}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                />
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Description</label>
-                <input
-                  type="text"
-                  value={serviceForm.description}
+                <label className="block text-sm text-gray-400 mb-1">{t('services:general.description')}</label>
+                <input type="text" value={serviceForm.description}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, description: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                />
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
               </div>
               {!service.loadBalancer && (
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-sm text-gray-400 mb-1">Host/IP</label>
-                    <input
-                      type="text"
-                      value={serviceForm.host}
+                    <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.hostIp')}</label>
+                    <input type="text" value={serviceForm.host}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, host: e.target.value })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                    />
+                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-400 mb-1">Port</label>
-                    <input
-                      type="number"
-                      value={serviceForm.port}
+                    <label className="block text-sm text-gray-400 mb-1">{t('services:wizardInfo.port')}</label>
+                    <input type="number" value={serviceForm.port}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, port: e.target.value })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                    />
+                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
                   </div>
                 </div>
               )}
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Protocol</label>
-                <select
-                  value={serviceForm.protocol}
+                <label className="block text-sm text-gray-400 mb-1">{t('services:general.protocol')}</label>
+                <select value={serviceForm.protocol}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setServiceForm({ ...serviceForm, protocol: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                >
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm">
                   <option value="http">HTTP</option>
                   <option value="https">HTTPS</option>
                   <option value="h2c">H2C</option>
@@ -187,23 +152,18 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Health Endpoint</label>
-                <input
-                  type="text"
-                  value={serviceForm.healthEndpoint}
+                <label className="block text-sm text-gray-400 mb-1">{t('services:general.healthEndpoint')}</label>
+                <input type="text" value={serviceForm.healthEndpoint}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, healthEndpoint: e.target.value })}
                   placeholder="/health"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                />
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Environment</label>
-                <select
-                  value={serviceForm.environment}
+                <label className="block text-sm text-gray-400 mb-1">{t('services:general.environment')}</label>
+                <select value={serviceForm.environment}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setServiceForm({ ...serviceForm, environment: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                >
-                  <option value="">Not specified</option>
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm">
+                  <option value="">{t('common:notSpecified')}</option>
                   <option value="production">Production</option>
                   <option value="staging">Staging</option>
                   <option value="development">Development</option>
@@ -211,28 +171,19 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Tags</label>
-                <input
-                  type="text"
-                  value={serviceForm.tags}
+                <label className="block text-sm text-gray-400 mb-1">{t('services:general.tags')}</label>
+                <input type="text" value={serviceForm.tags}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, tags: e.target.value })}
                   placeholder="api, backend, nodejs"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
-                />
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  onClick={handleCancelEdit}
-                  className="px-3 py-1.5 text-gray-400 hover:text-white text-sm"
-                >
-                  Cancel
+                <button onClick={handleCancelEdit} className="px-3 py-1.5 text-gray-400 hover:text-white text-sm">
+                  {t('common:cancel')}
                 </button>
-                <button
-                  onClick={handleSaveService}
-                  disabled={updateServiceMutation.isPending}
-                  className="px-4 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm disabled:opacity-50"
-                >
-                  {updateServiceMutation.isPending ? 'Saving...' : 'Save'}
+                <button onClick={handleSaveService} disabled={updateServiceMutation.isPending}
+                  className="px-4 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm disabled:opacity-50">
+                  {updateServiceMutation.isPending ? t('common:saving') : t('common:save')}
                 </button>
               </div>
             </>
@@ -242,12 +193,12 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 <p className="text-gray-400 text-sm">{service.description}</p>
               )}
               <div className="p-3 bg-gray-900/50 rounded-lg">
-                <p className="text-xs text-gray-500 mb-1">Backend URL</p>
+                <p className="text-xs text-gray-500 mb-1">{t('services:drawer.backendUrl')}</p>
                 <p className="text-white font-mono text-sm">{getServiceUrl()}</p>
               </div>
               {service.environment && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500">Environment:</span>
+                  <span className="text-xs text-gray-500">{t('services:general.environment')}:</span>
                   <span className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300">
                     {service.environment}
                   </span>
@@ -256,10 +207,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
               {service.tags?.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {service.tags.map((tag, idx) => (
-                    <span
-                      key={idx}
-                      className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300"
-                    >
+                    <span key={idx} className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300">
                       {tag}
                     </span>
                   ))}
@@ -267,7 +215,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
               )}
               {service.lastCheckedAt && (
                 <p className="text-xs text-gray-500">
-                  Last health check: {new Date(service.lastCheckedAt).toLocaleString()}
+                  {t('services:drawer.lastHealthCheck')}: {new Date(service.lastCheckedAt).toLocaleString()}
                 </p>
               )}
             </div>

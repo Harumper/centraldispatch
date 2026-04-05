@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { routeApi, domainApi } from '../../services/api';
@@ -51,6 +52,7 @@ function getServiceUrl(service: Service): string {
 }
 
 export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [showForm, setShowForm] = useState(false);
@@ -72,25 +74,25 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
 
   const createMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => routeApi.createRoute(data),
-    onSuccess: () => { toast.success('Route created'); closeForm(); invalidate(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed'),
+    onSuccess: () => { toast.success(t('services:routes.routeCreated')); closeForm(); invalidate(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('common:errors.saveFailed')),
   });
 
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => routeApi.updateRoute(id, data),
-    onSuccess: () => { toast.success('Route updated'); closeForm(); invalidate(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed'),
+    onSuccess: () => { toast.success(t('services:routes.routeUpdated')); closeForm(); invalidate(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('common:errors.saveFailed')),
   });
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => routeApi.deleteRoute(id),
-    onSuccess: () => { toast.success('Route deleted'); invalidate(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed'),
+    onSuccess: () => { toast.success(t('services:routes.routeDeleted')); invalidate(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('common:errors.deleteFailed')),
   });
 
   const toggleMut = useMutation({
     mutationFn: (id: string) => routeApi.toggleRoute(id),
-    onSuccess: () => { toast.success('Route toggled'); invalidate(); },
+    onSuccess: () => { toast.success(t('services:routes.routeToggled')); invalidate(); },
   });
 
   const closeForm = () => { setShowForm(false); setEditingRoute(null); setForm({ ...DEFAULT_FORM }); };
@@ -121,7 +123,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
 
   const handleDelete = async (route: Route) => {
     const fullDomain = route.subdomain === '@' ? route.domain?.name : `${route.subdomain}.${route.domain?.name}`;
-    if (await confirm({ title: 'Delete Route', message: `Delete route "${fullDomain}"?`, confirmLabel: 'Delete', variant: 'danger' })) {
+    if (await confirm({ title: t('services:routes.deleteRoute'), message: t('services:routes.deleteRouteDomainConfirm', { domain: fullDomain }), confirmLabel: t('common:delete'), variant: 'danger' })) {
       deleteMut.mutate(route.id);
     }
   };
@@ -132,41 +134,41 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Routes</h2>
+          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('services:routes.title')}</h2>
           <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-400">{service.routes?.length || 0}</span>
         </div>
         <button onClick={() => { setEditingRoute(null); setForm({ ...DEFAULT_FORM }); setShowForm(true); }}
-          className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors" title="Add route">
+          className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors" title={t('services:routes.addRoute')}>
           <PlusIcon className="h-5 w-5" />
         </button>
       </div>
 
       {(showForm || editingRoute) && (
         <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-600 mb-6 space-y-4">
-          <h4 className="text-white font-medium">{editingRoute ? 'Edit Route' : 'New Route'}</h4>
+          <h4 className="text-white font-medium">{editingRoute ? t('services:routes.editRoute') : t('services:routes.newRoute')}</h4>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">Domain</label>
+            <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.domain')}</label>
             <select value={form.domainId} disabled={!!editingRoute}
               onChange={e => setForm({ ...form, domainId: e.target.value })} className={inputClass + ' disabled:opacity-50'}>
-              <option value="">Select a domain</option>
+              <option value="">{t('services:routes.selectDomain')}</option>
               {domains?.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Subdomain</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.subdomain')}</label>
               <input type="text" value={form.subdomain} onChange={e => setForm({ ...form, subdomain: e.target.value })}
-                placeholder="@ or api, www..." className={inputClass} />
+                placeholder={t('services:routes.subdomainPlaceholder')} className={inputClass} />
             </div>
             <div>
-              <label className="text-sm text-gray-400 mb-1 block">Type</label>
+              <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.routeType')}</label>
               <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value as RouteType })} className={inputClass}>
                 <option value="HTTP">HTTP</option><option value="TCP">TCP</option><option value="UDP">UDP</option>
               </select>
             </div>
             {form.type === 'HTTP' && (
               <div>
-                <label className="text-sm text-gray-400 mb-1 block">Path Prefix</label>
+                <label className="text-sm text-gray-400 mb-1 block">{t('services:routes.pathPrefix')}</label>
                 <input type="text" value={form.pathPrefix} onChange={e => setForm({ ...form, pathPrefix: e.target.value })}
                   placeholder="/api" className={inputClass} />
               </div>
@@ -174,11 +176,11 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           </div>
           <div className="flex flex-wrap gap-4">
             {[
-              { key: 'tlsEnabled', label: 'TLS', color: 'green' },
-              { key: 'enabled', label: 'Enabled', color: 'primary' },
+              { key: 'tlsEnabled', label: t('services:routes.tls'), color: 'green' },
+              { key: 'enabled', label: t('common:enabled'), color: 'primary' },
               ...(form.type === 'HTTP' ? [
-                { key: 'websocket', label: 'WebSocket', color: 'primary' },
-                { key: 'wafEnabled', label: 'WAF', color: 'amber' },
+                { key: 'websocket', label: t('services:routes.websocket'), color: 'primary' },
+                { key: 'wafEnabled', label: t('services:routes.waf'), color: 'amber' },
               ] : []),
             ].map(({ key, label, color }) => (
               <label key={key} className="flex items-center gap-2 cursor-pointer">
@@ -190,10 +192,10 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
             ))}
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={closeForm} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+            <button onClick={closeForm} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={!form.domainId || isSaving}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? t('common:saving') : t('common:save')}
             </button>
           </div>
         </div>
@@ -214,13 +216,13 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                   <div className="flex flex-wrap gap-1.5">
                     <span className={`text-xs px-2 py-0.5 rounded ${route.type === 'TCP' ? 'bg-blue-500/20 text-blue-300' : route.type === 'UDP' ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}`}>{route.type}</span>
                     {route.tlsEnabled ? (
-                      <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300"><LockClosedIcon className="h-3 w-3 inline mr-0.5" />TLS</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300"><LockClosedIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.tls')}</span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded bg-gray-500/20 text-gray-400"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />No TLS</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-gray-500/20 text-gray-400"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
                     )}
-                    {route.wafEnabled && <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300"><ShieldExclamationIcon className="h-3 w-3 inline mr-0.5" />WAF</span>}
+                    {route.wafEnabled && <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300"><ShieldExclamationIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.waf')}</span>}
                     {route.websocket && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">WS</span>}
-                    {!route.enabled && <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">Disabled</span>}
+                    {!route.enabled && <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">{t('common:disabled')}</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -241,9 +243,9 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
       ) : !showForm && (
         <div className="text-center py-8">
           <GlobeAltIcon className="h-10 w-10 text-gray-600 mx-auto mb-2" />
-          <p className="text-gray-500">No routes configured</p>
+          <p className="text-gray-500">{t('services:routes.noRoutes')}</p>
           <button onClick={() => setShowForm(true)} className="mt-2 text-primary-400 hover:text-primary-300 text-sm">
-            Add a route
+            {t('services:routes.addARoute')}
           </button>
         </div>
       )}

@@ -1,41 +1,36 @@
+import { useTranslation } from 'react-i18next';
 import { Alert, CodeBlock } from './DocHelpers';
 
 export default function LoadBalancerSection() {
+  const { t } = useTranslation(['docs']);
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Load Balancer</h2>
-        <p className="text-gray-400">
-          Traffic distribution across multiple backend servers for high availability and performance.
-        </p>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:loadBalancer.title')}</h2>
+        <p className="text-gray-400">{t('docs:loadBalancer.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Distribution Strategies</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.strategies')}</h3>
         <div className="space-y-3">
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="font-medium text-white mb-1">Round Robin</div>
-            <p className="text-sm text-gray-400">
-              Fair distribution across all backends. Each request goes to the next server in turn.
-            </p>
+            <div className="font-medium text-white mb-1">{t('docs:loadBalancer.roundRobin')}</div>
+            <p className="text-sm text-gray-400">{t('docs:loadBalancer.roundRobinDesc')}</p>
           </div>
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="font-medium text-white mb-1">Weighted</div>
-            <p className="text-sm text-gray-400">
-              Distribution based on each backend&apos;s weight. A server with weight=2 receives twice as much traffic.
-            </p>
+            <div className="font-medium text-white mb-1">{t('docs:loadBalancer.weighted')}</div>
+            <p className="text-sm text-gray-400">{t('docs:loadBalancer.weightedDesc')}</p>
           </div>
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="font-medium text-white mb-1">Failover</div>
-            <p className="text-sm text-gray-400">
-              Uses the first available backend. Fails over to the next only if the primary is down.
-            </p>
+            <div className="font-medium text-white mb-1">{t('docs:loadBalancer.failover')}</div>
+            <p className="text-sm text-gray-400">{t('docs:loadBalancer.failoverDesc')}</p>
           </div>
         </div>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Configuration</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.configuration')}</h3>
         <CodeBlock title="Service with Load Balancer example">
 {`Service: my-api
 ├── Load Balancer: Enabled
@@ -51,38 +46,30 @@ export default function LoadBalancerSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Sticky Sessions</h3>
-        <p className="text-gray-400 mb-3">
-          Keeps a user on the same backend for the duration of their session.
-          Useful for applications with server-side state.
-        </p>
-        <Alert type="info">
-          A cookie is used to identify the assigned backend. The cookie name is configurable.
-        </Alert>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.stickySessions')}</h3>
+        <p className="text-gray-400 mb-3">{t('docs:loadBalancer.stickySessionsDesc')}</p>
+        <Alert type="info">{t('docs:loadBalancer.stickySessionsAlert')}</Alert>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Health Checks</h3>
-        <p className="text-gray-400">
-          Traefik periodically checks backend health and automatically removes
-          unresponsive servers from the pool.
-        </p>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.healthChecks')}</h3>
+        <p className="text-gray-400">{t('docs:loadBalancer.healthChecksDesc')}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">Interval</div>
-            <div className="text-xs text-gray-500">Check frequency (e.g. 10s, 30s)</div>
+            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.interval')}</div>
+            <div className="text-xs text-gray-500">{t('docs:loadBalancer.intervalDesc')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">Timeout</div>
-            <div className="text-xs text-gray-500">Maximum response delay (e.g. 3s)</div>
+            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.timeout')}</div>
+            <div className="text-xs text-gray-500">{t('docs:loadBalancer.timeoutDesc')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">Path</div>
-            <div className="text-xs text-gray-500">Endpoint to check (e.g. /health)</div>
+            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.path')}</div>
+            <div className="text-xs text-gray-500">{t('docs:loadBalancer.pathDesc')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">Pass Host Header</div>
-            <div className="text-xs text-gray-500">Forwards the original Host header</div>
+            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.passHostHeader')}</div>
+            <div className="text-xs text-gray-500">{t('docs:loadBalancer.passHostHeaderDesc')}</div>
           </div>
         </div>
       </div>

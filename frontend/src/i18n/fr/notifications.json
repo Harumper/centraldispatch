@@ -18,25 +18,43 @@
     "name": "Nom",
     "description": "Description",
     "type": "Type",
-    "enabled": "Activé"
+    "enabled": "Activé",
+    "generalInformation": "Informations générales",
+    "noDescription": "Aucune description",
+    "channelEnabled": "Canal activé"
   },
   "config": {
     "smtpHost": "Hôte SMTP",
     "smtpPort": "Port SMTP",
     "username": "Nom d'utilisateur",
     "password": "Mot de passe",
-    "useTls": "Utiliser TLS",
+    "useTls": "Utiliser TLS/SSL (port 465)",
     "fromAddress": "Adresse d'expédition",
     "recipients": "Destinataires",
+    "recipientsComma": "Destinataires (séparés par des virgules)",
     "webhookUrl": "URL du webhook",
     "botUsername": "Nom du bot",
     "apiUrl": "URL de l'API",
-    "senderPhone": "Téléphone de l'expéditeur"
+    "senderPhone": "Numéro de téléphone de l'expéditeur",
+    "smtpConfiguration": "Configuration SMTP",
+    "discordConfiguration": "Configuration Discord",
+    "signalConfiguration": "Configuration Signal",
+    "passwordKeep": "Mot de passe (laisser vide pour conserver)",
+    "webhookKeep": "URL du webhook (laisser vide pour conserver)",
+    "configurationUpdated": "Configuration mise à jour",
+    "notSet": "Non défini",
+    "signalDescription": "Nécessite signal-cli-rest-api en cours d'exécution.",
+    "discordWebhookHint": "Créer un webhook dans Discord : Paramètres du serveur > Intégrations > Webhooks",
+    "recipientsPhoneComma": "Destinataires (numéros séparés par des virgules)"
   },
   "events": {
-    "subscribeEvents": "S'abonner aux événements",
+    "subscribeEvents": "Abonnements aux événements",
     "selectAll": "Tout sélectionner",
     "deselectAll": "Tout désélectionner",
+    "eventsToNotify": "Événements à notifier",
+    "eventsSelected": "{{count}} événement sélectionné",
+    "eventsSelected_plural": "{{count}} événements sélectionnés",
+    "eventsUpdated": "Événements mis à jour",
     "categories": {
       "container": "Événements de conteneur",
       "certificate": "Événements de certificat",
@@ -51,6 +69,18 @@
     "timestamp": "Horodatage",
     "success": "Succès",
     "failed": "Échoué",
-    "error": "Erreur"
+    "error": "Erreur",
+    "noLogs": "Aucun log pour ce canal",
+    "noLogsHint": "Envoyez une notification de test pour générer une entrée de log"
+  },
+  "modal": {
+    "editChannel": "Modifier le canal",
+    "addChannel": "Ajouter un canal de notification",
+    "channelType": "Type de canal",
+    "channelUpdated": "Canal mis à jour",
+    "channelCreated": "Canal créé",
+    "failedSave": "Échec de l'enregistrement du canal",
+    "updateChannel": "Mettre à jour le canal",
+    "createChannel": "Créer le canal"
   }
 }

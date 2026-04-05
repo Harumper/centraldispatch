@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi, routeApi } from '../services/api';
@@ -24,17 +25,18 @@ interface ServiceWizardProps {
 
 interface StepDef {
   id: number;
-  name: string;
+  nameKey: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const STEPS: StepDef[] = [
-  { id: 1, name: 'Service', icon: ServerIcon },
-  { id: 2, name: 'Domain & Route', icon: GlobeAltIcon },
-  { id: 3, name: 'Options', icon: CogIcon },
+  { id: 1, nameKey: 'wizard.stepService', icon: ServerIcon },
+  { id: 2, nameKey: 'wizard.stepDomainRoute', icon: GlobeAltIcon },
+  { id: 3, nameKey: 'wizard.stepOptions', icon: CogIcon },
 ];
 
 export default function ServiceWizard({ isOpen, onClose, editingService = null }: ServiceWizardProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,35 +56,35 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
 
   const createServiceMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => serviceApi.createService(data),
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to create service'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreate')),
   });
   const updateServiceMut = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => serviceApi.updateService(id, data),
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to update service'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedUpdate')),
   });
   const createDomainMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => domainApi.createDomain(data),
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to create domain'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreateDomain')),
   });
   const createRouteMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => routeApi.createRoute(data),
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to create route'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreateRoute')),
   });
   const updateRouteMut = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => routeApi.updateRoute(id, data),
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to update route'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedUpdateRoute')),
   });
 
   const validateStep = (step: number): boolean => {
     if (step === 1) {
-      if (!formData.name.trim()) { toast.error('Service name is required'); return false; }
-      if (!formData.loadBalancer && !formData.host.trim()) { toast.error('Host is required'); return false; }
+      if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
+      if (!formData.loadBalancer && !formData.host.trim()) { toast.error(t('services:wizard.hostRequired')); return false; }
       if (formData.loadBalancer && formData.backends.filter(b => b.url.trim()).length === 0) {
-        toast.error('At least one backend URL is required'); return false;
+        toast.error(t('services:wizard.backendUrlRequired')); return false;
       }
     }
     if (step === 2 && formData.createNewDomain && !formData.newDomainName.trim()) {
-      toast.error('New domain name is required'); return false;
+      toast.error(t('services:wizard.newDomainRequired')); return false;
     }
     return true;
   };
@@ -139,7 +141,7 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
         else { await createRouteMut.mutateAsync(rData); }
       }
 
-      toast.success(editingService ? 'Service updated successfully' : 'Service created successfully');
+      toast.success(editingService ? t('services:wizard.serviceUpdated') : t('services:wizard.serviceCreated'));
       ['services', 'domains', 'routes', 'pending-changes'].forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
       onClose();
     } catch (error) { console.error('[ServiceWizard] submission error:', error); }
@@ -153,7 +155,7 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
       <div className="bg-gray-800 rounded-xl w-full max-w-2xl border border-gray-700 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="p-6 border-b border-gray-700">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-white">{editingService ? 'Edit Service' : 'New Service'}</h2>
+            <h2 className="text-xl font-semibold text-white">{editingService ? t('services:wizard.editService') : t('services:wizard.newService')}</h2>
             <button onClick={onClose} className="p-1 text-gray-400 hover:text-white"><XMarkIcon className="h-6 w-6" /></button>
           </div>
           <div className="flex items-center justify-between">
@@ -166,7 +168,7 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center ${done ? 'bg-green-500' : cur ? 'bg-primary-500' : 'bg-gray-600'}`}>
                       {done ? <CheckIcon className="h-4 w-4 text-white" /> : <span className="text-xs text-white">{step.id}</span>}
                     </div>
-                    <span className="hidden sm:inline text-sm font-medium">{step.name}</span>
+                    <span className="hidden sm:inline text-sm font-medium">{t(`services:${step.nameKey}`)}</span>
                   </button>
                   {idx < STEPS.length - 1 && <div className={`w-8 h-0.5 mx-2 ${done ? 'bg-green-500' : 'bg-gray-600'}`} />}
                 </div>
@@ -183,15 +185,15 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
 
         <div className="p-6 border-t border-gray-700 flex justify-between">
           <button onClick={currentStep === 1 ? onClose : () => setCurrentStep(p => Math.max(p - 1, 1))} className="flex items-center px-4 py-2 text-gray-400 hover:text-white transition-colors">
-            <ChevronLeftIcon className="h-5 w-5 mr-1" />{currentStep === 1 ? 'Cancel' : 'Previous'}
+            <ChevronLeftIcon className="h-5 w-5 mr-1" />{currentStep === 1 ? t('common:cancel') : t('services:wizard.previous')}
           </button>
           {currentStep < 3 ? (
             <button onClick={() => { if (validateStep(currentStep)) setCurrentStep(p => Math.min(p + 1, 3)); }} className="flex items-center px-6 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-              Next<ChevronRightIcon className="h-5 w-5 ml-1" />
+              {t('services:wizard.next')}<ChevronRightIcon className="h-5 w-5 ml-1" />
             </button>
           ) : (
             <button onClick={handleSubmit} disabled={isSubmitting} className="flex items-center px-6 py-2 bg-green-600 rounded-lg hover:bg-green-700 transition-colors text-white disabled:opacity-50">
-              {isSubmitting ? <><ArrowPathIcon className="h-5 w-5 mr-2 animate-spin" />Creating...</> : <><CheckIcon className="h-5 w-5 mr-2" />{editingService ? 'Update' : 'Create service'}</>}
+              {isSubmitting ? <><ArrowPathIcon className="h-5 w-5 mr-2 animate-spin" />{t('common:creating')}</> : <><CheckIcon className="h-5 w-5 mr-2" />{editingService ? t('common:update') : t('services:wizard.createService')}</>}
             </button>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { notificationsApi } from '../../services/api';
@@ -17,18 +18,19 @@ interface ChannelEventsTabProps {
 }
 
 export default function ChannelEventsTab({ channel, events, onRefresh }: ChannelEventsTabProps) {
+  const { t } = useTranslation(['notifications', 'common']);
   const [selectedEvents, setSelectedEvents] = useState<NotificationEvent[]>(channel.events || []);
   const [hasChanges, setHasChanges] = useState(false);
 
   const updateMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => notificationsApi.updateChannel(channel.id, data),
     onSuccess: () => {
-      toast.success('Events updated');
+      toast.success(t('notifications:events.eventsUpdated'));
       setHasChanges(false);
       onRefresh();
     },
     onError: (err: { response?: { data?: { error?: string } } }) =>
-      toast.error(err.response?.data?.error || 'Failed to update'),
+      toast.error(err.response?.data?.error || t('common:errors.saveFailed')),
   });
 
   const toggleEvent = (eventValue: NotificationEvent) => {
@@ -56,11 +58,11 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Event Subscriptions</h3>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{t('notifications:events.subscribeEvents')}</h3>
         <div className="flex items-center gap-3">
-          <button onClick={selectAll} className="text-xs text-primary-400 hover:text-primary-300">Select All</button>
+          <button onClick={selectAll} className="text-xs text-primary-400 hover:text-primary-300">{t('notifications:events.selectAll')}</button>
           <span className="text-gray-600">|</span>
-          <button onClick={deselectAll} className="text-xs text-gray-400 hover:text-gray-300">Deselect All</button>
+          <button onClick={deselectAll} className="text-xs text-gray-400 hover:text-gray-300">{t('notifications:events.deselectAll')}</button>
         </div>
       </div>
 
@@ -94,7 +96,7 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
         <p className="text-sm text-gray-500">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''} selected</p>
         <button onClick={handleSave} disabled={updateMutation.isPending || !hasChanges}
           className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
-          {updateMutation.isPending ? 'Saving...' : 'Save'}
+          {updateMutation.isPending ? t('common:saving') : t('common:save')}
         </button>
       </div>
     </div>

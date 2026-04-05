@@ -58,5 +58,22 @@
   "danger": {
     "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",
     "detachDomainsFirst": "Détachez tous les domaines de cette instance avant de la supprimer."
+  },
+  "updateProgress": {
+    "connectionLost": "Connexion perdue",
+    "alreadyUpToDate": "Déjà à jour",
+    "updateFailed": "Mise à jour échouée",
+    "updateComplete": "Mise à jour terminée ({{elapsed}})",
+    "updating": "Mise à jour... {{elapsed}}",
+    "noUpdateNeeded": "Aucune mise à jour nécessaire",
+    "latestVersion": "Ce conteneur utilise déjà la dernière version.",
+    "connectionLostDetail": "La mise à jour peut encore être en cours en arrière-plan.",
+    "retryConnection": "Réessayer la connexion",
+    "closeIn": "Fermer ({{seconds}}s)",
+    "pulling": "Téléchargement de l'image",
+    "stopping": "Arrêt du conteneur",
+    "removing": "Suppression de l'ancien conteneur",
+    "deploying": "Déploiement du nouveau conteneur",
+    "verifying": "Vérification de la santé"
   }
 }

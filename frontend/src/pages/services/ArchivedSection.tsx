@@ -29,23 +29,23 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
   const restoreMutation = useMutation({
     mutationFn: (id: string) => serviceApi.restoreService(id),
     onSuccess: () => {
-      toast.success('Service restored');
+      toast.success(t('services:archiveSection.serviceRestored'));
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['services-archived'] });
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to restore');
+      toast.error(error.response?.data?.error || t('common:errors.saveFailed'));
     },
   });
 
   const permanentDeleteMutation = useMutation({
     mutationFn: (id: string) => serviceApi.permanentDeleteService(id),
     onSuccess: () => {
-      toast.success('Service permanently deleted');
+      toast.success(t('services:archiveSection.servicePermanentlyDeleted'));
       queryClient.invalidateQueries({ queryKey: ['services-archived'] });
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to delete');
+      toast.error(error.response?.data?.error || t('common:errors.deleteFailed'));
     },
   });
 
@@ -60,7 +60,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
         <ArchiveBoxIcon className="h-5 w-5 text-amber-400" />
         <span className="text-white font-medium">{t('services:archive')}</span>
         <span className="text-xs text-gray-500">({archivedServices.length})</span>
-        <span className="text-xs text-gray-600 ml-auto">Auto-purged after 30 days</span>
+        <span className="text-xs text-gray-600 ml-auto">{t('services:archiveSection.autoPurge')}</span>
       </div>
       {isExpanded && (
         <div className="mt-2 space-y-2">
@@ -69,7 +69,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
               <div>
                 <span className="text-gray-400">{service.name}</span>
                 <span className="text-xs text-gray-600 ml-2">
-                  archived {service.archivedAt ? new Date(service.archivedAt).toLocaleDateString() : ''}
+                  {t('services:archiveSection.archived')} {service.archivedAt ? new Date(service.archivedAt).toLocaleDateString() : ''}
                 </span>
                 {service.backends?.[0] && (
                   <span className="text-xs text-gray-600 ml-2 font-mono">{service.backends[0].url}</span>
@@ -80,15 +80,15 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                   onClick={() => restoreMutation.mutate(service.id)}
                   disabled={restoreMutation.isPending}
                   className="p-1.5 text-green-400 hover:bg-green-500/10 rounded"
-                  title="Restore"
+                  title={t('common:update')}
                 >
                   <ArrowUturnLeftIcon className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={async () => { if (await confirm({ title: 'Delete Service', message: 'Permanently delete this service?', confirmLabel: 'Delete', variant: 'danger' })) permanentDeleteMutation.mutate(service.id); }}
+                  onClick={async () => { if (await confirm({ title: t('services:archiveSection.deleteService'), message: t('services:archiveSection.deleteConfirm'), confirmLabel: t('common:delete'), variant: 'danger' })) permanentDeleteMutation.mutate(service.id); }}
                   disabled={permanentDeleteMutation.isPending}
                   className="p-1.5 text-red-400 hover:bg-red-500/10 rounded"
-                  title="Delete permanently"
+                  title={t('common:delete')}
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>

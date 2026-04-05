@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircleIcon,
@@ -35,18 +36,20 @@ interface UpdateProgressModalProps {
   onClose: () => void;
 }
 
-const STEP_DEFINITIONS: { name: StepName; label: string }[] = [
-  { name: 'pulling', label: 'Pulling image' },
-  { name: 'stopping', label: 'Stopping container' },
-  { name: 'removing', label: 'Removing old container' },
-  { name: 'deploying', label: 'Deploying new container' },
-  { name: 'verifying', label: 'Verifying health' },
-];
-
 export default function UpdateProgressModal({ instanceId, instanceName, jobId, onClose }: UpdateProgressModalProps) {
+  const { t } = useTranslation(['containers', 'common']);
   const queryClient = useQueryClient();
+
+  const stepDefinitions: { name: StepName; label: string }[] = [
+    { name: 'pulling', label: t('containers:updateProgress.pulling') },
+    { name: 'stopping', label: t('containers:updateProgress.stopping') },
+    { name: 'removing', label: t('containers:updateProgress.removing') },
+    { name: 'deploying', label: t('containers:updateProgress.deploying') },
+    { name: 'verifying', label: t('containers:updateProgress.verifying') },
+  ];
+
   const [steps, setSteps] = useState<StepState[]>(
-    STEP_DEFINITIONS.map(s => ({ ...s, status: 'pending', message: '' }))
+    stepDefinitions.map(s => ({ ...s, status: 'pending', message: '' }))
   );
   const [finished, setFinished] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -109,9 +112,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
     if (step === 'complete') {
       setFinished(true);
       setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
-      if (message.toLowerCase().includes('up to date')) {
-        setAlreadyUpToDate(true);
-      }
+      if (message.toLowerCase().includes('up to date')) setAlreadyUpToDate(true);
       setAutoCloseIn(5);
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
       queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
@@ -127,10 +128,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
       return;
     }
 
-    if (step === 'rollback') {
-      setRollbackMessage(message);
-      return;
-    }
+    if (step === 'rollback') { setRollbackMessage(message); return; }
 
     setSteps(prev => prev.map(s => s.name === step ? { ...s, status, message, detail: event.detail } : s));
   };
@@ -151,11 +149,11 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
   };
 
   const getStatusText = (): string => {
-    if (connectionLost) return 'Connection lost';
-    if (alreadyUpToDate) return 'Already up to date';
-    if (hasError) return 'Update failed';
-    if (finished) return `Update complete (${formatElapsed(elapsed)})`;
-    return `Updating... ${formatElapsed(elapsed)}`;
+    if (connectionLost) return t('containers:updateProgress.connectionLost');
+    if (alreadyUpToDate) return t('containers:updateProgress.alreadyUpToDate');
+    if (hasError) return t('containers:updateProgress.updateFailed');
+    if (finished) return t('containers:updateProgress.updateComplete', { elapsed: formatElapsed(elapsed) });
+    return t('containers:updateProgress.updating', { elapsed: formatElapsed(elapsed) });
   };
 
   const getStatusColor = (): string => {
@@ -186,18 +184,18 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
             <div className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
               <CheckCircleIcon className="h-8 w-8 text-blue-400 flex-shrink-0" />
               <div>
-                <p className="text-white font-medium">No update needed</p>
-                <p className="text-sm text-gray-400 mt-0.5">This container is already running the latest version.</p>
+                <p className="text-white font-medium">{t('containers:updateProgress.noUpdateNeeded')}</p>
+                <p className="text-sm text-gray-400 mt-0.5">{t('containers:updateProgress.latestVersion')}</p>
               </div>
             </div>
           ) : connectionLost ? (
             <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
               <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />
-              <p className="text-white font-medium">Connection lost</p>
-              <p className="text-sm text-gray-400 text-center">The update may still be running in the background.</p>
+              <p className="text-white font-medium">{t('containers:updateProgress.connectionLost')}</p>
+              <p className="text-sm text-gray-400 text-center">{t('containers:updateProgress.connectionLostDetail')}</p>
               <button onClick={handleRetryConnection}
                 className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm transition-colors">
-                Retry connection
+                {t('containers:updateProgress.retryConnection')}
               </button>
             </div>
           ) : (
@@ -224,7 +222,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
         <div className="p-5 border-t border-gray-700 flex justify-end">
           <button onClick={handleClose}
             className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-white">
-            {autoCloseIn > 0 ? `Close (${autoCloseIn}s)` : 'Close'}
+            {autoCloseIn > 0 ? t('containers:updateProgress.closeIn', { seconds: autoCloseIn }) : t('common:close')}
           </button>
         </div>
       </div>

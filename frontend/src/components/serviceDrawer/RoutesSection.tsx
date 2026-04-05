@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { routeApi, domainApi } from '../../services/api';
@@ -20,20 +21,13 @@ interface RoutesSectionProps {
 }
 
 const DEFAULT_ROUTE_FORM: DrawerRouteFormData = {
-  domainId: '',
-  subdomain: '@',
-  pathPrefix: '',
-  type: 'HTTP',
-  enabled: true,
-  tlsEnabled: true,
-  websocket: false,
-  stripPrefix: false,
-  wafEnabled: false,
-  wafMode: 'BLOCK',
-  wafLevel: 'MEDIUM',
+  domainId: '', subdomain: '@', pathPrefix: '', type: 'HTTP',
+  enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
+  wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 };
 
 export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: RoutesSectionProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
@@ -51,7 +45,7 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
   const createRouteMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => routeApi.createRoute(data),
     onSuccess: () => {
-      toast.success('Route created');
+      toast.success(t('services:routes.routeCreated'));
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['routes'] });
       setShowAddRoute(false);
@@ -59,14 +53,14 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
       onRefresh?.();
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to create route');
+      toast.error(error.response?.data?.error || t('common:errors.saveFailed'));
     },
   });
 
   const updateRouteMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => routeApi.updateRoute(id, data),
     onSuccess: () => {
-      toast.success('Route updated');
+      toast.success(t('services:routes.routeUpdated'));
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['routes'] });
       setEditingRoute(null);
@@ -74,27 +68,27 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
       onRefresh?.();
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to update route');
+      toast.error(error.response?.data?.error || t('common:errors.saveFailed'));
     },
   });
 
   const deleteRouteMutation = useMutation({
     mutationFn: (id: string) => routeApi.deleteRoute(id),
     onSuccess: () => {
-      toast.success('Route deleted');
+      toast.success(t('services:routes.routeDeleted'));
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['routes'] });
       onRefresh?.();
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to delete route');
+      toast.error(error.response?.data?.error || t('common:errors.deleteFailed'));
     },
   });
 
   const toggleRouteMutation = useMutation({
     mutationFn: (id: string) => routeApi.toggleRoute(id),
     onSuccess: () => {
-      toast.success('Route toggled');
+      toast.success(t('services:routes.routeToggled'));
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['routes'] });
       onRefresh?.();
@@ -115,16 +109,11 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
 
   const handleEditRoute = (route: Route): void => {
     setRouteForm({
-      domainId: route.domainId || '',
-      subdomain: route.subdomain || '@',
-      pathPrefix: route.pathPrefix || '',
-      type: route.type || 'HTTP',
-      enabled: route.enabled !== false,
-      tlsEnabled: route.tlsEnabled !== false,
-      websocket: route.websocket || false,
-      stripPrefix: route.stripPrefix || false,
-      wafEnabled: route.wafEnabled || false,
-      wafMode: route.wafMode || 'BLOCK',
+      domainId: route.domainId || '', subdomain: route.subdomain || '@',
+      pathPrefix: route.pathPrefix || '', type: route.type || 'HTTP',
+      enabled: route.enabled !== false, tlsEnabled: route.tlsEnabled !== false,
+      websocket: route.websocket || false, stripPrefix: route.stripPrefix || false,
+      wafEnabled: route.wafEnabled || false, wafMode: route.wafMode || 'BLOCK',
       wafLevel: route.wafLevel || 'MEDIUM',
     });
     setEditingRoute(route);
@@ -133,10 +122,8 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
 
   const handleSaveRoute = (): void => {
     const data: Record<string, unknown> = {
-      ...routeForm,
-      serviceUrl: getDefaultServiceUrl(),
-      serviceName: service.name,
-      serviceId: service.id,
+      ...routeForm, serviceUrl: getDefaultServiceUrl(),
+      serviceName: service.name, serviceId: service.id,
     };
     if (editingRoute) {
       updateRouteMutation.mutate({ id: editingRoute.id, data });
@@ -158,12 +145,11 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <GlobeAltIcon className="h-4 w-4 text-cyan-400" />
-          <span className="text-white font-medium">Routes</span>
+          <span className="text-white font-medium">{t('services:routes.title')}</span>
           <span className="text-xs text-gray-500">({service.routes?.length || 0})</span>
         </div>
-        <button
-          onClick={handleAddRoute}
-          className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded" title="Add route">
+        <button onClick={handleAddRoute}
+          className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded" title={t('services:routes.addRoute')}>
           <PlusIcon className="h-4 w-4" />
         </button>
       </div>
@@ -182,15 +168,15 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
               <RouteItem key={route.id} route={route}
                 onToggle={() => toggleRouteMutation.mutate(route.id)}
                 onEdit={() => handleEditRoute(route)}
-                onDelete={async () => { if (await confirm({ title: 'Delete Route', message: 'Delete this route?', confirmLabel: 'Delete', variant: 'danger' })) deleteRouteMutation.mutate(route.id); }}
+                onDelete={async () => { if (await confirm({ title: t('services:routes.deleteRoute'), message: t('services:routes.deleteRouteConfirm'), confirmLabel: t('common:delete'), variant: 'danger' })) deleteRouteMutation.mutate(route.id); }}
               />
             ))
           ) : !showAddRoute && (
             <div className="text-center py-6">
               <GlobeAltIcon className="h-8 w-8 text-gray-600 mx-auto mb-2" />
-              <p className="text-gray-500 text-sm">No routes</p>
+              <p className="text-gray-500 text-sm">{t('services:routes.noRoutes')}</p>
               <button onClick={handleAddRoute} className="mt-2 text-primary-400 hover:text-primary-300 text-sm">
-                Add a route
+                {t('services:routes.addARoute')}
               </button>
             </div>
           )}

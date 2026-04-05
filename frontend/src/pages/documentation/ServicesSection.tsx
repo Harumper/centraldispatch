@@ -1,17 +1,18 @@
+import { useTranslation } from 'react-i18next';
 import { Alert } from './DocHelpers';
 
 export default function ServicesSection() {
+  const { t } = useTranslation(['docs']);
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Services</h2>
-        <p className="text-gray-400">
-          Backend application representation with health monitoring and lifecycle management.
-        </p>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:services.title')}</h2>
+        <p className="text-gray-400">{t('docs:services.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Health Check Methods</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.healthCheckMethods')}</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
             <span className="px-2 py-0.5 bg-green-500/20 text-green-300 rounded text-sm font-mono">TCP</span>
@@ -37,7 +38,7 @@ export default function ServicesSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Statuses</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.statuses')}</h3>
         <div className="flex flex-wrap gap-2">
           <span className="px-3 py-1 bg-green-500/20 text-green-300 rounded-full text-sm">ONLINE</span>
           <span className="px-3 py-1 bg-red-500/20 text-red-300 rounded-full text-sm">OFFLINE</span>
@@ -47,10 +48,8 @@ export default function ServicesSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Automated Health Checks</h3>
-        <p className="text-gray-300 mb-3">
-          A scheduler runs periodic health checks to continuously monitor service availability.
-        </p>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.automatedHealthChecks')}</h3>
+        <p className="text-gray-300 mb-3">{t('docs:services.automatedHealthChecksDesc')}</p>
         <div className="space-y-2 text-sm text-gray-400">
           <div className="flex items-start gap-2">
             <span className="text-primary-400 mt-0.5">&#x2022;</span>
@@ -68,14 +67,10 @@ export default function ServicesSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Service Archiving</h3>
-        <p className="text-gray-300 mb-3">
-          Services are archived rather than permanently deleted, providing a safety net
-          against accidental removal.
-        </p>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.serviceArchiving')}</h3>
+        <p className="text-gray-300 mb-3">{t('docs:services.serviceArchivingDesc')}</p>
         <Alert type="info">
-          Archived services are automatically purged after <strong>30 days</strong>.
-          Within that window, they can be restored to their previous state at any time.
+          <span dangerouslySetInnerHTML={{ __html: t('docs:services.serviceArchivingAlert') }} />
         </Alert>
       </div>
     </div>

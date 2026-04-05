@@ -1,17 +1,18 @@
+import { useTranslation } from 'react-i18next';
 import { Alert } from './DocHelpers';
 
 export default function NotificationsSection() {
+  const { t } = useTranslation(['docs']);
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Notifications</h2>
-        <p className="text-gray-400">
-          Configure alert channels to receive real-time notifications on system events.
-        </p>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:notifications.title')}</h2>
+        <p className="text-gray-400">{t('docs:notifications.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Channel Types</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.channelTypes')}</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
             <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded text-sm font-mono">Email</span>
@@ -29,10 +30,10 @@ export default function NotificationsSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Supported Events</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.supportedEvents')}</h3>
         <div className="space-y-4">
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">Container Events</div>
+            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.containerEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Update available', 'Updated', 'Failed', 'Stopped', 'Started'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded bg-blue-500/20 text-blue-300">{e}</span>
@@ -40,7 +41,7 @@ export default function NotificationsSection() {
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">Certificate Events</div>
+            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.certificateEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Expiring', 'Renewed', 'Failed'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300">{e}</span>
@@ -48,7 +49,7 @@ export default function NotificationsSection() {
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">Backup Events</div>
+            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.backupEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Completed', 'Failed'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded bg-green-500/20 text-green-300">{e}</span>
@@ -56,7 +57,7 @@ export default function NotificationsSection() {
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">Health Events</div>
+            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.healthEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Service unhealthy', 'Service recovered'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded bg-red-500/20 text-red-300">{e}</span>
@@ -64,7 +65,7 @@ export default function NotificationsSection() {
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">System Events</div>
+            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.systemEvents')}</div>
             <div className="flex flex-wrap gap-2">
               <span className="text-xs px-2 py-1 rounded bg-gray-500/20 text-gray-300">Error</span>
             </div>
@@ -73,7 +74,7 @@ export default function NotificationsSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Setup</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.setup')}</h3>
         <ol className="list-decimal list-inside space-y-2 text-gray-300">
           <li>Create a notification channel and provide the required credentials (SMTP settings, webhook URL, etc.)</li>
           <li>Use the <strong>Test Connection</strong> button to verify delivery</li>
@@ -82,8 +83,7 @@ export default function NotificationsSection() {
       </div>
 
       <Alert type="info">
-        Notifications are sent on <strong>status transitions</strong> only (e.g. ONLINE to OFFLINE),
-        not on every check cycle. This prevents alert fatigue while ensuring you are informed of changes.
+        <span dangerouslySetInnerHTML={{ __html: t('docs:notifications.alertTransitions') }} />
       </Alert>
     </div>
   );

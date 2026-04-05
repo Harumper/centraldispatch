@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
@@ -25,6 +26,7 @@ interface BackendForm {
 }
 
 export default function BackendsSection({ service, isOpen, onToggle, onRefresh }: BackendsSectionProps) {
+  const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [backends, setBackends] = useState<BackendForm[]>([]);
@@ -61,17 +63,16 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
       backends: backends.filter(b => b.url.trim()),
     }),
     onSuccess: () => {
-      toast.success('Backends updated');
+      toast.success(t('services:drawer.backendsUpdated'));
       setIsEditing(false);
       queryClient.invalidateQueries({ queryKey: ['services'] });
       onRefresh?.();
     },
     onError: (error: { response?: { data?: { error?: string } } }) => {
-      toast.error(error.response?.data?.error || 'Failed to update backends');
+      toast.error(error.response?.data?.error || t('services:drawer.failedUpdateBackends'));
     },
   });
 
-  // Show for all services (not just load-balanced) since backends are the source of truth
   const hasBackends = service.backends && service.backends.length > 0;
   if (!service.loadBalancer && !hasBackends) return null;
 
@@ -80,14 +81,12 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <ScaleIcon className="h-4 w-4 text-purple-400" />
-          <span className="text-white font-medium">Backends</span>
+          <span className="text-white font-medium">{t('services:backends.title')}</span>
           <span className="text-xs text-gray-500">({service.backends?.length || 0})</span>
         </div>
         {!isEditing && (
-          <button
-            onClick={startEditing}
-            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
-          >
+          <button onClick={startEditing}
+            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
@@ -97,7 +96,7 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
         <div className="p-4 pt-0 space-y-2">
           {service.lbStrategy && (
             <div className="text-xs text-gray-500 mb-2">
-              Strategy: {service.lbStrategy.toLowerCase().replace('_', ' ')}
+              {t('services:backends.strategy')}: {service.lbStrategy.toLowerCase().replace('_', ' ')}
             </div>
           )}
 
@@ -105,51 +104,36 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
             <div className="space-y-2">
               {backends.map((backend, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={backend.url}
+                  <input type="text" value={backend.url}
                     onChange={(e) => updateBackend(idx, 'url', e.target.value)}
                     placeholder="http://10.0.0.1:8080"
-                    className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-primary-500"
-                  />
+                    className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-primary-500" />
                   {service.lbStrategy === 'WEIGHTED' && (
-                    <input
-                      type="number"
-                      value={backend.weight}
+                    <input type="number" value={backend.weight}
                       onChange={(e) => updateBackend(idx, 'weight', parseInt(e.target.value) || 1)}
                       className="w-16 px-2 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
-                      min={1}
-                    />
+                      min={1} />
                   )}
-                  <button
-                    onClick={() => removeBackend(idx)}
-                    className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg"
-                  >
+                  <button onClick={() => removeBackend(idx)}
+                    className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg">
                     <TrashIcon className="h-4 w-4" />
                   </button>
                 </div>
               ))}
-              <button
-                onClick={addBackend}
-                className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1"
-              >
+              <button onClick={addBackend}
+                className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1">
                 <PlusIcon className="h-4 w-4" />
-                Add backend
+                {t('services:backends.addBackend')}
               </button>
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  onClick={cancelEditing}
+                <button onClick={cancelEditing}
                   className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
-                  title="Cancel"
-                >
+                  title={t('common:cancel')}>
                   <XMarkIcon className="h-5 w-5" />
                 </button>
-                <button
-                  onClick={() => saveMutation.mutate()}
-                  disabled={saveMutation.isPending}
+                <button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}
                   className="p-1.5 text-green-400 hover:text-green-300 hover:bg-green-500/10 rounded disabled:opacity-50"
-                  title="Save"
-                >
+                  title={t('common:save')}>
                   <CheckIcon className="h-5 w-5" />
                 </button>
               </div>
@@ -163,7 +147,7 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
                   }`} />
                   <span className="text-white font-mono text-sm flex-1">{backend.url}</span>
                   {service.lbStrategy === 'WEIGHTED' && backend.weight && (
-                    <span className="text-xs text-gray-500">weight: {backend.weight}</span>
+                    <span className="text-xs text-gray-500">{t('services:backends.weight')}: {backend.weight}</span>
                   )}
                 </div>
               ))}

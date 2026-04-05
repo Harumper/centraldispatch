@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { NotificationChannelType } from '../../types';
 
 interface EmailFormProps {
@@ -16,12 +17,14 @@ export function EmailForm({
   smtpUser, setSmtpUser, smtpPass, setSmtpPass, emailFrom, setEmailFrom,
   emailTo, setEmailTo, isEdit,
 }: EmailFormProps) {
+  const { t } = useTranslation(['notifications']);
+
   return (
     <div className="space-y-3 p-4 bg-gray-900 rounded-lg">
-      <h4 className="text-sm font-medium text-gray-300">SMTP Configuration</h4>
+      <h4 className="text-sm font-medium text-gray-300">{t('notifications:config.smtpConfiguration')}</h4>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">SMTP Host *</label>
+          <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.smtpHost')} *</label>
           <input type="text" value={smtpHost}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSmtpHost(e.target.value)}
             placeholder="smtp.gmail.com"
@@ -29,7 +32,7 @@ export function EmailForm({
             required />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Port</label>
+          <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.smtpPort')}</label>
           <input type="number" value={smtpPort}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSmtpPort(e.target.value)}
             placeholder="587"
@@ -38,14 +41,14 @@ export function EmailForm({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Username</label>
+          <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.username')}</label>
           <input type="text" value={smtpUser}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSmtpUser(e.target.value)}
             placeholder="user@gmail.com"
             className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500" />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Password {isEdit && '(leave empty to keep)'}</label>
+          <label className="block text-xs text-gray-400 mb-1">{isEdit ? t('notifications:config.passwordKeep') : t('notifications:config.password')}</label>
           <input type="password" value={smtpPass}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSmtpPass(e.target.value)}
             placeholder="--------"
@@ -56,17 +59,17 @@ export function EmailForm({
         <input type="checkbox" id="smtpSecure" checked={smtpSecure}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSmtpSecure(e.target.checked)}
           className="rounded bg-gray-900 border-gray-600 text-primary-500" />
-        <label htmlFor="smtpSecure" className="text-sm text-gray-300">Use TLS/SSL (port 465)</label>
+        <label htmlFor="smtpSecure" className="text-sm text-gray-300">{t('notifications:config.useTls')}</label>
       </div>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">From Address</label>
+        <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.fromAddress')}</label>
         <input type="text" value={emailFrom}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailFrom(e.target.value)}
           placeholder="Traefik Manager <alerts@example.com>"
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500" />
       </div>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Recipients * (comma separated)</label>
+        <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.recipientsComma')} *</label>
         <input type="text" value={emailTo}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailTo(e.target.value)}
           placeholder="admin@example.com, ops@example.com"
@@ -84,20 +87,22 @@ interface DiscordFormProps {
 }
 
 export function DiscordForm({ discordWebhookUrl, setDiscordWebhookUrl, discordUsername, setDiscordUsername, isEdit }: DiscordFormProps) {
+  const { t } = useTranslation(['notifications']);
+
   return (
     <div className="space-y-3 p-4 bg-gray-900 rounded-lg">
-      <h4 className="text-sm font-medium text-gray-300">Discord Configuration</h4>
+      <h4 className="text-sm font-medium text-gray-300">{t('notifications:config.discordConfiguration')}</h4>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Webhook URL * {isEdit && '(leave empty to keep)'}</label>
+        <label className="block text-xs text-gray-400 mb-1">{isEdit ? t('notifications:config.webhookKeep') : t('notifications:config.webhookUrl')} *</label>
         <input type="url" value={discordWebhookUrl}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDiscordWebhookUrl(e.target.value)}
           placeholder="https://discord.com/api/webhooks/..."
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500"
           required={!isEdit} />
-        <p className="text-xs text-gray-500 mt-1">Create a webhook in Discord: Server Settings &rarr; Integrations &rarr; Webhooks</p>
+        <p className="text-xs text-gray-500 mt-1">{t('notifications:config.discordWebhookHint')}</p>
       </div>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Bot Username</label>
+        <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.botUsername')}</label>
         <input type="text" value={discordUsername}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDiscordUsername(e.target.value)}
           placeholder="Traefik Manager"
@@ -114,17 +119,19 @@ interface SignalFormProps {
 }
 
 export function SignalForm({ signalApiUrl, setSignalApiUrl, signalSenderNumber, setSignalSenderNumber, signalRecipients, setSignalRecipients }: SignalFormProps) {
+  const { t } = useTranslation(['notifications']);
+
   return (
     <div className="space-y-3 p-4 bg-gray-900 rounded-lg">
-      <h4 className="text-sm font-medium text-gray-300">Signal Configuration</h4>
+      <h4 className="text-sm font-medium text-gray-300">{t('notifications:config.signalConfiguration')}</h4>
       <p className="text-xs text-gray-500">
-        Requires signal-cli-rest-api running. See:{' '}
+        {t('notifications:config.signalDescription')}{' '}
         <a href="https://github.com/bbernhard/signal-cli-rest-api" target="_blank" rel="noreferrer" className="text-primary-400 hover:underline">
           github.com/bbernhard/signal-cli-rest-api
         </a>
       </p>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">API URL *</label>
+        <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.apiUrl')} *</label>
         <input type="url" value={signalApiUrl}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSignalApiUrl(e.target.value)}
           placeholder="http://signal:8080"
@@ -132,7 +139,7 @@ export function SignalForm({ signalApiUrl, setSignalApiUrl, signalSenderNumber, 
           required />
       </div>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Sender Phone Number *</label>
+        <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.senderPhone')} *</label>
         <input type="text" value={signalSenderNumber}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSignalSenderNumber(e.target.value)}
           placeholder="+33612345678"
@@ -140,7 +147,7 @@ export function SignalForm({ signalApiUrl, setSignalApiUrl, signalSenderNumber, 
           required />
       </div>
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Recipients * (comma separated phone numbers)</label>
+        <label className="block text-xs text-gray-400 mb-1">{t('notifications:config.recipientsPhoneComma')} *</label>
         <input type="text" value={signalRecipients}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSignalRecipients(e.target.value)}
           placeholder="+33698765432, +33611223344"
@@ -158,20 +165,22 @@ interface ChannelTypeSelectorProps {
 }
 
 export function ChannelTypeSelector({ type, setType, channelTypeIcons }: ChannelTypeSelectorProps) {
+  const { t } = useTranslation(['notifications']);
+
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-300 mb-2">Channel Type</label>
+      <label className="block text-sm font-medium text-gray-300 mb-2">{t('notifications:modal.channelType')}</label>
       <div className="grid grid-cols-3 gap-2">
-        {(['EMAIL', 'DISCORD', 'SIGNAL'] as const).map((t) => {
-          const Icon = channelTypeIcons[t];
-          const isSelected = type === t;
+        {(['EMAIL', 'DISCORD', 'SIGNAL'] as const).map((ct) => {
+          const Icon = channelTypeIcons[ct];
+          const isSelected = type === ct;
           return (
-            <button key={t} type="button" onClick={() => setType(t)}
+            <button key={ct} type="button" onClick={() => setType(ct)}
               className={`flex items-center justify-center gap-2 p-3 rounded-lg border ${
                 isSelected ? 'border-primary-500 bg-primary-500/10 text-primary-400' : 'border-gray-700 text-gray-400 hover:border-gray-600'
               }`}>
               {Icon && <Icon className="w-5 h-5" />}
-              <span>{t}</span>
+              <span>{ct}</span>
             </button>
           );
         })}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { notificationsApi } from '../../services/api';
@@ -13,6 +14,7 @@ interface ChannelLogsTabProps {
 }
 
 export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
+  const { t } = useTranslation(['notifications', 'common']);
   const { data, isLoading } = useQuery<LogsResponse>({
     queryKey: ['notification-logs', channelId],
     queryFn: () => notificationsApi.getLogs({ channelId, limit: 50 }).then((r) => r.data),
@@ -22,7 +24,7 @@ export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
 
   return (
     <div>
-      <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-6">Recent Logs</h3>
+      <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-6">{t('notifications:logs.recentLogs')}</h3>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -30,8 +32,8 @@ export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
         </div>
       ) : logs.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
-          <p>No logs yet for this channel</p>
-          <p className="text-sm mt-1">Send a test notification to generate a log entry</p>
+          <p>{t('notifications:logs.noLogs')}</p>
+          <p className="text-sm mt-1">{t('notifications:logs.noLogsHint')}</p>
         </div>
       ) : (
         <div className="divide-y divide-gray-700">
