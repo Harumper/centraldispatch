@@ -1,0 +1,132 @@
+import { useState, useEffect } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { serviceApi } from '../../services/api';
+import { PencilIcon } from '@heroicons/react/24/outline';
+import type { Service } from '../../types/models';
+import type { AxiosError } from 'axios';
+
+interface GeneralSectionProps {
+  service: Service;
+  onRefresh: () => void;
+}
+
+interface InfoForm {
+  name: string; description: string; protocol: string;
+  environment: string; healthEndpoint: string; tags: string;
+}
+
+const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+
+function InfoCard({ label, value }: { label: string; value: string | undefined }) {
+  return (
+    <div className="p-4 bg-gray-900/50 rounded-lg">
+      <p className="text-sm text-gray-400 mb-1">{label}</p>
+      <p className="text-base text-white">{value || '-'}</p>
+    </div>
+  );
+}
+
+export default function GeneralSection({ service, onRefresh }: GeneralSectionProps) {
+  const queryClient = useQueryClient();
+  const [isEditing, setIsEditing] = useState(false);
+  const [form, setForm] = useState<InfoForm>({
+    name: '', description: '', protocol: 'http',
+    environment: '', healthEndpoint: '', tags: '',
+  });
+
+  useEffect(() => {
+    setForm({
+      name: service.name || '', description: service.description || '',
+      protocol: service.protocol || 'http', environment: service.environment || '',
+      healthEndpoint: service.healthEndpoint || '', tags: service.tags?.join(', ') || '',
+    });
+  }, [service]);
+
+  const updateMut = useMutation({
+    mutationFn: (data: Record<string, unknown>) => serviceApi.updateService(service.id, data),
+    onSuccess: () => {
+      toast.success('Service updated');
+      queryClient.invalidateQueries({ queryKey: ['service', service.id] });
+      queryClient.invalidateQueries({ queryKey: ['services'] });
+      setIsEditing(false);
+      onRefresh();
+    },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Update failed'),
+  });
+
+  const handleSave = () => {
+    updateMut.mutate({
+      name: form.name, description: form.description, protocol: form.protocol,
+      environment: form.environment, healthEndpoint: form.healthEndpoint,
+      tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+    });
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Service Information</h2>
+        {!isEditing && (
+          <button onClick={() => setIsEditing(true)} className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">
+            <PencilIcon className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {isEditing ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm text-gray-400 mb-1 block">Name</label>
+              <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
+            </div>
+            <div>
+              <label className="text-sm text-gray-400 mb-1 block">Protocol</label>
+              <select value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })} className={inputClass}>
+                <option value="http">HTTP</option><option value="https">HTTPS</option>
+                <option value="h2c">H2C</option><option value="tcp">TCP</option><option value="udp">UDP</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm text-gray-400 mb-1 block">Environment</label>
+              <select value={form.environment} onChange={e => setForm({ ...form, environment: e.target.value })} className={inputClass}>
+                <option value="">None</option><option value="production">Production</option>
+                <option value="staging">Staging</option><option value="development">Development</option>
+                <option value="testing">Testing</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm text-gray-400 mb-1 block">Health Endpoint</label>
+              <input type="text" value={form.healthEndpoint} onChange={e => setForm({ ...form, healthEndpoint: e.target.value })} placeholder="/health" className={inputClass} />
+            </div>
+          </div>
+          <div>
+            <label className="text-sm text-gray-400 mb-1 block">Description</label>
+            <input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} />
+          </div>
+          <div>
+            <label className="text-sm text-gray-400 mb-1 block">Tags</label>
+            <input type="text" value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} placeholder="api, backend, nodejs" className={inputClass} />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+            <button onClick={handleSave} disabled={updateMut.isPending}
+              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
+              {updateMut.isPending ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-6">
+          <InfoCard label="Name" value={service.name} />
+          <InfoCard label="Protocol" value={service.protocol?.toUpperCase()} />
+          <InfoCard label="Description" value={service.description || '-'} />
+          <InfoCard label="Environment" value={service.environment || '-'} />
+          <InfoCard label="Health Endpoint" value={service.healthEndpoint || '-'} />
+          <InfoCard label="Tags" value={service.tags?.length ? service.tags.join(', ') : '-'} />
+        </div>
+      )}
+    </div>
+  );
+}

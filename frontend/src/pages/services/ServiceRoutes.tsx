@@ -129,11 +129,11 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
   const isSaving = createMut.isPending || updateMut.isPending;
 
   return (
-    <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
-      <div className="flex items-center justify-between border-b border-gray-700 pb-4 mb-6">
+    <div>
+      <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-white">Routes</h2>
-          <span className="text-sm text-gray-400">({service.routes?.length || 0})</span>
+          <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Routes</h2>
+          <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-400">{service.routes?.length || 0}</span>
         </div>
         <button onClick={() => { setEditingRoute(null); setForm({ ...DEFAULT_FORM }); setShowForm(true); }}
           className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors" title="Add route">
