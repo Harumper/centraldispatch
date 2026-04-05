@@ -64,7 +64,7 @@ export function EmailFields({
       <div>
         <label className="block text-xs text-gray-400 mb-1">From Address</label>
         <input type="text" value={emailFrom} onChange={(e) => setEmailFrom(e.target.value)}
-          placeholder="Traefik Manager <alerts@example.com>"
+          placeholder="CentralDispatch <alerts@example.com>"
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500" />
       </div>
       <div>
@@ -109,7 +109,7 @@ export function DiscordFields({
         <label className="block text-xs text-gray-400 mb-1">Bot Username</label>
         <input type="text" value={discordUsername}
           onChange={(e) => setDiscordUsername(e.target.value)}
-          placeholder="Traefik Manager"
+          placeholder="CentralDispatch"
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-primary-500" />
       </div>
     </div>

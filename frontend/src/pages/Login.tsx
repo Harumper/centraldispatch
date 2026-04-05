@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-import { ServerStackIcon } from '@heroicons/react/24/solid';
 
 export default function Login() {
   const { isAuthenticated, login, checkAuth } = useAuthStore();
@@ -22,11 +21,9 @@ export default function Login() {
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="p-4 bg-primary-600 rounded-2xl">
-              <ServerStackIcon className="h-12 w-12 text-content-primary" />
-            </div>
+            <img src="/assets/logo.png" alt="CentralDispatch" className="h-12 w-12 rounded" />
           </div>
-          <h1 className="text-3xl font-bold text-content-primary mb-2">Traefik Manager</h1>
+          <h1 className="text-3xl font-bold text-content-primary mb-2">CentralDispatch</h1>
           <p className="text-content-secondary">
             Multi-instance Traefik management with drag & drop
           </p>
@@ -57,7 +54,7 @@ export default function Login() {
         </div>
 
         <div className="mt-8 text-center text-sm text-content-muted">
-          <p>Traefik Manager v2.0</p>
+          <p>CentralDispatch v2.0</p>
           <p>Manage your reverse proxy infrastructure visually</p>
         </div>
       </div>

@@ -51,7 +51,7 @@ export default function Layout() {
       <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col">
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-border">
-          <ServerStackIcon className="h-8 w-8 text-primary-500" />
+          <img src="/assets/logo.png" alt="CentralDispatch" className="h-8 w-8 rounded" />
           <span className="ml-3 text-xl font-bold text-content-primary">{t('appName')}</span>
         </div>
 

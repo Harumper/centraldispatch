@@ -65,7 +65,7 @@ export function EmailForm({
         <label className="block text-xs text-content-secondary mb-1">{t('notifications:config.fromAddress')}</label>
         <input type="text" value={emailFrom}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailFrom(e.target.value)}
-          placeholder="Traefik Manager <alerts@example.com>"
+          placeholder="CentralDispatch <alerts@example.com>"
           className="w-full bg-surface-secondary border border-border rounded px-2 py-1.5 text-sm text-content-primary focus:outline-none focus:border-primary-500" />
       </div>
       <div>
@@ -105,7 +105,7 @@ export function DiscordForm({ discordWebhookUrl, setDiscordWebhookUrl, discordUs
         <label className="block text-xs text-content-secondary mb-1">{t('notifications:config.botUsername')}</label>
         <input type="text" value={discordUsername}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDiscordUsername(e.target.value)}
-          placeholder="Traefik Manager"
+          placeholder="CentralDispatch"
           className="w-full bg-surface-secondary border border-border rounded px-2 py-1.5 text-sm text-content-primary focus:outline-none focus:border-primary-500" />
       </div>
     </div>

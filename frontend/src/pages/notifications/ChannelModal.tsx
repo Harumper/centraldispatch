@@ -40,7 +40,7 @@ export default function ChannelModal({ channel, events, onClose, onSaved }: Chan
 
   // Discord fields
   const [discordWebhookUrl, setDiscordWebhookUrl] = useState<string>('');
-  const [discordUsername, setDiscordUsername] = useState<string>(channel?.discordUsername || 'Traefik Manager');
+  const [discordUsername, setDiscordUsername] = useState<string>(channel?.discordUsername || 'CentralDispatch');
 
   // Signal fields
   const [signalApiUrl, setSignalApiUrl] = useState<string>(channel?.signalApiUrl || '');

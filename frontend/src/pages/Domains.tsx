@@ -68,7 +68,7 @@ export default function Domains() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'traefik-manager-ca.pem';
+      a.download = 'centraldispatch-ca.pem';
       a.click();
       window.URL.revokeObjectURL(url);
       toast.success('CA root downloaded');

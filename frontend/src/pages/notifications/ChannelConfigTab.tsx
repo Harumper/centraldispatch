@@ -51,7 +51,7 @@ export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTa
 
   // Discord fields
   const [discordWebhookUrl, setDiscordWebhookUrl] = useState('');
-  const [discordUsername, setDiscordUsername] = useState(channel.discordUsername || 'Traefik Manager');
+  const [discordUsername, setDiscordUsername] = useState(channel.discordUsername || 'CentralDispatch');
 
   // Signal fields
   const [signalApiUrl, setSignalApiUrl] = useState(channel.signalApiUrl || '');
@@ -92,7 +92,7 @@ export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTa
     setSmtpSecure(channel.smtpSecure); setSmtpUser(channel.smtpUser || '');
     setSmtpPass(''); setEmailFrom(channel.emailFrom || '');
     setEmailTo(channel.emailTo?.join(', ') || '');
-    setDiscordWebhookUrl(''); setDiscordUsername(channel.discordUsername || 'Traefik Manager');
+    setDiscordWebhookUrl(''); setDiscordUsername(channel.discordUsername || 'CentralDispatch');
     setSignalApiUrl(channel.signalApiUrl || ''); setSignalSenderNumber(channel.signalSenderNumber || '');
     setSignalRecipients(channel.signalRecipients?.join(', ') || '');
     setEditing(false);

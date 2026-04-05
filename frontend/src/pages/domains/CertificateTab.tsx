@@ -81,7 +81,7 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
       const r = await certificateApi.downloadCaRoot();
       const blob = new Blob([r.data], { type: 'application/x-pem-file' });
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'traefik-manager-ca.pem'; a.click();
+      const a = document.createElement('a'); a.href = url; a.download = 'centraldispatch-ca.pem'; a.click();
       window.URL.revokeObjectURL(url);
       toast.success('CA root downloaded');
     } catch { toast.error('Failed to download CA root'); }
