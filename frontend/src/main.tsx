@@ -7,6 +7,10 @@ import App from './App';
 import './i18n';
 import './index.css';
 
+// Apply saved theme (default: dark)
+const savedTheme = localStorage.getItem('theme') || 'dark';
+document.documentElement.className = `theme-${savedTheme}`;
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

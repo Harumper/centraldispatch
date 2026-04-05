@@ -1,11 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { systemApi } from '../../services/api';
-
-interface Preferences {
-  theme: 'dark' | 'light';
-}
 
 interface SystemStats {
   traefik?: { total: number; running: number };
@@ -15,34 +11,13 @@ interface SystemStats {
 }
 
 export default function GeneralTab() {
-  const queryClient = useQueryClient();
   const { t, i18n } = useTranslation(['settings', 'common']);
-
-  const { data: preferences } = useQuery<Preferences>({
-    queryKey: ['preferences'],
-    queryFn: () => systemApi.getPreferences().then((res) => res.data),
-  });
+  const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'dark');
 
   const { data: stats } = useQuery<SystemStats>({
     queryKey: ['database-info'],
     queryFn: () => systemApi.getStats().then((res) => res.data),
   });
-
-  const updatePreferences = useMutation({
-    mutationFn: (data: Record<string, unknown>) => systemApi.updatePreferences(data),
-    onSuccess: () => {
-      toast.success(t('settings:general.preferencesSaved'));
-      queryClient.invalidateQueries({ queryKey: ['preferences'] });
-    },
-  });
-
-  const toggleTheme = () => {
-    const newTheme = preferences?.theme === 'dark' ? 'light' : 'dark';
-    updatePreferences.mutate({ theme: newTheme }, {
-      onSuccess: () => {
-        document.documentElement.classList.toggle('dark', newTheme === 'dark');
-      },
-    });
   };
 
   return (
@@ -115,21 +90,23 @@ export default function GeneralTab() {
         <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{t('settings:general.theme')}</h3>
         <div className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg">
           <div>
-            <p className="text-white font-medium">{t('settings:general.darkMode')}</p>
+            <p className="text-white font-medium">{t('settings:general.theme')}</p>
             <p className="text-gray-400 text-xs mt-0.5">{t('settings:general.toggleTheme')}</p>
           </div>
-          <button
-            onClick={toggleTheme}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              preferences?.theme === 'dark' ? 'bg-primary-600' : 'bg-gray-600'
-            }`}
+          <select
+            value={currentTheme}
+            onChange={(e) => {
+              const theme = e.target.value;
+              setCurrentTheme(theme);
+              localStorage.setItem('theme', theme);
+              document.documentElement.className = `theme-${theme}`;
+            }}
+            className="px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
           >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                preferences?.theme === 'dark' ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
+            <option value="dark">Dark</option>
+            <option value="dim">Dim</option>
+            <option value="light">Light</option>
+          </select>
         </div>
       </div>
     </div>

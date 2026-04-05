@@ -2,6 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================
+   Theme System — CSS Variables
+   ============================ */
+
+.theme-dark {
+  --bg-primary: #111827;
+  --bg-secondary: #1f2937;
+  --bg-tertiary: #374151;
+  --bg-overlay: rgba(17, 24, 39, 0.8);
+  --border-primary: #374151;
+  --border-secondary: #4b5563;
+  --text-primary: #ffffff;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --text-inverted: #ffffff;
+}
+
+.theme-dim {
+  --bg-primary: #1e293b;
+  --bg-secondary: #2d3a4a;
+  --bg-tertiary: #3d4d5f;
+  --bg-overlay: rgba(30, 41, 59, 0.8);
+  --border-primary: #475569;
+  --border-secondary: #5a6a7e;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverted: #ffffff;
+}
+
+.theme-light {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f1f5f9;
+  --bg-overlay: rgba(0, 0, 0, 0.2);
+  --border-primary: #e2e8f0;
+  --border-secondary: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-inverted: #ffffff;
+}
+
 /* React Flow custom styles */
 .react-flow__node {
   @apply rounded-lg shadow-lg;
@@ -12,23 +55,29 @@
 }
 
 .react-flow__controls {
-  @apply bg-gray-800 border-gray-700 rounded-lg shadow-lg;
+  background: var(--bg-secondary);
+  border-color: var(--border-primary);
+  @apply rounded-lg shadow-lg;
 }
 
 .react-flow__controls-button {
-  @apply bg-gray-700 border-gray-600 text-gray-300;
+  background: var(--bg-tertiary);
+  border-color: var(--border-secondary);
+  color: var(--text-secondary);
 }
 
 .react-flow__controls-button:hover {
-  @apply bg-gray-600;
+  background: var(--border-primary);
 }
 
 .react-flow__minimap {
-  @apply bg-gray-800 border-gray-700 rounded-lg;
+  background: var(--bg-secondary);
+  border-color: var(--border-primary);
+  @apply rounded-lg;
 }
 
 .react-flow__background {
-  @apply bg-gray-900;
+  background: var(--bg-primary);
 }
 
 /* Custom scrollbar */
@@ -38,15 +87,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-gray-800;
+  background: var(--bg-secondary);
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-600 rounded;
+  background: var(--border-secondary);
+  @apply rounded;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-500;
+  background: var(--text-muted);
 }
 
 /* Animations */
