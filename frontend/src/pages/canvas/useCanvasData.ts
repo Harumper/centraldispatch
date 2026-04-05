@@ -21,8 +21,6 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
     onEdgesChange,
     onConnect,
     loadFromApi,
-    addInternetNode,
-    removeInternetNode,
     connectInternetToTraefik,
   } = useCanvasStore();
 
@@ -66,65 +64,9 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   useEffect(() => {
     if (instances && domains && !canvasStateLoading) {
-      loadFromApi(instances, domains, services || [], canvasState, selectedDomain);
+      loadFromApi(instances, domains, services || [], canvasState, selectedDomain, showInternet);
     }
-  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi, selectedDomain]);
-
-  // Apply persisted connection states to edges
-  useEffect(() => {
-    const connections = (canvasState as Record<string, unknown> | undefined)?.connections as
-      | Record<string, { enabled: boolean }>
-      | undefined;
-    if (connections && edges.length > 0) {
-      const { setEdges } = useCanvasStore.getState();
-      setEdges(
-        edges.map((edge) => {
-          const savedState = connections[edge.id];
-          if (savedState) {
-            return {
-              ...edge,
-              animated: savedState.enabled,
-              data: { ...edge.data, enabled: savedState.enabled },
-            };
-          }
-          return edge;
-        })
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [(canvasState as Record<string, unknown> | undefined)?.connections]);
-
-  // Manage Internet node visibility
-  useEffect(() => {
-    const hasInternetNode = nodes.some((n) => n.type === 'internetNode');
-    if (showInternet && !hasInternetNode && instances && instances.length > 0) {
-      const traefikNodes = nodes.filter((n) => n.type === 'traefikNode');
-      if (traefikNodes.length > 0) {
-        const internetNodeState = (canvasState as Record<string, unknown> | undefined)
-          ?.internetNode as { position: { x: number; y: number } } | undefined;
-        let position: { x: number; y: number };
-        if (internetNodeState?.position) {
-          position = internetNodeState.position;
-        } else {
-          const minY = Math.min(...traefikNodes.map((n) => n.position.y));
-          const avgX =
-            traefikNodes.reduce((sum, n) => sum + n.position.x, 0) / traefikNodes.length;
-          position = { x: avgX, y: minY - 150 };
-        }
-        addInternetNode(position);
-
-        setTimeout(() => {
-          traefikNodes.forEach((node) => {
-            if (node.data.role === 'MASTER') {
-              connectInternetToTraefik(node.id);
-            }
-          });
-        }, 100);
-      }
-    } else if (!showInternet && hasInternetNode) {
-      removeInternetNode();
-    }
-  }, [showInternet, instances, nodes, addInternetNode, removeInternetNode, connectInternetToTraefik, canvasState]);
+  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi, selectedDomain, showInternet]);
 
   // --- Mutations ---
 

@@ -20,6 +20,8 @@ const ELK_OPTIONS = {
   'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
   'elk.edgeRouting': 'SPLINES',
   'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+  'elk.alignment': 'CENTER',
+  'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
 };
 
 /**
@@ -96,11 +98,12 @@ export async function buildCanvasFromApi(
   domains: Domain[],
   services: Service[] = [],
   _canvasState: unknown = null,
-  viewMode: string = 'global'
+  viewMode: string = 'global',
+  showInternet: boolean = true
 ): Promise<BuildResult> {
   const result = viewMode === 'global'
-    ? buildGlobalView(traefikInstances, domains, services)
-    : buildDomainDetailView(traefikInstances, domains, services, viewMode);
+    ? buildGlobalView(traefikInstances, domains, services, showInternet)
+    : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
 
   await applyElkLayout(result.nodes, result.edges);
   return result;
@@ -109,10 +112,22 @@ export async function buildCanvasFromApi(
 // --- Global view ---
 
 function buildGlobalView(
-  instances: TraefikInstance[], domains: Domain[], services: Service[]
+  instances: TraefikInstance[], domains: Domain[], services: Service[], showInternet: boolean
 ): BuildResult {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
+
+  // Internet node at the top — connected to all masters
+  if (showInternet) {
+    nodes.push({
+      id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 },
+      data: { name: 'Internet', status: 'ONLINE' },
+    });
+    const masters = instances.filter((t) => !t.parentId);
+    masters.forEach((m) => {
+      edges.push(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, '#22c55e'));
+    });
+  }
 
   instances.forEach((t) => {
     nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
@@ -160,7 +175,7 @@ function buildGlobalView(
 // --- Domain detail view ---
 
 function buildDomainDetailView(
-  instances: TraefikInstance[], domains: Domain[], services: Service[], domainId: string
+  instances: TraefikInstance[], domains: Domain[], services: Service[], domainId: string, showInternet: boolean
 ): BuildResult {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
@@ -176,6 +191,16 @@ function buildDomainDetailView(
       const master = instances.find((t) => t.id === dispatcher.parentId);
       if (master) relevant.push(master);
     }
+  }
+
+  // Internet node connected to the top of the chain
+  if (showInternet && relevant.length > 0) {
+    const topTraefik = relevant.find((t) => !t.parentId) || relevant[0];
+    nodes.push({
+      id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 },
+      data: { name: 'Internet', status: 'ONLINE' },
+    });
+    edges.push(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, '#22c55e'));
   }
 
   relevant.forEach((t) => {
