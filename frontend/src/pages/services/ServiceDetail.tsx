@@ -14,6 +14,7 @@ import {
   CheckIcon,
   XMarkIcon,
   ServerIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceStatus, ServiceBackend } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
@@ -164,9 +165,6 @@ export default function ServiceDetail() {
               className="flex items-center gap-2 px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-gray-300 transition-colors">
               <ArrowPathIcon className={`h-4 w-4 ${healthMut.isPending ? 'animate-spin' : ''}`} /> Health Check
             </button>
-            <button onClick={handleArchive} className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-colors">
-              <TrashIcon className="h-4 w-4" /> Archive
-            </button>
           </div>
         </div>
       </div>
@@ -267,6 +265,24 @@ export default function ServiceDetail() {
 
       {/* Routes */}
       <ServiceRoutes service={service} onRefresh={refreshQueries} />
+
+      {/* Danger Zone */}
+      <div className="bg-gray-800 rounded-xl border border-red-500/20 p-6">
+        <div className="flex items-center gap-2 mb-3">
+          <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
+          <h3 className="text-red-400 font-medium">Danger Zone</h3>
+        </div>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-gray-300">Archive this service</p>
+            <p className="text-xs text-gray-500 mt-0.5">The service can be restored within 30 days.</p>
+          </div>
+          <button onClick={handleArchive}
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+            <TrashIcon className="h-4 w-4" /> Archive
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
