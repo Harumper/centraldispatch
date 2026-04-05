@@ -25,73 +25,42 @@ const ELK_OPTIONS = {
 };
 
 const SERVICES_PER_ROW = 4;
-const SERVICE_GAP_X = NODE_W + 40; // horizontal gap between services
-const SERVICE_GAP_Y = NODE_H + 40; // vertical gap between service rows
 
 /**
- * Apply ELK layout to non-service nodes, then grid-place services below their domain.
+ * Apply ELK layout to structure nodes (excludes child service nodes).
+ * Service nodes are positioned inside their container via parentNode.
  */
 async function applyElkLayout(nodes: Node[], edges: Edge[]): Promise<void> {
   if (nodes.length === 0) return;
 
-  // Separate service nodes from the rest — ELK handles the hierarchy,
-  // we manually grid-place services below their domain node
-  const serviceNodes = nodes.filter((n) => n.type === 'serviceNode');
-  const structureNodes = nodes.filter((n) => n.type !== 'serviceNode');
-  const serviceEdges = edges.filter((e) => e.source.startsWith('domain-') && e.target.startsWith('service-'));
-  const structureEdges = edges.filter((e) => !serviceEdges.includes(e));
+  // Only layout top-level nodes (not children of a container)
+  const topLevel = nodes.filter((n) => !n.parentNode);
+  if (topLevel.length === 0) return;
 
-  // ELK layout for the structural hierarchy
-  if (structureNodes.length > 0) {
-    const elkGraph = {
-      id: 'root',
-      layoutOptions: ELK_OPTIONS,
-      children: structureNodes.map((n) => ({ id: n.id, width: NODE_W, height: NODE_H })),
-      edges: structureEdges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
-    };
+  // Only edges between top-level nodes
+  const topIds = new Set(topLevel.map((n) => n.id));
+  const topEdges = edges.filter((e) => topIds.has(e.source) && topIds.has(e.target));
 
-    const layout = await elk.layout(elkGraph);
-    if (layout.children) {
-      layout.children.forEach((elkNode) => {
-        const node = structureNodes.find((n) => n.id === elkNode.id);
-        if (node && elkNode.x !== undefined && elkNode.y !== undefined) {
-          node.position = { x: elkNode.x, y: elkNode.y };
-        }
-      });
-    }
-  }
+  const elkGraph = {
+    id: 'root',
+    layoutOptions: ELK_OPTIONS,
+    children: topLevel.map((n) => ({
+      id: n.id,
+      width: n.style?.width ? Number(n.style.width) : NODE_W,
+      height: n.style?.height ? Number(n.style.height) : NODE_H,
+    })),
+    edges: topEdges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+  };
 
-  // Grid-place services below their parent domain in rows of SERVICES_PER_ROW
-  // Group services by their domain (from edges)
-  const servicesByDomain: Record<string, Node[]> = {};
-  serviceEdges.forEach((edge) => {
-    const domainId = edge.source;
-    const svcNode = serviceNodes.find((n) => n.id === edge.target);
-    if (svcNode) {
-      if (!servicesByDomain[domainId]) servicesByDomain[domainId] = [];
-      servicesByDomain[domainId].push(svcNode);
-    }
-  });
-
-  Object.entries(servicesByDomain).forEach(([domainId, svcs]) => {
-    const domainNode = structureNodes.find((n) => n.id === domainId);
-    if (!domainNode) return;
-
-    const domainX = domainNode.position.x;
-    const domainY = domainNode.position.y;
-    const totalCols = Math.min(svcs.length, SERVICES_PER_ROW);
-    const gridWidth = (totalCols - 1) * SERVICE_GAP_X;
-    const startX = domainX + NODE_W / 2 - gridWidth / 2; // center grid under domain
-
-    svcs.forEach((svc, i) => {
-      const col = i % SERVICES_PER_ROW;
-      const row = Math.floor(i / SERVICES_PER_ROW);
-      svc.position = {
-        x: startX + col * SERVICE_GAP_X,
-        y: domainY + NODE_H + 80 + row * SERVICE_GAP_Y,
-      };
+  const layout = await elk.layout(elkGraph);
+  if (layout.children) {
+    layout.children.forEach((elkNode) => {
+      const node = topLevel.find((n) => n.id === elkNode.id);
+      if (node && elkNode.x !== undefined && elkNode.y !== undefined) {
+        node.position = { x: elkNode.x, y: elkNode.y };
+      }
     });
-  });
+  }
 
   // All edges go bottom → top
   edges.forEach((edge) => {
@@ -269,18 +238,44 @@ function buildDomainDetailView(
     edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
   }
 
-  // Services: all edges from domain, nodes have zIndex to render above edges
+  // Services inside a container node (group/bag)
   const linked = getServicesForDomain(services, domainId);
-  linked.forEach((service) => {
+  if (linked.length > 0) {
+    const cols = Math.min(linked.length, SERVICES_PER_ROW);
+    const rows = Math.ceil(linked.length / SERVICES_PER_ROW);
+    const padding = 20;
+    const headerH = 40;
+    const gapX = 20;
+    const gapY = 20;
+    const innerW = NODE_W;
+    const innerH = 80; // compact service height inside container
+    const containerW = padding * 2 + cols * innerW + (cols - 1) * gapX;
+    const containerH = headerH + padding + rows * innerH + (rows - 1) * gapY + padding;
+
+    const containerId = `svc-container-${domainId}`;
     nodes.push({
-      id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 },
-      data: service, zIndex: 10,
+      id: containerId, type: 'serviceContainerNode', position: { x: 0, y: 0 },
+      data: { domainName: domain.name, serviceCount: linked.length, width: containerW, height: containerH },
+      style: { width: containerW, height: containerH },
     });
 
-    const route = service.routes?.find((r) => r.domainId === domainId);
-    const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;
-    edges.push(makeEdge(`edge-s-${service.id}-d-${domainId}`, `domain-${domainId}`, `service-${service.id}`, COLORS.service, label));
-  });
+    edges.push(makeEdge(`edge-container-${domainId}`, `domain-${domainId}`, containerId, COLORS.service));
+
+    linked.forEach((service, i) => {
+      const col = i % SERVICES_PER_ROW;
+      const row = Math.floor(i / SERVICES_PER_ROW);
+      nodes.push({
+        id: `service-${service.id}`, type: 'serviceNode',
+        position: {
+          x: padding + col * (innerW + gapX),
+          y: headerH + padding + row * (innerH + gapY),
+        },
+        data: service,
+        parentNode: containerId,
+        extent: 'parent' as const,
+      });
+    });
+  }
 
   return { nodes, edges };
 }
