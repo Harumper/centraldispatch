@@ -8,7 +8,7 @@ import {
   GlobeAltIcon,
   ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
-import type { TraefikInstance, OvhCredential } from '../types/models';
+import type { TraefikInstance } from '../types/models';
 import DomainCard from './domains/DomainCard';
 import type { DomainWithCounts } from './domains/DomainCard';
 import GeneralTab, { DOMAIN_FORM_INITIAL } from './domains/GeneralTab';
@@ -28,11 +28,6 @@ export default function Domains() {
   const { data: instances } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
-  });
-
-  const { data: ovhCredentials } = useQuery<OvhCredential[]>({
-    queryKey: ['ovh-credentials'],
-    queryFn: () => ovhApi.getCredentials().then((res) => res.data),
   });
 
   const createMutation = useMutation({
@@ -133,9 +128,6 @@ export default function Domains() {
               <GeneralTab
                 formData={formData} setFormData={setFormData}
                 editingDomain={null} instances={instances}
-                ovhCredentials={ovhCredentials}
-                wildcardAnalysis={null} isAnalyzingWildcards={false}
-                onSyncWildcards={() => {}} isSyncingWildcards={false}
                 onSubmit={handleSubmit} onCancel={() => setShowCreate(false)}
               />
             </div>
