@@ -15,87 +15,52 @@ import DomainsSection from './documentation/DomainsSection';
 import ServicesSection from './documentation/ServicesSection';
 import DockerSection from './documentation/DockerSection';
 
-type SectionId = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'docker';
+type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'docker';
 
-interface Section {
-  id: SectionId;
-  name: string;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-}
-
-const sections: Section[] = [
-  { id: 'waf', name: 'WAF (ModSecurity)', icon: ShieldExclamationIcon },
-  { id: 'load-balancer', name: 'Load Balancer', icon: ScaleIcon },
-  { id: 'traefik', name: 'Traefik Instances', icon: ServerStackIcon },
-  { id: 'domains', name: 'Domains & Routes', icon: GlobeAltIcon },
-  { id: 'services', name: 'Services', icon: CubeIcon },
-  { id: 'docker', name: 'Docker Provider', icon: ArrowPathIcon },
+const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'waf', label: 'WAF', Icon: ShieldExclamationIcon },
+  { key: 'load-balancer', label: 'Load Balancer', Icon: ScaleIcon },
+  { key: 'traefik', label: 'Traefik', Icon: ServerStackIcon },
+  { key: 'domains', label: 'Domains', Icon: GlobeAltIcon },
+  { key: 'services', label: 'Services', Icon: CubeIcon },
+  { key: 'docker', label: 'Docker', Icon: ArrowPathIcon },
 ];
 
 export default function Documentation() {
-  const [activeSection, setActiveSection] = useState<SectionId>('waf');
-
-  const renderSection = (): JSX.Element => {
-    switch (activeSection) {
-      case 'waf':
-        return <WafSection />;
-      case 'load-balancer':
-        return <LoadBalancerSection />;
-      case 'traefik':
-        return <TraefikSection />;
-      case 'domains':
-        return <DomainsSection />;
-      case 'services':
-        return <ServicesSection />;
-      case 'docker':
-        return <DockerSection />;
-      default:
-        return <WafSection />;
-    }
-  };
+  const [activeTab, setActiveTab] = useState<TabKey>('waf');
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-8 max-w-5xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <BookOpenIcon className="h-8 w-8 text-primary-500" />
-          <h1 className="text-3xl font-bold text-white">Documentation</h1>
+        <div className="flex items-center gap-3 mb-1">
+          <BookOpenIcon className="h-7 w-7 text-primary-500" />
+          <h1 className="text-2xl font-bold text-white">Documentation</h1>
         </div>
-        <p className="text-gray-400">
-          Guide complet des fonctionnalites de Traefik Manager
-        </p>
+        <p className="text-gray-400 mt-1">Complete guide to Traefik Manager features</p>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Sidebar */}
-        <div className="lg:w-64 flex-shrink-0">
-          <nav className="lg:sticky lg:top-6 space-y-1">
-            {sections.map((section) => {
-              const Icon = section.icon;
-              const isActive = activeSection === section.id;
-              return (
-                <button
-                  key={section.id}
-                  onClick={() => setActiveSection(section.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${
-                    isActive
-                      ? 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
-                      : 'text-gray-400 hover:bg-gray-800 hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                  <span className="font-medium">{section.name}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 mb-8 pb-4 border-b border-gray-700/50">
+        {TAB_CONFIG.map(({ key, label, Icon }) => (
+          <button key={key} onClick={() => setActiveTab(key)}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === key ? 'bg-primary-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}>
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
+      </div>
 
-        {/* Content */}
-        <div className="flex-1 bg-gray-800/50 rounded-xl border border-gray-700 p-6 lg:p-8">
-          {renderSection()}
-        </div>
+      {/* Tab Content */}
+      <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
+        {activeTab === 'waf' && <WafSection />}
+        {activeTab === 'load-balancer' && <LoadBalancerSection />}
+        {activeTab === 'traefik' && <TraefikSection />}
+        {activeTab === 'domains' && <DomainsSection />}
+        {activeTab === 'services' && <ServicesSection />}
+        {activeTab === 'docker' && <DockerSection />}
       </div>
     </div>
   );
