@@ -222,9 +222,11 @@ function buildDomainDetailView(
     edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
   }
 
-  // Services grouped in a single expandable node
+  // Services: individual nodes if ≤4, grouped node if ≥5
   const linked = getServicesForDomain(services, domainId);
-  if (linked.length > 0) {
+  const GROUP_THRESHOLD = 5;
+
+  if (linked.length >= GROUP_THRESHOLD) {
     const groupId = `service-group-${domainId}`;
     nodes.push({
       id: groupId, type: 'serviceGroupNode', position: { x: 0, y: 0 },
@@ -233,14 +235,21 @@ function buildDomainDetailView(
         services: linked.map((s) => ({
           id: s.id, name: s.name, status: s.status,
           host: s.host, port: s.port,
-          backends: s.backends,
-          routes: s.routes,
+          backends: s.backends, routes: s.routes,
         })),
       },
     });
-
     edges.push(makeEdge(`edge-svc-group-${domainId}`, `domain-${domainId}`, groupId, COLORS.service,
-      `${linked.length} service${linked.length > 1 ? 's' : ''}`));
+      `${linked.length} services`));
+  } else {
+    linked.forEach((service) => {
+      nodes.push({
+        id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 }, data: service,
+      });
+      const route = service.routes?.find((r) => r.domainId === domainId);
+      const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;
+      edges.push(makeEdge(`edge-s-${service.id}-d-${domainId}`, `domain-${domainId}`, `service-${service.id}`, COLORS.service, label));
+    });
   }
 
   return { nodes, edges };
