@@ -2,28 +2,23 @@ import { useState, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { traefikApi } from '../../services/api';
+import { traefikApi, containerUpdatesApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import useContainerMutations from './useContainerMutations';
 import { instanceToFormData, INITIAL_FORM_DATA } from './InstanceFormModal';
 import type { InstanceFormData } from './InstanceFormModal';
+import ConfigSection from './ConfigSection';
 import EntryPointsModal from './EntryPointsModal';
 import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
 import WafSection from './WafSection';
 import LogsSection from './LogsSection';
+import UpdateProgressModal from '../../components/updateProgressModal';
 import {
-  ArrowLeftIcon,
-  ServerStackIcon,
-  TrashIcon,
-  PlayIcon,
-  StopIcon,
-  CogIcon,
-  ArrowPathIcon,
-  DocumentTextIcon,
-  AdjustmentsHorizontalIcon,
-  ShieldCheckIcon,
-  CommandLineIcon,
+  ArrowLeftIcon, ServerStackIcon, TrashIcon,
+  PlayIcon, StopIcon, CogIcon, ArrowUpCircleIcon,
+  DocumentTextIcon, AdjustmentsHorizontalIcon,
+  ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosResponse } from 'axios';
@@ -40,6 +35,7 @@ export default function InstanceDetail() {
   const [isEditing, setIsEditing] = useState(false);
   const [configPreview, setConfigPreview] = useState<ConfigPreviewData | null>(null);
   const [configLoading, setConfigLoading] = useState(false);
+  const [updateJobInfo, setUpdateJobInfo] = useState<{ jobId: string } | null>(null);
 
   const { data: instance, isLoading } = useQuery<TraefikInstance>({
     queryKey: ['traefik-instance', id],
@@ -104,6 +100,19 @@ export default function InstanceDetail() {
     }
   };
 
+  const handleUpdate = async () => {
+    if (!instance) return;
+    if (await confirm({ title: 'Update Traefik', message: `Update "${instance.name}" to latest version?\n\nThis will pull the latest image, stop, remove, and recreate the container.`, confirmLabel: 'Update', variant: 'warning' })) {
+      try {
+        const res = await containerUpdatesApi.updateInstance(id!);
+        const { jobId } = res.data as { jobId: string };
+        setUpdateJobInfo({ jobId });
+      } catch (error: any) {
+        toast.error(error.response?.data?.error || 'Failed to start update');
+      }
+    }
+  };
+
   if (isLoading) {
     return <div className="p-8 flex justify-center py-24"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" /></div>;
   }
@@ -120,6 +129,7 @@ export default function InstanceDetail() {
   }
 
   const masterInstances = instances?.filter(i => i.role === 'MASTER' && i.id !== id) || [];
+  const hasDomains = (instance?.domains?.length || 0) > 0;
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
@@ -143,7 +153,7 @@ export default function InstanceDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {instance.status === 'RUNNING' ? (
-            <button onClick={() => stopMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-gray-300 transition-colors">
+            <button onClick={() => stopMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors">
               <StopIcon className="h-4 w-4" /> Stop
             </button>
           ) : instance.status === 'STOPPED' ? (
@@ -155,8 +165,9 @@ export default function InstanceDetail() {
             className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:opacity-50 transition-colors">
             <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} /> Deploy
           </button>
-          <button onClick={handleDelete} className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-colors">
-            <TrashIcon className="h-4 w-4" /> Delete
+          <button onClick={handleUpdate} disabled={instance.status === 'PENDING'}
+            className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 text-cyan-400 rounded-lg hover:bg-cyan-500/30 disabled:opacity-50 transition-colors">
+            <ArrowUpCircleIcon className="h-4 w-4" /> Update
           </button>
         </div>
       </div>
@@ -210,91 +221,33 @@ export default function InstanceDetail() {
           )
         )}
       </div>
+
+      {/* Danger Zone */}
+      <div className="mt-8 bg-red-500/5 border border-red-500/20 rounded-xl p-6">
+        <div className="flex items-center gap-2 mb-3">
+          <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
+          <h3 className="text-red-400 font-medium">Danger Zone</h3>
+        </div>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-gray-300">Delete this instance</p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {hasDomains ? 'Detach all domains before deleting this instance.' : 'This action cannot be undone.'}
+            </p>
+          </div>
+          <button onClick={handleDelete} disabled={hasDomains}
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            <TrashIcon className="h-4 w-4" /> Delete Instance
+          </button>
+        </div>
+      </div>
+
+      {/* Update Progress Modal */}
+      {updateJobInfo && instance && (
+        <UpdateProgressModal instanceId={id!} instanceName={instance.name}
+          jobId={updateJobInfo.jobId} onClose={() => setUpdateJobInfo(null)} />
+      )}
     </div>
   );
 }
 
-/* Inline config section — shows instance details or edit form */
-function ConfigSection({ instance, formData, setFormData, isEditing, onStartEdit, onCancel, onSubmit, masterInstances, isPending }: {
-  instance: TraefikInstance; formData: InstanceFormData; setFormData: React.Dispatch<React.SetStateAction<InstanceFormData>>;
-  isEditing: boolean; onStartEdit: () => void; onCancel: () => void; onSubmit: (e: FormEvent) => void;
-  masterInstances: TraefikInstance[]; isPending: boolean;
-}) {
-  const inputCls = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/50';
-  const parentName = instance.parentId ? masterInstances.find(m => m.id === instance.parentId)?.name || 'Unknown' : 'Standalone';
-
-  if (!isEditing) {
-    return (
-      <div className="space-y-5">
-        <div className="flex justify-between items-center">
-          <h3 className="text-white font-medium">Instance Configuration</h3>
-          <button onClick={onStartEdit} className="px-3 py-1.5 text-sm text-primary-400 hover:bg-primary-500/10 rounded-lg">Edit</button>
-        </div>
-        <div className="grid grid-cols-2 gap-6">
-          <InfoField label="Name" value={instance.name} />
-          <InfoField label="Role" value={instance.role} />
-          <InfoField label="Container" value={instance.containerName} mono />
-          <InfoField label="Status" value={instance.status} />
-          {instance.role === 'DISPATCHER' && <InfoField label="Parent Instance" value={parentName} />}
-          {instance.role === 'MASTER' && (
-            <>
-              <InfoField label="HTTP Port" value={String(instance.httpPort)} />
-              <InfoField label="HTTPS Port" value={String(instance.httpsPort)} />
-              {instance.dashboardPort && <InfoField label="Dashboard Port" value={String(instance.dashboardPort)} />}
-            </>
-          )}
-          <InfoField label="Docker Network" value={instance.dockerNetwork || 'N/A'} />
-          <InfoField label="Domains" value={String(instance.domains?.length || 0)} />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      <h3 className="text-white font-medium">Edit Configuration</h3>
-      <div className="grid grid-cols-2 gap-6">
-        <div><label className="block text-sm text-gray-400 mb-1">Name</label>
-          <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className={inputCls} /></div>
-        <div><label className="block text-sm text-gray-400 mb-1">Role</label>
-          <select value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value as InstanceFormData['role'] })} className={inputCls}>
-            <option value="MASTER">Master</option><option value="DISPATCHER">Dispatcher</option>
-          </select></div>
-      </div>
-      {formData.role === 'DISPATCHER' && masterInstances.length > 0 && (
-        <div><label className="block text-sm text-gray-400 mb-1">Parent Instance</label>
-          <select value={formData.parentId} onChange={e => setFormData({ ...formData, parentId: e.target.value })} className={inputCls}>
-            <option value="">Standalone</option>
-            {masterInstances.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select></div>
-      )}
-      {formData.role === 'MASTER' && (
-        <div className="grid grid-cols-3 gap-6">
-          <div><label className="block text-sm text-gray-400 mb-1">HTTP Port</label>
-            <input type="number" value={formData.httpPort} onChange={e => setFormData({ ...formData, httpPort: e.target.value })} className={inputCls} /></div>
-          <div><label className="block text-sm text-gray-400 mb-1">HTTPS Port</label>
-            <input type="number" value={formData.httpsPort} onChange={e => setFormData({ ...formData, httpsPort: e.target.value })} className={inputCls} /></div>
-          <div><label className="block text-sm text-gray-400 mb-1">Dashboard Port</label>
-            <input type="number" value={formData.dashboardPort} onChange={e => setFormData({ ...formData, dashboardPort: e.target.value })} className={inputCls} /></div>
-        </div>
-      )}
-      <InfoField label="Container" value={instance.containerName} mono />
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-gray-400 hover:text-white">Cancel</button>
-        <button type="submit" disabled={isPending}
-          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50">
-          {isPending ? 'Saving...' : 'Save'}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function InfoField({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="p-4 bg-gray-900/50 rounded-lg">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className={`text-white text-base ${mono ? 'font-mono' : ''}`}>{value}</p>
-    </div>
-  );
-}
