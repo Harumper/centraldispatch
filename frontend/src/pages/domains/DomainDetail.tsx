@@ -136,6 +136,10 @@ export default function DomainDetail() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    saveFormData();
+  };
+
+  const saveFormData = () => {
     updateMutation.mutate({
       ...formData,
       traefikId: formData.traefikId || null,
@@ -217,18 +221,15 @@ export default function DomainDetail() {
       {/* Tab Content */}
       <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
         {activeTab === 'general' && (
-          <GeneralTab
-            formData={formData} setFormData={setFormData}
-            editingDomain={domain} instances={instances}
-            ovhCredentials={ovhCredentials}
-            wildcardAnalysis={wildcardAnalysis}
-            isAnalyzingWildcards={isAnalyzingWildcards}
-            onSyncWildcards={() => syncWildcardsMutation.mutate()}
-            isSyncingWildcards={syncWildcardsMutation.isPending}
-            onSubmit={handleSubmit} onCancel={() => navigate('/domains')}
-          />
+          <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
+            instances={instances} onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
         )}
-        {activeTab === 'certificate' && <CertificateTab domain={domain} />}
+        {activeTab === 'certificate' && (
+          <CertificateTab domain={domain} formData={formData} setFormData={setFormData}
+            wildcardAnalysis={wildcardAnalysis} isAnalyzingWildcards={isAnalyzingWildcards}
+            onSyncWildcards={() => syncWildcardsMutation.mutate()} isSyncingWildcards={syncWildcardsMutation.isPending}
+            onSaveCertConfig={saveFormData} />
+        )}
         {activeTab === 'dynhost' && (
           <DynHostTab domain={domain} publicIp={publicIp ?? null}
             onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)} />
