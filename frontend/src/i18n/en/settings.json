@@ -1,0 +1,78 @@
+{
+  "title": "Settings",
+  "subtitle": "Application configuration and preferences",
+  "tabs": {
+    "general": "General",
+    "acme": "ACME",
+    "containerUpdates": "Container Updates",
+    "importExport": "Import / Export",
+    "account": "Account"
+  },
+  "general": {
+    "application": "Application",
+    "version": "Version",
+    "architecture": "Architecture",
+    "database": "Database",
+    "systemStatus": "System Status",
+    "traefikInstances": "Traefik Instances",
+    "domains": "Domains",
+    "routes": "Routes",
+    "dnsRecords": "DNS Records",
+    "running": "Running",
+    "active": "Active",
+    "language": "Language",
+    "interfaceLanguage": "Interface Language",
+    "chooseLanguage": "Choose language",
+    "theme": "Theme",
+    "darkMode": "Dark Mode",
+    "toggleTheme": "Toggle theme"
+  },
+  "acme": {
+    "acmeConfig": "ACME Configuration",
+    "email": "Email",
+    "challengeType": "Challenge Type",
+    "httpChallenge": "HTTP Challenge",
+    "dnsChallenge": "DNS Challenge",
+    "dnsProvider": "DNS Provider",
+    "dnsDelay": "DNS Delay",
+    "dnsResolvers": "DNS Resolvers",
+    "ovhCredential": "OVH Credential",
+    "configured": "Configured",
+    "notConfigured": "Not configured"
+  },
+  "updates": {
+    "containerAutoUpdates": "Container Auto-Updates",
+    "enableChecking": "Enable update checking",
+    "checkSchedule": "Check Schedule",
+    "autoApply": "Auto-apply updates",
+    "maintenanceWindow": "Maintenance Window",
+    "startHour": "Start Hour",
+    "endHour": "End Hour",
+    "notifyOnAvailable": "Notify when updates available",
+    "notifyOnSuccess": "Notify on successful update",
+    "notifyOnFailure": "Notify on failed update",
+    "checkNow": "Check Now",
+    "lastCheck": "Last Check",
+    "lastUpdate": "Last Update"
+  },
+  "importExport": {
+    "traefikInstance": "Traefik Instance",
+    "allInstances": "All Instances",
+    "yamlConfig": "YAML Configuration",
+    "preview": "Preview",
+    "import": "Import",
+    "export": "Export",
+    "domainsToCreate": "Domains to create",
+    "routesToCreate": "Routes to create",
+    "skipped": "Skipped",
+    "errors": "Errors",
+    "closePreview": "Close Preview"
+  },
+  "account": {
+    "accountInfo": "Account Information",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "userId": "User ID"
+  }
+}

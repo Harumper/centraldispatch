@@ -1,0 +1,56 @@
+{
+  "title": "Notifications",
+  "subtitle": "Configurez les canaux de notification et les abonnements aux événements",
+  "addChannel": "Ajouter un canal",
+  "noChannels": "Aucun canal de notification configuré",
+  "details": "Détails du canal",
+  "testNotification": "Tester la notification",
+  "eventsSubscribed": "Événements abonnés",
+  "tabs": {
+    "general": "Général",
+    "configuration": "Configuration",
+    "events": "Événements",
+    "logs": "Logs",
+    "advanced": "Avancé"
+  },
+  "general": {
+    "channelInfo": "Informations du canal",
+    "name": "Nom",
+    "description": "Description",
+    "type": "Type",
+    "enabled": "Activé"
+  },
+  "config": {
+    "smtpHost": "Hôte SMTP",
+    "smtpPort": "Port SMTP",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "useTls": "Utiliser TLS",
+    "fromAddress": "Adresse d'expédition",
+    "recipients": "Destinataires",
+    "webhookUrl": "URL du webhook",
+    "botUsername": "Nom du bot",
+    "apiUrl": "URL de l'API",
+    "senderPhone": "Téléphone de l'expéditeur"
+  },
+  "events": {
+    "subscribeEvents": "S'abonner aux événements",
+    "selectAll": "Tout sélectionner",
+    "deselectAll": "Tout désélectionner",
+    "categories": {
+      "container": "Événements de conteneur",
+      "certificate": "Événements de certificat",
+      "backup": "Événements de sauvegarde",
+      "health": "Événements de santé",
+      "system": "Événements système"
+    }
+  },
+  "logs": {
+    "recentLogs": "Logs récents",
+    "subject": "Sujet",
+    "timestamp": "Horodatage",
+    "success": "Succès",
+    "failed": "Échoué",
+    "error": "Erreur"
+  }
+}

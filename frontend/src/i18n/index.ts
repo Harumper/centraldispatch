@@ -5,18 +5,68 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 // English
 import enCommon from './en/common.json';
 import enNav from './en/nav.json';
+import enDashboard from './en/dashboard.json';
+import enCanvas from './en/canvas.json';
+import enContainers from './en/containers.json';
+import enDomains from './en/domains.json';
+import enServices from './en/services.json';
+import enNotifications from './en/notifications.json';
+import enOvh from './en/ovh.json';
+import enSettings from './en/settings.json';
+import enApikeys from './en/apikeys.json';
+import enUsers from './en/users.json';
+import enDocs from './en/docs.json';
 
 // French
 import frCommon from './fr/common.json';
 import frNav from './fr/nav.json';
+import frDashboard from './fr/dashboard.json';
+import frCanvas from './fr/canvas.json';
+import frContainers from './fr/containers.json';
+import frDomains from './fr/domains.json';
+import frServices from './fr/services.json';
+import frNotifications from './fr/notifications.json';
+import frOvh from './fr/ovh.json';
+import frSettings from './fr/settings.json';
+import frApikeys from './fr/apikeys.json';
+import frUsers from './fr/users.json';
+import frDocs from './fr/docs.json';
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources: {
-      en: { common: enCommon, nav: enNav },
-      fr: { common: frCommon, nav: frNav },
+      en: {
+        common: enCommon,
+        nav: enNav,
+        dashboard: enDashboard,
+        canvas: enCanvas,
+        containers: enContainers,
+        domains: enDomains,
+        services: enServices,
+        notifications: enNotifications,
+        ovh: enOvh,
+        settings: enSettings,
+        apikeys: enApikeys,
+        users: enUsers,
+        docs: enDocs,
+      },
+      fr: {
+        common: frCommon,
+        nav: frNav,
+        dashboard: frDashboard,
+        canvas: frCanvas,
+        containers: frContainers,
+        domains: frDomains,
+        services: frServices,
+        notifications: frNotifications,
+        ovh: frOvh,
+        settings: frSettings,
+        apikeys: frApikeys,
+        users: frUsers,
+        docs: frDocs,
+      },
     },
     defaultNS: 'common',
     fallbackLng: 'en',

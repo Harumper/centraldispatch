@@ -1,0 +1,37 @@
+{
+  "title": "OVH Credentials",
+  "subtitle": "Manage your OVH API credentials for DNS management",
+  "addCredential": "Add Credential",
+  "noCredentials": "No OVH credentials configured",
+  "domainsLinked": "Domains linked",
+  "details": "Credential Details",
+  "testConnection": "Test Connection",
+  "endpoint": "Endpoint",
+  "tabs": {
+    "general": "General",
+    "secrets": "Secrets",
+    "domains": "Domains",
+    "advanced": "Advanced"
+  },
+  "general": {
+    "information": "Credential Information",
+    "name": "Name",
+    "endpoint": "Endpoint",
+    "status": "Status",
+    "created": "Created",
+    "lastUsed": "Last Used",
+    "domains": "Linked Domains"
+  },
+  "secrets": {
+    "updateSecrets": "Update Secrets",
+    "appKey": "Application Key",
+    "appSecret": "Application Secret",
+    "consumerKey": "Consumer Key",
+    "allFieldsRequired": "All fields are required",
+    "saveSecrets": "Save Secrets"
+  },
+  "advanced": {
+    "deleteCredential": "Delete Credential",
+    "unlinkDomainsFirst": "Unlink all domains from this credential before deleting."
+  }
+}

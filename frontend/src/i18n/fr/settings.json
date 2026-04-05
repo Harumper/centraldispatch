@@ -1,0 +1,78 @@
+{
+  "title": "Paramètres",
+  "subtitle": "Configuration et préférences de l'application",
+  "tabs": {
+    "general": "Général",
+    "acme": "ACME",
+    "containerUpdates": "Mises à jour des conteneurs",
+    "importExport": "Import / Export",
+    "account": "Compte"
+  },
+  "general": {
+    "application": "Application",
+    "version": "Version",
+    "architecture": "Architecture",
+    "database": "Base de données",
+    "systemStatus": "État du système",
+    "traefikInstances": "Instances Traefik",
+    "domains": "Domaines",
+    "routes": "Routes",
+    "dnsRecords": "Enregistrements DNS",
+    "running": "En cours",
+    "active": "Actif",
+    "language": "Langue",
+    "interfaceLanguage": "Langue de l'interface",
+    "chooseLanguage": "Choisir la langue",
+    "theme": "Thème",
+    "darkMode": "Mode sombre",
+    "toggleTheme": "Basculer le thème"
+  },
+  "acme": {
+    "acmeConfig": "Configuration ACME",
+    "email": "Email",
+    "challengeType": "Type de défi",
+    "httpChallenge": "Défi HTTP",
+    "dnsChallenge": "Défi DNS",
+    "dnsProvider": "Fournisseur DNS",
+    "dnsDelay": "Délai DNS",
+    "dnsResolvers": "Résolveurs DNS",
+    "ovhCredential": "Identifiant OVH",
+    "configured": "Configuré",
+    "notConfigured": "Non configuré"
+  },
+  "updates": {
+    "containerAutoUpdates": "Mises à jour automatiques des conteneurs",
+    "enableChecking": "Activer la vérification des mises à jour",
+    "checkSchedule": "Planification des vérifications",
+    "autoApply": "Appliquer automatiquement les mises à jour",
+    "maintenanceWindow": "Fenêtre de maintenance",
+    "startHour": "Heure de début",
+    "endHour": "Heure de fin",
+    "notifyOnAvailable": "Notifier quand des mises à jour sont disponibles",
+    "notifyOnSuccess": "Notifier en cas de mise à jour réussie",
+    "notifyOnFailure": "Notifier en cas d'échec de mise à jour",
+    "checkNow": "Vérifier maintenant",
+    "lastCheck": "Dernière vérification",
+    "lastUpdate": "Dernière mise à jour"
+  },
+  "importExport": {
+    "traefikInstance": "Instance Traefik",
+    "allInstances": "Toutes les instances",
+    "yamlConfig": "Configuration YAML",
+    "preview": "Aperçu",
+    "import": "Importer",
+    "export": "Exporter",
+    "domainsToCreate": "Domaines à créer",
+    "routesToCreate": "Routes à créer",
+    "skipped": "Ignorés",
+    "errors": "Erreurs",
+    "closePreview": "Fermer l'aperçu"
+  },
+  "account": {
+    "accountInfo": "Informations du compte",
+    "name": "Nom",
+    "email": "Email",
+    "role": "Rôle",
+    "userId": "Identifiant utilisateur"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "allDomains": "Tous les domaines",
+  "legend": "Légende",
+  "connections": "Connexions",
+  "nodeColors": {
+    "internet": "Internet",
+    "master": "Maître",
+    "dispatcher": "Répartiteur",
+    "domain": "Domaine",
+    "service": "Service",
+    "backend": "Backend"
+  },
+  "internetToggle": "Afficher le nœud Internet",
+  "refresh": "Actualiser",
+  "configSynced": "Configuration synchronisée",
+  "applyChanges": "Appliquer les modifications",
+  "applying": "Application en cours...",
+  "pendingChanges": "Modifications en attente"
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Clés API",
+  "subtitle": "Gérez les clés API pour les intégrations externes",
+  "createApiKey": "Créer une clé API",
+  "exportEndpoint": "Endpoint d'export",
+  "activeKeys": "Clés actives",
+  "security": "Sécurité",
+  "saveApiKeyNow": "Enregistrez cette clé API maintenant. Elle ne sera plus affichée.",
+  "copied": "Copié !",
+  "dismiss": "Fermer",
+  "name": "Nom",
+  "description": "Description",
+  "permissions": "Permissions",
+  "allowedIps": "IPs autorisées",
+  "expiresAt": "Date d'expiration",
+  "revoke": "Révoquer",
+  "noKeys": "Aucune clé API créée pour le moment"
+}

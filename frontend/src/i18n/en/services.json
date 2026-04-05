@@ -1,0 +1,58 @@
+{
+  "title": "Services",
+  "subtitle": "Manage your backend services and load balancing",
+  "addService": "Add Service",
+  "checkAllHealth": "Check All Health",
+  "details": "Service Details",
+  "healthCheck": "Health Check",
+  "archive": "Archive",
+  "noServices": "No services configured yet",
+  "tabs": {
+    "general": "General",
+    "backends": "Backends",
+    "routes": "Routes",
+    "advanced": "Advanced"
+  },
+  "general": {
+    "serviceInfo": "Service Information",
+    "name": "Name",
+    "protocol": "Protocol",
+    "environment": "Environment",
+    "healthEndpoint": "Health Endpoint",
+    "healthCheckMethod": "Health Check Method",
+    "checkInterval": "Check Interval",
+    "description": "Description",
+    "tags": "Tags"
+  },
+  "backends": {
+    "title": "Backends",
+    "count": "Backend count",
+    "strategy": "Strategy",
+    "addBackend": "Add Backend",
+    "url": "URL",
+    "weight": "Weight",
+    "healthy": "Healthy",
+    "unhealthy": "Unhealthy",
+    "legacy": "Legacy",
+    "noBackends": "No backends configured"
+  },
+  "routes": {
+    "title": "Routes",
+    "addRoute": "Add Route",
+    "domain": "Domain",
+    "subdomain": "Subdomain",
+    "pathPrefix": "Path Prefix",
+    "routeType": "Route Type",
+    "tls": "TLS",
+    "waf": "WAF",
+    "websocket": "WebSocket",
+    "stripPrefix": "Strip Prefix",
+    "noRoutes": "No routes configured",
+    "editInServices": "Edit in Services"
+  },
+  "advanced": {
+    "archiveService": "Archive Service",
+    "archiveDescription": "Archiving a service disables all its routes and removes it from the active configuration.",
+    "restoreWithin30Days": "You can restore the service within 30 days."
+  }
+}

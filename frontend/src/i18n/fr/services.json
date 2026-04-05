@@ -1,0 +1,58 @@
+{
+  "title": "Services",
+  "subtitle": "Gérez vos services backend et la répartition de charge",
+  "addService": "Ajouter un service",
+  "checkAllHealth": "Vérifier la santé",
+  "details": "Détails du service",
+  "healthCheck": "Bilan de santé",
+  "archive": "Archiver",
+  "noServices": "Aucun service configuré pour le moment",
+  "tabs": {
+    "general": "Général",
+    "backends": "Backends",
+    "routes": "Routes",
+    "advanced": "Avancé"
+  },
+  "general": {
+    "serviceInfo": "Informations du service",
+    "name": "Nom",
+    "protocol": "Protocole",
+    "environment": "Environnement",
+    "healthEndpoint": "Endpoint de santé",
+    "healthCheckMethod": "Méthode de vérification",
+    "checkInterval": "Intervalle de vérification",
+    "description": "Description",
+    "tags": "Étiquettes"
+  },
+  "backends": {
+    "title": "Backends",
+    "count": "Nombre de backends",
+    "strategy": "Stratégie",
+    "addBackend": "Ajouter un backend",
+    "url": "URL",
+    "weight": "Poids",
+    "healthy": "Sain",
+    "unhealthy": "Défaillant",
+    "legacy": "Hérité",
+    "noBackends": "Aucun backend configuré"
+  },
+  "routes": {
+    "title": "Routes",
+    "addRoute": "Ajouter une route",
+    "domain": "Domaine",
+    "subdomain": "Sous-domaine",
+    "pathPrefix": "Préfixe de chemin",
+    "routeType": "Type de route",
+    "tls": "TLS",
+    "waf": "WAF",
+    "websocket": "WebSocket",
+    "stripPrefix": "Supprimer le préfixe",
+    "noRoutes": "Aucune route configurée",
+    "editInServices": "Modifier dans les services"
+  },
+  "advanced": {
+    "archiveService": "Archiver le service",
+    "archiveDescription": "L'archivage d'un service désactive toutes ses routes et le retire de la configuration active.",
+    "restoreWithin30Days": "Vous pouvez restaurer le service dans les 30 jours."
+  }
+}

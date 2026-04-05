@@ -1,0 +1,18 @@
+{
+  "title": "API Keys",
+  "subtitle": "Manage API keys for external integrations",
+  "createApiKey": "Create API Key",
+  "exportEndpoint": "Export Endpoint",
+  "activeKeys": "Active Keys",
+  "security": "Security",
+  "saveApiKeyNow": "Save this API key now. It will not be shown again.",
+  "copied": "Copied!",
+  "dismiss": "Dismiss",
+  "name": "Name",
+  "description": "Description",
+  "permissions": "Permissions",
+  "allowedIps": "Allowed IPs",
+  "expiresAt": "Expires At",
+  "revoke": "Revoke",
+  "noKeys": "No API keys created yet"
+}

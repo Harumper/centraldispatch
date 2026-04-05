@@ -1,0 +1,26 @@
+{
+  "title": "Tableau de bord",
+  "subtitle": "Vue d'ensemble de votre infrastructure Traefik",
+  "stats": {
+    "instances": "Instances",
+    "running": "En cours",
+    "domains": "Domaines",
+    "routes": "Routes"
+  },
+  "quickActions": {
+    "title": "Actions rapides"
+  },
+  "recentActivity": {
+    "title": "Activité récente",
+    "viewAll": "Tout voir",
+    "noActivity": "Aucune activité récente"
+  },
+  "table": {
+    "name": "Nom",
+    "role": "Rôle",
+    "status": "Statut",
+    "ports": "Ports",
+    "domains": "Domaines"
+  },
+  "createOne": "En créer une"
+}

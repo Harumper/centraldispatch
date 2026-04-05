@@ -1,0 +1,26 @@
+{
+  "title": "Dashboard",
+  "subtitle": "Overview of your Traefik infrastructure",
+  "stats": {
+    "instances": "Instances",
+    "running": "Running",
+    "domains": "Domains",
+    "routes": "Routes"
+  },
+  "quickActions": {
+    "title": "Quick Actions"
+  },
+  "recentActivity": {
+    "title": "Recent Activity",
+    "viewAll": "View all",
+    "noActivity": "No recent activity"
+  },
+  "table": {
+    "name": "Name",
+    "role": "Role",
+    "status": "Status",
+    "ports": "Ports",
+    "domains": "Domains"
+  },
+  "createOne": "Create one"
+}

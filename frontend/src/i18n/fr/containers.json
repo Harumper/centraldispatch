@@ -1,0 +1,62 @@
+{
+  "title": "Instances Traefik",
+  "subtitle": "Gérez vos conteneurs de reverse proxy Traefik",
+  "newInstance": "Nouvelle instance",
+  "details": "Détails de l'instance",
+  "deploy": "Déployer",
+  "redeploy": "Redéployer",
+  "stop": "Arrêter",
+  "start": "Démarrer",
+  "update": "Mettre à jour",
+  "regenConfig": "Regénérer la config",
+  "testConnection": "Tester la connexion",
+  "viewLogs": "Voir les logs",
+  "previewConfig": "Aperçu de la config",
+  "deleteInstance": "Supprimer l'instance",
+  "noInstances": "Aucune instance Traefik pour le moment",
+  "pendingUpdates": {
+    "title": "Mises à jour en attente",
+    "applyUpdate": "Appliquer la mise à jour",
+    "currentVersion": "Version actuelle",
+    "newVersion": "Nouvelle version",
+    "available": "mise à jour disponible",
+    "availablePlural": "mises à jour disponibles",
+    "noUpdates": "Tous les conteneurs sont à jour"
+  },
+  "tabs": {
+    "configuration": "Configuration",
+    "entryPoints": "Points d'entrée",
+    "waf": "WAF",
+    "logs": "Logs",
+    "configPreview": "Aperçu de la config",
+    "advanced": "Avancé",
+    "updates": "Mises à jour"
+  },
+  "config": {
+    "instanceConfiguration": "Configuration de l'instance",
+    "name": "Nom",
+    "role": "Rôle",
+    "container": "Conteneur",
+    "status": "Statut",
+    "parentInstance": "Instance parente",
+    "httpPort": "Port HTTP",
+    "httpsPort": "Port HTTPS",
+    "dashboardPort": "Port du tableau de bord",
+    "dockerNetwork": "Réseau Docker",
+    "domains": "Domaines"
+  },
+  "waf": {
+    "wafConfig": "Configuration du WAF",
+    "mode": "Mode",
+    "paranoiaLevel": "Niveau de paranoïa",
+    "container": "Conteneur WAF",
+    "network": "Réseau",
+    "deployWaf": "Déployer le WAF",
+    "removeWaf": "Supprimer le WAF",
+    "exclusions": "Exclusions"
+  },
+  "danger": {
+    "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",
+    "detachDomainsFirst": "Détachez tous les domaines de cette instance avant de la supprimer."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "allDomains": "All Domains",
+  "legend": "Legend",
+  "connections": "Connections",
+  "nodeColors": {
+    "internet": "Internet",
+    "master": "Master",
+    "dispatcher": "Dispatcher",
+    "domain": "Domain",
+    "service": "Service",
+    "backend": "Backend"
+  },
+  "internetToggle": "Show Internet node",
+  "refresh": "Refresh",
+  "configSynced": "Configuration synced",
+  "applyChanges": "Apply Changes",
+  "applying": "Applying...",
+  "pendingChanges": "Pending changes"
+}

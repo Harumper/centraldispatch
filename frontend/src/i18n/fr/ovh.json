@@ -1,0 +1,37 @@
+{
+  "title": "Identifiants OVH",
+  "subtitle": "Gérez vos identifiants API OVH pour la gestion DNS",
+  "addCredential": "Ajouter un identifiant",
+  "noCredentials": "Aucun identifiant OVH configuré",
+  "domainsLinked": "Domaines liés",
+  "details": "Détails de l'identifiant",
+  "testConnection": "Tester la connexion",
+  "endpoint": "Point d'accès",
+  "tabs": {
+    "general": "Général",
+    "secrets": "Secrets",
+    "domains": "Domaines",
+    "advanced": "Avancé"
+  },
+  "general": {
+    "information": "Informations de l'identifiant",
+    "name": "Nom",
+    "endpoint": "Point d'accès",
+    "status": "Statut",
+    "created": "Créé le",
+    "lastUsed": "Dernière utilisation",
+    "domains": "Domaines liés"
+  },
+  "secrets": {
+    "updateSecrets": "Mettre à jour les secrets",
+    "appKey": "Clé d'application",
+    "appSecret": "Secret d'application",
+    "consumerKey": "Clé consommateur",
+    "allFieldsRequired": "Tous les champs sont requis",
+    "saveSecrets": "Enregistrer les secrets"
+  },
+  "advanced": {
+    "deleteCredential": "Supprimer l'identifiant",
+    "unlinkDomainsFirst": "Dissociez tous les domaines de cet identifiant avant de le supprimer."
+  }
+}

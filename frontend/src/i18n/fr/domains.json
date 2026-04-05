@@ -1,0 +1,59 @@
+{
+  "title": "Domaines",
+  "subtitle": "Gérez vos domaines et enregistrements DNS",
+  "addDomain": "Ajouter un domaine",
+  "caRoot": "Certificat racine",
+  "details": "Détails du domaine",
+  "sync": "Synchroniser",
+  "noDomains": "Aucun domaine configuré pour le moment",
+  "tabs": {
+    "general": "Général",
+    "certificate": "Certificat",
+    "dynhost": "DynHost",
+    "routes": "Routes",
+    "advanced": "Paramètres"
+  },
+  "general": {
+    "identity": "Identité",
+    "infrastructure": "Infrastructure",
+    "traefikInstance": "Instance Traefik",
+    "provider": "Fournisseur",
+    "wwwRedirect": "Redirection WWW",
+    "description": "Description"
+  },
+  "certificate": {
+    "certificateConfig": "Configuration du certificat",
+    "certificateType": "Type de certificat",
+    "wildcardSans": "SANs wildcard",
+    "certificateStatus": "Statut du certificat",
+    "generate": "Générer",
+    "regenerate": "Regénérer",
+    "downloadCaRoot": "Télécharger le certificat racine",
+    "letsencrypt": "Let's Encrypt",
+    "mkcert": "mkcert",
+    "manual": "Manuel",
+    "noCertificate": "Aucun certificat configuré"
+  },
+  "dynhost": {
+    "publicIp": "IP publique",
+    "lastRecordedIp": "Dernière IP enregistrée",
+    "lastUpdate": "Dernière mise à jour",
+    "enabled": "Activé",
+    "provider": "Fournisseur",
+    "hostname": "Nom d'hôte",
+    "credentials": "Identifiants",
+    "checkInterval": "Intervalle de vérification",
+    "testUpdate": "Tester la mise à jour",
+    "saveDynhost": "Enregistrer le DynHost",
+    "deleteDynhost": "Supprimer le DynHost"
+  },
+  "routes": {
+    "configuredRoutes": "Routes configurées",
+    "editInServices": "Modifier dans les services",
+    "createService": "Créer un service"
+  },
+  "settings": {
+    "deleteDomain": "Supprimer le domaine",
+    "deleteDescription": "Ceci supprimera définitivement le domaine et toutes ses routes associées. Cette action est irréversible."
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "title": "Traefik Instances",
+  "subtitle": "Manage your Traefik reverse proxy containers",
+  "newInstance": "New Instance",
+  "details": "Instance Details",
+  "deploy": "Deploy",
+  "redeploy": "Redeploy",
+  "stop": "Stop",
+  "start": "Start",
+  "update": "Update",
+  "regenConfig": "Regenerate Config",
+  "testConnection": "Test Connection",
+  "viewLogs": "View Logs",
+  "previewConfig": "Preview Config",
+  "deleteInstance": "Delete Instance",
+  "noInstances": "No Traefik instances yet",
+  "pendingUpdates": {
+    "title": "Pending Updates",
+    "applyUpdate": "Apply Update",
+    "currentVersion": "Current version",
+    "newVersion": "New version",
+    "available": "update available",
+    "availablePlural": "updates available",
+    "noUpdates": "All containers are up to date"
+  },
+  "tabs": {
+    "configuration": "Configuration",
+    "entryPoints": "Entry Points",
+    "waf": "WAF",
+    "logs": "Logs",
+    "configPreview": "Config Preview",
+    "advanced": "Advanced",
+    "updates": "Updates"
+  },
+  "config": {
+    "instanceConfiguration": "Instance Configuration",
+    "name": "Name",
+    "role": "Role",
+    "container": "Container",
+    "status": "Status",
+    "parentInstance": "Parent Instance",
+    "httpPort": "HTTP Port",
+    "httpsPort": "HTTPS Port",
+    "dashboardPort": "Dashboard Port",
+    "dockerNetwork": "Docker Network",
+    "domains": "Domains"
+  },
+  "waf": {
+    "wafConfig": "WAF Configuration",
+    "mode": "Mode",
+    "paranoiaLevel": "Paranoia Level",
+    "container": "WAF Container",
+    "network": "Network",
+    "deployWaf": "Deploy WAF",
+    "removeWaf": "Remove WAF",
+    "exclusions": "Exclusions"
+  },
+  "danger": {
+    "deleteDescription": "This will permanently delete the Traefik instance and its configuration. This action cannot be undone.",
+    "detachDomainsFirst": "Detach all domains from this instance before deleting."
+  }
+}

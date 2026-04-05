@@ -1,0 +1,14 @@
+{
+  "title": "Documentation",
+  "subtitle": "Guides de référence et aide à la configuration",
+  "tabs": {
+    "waf": "WAF",
+    "loadBalancer": "Répartiteur de charge",
+    "traefik": "Traefik",
+    "domains": "Domaines",
+    "services": "Services",
+    "docker": "Docker",
+    "notifications": "Notifications",
+    "updates": "Mises à jour"
+  }
+}

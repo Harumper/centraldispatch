@@ -1,0 +1,59 @@
+{
+  "title": "Domains",
+  "subtitle": "Manage your domains and DNS records",
+  "addDomain": "Add Domain",
+  "caRoot": "CA Root",
+  "details": "Domain Details",
+  "sync": "Sync",
+  "noDomains": "No domains configured yet",
+  "tabs": {
+    "general": "General",
+    "certificate": "Certificate",
+    "dynhost": "DynHost",
+    "routes": "Routes",
+    "advanced": "Settings"
+  },
+  "general": {
+    "identity": "Identity",
+    "infrastructure": "Infrastructure",
+    "traefikInstance": "Traefik Instance",
+    "provider": "Provider",
+    "wwwRedirect": "WWW Redirect",
+    "description": "Description"
+  },
+  "certificate": {
+    "certificateConfig": "Certificate Configuration",
+    "certificateType": "Certificate Type",
+    "wildcardSans": "Wildcard SANs",
+    "certificateStatus": "Certificate Status",
+    "generate": "Generate",
+    "regenerate": "Regenerate",
+    "downloadCaRoot": "Download CA Root",
+    "letsencrypt": "Let's Encrypt",
+    "mkcert": "mkcert",
+    "manual": "Manual",
+    "noCertificate": "No certificate configured"
+  },
+  "dynhost": {
+    "publicIp": "Public IP",
+    "lastRecordedIp": "Last Recorded IP",
+    "lastUpdate": "Last Update",
+    "enabled": "Enabled",
+    "provider": "Provider",
+    "hostname": "Hostname",
+    "credentials": "Credentials",
+    "checkInterval": "Check Interval",
+    "testUpdate": "Test Update",
+    "saveDynhost": "Save DynHost",
+    "deleteDynhost": "Delete DynHost"
+  },
+  "routes": {
+    "configuredRoutes": "Configured Routes",
+    "editInServices": "Edit in Services",
+    "createService": "Create Service"
+  },
+  "settings": {
+    "deleteDomain": "Delete Domain",
+    "deleteDescription": "This will permanently delete the domain and all its associated routes. This action cannot be undone."
+  }
+}

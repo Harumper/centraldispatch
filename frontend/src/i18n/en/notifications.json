@@ -1,0 +1,56 @@
+{
+  "title": "Notifications",
+  "subtitle": "Configure notification channels and event subscriptions",
+  "addChannel": "Add Channel",
+  "noChannels": "No notification channels configured",
+  "details": "Channel Details",
+  "testNotification": "Test Notification",
+  "eventsSubscribed": "Events Subscribed",
+  "tabs": {
+    "general": "General",
+    "configuration": "Configuration",
+    "events": "Events",
+    "logs": "Logs",
+    "advanced": "Advanced"
+  },
+  "general": {
+    "channelInfo": "Channel Information",
+    "name": "Name",
+    "description": "Description",
+    "type": "Type",
+    "enabled": "Enabled"
+  },
+  "config": {
+    "smtpHost": "SMTP Host",
+    "smtpPort": "SMTP Port",
+    "username": "Username",
+    "password": "Password",
+    "useTls": "Use TLS",
+    "fromAddress": "From Address",
+    "recipients": "Recipients",
+    "webhookUrl": "Webhook URL",
+    "botUsername": "Bot Username",
+    "apiUrl": "API URL",
+    "senderPhone": "Sender Phone"
+  },
+  "events": {
+    "subscribeEvents": "Subscribe to Events",
+    "selectAll": "Select All",
+    "deselectAll": "Deselect All",
+    "categories": {
+      "container": "Container Events",
+      "certificate": "Certificate Events",
+      "backup": "Backup Events",
+      "health": "Health Events",
+      "system": "System Events"
+    }
+  },
+  "logs": {
+    "recentLogs": "Recent Logs",
+    "subject": "Subject",
+    "timestamp": "Timestamp",
+    "success": "Success",
+    "failed": "Failed",
+    "error": "Error"
+  }
+}
