@@ -22,6 +22,9 @@ const ELK_OPTIONS = {
   'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
   'elk.alignment': 'CENTER',
   'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
+  'elk.aspectRatio': '1.5',
+  'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+  'elk.layered.wrapping.additionalEdgeSpacing': '40',
 };
 
 /**
