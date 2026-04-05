@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import net from 'net';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { ServiceStatus, Service } from '@prisma/client';
 import prisma from '../../config/database.js';
 
@@ -38,13 +38,20 @@ export async function checkTcpConnection(host: string, port: number, timeout = 3
   });
 }
 
+const VALID_HOST_REGEX = /^[a-zA-Z0-9.\-]+$/;
+
 /**
  * ICMP ping check
  */
 function checkIcmpPing(host: string, timeout = 3): Promise<{ online: boolean; responseTime: number | null }> {
   return new Promise((resolve) => {
+    if (!VALID_HOST_REGEX.test(host)) {
+      console.warn(`[HealthCheck] Invalid host for ICMP ping: ${host}`);
+      resolve({ online: false, responseTime: null });
+      return;
+    }
     const start = Date.now();
-    exec(`ping -c 1 -W ${timeout} ${host}`, (error) => {
+    execFile('ping', ['-c', '1', '-W', String(timeout), host], (error) => {
       if (error) {
         resolve({ online: false, responseTime: null });
       } else {

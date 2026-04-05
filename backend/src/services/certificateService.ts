@@ -1,4 +1,4 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
@@ -11,7 +11,8 @@ import {
   isLocalDomain
 } from './certificate/certUtils.js';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+const VALID_DOMAIN_REGEX = /^[a-zA-Z0-9.\-]+$/;
 
 // Base directory for certificates
 const CERTS_BASE_DIR: string = process.env.CERTS_DIR || '/app/certs';
@@ -63,12 +64,19 @@ export async function generateCertificate(domainId: string, userId: string | nul
   // Create directory
   await fs.mkdir(certDir, { recursive: true });
 
+  // Validate domain name to prevent command injection
+  if (!VALID_DOMAIN_REGEX.test(domainName)) {
+    throw new Error(`Invalid domain name: ${domainName}`);
+  }
+
   // Generate certificate (includes wildcard)
   try {
-    await execAsync(
-      `mkcert -cert-file "${certPath}" -key-file "${keyPath}" "${domainName}" "*.${domainName}"`,
-      { timeout: 30000 }
-    );
+    await execFileAsync('mkcert', [
+      '-cert-file', certPath,
+      '-key-file', keyPath,
+      domainName,
+      `*.${domainName}`
+    ], { timeout: 30000 });
   } catch (error: unknown) {
     throw new Error(`Failed to generate certificate: ${error instanceof Error ? error.message : String(error)}`);
   }

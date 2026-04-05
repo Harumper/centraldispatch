@@ -6,7 +6,9 @@ import cookieParser from 'cookie-parser';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
+import rateLimit from 'express-rate-limit';
 
 // Middleware
 import { devModeAuth } from './middleware/auth.js';
@@ -47,6 +49,20 @@ const app = express();
 const PORT = process.env.INTERNAL_PORT || 3000;
 const useSecureCookies = process.env.SECURE_COOKIES === 'true'; // Explicit opt-in for HTTPS
 
+// Session secret validation
+const sessionSecret: string = (() => {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('CRITICAL: SESSION_SECRET must be set in production');
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    console.warn('⚠ CRITICAL: SESSION_SECRET not set — using random secret (sessions will not survive restarts). Set SESSION_SECRET in .env');
+    return generated;
+  }
+  return secret;
+})();
+
 // PostgreSQL session store
 const PgSession = connectPgSimple(session);
 const pgPool = new pg.Pool({
@@ -57,12 +73,21 @@ const pgPool = new pg.Pool({
 // Middleware
 // ===========================================
 
-// Security headers (relaxed - no HTTPS in this deployment)
+// Security headers
 app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:", "blob:"],
+      connectSrc: ["'self'", "ws:", "wss:"],
+      fontSrc: ["'self'"],
+    }
+  },
   crossOriginResourcePolicy: { policy: "cross-origin" },
-  crossOriginOpenerPolicy: false, // Disabled - not useful without HTTPS
+  crossOriginOpenerPolicy: false,
   crossOriginEmbedderPolicy: false,
-  contentSecurityPolicy: false
 }));
 
 app.use(cors({
@@ -70,8 +95,27 @@ app.use(cors({
   credentials: true
 }));
 
+// Global rate limiter: 200 requests per 15 minutes per IP
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later' }
+});
+
+// Auth rate limiter: 10 requests per 15 minutes per IP
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts, please try again later' }
+});
+
+app.use(globalLimiter);
 app.use(morgan('dev'));
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
 app.use(session({
@@ -80,7 +124,7 @@ app.use(session({
     tableName: 'user_sessions',
     createTableIfMissing: true
   }),
-  secret: process.env.SESSION_SECRET || 'traefik-manager-session-secret',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -95,8 +139,8 @@ app.use(session({
 // Public Routes (no auth required)
 // ===========================================
 
-// Auth routes - must be public for login/logout
-app.use('/api/auth', authRoutes);
+// Auth routes - must be public for login/logout (stricter rate limit)
+app.use('/api/auth', authLimiter, authRoutes);
 
 // Health check - for monitoring
 app.get('/api/health', (req, res) => {

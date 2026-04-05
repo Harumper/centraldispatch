@@ -5,7 +5,13 @@
 
 import crypto from 'crypto';
 
-const ENCRYPTION_KEY: string = process.env.ENCRYPTION_KEY || 'default-key-change-me-32chars!';
+const ENCRYPTION_KEY: string = (() => {
+  const key = process.env.ENCRYPTION_KEY;
+  if (!key || key.length < 32) {
+    throw new Error('[CryptoHelpers] ENCRYPTION_KEY must be set and at least 32 characters');
+  }
+  return key;
+})();
 
 function encrypt(text: string | null | undefined): string | null {
   if (!text) return null;
