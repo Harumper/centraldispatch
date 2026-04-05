@@ -4,13 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ovhApi } from '../services/api';
 import type { OvhCredential } from '../types/models';
-import {
-  PlusIcon,
-  CloudIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  EllipsisHorizontalIcon,
-} from '@heroicons/react/24/outline';
+import { PlusIcon, CloudIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import OvhCredentialForm from './ovhCredentials/OvhCredentialForm';
 import type { OvhFormData } from './ovhCredentials/OvhCredentialForm';
@@ -19,18 +13,10 @@ interface OvhCredentialWithCount extends OvhCredential {
   _count?: { domains?: number };
 }
 
-interface TestConnectionResponse {
-  success: boolean;
-  account?: { nichandle: string };
-  error?: string;
-}
-
 export default function OvhCredentials() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
-  const [testingId, setTestingId] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState<string | null>(null);
 
   const { data: credentials, isLoading } = useQuery<OvhCredentialWithCount[]>({
     queryKey: ['ovh-credentials'],
@@ -45,17 +31,6 @@ export default function OvhCredentials() {
       setShowModal(false);
     },
     onError: (error) => toast.error(error.response?.data?.error || 'Failed to add credential'),
-  });
-
-  const testMutation = useMutation<AxiosResponse<TestConnectionResponse>, AxiosError<{ error?: string }>, string>({
-    mutationFn: (id) => { setTestingId(id); return ovhApi.testConnection(id); },
-    onSuccess: (response) => {
-      if (response.data.success) toast.success(`Connected as ${response.data.account?.nichandle}`);
-      else toast.error(response.data.error || 'Connection failed');
-      setTestingId(null);
-      queryClient.invalidateQueries({ queryKey: ['ovh-credentials'] });
-    },
-    onError: (error) => { toast.error(error.response?.data?.error || 'Connection test failed'); setTestingId(null); },
   });
 
   const handleCreate = (e: React.FormEvent<HTMLFormElement>, formData: OvhFormData) => {
@@ -92,49 +67,25 @@ export default function OvhCredentials() {
       ) : credentials && credentials.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {credentials.map((cred) => (
-            <div key={cred.id} className="bg-gray-800 rounded-xl p-6 border border-gray-700 flex flex-col">
-              <div className="flex items-start justify-between mb-4">
-                <div className="p-3 bg-blue-500/20 rounded-lg">
-                  <CloudIcon className="h-6 w-6 text-blue-400" />
+            <div key={cred.id} className={`bg-gray-800 rounded-xl p-6 border transition-colors cursor-pointer hover:border-gray-500 ${
+              cred.isActive ? 'border-green-500/30' : 'border-red-500/30'
+            }`} onClick={() => navigate(`/ovh/${cred.id}`)}>
+              <div className="flex items-start gap-4">
+                <div className={`p-3 rounded-lg relative ${cred.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
+                  <CloudIcon className={`h-6 w-6 ${cred.isActive ? 'text-green-400' : 'text-red-400'}`} />
+                  <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-gray-800 ${cred.isActive ? 'bg-green-400' : 'bg-red-400'}`} />
                 </div>
-                <div className="relative">
-                  <button onClick={() => setMenuOpen(menuOpen === cred.id ? null : cred.id)}
-                    className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">
-                    <EllipsisHorizontalIcon className="h-5 w-5" />
-                  </button>
-                  {menuOpen === cred.id && (
-                    <div className="absolute right-0 mt-1 w-44 bg-gray-700 border border-gray-600 rounded-lg shadow-lg z-10">
-                      <button
-                        onClick={() => { setMenuOpen(null); testMutation.mutate(cred.id); }}
-                        disabled={testingId === cred.id}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-600 rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        {testingId === cred.id ? 'Testing...' : 'Test Connection'}
-                      </button>
-                    </div>
-                  )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-lg font-semibold text-white">{cred.name}</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">{cred.endpoint}</span>
+                    <span className="text-xs text-gray-500">{cred._count?.domains || 0} domains</span>
+                  </div>
                 </div>
+                <span className={`text-xs px-2 py-1 rounded ${cred.isActive ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                  {cred.isActive ? 'Active' : 'Inactive'}
+                </span>
               </div>
-
-              <h3 className="text-lg font-semibold text-white mb-2">{cred.name}</h3>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs px-2 py-1 rounded bg-gray-700 text-gray-300">{cred.endpoint}</span>
-                {cred.isActive ? (
-                  <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />Active</span>
-                ) : (
-                  <span className="flex items-center text-xs text-red-400"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />Inactive</span>
-                )}
-              </div>
-
-              <div className="text-sm text-gray-400 space-y-1 mb-4 flex-1">
-                <p>{cred._count?.domains || 0} domains linked</p>
-                {cred.lastUsedAt && <p>Last used: {new Date(cred.lastUsedAt).toLocaleDateString()}</p>}
-              </div>
-
-              <button onClick={() => navigate(`/ovh/${cred.id}`)}
-                className="w-full px-4 py-2 text-sm bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 hover:text-white transition-colors">
-                Details
-              </button>
             </div>
           ))}
         </div>

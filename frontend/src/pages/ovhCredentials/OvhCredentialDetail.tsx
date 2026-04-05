@@ -7,21 +7,17 @@ import { useConfirm } from '../../components/ConfirmModal';
 import OvhGeneralTab from './OvhGeneralTab';
 import type { CredentialDetail } from './OvhGeneralTab';
 import {
-  ArrowLeftIcon,
-  CloudIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  AdjustmentsHorizontalIcon,
-  GlobeAltIcon,
-  ExclamationTriangleIcon,
-  TrashIcon,
+  ArrowLeftIcon, CloudIcon, CheckCircleIcon, XCircleIcon,
+  AdjustmentsHorizontalIcon, GlobeAltIcon, ExclamationTriangleIcon,
+  TrashIcon, KeyIcon, ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 
-type TabKey = 'general' | 'domains' | 'advanced';
+type TabKey = 'general' | 'secrets' | 'domains' | 'advanced';
 
 const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
+  { key: 'secrets', label: 'Secrets', Icon: KeyIcon },
   { key: 'domains', label: 'Domains', Icon: GlobeAltIcon },
   { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
 ];
@@ -53,6 +49,16 @@ export default function OvhCredentialDetail() {
     mutationFn: (data) => ovhApi.updateCredential(id!, data),
     onSuccess: () => { toast.success('Credential updated'); refreshQueries(); setIsEditing(false); },
     onError: (e) => toast.error(e.response?.data?.error || 'Failed to update'),
+  });
+
+  const testMutation = useMutation({
+    mutationFn: () => ovhApi.testConnection(id!),
+    onSuccess: (r: AxiosResponse<{ success: boolean; message?: string }>) => {
+      if (r.data.success) toast.success('Connection successful');
+      else toast.error(r.data.message || 'Connection failed');
+      refreshQueries();
+    },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Test failed'),
   });
 
   const deleteMutation = useMutation({
@@ -113,7 +119,7 @@ export default function OvhCredentialDetail() {
       </button>
 
       {/* Header */}
-      <div className="flex items-center mb-8">
+      <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
           <div className="p-3 rounded-xl bg-blue-500/20">
             <CloudIcon className="h-7 w-7 text-blue-400" />
@@ -130,6 +136,11 @@ export default function OvhCredentialDetail() {
             </div>
           </div>
         </div>
+        <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-colors disabled:opacity-50">
+          <ArrowPathIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-spin' : ''}`} />
+          {testMutation.isPending ? 'Testing...' : 'Test Connection'}
+        </button>
       </div>
 
       {/* Tabs */}
@@ -150,9 +161,10 @@ export default function OvhCredentialDetail() {
         {activeTab === 'general' && (
           <OvhGeneralTab credential={credential} isEditing={isEditing} editName={editName}
             editEndpoint={editEndpoint} setEditName={setEditName} setEditEndpoint={setEditEndpoint}
-            onStartEdit={startEditing} onSave={saveInfo} onCancel={() => setIsEditing(false)}
-            showSecrets={showSecrets} setShowSecrets={setShowSecrets} secrets={secrets}
-            setSecrets={setSecrets} onSaveSecrets={saveSecrets} />
+            onStartEdit={startEditing} onSave={saveInfo} onCancel={() => setIsEditing(false)} />
+        )}
+        {activeTab === 'secrets' && (
+          <SecretsTab secrets={secrets} setSecrets={setSecrets} onSave={saveSecrets} />
         )}
         {activeTab === 'domains' && (
           <DomainsTab domains={credential.domains} navigate={navigate} />
@@ -195,6 +207,45 @@ function DomainsTab({ domains, navigate }: DomainsTabProps) {
           {d.provider && <span className="text-xs px-2 py-1 rounded bg-gray-700 text-gray-300">{d.provider}</span>}
         </button>
       ))}
+    </div>
+  );
+}
+
+const INPUT_CLS = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white font-mono focus:outline-none focus:ring-2 focus:ring-primary-500/50';
+
+function SecretsTab({ secrets, setSecrets, onSave }: {
+  secrets: { appKey: string; appSecret: string; consumerKey: string };
+  setSecrets: (v: { appKey: string; appSecret: string; consumerKey: string }) => void;
+  onSave: () => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Update API Secrets</h3>
+        <p className="text-xs text-gray-500 mb-4">All three fields are required. Current secrets are never displayed for security.</p>
+      </div>
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm text-gray-400 mb-1">Application Key</label>
+          <input type="text" value={secrets.appKey} onChange={e => setSecrets({ ...secrets, appKey: e.target.value })}
+            placeholder="Enter new app key" className={INPUT_CLS} />
+        </div>
+        <div>
+          <label className="block text-sm text-gray-400 mb-1">Application Secret</label>
+          <input type="password" value={secrets.appSecret} onChange={e => setSecrets({ ...secrets, appSecret: e.target.value })}
+            placeholder="Enter new app secret" className={INPUT_CLS} />
+        </div>
+        <div>
+          <label className="block text-sm text-gray-400 mb-1">Consumer Key</label>
+          <input type="password" value={secrets.consumerKey} onChange={e => setSecrets({ ...secrets, consumerKey: e.target.value })}
+            placeholder="Enter new consumer key" className={INPUT_CLS} />
+        </div>
+      </div>
+      <div className="flex justify-end">
+        <button onClick={onSave} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+          Save Secrets
+        </button>
+      </div>
     </div>
   );
 }

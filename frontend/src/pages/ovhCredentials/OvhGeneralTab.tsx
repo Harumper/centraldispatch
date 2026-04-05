@@ -32,18 +32,12 @@ interface GeneralTabProps {
   onStartEdit: () => void;
   onSave: () => void;
   onCancel: () => void;
-  showSecrets: boolean;
-  setShowSecrets: (v: boolean) => void;
-  secrets: { appKey: string; appSecret: string; consumerKey: string };
-  setSecrets: (v: { appKey: string; appSecret: string; consumerKey: string }) => void;
-  onSaveSecrets: () => void;
 }
 
 const INPUT_CLASS = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function OvhGeneralTab({ credential, isEditing, editName, editEndpoint, setEditName,
-  setEditEndpoint, onStartEdit, onSave, onCancel, showSecrets, setShowSecrets, secrets, setSecrets,
-  onSaveSecrets }: GeneralTabProps) {
+  setEditEndpoint, onStartEdit, onSave, onCancel }: GeneralTabProps) {
   return (
     <div className="space-y-8">
       {/* Information Section */}
@@ -92,52 +86,6 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
         )}
       </div>
 
-      {/* API Secrets Section */}
-      <div>
-        <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">API Secrets</h3>
-        <div className="grid grid-cols-3 gap-4 mb-4">
-          <InfoCard label="App Key" value="••••••••" />
-          <InfoCard label="App Secret" value="••••••••" />
-          <InfoCard label="Consumer Key" value="••••••••" />
-        </div>
-        {!showSecrets && isEditing && (
-          <button onClick={() => setShowSecrets(true)}
-            className="px-4 py-2 text-sm bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors">
-            Update Secrets
-          </button>
-        )}
-        {showSecrets && (
-          <div className="border border-gray-600 rounded-lg p-4 space-y-3">
-            <p className="text-xs text-gray-500">All three fields are required when updating secrets.</p>
-            <div>
-              <label className="block text-sm text-gray-400 mb-1">Application Key</label>
-              <input type="text" value={secrets.appKey}
-                onChange={(e) => setSecrets({ ...secrets, appKey: e.target.value })}
-                className={`${INPUT_CLASS} font-mono`} />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-400 mb-1">Application Secret</label>
-              <input type="password" value={secrets.appSecret}
-                onChange={(e) => setSecrets({ ...secrets, appSecret: e.target.value })}
-                className={`${INPUT_CLASS} font-mono`} />
-            </div>
-            <div>
-              <label className="block text-sm text-gray-400 mb-1">Consumer Key</label>
-              <input type="password" value={secrets.consumerKey}
-                onChange={(e) => setSecrets({ ...secrets, consumerKey: e.target.value })}
-                className={`${INPUT_CLASS} font-mono`} />
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setShowSecrets(false)}
-                className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors">Cancel</button>
-              <button onClick={onSaveSecrets}
-                className="px-4 py-2 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-                Save Secrets
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
