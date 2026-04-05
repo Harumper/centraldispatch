@@ -6,24 +6,24 @@ export default function DomainsSection() {
       <div>
         <h2 className="text-2xl font-bold text-white mb-2">Domains & Routes</h2>
         <p className="text-gray-400">
-          Configuration des domaines et regles de routage vers les services.
+          Domain configuration and routing rules to services.
         </p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Types de certificats</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">Certificate Types</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
             <span className="px-2 py-0.5 bg-green-500/20 text-green-300 rounded text-sm">LETSENCRYPT</span>
-            <span className="text-gray-400 text-sm">Certificats automatiques via ACME (production)</span>
+            <span className="text-gray-400 text-sm">Automatic certificates via ACME (production)</span>
           </div>
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
             <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded text-sm">MKCERT</span>
-            <span className="text-gray-400 text-sm">Certificats locaux pour developpement</span>
+            <span className="text-gray-400 text-sm">Local certificates for development</span>
           </div>
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
             <span className="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded text-sm">MANUAL</span>
-            <span className="text-gray-400 text-sm">Certificats importes manuellement</span>
+            <span className="text-gray-400 text-sm">Manually imported certificates</span>
           </div>
         </div>
       </div>
@@ -31,9 +31,9 @@ export default function DomainsSection() {
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">Routes</h3>
         <p className="text-gray-400 mb-3">
-          Une route definit comment le trafic est dirige vers un service.
+          A route defines how traffic is directed to a service.
         </p>
-        <CodeBlock title="Exemple de route">
+        <CodeBlock title="Route example">
 {`Route: api-route
 ├── Domain: example.com
 ├── Subdomain: api
@@ -43,12 +43,12 @@ export default function DomainsSection() {
 ├── WAF: Enabled (BLOCK, MEDIUM)
 └── Middlewares: [https-redirect, compress]
 
-Resultat: https://api.example.com/v1/* → http://api-service:3000/*`}
+Result: https://api.example.com/v1/* -> http://api-service:3000/*`}
         </CodeBlock>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Types de routes</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">Route Types</h3>
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700 text-center">
             <div className="text-lg font-bold text-cyan-400">HTTP</div>

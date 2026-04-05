@@ -7,6 +7,8 @@ import {
   CubeIcon,
   ScaleIcon,
   ArrowPathIcon,
+  BellIcon,
+  ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import WafSection from './documentation/WafSection';
 import LoadBalancerSection from './documentation/LoadBalancerSection';
@@ -14,8 +16,10 @@ import TraefikSection from './documentation/TraefikSection';
 import DomainsSection from './documentation/DomainsSection';
 import ServicesSection from './documentation/ServicesSection';
 import DockerSection from './documentation/DockerSection';
+import NotificationsSection from './documentation/NotificationsSection';
+import ContainerUpdatesSection from './documentation/ContainerUpdatesSection';
 
-type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'docker';
+type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'docker' | 'notifications' | 'updates';
 
 const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'waf', label: 'WAF', Icon: ShieldExclamationIcon },
@@ -24,6 +28,8 @@ const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<
   { key: 'domains', label: 'Domains', Icon: GlobeAltIcon },
   { key: 'services', label: 'Services', Icon: CubeIcon },
   { key: 'docker', label: 'Docker', Icon: ArrowPathIcon },
+  { key: 'notifications', label: 'Notifications', Icon: BellIcon },
+  { key: 'updates', label: 'Updates', Icon: ArrowDownTrayIcon },
 ];
 
 export default function Documentation() {
@@ -61,6 +67,8 @@ export default function Documentation() {
         {activeTab === 'domains' && <DomainsSection />}
         {activeTab === 'services' && <ServicesSection />}
         {activeTab === 'docker' && <DockerSection />}
+        {activeTab === 'notifications' && <NotificationsSection />}
+        {activeTab === 'updates' && <ContainerUpdatesSection />}
       </div>
     </div>
   );

@@ -11,26 +11,26 @@ export default function WafSection() {
       <div>
         <h2 className="text-2xl font-bold text-white mb-2">Web Application Firewall (WAF)</h2>
         <p className="text-gray-400">
-          Protection des applications web via NGINX + ModSecurity v3 avec les regles OWASP Core Rule Set (CRS).
+          Web application protection via NGINX + ModSecurity v3 with OWASP Core Rule Set (CRS) rules.
         </p>
       </div>
 
       <Alert type="info">
-        ModSecurity v3 est le WAF open-source de reference, sous licence Apache 2.0.
-        Il utilise les regles OWASP CRS pour proteger contre les attaques web courantes (SQL Injection, XSS, etc).
+        ModSecurity v3 is the industry-standard open-source WAF, licensed under Apache 2.0.
+        It uses OWASP CRS rules to protect against common web attacks (SQL Injection, XSS, etc.).
       </Alert>
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">Architecture</h3>
         <CodeBlock>
-{`Client -> Master Traefik -> WAF Container -> Dispatcher Traefik -> Service Backend
-                              (NGINX + ModSecurity)
-                                    |
-                              Analyse requete
-                              (OWASP CRS Rules)
-                                    |
-                              OK -> Passe
-                              Suspect -> Block/Log`}
+{`Client -> Master Traefik -> WAF Container -> Dispatcher Traefik -> Backend Service
+                            (NGINX + ModSecurity)
+                                  |
+                            Request analysis
+                            (OWASP CRS Rules)
+                                  |
+                            OK -> Pass through
+                            Suspicious -> Block/Log`}
         </CodeBlock>
       </div>
 
@@ -38,12 +38,12 @@ export default function WafSection() {
         <h3 className="text-lg font-semibold text-white mb-3">Activation</h3>
         <ol className="list-decimal list-inside space-y-2 text-gray-300">
           <li>
-            <strong>Activer le WAF</strong> sur le Dispatcher
-            <span className="text-gray-500"> (Page Containers → Edit → WAF Container)</span>
+            <strong>Enable the WAF</strong> on the Dispatcher
+            <span className="text-gray-500"> (Containers page &rarr; Edit &rarr; WAF Container)</span>
           </li>
           <li>
-            <strong>Deployer le conteneur WAF</strong> via le bouton shield
-            <span className="text-gray-500"> (Page Containers → Shield Icon)</span>
+            <strong>Deploy the WAF container</strong> via the shield button
+            <span className="text-gray-500"> (Containers page &rarr; Shield Icon)</span>
           </li>
         </ol>
       </div>
@@ -57,8 +57,8 @@ export default function WafSection() {
               <span className="font-medium text-white">BLOCK</span>
             </div>
             <p className="text-sm text-gray-400">
-              Bloque les requetes malveillantes avec une erreur 403.
-              Recommande pour la production.
+              Blocks malicious requests with a 403 error.
+              Recommended for production.
             </p>
             <CodeBlock>SecRuleEngine On</CodeBlock>
           </div>
@@ -68,8 +68,8 @@ export default function WafSection() {
               <span className="font-medium text-white">DETECT</span>
             </div>
             <p className="text-sm text-gray-400">
-              Log les menaces sans bloquer. Utile pour tester
-              avant de passer en mode Block.
+              Logs threats without blocking. Useful for testing
+              before switching to Block mode.
             </p>
             <CodeBlock>SecRuleEngine DetectionOnly</CodeBlock>
           </div>
@@ -77,14 +77,14 @@ export default function WafSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Niveaux de securite (Paranoia Levels)</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">Security Levels (Paranoia Levels)</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-700">
-                <th className="text-left py-2 px-3 text-gray-400">Niveau</th>
+                <th className="text-left py-2 px-3 text-gray-400">Level</th>
                 <th className="text-left py-2 px-3 text-gray-400">PL</th>
-                <th className="text-left py-2 px-3 text-gray-400">Seuil</th>
+                <th className="text-left py-2 px-3 text-gray-400">Threshold</th>
                 <th className="text-left py-2 px-3 text-gray-400">Description</th>
               </tr>
             </thead>
@@ -93,25 +93,25 @@ export default function WafSection() {
                 <td className="py-2 px-3"><span className="px-2 py-0.5 bg-green-500/20 text-green-300 rounded">LOW</span></td>
                 <td className="py-2 px-3">1</td>
                 <td className="py-2 px-3">10</td>
-                <td className="py-2 px-3">Peu de faux positifs, protection basique</td>
+                <td className="py-2 px-3">Few false positives, basic protection</td>
               </tr>
               <tr className="border-b border-gray-800">
                 <td className="py-2 px-3"><span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 rounded">MEDIUM</span></td>
                 <td className="py-2 px-3">2</td>
                 <td className="py-2 px-3">5</td>
-                <td className="py-2 px-3">Equilibre (recommande)</td>
+                <td className="py-2 px-3">Balanced (recommended)</td>
               </tr>
               <tr className="border-b border-gray-800">
                 <td className="py-2 px-3"><span className="px-2 py-0.5 bg-orange-500/20 text-orange-300 rounded">HIGH</span></td>
                 <td className="py-2 px-3">3</td>
                 <td className="py-2 px-3">3</td>
-                <td className="py-2 px-3">Plus strict, peut bloquer du trafic legitime</td>
+                <td className="py-2 px-3">Stricter, may block legitimate traffic</td>
               </tr>
               <tr>
                 <td className="py-2 px-3"><span className="px-2 py-0.5 bg-red-500/20 text-red-300 rounded">PARANOID</span></td>
                 <td className="py-2 px-3">4</td>
                 <td className="py-2 px-3">1</td>
-                <td className="py-2 px-3">Maximum, bloque au moindre doute</td>
+                <td className="py-2 px-3">Maximum, blocks at the slightest doubt</td>
               </tr>
             </tbody>
           </table>
@@ -119,7 +119,7 @@ export default function WafSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Protections OWASP CRS</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">OWASP CRS Protections</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           {[
             'SQL Injection',
@@ -141,8 +141,8 @@ export default function WafSection() {
       </div>
 
       <Alert type="warning">
-        <strong>Attention aux faux positifs :</strong> Commencez en mode DETECT avec un niveau LOW,
-        puis augmentez progressivement apres avoir verifie les logs.
+        <strong>Beware of false positives:</strong> Start in DETECT mode with a LOW level,
+        then increase gradually after reviewing the logs.
       </Alert>
     </div>
   );
