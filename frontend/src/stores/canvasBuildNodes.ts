@@ -1,49 +1,40 @@
-import dagre from 'dagre';
 import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
-const NODE_WIDTH = 240;
-const NODE_HEIGHT = 120;
+const NODE_W = 240;
+const NODE_H = 120;
+const RANK_GAP = 180; // vertical gap between ranks
+const MIN_RADIUS = 200; // minimum arc radius for children spread
 const EDGE_STYLE = { strokeWidth: 2 };
 const COLORS = { traefik: '#10b981', waf: '#f59e0b', domain: '#0ea5e9', service: '#f97316' };
 
+type Pos = { x: number; y: number };
 type BuildResult = { nodes: Node[]; edges: Edge[] };
 
 /**
- * Apply dagre hierarchical layout (top → bottom) to nodes and edges.
- * Dagre calculates optimal positions, then we convert to ReactFlow coords.
+ * Place children in a 180° arc (semicircle) below a parent node.
+ * Returns positions centered under parentPos.
  */
-function applyDagreLayout(nodes: Node[], edges: Edge[]): void {
-  const g = new dagre.graphlib.Graph();
-  g.setDefaultEdgeLabel(() => ({}));
-  g.setGraph({ rankdir: 'TB', nodesep: 60, ranksep: 100, marginx: 40, marginy: 40 });
+function arcLayout(parentPos: Pos, count: number, radius?: number): Pos[] {
+  if (count === 0) return [];
+  if (count === 1) return [{ x: parentPos.x, y: parentPos.y + RANK_GAP }];
 
-  nodes.forEach((node) => {
-    g.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
-  });
+  const r = radius || Math.max(MIN_RADIUS, count * 80);
+  const positions: Pos[] = [];
+  for (let i = 0; i < count; i++) {
+    // Spread from π (left) to 0 (right) — 180° arc below parent
+    const angle = Math.PI - (i / (count - 1)) * Math.PI;
+    positions.push({
+      x: parentPos.x + r * Math.cos(angle),
+      y: parentPos.y + RANK_GAP + r * Math.sin(angle) * 0.5, // flatten the arc vertically
+    });
+  }
+  return positions;
+}
 
-  edges.forEach((edge) => {
-    g.setEdge(edge.source, edge.target);
-  });
-
-  dagre.layout(g);
-
-  nodes.forEach((node) => {
-    const pos = g.node(node.id);
-    // Dagre returns center position, ReactFlow uses top-left
-    node.position = { x: pos.x - NODE_WIDTH / 2, y: pos.y - NODE_HEIGHT / 2 };
-  });
-
-  // Update edge handles based on new positions
-  edges.forEach((edge) => {
-    const src = nodes.find((n) => n.id === edge.source);
-    const tgt = nodes.find((n) => n.id === edge.target);
-    if (src && tgt) {
-      // For TB layout, source is bottom, target is top
-      edge.sourceHandle = 'bottom';
-      edge.targetHandle = 'top';
-    }
-  });
+/** Snap position to 20px grid */
+function snap(pos: Pos): Pos {
+  return { x: Math.round(pos.x / 20) * 20, y: Math.round(pos.y / 20) * 20 };
 }
 
 function makeEdge(id: string, source: string, target: string, color: string, label?: string): Edge {
@@ -72,9 +63,7 @@ function getServicesForDomain(services: Service[], domainId: string): Service[] 
 }
 
 /**
- * Build canvas nodes and edges from API data.
- * Supports "global" view (domain blocks) and domain detail view (individual services).
- * Dagre handles all positioning automatically.
+ * Build canvas nodes and edges with radial arc layout.
  */
 export function buildCanvasFromApi(
   traefikInstances: TraefikInstance[],
@@ -83,70 +72,101 @@ export function buildCanvasFromApi(
   _canvasState: unknown = null,
   viewMode: string = 'global'
 ): BuildResult {
-  const result = viewMode === 'global'
+  return viewMode === 'global'
     ? buildGlobalView(traefikInstances, domains, services)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode);
-
-  applyDagreLayout(result.nodes, result.edges);
-  return result;
 }
 
-// --- Global view: Internet → Masters → Dispatchers → Domain blocks ---
+// --- Global view ---
 
 function buildGlobalView(
   instances: TraefikInstance[], domains: Domain[], services: Service[]
 ): BuildResult {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
+  const positions: Record<string, Pos> = {};
 
-  // Traefik nodes
-  instances.forEach((t) => {
-    nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
+  const masters = instances.filter((t) => !t.parentId);
+  const dispatchers = instances.filter((t) => t.parentId);
+
+  // Masters spread horizontally at top
+  const mastersSpread = masters.length > 1 ? (masters.length - 1) * 400 : 0;
+  masters.forEach((m, i) => {
+    const pos = snap({
+      x: -mastersSpread / 2 + i * 400,
+      y: 0,
+    });
+    positions[m.id] = pos;
+    nodes.push({ id: `traefik-${m.id}`, type: 'traefikNode', position: pos, data: m });
   });
 
-  // WAF nodes + edges
-  instances.forEach((t) => {
-    if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
-    nodes.push({
-      id: `waf-${t.id}`, type: 'wafNode', position: { x: 0, y: 0 },
-      data: { containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel, dispatcherName: t.name, dispatcherId: t.id },
+  // For each master, arc its dispatchers below it
+  masters.forEach((master) => {
+    const children = dispatchers.filter((d) => d.parentId === master.id);
+    const parentPos = positions[master.id];
+    const childPositions = arcLayout(parentPos, children.length);
+
+    children.forEach((disp, i) => {
+      const pos = snap(childPositions[i]);
+      positions[disp.id] = pos;
+
+      // WAF node between master and dispatcher
+      if (disp.wafEnabled && disp.wafContainerName) {
+        const wafPos = snap({ x: (parentPos.x + pos.x) / 2, y: (parentPos.y + pos.y) / 2 });
+        nodes.push({
+          id: `waf-${disp.id}`, type: 'wafNode', position: wafPos,
+          data: { containerName: disp.wafContainerName, mode: disp.wafMode, level: disp.wafLevel, dispatcherName: disp.name, dispatcherId: disp.id },
+        });
+        edges.push(makeEdge(`edge-t-${master.id}-waf-${disp.id}`, `traefik-${master.id}`, `waf-${disp.id}`, COLORS.waf));
+        edges.push(makeEdge(`edge-waf-${disp.id}-t-${disp.id}`, `waf-${disp.id}`, `traefik-${disp.id}`, COLORS.waf));
+      } else {
+        edges.push(makeEdge(`edge-t-${master.id}-${disp.id}`, `traefik-${master.id}`, `traefik-${disp.id}`, COLORS.traefik));
+      }
+
+      nodes.push({ id: `traefik-${disp.id}`, type: 'traefikNode', position: pos, data: disp });
     });
   });
 
-  // Traefik hierarchy edges
-  instances.forEach((t) => {
-    if (!t.parentId) return;
-    if (t.wafEnabled && t.wafContainerName) {
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf));
-      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
-    } else {
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik));
-    }
+  // Standalone dispatchers (no parent) — place at top alongside masters
+  const standalone = dispatchers.filter((d) => !masters.find((m) => m.id === d.parentId));
+  standalone.forEach((t, i) => {
+    const pos = snap({ x: mastersSpread / 2 + 400 + i * 400, y: 0 });
+    positions[t.id] = pos;
+    nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: pos, data: t });
   });
 
-  // Domain blocks
-  domains.forEach((domain) => {
-    const linked = getServicesForDomain(services, domain.id);
-    const onlineCount = linked.filter((s) => s.status === 'ONLINE').length;
+  // For each traefik (master or dispatcher), arc its domains below it
+  instances.forEach((t) => {
+    const tDomains = domains.filter((d) => d.traefikId === t.id);
+    if (tDomains.length === 0) return;
 
-    nodes.push({
-      id: `domain-${domain.id}`, type: 'domainBlockNode', position: { x: 0, y: 0 },
-      data: {
-        id: domain.id, name: domain.name, provider: domain.provider,
-        certificateType: domain.certificateType, status: domain.status,
-        serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
-      },
+    const parentPos = positions[t.id];
+    if (!parentPos) return;
+
+    const domainPositions = arcLayout(parentPos, tDomains.length);
+
+    tDomains.forEach((domain, i) => {
+      const pos = snap(domainPositions[i]);
+      const linked = getServicesForDomain(services, domain.id);
+      const onlineCount = linked.filter((s) => s.status === 'ONLINE').length;
+
+      nodes.push({
+        id: `domain-${domain.id}`, type: 'domainBlockNode', position: pos,
+        data: {
+          id: domain.id, name: domain.name, provider: domain.provider,
+          certificateType: domain.certificateType, status: domain.status,
+          serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
+        },
+      });
+
+      edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${t.id}`, `domain-${domain.id}`, COLORS.domain));
     });
-
-    if (domain.traefikId) {
-      edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
-    }
   });
 
   return { nodes, edges };
 }
 
-// --- Domain detail view: chain for a single domain with services ---
+// --- Domain detail view ---
 
 function buildDomainDetailView(
   instances: TraefikInstance[], domains: Domain[], services: Service[], domainId: string
@@ -157,57 +177,56 @@ function buildDomainDetailView(
   const domain = domains.find((d) => d.id === domainId);
   if (!domain) return { nodes, edges };
 
-  // Find relevant traefik chain
-  const relevant: TraefikInstance[] = [];
+  // Find traefik chain
   const dispatcher = instances.find((t) => t.id === domain.traefikId);
-  if (dispatcher) {
-    relevant.push(dispatcher);
-    if (dispatcher.parentId) {
-      const master = instances.find((t) => t.id === dispatcher.parentId);
-      if (master) relevant.push(master);
+  const master = dispatcher?.parentId ? instances.find((t) => t.id === dispatcher.parentId) : null;
+
+  // Layout: master at top, then dispatcher, then domain, then services arc
+  let y = 0;
+
+  if (master) {
+    const masterPos = snap({ x: 0, y });
+    nodes.push({ id: `traefik-${master.id}`, type: 'traefikNode', position: masterPos, data: master });
+    y += RANK_GAP;
+
+    if (dispatcher) {
+      // WAF between master and dispatcher
+      if (dispatcher.wafEnabled && dispatcher.wafContainerName) {
+        const wafPos = snap({ x: 0, y });
+        nodes.push({
+          id: `waf-${dispatcher.id}`, type: 'wafNode', position: wafPos,
+          data: { containerName: dispatcher.wafContainerName, mode: dispatcher.wafMode, level: dispatcher.wafLevel, dispatcherName: dispatcher.name, dispatcherId: dispatcher.id },
+        });
+        edges.push(makeEdge(`edge-t-${master.id}-waf-${dispatcher.id}`, `traefik-${master.id}`, `waf-${dispatcher.id}`, COLORS.waf));
+        edges.push(makeEdge(`edge-waf-${dispatcher.id}-t-${dispatcher.id}`, `waf-${dispatcher.id}`, `traefik-${dispatcher.id}`, COLORS.waf));
+        y += RANK_GAP;
+      } else {
+        edges.push(makeEdge(`edge-t-${master.id}-${dispatcher.id}`, `traefik-${master.id}`, `traefik-${dispatcher.id}`, COLORS.traefik));
+      }
     }
   }
 
-  // Traefik nodes
-  relevant.forEach((t) => {
-    nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
-  });
+  if (dispatcher) {
+    const dispPos = snap({ x: 0, y });
+    nodes.push({ id: `traefik-${dispatcher.id}`, type: 'traefikNode', position: dispPos, data: dispatcher });
+    y += RANK_GAP;
+  }
 
-  // WAF nodes
-  relevant.forEach((t) => {
-    if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
-    nodes.push({
-      id: `waf-${t.id}`, type: 'wafNode', position: { x: 0, y: 0 },
-      data: { containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel, dispatcherName: t.name, dispatcherId: t.id },
-    });
-  });
-
-  // Traefik edges
-  relevant.forEach((t) => {
-    if (!t.parentId) return;
-    if (t.wafEnabled && t.wafContainerName) {
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf));
-      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
-    } else {
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik));
-    }
-  });
-
-  // Domain node (full detail)
-  nodes.push({
-    id: `domain-${domain.id}`, type: 'domainNode', position: { x: 0, y: 0 }, data: domain,
-  });
+  // Domain node
+  const domainPos = snap({ x: 0, y });
+  nodes.push({ id: `domain-${domain.id}`, type: 'domainNode', position: domainPos, data: domain });
 
   if (domain.traefikId) {
     edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
   }
 
-  // Service nodes
+  // Services in arc below domain
   const linked = getServicesForDomain(services, domainId);
-  linked.forEach((service) => {
-    nodes.push({
-      id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 }, data: service,
-    });
+  const servicePositions = arcLayout(domainPos, linked.length);
+
+  linked.forEach((service, i) => {
+    const pos = snap(servicePositions[i]);
+    nodes.push({ id: `service-${service.id}`, type: 'serviceNode', position: pos, data: service });
 
     const route = service.routes?.find((r) => r.domainId === domainId);
     const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;
