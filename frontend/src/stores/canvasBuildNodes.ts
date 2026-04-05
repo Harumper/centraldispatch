@@ -22,45 +22,78 @@ const ELK_OPTIONS = {
   'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
   'elk.alignment': 'CENTER',
   'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
-  'elk.aspectRatio': '1.5',
-  'elk.layered.wrapping.strategy': 'MULTI_EDGE',
-  'elk.layered.wrapping.additionalEdgeSpacing': '40',
 };
 
+const SERVICES_PER_ROW = 4;
+const SERVICE_GAP_X = NODE_W + 40; // horizontal gap between services
+const SERVICE_GAP_Y = NODE_H + 40; // vertical gap between service rows
+
 /**
- * Apply ELK layout to nodes and edges (async).
- * ELK calculates optimal hierarchical positions with no overlap.
+ * Apply ELK layout to non-service nodes, then grid-place services below their domain.
  */
 async function applyElkLayout(nodes: Node[], edges: Edge[]): Promise<void> {
   if (nodes.length === 0) return;
 
-  const elkGraph = {
-    id: 'root',
-    layoutOptions: ELK_OPTIONS,
-    children: nodes.map((n) => ({
-      id: n.id,
-      width: NODE_W,
-      height: NODE_H,
-    })),
-    edges: edges.map((e) => ({
-      id: e.id,
-      sources: [e.source],
-      targets: [e.target],
-    })),
-  };
+  // Separate service nodes from the rest — ELK handles the hierarchy,
+  // we manually grid-place services below their domain node
+  const serviceNodes = nodes.filter((n) => n.type === 'serviceNode');
+  const structureNodes = nodes.filter((n) => n.type !== 'serviceNode');
+  const serviceEdges = edges.filter((e) => e.source.startsWith('domain-') && e.target.startsWith('service-'));
+  const structureEdges = edges.filter((e) => !serviceEdges.includes(e));
 
-  const layout = await elk.layout(elkGraph);
+  // ELK layout for the structural hierarchy
+  if (structureNodes.length > 0) {
+    const elkGraph = {
+      id: 'root',
+      layoutOptions: ELK_OPTIONS,
+      children: structureNodes.map((n) => ({ id: n.id, width: NODE_W, height: NODE_H })),
+      edges: structureEdges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+    };
 
-  if (layout.children) {
-    layout.children.forEach((elkNode) => {
-      const node = nodes.find((n) => n.id === elkNode.id);
-      if (node && elkNode.x !== undefined && elkNode.y !== undefined) {
-        node.position = { x: elkNode.x, y: elkNode.y };
-      }
-    });
+    const layout = await elk.layout(elkGraph);
+    if (layout.children) {
+      layout.children.forEach((elkNode) => {
+        const node = structureNodes.find((n) => n.id === elkNode.id);
+        if (node && elkNode.x !== undefined && elkNode.y !== undefined) {
+          node.position = { x: elkNode.x, y: elkNode.y };
+        }
+      });
+    }
   }
 
-  // TB layout: edges go bottom → top
+  // Grid-place services below their parent domain in rows of SERVICES_PER_ROW
+  // Group services by their domain (from edges)
+  const servicesByDomain: Record<string, Node[]> = {};
+  serviceEdges.forEach((edge) => {
+    const domainId = edge.source;
+    const svcNode = serviceNodes.find((n) => n.id === edge.target);
+    if (svcNode) {
+      if (!servicesByDomain[domainId]) servicesByDomain[domainId] = [];
+      servicesByDomain[domainId].push(svcNode);
+    }
+  });
+
+  Object.entries(servicesByDomain).forEach(([domainId, svcs]) => {
+    const domainNode = structureNodes.find((n) => n.id === domainId);
+    if (!domainNode) return;
+
+    const domainX = domainNode.position.x;
+    const domainY = domainNode.position.y;
+    const totalCols = Math.min(svcs.length, SERVICES_PER_ROW);
+    const gridWidth = (totalCols - 1) * SERVICE_GAP_X;
+    const startX = domainX + NODE_W / 2 - gridWidth / 2; // center grid under domain
+
+    svcs.forEach((svc, i) => {
+      const col = i % SERVICES_PER_ROW;
+      const row = Math.floor(i / SERVICES_PER_ROW);
+      svc.position = {
+        x: startX + col * SERVICE_GAP_X,
+        y: domainY + NODE_H + 80 + row * SERVICE_GAP_Y,
+      };
+    });
+  });
+
+  // All edges go bottom → top
   edges.forEach((edge) => {
     edge.sourceHandle = 'bottom';
     edge.targetHandle = 'top';
