@@ -28,11 +28,11 @@ function arcLayout(parentPos: Pos, count: number): Pos[] {
   // chord = 2 * r * sin(angleBetween / 2) => r = minChord / (2 * sin(angleBetween / 2))
   const r = Math.max(200, minChord / (2 * Math.sin(angleBetween / 2)));
 
-  // Arc centered below parent: from (π + halfArc) to (π - halfArc)
-  // This puts the arc opening downward
+  // Arc opening downward: angles go from left to right below parent
+  // -π/2 is straight down. Spread from (-π/2 - halfArc) to (-π/2 + halfArc)
   const halfArc = arcRad / 2;
-  const startAngle = Math.PI / 2 + halfArc; // left side
-  const endAngle = Math.PI / 2 - halfArc;   // right side
+  const startAngle = -Math.PI / 2 - halfArc; // left side
+  const endAngle = -Math.PI / 2 + halfArc;   // right side
 
   const positions: Pos[] = [];
   for (let i = 0; i < count; i++) {
@@ -40,7 +40,7 @@ function arcLayout(parentPos: Pos, count: number): Pos[] {
     const angle = startAngle + t * (endAngle - startAngle);
     positions.push({
       x: parentPos.x + r * Math.cos(angle),
-      y: parentPos.y + RANK_GAP + r - r * Math.sin(angle), // offset so top of arc is at RANK_GAP
+      y: parentPos.y + RANK_GAP - r * Math.sin(angle), // sin is negative below, so -sin pushes down
     });
   }
   return positions;
