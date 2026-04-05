@@ -10,10 +10,6 @@ interface AxiosErrorLike {
   response?: { data?: { error?: string } };
 }
 
-interface PositionPayload {
-  id: string;
-  position: { positionX: number; positionY: number };
-}
 
 /** Encapsulates all canvas data fetching, mutations, side-effects, and event handlers. */
 export function useCanvasData(showInternet: boolean, selectedDomain: string) {
@@ -132,21 +128,6 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   // --- Mutations ---
 
-  const updateTraefikPosition = useMutation({
-    mutationFn: ({ id, position }: PositionPayload) =>
-      traefikApi.updatePosition(id, { x: position.positionX, y: position.positionY }),
-  });
-
-  const updateDomainPosition = useMutation({
-    mutationFn: ({ id, position }: PositionPayload) =>
-      domainApi.updatePosition(id, { x: position.positionX, y: position.positionY }),
-  });
-
-  const updateServicePosition = useMutation({
-    mutationFn: ({ id, position }: PositionPayload) =>
-      serviceApi.updatePosition(id, { x: position.positionX, y: position.positionY }),
-  });
-
   const assignDomain = useMutation({
     mutationFn: ({ domainId, traefikId }: { domainId: string; traefikId: string }) =>
       domainApi.assignToTraefik(domainId, traefikId),
@@ -201,36 +182,12 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   // --- Event handlers ---
 
+  // Dagre handles all positioning — drag is for temporary adjustments only
   const onNodeDragStop = useCallback(
-    async (_event: React.MouseEvent, node: Node) => {
-      const position = { positionX: node.position.x, positionY: node.position.y };
-
-      if (node.id === 'internet-main') {
-        try {
-          await canvasApi.updateInternetNode({ position: node.position });
-        } catch (error) {
-          console.error('[Canvas] Failed to save Internet node position:', error);
-        }
-      } else if (node.id.startsWith('service-group-')) {
-        try {
-          await canvasApi.updateState({
-            serviceGroups: { [node.id]: { position: node.position } },
-          });
-          queryClient.invalidateQueries({ queryKey: ['canvas-state'] });
-        } catch (error) {
-          console.error('[Canvas] Failed to save service group position:', error);
-        }
-      } else if (node.id.startsWith('traefik-')) {
-        updateTraefikPosition.mutate({ id: node.id.replace('traefik-', ''), position });
-      } else if (node.id.startsWith('domain-block-')) {
-        updateDomainPosition.mutate({ id: node.id.replace('domain-block-', ''), position });
-      } else if (node.id.startsWith('domain-')) {
-        updateDomainPosition.mutate({ id: node.id.replace('domain-', ''), position });
-      } else if (node.id.startsWith('service-')) {
-        updateServicePosition.mutate({ id: node.id.replace('service-', ''), position });
-      }
+    (_event: React.MouseEvent, _node: Node) => {
+      // No persistence needed — dagre recalculates on next load
     },
-    [updateTraefikPosition, updateDomainPosition, updateServicePosition, queryClient]
+    []
   );
 
   const handleConnect = useCallback(
