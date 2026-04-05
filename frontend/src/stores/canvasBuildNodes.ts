@@ -269,10 +269,12 @@ function buildDomainDetailView(
     edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
   }
 
+  // Services: all edges from domain, nodes have zIndex to render above edges
   const linked = getServicesForDomain(services, domainId);
   linked.forEach((service) => {
     nodes.push({
-      id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 }, data: service,
+      id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 },
+      data: service, zIndex: 10,
     });
 
     const route = service.routes?.find((r) => r.domainId === domainId);
