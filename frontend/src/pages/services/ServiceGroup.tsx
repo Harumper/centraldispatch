@@ -43,7 +43,7 @@ export default function ServiceGroup({
           {icon}
           <span className="text-white font-medium">{title}</span>
           {hasSecure && (
-            <LockClosedIcon className="h-4 w-4 text-green-400" title="Services sécurisés (TLS)" />
+            <LockClosedIcon className="h-4 w-4 text-green-400" title="Secured services (TLS)" />
           )}
         </div>
         <div className="flex items-center gap-3">

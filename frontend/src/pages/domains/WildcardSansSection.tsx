@@ -28,16 +28,16 @@ export default function WildcardSansSection({
   return (
     <div>
       <label className="block text-sm text-gray-400 mb-1">
-        Wildcard SANs (sous-domaines multi-niveaux)
+        Wildcard SANs (multi-level subdomains)
       </label>
 
       {/* Auto-detection panel - only when editing existing domain */}
       {editingDomain && (
         <div className="mb-3 p-3 bg-gray-700/50 rounded-lg border border-gray-600">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-300 font-medium">Detection automatique</span>
+            <span className="text-sm text-gray-300 font-medium">Auto-detection</span>
             {isAnalyzingWildcards ? (
-              <span className="text-xs text-gray-500">Analyse en cours...</span>
+              <span className="text-xs text-gray-500">Analyzing...</span>
             ) : wildcardAnalysis?.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
               <button
                 type="button"
@@ -45,7 +45,7 @@ export default function WildcardSansSection({
                 disabled={isSyncingWildcards}
                 className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors disabled:opacity-50"
               >
-                {isSyncingWildcards ? 'Sync...' : 'Synchroniser'}
+                {isSyncingWildcards ? 'Syncing...' : 'Synchronize'}
               </button>
             ) : (
               <span className="text-xs text-green-400">OK</span>
@@ -55,13 +55,13 @@ export default function WildcardSansSection({
           {isAnalyzingWildcards ? (
             <div className="flex items-center gap-2 text-gray-400 text-sm">
               <div className="animate-spin h-4 w-4 border-2 border-primary-500 border-t-transparent rounded-full"></div>
-              Analyse des routes...
+              Analyzing routes...
             </div>
           ) : wildcardAnalysis ? (
             <div className="space-y-2">
               {wildcardAnalysis.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
                 <div className="text-sm">
-                  <span className="text-yellow-400">Wildcards manquants :</span>
+                  <span className="text-yellow-400">Missing wildcards:</span>
                   <ul className="mt-1 space-y-1">
                     {wildcardAnalysis.missingWildcards.map((wc, i) => (
                       <li key={i} className="flex items-center gap-2 text-xs">
@@ -77,17 +77,17 @@ export default function WildcardSansSection({
                 </div>
               ) : wildcardAnalysis.routesAnalyzed > 0 ? (
                 <p className="text-xs text-green-400">
-                  Tous les wildcards necessaires sont configures ({wildcardAnalysis.routesAnalyzed} routes analysees)
+                  All required wildcards are configured ({wildcardAnalysis.routesAnalyzed} routes analyzed)
                 </p>
               ) : (
                 <p className="text-xs text-gray-500">
-                  Aucune route avec sous-sous-domaine detectee
+                  No routes with sub-subdomain detected
                 </p>
               )}
             </div>
           ) : (
             <p className="text-xs text-gray-500">
-              Ajoutez des routes avec sous-sous-domaines pour activer la detection
+              Add routes with sub-subdomains to enable detection
             </p>
           )}
         </div>
@@ -130,11 +130,11 @@ export default function WildcardSansSection({
           }}
           className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-primary-400"
         >
-          + Ajouter un wildcard SAN manuellement
+          + Add wildcard SAN manually
         </button>
       </div>
       <p className="text-xs text-gray-500 mt-1">
-        Pour les sous-sous-domaines (ex: dev.api.example.com), ajoutez *.api.example.com
+        For sub-subdomains (e.g. dev.api.example.com), add *.api.example.com
       </p>
     </div>
   );

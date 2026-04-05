@@ -14,8 +14,8 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
     <div className="space-y-4">
       <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700">
         <p className="text-sm text-gray-400 mb-3">
-          Associer ce service a un domaine pour creer une route.
-          <span className="text-gray-500"> (Optionnel - peut etre fait plus tard)</span>
+          Associate this service with a domain to create a route.
+          <span className="text-gray-500"> (Optional - can be done later)</span>
         </p>
 
         {/* Domain Selection */}
@@ -27,7 +27,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={() => setFormData({ ...formData, createNewDomain: false })}
               className="text-primary-500 focus:ring-primary-500"
             />
-            <span className="text-white">Utiliser un domaine existant</span>
+            <span className="text-white">Use an existing domain</span>
           </label>
 
           {!formData.createNewDomain && (
@@ -36,7 +36,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, domainId: e.target.value })}
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
             >
-              <option value="">-- Aucun domaine (service sans route) --</option>
+              <option value="">-- No domain (service without route) --</option>
               {domains?.map((domain) => (
                 <option key={domain.id} value={domain.id}>
                   {domain.name} ({domain.provider})
@@ -52,7 +52,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               onChange={() => setFormData({ ...formData, createNewDomain: true, domainId: '' })}
               className="text-primary-500 focus:ring-primary-500"
             />
-            <span className="text-white">Creer un nouveau domaine</span>
+            <span className="text-white">Create a new domain</span>
           </label>
 
           {formData.createNewDomain && (
@@ -82,11 +82,11 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
       {/* Route Configuration - only show if domain selected */}
       {(formData.domainId || formData.createNewDomain) && (
         <div className="space-y-4">
-          <h3 className="text-white font-medium">Configuration de la route</h3>
+          <h3 className="text-white font-medium">Route configuration</h3>
 
           {/* Route Type */}
           <div>
-            <label className="block text-sm text-gray-400 mb-2">Type de route</label>
+            <label className="block text-sm text-gray-400 mb-2">Route type</label>
             <div className="flex gap-2">
               {(['HTTP', 'TCP', 'UDP'] as const).map((type) => (
                 <button
@@ -107,23 +107,23 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
 
           {/* Subdomain */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Sous-domaine</label>
+            <label className="block text-sm text-gray-400 mb-1">Subdomain</label>
             <input
               type="text"
               value={formData.subdomain}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, subdomain: e.target.value })}
-              placeholder="@ pour la racine, ou api, www, etc."
+              placeholder="@ for root, or api, www, etc."
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
             />
             <p className="text-xs text-gray-500 mt-1">
-              Utilisez @ pour le domaine racine
+              Use @ for the root domain
             </p>
           </div>
 
           {/* Path Prefix (HTTP only) */}
           {formData.routeType === 'HTTP' && (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Path Prefix (optionnel)</label>
+              <label className="block text-sm text-gray-400 mb-1">Path Prefix (optional)</label>
               <input
                 type="text"
                 value={formData.pathPrefix}

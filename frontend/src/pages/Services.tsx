@@ -174,14 +174,14 @@ export default function Services() {
             className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
             title="Collapse all"
           >
-            Replier tout
+            Collapse all
           </button>
           <button
             onClick={expandAll}
             className="px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"
             title="Expand all"
           >
-            Déplier tout
+            Expand all
           </button>
           <button
             onClick={() => checkAllHealthMutation.mutate()}
@@ -236,7 +236,7 @@ export default function Services() {
           {/* Orphan services (no domain) */}
           {groupedServices.orphans.length > 0 && (
             <ServiceGroup
-              title="Sans domaine"
+              title="No domain"
               icon={<ServerIcon className="h-5 w-5 text-gray-400" />}
               services={groupedServices.orphans}
               isExpanded={expandedGroups.has('orphans')}

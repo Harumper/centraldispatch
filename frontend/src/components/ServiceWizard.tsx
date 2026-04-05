@@ -30,7 +30,7 @@ interface StepDef {
 
 const STEPS: StepDef[] = [
   { id: 1, name: 'Service', icon: ServerIcon },
-  { id: 2, name: 'Domaine & Route', icon: GlobeAltIcon },
+  { id: 2, name: 'Domain & Route', icon: GlobeAltIcon },
   { id: 3, name: 'Options', icon: CogIcon },
 ];
 
@@ -183,15 +183,15 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
 
         <div className="p-6 border-t border-gray-700 flex justify-between">
           <button onClick={currentStep === 1 ? onClose : () => setCurrentStep(p => Math.max(p - 1, 1))} className="flex items-center px-4 py-2 text-gray-400 hover:text-white transition-colors">
-            <ChevronLeftIcon className="h-5 w-5 mr-1" />{currentStep === 1 ? 'Annuler' : 'Precedent'}
+            <ChevronLeftIcon className="h-5 w-5 mr-1" />{currentStep === 1 ? 'Cancel' : 'Previous'}
           </button>
           {currentStep < 3 ? (
             <button onClick={() => { if (validateStep(currentStep)) setCurrentStep(p => Math.min(p + 1, 3)); }} className="flex items-center px-6 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-              Suivant<ChevronRightIcon className="h-5 w-5 ml-1" />
+              Next<ChevronRightIcon className="h-5 w-5 ml-1" />
             </button>
           ) : (
             <button onClick={handleSubmit} disabled={isSubmitting} className="flex items-center px-6 py-2 bg-green-600 rounded-lg hover:bg-green-700 transition-colors text-white disabled:opacity-50">
-              {isSubmitting ? <><ArrowPathIcon className="h-5 w-5 mr-2 animate-spin" />Creation...</> : <><CheckIcon className="h-5 w-5 mr-2" />{editingService ? 'Mettre a jour' : 'Creer le service'}</>}
+              {isSubmitting ? <><ArrowPathIcon className="h-5 w-5 mr-2 animate-spin" />Creating...</> : <><CheckIcon className="h-5 w-5 mr-2" />{editingService ? 'Update' : 'Create service'}</>}
             </button>
           )}
         </div>

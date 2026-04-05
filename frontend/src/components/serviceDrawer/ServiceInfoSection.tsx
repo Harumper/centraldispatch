@@ -116,7 +116,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
           <ServerIcon className="h-4 w-4 text-gray-400" />
-          <span className="text-white font-medium">Informations</span>
+          <span className="text-white font-medium">Information</span>
         </div>
         {!isEditing && (
           <button
@@ -133,7 +133,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
           {isEditing ? (
             <>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Nom</label>
+                <label className="block text-sm text-gray-400 mb-1">Name</label>
                 <input
                   type="text"
                   value={serviceForm.name}
@@ -197,13 +197,13 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Environnement</label>
+                <label className="block text-sm text-gray-400 mb-1">Environment</label>
                 <select
                   value={serviceForm.environment}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setServiceForm({ ...serviceForm, environment: e.target.value })}
                   className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm"
                 >
-                  <option value="">Non specifie</option>
+                  <option value="">Not specified</option>
                   <option value="production">Production</option>
                   <option value="staging">Staging</option>
                   <option value="development">Development</option>
@@ -225,14 +225,14 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                   onClick={handleCancelEdit}
                   className="px-3 py-1.5 text-gray-400 hover:text-white text-sm"
                 >
-                  Annuler
+                  Cancel
                 </button>
                 <button
                   onClick={handleSaveService}
                   disabled={updateServiceMutation.isPending}
                   className="px-4 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm disabled:opacity-50"
                 >
-                  {updateServiceMutation.isPending ? 'Saving...' : 'Enregistrer'}
+                  {updateServiceMutation.isPending ? 'Saving...' : 'Save'}
                 </button>
               </div>
             </>

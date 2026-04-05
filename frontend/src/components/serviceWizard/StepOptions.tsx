@@ -16,7 +16,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
       {/* TLS & Security */}
       {hasDomain && (
         <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700 space-y-4">
-          <h3 className="text-white font-medium">Securite</h3>
+          <h3 className="text-white font-medium">Security</h3>
 
           <label className="flex items-center gap-3 cursor-pointer">
             <input
@@ -26,8 +26,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
               className="rounded bg-gray-700 border-gray-600 text-green-500 focus:ring-green-500"
             />
             <div>
-              <span className="text-white">Activer TLS (HTTPS)</span>
-              <p className="text-xs text-gray-500">Certificat Let's Encrypt automatique</p>
+              <span className="text-white">Enable TLS (HTTPS)</span>
+              <p className="text-xs text-gray-500">Automatic Let's Encrypt certificate</p>
             </div>
           </label>
 
@@ -41,8 +41,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                   className="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-amber-500"
                 />
                 <div>
-                  <span className="text-white">Activer WAF (ModSecurity)</span>
-                  <p className="text-xs text-gray-500">Protection contre les attaques web</p>
+                  <span className="text-white">Enable WAF (ModSecurity)</span>
+                  <p className="text-xs text-gray-500">Protection against web attacks</p>
                 </div>
               </label>
 
@@ -60,7 +60,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">Niveau</label>
+                    <label className="block text-xs text-gray-500 mb-1">Level</label>
                     <select
                       value={formData.wafLevel}
                       onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, wafLevel: e.target.value as WafLevel })}
@@ -82,7 +82,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
       {/* Route Options */}
       {hasDomain && formData.routeType === 'HTTP' && (
         <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-700 space-y-3">
-          <h3 className="text-white font-medium">Options de route</h3>
+          <h3 className="text-white font-medium">Route options</h3>
 
           <div className="flex flex-wrap gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -113,13 +113,13 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         <h3 className="text-white font-medium">Metadata</h3>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Environnement</label>
+          <label className="block text-sm text-gray-400 mb-1">Environment</label>
           <select
             value={formData.environment}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, environment: e.target.value })}
             className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
           >
-            <option value="">Non specifie</option>
+            <option value="">Not specified</option>
             <option value="production">Production</option>
             <option value="staging">Staging</option>
             <option value="development">Development</option>
@@ -128,7 +128,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         </div>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Tags (separes par virgule)</label>
+          <label className="block text-sm text-gray-400 mb-1">Tags (comma-separated)</label>
           <input
             type="text"
             value={formData.tags}
@@ -144,7 +144,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
             type="text"
             value={formData.healthEndpoint}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, healthEndpoint: e.target.value })}
-            placeholder="/health ou /api/status"
+            placeholder="/health or /api/status"
             className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
           />
         </div>
@@ -152,7 +152,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
 
       {/* Final Preview */}
       <div className="p-4 bg-primary-900/30 rounded-lg border border-primary-500/30">
-        <h3 className="text-primary-400 font-medium mb-3">Resume</h3>
+        <h3 className="text-primary-400 font-medium mb-3">Summary</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-gray-400">Service:</span>
@@ -165,13 +165,13 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
           {hasDomain && (
             <>
               <div className="flex justify-between">
-                <span className="text-gray-400">URL publique:</span>
+                <span className="text-gray-400">Public URL:</span>
                 <span className="text-cyan-400 font-mono text-xs">{getPreviewUrl()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-400">TLS:</span>
                 <span className={formData.tlsEnabled ? 'text-green-400' : 'text-gray-500'}>
-                  {formData.tlsEnabled ? 'Actif' : 'Inactif'}
+                  {formData.tlsEnabled ? 'Enabled' : 'Disabled'}
                 </span>
               </div>
               {formData.wafEnabled && (

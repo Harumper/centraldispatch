@@ -182,15 +182,15 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
               <RouteItem key={route.id} route={route}
                 onToggle={() => toggleRouteMutation.mutate(route.id)}
                 onEdit={() => handleEditRoute(route)}
-                onDelete={async () => { if (await confirm({ title: 'Delete Route', message: 'Supprimer cette route ?', confirmLabel: 'Delete', variant: 'danger' })) deleteRouteMutation.mutate(route.id); }}
+                onDelete={async () => { if (await confirm({ title: 'Delete Route', message: 'Delete this route?', confirmLabel: 'Delete', variant: 'danger' })) deleteRouteMutation.mutate(route.id); }}
               />
             ))
           ) : !showAddRoute && (
             <div className="text-center py-6">
               <GlobeAltIcon className="h-8 w-8 text-gray-600 mx-auto mb-2" />
-              <p className="text-gray-500 text-sm">Aucune route</p>
+              <p className="text-gray-500 text-sm">No routes</p>
               <button onClick={handleAddRoute} className="mt-2 text-primary-400 hover:text-primary-300 text-sm">
-                Ajouter une route
+                Add a route
               </button>
             </div>
           )}

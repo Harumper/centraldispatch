@@ -37,18 +37,18 @@ export function RouteForm({ routeForm, setRouteForm, domains, editingRoute, onSa
   return (
     <div className="p-4 bg-gray-900/50 rounded-lg border border-gray-600 space-y-3">
       <h4 className="text-white font-medium text-sm">
-        {editingRoute ? 'Modifier la route' : 'Nouvelle route'}
+        {editingRoute ? 'Edit Route' : 'New Route'}
       </h4>
 
       <div>
-        <label className="block text-xs text-gray-500 mb-1">Domaine</label>
+        <label className="block text-xs text-gray-500 mb-1">Domain</label>
         <select
           value={routeForm.domainId}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setRouteForm({ ...routeForm, domainId: e.target.value })}
           disabled={!!editingRoute}
           className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white text-sm disabled:opacity-50"
         >
-          <option value="">Selectionner un domaine</option>
+          <option value="">Select a domain</option>
           {domains?.map((domain) => (
             <option key={domain.id} value={domain.id}>{domain.name}</option>
           ))}
@@ -57,7 +57,7 @@ export function RouteForm({ routeForm, setRouteForm, domains, editingRoute, onSa
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Sous-domaine</label>
+          <label className="block text-xs text-gray-500 mb-1">Subdomain</label>
           <input
             type="text"
             value={routeForm.subdomain}
@@ -125,10 +125,10 @@ export function RouteForm({ routeForm, setRouteForm, domains, editingRoute, onSa
       </div>
 
       <div className="flex justify-end gap-2 pt-2">
-        <button onClick={onCancel} className="px-3 py-1.5 text-gray-400 hover:text-white text-sm">Annuler</button>
+        <button onClick={onCancel} className="px-3 py-1.5 text-gray-400 hover:text-white text-sm">Cancel</button>
         <button onClick={onSave} disabled={!routeForm.domainId || isSaving}
           className="px-4 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded text-sm disabled:opacity-50">
-          {isSaving ? 'Saving...' : 'Enregistrer'}
+          {isSaving ? 'Saving...' : 'Save'}
         </button>
       </div>
     </div>
