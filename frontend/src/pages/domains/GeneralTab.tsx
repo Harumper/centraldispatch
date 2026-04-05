@@ -234,33 +234,6 @@ export default function GeneralTab({
         </div>
       </section>
 
-      {/* Section 5: Danger Zone (editing only) */}
-      {editingDomain && onDelete && (
-        <section className="border-t border-red-500/30 pt-6">
-          <div className="flex items-center gap-2 mb-4">
-            <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-            <h4 className="text-sm font-semibold text-red-400 uppercase tracking-wider">Danger Zone</h4>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-red-500/20 bg-red-500/5 p-4">
-            <div>
-              <p className="text-sm font-medium text-white">Delete this domain</p>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {hasRoutes
-                  ? 'This domain has active routes. Remove all routes before deleting.'
-                  : 'Permanently delete this domain, its DNS records, and certificates.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={hasRoutes}
-              className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white text-sm disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Delete Domain
-            </button>
-          </div>
-        </section>
-      )}
 
       {/* Action Buttons */}
       <div className="flex justify-end gap-3 pt-2">

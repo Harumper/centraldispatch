@@ -8,21 +8,28 @@ import GeneralTab from './GeneralTab';
 import { DOMAIN_FORM_INITIAL } from './GeneralTab';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
-import DnsCertificateTab from './DnsCertificateTab';
+import DynHostTab from './DynHostTab';
+import CertificateTab from './CertificateTab';
+import DomainSettingsTab from './DomainSettingsTab';
 import {
   ArrowLeftIcon,
   GlobeAltIcon,
   AdjustmentsHorizontalIcon,
   DocumentTextIcon,
+  ShieldCheckIcon,
+  SignalIcon,
+  Cog6ToothIcon,
 } from '@heroicons/react/24/outline';
 import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
 
-type TabKey = 'config' | 'dns-cert' | 'routes';
+type TabKey = 'general' | 'certificate' | 'dynhost' | 'routes' | 'settings';
 
 const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'config', label: 'Configuration', Icon: AdjustmentsHorizontalIcon },
-  { key: 'dns-cert', label: 'DNS & Certificate', Icon: GlobeAltIcon },
+  { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
+  { key: 'certificate', label: 'Certificate', Icon: ShieldCheckIcon },
+  { key: 'dynhost', label: 'DynHost', Icon: SignalIcon },
   { key: 'routes', label: 'Routes', Icon: DocumentTextIcon },
+  { key: 'settings', label: 'Settings', Icon: Cog6ToothIcon },
 ];
 
 interface WildcardAnalysis {
@@ -36,7 +43,7 @@ export default function DomainDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [activeTab, setActiveTab] = useState<TabKey>('config');
+  const [activeTab, setActiveTab] = useState<TabKey>('general');
   const [formData, setFormData] = useState<DomainFormData>(DOMAIN_FORM_INITIAL);
   const [domainRoutes, setDomainRoutes] = useState<Route[]>([]);
   const [wildcardAnalysis, setWildcardAnalysis] = useState<WildcardAnalysis | null>(null);
@@ -209,7 +216,7 @@ export default function DomainDetail() {
 
       {/* Tab Content */}
       <div className="bg-gray-800 rounded-xl border border-gray-700 p-8">
-        {activeTab === 'config' && (
+        {activeTab === 'general' && (
           <GeneralTab
             formData={formData} setFormData={setFormData}
             editingDomain={domain} instances={instances}
@@ -219,19 +226,16 @@ export default function DomainDetail() {
             onSyncWildcards={() => syncWildcardsMutation.mutate()}
             isSyncingWildcards={syncWildcardsMutation.isPending}
             onSubmit={handleSubmit} onCancel={() => navigate('/domains')}
-            onDelete={handleDelete}
-            hasRoutes={domainRoutes.length > 0}
           />
         )}
-        {activeTab === 'dns-cert' && (
-          <DnsCertificateTab
-            domain={domain}
-            publicIp={publicIp ?? null}
-            onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)}
-          />
+        {activeTab === 'certificate' && <CertificateTab domain={domain} />}
+        {activeTab === 'dynhost' && (
+          <DynHostTab domain={domain} publicIp={publicIp ?? null}
+            onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)} />
         )}
-        {activeTab === 'routes' && (
-          <RoutesTab domain={domain} domainRoutes={domainRoutes} />
+        {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
+        {activeTab === 'settings' && (
+          <DomainSettingsTab onDelete={handleDelete} hasRoutes={domainRoutes.length > 0} />
         )}
       </div>
     </div>
