@@ -18,7 +18,6 @@ export default function GeneralTab() {
     queryKey: ['database-info'],
     queryFn: () => systemApi.getStats().then((res) => res.data),
   });
-  };
 
   return (
     <div className="space-y-8">
