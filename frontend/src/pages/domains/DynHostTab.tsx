@@ -151,7 +151,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
             <span className="text-gray-300">{new Date(dynhostConfig.lastUpdate).toLocaleString()}</span>
           </div>
         )}
-        {dynhostConfig?.lastError && (
+        {dynhostConfig?.lastError && !publicIp && (
           <div className="mt-2 p-2 bg-red-500/20 rounded text-red-300 text-sm">{dynhostConfig.lastError}</div>
         )}
       </div>
