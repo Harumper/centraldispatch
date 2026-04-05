@@ -284,6 +284,7 @@ enum HealthCheckMethod {
   TCP           // Just check if port is open (lightest)
   HEAD          // HTTP HEAD request (no body)
   GET           // Full HTTP GET request
+  ICMP          // Ping (ICMP echo)
   NONE          // Disable health check
 }
 
@@ -323,6 +324,7 @@ model Service {
   healthEndpoint  String?
   healthCheckMethod HealthCheckMethod @default(TCP)
   healthCheckInterval Int       @default(60)  // seconds between checks
+  failCount       Int           @default(0)   // consecutive failures before OFFLINE
 
   positionX       Float         @default(0)
   positionY       Float         @default(0)

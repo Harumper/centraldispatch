@@ -37,6 +37,7 @@ import errorRoutes from './routes/errors.js';
 import { initScheduler } from './services/schedulerService.js';
 import middlewareService from './services/middlewareService.js';
 import { startArchiveCleanup } from './services/archiveCleanup.js';
+import { startHealthCheckScheduler } from './services/healthCheckScheduler.js';
 
 // Config
 dotenv.config();
@@ -177,6 +178,9 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
 
   // Start archive cleanup (purge services archived > 30 days)
   startArchiveCleanup();
+
+  // Start periodic health check scheduler
+  startHealthCheckScheduler();
 
   // Seed middleware presets
   try {

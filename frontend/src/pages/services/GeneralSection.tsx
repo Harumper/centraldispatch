@@ -14,6 +14,7 @@ interface GeneralSectionProps {
 interface InfoForm {
   name: string; description: string; protocol: string;
   environment: string; healthEndpoint: string; tags: string;
+  healthCheckMethod: string; healthCheckInterval: string;
 }
 
 const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
@@ -33,6 +34,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   const [form, setForm] = useState<InfoForm>({
     name: '', description: '', protocol: 'http',
     environment: '', healthEndpoint: '', tags: '',
+    healthCheckMethod: 'TCP', healthCheckInterval: '60',
   });
 
   useEffect(() => {
@@ -40,6 +42,8 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       name: service.name || '', description: service.description || '',
       protocol: service.protocol || 'http', environment: service.environment || '',
       healthEndpoint: service.healthEndpoint || '', tags: service.tags?.join(', ') || '',
+      healthCheckMethod: service.healthCheckMethod || 'TCP',
+      healthCheckInterval: String(service.healthCheckInterval || 60),
     });
   }, [service]);
 
@@ -59,6 +63,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
     updateMut.mutate({
       name: form.name, description: form.description, protocol: form.protocol,
       environment: form.environment, healthEndpoint: form.healthEndpoint,
+      healthCheckMethod: form.healthCheckMethod, healthCheckInterval: parseInt(form.healthCheckInterval) || 60,
       tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
     });
   };
@@ -97,8 +102,20 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
               </select>
             </div>
             <div>
+              <label className="text-sm text-gray-400 mb-1 block">Health Check Method</label>
+              <select value={form.healthCheckMethod} onChange={e => setForm({ ...form, healthCheckMethod: e.target.value })} className={inputClass}>
+                <option value="TCP">TCP (port open)</option><option value="HEAD">HTTP HEAD</option>
+                <option value="GET">HTTP GET</option><option value="ICMP">ICMP Ping</option>
+                <option value="NONE">Disabled</option>
+              </select>
+            </div>
+            <div>
               <label className="text-sm text-gray-400 mb-1 block">Health Endpoint</label>
               <input type="text" value={form.healthEndpoint} onChange={e => setForm({ ...form, healthEndpoint: e.target.value })} placeholder="/health" className={inputClass} />
+            </div>
+            <div>
+              <label className="text-sm text-gray-400 mb-1 block">Check Interval (seconds)</label>
+              <input type="number" value={form.healthCheckInterval} min={10} onChange={e => setForm({ ...form, healthCheckInterval: e.target.value })} className={inputClass} />
             </div>
           </div>
           <div>
@@ -123,7 +140,9 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
           <InfoCard label="Protocol" value={service.protocol?.toUpperCase()} />
           <InfoCard label="Description" value={service.description || '-'} />
           <InfoCard label="Environment" value={service.environment || '-'} />
+          <InfoCard label="Health Check" value={service.healthCheckMethod || 'TCP'} />
           <InfoCard label="Health Endpoint" value={service.healthEndpoint || '-'} />
+          <InfoCard label="Check Interval" value={`${service.healthCheckInterval || 60}s`} />
           <InfoCard label="Tags" value={service.tags?.length ? service.tags.join(', ') : '-'} />
         </div>
       )}

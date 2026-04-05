@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import net from 'net';
+import { exec } from 'child_process';
 import { ServiceStatus, Service } from '@prisma/client';
 import prisma from '../../config/database.js';
 
@@ -38,53 +39,66 @@ export async function checkTcpConnection(host: string, port: number, timeout = 3
 }
 
 /**
- * Perform health check based on method
- * @param {Object} service
- * @returns {Promise<{status: string, responseTime: number|null}>}
+ * ICMP ping check
  */
-async function performHealthCheck(service: Service) {
+function checkIcmpPing(host: string, timeout = 3): Promise<{ online: boolean; responseTime: number | null }> {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    exec(`ping -c 1 -W ${timeout} ${host}`, (error) => {
+      if (error) {
+        resolve({ online: false, responseTime: null });
+      } else {
+        resolve({ online: true, responseTime: Date.now() - start });
+      }
+    });
+  });
+}
+
+/**
+ * Perform health check based on method.
+ * Supports TCP, HTTP HEAD, HTTP GET, ICMP ping, and NONE (disabled).
+ */
+export async function performHealthCheck(service: Service): Promise<{ status: string; responseTime: number | null }> {
   const { host, port, protocol, healthEndpoint, healthCheckMethod } = service;
 
-  // Skip if health check disabled
   if (healthCheckMethod === 'NONE') {
     return { status: 'UNKNOWN', responseTime: null };
   }
 
-  // TCP connection check (lightest)
+  // Also check backends if service has them (use first backend URL)
+  const backends = await prisma.serviceBackend.findMany({ where: { serviceId: service.id } });
+  const targetHost = backends.length > 0 ? new URL(backends[0].url).hostname : host;
+  const targetPort = backends.length > 0 ? parseInt(new URL(backends[0].url).port) || 80 : port;
+
+  if (!targetHost) return { status: 'UNKNOWN', responseTime: null };
+
+  // ICMP ping
+  if (healthCheckMethod === 'ICMP') {
+    const result = await checkIcmpPing(targetHost);
+    return { status: result.online ? 'ONLINE' : 'OFFLINE', responseTime: result.responseTime };
+  }
+
+  // TCP connection check
   if (healthCheckMethod === 'TCP' || service.type === 'TCP' || service.type === 'UDP') {
-    const result = await checkTcpConnection(host!, port!) as { online: boolean; responseTime: number | null };
-    return {
-      status: result.online ? 'ONLINE' : 'OFFLINE',
-      responseTime: result.responseTime
-    };
+    const result = await checkTcpConnection(targetHost, targetPort || 80) as { online: boolean; responseTime: number | null };
+    return { status: result.online ? 'ONLINE' : 'OFFLINE', responseTime: result.responseTime };
   }
 
   // HTTP HEAD or GET check
-  const url = `${protocol}://${host}:${port}${healthEndpoint || '/'}`;
+  const baseUrl = backends.length > 0 ? backends[0].url : `${protocol}://${targetHost}:${targetPort}`;
+  const url = `${baseUrl}${healthEndpoint || '/'}`;
   const method = healthCheckMethod === 'HEAD' ? 'HEAD' : 'GET';
 
   try {
     const start = Date.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
-
-    const response = await fetch(url, {
-      method,
-      signal: controller.signal,
-      // Don't follow redirects for HEAD to avoid extra requests
-      redirect: method === 'HEAD' ? 'manual' : 'follow'
-    });
-
+    const response = await fetch(url, { method, signal: controller.signal, redirect: method === 'HEAD' ? 'manual' : 'follow' });
     clearTimeout(timeout);
     const responseTime = Date.now() - start;
-
-    // Consider 2xx, 3xx as online
     const online = response.status >= 200 && response.status < 400;
-    return {
-      status: online ? 'ONLINE' : 'OFFLINE',
-      responseTime
-    };
-  } catch (e) {
+    return { status: online ? 'ONLINE' : 'OFFLINE', responseTime };
+  } catch {
     return { status: 'OFFLINE', responseTime: null };
   }
 }
