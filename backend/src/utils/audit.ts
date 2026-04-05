@@ -2,6 +2,19 @@ import prisma from '../config/database.js';
 import type { AuditAction as PrismaAuditAction, AuditCategory as PrismaAuditCategory } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
 
+const SENSITIVE_FIELDS = ['password', 'secret', 'token', 'apiKey', 'appKey', 'appSecret', 'consumerKey', 'smtpPass', 'discordWebhookUrl', 'webhookUrl'];
+
+function sanitizeForAudit(state: unknown): unknown {
+  if (!state || typeof state !== 'object') return state;
+  const sanitized = JSON.parse(JSON.stringify(state));
+  for (const key of Object.keys(sanitized)) {
+    if (SENSITIVE_FIELDS.some(f => key.toLowerCase().includes(f.toLowerCase()))) {
+      sanitized[key] = '[REDACTED]';
+    }
+  }
+  return sanitized;
+}
+
 interface LogAuditParams {
   action: PrismaAuditAction;
   category: PrismaAuditCategory;
@@ -40,8 +53,8 @@ export async function logAudit({
         resourceType,
         resourceId,
         resourceName,
-        previousState: previousState ?? undefined,
-        newState: newState ?? undefined,
+        previousState: (sanitizeForAudit(previousState) as Prisma.InputJsonValue) ?? undefined,
+        newState: (sanitizeForAudit(newState) as Prisma.InputJsonValue) ?? undefined,
         userId,
         userEmail,
         userIp,

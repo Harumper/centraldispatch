@@ -85,7 +85,9 @@
     "stepRemoveDeployDesc": "Removes the old container and deploys a new one with the updated image",
     "stepVerify": "Verify health",
     "stepVerifyDesc": "Confirms the new container starts correctly",
-    "alertRollback": "If the deployment fails, an <strong>automatic rollback</strong> restores the previous container state. Maintenance windows can be configured to restrict when updates are applied."
+    "alertRollbackBefore": "If the deployment fails, an",
+    "alertRollbackBold": "automatic rollback",
+    "alertRollbackAfter": "restores the previous container state. Maintenance windows can be configured to restrict when updates are applied."
   },
   "domains": {
     "title": "Domains & Routes",
@@ -110,7 +112,9 @@
     "automatedHealthChecksDesc": "A scheduler runs periodic health checks to continuously monitor service availability.",
     "serviceArchiving": "Service Archiving",
     "serviceArchivingDesc": "Services are archived rather than permanently deleted, providing a safety net against accidental removal.",
-    "serviceArchivingAlert": "Archived services are automatically purged after <strong>30 days</strong>. Within that window, they can be restored to their previous state at any time."
+    "serviceArchivingAlertBefore": "Archived services are automatically purged after",
+    "serviceArchivingAlertBold": "30 days",
+    "serviceArchivingAlertAfter": ". Within that window, they can be restored to their previous state at any time."
   },
   "docker": {
     "title": "Docker Provider",
@@ -131,7 +135,9 @@
     "healthEvents": "Health Events",
     "systemEvents": "System Events",
     "setup": "Setup",
-    "alertTransitions": "Notifications are sent on <strong>status transitions</strong> only (e.g. ONLINE to OFFLINE), not on every check cycle. This prevents alert fatigue while ensuring you are informed of changes."
+    "alertTransitionsBefore": "Notifications are sent on",
+    "alertTransitionsBold": "status transitions",
+    "alertTransitionsAfter": "only (e.g. ONLINE to OFFLINE), not on every check cycle. This prevents alert fatigue while ensuring you are informed of changes."
   },
   "containerUpdates": {
     "title": "Container Updates",

@@ -85,7 +85,9 @@
     "stepRemoveDeployDesc": "Supprime l'ancien conteneur et en déploie un nouveau avec l'image mise à jour",
     "stepVerify": "Vérifier la santé",
     "stepVerifyDesc": "Confirme que le nouveau conteneur démarre correctement",
-    "alertRollback": "Si le déploiement échoue, un <strong>rollback automatique</strong> restaure l'état précédent du conteneur. Des fenêtres de maintenance peuvent être configurées pour restreindre l'application des mises à jour."
+    "alertRollbackBefore": "Si le déploiement échoue, un",
+    "alertRollbackBold": "rollback automatique",
+    "alertRollbackAfter": "restaure l'état précédent du conteneur. Des fenêtres de maintenance peuvent être configurées pour restreindre l'application des mises à jour."
   },
   "domains": {
     "title": "Domaines et routes",
@@ -110,7 +112,9 @@
     "automatedHealthChecksDesc": "Un planificateur exécute des vérifications de santé périodiques pour surveiller en continu la disponibilité des services.",
     "serviceArchiving": "Archivage des services",
     "serviceArchivingDesc": "Les services sont archivés plutôt que supprimés définitivement, offrant un filet de sécurité contre les suppressions accidentelles.",
-    "serviceArchivingAlert": "Les services archivés sont automatiquement purgés après <strong>30 jours</strong>. Dans cette fenêtre, ils peuvent être restaurés à leur état précédent à tout moment."
+    "serviceArchivingAlertBefore": "Les services archivés sont automatiquement purgés après",
+    "serviceArchivingAlertBold": "30 jours",
+    "serviceArchivingAlertAfter": ". Dans cette fenêtre, ils peuvent être restaurés à leur état précédent à tout moment."
   },
   "docker": {
     "title": "Fournisseur Docker",
@@ -131,7 +135,9 @@
     "healthEvents": "Événements santé",
     "systemEvents": "Événements système",
     "setup": "Configuration",
-    "alertTransitions": "Les notifications sont envoyées uniquement lors des <strong>transitions de statut</strong> (ex. EN LIGNE vers HORS LIGNE), pas à chaque cycle de vérification. Cela évite la fatigue d'alertes tout en vous informant des changements."
+    "alertTransitionsBefore": "Les notifications sont envoyées uniquement lors des",
+    "alertTransitionsBold": "transitions de statut",
+    "alertTransitionsAfter": "(ex. EN LIGNE vers HORS LIGNE), pas à chaque cycle de vérification. Cela évite la fatigue d'alertes tout en vous informant des changements."
   },
   "containerUpdates": {
     "title": "Mises à jour des conteneurs",

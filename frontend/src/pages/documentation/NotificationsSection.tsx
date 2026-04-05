@@ -83,7 +83,7 @@ export default function NotificationsSection() {
       </div>
 
       <Alert type="info">
-        <span dangerouslySetInnerHTML={{ __html: t('docs:notifications.alertTransitions') }} />
+        <span>{t('docs:notifications.alertTransitionsBefore')} <strong>{t('docs:notifications.alertTransitionsBold')}</strong> {t('docs:notifications.alertTransitionsAfter')}</span>
       </Alert>
     </div>
   );

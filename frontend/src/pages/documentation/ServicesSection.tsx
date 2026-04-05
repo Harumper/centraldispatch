@@ -70,7 +70,7 @@ export default function ServicesSection() {
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.serviceArchiving')}</h3>
         <p className="text-gray-300 mb-3">{t('docs:services.serviceArchivingDesc')}</p>
         <Alert type="info">
-          <span dangerouslySetInnerHTML={{ __html: t('docs:services.serviceArchivingAlert') }} />
+          <span>{t('docs:services.serviceArchivingAlertBefore')} <strong>{t('docs:services.serviceArchivingAlertBold')}</strong>{t('docs:services.serviceArchivingAlertAfter')}</span>
         </Alert>
       </div>
     </div>

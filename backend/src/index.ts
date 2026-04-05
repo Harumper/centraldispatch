@@ -88,6 +88,10 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
   crossOriginOpenerPolicy: false,
   crossOriginEmbedderPolicy: false,
+  strictTransportSecurity: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+  },
 }));
 
 app.use(cors({
@@ -114,7 +118,7 @@ const authLimiter = rateLimit({
 });
 
 app.use(globalLimiter);
-app.use(morgan('dev'));
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'tiny' : 'dev'));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -130,7 +134,7 @@ app.use(session({
   cookie: {
     secure: useSecureCookies, // Only true when HTTPS is configured (SECURE_COOKIES=true)
     httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    maxAge: 2 * 60 * 60 * 1000, // 2 hours
     sameSite: 'lax' // Allow cookies on OAuth redirects
   }
 }));

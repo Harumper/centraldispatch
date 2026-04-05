@@ -92,7 +92,7 @@ netbird:    port 33073 (UDP)     -> UDP passthrough`}
           </div>
         </div>
         <Alert type="info">
-          <span dangerouslySetInnerHTML={{ __html: t('docs:traefik.alertRollback') }} />
+          <span>{t('docs:traefik.alertRollbackBefore')} <strong>{t('docs:traefik.alertRollbackBold')}</strong> {t('docs:traefik.alertRollbackAfter')}</span>
         </Alert>
       </div>
     </div>

@@ -3,38 +3,47 @@ import crypto from 'crypto';
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 16;
 
-const getKey = (): Buffer => {
-  const key = process.env.ENCRYPTION_KEY;
-  if (!key || key.length < 32) {
-    throw new Error('ENCRYPTION_KEY must be at least 32 characters');
-  }
-  return crypto.scryptSync(key, 'salt', 32);
-};
-
 export function encrypt(text: string | null | undefined): string | null {
   if (!text) return null;
 
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync(process.env.ENCRYPTION_KEY!, salt, 32);
   const iv = crypto.randomBytes(IV_LENGTH);
-  const cipher = crypto.createCipheriv(ALGORITHM, getKey(), iv);
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
 
   let encrypted = cipher.update(text, 'utf8', 'hex');
   encrypted += cipher.final('hex');
 
   const tag = cipher.getAuthTag();
 
-  // Format: iv:tag:encrypted
-  return `${iv.toString('hex')}:${tag.toString('hex')}:${encrypted}`;
+  // Format: salt:iv:tag:encrypted
+  return `${salt.toString('hex')}:${iv.toString('hex')}:${tag.toString('hex')}:${encrypted}`;
 }
 
 export function decrypt(encryptedData: string | null | undefined): string | null {
   if (!encryptedData) return null;
 
-  const [ivHex, tagHex, encrypted] = encryptedData.split(':');
+  const parts = encryptedData.split(':');
+  let key: Buffer, iv: Buffer, tag: Buffer, encrypted: string;
 
-  const iv = Buffer.from(ivHex, 'hex');
-  const tag = Buffer.from(tagHex, 'hex');
+  if (parts.length === 4) {
+    // New format: salt:iv:tag:encrypted (random salt)
+    const salt = Buffer.from(parts[0], 'hex');
+    key = crypto.scryptSync(process.env.ENCRYPTION_KEY!, salt, 32);
+    iv = Buffer.from(parts[1], 'hex');
+    tag = Buffer.from(parts[2], 'hex');
+    encrypted = parts[3];
+  } else if (parts.length === 3) {
+    // Legacy format: iv:tag:encrypted (hardcoded salt)
+    key = crypto.scryptSync(process.env.ENCRYPTION_KEY!, 'salt', 32);
+    iv = Buffer.from(parts[0], 'hex');
+    tag = Buffer.from(parts[1], 'hex');
+    encrypted = parts[2];
+  } else {
+    throw new Error('Invalid encrypted text format');
+  }
 
-  const decipher = crypto.createDecipheriv(ALGORITHM, getKey(), iv);
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(tag);
 
   let decrypted = decipher.update(encrypted, 'hex', 'utf8');
