@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import net from 'net';
 import { execFile } from 'child_process';
-import { ServiceStatus, Service } from '@prisma/client';
+import { ServiceStatus, Service, ServiceBackend } from '@prisma/client';
 import prisma from '../../config/database.js';
 
 /**
@@ -65,15 +65,18 @@ function checkIcmpPing(host: string, timeout = 3): Promise<{ online: boolean; re
  * Perform health check based on method.
  * Supports TCP, HTTP HEAD, HTTP GET, ICMP ping, and NONE (disabled).
  */
-export async function performHealthCheck(service: Service): Promise<{ status: string; responseTime: number | null }> {
+export async function performHealthCheck(
+  service: Service,
+  preloadedBackends?: ServiceBackend[]
+): Promise<{ status: string; responseTime: number | null }> {
   const { host, port, protocol, healthEndpoint, healthCheckMethod } = service;
 
   if (healthCheckMethod === 'NONE') {
     return { status: 'UNKNOWN', responseTime: null };
   }
 
-  // Also check backends if service has them (use first backend URL)
-  const backends = await prisma.serviceBackend.findMany({ where: { serviceId: service.id } });
+  // Use pre-loaded backends if provided, otherwise query (single-service check)
+  const backends = preloadedBackends ?? await prisma.serviceBackend.findMany({ where: { serviceId: service.id } });
   const targetHost = backends.length > 0 ? new URL(backends[0].url).hostname : host;
   const targetPort = backends.length > 0 ? parseInt(new URL(backends[0].url).port) || 80 : port;
 
@@ -149,12 +152,12 @@ router.post('/:id/health', async (req, res) => {
 // Check health of all services
 router.post('/health/all', async (req, res) => {
   try {
-    const services = await prisma.service.findMany();
+    const services = await prisma.service.findMany({ include: { backends: true } });
 
     // Run checks in parallel for better performance
     const checks = await Promise.all(
       services.map(async (service) => {
-        const { status, responseTime } = await performHealthCheck(service);
+        const { status, responseTime } = await performHealthCheck(service, service.backends);
 
         await prisma.service.update({
           where: { id: service.id },

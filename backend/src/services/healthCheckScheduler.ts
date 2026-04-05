@@ -25,6 +25,7 @@ async function runHealthChecks(): Promise<void> {
         healthCheckMethod: { not: 'NONE' },
         archivedAt: null, // Skip archived services
       },
+      include: { backends: true },
     });
 
     for (const service of services) {
@@ -34,7 +35,7 @@ async function runHealthChecks(): Promise<void> {
       if (now.getTime() - lastCheck < intervalMs) continue;
 
       const previousStatus = service.status;
-      const { status: newStatusStr } = await performHealthCheck(service);
+      const { status: newStatusStr } = await performHealthCheck(service, service.backends);
       const newStatus = newStatusStr as ServiceStatus;
 
       let failCount = service.failCount || 0;

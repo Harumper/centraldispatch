@@ -29,22 +29,16 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
   const { data: instances, refetch: refetchInstances } = useQuery({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res) => res.data as TraefikInstance[]),
-    refetchOnWindowFocus: true,
-    staleTime: 0,
   });
 
   const { data: domains, refetch: refetchDomains } = useQuery({
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((res) => res.data as Domain[]),
-    refetchOnWindowFocus: true,
-    staleTime: 0,
   });
 
   const { data: services, refetch: refetchServices } = useQuery({
     queryKey: ['services'],
     queryFn: () => serviceApi.getServices().then((res) => res.data as Service[]),
-    refetchOnWindowFocus: true,
-    staleTime: 0,
   });
 
   const { data: pendingChanges } = useQuery({
@@ -56,8 +50,6 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
   const { data: canvasState, isLoading: canvasStateLoading } = useQuery({
     queryKey: ['canvas-state'],
     queryFn: () => canvasApi.getState().then((res) => res.data as Record<string, unknown>),
-    refetchOnWindowFocus: true,
-    staleTime: 0,
   });
 
   // --- Side effects: load data into canvas store ---

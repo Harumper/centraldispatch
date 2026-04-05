@@ -218,6 +218,7 @@ model Domain {
   @@index([status])
   @@index([traefikId])
   @@index([certificateType])
+  @@index([name])
 }
 
 enum DnsRecordType {
@@ -342,6 +343,7 @@ model Service {
   @@index([status])
   @@index([loadBalancer])
   @@index([archivedAt])
+  @@index([status, archivedAt])
 }
 
 // Service backend for load balancing (multiple servers per service)
@@ -443,6 +445,8 @@ model Route {
   @@index([domainId])
   @@index([serviceId])
   @@index([enabled])
+  @@index([domainId, enabled])
+  @@index([serviceId, enabled])
 }
 
 // ===========================================
