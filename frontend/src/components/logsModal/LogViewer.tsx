@@ -7,24 +7,23 @@ import {
 import type { LogEntry } from './LogUtils';
 import { formatTime, getLevelStyles } from './LogUtils';
 import type { TraefikStatus } from '../../types/models';
+import { parseAnsi } from '../../utils/ansiToHtml';
 
-// --- HighlightedText sub-component (safe - no innerHTML) ---
+// --- AnsiLine sub-component: parses ANSI codes and applies search highlighting ---
 
-interface HighlightedTextProps {
+interface AnsiLineProps {
   text: string;
   searchQuery: string;
 }
 
-function HighlightedText({ text, searchQuery }: HighlightedTextProps) {
-  if (!searchQuery) return <span>{text}</span>;
-
-  const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = text.split(new RegExp(`(${escapedQuery})`, 'gi'));
-
+function highlightSearch(text: string, query: string) {
+  if (!query) return <>{text}</>;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
   return (
-    <span>
+    <>
       {parts.map((part, i) =>
-        part.toLowerCase() === searchQuery.toLowerCase() ? (
+        part.toLowerCase() === query.toLowerCase() ? (
           <mark key={i} className="bg-yellow-500/40 text-yellow-200 px-0.5 rounded">
             {part}
           </mark>
@@ -32,6 +31,20 @@ function HighlightedText({ text, searchQuery }: HighlightedTextProps) {
           <span key={i}>{part}</span>
         )
       )}
+    </>
+  );
+}
+
+function AnsiLine({ text, searchQuery }: AnsiLineProps) {
+  const segments = parseAnsi(text);
+
+  return (
+    <span>
+      {segments.map((seg, i) => (
+        <span key={i} className={seg.className || undefined}>
+          {highlightSearch(seg.text, searchQuery)}
+        </span>
+      ))}
     </span>
   );
 }
@@ -104,7 +117,7 @@ export default function LogViewer({
                       </td>
                     )}
                     <td className={`py-0.5 px-3 ${styles.text} ${wrapLines ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'}`}>
-                      <HighlightedText text={log.message} searchQuery={searchQuery} />
+                      <AnsiLine text={log.message} searchQuery={searchQuery} />
                     </td>
                   </tr>
                 );

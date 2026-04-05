@@ -11,6 +11,7 @@ import EntryPointsModal from './EntryPointsModal';
 import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
 import WafSection from './WafSection';
+import LogsSection from './LogsSection';
 import {
   ArrowLeftIcon,
   ServerStackIcon,
@@ -22,11 +23,12 @@ import {
   DocumentTextIcon,
   AdjustmentsHorizontalIcon,
   ShieldCheckIcon,
+  CommandLineIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosResponse } from 'axios';
 
-type TabKey = 'config' | 'entrypoints' | 'waf' | 'preview';
+type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview';
 
 export default function InstanceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -167,6 +169,7 @@ export default function InstanceDetail() {
           ...(instance.role === 'DISPATCHER' && instance.wafEnabled
             ? [{ key: 'waf' as TabKey, icon: ShieldCheckIcon, label: 'WAF' }]
             : []),
+          { key: 'logs' as TabKey, icon: CommandLineIcon, label: 'Logs' },
           { key: 'preview' as TabKey, icon: DocumentTextIcon, label: 'Config Preview' },
         ]).map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => { setActiveTab(key); if (key === 'preview') loadPreview(); }}
@@ -193,6 +196,9 @@ export default function InstanceDetail() {
             queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
             queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
           }} />
+        )}
+        {activeTab === 'logs' && (
+          <LogsSection instance={instance} />
         )}
         {activeTab === 'preview' && (
           configLoading ? (
