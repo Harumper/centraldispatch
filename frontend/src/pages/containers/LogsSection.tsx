@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback, type UIEvent } from 'react';
 import toast from 'react-hot-toast';
+import { parseAnsi } from '../../utils/ansiToHtml';
 import {
   ArrowPathIcon,
   ChevronDoubleDownIcon,
@@ -263,7 +264,11 @@ export default function LogsSection({ instance }: LogsSectionProps) {
                   <tr key={log.id} className={`${styles.bg} hover:bg-white/5 border-l-2 ${styles.border}`}>
                     <td className="py-0.5 px-3 text-right text-gray-600 select-none w-12 text-xs">{idx + 1}</td>
                     {time && <td className="py-0.5 px-2 text-gray-500 select-none w-20 text-xs whitespace-nowrap">{time}</td>}
-                    <td className={`py-0.5 px-3 ${styles.text} whitespace-pre-wrap break-all`}>{log.message}</td>
+                    <td className={`py-0.5 px-3 ${styles.text} whitespace-pre-wrap break-all`}>
+                      {parseAnsi(log.message).map((seg, j) => (
+                        <span key={j} className={seg.className || undefined}>{seg.text}</span>
+                      ))}
+                    </td>
                   </tr>
                 );
               })}

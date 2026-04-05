@@ -5,64 +5,41 @@ export interface AnsiSegment {
   className: string;
 }
 
-/** Map of ANSI color codes to Tailwind classes. */
 const ANSI_COLOR_MAP: Record<number, string> = {
-  // Standard colors
-  30: 'text-gray-500',     // black
-  31: 'text-red-400',      // red
-  32: 'text-green-400',    // green
-  33: 'text-yellow-400',   // yellow
-  34: 'text-blue-400',     // blue
-  35: 'text-purple-400',   // magenta
-  36: 'text-cyan-400',     // cyan
-  37: 'text-gray-200',     // white
-  // Bright colors
-  90: 'text-gray-500',     // bright black / gray
-  91: 'text-red-300',      // bright red
-  92: 'text-green-300',    // bright green
-  93: 'text-yellow-300',   // bright yellow
-  94: 'text-blue-300',     // bright blue
-  95: 'text-purple-300',   // bright magenta
-  96: 'text-cyan-300',     // bright cyan
-  97: 'text-gray-100',     // bright white
+  30: 'text-gray-500',   31: 'text-red-400',    32: 'text-green-400',
+  33: 'text-yellow-400', 34: 'text-blue-400',   35: 'text-purple-400',
+  36: 'text-cyan-400',   37: 'text-gray-200',
+  90: 'text-gray-500',   91: 'text-red-300',    92: 'text-green-300',
+  93: 'text-yellow-300', 94: 'text-blue-300',   95: 'text-purple-300',
+  96: 'text-cyan-300',   97: 'text-gray-100',
 };
 
-/**
- * Parse a single ANSI escape sequence (e.g. "1;32") and return the
- * combined Tailwind class string for the active styles.
- */
 function parseAnsiCodes(raw: string): string {
   const codes = raw.split(';').map(Number);
   const classes: string[] = [];
-
   for (const code of codes) {
-    if (code === 0) {
-      // Reset — return empty so the caller uses the default style
-      return '';
-    }
-    if (code === 1) {
-      classes.push('font-bold');
-    }
-    const colorClass = ANSI_COLOR_MAP[code];
-    if (colorClass) {
-      classes.push(colorClass);
-    }
+    if (code === 0) return '';
+    if (code === 1) classes.push('font-bold');
+    const c = ANSI_COLOR_MAP[code];
+    if (c) classes.push(c);
   }
-
   return classes.join(' ');
 }
 
 /**
- * Split a string containing ANSI escape codes into segments,
- * each with the text content and the Tailwind className to apply.
+ * Parse ANSI codes in a log line.
+ * Handles both real ESC sequences (\x1b[32m) and bare bracket codes ([32m)
+ * that appear when the ESC char is stripped during transport.
  *
- * Regex matches ESC[ (or just bare [) followed by numeric params and 'm'.
- * We support both real \x1b[ sequences and bare bracket sequences that
- * appear when the escape char has been stripped.
+ * For bare brackets, we only match patterns that look like ANSI codes:
+ * [0m, [1m, [30-37m], [90-97m], [1;32m] etc.
+ * This avoids false matches on text like [RFC 3986].
  */
 export function parseAnsi(input: string): AnsiSegment[] {
-  // Match: optional ESC char + '[' + semicolon-separated numbers + 'm'
-  const ANSI_RE = /(?:\x1b\[|\[)([0-9;]*)m/g;
+  // Match: \x1b[ + params + m  OR  bare [ + only valid ANSI params (0-1, 30-37, 90-97) + m
+  // Real ESC sequence: any params are fine
+  // Bare bracket: only match known ANSI code patterns
+  const ANSI_RE = /\x1b\[([0-9;]*)m|\[((?:[019][0-7]?|[34][0-7]|[13];[0-9;]*))m/g;
 
   const segments: AnsiSegment[] = [];
   let currentClass = '';
@@ -70,27 +47,20 @@ export function parseAnsi(input: string): AnsiSegment[] {
   let match: RegExpExecArray | null;
 
   while ((match = ANSI_RE.exec(input)) !== null) {
-    // Text before this escape sequence
     if (match.index > lastIndex) {
       const text = input.slice(lastIndex, match.index);
-      if (text) {
-        segments.push({ text, className: currentClass });
-      }
+      if (text) segments.push({ text, className: currentClass });
     }
 
-    // Update current style from the escape code
-    const newClass = parseAnsiCodes(match[1]);
-    currentClass = newClass; // reset or set
-
+    const codeStr = match[1] ?? match[2];
+    currentClass = parseAnsiCodes(codeStr);
     lastIndex = match.index + match[0].length;
   }
 
-  // Remaining text after the last escape sequence
   if (lastIndex < input.length) {
     segments.push({ text: input.slice(lastIndex), className: currentClass });
   }
 
-  // If no ANSI codes were found, return the whole string as one segment
   if (segments.length === 0) {
     segments.push({ text: input, className: '' });
   }
@@ -98,7 +68,6 @@ export function parseAnsi(input: string): AnsiSegment[] {
   return segments;
 }
 
-/** Quick check: does a string contain any ANSI-like codes? */
 export function hasAnsiCodes(input: string): boolean {
-  return /(?:\x1b\[|\[)[0-9;]*m/.test(input);
+  return /\x1b\[|(?:^|\s)\[[0-9;]*m/.test(input);
 }
