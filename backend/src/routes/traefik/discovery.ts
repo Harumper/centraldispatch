@@ -96,27 +96,27 @@ router.get('/docker-routes', async (req, res) => {
       }
     });
 
-    const allRoutes = [];
-
-    for (const instance of instances) {
-      try {
-        const routes = await traefikService.getDockerRoutes(instance.containerName);
-        allRoutes.push({
-          instanceId: instance.id,
-          instanceName: instance.name,
-          dockerNetwork: instance.dockerNetwork,
-          routes
-        });
-      } catch (err) {
-        console.error(`Error fetching Docker routes for ${instance.name}:`, err);
-        allRoutes.push({
-          instanceId: instance.id,
-          instanceName: instance.name,
-          routes: [],
-          error: (err as Error).message
-        });
-      }
-    }
+    const allRoutes = await Promise.all(
+      instances.map(async (instance) => {
+        try {
+          const routes = await traefikService.getDockerRoutes(instance.containerName);
+          return {
+            instanceId: instance.id,
+            instanceName: instance.name,
+            dockerNetwork: instance.dockerNetwork,
+            routes
+          };
+        } catch (err) {
+          console.error(`Error fetching Docker routes for ${instance.name}:`, err);
+          return {
+            instanceId: instance.id,
+            instanceName: instance.name,
+            routes: [],
+            error: (err as Error).message
+          };
+        }
+      })
+    );
 
     res.json(allRoutes);
   } catch (error) {

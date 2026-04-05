@@ -122,29 +122,29 @@ router.post('/apply-all', async (req, res) => {
       return res.json({ success: true, applied: 0, message: 'No pending changes' });
     }
 
-    const results = [];
-    const errors = [];
+    const outcomes = await Promise.all(
+      dirtyInstances.map(async (instance) => {
+        try {
+          await traefikService.generateConfig(instance.id);
 
-    for (const instance of dirtyInstances) {
-      try {
-        // Generate config for this instance
-        await traefikService.generateConfig(instance.id);
+          await prisma.traefikInstance.update({
+            where: { id: instance.id },
+            data: {
+              configDirty: false,
+              lastConfigAppliedAt: new Date()
+            }
+          });
 
-        // Mark as clean
-        await prisma.traefikInstance.update({
-          where: { id: instance.id },
-          data: {
-            configDirty: false,
-            lastConfigAppliedAt: new Date()
-          }
-        });
+          return { id: instance.id, name: instance.name, success: true as const };
+        } catch (err) {
+          console.error(`Error applying config for ${instance.name}:`, err);
+          return { id: instance.id, name: instance.name, success: false as const, error: (err as Error).message };
+        }
+      })
+    );
 
-        results.push({ id: instance.id, name: instance.name, success: true });
-      } catch (err) {
-        console.error(`Error applying config for ${instance.name}:`, err);
-        errors.push({ id: instance.id, name: instance.name, error: (err as Error).message });
-      }
-    }
+    const results = outcomes.filter(o => o.success);
+    const errors = outcomes.filter(o => !o.success);
 
     await logAudit({
       action: AuditAction.UPDATE,

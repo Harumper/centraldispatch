@@ -12,5 +12,18 @@ export default defineConfig({
         changeOrigin: true
       }
     }
-  }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'query': ['@tanstack/react-query'],
+          'reactflow': ['reactflow'],
+          'i18n': ['i18next', 'react-i18next'],
+        }
+      }
+    },
+    chunkSizeWarningLimit: 500,
+  },
 });
