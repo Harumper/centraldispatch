@@ -1,5 +1,4 @@
 import type { FormEvent } from 'react';
-import { ExclamationTriangleIcon, TrashIcon } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { InstanceFormData } from './InstanceFormModal';
 
@@ -13,8 +12,6 @@ interface ConfigSectionProps {
   onSubmit: (e: FormEvent) => void;
   masterInstances: TraefikInstance[];
   isPending: boolean;
-  onDelete: () => void;
-  hasDomains: boolean;
 }
 
 const inputCls = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/50';
@@ -28,7 +25,7 @@ function InfoField({ label, value, mono }: { label: string; value: string; mono?
   );
 }
 
-export default function ConfigSection({ instance, formData, setFormData, isEditing, onStartEdit, onCancel, onSubmit, masterInstances, isPending, onDelete, hasDomains }: ConfigSectionProps) {
+export default function ConfigSection({ instance, formData, setFormData, isEditing, onStartEdit, onCancel, onSubmit, masterInstances, isPending }: ConfigSectionProps) {
   const parentName = instance.parentId ? masterInstances.find(m => m.id === instance.parentId)?.name || 'Unknown' : 'Standalone';
 
   return (
@@ -95,25 +92,6 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
         </form>
       )}
 
-      {/* Danger Zone */}
-      <div className="border-t border-red-500/20 pt-6">
-        <div className="flex items-center gap-2 mb-3">
-          <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-          <h3 className="text-red-400 font-medium">Danger Zone</h3>
-        </div>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-300">Delete this instance</p>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {hasDomains ? 'Detach all domains before deleting.' : 'This action cannot be undone.'}
-            </p>
-          </div>
-          <button onClick={onDelete} disabled={hasDomains}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            <TrashIcon className="h-4 w-4" /> Delete Instance
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

@@ -18,18 +18,18 @@ import {
   DocumentTextIcon,
   ShieldCheckIcon,
   SignalIcon,
-  Cog6ToothIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
 
-type TabKey = 'general' | 'certificate' | 'dynhost' | 'routes' | 'settings';
+type TabKey = 'general' | 'certificate' | 'dynhost' | 'routes' | 'advanced';
 
 const TAB_CONFIG: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
   { key: 'certificate', label: 'Certificate', Icon: ShieldCheckIcon },
   { key: 'dynhost', label: 'DynHost', Icon: SignalIcon },
   { key: 'routes', label: 'Routes', Icon: DocumentTextIcon },
-  { key: 'settings', label: 'Settings', Icon: Cog6ToothIcon },
+  { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
 ];
 
 interface WildcardAnalysis {
@@ -235,7 +235,7 @@ export default function DomainDetail() {
             onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)} />
         )}
         {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
-        {activeTab === 'settings' && (
+        {activeTab === 'advanced' && (
           <DomainSettingsTab onDelete={handleDelete} hasRoutes={domainRoutes.length > 0} />
         )}
       </div>

@@ -23,7 +23,7 @@ import {
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosResponse } from 'axios';
 
-type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview';
+type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced';
 
 export default function InstanceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -182,6 +182,7 @@ export default function InstanceDetail() {
             : []),
           { key: 'logs' as TabKey, icon: CommandLineIcon, label: 'Logs' },
           { key: 'preview' as TabKey, icon: DocumentTextIcon, label: 'Config Preview' },
+          { key: 'advanced' as TabKey, icon: ExclamationTriangleIcon, label: 'Advanced' },
         ]).map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => { setActiveTab(key); if (key === 'preview') loadPreview(); }}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
@@ -198,7 +199,7 @@ export default function InstanceDetail() {
           <ConfigSection instance={instance} formData={formData} setFormData={setFormData}
             isEditing={isEditing} onStartEdit={startEditing} onCancel={() => setIsEditing(false)}
             onSubmit={handleSubmit} masterInstances={masterInstances} isPending={updateMutation.isPending}
-            onDelete={handleDelete} hasDomains={hasDomains} />
+            />
         )}
         {activeTab === 'entrypoints' && (
           <EntryPointsModal selectedInstance={instance} onClose={noop} inline />
@@ -220,6 +221,28 @@ export default function InstanceDetail() {
           ) : (
             <div className="text-center py-12 text-gray-400">Click tab to load config preview</div>
           )
+        )}
+        {activeTab === 'advanced' && (
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
+              <h3 className="text-red-400 font-medium">Danger Zone</h3>
+            </div>
+            <div className="border border-red-500/20 rounded-lg p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-300">Delete this instance</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {hasDomains ? 'Detach all domains before deleting.' : 'This action cannot be undone.'}
+                  </p>
+                </div>
+                <button onClick={handleDelete} disabled={hasDomains}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                  <TrashIcon className="h-4 w-4" /> Delete Instance
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
