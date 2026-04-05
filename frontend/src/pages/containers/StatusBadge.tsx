@@ -8,9 +8,7 @@ import {
   CommandLineIcon,
   DocumentTextIcon,
   ArrowPathIcon,
-  BoltIcon,
   ArrowUpCircleIcon,
-  PencilIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
 
@@ -71,7 +69,7 @@ export function getWafModeColor(mode: WafMode | string): string {
 
 // --- Action Dropdown Menu ---
 
-type ActionKey = 'logs' | 'config' | 'generate' | 'entrypoints' | 'update' | 'edit' | 'delete';
+type ActionKey = 'logs' | 'config' | 'deploy' | 'update' | 'delete';
 
 interface ActionMenuProps {
   instance: TraefikInstance;
@@ -108,14 +106,14 @@ export function ActionMenu({ instance, onAction, isLoading }: ActionMenuProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const deployLabel = instance.status === 'PENDING' ? 'Deploy' : 'Redeploy';
+
   const actions: MenuItem[] = [
     { key: 'logs', label: 'View Logs', icon: CommandLineIcon, color: 'text-orange-400' },
     { key: 'config', label: 'Preview Config', icon: DocumentTextIcon, color: 'text-cyan-400' },
-    { key: 'generate', label: 'Generate Config', icon: ArrowPathIcon, color: 'text-blue-400' },
-    { key: 'entrypoints', label: 'Entry Points', icon: BoltIcon, color: 'text-yellow-400' },
+    { key: 'deploy', label: deployLabel, icon: ArrowPathIcon, color: 'text-blue-400' },
     { type: 'divider' },
     { key: 'update', label: 'Update Traefik', icon: ArrowUpCircleIcon, color: 'text-emerald-400', disabled: instance.status === 'PENDING' },
-    { key: 'edit', label: 'Edit Instance', icon: PencilIcon, color: 'text-gray-400' },
     { type: 'divider' },
     { key: 'delete', label: 'Delete', icon: TrashIcon, color: 'text-red-400', disabled: instance.status === 'RUNNING' },
   ];

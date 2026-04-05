@@ -10,6 +10,7 @@ import type { InstanceFormData } from './InstanceFormModal';
 import EntryPointsModal from './EntryPointsModal';
 import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
+import WafSection from './WafSection';
 import {
   ArrowLeftIcon,
   ServerStackIcon,
@@ -20,11 +21,12 @@ import {
   ArrowPathIcon,
   DocumentTextIcon,
   AdjustmentsHorizontalIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosResponse } from 'axios';
 
-type TabKey = 'config' | 'entrypoints' | 'preview';
+type TabKey = 'config' | 'entrypoints' | 'waf' | 'preview';
 
 export default function InstanceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -151,11 +153,8 @@ export default function InstanceDetail() {
             className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:opacity-50 transition-colors">
             <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} /> Deploy
           </button>
-          <button onClick={() => generateConfigMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 text-gray-300 transition-colors">
-            <ArrowPathIcon className="h-4 w-4" /> Regen Config
-          </button>
           <button onClick={handleDelete} className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-colors">
-            <TrashIcon className="h-4 w-4" />
+            <TrashIcon className="h-4 w-4" /> Delete
           </button>
         </div>
       </div>
@@ -165,6 +164,9 @@ export default function InstanceDetail() {
         {([
           { key: 'config' as TabKey, icon: AdjustmentsHorizontalIcon, label: 'Configuration' },
           { key: 'entrypoints' as TabKey, icon: ServerStackIcon, label: 'Entry Points' },
+          ...(instance.role === 'DISPATCHER' && instance.wafEnabled
+            ? [{ key: 'waf' as TabKey, icon: ShieldCheckIcon, label: 'WAF' }]
+            : []),
           { key: 'preview' as TabKey, icon: DocumentTextIcon, label: 'Config Preview' },
         ]).map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => { setActiveTab(key); if (key === 'preview') loadPreview(); }}
@@ -185,6 +187,12 @@ export default function InstanceDetail() {
         )}
         {activeTab === 'entrypoints' && (
           <EntryPointsModal selectedInstance={instance} onClose={noop} inline />
+        )}
+        {activeTab === 'waf' && (
+          <WafSection instance={instance} onRefresh={() => {
+            queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
+            queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+          }} />
         )}
         {activeTab === 'preview' && (
           configLoading ? (

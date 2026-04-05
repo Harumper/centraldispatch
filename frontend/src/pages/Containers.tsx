@@ -7,42 +7,28 @@ import { traefikApi, containerUpdatesApi } from '../services/api';
 import type { TraefikInstance } from '../types/models';
 import LogsModal from '../components/LogsModal';
 import UpdateProgressModal from '../components/updateProgressModal';
-import WafTab from './containers/WafTab';
-import UpdatesTab from './containers/UpdatesTab';
-import EntryPointsModal from './containers/EntryPointsModal';
-import WafExclusionsModal from './containers/WafExclusionsModal';
 import TraefikTab from './containers/TraefikTab';
+import PendingUpdatesSection from './containers/PendingUpdatesSection';
 import InstanceFormModal, {
   INITIAL_FORM_DATA,
-  instanceToFormData,
   type InstanceFormData,
 } from './containers/InstanceFormModal';
 import ConfigPreviewModal, { type ConfigPreviewData } from './containers/ConfigPreviewModal';
 import useContainerMutations from './containers/useContainerMutations';
-import {
-  PlusIcon,
-  ServerStackIcon,
-  ShieldCheckIcon,
-  ArrowDownTrayIcon,
-} from '@heroicons/react/24/outline';
+import { PlusIcon } from '@heroicons/react/24/outline';
 
-type TabKey = 'traefik' | 'waf' | 'updates';
-type ActionKey = 'logs' | 'config' | 'generate' | 'entrypoints' | 'update' | 'edit' | 'delete';
+type ActionKey = 'logs' | 'config' | 'deploy' | 'update' | 'delete';
 
 export default function Containers() {
   const [showModal, setShowModal] = useState(false);
   const [editingInstance, setEditingInstance] = useState<TraefikInstance | null>(null);
   const [formData, setFormData] = useState<InstanceFormData>(INITIAL_FORM_DATA);
-  const [activeTab, setActiveTab] = useState<TabKey>('traefik');
-  const [showEntryPointsModal, setShowEntryPointsModal] = useState(false);
-  const [selectedInstance, setSelectedInstance] = useState<TraefikInstance | null>(null);
   const [showLogsModal, setShowLogsModal] = useState(false);
   const [logsInstance, setLogsInstance] = useState<TraefikInstance | null>(null);
   const [showConfigPreview, setShowConfigPreview] = useState(false);
   const [configPreview, setConfigPreview] = useState<ConfigPreviewData | null>(null);
   const [configLoading, setConfigLoading] = useState(false);
-  const [showExclusionsModal, setShowExclusionsModal] = useState(false);
-  const [exclusionsInstance, setExclusionsInstance] = useState<TraefikInstance | null>(null);
+  const [selectedInstance, setSelectedInstance] = useState<TraefikInstance | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [updateJobInfo, setUpdateJobInfo] = useState<{ instanceId: string; instanceName: string; jobId: string } | null>(null);
 
@@ -55,22 +41,11 @@ export default function Containers() {
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
   });
-  const { data: updateLogs } = useQuery({
-    queryKey: ['container-update-logs'],
-    queryFn: () => containerUpdatesApi.getLogs({ limit: 50 }).then((r) => r.data),
-    refetchInterval: activeTab === 'updates' ? 10000 : false,
-  });
-  const { data: updateStatus } = useQuery({
-    queryKey: ['container-update-status'],
-    queryFn: () => containerUpdatesApi.getStatus().then((r) => r.data),
-    refetchInterval: activeTab === 'updates' ? 10000 : false,
-  });
 
   // Mutations (extracted to hook)
   const {
     createMutation, updateMutation, deleteMutation,
-    deployMutation, startMutation, stopMutation,
-    generateConfigMutation, deployWafMutation, undeployWafMutation,
+    deployMutation, generateConfigMutation,
   } = useContainerMutations(closeModal);
 
   // Helpers
@@ -125,13 +100,11 @@ export default function Containers() {
     switch (action) {
       case 'logs': setLogsInstance(instance); setShowLogsModal(true); break;
       case 'config': loadConfigPreview(instance); break;
-      case 'generate': generateConfigMutation.mutate(instance.id); break;
-      case 'entrypoints': setSelectedInstance(instance); setShowEntryPointsModal(true); break;
+      case 'deploy': deployMutation.mutate(instance.id); break;
       case 'update':
         if (await confirm({ title: 'Update instance', message: `Update "${instance.name}" to latest Traefik version?\n\nThis will pull the latest image, stop, remove, and recreate the container.`, confirmLabel: 'Update', variant: 'warning' }))
           startUpdate(instance.id, instance.name);
         break;
-      case 'edit': handleEdit(instance); break;
       case 'delete':
         if (await confirm({ title: 'Delete instance', message: `Delete "${instance.name}"? This cannot be undone.`, confirmLabel: 'Delete', variant: 'danger' }))
           deleteMutation.mutate(instance.id);
@@ -139,16 +112,14 @@ export default function Containers() {
     }
   };
 
-  const wafContainers = instances?.filter((i) => i.wafContainerName) || [];
   const masterInstances = instances?.filter((i) => i.role === 'MASTER') || [];
-  const isAnyLoading = deployMutation.isPending || startMutation.isPending || stopMutation.isPending || generateConfigMutation.isPending;
 
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-white">Containers</h1>
-          <p className="text-gray-400 mt-1">Manage Traefik instances and WAF containers</p>
+          <p className="text-gray-400 mt-1">Manage Traefik instances</p>
         </div>
         <button
           onClick={() => { setFormData(INITIAL_FORM_DATA); setEditingInstance(null); setShowModal(true); }}
@@ -158,59 +129,28 @@ export default function Containers() {
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-6">
-        {([
-          { key: 'traefik' as TabKey, icon: ServerStackIcon, color: 'primary', label: `Traefik (${instances?.length || 0})` },
-          { key: 'waf' as TabKey, icon: ShieldCheckIcon, color: 'amber', label: `WAF (${wafContainers.length})` },
-          { key: 'updates' as TabKey, icon: ArrowDownTrayIcon, color: 'emerald', label: 'Updates' },
-        ]).map(({ key, icon: Icon, color, label }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors ${
-              activeTab === key ? `bg-${color}-600 text-white` : 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700'
-            }`}>
-            <Icon className="h-5 w-5" />{label}
-            {key === 'updates' && updateStatus?.pendingUpdates > 0 && (
-              <span className="px-1.5 py-0.5 text-xs bg-emerald-500/30 rounded-full">{updateStatus.pendingUpdates}</span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
+      {/* Instance List */}
       {isLoading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
         </div>
-      ) : activeTab === 'traefik' ? (
-        <TraefikTab instances={instances || []} onShowModal={() => setShowModal(true)} onAction={handleAction}
-          isAnyLoading={isAnyLoading} deployMutation={deployMutation} startMutation={startMutation}
-          stopMutation={stopMutation} deployWafMutation={deployWafMutation} undeployWafMutation={undeployWafMutation} />
-      ) : activeTab === 'waf' ? (
-        <WafTab wafContainers={wafContainers}
-          openExclusionsModal={(inst: TraefikInstance) => { setExclusionsInstance(inst); setShowExclusionsModal(true); }}
-          onUndeployWaf={(id: string) => undeployWafMutation.mutate(id)}
-          undeployWafPending={undeployWafMutation.isPending} onViewDispatchers={() => setActiveTab('traefik')} />
       ) : (
-        <UpdatesTab updateStatus={updateStatus} updateLogs={updateLogs} onStartUpdate={startUpdate} />
+        <TraefikTab instances={instances || []} onAction={handleAction} />
       )}
+
+      {/* Pending Updates */}
+      <div className="mt-6">
+        <PendingUpdatesSection onStartUpdate={startUpdate} />
+      </div>
 
       {/* Modals */}
       {showModal && (
         <InstanceFormModal formData={formData} setFormData={setFormData} editingInstance={editingInstance}
           masterInstances={masterInstances} onSubmit={handleSubmit} onClose={closeModal} />
       )}
-      {showEntryPointsModal && selectedInstance && (
-        <EntryPointsModal selectedInstance={selectedInstance}
-          onClose={() => { setShowEntryPointsModal(false); setSelectedInstance(null); }} />
-      )}
       {showConfigPreview && selectedInstance && (
         <ConfigPreviewModal instance={selectedInstance} configPreview={configPreview}
           configLoading={configLoading} onClose={() => { setShowConfigPreview(false); setSelectedInstance(null); setConfigPreview(null); }} />
-      )}
-      {showExclusionsModal && exclusionsInstance && (
-        <WafExclusionsModal instance={exclusionsInstance}
-          onClose={() => { setShowExclusionsModal(false); setExclusionsInstance(null); }} />
       )}
       {showLogsModal && logsInstance && (
         <LogsModal instance={logsInstance} onClose={() => { setShowLogsModal(false); setLogsInstance(null); }} />
