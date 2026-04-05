@@ -9,6 +9,9 @@ build/
 .next/
 backend/dist/
 
+# Vite cache
+frontend/.vite/
+
 # Environment files
 .env
 .env.local
