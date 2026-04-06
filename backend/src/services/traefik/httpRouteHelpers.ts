@@ -144,10 +144,14 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
       };
     }
 
-    // Health check configuration
-    // Only add HTTP health check if method is HTTP/HEAD (not TCP/NONE)
-    // TCP health checks are handled by Traefik automatically (port open check)
-    if (linkedService.lbHealthCheck && linkedService.healthCheckMethod !== 'TCP' && linkedService.healthCheckMethod !== 'NONE') {
+    // Traefik health check: ONLY for multi-backend load balancing (2+ backends)
+    // Single backend: Traefik health check is destructive (503 if check fails)
+    // Our scheduler handles status monitoring + alerts for all services
+    const backendCount = linkedService.backends?.length || 0;
+    if (linkedService.lbHealthCheck && backendCount >= 2
+        && linkedService.healthCheckMethod !== 'TCP'
+        && linkedService.healthCheckMethod !== 'NONE'
+        && linkedService.healthCheckMethod !== 'ICMP') {
       serviceConfig.loadBalancer.healthCheck = {
         path: linkedService.lbHealthPath || '/',
         interval: linkedService.lbHealthInterval || '10s',
