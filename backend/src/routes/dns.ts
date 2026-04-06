@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import dnsService from '../services/dnsService.js';
 import { logAudit, AuditAction } from '../utils/audit.js';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -28,7 +29,7 @@ router.get('/zones', async (req, res) => {
 });
 
 // Create a new DNS zone
-router.post('/zones', async (req, res) => {
+router.post('/zones', requirePermission('dns:write'), async (req, res) => {
   try {
     const { zone } = req.body;
     if (!zone) {
@@ -52,7 +53,7 @@ router.post('/zones', async (req, res) => {
 });
 
 // Delete a DNS zone
-router.delete('/zones/:zone', async (req, res) => {
+router.delete('/zones/:zone', requirePermission('dns:delete'), async (req, res) => {
   try {
     const { zone } = req.params;
     await dnsService.deleteZone(zone);
@@ -85,7 +86,7 @@ router.get('/zones/:zone/records', async (req, res) => {
 });
 
 // Add a DNS record
-router.post('/zones/:zone/records', async (req, res) => {
+router.post('/zones/:zone/records', requirePermission('dns:write'), async (req, res) => {
   try {
     const { zone } = req.params;
     const { subdomain, type, value, ttl, priority } = req.body;
@@ -116,7 +117,7 @@ router.post('/zones/:zone/records', async (req, res) => {
 });
 
 // Delete a DNS record
-router.delete('/zones/:zone/records', async (req, res) => {
+router.delete('/zones/:zone/records', requirePermission('dns:delete'), async (req, res) => {
   try {
     const { zone } = req.params;
     const { subdomain, type, value } = req.body;
@@ -144,7 +145,7 @@ router.delete('/zones/:zone/records', async (req, res) => {
 });
 
 // Setup a local domain (create zone + A record + wildcard)
-router.post('/local/setup', async (req, res) => {
+router.post('/local/setup', requirePermission('dns:write'), async (req, res) => {
   try {
     const { domain, serverIp } = req.body;
     if (!domain) {
@@ -173,7 +174,7 @@ router.post('/local/setup', async (req, res) => {
 });
 
 // Remove a local domain setup
-router.delete('/local/:domain', async (req, res) => {
+router.delete('/local/:domain', requirePermission('dns:delete'), async (req, res) => {
   try {
     const domain = req.params.domain;
     const result = await dnsService.removeLocalDomain(domain);
@@ -215,7 +216,7 @@ router.get('/settings', async (req, res) => {
 });
 
 // Update forwarders
-router.put('/settings/forwarders', async (req, res) => {
+router.put('/settings/forwarders', requirePermission('dns:write'), async (req, res) => {
   try {
     const { forwarders } = req.body;
     if (!Array.isArray(forwarders) || forwarders.length === 0) {

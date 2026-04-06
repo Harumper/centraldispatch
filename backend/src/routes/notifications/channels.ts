@@ -14,6 +14,7 @@ import {
   validateChannelCreate,
   sanitiseUpdateData
 } from './channelHelpers.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -78,7 +79,7 @@ router.get('/channels/:id', async (req, res) => {
  * POST /api/notifications/channels
  * Create a new notification channel
  */
-router.post('/channels', async (req, res) => {
+router.post('/channels', requirePermission('notifications:write'), async (req, res) => {
   try {
     const validationError = validateChannelCreate(req.body);
     if (validationError) {
@@ -125,7 +126,7 @@ router.post('/channels', async (req, res) => {
  * PATCH /api/notifications/channels/:id
  * Update a notification channel
  */
-router.patch('/channels/:id', async (req, res) => {
+router.patch('/channels/:id', requirePermission('notifications:write'), async (req, res) => {
   try {
     const existing = await prisma.notificationChannel.findUnique({
       where: { id: req.params.id }
@@ -153,7 +154,7 @@ router.patch('/channels/:id', async (req, res) => {
  * PATCH /api/notifications/channels/:id/toggle
  * Toggle channel enabled status
  */
-router.patch('/channels/:id/toggle', async (req, res) => {
+router.patch('/channels/:id/toggle', requirePermission('notifications:write'), async (req, res) => {
   try {
     const channel = await prisma.notificationChannel.findUnique({
       where: { id: req.params.id }
@@ -183,7 +184,7 @@ router.patch('/channels/:id/toggle', async (req, res) => {
  * DELETE /api/notifications/channels/:id
  * Delete a notification channel
  */
-router.delete('/channels/:id', async (req, res) => {
+router.delete('/channels/:id', requirePermission('notifications:delete'), async (req, res) => {
   try {
     const channel = await prisma.notificationChannel.findUnique({
       where: { id: req.params.id }
@@ -208,7 +209,7 @@ router.delete('/channels/:id', async (req, res) => {
  * POST /api/notifications/channels/:id/test
  * Send a test notification to a channel
  */
-router.post('/channels/:id/test', async (req, res) => {
+router.post('/channels/:id/test', requirePermission('notifications:write'), async (req, res) => {
   try {
     const result = await testChannel(req.params.id);
     res.json(result);

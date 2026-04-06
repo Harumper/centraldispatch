@@ -3,11 +3,12 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { autoRedeployWafIfNeeded } from './routeCrud.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
 // Toggle route enabled/disabled
-router.patch('/:id/toggle', async (req, res) => {
+router.patch('/:id/toggle', requirePermission('routes:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -42,7 +43,7 @@ router.patch('/:id/toggle', async (req, res) => {
 });
 
 // Delete route
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -100,7 +101,7 @@ router.delete('/:id', async (req, res) => {
 });
 
 // Bulk create routes for a domain
-router.post('/bulk', async (req, res) => {
+router.post('/bulk', requirePermission('routes:write'), async (req, res) => {
   try {
     const { domainId, routes } = req.body;
 

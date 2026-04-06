@@ -3,6 +3,7 @@ import prisma from '../../config/database.js';
 import { encrypt } from '../../utils/encryption.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -64,7 +65,7 @@ router.get('/credentials/:id', async (req, res) => {
 });
 
 // Create OVH credential
-router.post('/credentials', async (req, res) => {
+router.post('/credentials', requirePermission('ovh:write'), async (req, res) => {
   try {
     const { name, appKey, appSecret, consumerKey, endpoint } = req.body;
 
@@ -111,7 +112,7 @@ router.post('/credentials', async (req, res) => {
 });
 
 // Update OVH credential
-router.put('/credentials/:id', async (req, res) => {
+router.put('/credentials/:id', requirePermission('ovh:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { name, appKey, appSecret, consumerKey, endpoint, isActive } = req.body;
@@ -152,7 +153,7 @@ router.put('/credentials/:id', async (req, res) => {
 });
 
 // Delete OVH credential
-router.delete('/credentials/:id', async (req, res) => {
+router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -188,7 +189,7 @@ router.delete('/credentials/:id', async (req, res) => {
 });
 
 // Test OVH connection
-router.post('/credentials/:id/test', async (req, res) => {
+router.post('/credentials/:id/test', requirePermission('ovh:write'), async (req, res) => {
   try {
     const { id } = req.params;
 

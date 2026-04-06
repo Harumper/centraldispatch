@@ -5,6 +5,7 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import dnsService from '../../services/dnsService.js';
 import certificateService from '../../services/certificateService.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -72,7 +73,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create domain
-router.post('/', async (req, res) => {
+router.post('/', requirePermission('domains:write'), async (req, res) => {
   try {
     const {
       name,
@@ -174,7 +175,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update domain
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermission('domains:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -233,7 +234,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Update domain position
-router.patch('/:id/position', async (req, res) => {
+router.patch('/:id/position', requirePermission('domains:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;
@@ -251,7 +252,7 @@ router.patch('/:id/position', async (req, res) => {
 });
 
 // Delete domain
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requirePermission('domains:delete'), async (req, res) => {
   try {
     const { id } = req.params;
 

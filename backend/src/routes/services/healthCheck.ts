@@ -3,6 +3,7 @@ import net from 'net';
 import { execFile } from 'child_process';
 import { ServiceStatus, Service, ServiceBackend } from '@prisma/client';
 import prisma from '../../config/database.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 /**
  * Check if a TCP port is open (lightest check)
@@ -135,7 +136,7 @@ export async function performHealthCheck(
 const router = Router();
 
 // Check service health
-router.post('/:id/health', async (req, res) => {
+router.post('/:id/health', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -169,7 +170,7 @@ router.post('/:id/health', async (req, res) => {
 });
 
 // Check health of all services
-router.post('/health/all', async (req, res) => {
+router.post('/health/all', requirePermission('services:write'), async (req, res) => {
   try {
     const services = await prisma.service.findMany({ include: { backends: true } });
 

@@ -4,6 +4,7 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -108,7 +109,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create route
-router.post('/', async (req, res) => {
+router.post('/', requirePermission('routes:write'), async (req, res) => {
   try {
     const {
       name,
@@ -203,7 +204,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update route
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermission('routes:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;

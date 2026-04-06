@@ -9,6 +9,7 @@ import {
   isLocalDomain,
   listCertificates
 } from '../services/certificateService.js';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -24,7 +25,7 @@ router.get('/status', async (req, res) => {
 });
 
 // Initialize mkcert (create CA)
-router.post('/init', async (req, res) => {
+router.post('/init', requirePermission('certificates:write'), async (req, res) => {
   try {
     const result = await initializeMkcert();
     res.json(result);
@@ -106,7 +107,7 @@ router.get('/domain/:domainId', async (req, res) => {
 });
 
 // Generate certificate for a domain
-router.post('/domain/:domainId/generate', async (req, res) => {
+router.post('/domain/:domainId/generate', requirePermission('certificates:write'), async (req, res) => {
   try {
     const { domainId } = req.params;
     const userId = req.session?.user?.id;
@@ -123,7 +124,7 @@ router.post('/domain/:domainId/generate', async (req, res) => {
 });
 
 // Delete certificate for a domain
-router.delete('/domain/:domainId', async (req, res) => {
+router.delete('/domain/:domainId', requirePermission('certificates:delete'), async (req, res) => {
   try {
     const { domainId } = req.params;
     const userId = req.session?.user?.id;

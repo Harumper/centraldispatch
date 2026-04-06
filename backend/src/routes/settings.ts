@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import prisma from '../config/database.js';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -29,7 +30,7 @@ router.get('/', async (req, res) => {
 });
 
 // Update application settings
-router.put('/', async (req, res) => {
+router.put('/', requirePermission('settings:write'), async (req, res) => {
   try {
     const { 
       acmeEmail, 
@@ -134,7 +135,7 @@ router.put('/', async (req, res) => {
 });
 
 // Update ACME email specifically
-router.patch('/acme-email', async (req, res) => {
+router.patch('/acme-email', requirePermission('settings:write'), async (req, res) => {
   try {
     const { email } = req.body;
 

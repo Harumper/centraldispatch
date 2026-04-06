@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 /**
  * Auto-apply Traefik config for all instances using this service.
@@ -42,7 +43,7 @@ export async function autoApplyForService(serviceId: string): Promise<number> {
 const router = Router();
 
 // Create service
-router.post('/', async (req, res) => {
+router.post('/', requirePermission('services:write'), async (req, res) => {
   try {
     const {
       name,
@@ -144,7 +145,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update service
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -228,7 +229,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Migrate orphaned routes: create a Service for each route without serviceId
-router.post('/migrate-orphans', async (req, res) => {
+router.post('/migrate-orphans', requirePermission('services:write'), async (req, res) => {
   try {
     const orphanRoutes = await prisma.route.findMany({
       where: { serviceId: null },

@@ -15,6 +15,7 @@ import {
 import type { ContainerUpdateConfigDTO } from '../../types/settings.js';
 import Docker from 'dockerode';
 import updateStreamRouter from './updateStream.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -42,7 +43,7 @@ router.get('/config', async (req, res) => {
  * PATCH /api/container-updates/config
  * Update the configuration
  */
-router.patch('/config', async (req, res) => {
+router.patch('/config', requirePermission('containers:update'), async (req, res) => {
   try {
     const {
       enabled,
@@ -107,7 +108,7 @@ router.patch('/config', async (req, res) => {
  * POST /api/container-updates/check
  * Manually trigger an update check
  */
-router.post('/check', async (req, res) => {
+router.post('/check', requirePermission('containers:update'), async (req, res) => {
   try {
     console.log('[ContainerUpdates] Manual update check triggered');
     const result = await checkAllUpdates();
@@ -122,7 +123,7 @@ router.post('/check', async (req, res) => {
  * POST /api/container-updates/check/:instanceId
  * Check a specific instance for updates
  */
-router.post('/check/:instanceId', async (req, res) => {
+router.post('/check/:instanceId', requirePermission('containers:update'), async (req, res) => {
   try {
     const instance = await prisma.traefikInstance.findUnique({
       where: { id: req.params.instanceId }
@@ -176,7 +177,7 @@ router.post('/check/:instanceId', async (req, res) => {
  * POST /api/container-updates/update/:instanceId
  * Start an async update job. Returns 202 with jobId immediately.
  */
-router.post('/update/:instanceId', async (req, res) => {
+router.post('/update/:instanceId', requirePermission('containers:update'), async (req, res) => {
   try {
     const instance = await prisma.traefikInstance.findUnique({
       where: { id: req.params.instanceId }

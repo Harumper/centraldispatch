@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -32,7 +33,7 @@ router.get('/domains/:domain/records', async (req, res) => {
 });
 
 // Create DNS record on OVH
-router.post('/domains/:domain/records', async (req, res) => {
+router.post('/domains/:domain/records', requirePermission('dns:write'), async (req, res) => {
   try {
     const { domain } = req.params;
     const { credentialId, subdomain, fieldType, target, ttl } = req.body;
@@ -74,7 +75,7 @@ router.post('/domains/:domain/records', async (req, res) => {
 });
 
 // Delete DNS record on OVH
-router.delete('/domains/:domain/records/:recordId', async (req, res) => {
+router.delete('/domains/:domain/records/:recordId', requirePermission('dns:delete'), async (req, res) => {
   try {
     const { domain, recordId } = req.params;
     const credentialId = req.query.credentialId as string | undefined;
@@ -110,7 +111,7 @@ router.delete('/domains/:domain/records/:recordId', async (req, res) => {
 });
 
 // Sync domain with OVH
-router.post('/sync/:domainId', async (req, res) => {
+router.post('/sync/:domainId', requirePermission('dns:write'), async (req, res) => {
   try {
     const { domainId } = req.params;
 

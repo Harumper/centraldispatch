@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
@@ -87,7 +88,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Update service position
-router.patch('/:id/position', async (req, res) => {
+router.patch('/:id/position', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;
@@ -105,7 +106,7 @@ router.patch('/:id/position', async (req, res) => {
 });
 
 // Archive service (soft-delete — purged after 30 days)
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requirePermission('services:delete'), async (req, res) => {
   try {
     const { id } = req.params;
     const { permanent } = req.query;
@@ -162,7 +163,7 @@ router.delete('/:id', async (req, res) => {
 });
 
 // Restore archived service
-router.post('/:id/restore', async (req, res) => {
+router.post('/:id/restore', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const service = await prisma.service.findUnique({ where: { id } });
