@@ -151,11 +151,12 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
       };
     }
 
-    // Traefik health check: ONLY for multi-backend load balancing (2+ backends)
-    // Single backend: Traefik health check is destructive (503 if check fails)
-    // Our scheduler handles status monitoring + alerts for all services
-    const backendCount = linkedService.backends?.length || 0;
-    if (linkedService.lbHealthCheck && backendCount >= 2
+    // Traefik health check: ONLY when user explicitly configured a health path
+    // AND method is HTTP-based. Without a real health endpoint, Traefik will
+    // mark ALL backends as unhealthy (even with 24 backends) → 503.
+    // Our scheduler handles monitoring + alerts for all services without affecting traffic.
+    const hasExplicitHealthPath = linkedService.lbHealthPath && linkedService.lbHealthPath.trim() !== '';
+    if (linkedService.lbHealthCheck && hasExplicitHealthPath
         && linkedService.healthCheckMethod !== 'TCP'
         && linkedService.healthCheckMethod !== 'NONE'
         && linkedService.healthCheckMethod !== 'ICMP') {
