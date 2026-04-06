@@ -77,26 +77,45 @@ export async function performHealthCheck(
 
   // Use pre-loaded backends if provided, otherwise query (single-service check)
   const backends = preloadedBackends ?? await prisma.serviceBackend.findMany({ where: { serviceId: service.id } });
-  const targetHost = backends.length > 0 ? new URL(backends[0].url).hostname : host;
-  const targetPort = backends.length > 0 ? parseInt(new URL(backends[0].url).port) || 80 : port;
+
+  // Safely parse backend URL (may not have protocol prefix)
+  let targetHost = host;
+  let targetPort = port;
+  if (backends.length > 0) {
+    try {
+      const backendUrl = backends[0].url.includes('://') ? backends[0].url : `http://${backends[0].url}`;
+      const parsed = new URL(backendUrl);
+      targetHost = parsed.hostname;
+      targetPort = parseInt(parsed.port) || 80;
+    } catch {
+      console.warn(`[HealthCheck] Invalid backend URL: ${backends[0].url}, falling back to host:port`);
+    }
+  }
 
   if (!targetHost) return { status: 'UNKNOWN', responseTime: null };
 
-  // ICMP ping
+  // ICMP ping — only if explicitly configured
   if (healthCheckMethod === 'ICMP') {
     const result = await checkIcmpPing(targetHost);
     return { status: result.online ? 'ONLINE' : 'OFFLINE', responseTime: result.responseTime };
   }
 
-  // TCP connection check
-  if (healthCheckMethod === 'TCP' || service.type === 'TCP' || service.type === 'UDP') {
+  // TCP connection check — when configured as TCP, or for TCP/UDP service types without explicit HTTP method
+  if (healthCheckMethod === 'TCP') {
+    const result = await checkTcpConnection(targetHost, targetPort || 80) as { online: boolean; responseTime: number | null };
+    return { status: result.online ? 'ONLINE' : 'OFFLINE', responseTime: result.responseTime };
+  }
+
+  // For TCP/UDP service types with no HTTP method configured, default to TCP check
+  if ((service.type === 'TCP' || service.type === 'UDP') && (healthCheckMethod !== 'HEAD' && healthCheckMethod !== 'GET')) {
     const result = await checkTcpConnection(targetHost, targetPort || 80) as { online: boolean; responseTime: number | null };
     return { status: result.online ? 'ONLINE' : 'OFFLINE', responseTime: result.responseTime };
   }
 
   // HTTP HEAD or GET check
   const baseUrl = backends.length > 0 ? backends[0].url : `${protocol}://${targetHost}:${targetPort}`;
-  const url = `${baseUrl}${healthEndpoint || '/'}`;
+  const fullUrl = baseUrl.includes('://') ? baseUrl : `http://${baseUrl}`;
+  const url = `${fullUrl}${healthEndpoint || '/'}`;
   const method = healthCheckMethod === 'HEAD' ? 'HEAD' : 'GET';
 
   try {
