@@ -40,6 +40,8 @@ import { initScheduler } from './services/schedulerService.js';
 import middlewareService from './services/middlewareService.js';
 import { startArchiveCleanup } from './services/archiveCleanup.js';
 import { startHealthCheckScheduler } from './services/healthCheckScheduler.js';
+import { metricsMiddleware } from './middleware/metrics.js';
+import metricsRoute from './routes/metrics.js';
 
 // Config
 dotenv.config();
@@ -116,6 +118,10 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many authentication attempts, please try again later' }
 });
+
+// Prometheus metrics — before rate limiter and auth (no auth required for scraping)
+app.use('/metrics', metricsRoute);
+app.use(metricsMiddleware);
 
 app.use(globalLimiter);
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'tiny' : 'dev'));

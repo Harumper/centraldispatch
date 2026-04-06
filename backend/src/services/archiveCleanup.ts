@@ -5,6 +5,7 @@
  */
 
 import prisma from '../config/database.js';
+import { cleanupPurgedTotal, cleanupRunsTotal } from './metrics/registry.js';
 
 const PURGE_AFTER_DAYS = 30;
 const AUDIT_LOG_RETENTION_DAYS = 90;
@@ -24,6 +25,12 @@ async function purgeOldLogs(): Promise<void> {
     prisma.containerUpdateLog.deleteMany({ where: { checkedAt: { lt: logCutoff } } }),
     prisma.criticalErrorLog.deleteMany({ where: { occurredAt: { lt: logCutoff } } }),
   ]);
+
+  // Update Prometheus metrics
+  if (auditResult.count > 0) cleanupPurgedTotal.inc({ type: 'audit_logs' }, auditResult.count);
+  if (notifResult.count > 0) cleanupPurgedTotal.inc({ type: 'notification_logs' }, notifResult.count);
+  if (containerResult.count > 0) cleanupPurgedTotal.inc({ type: 'container_update_logs' }, containerResult.count);
+  if (errorResult.count > 0) cleanupPurgedTotal.inc({ type: 'error_logs' }, errorResult.count);
 
   const total = auditResult.count + notifResult.count + containerResult.count + errorResult.count;
   if (total > 0) {
@@ -58,8 +65,12 @@ async function purgeArchivedServices(): Promise<number> {
 }
 
 async function runAllCleanups(): Promise<void> {
+  cleanupRunsTotal.inc();
   const count = await purgeArchivedServices();
-  if (count > 0) console.log(`[ArchiveCleanup] Purged ${count} expired services`);
+  if (count > 0) {
+    cleanupPurgedTotal.inc({ type: 'services' }, count);
+    console.log(`[ArchiveCleanup] Purged ${count} expired services`);
+  }
   await purgeOldLogs();
 }
 

@@ -8,6 +8,7 @@ import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { docker } from './dockerClient.js';
 import { logError } from '../errorLogService.js';
+import { configAppliesTotal, configApplyDuration } from '../metrics/registry.js';
 
 /** Result from autoApplyConfig */
 interface AutoApplyResult {
@@ -64,7 +65,9 @@ export async function autoApplyConfig(
 
     // Generate new config
     console.log(`[AutoApply] Regenerating config for ${instance.name}...`);
+    const timerEnd = configApplyDuration.startTimer();
     await generateConfigFn(instanceId);
+    timerEnd();
 
     // Mark as clean
     await prisma.traefikInstance.update({
@@ -86,8 +89,10 @@ export async function autoApplyConfig(
       });
     }
 
+    configAppliesTotal.inc({ result: 'success' });
     return { applied: true, instanceName: instance.name };
   } catch (error: unknown) {
+    configAppliesTotal.inc({ result: 'failure' });
     console.error(`[AutoApply] Error applying config for ${instanceId}:`, error);
 
     // Log error (but don't await to avoid blocking)

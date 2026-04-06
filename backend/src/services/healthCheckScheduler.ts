@@ -8,6 +8,7 @@
 import { ServiceStatus } from '@prisma/client';
 import prisma from '../config/database.js';
 import { performHealthCheck } from '../routes/services/healthCheck.js';
+import { healthcheckRunsTotal, healthcheckChecksTotal, healthcheckDuration, healthcheckTransitions } from './metrics/registry.js';
 
 const SCHEDULER_INTERVAL_MS = 30 * 1000; // Run every 30 seconds
 const FAIL_THRESHOLD = 3; // Consecutive failures before OFFLINE
@@ -19,6 +20,8 @@ async function runHealthChecks(): Promise<void> {
   isRunning = true;
 
   try {
+    healthcheckRunsTotal.inc();
+    const timerEnd = healthcheckDuration.startTimer();
     const now = new Date();
     const services = await prisma.service.findMany({
       where: {
@@ -37,6 +40,7 @@ async function runHealthChecks(): Promise<void> {
       const previousStatus = service.status;
       const { status: newStatusStr } = await performHealthCheck(service, service.backends);
       const newStatus = newStatusStr as ServiceStatus;
+      healthcheckChecksTotal.inc({ result: newStatus === 'ONLINE' ? 'success' : 'failure' });
 
       let failCount = service.failCount || 0;
       let finalStatus = previousStatus;
@@ -67,6 +71,7 @@ async function runHealthChecks(): Promise<void> {
 
       // Detect status transitions and notify
       if (previousStatus !== finalStatus) {
+        healthcheckTransitions.inc({ from: previousStatus, to: finalStatus });
         if (finalStatus === 'OFFLINE' && previousStatus !== 'OFFLINE') {
           console.log(`[HealthCheck] ${service.name} went OFFLINE (${failCount} failures)`);
           triggerNotification('unhealthy', service.name, `Service is not responding after ${failCount} checks`);
@@ -76,6 +81,7 @@ async function runHealthChecks(): Promise<void> {
         }
       }
     }
+    timerEnd();
   } catch (error) {
     console.error('[HealthCheck] Scheduler error:', error);
   } finally {
