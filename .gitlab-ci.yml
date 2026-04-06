@@ -165,7 +165,8 @@ deploy_prod:
     - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
     - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
     - echo "Copying backend scripts..."
-    - scp -r backend/scripts/ $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/backend/scripts/
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
+    - scp backend/scripts/*.js $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/backend/scripts/
     - echo "Logging into registry..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
