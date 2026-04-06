@@ -107,6 +107,12 @@ deploy_dev:
     - echo "Deploying to development server..."
     - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
     - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
+    - echo "Copying infrastructure configs (Prometheus, Grafana)..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/docker/prometheus /docker_server/traefik_manager/docker/grafana/provisioning/datasources /docker_server/traefik_manager/docker/grafana/provisioning/dashboards"
+    - scp -r docker/ $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/
+    - echo "Copying backend scripts..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
+    - scp -r backend/scripts/ $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/backend/
     - echo "Logging into registry..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
@@ -158,6 +164,12 @@ deploy_prod:
     - echo "Deploying to production server..."
     - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
     - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
+    - echo "Copying infrastructure configs (Prometheus, Grafana)..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/docker/prometheus /docker_server/traefik_manager/docker/grafana/provisioning/datasources /docker_server/traefik_manager/docker/grafana/provisioning/dashboards"
+    - scp -r docker/ $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/
+    - echo "Copying backend scripts..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
+    - scp -r backend/scripts/ $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/backend/
     - echo "Logging into registry..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
