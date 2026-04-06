@@ -95,6 +95,13 @@ export async function performHealthCheck(
 
   if (!targetHost) return { status: 'UNKNOWN', responseTime: null };
 
+  // SSRF protection: block cloud metadata endpoints
+  const BLOCKED_HOSTS = ['169.254.169.254', 'metadata.google.internal'];
+  if (BLOCKED_HOSTS.includes(targetHost)) {
+    console.warn(`[HealthCheck] Blocked SSRF attempt to ${targetHost}`);
+    return { status: 'UNKNOWN', responseTime: null };
+  }
+
   // ICMP ping — only if explicitly configured
   if (healthCheckMethod === 'ICMP') {
     const result = await checkIcmpPing(targetHost);

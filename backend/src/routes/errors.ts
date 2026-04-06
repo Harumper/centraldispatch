@@ -30,14 +30,16 @@ router.get('/recent', async (req, res) => {
 // Get errors with filters
 router.get('/', async (req, res) => {
   try {
-    const { service, severity, resolved, limit = '50', offset = '0' } = req.query;
+    const { service, severity, resolved } = req.query;
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 50, 1), 1000);
+    const offset = Math.max(parseInt(String(req.query.offset)) || 0, 0);
 
     const result = await errorLogService.getErrors({
       service: service as string | undefined,
       severity: severity as string | undefined,
       resolved: resolved !== undefined ? resolved === 'true' : null,
-      limit: parseInt(String(limit)),
-      offset: parseInt(String(offset))
+      limit,
+      offset
     });
 
     res.json(result);

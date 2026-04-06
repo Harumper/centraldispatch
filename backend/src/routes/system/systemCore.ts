@@ -49,7 +49,9 @@ router.get('/stats', async (req, res) => {
 // Get audit logs
 router.get('/audit', async (req, res) => {
   try {
-    const { category, action, limit = '50', offset = '0' } = req.query;
+    const { category, action } = req.query;
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 50, 1), 1000);
+    const offset = Math.max(parseInt(String(req.query.offset)) || 0, 0);
 
     const where: Prisma.AuditLogWhereInput = {};
     if (category) where.category = String(category) as Prisma.AuditLogWhereInput['category'];
@@ -59,8 +61,8 @@ router.get('/audit', async (req, res) => {
       prisma.auditLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: parseInt(String(limit)),
-        skip: parseInt(String(offset))
+        take: limit,
+        skip: offset
       }),
       prisma.auditLog.count({ where })
     ]);
@@ -68,8 +70,8 @@ router.get('/audit', async (req, res) => {
     res.json({
       logs,
       total,
-      limit: parseInt(String(limit)),
-      offset: parseInt(String(offset))
+      limit,
+      offset
     });
   } catch (error) {
     console.error('Error fetching audit logs:', error);

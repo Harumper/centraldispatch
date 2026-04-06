@@ -29,7 +29,9 @@ router.get('/events', (req, res) => {
  */
 router.get('/logs', async (req, res) => {
   try {
-    const { channelId, event, success, limit = 100, offset = 0 } = req.query;
+    const { channelId, event, success } = req.query;
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 100, 1), 1000);
+    const offset = Math.max(parseInt(String(req.query.offset)) || 0, 0);
 
     const where: Prisma.NotificationLogWhereInput = {};
 
@@ -49,8 +51,8 @@ router.get('/logs', async (req, res) => {
       prisma.notificationLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: parseInt(String(limit)),
-        skip: parseInt(String(offset)),
+        take: limit,
+        skip: offset,
         include: {
           channel: {
             select: {
@@ -67,8 +69,8 @@ router.get('/logs', async (req, res) => {
     res.json({
       logs,
       total,
-      limit: parseInt(String(limit)),
-      offset: parseInt(String(offset))
+      limit,
+      offset
     });
   } catch (error) {
     console.error('[Notifications] Error getting logs:', error);

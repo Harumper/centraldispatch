@@ -25,7 +25,9 @@ const prisma = new PrismaClient();
  */
 router.get('/logs', async (req, res) => {
   try {
-    const { instanceId, limit = '50', offset = '0' } = req.query;
+    const { instanceId } = req.query;
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 50, 1), 1000);
+    const offset = Math.max(parseInt(String(req.query.offset)) || 0, 0);
 
     const where: Prisma.ContainerUpdateLogWhereInput = {};
     if (instanceId) {
@@ -36,8 +38,8 @@ router.get('/logs', async (req, res) => {
       prisma.containerUpdateLog.findMany({
         where,
         orderBy: { checkedAt: 'desc' },
-        take: parseInt(String(limit)),
-        skip: parseInt(String(offset))
+        take: limit,
+        skip: offset
       }),
       prisma.containerUpdateLog.count({ where })
     ]);
@@ -45,8 +47,8 @@ router.get('/logs', async (req, res) => {
     res.json({
       logs,
       total,
-      limit: parseInt(String(limit)),
-      offset: parseInt(String(offset))
+      limit,
+      offset
     });
   } catch (error) {
     console.error('[ContainerUpdates] Error getting logs:', error);
