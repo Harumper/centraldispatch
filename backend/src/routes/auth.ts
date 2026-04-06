@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../config/database.js';
 import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.js';
+import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import {
   getKeycloakClient,
   syncUserFromKeycloak,
@@ -8,6 +9,7 @@ import {
   getFrontendUrl,
   generators
 } from './auth/keycloak.js';
+import { attemptEmergencyLogin } from '../services/emergencyAccess.js';
 
 const router = Router();
 
@@ -230,6 +232,52 @@ router.get('/me', async (req, res) => {
   } catch (error) {
     console.error('[Auth Me] Error:', error);
     res.json(req.session.user);
+  }
+});
+
+// Emergency local login (break glass)
+router.post('/emergency-login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password required' });
+    }
+
+    const result = await attemptEmergencyLogin(email, password);
+    if (!result.success || !result.user) {
+      return res.status(401).json({ error: result.error || 'Invalid credentials' });
+    }
+
+    // Create session
+    req.session.user = {
+      id: result.user.id,
+      email: result.user.email,
+      name: result.user.name ?? undefined,
+      dbUserId: result.user.id,
+      emergencyAccess: true,
+    };
+
+    // Audit log
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.AUTH,
+      resourceType: 'EmergencyAccess',
+      resourceId: result.user.id,
+      resourceName: 'Emergency Login',
+      message: `BREAK GLASS: Emergency admin login from ${req.ip}`,
+      userId: result.user.id,
+    });
+
+    // Fire-and-forget: notify all channels
+    import('../services/notification/eventNotifiers.js').then(({ notifySystemError }) => {
+      notifySystemError('Emergency Access', `BREAK GLASS: Emergency admin login activated from IP ${req.ip}`);
+    }).catch(() => {});
+
+    console.warn(`[EMERGENCY] Break glass login activated from ${req.ip}`);
+    res.json({ success: true, user: { email: result.user.email, name: result.user.name } });
+  } catch (error) {
+    console.error('[Emergency Login] Error:', error);
+    res.status(500).json({ error: 'Emergency login failed' });
   }
 });
 

@@ -649,6 +649,10 @@ model User {
   lastLoginIp     String?
   loginCount      Int         @default(0)
 
+  // Emergency access (break glass)
+  emergencyPasswordHash String?  // Scrypt hash, only for emergency account
+  emergencyExpiresAt    DateTime? // Auto-expires after activation
+
   // Metadata
   createdBy       String?     // Admin who approved/created this user
   notes           String?     // Admin notes about the user

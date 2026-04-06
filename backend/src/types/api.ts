@@ -8,6 +8,7 @@ export interface SessionUser {
   name?: string;
   role?: string;
   devMode?: boolean;
+  emergencyAccess?: boolean;
   dbUserId?: string;
   keycloakId?: string;
   roles?: string[];
