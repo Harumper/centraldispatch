@@ -29,6 +29,9 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [backends, setBackends] = useState<{ url: string; weight: number }[]>([]);
+  const [healthPath, setHealthPath] = useState('');
+  const [healthInterval, setHealthInterval] = useState('10s');
+  const [healthTimeout, setHealthTimeout] = useState('3s');
 
   const updateMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => serviceApi.updateService(service.id, data),
@@ -48,11 +51,21 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       existing.push({ url: `${service.protocol || 'http'}://${service.host}:${service.port || 80}`, weight: 1 });
     }
     setBackends(existing);
+    setHealthPath(service.lbHealthPath || '');
+    setHealthInterval(service.lbHealthInterval || '10s');
+    setHealthTimeout(service.lbHealthTimeout || '3s');
     setIsEditing(true);
   };
 
   const handleSave = () => {
-    updateMut.mutate({ loadBalancer: backends.length > 0, backends: backends.filter(b => b.url.trim()) });
+    updateMut.mutate({
+      loadBalancer: backends.length > 0,
+      backends: backends.filter(b => b.url.trim()),
+      lbHealthCheck: healthPath.trim() !== '',
+      lbHealthPath: healthPath.trim() || null,
+      lbHealthInterval: healthInterval || '10s',
+      lbHealthTimeout: healthTimeout || '3s',
+    });
   };
 
   const backendCount = service.backends?.length || (service.host ? 1 : 0);
@@ -98,6 +111,32 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1">
             <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
           </button>
+
+          {/* Traefik Health Check Config */}
+          <div className="mt-6 pt-6 border-t border-border">
+            <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">Traefik Health Check</h3>
+            <p className="text-xs text-content-muted mb-4">
+              When a health path is configured, Traefik will check each backend and remove unhealthy ones from rotation. Leave empty to disable.
+            </p>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm text-content-secondary mb-1">Health Path</label>
+                <input type="text" value={healthPath} onChange={e => setHealthPath(e.target.value)}
+                  placeholder="/health (empty = disabled)" className={inputClass} />
+              </div>
+              <div>
+                <label className="block text-sm text-content-secondary mb-1">Check Interval</label>
+                <input type="text" value={healthInterval} onChange={e => setHealthInterval(e.target.value)}
+                  placeholder="10s" className={inputClass} />
+              </div>
+              <div>
+                <label className="block text-sm text-content-secondary mb-1">Timeout</label>
+                <input type="text" value={healthTimeout} onChange={e => setHealthTimeout(e.target.value)}
+                  placeholder="3s" className={inputClass} />
+              </div>
+            </div>
+          </div>
+
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={updateMut.isPending}
@@ -127,6 +166,18 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             ) : (
               <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>
             )
+          )}
+
+          {/* Traefik Health Check Status */}
+          {service.lbHealthPath && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <h3 className="text-xs font-semibold text-content-muted uppercase tracking-wider mb-2">Traefik Health Check</h3>
+              <div className="flex items-center gap-4 text-sm">
+                <span className="text-content-secondary">Path: <span className="text-content-primary font-mono">{service.lbHealthPath}</span></span>
+                <span className="text-content-secondary">Interval: <span className="text-content-primary">{service.lbHealthInterval || '10s'}</span></span>
+                <span className="text-content-secondary">Timeout: <span className="text-content-primary">{service.lbHealthTimeout || '3s'}</span></span>
+              </div>
+            </div>
           )}
         </div>
       )}
