@@ -59,7 +59,7 @@ class DnsService implements DnsApiClient {
     try {
       const response = await fetch(
         `${DNS_SERVER_URL}/api/user/login?user=admin&pass=${encodeURIComponent(DNS_ADMIN_PASSWORD)}&includeInfo=false`,
-        { method: 'GET' }
+        { method: 'GET', signal: AbortSignal.timeout(10000) }
       );
 
       const data: DnsApiResponse = await response.json() as DnsApiResponse;
@@ -92,7 +92,7 @@ class DnsService implements DnsApiClient {
       }
     });
 
-    const response = await fetch(url.toString(), { method: 'GET' });
+    const response = await fetch(url.toString(), { method: 'GET', signal: AbortSignal.timeout(10000) });
     const data: DnsApiResponse = await response.json() as DnsApiResponse;
 
     if (data.status !== 'ok') {
@@ -143,7 +143,9 @@ class DnsService implements DnsApiClient {
   async getStatus(): Promise<DnsStatus> {
     try {
       const token = await this.getToken();
-      const response = await fetch(`${DNS_SERVER_URL}/api/dashboard/stats/get?token=${token}&type=LastHour`);
+      const response = await fetch(`${DNS_SERVER_URL}/api/dashboard/stats/get?token=${token}&type=LastHour`, {
+        signal: AbortSignal.timeout(10000)
+      });
       const data = await response.json() as DnsApiResponse;
 
       return {

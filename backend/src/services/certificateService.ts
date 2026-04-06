@@ -69,6 +69,13 @@ export async function generateCertificate(domainId: string, userId: string | nul
     throw new Error(`Invalid domain name: ${domainName}`);
   }
 
+  // Verify mkcert is installed before attempting to generate
+  try {
+    await execFileAsync('which', ['mkcert']);
+  } catch {
+    throw new Error('mkcert is not installed. Install it with: apt install mkcert');
+  }
+
   // Generate certificate (includes wildcard)
   try {
     await execFileAsync('mkcert', [

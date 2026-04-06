@@ -219,6 +219,16 @@ router.post('/yaml', async (req, res) => {
 
     const domainGroups = groupEntriesByDomain(parsed, results);
 
+    // Validate all domain names to prevent injection or malformed entries
+    const VALID_DOMAIN_NAME = /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/;
+    for (const domainName of Object.keys(domainGroups)) {
+      if (!VALID_DOMAIN_NAME.test(domainName)) {
+        return res.status(400).json({
+          error: `Invalid domain name in import: "${domainName}"`
+        });
+      }
+    }
+
     for (const [domainName, entries] of Object.entries(domainGroups)) {
       await processDomainGroup(domainName, entries, traefikId, dryRun, results);
     }

@@ -43,6 +43,9 @@ export async function updateOvhDynHost(config: DynHostConfig, ip: string): Promi
 
   const username: string | null = decrypt(config.username);
   const password: string | null = decrypt(config.password);
+  if (!username || !password) {
+    throw new Error('Failed to decrypt OVH DynHost credentials — check ENCRYPTION_KEY');
+  }
   const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
 
   const response: Response = await fetch(url, {
@@ -71,6 +74,9 @@ export async function updateNoIpDynHost(config: DynHostConfig, ip: string): Prom
 
   const username: string | null = decrypt(config.username);
   const password: string | null = decrypt(config.password);
+  if (!username || !password) {
+    throw new Error('Failed to decrypt No-IP DynHost credentials — check ENCRYPTION_KEY');
+  }
   const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
 
   const response: Response = await fetch(url, {
@@ -98,6 +104,9 @@ export async function updateDynDns(config: DynHostConfig, ip: string): Promise<D
 
   const username: string | null = decrypt(config.username);
   const password: string | null = decrypt(config.password);
+  if (!username || !password) {
+    throw new Error('Failed to decrypt DynDNS credentials — check ENCRYPTION_KEY');
+  }
   const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
 
   const response: Response = await fetch(url, {
@@ -125,6 +134,9 @@ export async function updateDynDns(config: DynHostConfig, ip: string): Promise<D
 export async function updateCloudflare(config: DynHostConfig, ip: string): Promise<DynHostResult> {
   const zoneId: string | null = decrypt(config.username);
   const apiToken: string | null = decrypt(config.password);
+  if (!zoneId || !apiToken) {
+    throw new Error('Failed to decrypt Cloudflare credentials — check ENCRYPTION_KEY');
+  }
   const hostname: string = config.hostname;
 
   // First, find the record ID

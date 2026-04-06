@@ -168,6 +168,8 @@ async function writeBackupFiles(
   }
 }
 
+let backupInProgress = false;
+
 /**
  * Create a full backup of all Traefik configurations.
  */
@@ -176,6 +178,12 @@ async function createBackup(
   cleanupFn: () => Promise<void>,
   userId: string | null = null
 ): Promise<BackupResult> {
+  if (backupInProgress) {
+    throw new Error('A backup is already in progress');
+  }
+  backupInProgress = true;
+
+  try {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupPath = path.join(backupDir, `backup-${timestamp}`);
 
@@ -221,6 +229,9 @@ async function createBackup(
       services: backup.services.length
     }
   };
+  } finally {
+    backupInProgress = false;
+  }
 }
 
 export { createBackup, collectBackupData, writeBackupFiles };
