@@ -230,7 +230,9 @@ export async function updateInstance(
     await prisma.traefikInstance.update({
       where: { id: instanceId },
       data: { status: 'ERROR' }
-    }).catch(() => {});
+    }).catch((statusErr) => {
+      console.error(`[Lifecycle] Failed to mark instance ${instanceId} as ERROR:`, statusErr);
+    });
 
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to update: ${message}`);

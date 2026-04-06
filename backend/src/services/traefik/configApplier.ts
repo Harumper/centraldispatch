@@ -81,7 +81,9 @@ export async function autoApplyConfig(
     // (because Master routes to children based on their domains)
     if (instance.parentId) {
       console.log(`[AutoApply] Also updating parent config...`);
-      await autoApplyConfig(instance.parentId, generateConfigFn);
+      await autoApplyConfig(instance.parentId, generateConfigFn).catch(err => {
+        console.error(`[AutoApply] Parent config failed for ${instance?.parentId}:`, err);
+      });
     }
 
     return { applied: true, instanceName: instance.name };

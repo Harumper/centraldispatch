@@ -55,7 +55,11 @@ async function runHealthChecks(): Promise<void> {
         finalStatus = newStatus;
       }
 
-      // Update service
+      // Update service status atomically.
+      // Race-safe: the scheduler is serialized via the isRunning flag (only one
+      // runHealthChecks executes at a time), and manual health checks from the
+      // API do not modify failCount, so this update cannot overwrite a more
+      // recent result from a concurrent check.
       await prisma.service.update({
         where: { id: service.id },
         data: { status: finalStatus, lastCheckedAt: now, failCount },

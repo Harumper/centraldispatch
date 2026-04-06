@@ -55,6 +55,15 @@ router.put('/:id/backends/:backendId', async (req, res) => {
     const { backendId } = req.params;
     const { url, weight } = req.body;
 
+    // Verify backend belongs to this service
+    const existing = await prisma.serviceBackend.findUnique({
+      where: { id: backendId },
+      select: { serviceId: true }
+    });
+    if (!existing || existing.serviceId !== id) {
+      return res.status(404).json({ error: 'Backend not found for this service' });
+    }
+
     const backend = await prisma.serviceBackend.update({
       where: { id: backendId },
       data: {
@@ -80,18 +89,30 @@ router.delete('/:id/backends/:backendId', async (req, res) => {
   try {
     const { id, backendId } = req.params;
 
-    // Check minimum backends requirement
-    const backendCount = await prisma.serviceBackend.count({
-      where: { serviceId: id }
+    // Verify backend belongs to this service
+    const existing = await prisma.serviceBackend.findUnique({
+      where: { id: backendId },
+      select: { serviceId: true }
     });
-
-    if (backendCount <= 1) {
-      return res.status(400).json({ error: 'Cannot delete the last backend. Disable load balancer first.' });
+    if (!existing || existing.serviceId !== id) {
+      return res.status(404).json({ error: 'Backend not found for this service' });
     }
 
-    await prisma.serviceBackend.delete({
-      where: { id: backendId }
-    });
+    // Atomic check-and-delete to prevent race condition below minimum
+    try {
+      await prisma.$transaction(async (tx) => {
+        const count = await tx.serviceBackend.count({ where: { serviceId: id } });
+        if (count <= 1) {
+          throw new Error('MINIMUM_BACKENDS');
+        }
+        return tx.serviceBackend.delete({ where: { id: backendId } });
+      });
+    } catch (txError) {
+      if ((txError as Error).message === 'MINIMUM_BACKENDS') {
+        return res.status(400).json({ error: 'Cannot delete the last backend. Disable load balancer first.' });
+      }
+      throw txError;
+    }
 
     // Auto-apply Traefik config for all instances using this service
     autoApplyForService(id).catch(err => {

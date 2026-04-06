@@ -100,15 +100,17 @@ class TraefikService {
     const configPath = path.join(this.configBasePath, instance.containerName);
     await fs.mkdir(configPath, { recursive: true });
 
-    await fs.writeFile(
-      path.join(configPath, 'traefik.yml'),
-      yaml.dump(staticConfig)
-    );
+    try {
+      await fs.writeFile(path.join(configPath, 'traefik.yml'), yaml.dump(staticConfig));
+    } catch (err) {
+      throw new Error(`Failed to write traefik.yml for ${instance.name}: ${(err as Error).message}`);
+    }
 
-    await fs.writeFile(
-      path.join(configPath, 'dynamic.yml'),
-      yaml.dump(dynamicConfig)
-    );
+    try {
+      await fs.writeFile(path.join(configPath, 'dynamic.yml'), yaml.dump(dynamicConfig));
+    } catch (err) {
+      throw new Error(`Failed to write dynamic.yml for ${instance.name}: ${(err as Error).message}`);
+    }
 
     // Update config in database
     await prisma.traefikConfig.update({
