@@ -36,6 +36,7 @@ interface RouteWithService {
     lbHealthPath: string | null;
     lbHealthInterval: string;
     lbHealthTimeout: string;
+    healthCheckMethod?: string;
   } | null;
 }
 
@@ -144,7 +145,9 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
     }
 
     // Health check configuration
-    if (linkedService.lbHealthCheck) {
+    // Only add HTTP health check if method is HTTP/HEAD (not TCP/NONE)
+    // TCP health checks are handled by Traefik automatically (port open check)
+    if (linkedService.lbHealthCheck && linkedService.healthCheckMethod !== 'TCP' && linkedService.healthCheckMethod !== 'NONE') {
       serviceConfig.loadBalancer.healthCheck = {
         path: linkedService.lbHealthPath || '/',
         interval: linkedService.lbHealthInterval || '10s',

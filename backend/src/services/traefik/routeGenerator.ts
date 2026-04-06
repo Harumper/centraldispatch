@@ -44,6 +44,7 @@ interface RouteWithService {
     lbHealthPath: string | null;
     lbHealthInterval: string;
     lbHealthTimeout: string;
+    healthCheckMethod?: string;
   } | null;
 }
 
