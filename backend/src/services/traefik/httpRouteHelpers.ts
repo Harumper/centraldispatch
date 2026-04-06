@@ -117,9 +117,16 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
 
   const linkedService = route.service;
   if (!linkedService || !linkedService.backends || linkedService.backends.length === 0) {
-    // No service linked — use serviceUrl as last resort but warn
-    console.warn(`[Config] Route "${route.name}" has no linked service with backends, using serviceUrl as fallback`);
-    serviceConfig.loadBalancer.servers = [{ url: route.serviceUrl }];
+    // No service linked — use serviceUrl as last resort
+    if (!route.serviceUrl || route.serviceUrl.trim() === '') {
+      console.error(`[Config] Route "${route.name}" has no backends AND no serviceUrl — skipping`);
+      serviceConfig.loadBalancer.servers = [{ url: 'http://127.0.0.1' }]; // noop to prevent Traefik crash
+    } else {
+      // Ensure URL has protocol prefix
+      const url = route.serviceUrl.includes('://') ? route.serviceUrl : `http://${route.serviceUrl}`;
+      console.warn(`[Config] Route "${route.name}" has no linked service, using serviceUrl fallback: ${url}`);
+      serviceConfig.loadBalancer.servers = [{ url }];
+    }
     serviceConfig.loadBalancer.passHostHeader = route.passHostHeader !== false;
   } else {
     // Service backends are the source of truth
@@ -152,11 +159,20 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
         && linkedService.healthCheckMethod !== 'TCP'
         && linkedService.healthCheckMethod !== 'NONE'
         && linkedService.healthCheckMethod !== 'ICMP') {
-      serviceConfig.loadBalancer.healthCheck = {
-        path: linkedService.lbHealthPath || '/',
-        interval: linkedService.lbHealthInterval || '10s',
-        timeout: linkedService.lbHealthTimeout || '3s'
-      };
+      const interval = linkedService.lbHealthInterval || '10s';
+      const timeout = linkedService.lbHealthTimeout || '3s';
+      // Validate timeout < interval (parse seconds)
+      const intervalSec = parseInt(interval) || 10;
+      const timeoutSec = parseInt(timeout) || 3;
+      if (timeoutSec < intervalSec) {
+        serviceConfig.loadBalancer.healthCheck = {
+          path: linkedService.lbHealthPath || '/',
+          interval,
+          timeout
+        };
+      } else {
+        console.warn(`[Config] Route "${route.name}": health check timeout (${timeout}) >= interval (${interval}), skipping health check`);
+      }
     }
   }
 

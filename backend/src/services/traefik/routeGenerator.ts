@@ -146,9 +146,19 @@ function generateHttpRoute(
 
   // Add TLS config (not for internal dispatchers - Master handles TLS)
   if (useTls) {
-    if (domain.certificateType === 'MKCERT' && domain.localCertificate) {
-      config.http.routers[routerName].tls = {};
+    if (domain.certificateType === 'MKCERT') {
+      if (domain.localCertificate) {
+        // Use certificate from tls.certificates section
+        config.http.routers[routerName].tls = {};
+      } else {
+        // MKCERT domain but no certificate generated yet — skip TLS to avoid errors
+        console.warn(`[Config] Route "${route.name}": MKCERT domain "${domain.name}" has no local certificate, TLS disabled`);
+      }
+    } else if (domain.certificateType === 'NONE') {
+      // No TLS configured — skip
+      console.warn(`[Config] Route "${route.name}": domain "${domain.name}" has no certificate type, TLS disabled`);
     } else {
+      // Let's Encrypt or Manual — use cert resolver
       config.http.routers[routerName].tls = {
         certResolver: route.certResolver || 'letsencrypt'
       };
