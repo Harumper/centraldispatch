@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { autoApplyForService } from './services.js';
 import { checkTcpConnection } from './healthCheck.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -10,7 +11,7 @@ const router = Router();
 // ===========================================
 
 // Add backend to service
-router.post('/:id/backends', async (req, res) => {
+router.post('/:id/backends', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { url, weight } = req.body;
@@ -49,7 +50,7 @@ router.post('/:id/backends', async (req, res) => {
 });
 
 // Update backend
-router.put('/:id/backends/:backendId', async (req, res) => {
+router.put('/:id/backends/:backendId', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { backendId } = req.params;
@@ -85,7 +86,7 @@ router.put('/:id/backends/:backendId', async (req, res) => {
 });
 
 // Delete backend
-router.delete('/:id/backends/:backendId', async (req, res) => {
+router.delete('/:id/backends/:backendId', requirePermission('services:delete'), async (req, res) => {
   try {
     const { id, backendId } = req.params;
 
@@ -127,7 +128,7 @@ router.delete('/:id/backends/:backendId', async (req, res) => {
 });
 
 // Check health of all backends for a service
-router.post('/:id/backends/health', async (req, res) => {
+router.post('/:id/backends/health', requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
 

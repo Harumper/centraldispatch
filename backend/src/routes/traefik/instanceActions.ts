@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import prisma from '../../config/database.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
 // Update instance position (for drag & drop)
-router.patch('/instances/:id/position', async (req, res) => {
+router.patch('/instances/:id/position', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;
@@ -23,7 +24,7 @@ router.patch('/instances/:id/position', async (req, res) => {
 });
 
 // Update ACME email for certificate resolver
-router.patch('/instances/:id/acme-email', async (req, res) => {
+router.patch('/instances/:id/acme-email', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { email } = req.body;
@@ -56,7 +57,7 @@ router.patch('/instances/:id/acme-email', async (req, res) => {
 });
 
 // Set parent instance (for hierarchy connections)
-router.patch('/instances/:id/parent', async (req, res) => {
+router.patch('/instances/:id/parent', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { parentId } = req.body;

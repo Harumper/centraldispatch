@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import { PrismaClient, Prisma, NotificationEvent } from '@prisma/client';
 import { getAvailableEvents } from '../../services/notificationService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -79,7 +80,7 @@ router.get('/logs', async (req, res) => {
  * DELETE /api/notifications/logs
  * Clear old notification logs
  */
-router.delete('/logs', async (req, res) => {
+router.delete('/logs', requirePermission('notifications:write'), async (req, res) => {
   try {
     const { olderThanDays = 30 } = req.query;
 

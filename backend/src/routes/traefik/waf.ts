@@ -3,6 +3,7 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get('/instances/:id/waf/status', async (req, res) => {
 });
 
 // Deploy WAF container for a dispatcher
-router.post('/instances/:id/waf/deploy', async (req, res) => {
+router.post('/instances/:id/waf/deploy', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -71,7 +72,7 @@ router.post('/instances/:id/waf/deploy', async (req, res) => {
 });
 
 // Undeploy WAF container
-router.post('/instances/:id/waf/undeploy', async (req, res) => {
+router.post('/instances/:id/waf/undeploy', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const result = await wafService.undeploy(id);
@@ -117,7 +118,7 @@ router.get('/instances/:id/waf/logs', async (req, res) => {
 });
 
 // Update WAF settings
-router.patch('/instances/:id/waf/settings', async (req, res) => {
+router.patch('/instances/:id/waf/settings', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { wafEnabled, wafMode, wafLevel } = req.body;
@@ -184,7 +185,7 @@ router.patch('/instances/:id/waf/settings', async (req, res) => {
 });
 
 // Redeploy WAF container (useful when routes change)
-router.post('/instances/:id/waf/redeploy', async (req, res) => {
+router.post('/instances/:id/waf/redeploy', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -241,7 +242,7 @@ router.get('/instances/:id/waf/exclusions', async (req, res) => {
 });
 
 // Update WAF exclusions
-router.put('/instances/:id/waf/exclusions', async (req, res) => {
+router.put('/instances/:id/waf/exclusions', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { exclusions } = req.body;

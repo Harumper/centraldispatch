@@ -3,6 +3,7 @@ import yaml from 'js-yaml';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -64,7 +65,7 @@ router.get('/pending-changes', async (req, res) => {
 });
 
 // Mark instance as dirty (config needs regeneration)
-router.patch('/instances/:id/mark-dirty', async (req, res) => {
+router.patch('/instances/:id/mark-dirty', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const instance = await prisma.traefikInstance.update({
@@ -79,7 +80,7 @@ router.patch('/instances/:id/mark-dirty', async (req, res) => {
 });
 
 // Apply changes to a single instance (generate config + hot reload)
-router.post('/instances/:id/apply', async (req, res) => {
+router.post('/instances/:id/apply', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -112,7 +113,7 @@ router.post('/instances/:id/apply', async (req, res) => {
 });
 
 // Apply all pending changes (bulk operation)
-router.post('/apply-all', async (req, res) => {
+router.post('/apply-all', requirePermission('traefik:write'), async (req, res) => {
   try {
     const dirtyInstances = await prisma.traefikInstance.findMany({
       where: { configDirty: true }

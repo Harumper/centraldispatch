@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -164,7 +165,7 @@ router.put('/preferences', async (req, res) => {
 });
 
 // Clear audit logs (admin only)
-router.delete('/audit', async (req, res) => {
+router.delete('/audit', requirePermission('settings:write'), async (req, res) => {
   try {
     const { olderThan } = req.query;
 

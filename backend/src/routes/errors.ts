@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import errorLogService from '../services/errorLogService.js';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -47,7 +48,7 @@ router.get('/', async (req, res) => {
 });
 
 // Resolve a single error
-router.patch('/:id/resolve', async (req, res) => {
+router.patch('/:id/resolve', requirePermission('settings:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const resolvedBy = req.session?.user?.email || 'system';
@@ -61,7 +62,7 @@ router.patch('/:id/resolve', async (req, res) => {
 });
 
 // Resolve multiple errors
-router.post('/resolve-many', async (req, res) => {
+router.post('/resolve-many', requirePermission('settings:write'), async (req, res) => {
   try {
     const { ids } = req.body;
     const resolvedBy = req.session?.user?.email || 'system';
@@ -79,7 +80,7 @@ router.post('/resolve-many', async (req, res) => {
 });
 
 // Cleanup old errors
-router.post('/cleanup', async (req, res) => {
+router.post('/cleanup', requirePermission('settings:write'), async (req, res) => {
   try {
     const { daysToKeep = 30 } = req.body;
     const count = await errorLogService.cleanupOldErrors(parseInt(daysToKeep));

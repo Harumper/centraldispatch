@@ -11,6 +11,7 @@ import { Router, Request, Response } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import mutationsRouter from './instanceMutations.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -66,7 +67,7 @@ router.get('/instances/:id', async (req: Request, res: Response) => {
 });
 
 // Delete instance
-router.delete('/instances/:id', async (req: Request, res: Response) => {
+router.delete('/instances/:id', requirePermission('traefik:delete'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 

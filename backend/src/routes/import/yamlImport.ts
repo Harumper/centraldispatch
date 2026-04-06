@@ -12,6 +12,7 @@ import {
   type ParsedEntry,
   type YamlEntry
 } from './yamlParsingHelpers.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -190,7 +191,7 @@ async function processEntry(
 /**
  * Import routes from YAML configuration
  */
-router.post('/yaml', async (req, res) => {
+router.post('/yaml', requirePermission('import:write'), async (req, res) => {
   try {
     const { config, traefikId, dryRun = false } = req.body;
 
@@ -264,7 +265,7 @@ router.post('/yaml', async (req, res) => {
 /**
  * Preview import without making changes
  */
-router.post('/yaml/preview', async (req, res) => {
+router.post('/yaml/preview', requirePermission('import:write'), async (req, res) => {
   req.body.dryRun = true;
   const originalJson = res.json.bind(res);
   res.json = (data: Record<string, unknown>) => originalJson({ ...data, preview: true });

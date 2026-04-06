@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -20,7 +21,7 @@ router.get('/unassigned', async (req, res) => {
 });
 
 // Assign domain to Traefik instance
-router.patch('/:id/assign', async (req, res) => {
+router.patch('/:id/assign', requirePermission('domains:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { traefikId } = req.body;

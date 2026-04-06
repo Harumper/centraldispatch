@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { VALID_SCOPES } from './apiKeys.js';
 
@@ -23,7 +24,7 @@ interface ApiKeyUpdateBody {
  * PATCH /api/api-keys/:id
  * Update an API key (name, description, scopes, IPs, expiration)
  */
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', requirePermission('api-keys:write'), async (req, res) => {
   try {
     const { name, description, scopes, allowedIps, expiresAt } = req.body as ApiKeyUpdateBody;
     const userId = req.session?.user?.id || 'system';
@@ -111,7 +112,7 @@ router.patch('/:id', async (req, res) => {
  * PATCH /api/api-keys/:id/toggle
  * Enable or disable an API key
  */
-router.patch('/:id/toggle', async (req, res) => {
+router.patch('/:id/toggle', requirePermission('api-keys:write'), async (req, res) => {
   try {
     const userId = req.session?.user?.id || 'system';
 
@@ -156,7 +157,7 @@ router.patch('/:id/toggle', async (req, res) => {
  * DELETE /api/api-keys/:id
  * Revoke (delete) an API key
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requirePermission('api-keys:delete'), async (req, res) => {
   try {
     const userId = req.session?.user?.id || 'system';
 

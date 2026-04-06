@@ -1,6 +1,7 @@
 import express from 'express';
 import fs from 'fs/promises';
 import path from 'path';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = express.Router();
 
@@ -58,7 +59,7 @@ router.get('/state', async (req, res) => {
 });
 
 // PUT /api/canvas/state - Update canvas state with deep merge for nested objects
-router.put('/state', async (req, res) => {
+router.put('/state', requirePermission('canvas:write'), async (req, res) => {
   try {
     const currentState = await readState();
 
@@ -105,7 +106,7 @@ router.get('/connections', async (req, res) => {
 });
 
 // PUT /api/canvas/connections/:edgeId - Toggle connection state
-router.put('/connections/:edgeId', async (req, res) => {
+router.put('/connections/:edgeId', requirePermission('canvas:write'), async (req, res) => {
   try {
     const { edgeId } = req.params;
     const { enabled } = req.body;
@@ -134,7 +135,7 @@ router.put('/connections/:edgeId', async (req, res) => {
 });
 
 // DELETE /api/canvas/connections/:edgeId - Remove connection state
-router.delete('/connections/:edgeId', async (req, res) => {
+router.delete('/connections/:edgeId', requirePermission('canvas:write'), async (req, res) => {
   try {
     const { edgeId } = req.params;
     const state = await readState();
@@ -152,7 +153,7 @@ router.delete('/connections/:edgeId', async (req, res) => {
 });
 
 // PUT /api/canvas/internet - Update internet node settings
-router.put('/internet', async (req, res) => {
+router.put('/internet', requirePermission('canvas:write'), async (req, res) => {
   try {
     const state = await readState();
 

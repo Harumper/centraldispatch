@@ -2,6 +2,7 @@ import { Router } from 'express';
 import validationService from '../../services/validationService.js';
 import backupService from '../../services/backupService.js';
 import schedulerService from '../../services/schedulerService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -61,7 +62,7 @@ router.get('/backups', async (req, res) => {
 });
 
 // Create backup
-router.post('/backups', async (req, res) => {
+router.post('/backups', requirePermission('backup:write'), async (req, res) => {
   try {
     const userId = req.session?.user?.id || null;
     const result = await backupService.createBackup(userId);
@@ -85,7 +86,7 @@ router.get('/backups/:name', async (req, res) => {
 });
 
 // Delete backup
-router.delete('/backups/:name', async (req, res) => {
+router.delete('/backups/:name', requirePermission('backup:write'), async (req, res) => {
   try {
     const { name } = req.params;
     const userId = req.session?.user?.id || null;
@@ -113,7 +114,7 @@ router.get('/scheduler/status', (req, res) => {
 });
 
 // Trigger manual backup
-router.post('/scheduler/backup', async (req, res) => {
+router.post('/scheduler/backup', requirePermission('settings:write'), async (req, res) => {
   try {
     const userId = req.session?.user?.id || null;
     const result = await schedulerService.triggerBackup(userId);
@@ -125,7 +126,7 @@ router.post('/scheduler/backup', async (req, res) => {
 });
 
 // Trigger certificate renewal check
-router.post('/scheduler/cert-renewal', async (req, res) => {
+router.post('/scheduler/cert-renewal', requirePermission('settings:write'), async (req, res) => {
   try {
     const result = await schedulerService.triggerCertRenewalCheck();
     res.json(result);

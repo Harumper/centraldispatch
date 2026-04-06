@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import middlewareService from '../services/middlewareService.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -30,7 +31,7 @@ router.get('/presets/:name', async (req, res) => {
 });
 
 // Create custom preset
-router.post('/presets', async (req, res) => {
+router.post('/presets', requirePermission('middlewares:write'), async (req, res) => {
   try {
     const { name, description, config } = req.body;
 
@@ -65,7 +66,7 @@ router.post('/presets', async (req, res) => {
 });
 
 // Update custom preset
-router.put('/presets/:name', async (req, res) => {
+router.put('/presets/:name', requirePermission('middlewares:write'), async (req, res) => {
   try {
     const { description, config } = req.body;
 
@@ -98,7 +99,7 @@ router.put('/presets/:name', async (req, res) => {
 });
 
 // Delete custom preset
-router.delete('/presets/:name', async (req, res) => {
+router.delete('/presets/:name', requirePermission('middlewares:delete'), async (req, res) => {
   try {
     await middlewareService.deletePreset(req.params.name);
 
@@ -125,7 +126,7 @@ router.delete('/presets/:name', async (req, res) => {
 });
 
 // Seed system presets (admin only)
-router.post('/presets/seed', async (req, res) => {
+router.post('/presets/seed', requirePermission('middlewares:write'), async (req, res) => {
   try {
     await middlewareService.seedPresets();
     res.json({ success: true, message: 'Presets seeded' });

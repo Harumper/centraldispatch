@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -120,7 +121,7 @@ router.get('/:id/wildcards/analyze', async (req, res) => {
 });
 
 // Sync wildcard SANs - add missing wildcards based on routes
-router.post('/:id/wildcards/sync', async (req, res) => {
+router.post('/:id/wildcards/sync', requirePermission('domains:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { removeUnused } = req.body; // Option to remove unused wildcards

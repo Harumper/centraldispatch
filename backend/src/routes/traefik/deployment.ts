@@ -4,11 +4,12 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import validationService from '../../services/validationService.js';
 import { startUpdateJob } from '../../services/containerUpdateService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
 // Generate config for instance
-router.post('/instances/:id/generate-config', async (req, res) => {
+router.post('/instances/:id/generate-config', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const config = await traefikService.generateConfig(id);
@@ -20,7 +21,7 @@ router.post('/instances/:id/generate-config', async (req, res) => {
 });
 
 // Deploy instance (create/start Docker container)
-router.post('/instances/:id/deploy', async (req, res) => {
+router.post('/instances/:id/deploy', requirePermission('traefik:deploy'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -117,7 +118,7 @@ router.post('/instances/:id/deploy', async (req, res) => {
 });
 
 // Stop instance
-router.post('/instances/:id/stop', async (req, res) => {
+router.post('/instances/:id/stop', requirePermission('traefik:deploy'), async (req, res) => {
   try {
     const { id } = req.params;
     await traefikService.stopInstance(id);
@@ -143,7 +144,7 @@ router.post('/instances/:id/stop', async (req, res) => {
 });
 
 // Start instance
-router.post('/instances/:id/start', async (req, res) => {
+router.post('/instances/:id/start', requirePermission('traefik:deploy'), async (req, res) => {
   try {
     const { id } = req.params;
     await traefikService.startInstance(id);
@@ -169,7 +170,7 @@ router.post('/instances/:id/start', async (req, res) => {
 });
 
 // Update instance (pull latest image, recreate container) — non-blocking
-router.post('/instances/:id/update', async (req, res) => {
+router.post('/instances/:id/update', requirePermission('traefik:deploy'), async (req, res) => {
   try {
     const { id } = req.params;
     const instance = await prisma.traefikInstance.findUnique({ where: { id } });

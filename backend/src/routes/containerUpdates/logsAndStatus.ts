@@ -10,6 +10,7 @@ import {
   getPendingUpdates,
   cleanupOldLogs
 } from '../../services/containerUpdateService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -71,7 +72,7 @@ router.get('/pending', async (req, res) => {
  * DELETE /api/container-updates/logs
  * Clean up old logs
  */
-router.delete('/logs', async (req, res) => {
+router.delete('/logs', requirePermission('containers:update'), async (req, res) => {
   try {
     const count = await cleanupOldLogs();
     res.json({ message: `Cleaned up ${count} old log entries` });

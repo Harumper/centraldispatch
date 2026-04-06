@@ -7,6 +7,7 @@ import {
   encryptCredentials
 } from '../services/dynhostService.js';
 import { getSchedulerStatus } from '../services/schedulerService.js';
+import { requirePermission } from '../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -67,7 +68,7 @@ router.get('/domain/:domainId', async (req, res) => {
 });
 
 // Create or update DynHost config for a domain
-router.post('/domain/:domainId', async (req, res) => {
+router.post('/domain/:domainId', requirePermission('domains:write'), async (req, res) => {
   try {
     const { domainId } = req.params;
     const {
@@ -194,7 +195,7 @@ router.post('/domain/:domainId', async (req, res) => {
 });
 
 // Delete DynHost config for a domain
-router.delete('/domain/:domainId', async (req, res) => {
+router.delete('/domain/:domainId', requirePermission('domains:write'), async (req, res) => {
   try {
     const { domainId } = req.params;
 
@@ -228,7 +229,7 @@ router.delete('/domain/:domainId', async (req, res) => {
 });
 
 // Test/force update DynHost for a domain
-router.post('/domain/:domainId/test', async (req, res) => {
+router.post('/domain/:domainId/test', requirePermission('domains:write'), async (req, res) => {
   try {
     const { domainId } = req.params;
 

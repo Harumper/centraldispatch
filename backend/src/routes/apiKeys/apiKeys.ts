@@ -7,6 +7,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -106,7 +107,7 @@ router.get('/:id', async (req, res) => {
  * POST /api/api-keys
  * Create a new API key
  */
-router.post('/', async (req, res) => {
+router.post('/', requirePermission('api-keys:write'), async (req, res) => {
   try {
     const {
       name,
