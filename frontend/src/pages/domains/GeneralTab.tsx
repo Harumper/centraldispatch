@@ -62,6 +62,15 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
         <h4 className={sectionTitle}>{t('domains:general.infrastructure')}</h4>
         <div className="mt-4 space-y-4">
           <div>
+            <label className="block text-sm text-content-secondary mb-1">{t('domains:general.provider', 'DNS Provider')}</label>
+            <select value={formData.provider} onChange={e => setFormData({ ...formData, provider: e.target.value as DomainProvider })} className={inputClass}>
+              <option value="OVH">OVH</option>
+              <option value="CLOUDFLARE">Cloudflare</option>
+              <option value="MANUAL">Manual</option>
+              <option value="LOCAL">Local</option>
+            </select>
+          </div>
+          <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.traefikInstance')}</label>
             <select value={formData.traefikId} onChange={e => setFormData({ ...formData, traefikId: e.target.value })} className={inputClass}>
               <option value="">Not assigned</option>
