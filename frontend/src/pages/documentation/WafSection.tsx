@@ -36,12 +36,12 @@ export default function WafSection() {
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.activation')}</h3>
         <ol className="list-decimal list-inside space-y-2 text-gray-300">
           <li>
-            <strong>Enable the WAF</strong> on the Dispatcher
-            <span className="text-gray-500"> (Containers page &rarr; Edit &rarr; WAF Container)</span>
+            <strong>{t('docs:waf.activationStep1Strong')}</strong>{' '}
+            <span className="text-gray-500">{t('docs:waf.activationStep1Hint')}</span>
           </li>
           <li>
-            <strong>Deploy the WAF container</strong> via the shield button
-            <span className="text-gray-500"> (Containers page &rarr; Shield Icon)</span>
+            <strong>{t('docs:waf.activationStep2Strong')}</strong>{' '}
+            <span className="text-gray-500">{t('docs:waf.activationStep2Hint')}</span>
           </li>
         </ol>
       </div>
@@ -113,20 +113,10 @@ export default function WafSection() {
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.owaspProtections')}</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          {[
-            'SQL Injection',
-            'Cross-Site Scripting (XSS)',
-            'Path Traversal',
-            'Remote Code Execution',
-            'Local File Inclusion',
-            'Remote File Inclusion',
-            'Command Injection',
-            'Protocol Attacks',
-            'Scanner Detection',
-          ].map((item) => (
-            <div key={item} className="flex items-center gap-2 text-sm text-gray-300">
+          {(['sqli', 'xss', 'pathTraversal', 'rce', 'lfi', 'rfi', 'commandInjection', 'protocolAttacks', 'scannerDetection'] as const).map((key) => (
+            <div key={key} className="flex items-center gap-2 text-sm text-gray-300">
               <CheckCircleIcon className="h-4 w-4 text-green-400" />
-              {item}
+              {t(`docs:waf.owasp.${key}`)}
             </div>
           ))}
         </div>

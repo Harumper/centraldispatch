@@ -6,6 +6,7 @@ import {
   ServerStackIcon,
   GlobeAltIcon,
   CubeIcon,
+  CircleStackIcon,
   ScaleIcon,
   ArrowPathIcon,
   BellIcon,
@@ -16,11 +17,12 @@ import LoadBalancerSection from './documentation/LoadBalancerSection';
 import TraefikSection from './documentation/TraefikSection';
 import DomainsSection from './documentation/DomainsSection';
 import ServicesSection from './documentation/ServicesSection';
+import BackendsSection from './documentation/BackendsSection';
 import DockerSection from './documentation/DockerSection';
 import NotificationsSection from './documentation/NotificationsSection';
 import ContainerUpdatesSection from './documentation/ContainerUpdatesSection';
 
-type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'docker' | 'notifications' | 'updates';
+type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'backends' | 'docker' | 'notifications' | 'updates';
 
 const TAB_CONFIG: Array<{ key: TabKey; i18nKey: string; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'waf', i18nKey: 'waf', Icon: ShieldExclamationIcon },
@@ -28,6 +30,7 @@ const TAB_CONFIG: Array<{ key: TabKey; i18nKey: string; Icon: React.ComponentTyp
   { key: 'traefik', i18nKey: 'traefik', Icon: ServerStackIcon },
   { key: 'domains', i18nKey: 'domains', Icon: GlobeAltIcon },
   { key: 'services', i18nKey: 'services', Icon: CubeIcon },
+  { key: 'backends', i18nKey: 'backends', Icon: CircleStackIcon },
   { key: 'docker', i18nKey: 'docker', Icon: ArrowPathIcon },
   { key: 'notifications', i18nKey: 'notifications', Icon: BellIcon },
   { key: 'updates', i18nKey: 'updates', Icon: ArrowDownTrayIcon },
@@ -68,6 +71,7 @@ export default function Documentation() {
         {activeTab === 'traefik' && <TraefikSection />}
         {activeTab === 'domains' && <DomainsSection />}
         {activeTab === 'services' && <ServicesSection />}
+        {activeTab === 'backends' && <BackendsSection />}
         {activeTab === 'docker' && <DockerSection />}
         {activeTab === 'notifications' && <NotificationsSection />}
         {activeTab === 'updates' && <ContainerUpdatesSection />}

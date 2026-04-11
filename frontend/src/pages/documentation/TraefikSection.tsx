@@ -21,10 +21,10 @@ export default function TraefikSection() {
               <span className="font-medium text-white">{t('docs:traefik.master')}</span>
             </div>
             <ul className="text-sm text-gray-400 space-y-1">
-              <li>&#x2022; Public entry point (ports 80/443)</li>
-              <li>&#x2022; Manages Let&apos;s Encrypt certificates</li>
-              <li>&#x2022; TLS termination</li>
-              <li>&#x2022; Routes to internal Dispatchers</li>
+              <li>&#x2022; {t('docs:traefik.masterBullet1')}</li>
+              <li>&#x2022; {t('docs:traefik.masterBullet2')}</li>
+              <li>&#x2022; {t('docs:traefik.masterBullet3')}</li>
+              <li>&#x2022; {t('docs:traefik.masterBullet4')}</li>
             </ul>
           </div>
           <div className="bg-gray-800 rounded-lg p-4 border border-orange-500/50">
@@ -33,10 +33,10 @@ export default function TraefikSection() {
               <span className="font-medium text-white">{t('docs:traefik.dispatcher')}</span>
             </div>
             <ul className="text-sm text-gray-400 space-y-1">
-              <li>&#x2022; Receives HTTP traffic from the Master</li>
-              <li>&#x2022; Routes to backend services</li>
-              <li>&#x2022; Can use the Docker Provider</li>
-              <li>&#x2022; Environment isolation</li>
+              <li>&#x2022; {t('docs:traefik.dispatcherBullet1')}</li>
+              <li>&#x2022; {t('docs:traefik.dispatcherBullet2')}</li>
+              <li>&#x2022; {t('docs:traefik.dispatcherBullet3')}</li>
+              <li>&#x2022; {t('docs:traefik.dispatcherBullet4')}</li>
             </ul>
           </div>
         </div>
@@ -45,7 +45,7 @@ export default function TraefikSection() {
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.entryPoints')}</h3>
         <p className="text-gray-400 mb-3">{t('docs:traefik.entryPointsDesc')}</p>
-        <CodeBlock title="Typical Entry Points">
+        <CodeBlock title={t('docs:traefik.entryPointsTitle')}>
 {`web:        port 80   (HTTP)     -> Redirect to HTTPS
 websecure:  port 443  (HTTPS)    -> TLS termination
 ssh:        port 22   (TCP)      -> TCP passthrough
