@@ -1,6 +1,11 @@
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { PlusIcon } from '@heroicons/react/24/outline';
 import type { Domain } from '../../types/models';
 import type { WizardFormData } from './wizardTypes';
+
+const SS_PENDING_DOMAIN = 'pendingDomainId';
 
 interface StepDomainRouteProps {
   formData: WizardFormData;
@@ -12,6 +17,24 @@ interface StepDomainRouteProps {
 
 export default function StepDomainRoute({ formData, setFormData, domains, getPreviewUrl, getServiceUrl }: StepDomainRouteProps) {
   const { t } = useTranslation(['services', 'common']);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Claim a freshly-created domain coming back from /domains/new
+  useEffect(() => {
+    if (formData.domainId) return;
+    const pending = sessionStorage.getItem(SS_PENDING_DOMAIN);
+    if (pending) {
+      sessionStorage.removeItem(SS_PENDING_DOMAIN);
+      setFormData({ ...formData, domainId: pending });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openCreateDomain = () => {
+    const returnTo = location.pathname + location.search;
+    navigate(`/domains/new?returnTo=${encodeURIComponent(returnTo)}`);
+  };
 
   return (
     <div className="space-y-4">
@@ -21,22 +44,12 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
           <span className="text-content-muted"> {t('services:wizardDomain.optionalNote')}</span>
         </p>
 
-        {/* Domain Selection */}
-        <div className="space-y-3">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="radio"
-              checked={!formData.createNewDomain}
-              onChange={() => setFormData({ ...formData, createNewDomain: false })}
-              className="text-primary-500 focus:ring-primary-500"
-            />
-            <span className="text-content-primary">{t('services:wizardDomain.useExistingDomain')}</span>
-          </label>
-
-          {!formData.createNewDomain && (
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <label className="block text-sm text-content-secondary mb-1">Domain</label>
             <select
               value={formData.domainId}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, domainId: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, domainId: e.target.value })}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             >
               <option value="">{t('services:wizardDomain.noDomainOption')}</option>
@@ -46,44 +59,23 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
                 </option>
               ))}
             </select>
-          )}
-
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="radio"
-              checked={formData.createNewDomain}
-              onChange={() => setFormData({ ...formData, createNewDomain: true, domainId: '' })}
-              className="text-primary-500 focus:ring-primary-500"
-            />
-            <span className="text-content-primary">{t('services:wizardDomain.createNewDomain')}</span>
-          </label>
-
-          {formData.createNewDomain && (
-            <div className="space-y-3 pl-6">
-              <input
-                type="text"
-                value={formData.newDomainName}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, newDomainName: e.target.value })}
-                placeholder="example.com"
-                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
-              />
-              <select
-                value={formData.newDomainProvider}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, newDomainProvider: e.target.value as WizardFormData['newDomainProvider'] })}
-                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
-              >
-                <option value="MANUAL">Manual</option>
-                <option value="OVH">OVH</option>
-                <option value="CLOUDFLARE">Cloudflare</option>
-                <option value="LOCAL">Local (.local, .test)</option>
-              </select>
-            </div>
-          )}
+          </div>
+          <button
+            type="button"
+            onClick={openCreateDomain}
+            className="flex items-center gap-1.5 px-3 py-2 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/30 rounded-lg text-sm text-primary-300 whitespace-nowrap"
+          >
+            <PlusIcon className="h-4 w-4" />
+            New domain
+          </button>
         </div>
+        <p className="text-xs text-content-muted mt-1">
+          Creating a new domain opens the full domain form, then brings you back here with it selected.
+        </p>
       </div>
 
       {/* Route Configuration - only show if domain selected */}
-      {(formData.domainId || formData.createNewDomain) && (
+      {formData.domainId && (
         <div className="space-y-4">
           <h3 className="text-content-primary font-medium">{t('services:wizardDomain.routeConfiguration')}</h3>
 
@@ -114,7 +106,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
             <input
               type="text"
               value={formData.subdomain}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, subdomain: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, subdomain: e.target.value })}
               placeholder="@ for root, or api, www, etc."
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             />
@@ -130,7 +122,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
               <input
                 type="text"
                 value={formData.pathPrefix}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, pathPrefix: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, pathPrefix: e.target.value })}
                 placeholder="/api, /v1, etc."
                 className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               />

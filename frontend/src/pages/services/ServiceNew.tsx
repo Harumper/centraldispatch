@@ -75,10 +75,6 @@ export default function ServiceNew() {
     mutationFn: (data: Record<string, unknown>) => serviceApi.createService(data),
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreate')),
   });
-  const createDomainMut = useMutation({
-    mutationFn: (data: Record<string, unknown>) => domainApi.createDomain(data),
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreateDomain')),
-  });
   const createRouteMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => routeApi.createRoute(data),
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreateRoute')),
@@ -89,9 +85,6 @@ export default function ServiceNew() {
     if (!formData.loadBalancer && !formData.host.trim()) { toast.error(t('services:wizard.hostRequired')); return false; }
     if (formData.loadBalancer && formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
       toast.error(t('services:wizard.backendUrlRequired')); return false;
-    }
-    if (formData.createNewDomain && !formData.newDomainName.trim()) {
-      toast.error(t('services:wizard.newDomainRequired')); return false;
     }
     return true;
   };
@@ -105,7 +98,7 @@ export default function ServiceNew() {
   };
 
   const getPreviewUrl = (): string => {
-    const dn = formData.createNewDomain ? formData.newDomainName : domains?.find(d => d.id === formData.domainId)?.name || 'domain.com';
+    const dn = domains?.find(d => d.id === formData.domainId)?.name || 'domain.com';
     return `${formData.subdomain === '@' ? dn : `${formData.subdomain}.${dn}`}${formData.pathPrefix || ''}`;
   };
 
@@ -137,7 +130,10 @@ export default function ServiceNew() {
       const svcData: Record<string, unknown> = {
         name: formData.name, description: formData.description,
         type: formData.routeType, protocol: formData.protocol,
-        healthEndpoint: formData.healthEndpoint, environment: formData.environment,
+        healthEndpoint: formData.healthEndpoint,
+        healthCheckMethod: formData.healthCheckMethod,
+        healthCheckInterval: formData.healthCheckInterval,
+        environment: formData.environment,
         tags: formData.tags ? formData.tags.split(',').map(x => x.trim()).filter(Boolean) : [],
         loadBalancer: formData.loadBalancer, lbStrategy: formData.lbStrategy,
         lbStickySessions: formData.lbStickySessions, lbCookieName: formData.lbCookieName || null,
@@ -157,24 +153,15 @@ export default function ServiceNew() {
       const r = await createServiceMut.mutateAsync(svcData);
       const serviceId = (r as AxiosResponse<{ id: string }>).data.id;
 
-      if (formData.createNewDomain && formData.newDomainName.trim()) {
-        const dData = {
-          name: formData.newDomainName,
-          provider: formData.newDomainProvider,
-          certificateType: formData.newDomainName.endsWith('.local') ? 'MKCERT' : 'LETSENCRYPT',
-        };
-        const dr = await createDomainMut.mutateAsync(dData);
-        domainId = (dr as AxiosResponse<{ id: string }>).data.id;
-      }
-
       if (domainId && serviceId) {
         const rData: Record<string, unknown> = {
-          name: `${formData.subdomain === '@' ? '' : formData.subdomain + '.'}${formData.createNewDomain ? formData.newDomainName : domains?.find(d => d.id === domainId)?.name} -> ${formData.name}`,
+          name: `${formData.subdomain === '@' ? '' : formData.subdomain + '.'}${domains?.find(d => d.id === domainId)?.name} -> ${formData.name}`,
           domainId, serviceId, subdomain: formData.subdomain,
           pathPrefix: formData.routeType === 'HTTP' ? (formData.pathPrefix || null) : null,
           serviceUrl: getServiceUrl(), serviceName: formData.name, type: formData.routeType,
           tlsEnabled: formData.tlsEnabled, certResolver: formData.tlsEnabled ? 'letsencrypt' : null,
           websocket: formData.websocket, stripPrefix: formData.stripPrefix,
+          passHostHeader: formData.passHostHeader,
           wafEnabled: formData.wafEnabled, wafMode: formData.wafMode, wafLevel: formData.wafLevel,
         };
         await createRouteMut.mutateAsync(rData);

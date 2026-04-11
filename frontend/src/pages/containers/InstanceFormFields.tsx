@@ -42,9 +42,12 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
           onChange={(e) => setFormData({ ...formData, role: e.target.value as TraefikRole })}
           className={INPUT_CLASS}
         >
-          <option value="MASTER">Master (Public entrypoint)</option>
-          <option value="DISPATCHER">Dispatcher (Internal)</option>
+          <option value="MASTER">Master — receives traffic from the internet on HTTP/HTTPS ports</option>
+          <option value="DISPATCHER">Dispatcher — sits behind a master, routes to internal services</option>
         </select>
+        <p className="text-xs text-content-muted mt-1">
+          You usually have one master exposed publicly and multiple dispatchers behind it, one per group of services.
+        </p>
       </div>
 
       {formData.role === 'DISPATCHER' && masterInstances.length > 0 && (
@@ -114,13 +117,27 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
           </label>
         </div>
         {formData.dockerEnabled && (
-          <input
-            type="text"
-            value={formData.dockerNetwork}
-            onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
-            placeholder="Docker network name"
-            className={INPUT_CLASS}
-          />
+          <div className="space-y-3">
+            <input
+              type="text"
+              value={formData.dockerNetwork}
+              onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
+              placeholder="Docker network name"
+              className={INPUT_CLASS}
+            />
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.dockerExposedByDefault}
+                onChange={(e) => setFormData({ ...formData, dockerExposedByDefault: e.target.checked })}
+                className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-primary-500"
+              />
+              <div>
+                <span className="text-sm text-content-secondary">Expose by default</span>
+                <p className="text-xs text-content-muted">If enabled, every discovered container is exposed unless explicitly opted out with a Traefik label. Off means each container must opt in.</p>
+              </div>
+            </label>
+          </div>
         )}
       </div>
 

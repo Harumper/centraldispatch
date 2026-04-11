@@ -1,4 +1,4 @@
-import type { Service, RouteType, WafMode, WafLevel, LoadBalancerStrategy, DomainProvider } from '../../types';
+import type { Service, RouteType, WafMode, WafLevel, LoadBalancerStrategy } from '../../types';
 
 export interface WizardBackend {
   backendId: string | null;
@@ -8,7 +8,7 @@ export interface WizardBackend {
 }
 
 export interface WizardFormData {
-  // Step 1: Service
+  // Service
   name: string;
   description: string;
   loadBalancer: boolean;
@@ -24,24 +24,25 @@ export interface WizardFormData {
   lbHealthInterval: string;
   lbHealthTimeout: string;
   lbPassHostHeader: boolean;
-  // Step 2: Domain & Route
+  // Service-level monitoring health check
+  healthCheckMethod: string;
+  healthCheckInterval: number;
+  healthEndpoint: string;
+  // Domain & Route
   domainId: string;
-  createNewDomain: boolean;
-  newDomainName: string;
-  newDomainProvider: DomainProvider;
   subdomain: string;
   pathPrefix: string;
   routeType: RouteType;
-  // Step 3: Options
+  // Options
   tlsEnabled: boolean;
   wafEnabled: boolean;
   wafMode: WafMode;
   wafLevel: WafLevel;
   websocket: boolean;
   stripPrefix: boolean;
+  passHostHeader: boolean;
   environment: string;
   tags: string;
-  healthEndpoint: string;
 }
 
 export const DEFAULT_FORM_DATA: WizardFormData = {
@@ -60,10 +61,10 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   lbHealthInterval: '10s',
   lbHealthTimeout: '3s',
   lbPassHostHeader: true,
+  healthCheckMethod: 'TCP',
+  healthCheckInterval: 60,
+  healthEndpoint: '',
   domainId: '',
-  createNewDomain: false,
-  newDomainName: '',
-  newDomainProvider: 'MANUAL',
   subdomain: '@',
   pathPrefix: '',
   routeType: 'HTTP',
@@ -73,9 +74,9 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   wafLevel: 'MEDIUM',
   websocket: false,
   stripPrefix: false,
+  passHostHeader: true,
   environment: '',
   tags: '',
-  healthEndpoint: '',
 };
 
 export function buildFormFromService(svc: Service): WizardFormData {
@@ -103,10 +104,10 @@ export function buildFormFromService(svc: Service): WizardFormData {
     lbHealthInterval: svc.lbHealthInterval || '10s',
     lbHealthTimeout: svc.lbHealthTimeout || '3s',
     lbPassHostHeader: svc.lbPassHostHeader !== false,
+    healthCheckMethod: svc.healthCheckMethod || 'TCP',
+    healthCheckInterval: svc.healthCheckInterval || 60,
+    healthEndpoint: svc.healthEndpoint || '',
     domainId: route?.domainId || '',
-    createNewDomain: false,
-    newDomainName: '',
-    newDomainProvider: 'MANUAL',
     subdomain: route?.subdomain || '@',
     pathPrefix: route?.pathPrefix || '',
     routeType: (route?.type as RouteType) || 'HTTP',
@@ -116,8 +117,8 @@ export function buildFormFromService(svc: Service): WizardFormData {
     wafLevel: route?.wafLevel || 'MEDIUM',
     websocket: route?.websocket || false,
     stripPrefix: route?.stripPrefix || false,
+    passHostHeader: route?.passHostHeader !== false,
     environment: svc.environment || '',
     tags: svc.tags?.join(', ') || '',
-    healthEndpoint: svc.healthEndpoint || '',
   };
 }

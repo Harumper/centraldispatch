@@ -39,9 +39,14 @@ export default function DomainNew() {
       toast.success('Domain created');
       queryClient.invalidateQueries({ queryKey: ['domains'] });
       const newId = r.data?.id as string | undefined;
-      if (returnTo) navigate(returnTo);
-      else if (newId) navigate(`/domains/${newId}`);
-      else navigate('/domains');
+      if (returnTo && newId) {
+        sessionStorage.setItem('pendingDomainId', newId);
+        navigate(returnTo);
+      } else if (newId) {
+        navigate(`/domains/${newId}`);
+      } else {
+        navigate('/domains');
+      }
     },
     onError: (e) => toast.error(e.response?.data?.error || 'Failed to create domain'),
   });

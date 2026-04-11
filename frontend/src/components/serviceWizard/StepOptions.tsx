@@ -11,7 +11,7 @@ interface StepOptionsProps {
 
 export default function StepOptions({ formData, setFormData, getPreviewUrl, getServiceUrl }: StepOptionsProps) {
   const { t } = useTranslation(['services', 'common']);
-  const hasDomain = formData.domainId || formData.createNewDomain;
+  const hasDomain = !!formData.domainId;
 
   return (
     <div className="space-y-4">
@@ -86,12 +86,12 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-3">
           <h3 className="text-content-primary font-medium">{t('services:wizardOptions.routeOptions')}</h3>
 
-          <div className="flex flex-wrap gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={formData.websocket}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, websocket: e.target.checked })}
+                onChange={(e) => setFormData({ ...formData, websocket: e.target.checked })}
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <span className="text-sm text-content-secondary">{t('services:routes.websocket')}</span>
@@ -101,14 +101,77 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
               <input
                 type="checkbox"
                 checked={formData.stripPrefix}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, stripPrefix: e.target.checked })}
+                onChange={(e) => setFormData({ ...formData, stripPrefix: e.target.checked })}
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <span className="text-sm text-content-secondary">{t('services:routes.stripPrefix')}</span>
             </label>
+
+            <label className="flex items-center gap-2 cursor-pointer col-span-2">
+              <input
+                type="checkbox"
+                checked={formData.passHostHeader}
+                onChange={(e) => setFormData({ ...formData, passHostHeader: e.target.checked })}
+                className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
+              />
+              <div>
+                <span className="text-sm text-content-secondary">Pass host header</span>
+                <p className="text-xs text-content-muted">Forward the original Host header to the backend (usually on).</p>
+              </div>
+            </label>
           </div>
         </div>
       )}
+
+      {/* Monitoring */}
+      <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-4">
+        <div>
+          <h3 className="text-content-primary font-medium">Service health monitoring</h3>
+          <p className="text-xs text-content-muted mt-1">
+            How this app checks whether your service is up. Independent from Traefik load-balancer checks above.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm text-content-secondary mb-1">Check method</label>
+            <select
+              value={formData.healthCheckMethod}
+              onChange={(e) => setFormData({ ...formData, healthCheckMethod: e.target.value })}
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+            >
+              <option value="TCP">TCP (port open)</option>
+              <option value="HEAD">HTTP HEAD</option>
+              <option value="GET">HTTP GET</option>
+              <option value="ICMP">ICMP ping</option>
+              <option value="NONE">Disabled</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm text-content-secondary mb-1">Interval (seconds)</label>
+            <input
+              type="number" min={10}
+              value={formData.healthCheckInterval}
+              onChange={(e) => setFormData({ ...formData, healthCheckInterval: parseInt(e.target.value) || 60 })}
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+            />
+          </div>
+        </div>
+
+        {(formData.healthCheckMethod === 'HEAD' || formData.healthCheckMethod === 'GET') && (
+          <div>
+            <label className="block text-sm text-content-secondary mb-1">Health endpoint</label>
+            <input
+              type="text"
+              value={formData.healthEndpoint}
+              onChange={(e) => setFormData({ ...formData, healthEndpoint: e.target.value })}
+              placeholder="/health or /api/status"
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+            />
+            <p className="text-xs text-content-muted mt-1">Path appended to the backend URL for HTTP checks.</p>
+          </div>
+        )}
+      </div>
 
       {/* Service Metadata */}
       <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-4">
@@ -140,16 +203,6 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
           />
         </div>
 
-        <div>
-          <label className="block text-sm text-content-secondary mb-1">{t('services:general.healthEndpoint')}</label>
-          <input
-            type="text"
-            value={formData.healthEndpoint}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, healthEndpoint: e.target.value })}
-            placeholder="/health or /api/status"
-            className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
-          />
-        </div>
       </div>
 
       {/* Final Preview */}
