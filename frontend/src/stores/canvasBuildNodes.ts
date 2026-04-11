@@ -4,7 +4,11 @@ import type { TraefikInstance, Domain, Service } from '../types/models';
 const NODE_W = 240;
 const NODE_H = 120;
 const H_GAP = 40;    // horizontal gap between sibling subtrees
-const V_GAP = 160;   // vertical distance between layers
+
+// Y position of each layer — not uniform so we can breathe around internet
+// and give domains more room below their dispatcher.
+// Index matches nodeLayer(): 0=internet, 1=master, 2=waf, 3=dispatcher, 4=domain, 5=service
+const LAYER_Y = [0, 280, 440, 600, 880, 1080];
 const EDGE_STYLE = { strokeWidth: 2 };
 const COLORS = { traefik: '#10b981', waf: '#f59e0b', domain: '#0ea5e9', service: '#f97316' };
 
@@ -79,7 +83,7 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
     if (node) {
       node.position = {
         x: centerX - NODE_W / 2,
-        y: nodeLayer(node) * V_GAP,
+        y: LAYER_Y[nodeLayer(node)] ?? 0,
       };
     }
     const kids = children.get(id) || [];
