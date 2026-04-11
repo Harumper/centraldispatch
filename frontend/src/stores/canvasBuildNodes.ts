@@ -3,12 +3,23 @@ import type { TraefikInstance, Domain, Service } from '../types/models';
 
 const NODE_W = 240;
 const NODE_H = 120;
-const H_GAP = 40;    // horizontal gap between sibling subtrees
 
 // Y position of each layer — not uniform so we can breathe around internet
 // and give domains more room below their dispatcher.
 // Index matches nodeLayer(): 0=internet, 1=master, 2=waf, 3=dispatcher, 4=domain, 5=service
 const LAYER_Y = [0, 280, 440, 600, 880, 1080];
+
+/**
+ * Horizontal gap between sibling subtrees, depending on the PARENT's layer.
+ * The idea: siblings under the same master are different dispatchers, we
+ * want a big gap between them; siblings under the same dispatcher are
+ * related domains, we want them tight.
+ */
+function hGapUnder(parentLayer: number): number {
+  if (parentLayer === 1) return 200; // dispatchers under a master — big
+  if (parentLayer === 0) return 160; // masters under internet — medium
+  return 40;                          // default (domains/services) — tight
+}
 const EDGE_STYLE = { strokeWidth: 2 };
 const COLORS = { traefik: '#10b981', waf: '#f59e0b', domain: '#0ea5e9', service: '#f97316' };
 
@@ -58,7 +69,9 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
 
   const roots = nodes.filter((n) => !hasParent.has(n.id));
 
-  // Subtree width (bottom-up)
+  // Subtree width (bottom-up) — the gap between siblings is chosen based on
+  // the parent's layer, so dispatchers under the same master are spaced out
+  // more than domains under the same dispatcher.
   const widthOf = new Map<string, number>();
   const computeWidth = (id: string): number => {
     if (widthOf.has(id)) return widthOf.get(id)!;
@@ -67,9 +80,11 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
       widthOf.set(id, NODE_W);
       return NODE_W;
     }
+    const parentLayer = nodeLayer(nodeById.get(id)!);
+    const gap = hGapUnder(parentLayer);
     let total = 0;
     for (const kid of kids) total += computeWidth(kid);
-    total += H_GAP * Math.max(0, kids.length - 1);
+    total += gap * Math.max(0, kids.length - 1);
     const w = Math.max(NODE_W, total);
     widthOf.set(id, w);
     return w;
@@ -88,24 +103,26 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
     }
     const kids = children.get(id) || [];
     if (kids.length === 0) return;
+    const parentLayer = nodeLayer(node!);
+    const gap = hGapUnder(parentLayer);
     const kidsTotal =
       kids.reduce((s, k) => s + widthOf.get(k)!, 0) +
-      H_GAP * Math.max(0, kids.length - 1);
+      gap * Math.max(0, kids.length - 1);
     let cursor = centerX - kidsTotal / 2;
     for (const kid of kids) {
       placeNode(kid, cursor);
-      cursor += widthOf.get(kid)! + H_GAP;
+      cursor += widthOf.get(kid)! + gap;
     }
   };
 
   // Compute widths starting from each root
   for (const root of roots) computeWidth(root.id);
 
-  // Place each root side by side
+  // Place each root side by side (rare: more than one disconnected root)
   let cursor = 0;
   for (const root of roots) {
     placeNode(root.id, cursor);
-    cursor += widthOf.get(root.id)! + H_GAP * 2;
+    cursor += widthOf.get(root.id)! + 200;
   }
 
   // Any orphan node that didn't get placed (shouldn't happen, but safety)
