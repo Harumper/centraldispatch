@@ -127,7 +127,7 @@ export default function ServiceNew() {
     if (!validateAll()) return;
     setIsSubmitting(true);
     try {
-      let domainId = formData.domainId;
+      const domainId = formData.domainId;
       const svcData: Record<string, unknown> = {
         name: formData.name, description: formData.description,
         type: formData.routeType, protocol: formData.protocol,

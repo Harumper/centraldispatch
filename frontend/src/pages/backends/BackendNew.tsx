@@ -124,7 +124,6 @@ export default function BackendNew() {
               placeholder={t('backends:form.namePlaceholder')}
               className={`${INPUT_CLASS} ${errors.name ? INPUT_ERR : INPUT_OK}`}
               disabled={busy}
-              autoFocus
               aria-invalid={!!errors.name}
               aria-describedby={errors.name ? 'backend-name-error' : 'backend-name-help'}
             />

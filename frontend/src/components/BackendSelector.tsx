@@ -96,6 +96,7 @@ export default function BackendSelector({ value, onChange, placeholder, disabled
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('selector.searchPlaceholder')}
                 className="w-full pl-8 pr-2 py-1.5 bg-gray-900 border border-gray-700 rounded text-white text-sm focus:outline-none focus:border-primary-500"
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- popover opened by user action, focus is expected
                 autoFocus
               />
             </div>

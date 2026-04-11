@@ -24,7 +24,6 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           className={INPUT_CLASS}
           required
-          autoFocus
         />
       </div>
 

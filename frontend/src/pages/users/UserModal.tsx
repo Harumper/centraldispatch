@@ -127,7 +127,7 @@ export default function UserModal({ user, onClose, onSave }: UserModalProps) {
               </label>
             </div>
             <p className="text-xs text-content-muted -mt-2">
-              When enabled, user's role will be derived from Keycloak realm/client roles
+              When enabled, user&apos;s role will be derived from Keycloak realm/client roles
             </p>
 
             <div>

@@ -49,8 +49,16 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-surface-primary flex">
+      {/* Skip to content — visible only when focused via keyboard */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary-600 focus:text-white focus:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-400"
+      >
+        {t('common:skipToContent', 'Skip to content')}
+      </a>
+
       {/* Sidebar */}
-      <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col">
+      <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col" aria-label={t('common:sidebarLabel', 'Main navigation')}>
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-border">
           <img src="/assets/logo.png" alt="CentralDispatch" className="h-8 w-8 rounded" />
@@ -103,7 +111,7 @@ export default function Layout() {
 
       {/* Main content — ErrorBoundary keyed on pathname so navigating
           to a different page resets the boundary automatically. */}
-      <main className="flex-1 overflow-auto">
+      <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>

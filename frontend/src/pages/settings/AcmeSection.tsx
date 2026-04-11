@@ -89,16 +89,16 @@ export default function AcmeSection() {
     <div>
       <h2 className="text-lg font-semibold text-content-primary mb-4 flex items-center">
         <ShieldCheckIcon className="h-5 w-5 mr-2 text-green-400" />
-        ACME / Let's Encrypt
+        ACME / Let&apos;s Encrypt
       </h2>
 
       <div className={`mb-4 p-3 rounded-lg flex items-center ${
         acmeStatus?.configured ? 'bg-green-500/10 border border-green-500/30' : 'bg-yellow-500/10 border border-yellow-500/30'
       }`}>
         {acmeStatus?.configured ? (
-          <><CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" /><span className="text-green-400">ACME is configured and ready for Let's Encrypt certificates</span></>
+          <><CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" /><span className="text-green-400">ACME is configured and ready for Let&apos;s Encrypt certificates</span></>
         ) : (
-          <><ExclamationTriangleIcon className="h-5 w-5 text-yellow-400 mr-2" /><span className="text-yellow-400">Please configure an email address to use Let's Encrypt certificates</span></>
+          <><ExclamationTriangleIcon className="h-5 w-5 text-yellow-400 mr-2" /><span className="text-yellow-400">Please configure an email address to use Let&apos;s Encrypt certificates</span></>
         )}
       </div>
 
@@ -108,7 +108,7 @@ export default function AcmeSection() {
             <EnvelopeIcon className="h-4 w-4 mr-1" />ACME Email Address
           </label>
           <p className="text-xs text-content-muted mb-2">
-            This email will be used for Let's Encrypt certificate registration and expiration notifications.
+            This email will be used for Let&apos;s Encrypt certificate registration and expiration notifications.
           </p>
           <div className="flex gap-3">
             <input type="email" value={acmeEmail}

@@ -39,6 +39,7 @@ export function parseAnsi(input: string): AnsiSegment[] {
   // Match: \x1b[ + params + m  OR  bare [ + only valid ANSI params (0-1, 30-37, 90-97) + m
   // Real ESC sequence: any params are fine
   // Bare bracket: only match known ANSI code patterns
+  // eslint-disable-next-line no-control-regex -- intentional ANSI escape sequence matching
   const ANSI_RE = /\x1b\[([0-9;]*)m|\[((?:[019][0-7]?|[34][0-7]|[13];[0-9;]*))m/g;
 
   const segments: AnsiSegment[] = [];
@@ -69,5 +70,6 @@ export function parseAnsi(input: string): AnsiSegment[] {
 }
 
 export function hasAnsiCodes(input: string): boolean {
+  // eslint-disable-next-line no-control-regex -- intentional ANSI escape sequence matching
   return /\x1b\[|(?:^|\s)\[[0-9;]*m/.test(input);
 }
