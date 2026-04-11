@@ -45,7 +45,7 @@ function ProtectedRoute({ children }: ProtectedRouteProps) {
   return children;
 }
 
-const AUTH_RECHECK_INTERVAL_MS = 60_000;
+const AUTH_RECHECK_INTERVAL_MS = 5 * 60_000;
 
 function App() {
   useEffect(() => {

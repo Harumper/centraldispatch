@@ -111,12 +111,15 @@ const globalLimiter = rateLimit({
   message: { error: 'Too many requests, please try again later' }
 });
 
-// Auth rate limiter: 10 requests per 15 minutes per IP
+// Auth rate limiter: 10 login/logout attempts per 15 minutes per IP.
+// Applied only to sensitive endpoints (login, callback, logout), NOT to /check
+// which is polled by the frontend to detect session expiry.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/check' || req.path === '/me',
   message: { error: 'Too many authentication attempts, please try again later' }
 });
 

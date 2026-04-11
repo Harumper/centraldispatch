@@ -40,10 +40,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isLoading: false
         });
       } else {
+        // Explicit unauthenticated response from the server
         set({ user: null, isAuthenticated: false, isLoading: false });
       }
-    } catch {
-      set({ user: null, isAuthenticated: false, isLoading: false });
+    } catch (err: unknown) {
+      // Only flip to unauthenticated on an explicit 401 from the server.
+      // Network errors, 429 (rate limited), 5xx should keep the cached state
+      // so a transient hiccup does not kick the user to /login.
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 401) {
+        set({ user: null, isAuthenticated: false, isLoading: false });
+      } else {
+        // Keep current auth state, just clear loading
+        set({ isLoading: false });
+      }
     }
   },
 
