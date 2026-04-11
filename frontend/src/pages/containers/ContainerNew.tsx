@@ -55,7 +55,7 @@ export default function ContainerNew() {
   };
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="p-8">
       <button onClick={handleCancel}
         className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6">
         <ArrowLeftIcon className="h-4 w-4" />
