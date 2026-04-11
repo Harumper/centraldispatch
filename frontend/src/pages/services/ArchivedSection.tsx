@@ -49,6 +49,31 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
     },
   });
 
+  const purgeAllMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(ids.map((id) => serviceApi.permanentDeleteService(id)));
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      return { total: ids.length, failed };
+    },
+    onSuccess: ({ total, failed }) => {
+      if (failed === 0) toast.success(`${total} services purged`);
+      else toast.error(`${total - failed}/${total} purged, ${failed} failed`);
+      queryClient.invalidateQueries({ queryKey: ['services-archived'] });
+      queryClient.invalidateQueries({ queryKey: ['backends'] });
+    },
+  });
+
+  const handlePurgeAll = async () => {
+    if (!archivedServices || archivedServices.length === 0) return;
+    const ok = await confirm({
+      title: 'Purge all archived services',
+      message: `Permanently delete all ${archivedServices.length} archived services? This cannot be undone.`,
+      confirmLabel: 'Delete all',
+      variant: 'danger',
+    });
+    if (ok) purgeAllMutation.mutate(archivedServices.map((s) => s.id));
+  };
+
   if (!archivedServices || archivedServices.length === 0) return null;
 
   return (
@@ -60,7 +85,16 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
         <ArchiveBoxIcon className="h-5 w-5 text-amber-400" />
         <span className="text-content-primary font-medium">{t('services:archive')}</span>
         <span className="text-xs text-content-muted">({archivedServices.length})</span>
-        <span className="text-xs text-content-muted ml-auto">{t('services:archiveSection.autoPurge')}</span>
+        <span className="text-xs text-content-muted ml-auto mr-2">{t('services:archiveSection.autoPurge')}</span>
+        <button
+          onClick={(e) => { e.stopPropagation(); handlePurgeAll(); }}
+          disabled={purgeAllMutation.isPending}
+          className="flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded disabled:opacity-50"
+          title="Permanently delete all archived services"
+        >
+          <TrashIcon className="h-3.5 w-3.5" />
+          {purgeAllMutation.isPending ? 'Purging...' : 'Purge all'}
+        </button>
       </div>
       {isExpanded && (
         <div className="mt-2 space-y-2">
