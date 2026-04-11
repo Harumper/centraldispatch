@@ -1,0 +1,48 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { formatDate, formatDateTime } from './formatDate';
+import i18n from '../i18n';
+
+describe('formatDate', () => {
+  beforeEach(() => {
+    i18n.changeLanguage('en');
+  });
+
+  it('returns a dash for null/undefined', () => {
+    expect(formatDate(null)).toBe('—');
+    expect(formatDate(undefined)).toBe('—');
+  });
+
+  it('returns a dash for invalid input', () => {
+    expect(formatDate('not-a-date')).toBe('—');
+  });
+
+  it('formats an ISO string in en-US by default', () => {
+    const result = formatDate('2026-03-15T12:00:00Z');
+    // en-US: M/D/YYYY
+    expect(result).toMatch(/3\/15\/2026|3\/14\/2026/); // tolerate timezone offset
+  });
+
+  it('formats in fr-FR when language is fr', () => {
+    i18n.changeLanguage('fr');
+    const result = formatDate('2026-03-15T12:00:00Z');
+    // fr-FR: DD/MM/YYYY
+    expect(result).toMatch(/1[45]\/03\/2026/);
+  });
+});
+
+describe('formatDateTime', () => {
+  beforeEach(() => {
+    i18n.changeLanguage('en');
+  });
+
+  it('returns a dash for null/undefined', () => {
+    expect(formatDateTime(null)).toBe('—');
+    expect(formatDateTime(undefined)).toBe('—');
+  });
+
+  it('includes time information', () => {
+    const result = formatDateTime('2026-03-15T12:34:56Z');
+    // Output should contain at least one digit pair separated by a colon
+    expect(result).toMatch(/\d+:\d+/);
+  });
+});
