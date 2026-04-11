@@ -86,6 +86,7 @@ export default function DomainDetail() {
         ovhCredentialId: domain.ovhCredentialId || '',
         wildcardSans: domain.wildcardSans || [],
         wwwRedirect: domain.wwwRedirect || 'NONE',
+        forceHttps: domain.forceHttps !== false,
       });
 
       routeApi.getRoutes({ domainId: domain.id })

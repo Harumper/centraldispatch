@@ -1,6 +1,7 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import type { UseMutationResult } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
+import type { WafMode, WafLevel } from '../../types/models';
 import type { FlatRoute, EditFormState } from './types';
 
 interface EditRouteModalProps {
@@ -22,7 +23,7 @@ export default function EditRouteModal({
 }: EditRouteModalProps) {
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4">
+      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-white">Edit Route</h3>
           <button onClick={onClose} className="p-1 text-gray-400 hover:text-white">
@@ -121,6 +122,72 @@ export default function EditRouteModal({
               />
               <span className="text-sm text-gray-300">Strip Prefix</span>
             </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editForm.passHostHeader}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, passHostHeader: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-300">Pass Host Header</span>
+            </label>
+          </div>
+
+          {/* WAF Section */}
+          <div className="border-t border-gray-700 pt-4 space-y-3">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editForm.wafEnabled}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, wafEnabled: e.target.checked })}
+                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
+              />
+              <span className="text-sm font-medium text-gray-300">Web Application Firewall (WAF)</span>
+            </label>
+            {editForm.wafEnabled && (
+              <div className="grid grid-cols-2 gap-3 pl-6">
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">Mode</label>
+                  <select
+                    value={editForm.wafMode}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEditForm({ ...editForm, wafMode: e.target.value as WafMode })}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
+                  >
+                    <option value="BLOCK">Block</option>
+                    <option value="DETECT">Detect only</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">Level</label>
+                  <select
+                    value={editForm.wafLevel}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEditForm({ ...editForm, wafLevel: e.target.value as WafLevel })}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
+                  >
+                    <option value="LOW">Low (PL1)</option>
+                    <option value="MEDIUM">Medium (PL2)</option>
+                    <option value="HIGH">High (PL3)</option>
+                    <option value="PARANOID">Paranoid (PL4)</option>
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Advanced timeouts */}
+          <div className="border-t border-gray-700 pt-4 grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Response timeout (sec, 0=disabled)</label>
+              <input type="number" min={0} value={editForm.responseTimeout}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, responseTimeout: parseInt(e.target.value) || 0 })}
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Idle timeout (sec, 0=disabled)</label>
+              <input type="number" min={0} value={editForm.idleTimeout}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, idleTimeout: parseInt(e.target.value) || 0 })}
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500" />
+            </div>
           </div>
 
           <div className="p-3 bg-gray-900 rounded-lg">

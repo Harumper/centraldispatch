@@ -238,7 +238,10 @@ router.put('/:id', requirePermission('routes:write'), async (req, res) => {
         wafEnabled: updates.wafEnabled,
         wafMode: updates.wafMode,
         wafLevel: updates.wafLevel,
-        wafCustomRules: updates.wafCustomRules
+        wafCustomRules: updates.wafCustomRules,
+        // Timeouts
+        responseTimeout: updates.responseTimeout,
+        idleTimeout: updates.idleTimeout
       },
       include: {
         domain: { select: { id: true, name: true, traefikId: true } }

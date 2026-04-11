@@ -15,12 +15,13 @@ export interface DomainFormData {
   ovhCredentialId: string;
   wildcardSans: string[];
   wwwRedirect: WwwRedirect;
+  forceHttps: boolean;
 }
 
 export const DOMAIN_FORM_INITIAL: DomainFormData = {
   name: '', description: '', provider: 'MANUAL', traefikId: '',
   autoSync: false, certificateType: 'LETSENCRYPT', ovhCredentialId: '',
-  wildcardSans: [], wwwRedirect: 'NONE',
+  wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
 };
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
@@ -86,6 +87,12 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
             </select>
             <p className="text-xs text-content-muted mt-1">Permanent 301 redirect between apex domain and www subdomain</p>
           </div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={formData.forceHttps}
+              onChange={e => setFormData({ ...formData, forceHttps: e.target.checked })}
+              className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
+            <span className="text-sm text-content-secondary">Force HTTPS (redirect HTTP → HTTPS)</span>
+          </label>
         </div>
       </section>
 

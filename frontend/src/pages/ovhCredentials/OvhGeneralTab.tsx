@@ -33,12 +33,13 @@ interface GeneralTabProps {
   onStartEdit: () => void;
   onSave: () => void;
   onCancel: () => void;
+  onToggleActive: () => void;
 }
 
 const INPUT_CLASS = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function OvhGeneralTab({ credential, isEditing, editName, editEndpoint, setEditName,
-  setEditEndpoint, onStartEdit, onSave, onCancel }: GeneralTabProps) {
+  setEditEndpoint, onStartEdit, onSave, onCancel, onToggleActive }: GeneralTabProps) {
   const { t } = useTranslation(['ovh', 'common']);
   return (
     <div className="space-y-8">
@@ -47,7 +48,13 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('ovh:general.information')}</h3>
           {!isEditing ? (
-            <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
+            <div className="flex gap-3">
+              <button onClick={onToggleActive}
+                className={`text-sm ${credential.isActive ? 'text-amber-400 hover:text-amber-300' : 'text-green-400 hover:text-green-300'}`}>
+                {credential.isActive ? t('common:deactivate', 'Deactivate') : t('common:activate', 'Activate')}
+              </button>
+              <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
+            </div>
           ) : (
             <div className="flex gap-2">
               <button onClick={onCancel} className="text-sm text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>

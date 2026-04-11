@@ -78,6 +78,11 @@ export default function OvhCredentialDetail() {
 
   const saveInfo = () => updateMutation.mutate({ name: editName, endpoint: editEndpoint });
 
+  const toggleActive = () => {
+    if (!credential) return;
+    updateMutation.mutate({ isActive: !credential.isActive });
+  };
+
   const saveSecrets = () => {
     if (!secrets.appKey || !secrets.appSecret || !secrets.consumerKey) {
       toast.error('All three secret fields are required');
@@ -166,7 +171,8 @@ export default function OvhCredentialDetail() {
         {activeTab === 'general' && (
           <OvhGeneralTab credential={credential} isEditing={isEditing} editName={editName}
             editEndpoint={editEndpoint} setEditName={setEditName} setEditEndpoint={setEditEndpoint}
-            onStartEdit={startEditing} onSave={saveInfo} onCancel={() => setIsEditing(false)} />
+            onStartEdit={startEditing} onSave={saveInfo} onCancel={() => setIsEditing(false)}
+            onToggleActive={toggleActive} />
         )}
         {activeTab === 'secrets' && (
           <SecretsTab secrets={secrets} setSecrets={setSecrets} onSave={saveSecrets} />

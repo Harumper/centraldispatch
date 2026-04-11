@@ -23,7 +23,7 @@ const prisma = new PrismaClient();
  * GET /api/container-updates/logs
  * Get update check logs
  */
-router.get('/logs', async (req, res) => {
+router.get('/logs', requirePermission('containers:read'), async (req, res) => {
   try {
     const { instanceId } = req.query;
     const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 50, 1), 1000);
@@ -60,7 +60,7 @@ router.get('/logs', async (req, res) => {
  * GET /api/container-updates/pending
  * Get pending updates (available but not applied)
  */
-router.get('/pending', async (req, res) => {
+router.get('/pending', requirePermission('containers:read'), async (req, res) => {
   try {
     const pending = await getPendingUpdates();
     res.json(pending);
@@ -92,7 +92,7 @@ router.delete('/logs', requirePermission('containers:update'), async (req, res) 
  * GET /api/container-updates/status
  * Get overall update status
  */
-router.get('/status', async (req, res) => {
+router.get('/status', requirePermission('containers:read'), async (req, res) => {
   try {
     const config = await getUpdateConfig();
     const pendingUpdates = await getPendingUpdates();
