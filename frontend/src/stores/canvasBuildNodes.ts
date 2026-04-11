@@ -1,56 +1,126 @@
-import ELK from 'elkjs/lib/elk.bundled.js';
 import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
-const elk = new ELK();
-
 const NODE_W = 240;
 const NODE_H = 120;
+const H_GAP = 40;    // horizontal gap between sibling subtrees
+const V_GAP = 160;   // vertical distance between layers
 const EDGE_STYLE = { strokeWidth: 2 };
 const COLORS = { traefik: '#10b981', waf: '#f59e0b', domain: '#0ea5e9', service: '#f97316' };
 
 type BuildResult = { nodes: Node[]; edges: Edge[] };
 
-/** ELK layout options for layered top-to-bottom hierarchy */
-const ELK_OPTIONS = {
-  'elk.algorithm': 'layered',
-  'elk.direction': 'DOWN',
-  'elk.layered.spacing.nodeNodeBetweenLayers': '160',
-  'elk.spacing.nodeNode': '80',
-  'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
-  'elk.edgeRouting': 'SPLINES',
-  'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
-  'elk.alignment': 'CENTER',
-  'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
-};
+/**
+ * Assign a fixed layer index to a node based on its type so all siblings
+ * of the same kind end up on the same horizontal line, even when some
+ * branches go through an extra WAF node and others don't.
+ */
+function nodeLayer(node: Node): number {
+  const type = node.type || '';
+  if (type === 'internetNode') return 0;
+  if (type === 'traefikNode') {
+    // master = no parent, dispatcher = has parentId
+    const data = node.data as { parentId?: string | null } | undefined;
+    return data?.parentId ? 3 : 1;
+  }
+  if (type === 'wafNode') return 2;
+  if (type === 'domainNode' || type === 'domainBlockNode') return 4;
+  if (type === 'serviceNode' || type === 'serviceGroupNode') return 5;
+  return 2;
+}
 
 /**
- * Apply ELK hierarchical layout to all nodes.
+ * Bottom-up centered tree layout.
+ *
+ * 1. Place each leaf (domain / service) and give it a subtree width of NODE_W.
+ * 2. For each internal node, its subtree width = sum of children widths + gaps.
+ * 3. Recursively place: a parent is centered horizontally over the block
+ *    formed by its children.
+ * 4. Y coordinates are fixed by node type (see `nodeLayer`), so dispatchers
+ *    with vs. without WAF still line up on the same row.
  */
-async function applyElkLayout(nodes: Node[], edges: Edge[]): Promise<void> {
+function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
   if (nodes.length === 0) return;
 
-  const elkGraph = {
-    id: 'root',
-    layoutOptions: ELK_OPTIONS,
-    children: nodes.map((n) => ({ id: n.id, width: NODE_W, height: NODE_H })),
-    edges: edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
-  };
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const children = new Map<string, string[]>();
+  const hasParent = new Set<string>();
 
-  const layout = await elk.layout(elkGraph);
-  if (layout.children) {
-    layout.children.forEach((elkNode) => {
-      const node = nodes.find((n) => n.id === elkNode.id);
-      if (node && elkNode.x !== undefined && elkNode.y !== undefined) {
-        node.position = { x: elkNode.x, y: elkNode.y };
-      }
-    });
+  for (const e of edges) {
+    if (!children.has(e.source)) children.set(e.source, []);
+    children.get(e.source)!.push(e.target);
+    hasParent.add(e.target);
   }
 
-  edges.forEach((edge) => {
+  const roots = nodes.filter((n) => !hasParent.has(n.id));
+
+  // Subtree width (bottom-up)
+  const widthOf = new Map<string, number>();
+  const computeWidth = (id: string): number => {
+    if (widthOf.has(id)) return widthOf.get(id)!;
+    const kids = children.get(id) || [];
+    if (kids.length === 0) {
+      widthOf.set(id, NODE_W);
+      return NODE_W;
+    }
+    let total = 0;
+    for (const kid of kids) total += computeWidth(kid);
+    total += H_GAP * Math.max(0, kids.length - 1);
+    const w = Math.max(NODE_W, total);
+    widthOf.set(id, w);
+    return w;
+  };
+
+  // Place each node, centered over its children block
+  const placeNode = (id: string, leftX: number): void => {
+    const w = widthOf.get(id)!;
+    const centerX = leftX + w / 2;
+    const node = nodeById.get(id);
+    if (node) {
+      node.position = {
+        x: centerX - NODE_W / 2,
+        y: nodeLayer(node) * V_GAP,
+      };
+    }
+    const kids = children.get(id) || [];
+    if (kids.length === 0) return;
+    const kidsTotal =
+      kids.reduce((s, k) => s + widthOf.get(k)!, 0) +
+      H_GAP * Math.max(0, kids.length - 1);
+    let cursor = centerX - kidsTotal / 2;
+    for (const kid of kids) {
+      placeNode(kid, cursor);
+      cursor += widthOf.get(kid)! + H_GAP;
+    }
+  };
+
+  // Compute widths starting from each root
+  for (const root of roots) computeWidth(root.id);
+
+  // Place each root side by side
+  let cursor = 0;
+  for (const root of roots) {
+    placeNode(root.id, cursor);
+    cursor += widthOf.get(root.id)! + H_GAP * 2;
+  }
+
+  // Any orphan node that didn't get placed (shouldn't happen, but safety)
+  let orphanY = 0;
+  for (const n of nodes) {
+    if (!n.position || (n.position.x === 0 && n.position.y === 0 && !roots.some((r) => r.id === n.id))) {
+      // leave unchanged if it was placed
+    }
+    if (n.position === undefined) {
+      n.position = { x: 0, y: orphanY };
+      orphanY += NODE_H + 20;
+    }
+  }
+
+  // Align edge handles top/bottom for a clean vertical flow
+  for (const edge of edges) {
     edge.sourceHandle = 'bottom';
     edge.targetHandle = 'top';
-  });
+  }
 }
 
 function makeEdge(id: string, source: string, target: string, color: string, label?: string): Edge {
@@ -94,7 +164,7 @@ export async function buildCanvasFromApi(
     ? buildGlobalView(traefikInstances, domains, services, showInternet)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
 
-  await applyElkLayout(result.nodes, result.edges);
+  applyCenteredLayout(result.nodes, result.edges);
   return result;
 }
 
