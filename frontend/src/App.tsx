@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
 import Layout from './components/Layout';
@@ -42,7 +43,25 @@ function ProtectedRoute({ children }: ProtectedRouteProps) {
   return children;
 }
 
+const AUTH_RECHECK_INTERVAL_MS = 60_000;
+
 function App() {
+  useEffect(() => {
+    const recheck = () => {
+      if (document.visibilityState === 'visible') {
+        useAuthStore.getState().checkAuth();
+      }
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    const interval = window.setInterval(recheck, AUTH_RECHECK_INTERVAL_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+      window.clearInterval(interval);
+    };
+  }, []);
+
   return (
     <ConfirmProvider>
     <Routes>
