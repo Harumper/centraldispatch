@@ -47,6 +47,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       queryClient.invalidateQueries({ queryKey: ['service', service.id] });
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['backends'] });
+      queryClient.invalidateQueries({ queryKey: ['backend'] });
       setIsEditing(false);
       onRefresh();
     },

@@ -60,6 +60,7 @@ export default function BackendsSection({ service, isOpen, onRefresh }: Backends
       setIsEditing(false);
       queryClient.invalidateQueries({ queryKey: ['services'] });
       queryClient.invalidateQueries({ queryKey: ['backends'] });
+      queryClient.invalidateQueries({ queryKey: ['backend'] });
       onRefresh?.();
     },
     onError: (error: { response?: { data?: { error?: string } } }) => {
