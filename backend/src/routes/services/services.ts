@@ -23,6 +23,7 @@ router.get('/', async (req, res) => {
       where,
       include: {
         backends: {
+          include: { backend: true },
           orderBy: { weight: 'desc' }
         },
         routes: {
@@ -49,7 +50,7 @@ router.get('/archived', async (_req, res) => {
   try {
     const services = await prisma.service.findMany({
       where: { archivedAt: { not: null } },
-      include: { backends: true },
+      include: { backends: { include: { backend: true } } },
       orderBy: { archivedAt: 'desc' }
     });
     res.json(services);
@@ -66,6 +67,7 @@ router.get('/:id', async (req, res) => {
       where: { id: req.params.id },
       include: {
         backends: {
+          include: { backend: true },
           orderBy: { weight: 'desc' }
         },
         routes: {
