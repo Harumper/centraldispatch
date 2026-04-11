@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { PlusIcon, ServerStackIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import type { AxiosResponse } from 'axios';
@@ -7,6 +8,7 @@ import { backendApi } from '../services/api';
 import type { Backend } from '../types/models';
 
 export default function Backends() {
+  const { t } = useTranslation(['backends', 'common']);
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'reachable' | 'unreachable' | 'unused'>('all');
@@ -19,7 +21,7 @@ export default function Backends() {
 
   const allTags = useMemo(() => {
     const s = new Set<string>();
-    backends?.forEach((b) => b.tags?.forEach((t) => s.add(t)));
+    backends?.forEach((b) => b.tags?.forEach((tag) => s.add(tag)));
     return Array.from(s).sort();
   }, [backends]);
 
@@ -42,13 +44,13 @@ export default function Backends() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-content-primary">Backends</h1>
-          <p className="text-content-secondary mt-1">Reusable backend servers attached to your services</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('backends:title')}</h1>
+          <p className="text-content-secondary mt-1">{t('backends:subtitle')}</p>
         </div>
         <button onClick={() => navigate('/backends/new')}
           className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
           <PlusIcon className="h-5 w-5 mr-2" />
-          Add backend
+          {t('backends:addBackend')}
         </button>
       </div>
 
@@ -57,20 +59,20 @@ export default function Backends() {
         <div className="relative flex-1 max-w-md">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-content-muted" />
           <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name or host..."
+            placeholder={t('backends:searchPlaceholder')}
             className="w-full pl-10 pr-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary focus:outline-none focus:border-primary-500" />
         </div>
         <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}
           className="px-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary focus:outline-none focus:border-primary-500">
-          <option value="">All tags</option>
-          {allTags.map((t) => <option key={t} value={t}>{t}</option>)}
+          <option value="">{t('backends:filters.allTags')}</option>
+          {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
         </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
           className="px-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary focus:outline-none focus:border-primary-500">
-          <option value="all">All</option>
-          <option value="reachable">Reachable</option>
-          <option value="unreachable">Unreachable</option>
-          <option value="unused">Unused (orphans)</option>
+          <option value="all">{t('backends:filters.all')}</option>
+          <option value="reachable">{t('backends:filters.reachable')}</option>
+          <option value="unreachable">{t('backends:filters.unreachable')}</option>
+          <option value="unused">{t('backends:filters.unused')}</option>
         </select>
       </div>
 
@@ -101,29 +103,29 @@ export default function Backends() {
                     </div>
                   </div>
                   {isUnused && (
-                    <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400">unused</span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400">{t('backends:unused')}</span>
                   )}
                 </div>
                 {b.tags && b.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mb-3">
-                    {b.tags.map((t) => (
-                      <span key={t} className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t}</span>
+                    {b.tags.map((tag) => (
+                      <span key={tag} className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{tag}</span>
                     ))}
                   </div>
                 )}
                 <div className="grid grid-cols-3 gap-4 text-sm">
                   <div>
-                    <p className="text-xs text-content-muted">Services</p>
+                    <p className="text-xs text-content-muted">{t('nav:services', 'Services')}</p>
                     <p className="text-content-primary mt-0.5">{usageCount}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-content-muted">Last check</p>
+                    <p className="text-xs text-content-muted">{t('common:time.lastChecked')}</p>
                     <p className="text-content-primary mt-0.5">
-                      {b.lastCheckedAt ? new Date(b.lastCheckedAt).toLocaleDateString() : 'never'}
+                      {b.lastCheckedAt ? new Date(b.lastCheckedAt).toLocaleDateString() : t('common:time.never')}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-content-muted">Created</p>
+                    <p className="text-xs text-content-muted">{t('common:time.created')}</p>
                     <p className="text-content-primary mt-0.5">{new Date(b.createdAt).toLocaleDateString()}</p>
                   </div>
                 </div>
@@ -134,9 +136,9 @@ export default function Backends() {
       ) : (
         <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
           <ServerStackIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
-          <p className="text-content-secondary">No backends yet</p>
+          <p className="text-content-secondary">{t('backends:noBackends')}</p>
           <button onClick={() => navigate('/backends/new')} className="mt-4 text-primary-400 hover:text-primary-300">
-            Create your first backend
+            {t('backends:createFirst')}
           </button>
         </div>
       )}

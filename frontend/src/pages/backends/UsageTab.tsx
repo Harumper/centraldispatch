@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { Backend, ServiceBackend } from '../../types/models';
 
 interface UsageTabProps {
@@ -6,14 +7,15 @@ interface UsageTabProps {
 }
 
 export default function BackendUsageTab({ backend }: UsageTabProps) {
+  const { t } = useTranslation('backends');
   const navigate = useNavigate();
   const junctions: ServiceBackend[] = backend.services || [];
 
   if (junctions.length === 0) {
     return (
       <div className="text-center py-12 bg-surface-tertiary rounded-lg">
-        <p className="text-content-secondary">This backend is not attached to any service yet.</p>
-        <p className="text-content-muted text-sm mt-2">Go to a service and use the backend selector to attach it.</p>
+        <p className="text-content-secondary">{t('usage.notAttached')}</p>
+        <p className="text-content-muted text-sm mt-2">{t('usage.notAttachedHint')}</p>
       </div>
     );
   }
@@ -21,17 +23,17 @@ export default function BackendUsageTab({ backend }: UsageTabProps) {
   return (
     <div>
       <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">
-        Used by {junctions.length} service{junctions.length > 1 ? 's' : ''}
+        {t('usage.usedBy', { count: junctions.length })}
       </h2>
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full">
           <thead className="bg-surface-tertiary">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Service</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Port</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Protocol</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Weight</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Health</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{t('usage.table.service')}</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{t('usage.table.port')}</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{t('usage.table.protocol')}</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{t('usage.table.weight')}</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{t('usage.table.health')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-surface-secondary">
@@ -47,7 +49,7 @@ export default function BackendUsageTab({ backend }: UsageTabProps) {
                     j.healthy ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
                   }`}>
                     <span className={`w-2 h-2 rounded-full ${j.healthy ? 'bg-green-400' : 'bg-red-400'}`} />
-                    {j.healthy ? 'healthy' : 'unhealthy'}
+                    {j.healthy ? t('usage.table.healthy') : t('usage.table.unhealthy')}
                   </span>
                 </td>
               </tr>

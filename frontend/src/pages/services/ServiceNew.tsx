@@ -30,10 +30,6 @@ function clearDraft(): void {
   sessionStorage.removeItem(SS_FORM);
 }
 
-function getReturnHint(returnTo: string | null): { label: string; to: string } | null {
-  if (!returnTo) return null;
-  return { label: 'the previous page', to: returnTo };
-}
 
 export default function ServiceNew() {
   const { t } = useTranslation(['services', 'common']);
@@ -60,6 +56,11 @@ export default function ServiceNew() {
 
   const isDirty = formData.name.trim() !== '' || formData.backends.some(b => b.backendId);
   const { confirmLeave } = useUnsavedChanges(isDirty && !isSubmitting);
+
+  const getReturnHint = (): { label: string; to: string } | null => {
+    if (!returnTo) return null;
+    return { label: t('common:newPage.cameFromPrevious'), to: returnTo };
+  };
 
   // Persist on every change so a round-trip to /backends/new restores state.
   useEffect(() => {
@@ -184,24 +185,27 @@ export default function ServiceNew() {
       <div className="max-w-3xl mx-auto">
         <NewPageHeader
           title={t('services:wizard.newService')}
-          description="Configure a service, its routing domain and optional features."
+          description={t('services:newPage.description')}
           icon={ServerIcon}
-          crumbs={[{ label: 'Services', to: '/services' }, { label: 'New' }]}
-          returnHint={getReturnHint(returnTo)}
+          crumbs={[
+            { label: t('services:newPage.breadcrumb'), to: '/services' },
+            { label: t('services:newPage.new') },
+          ]}
+          returnHint={getReturnHint()}
         />
 
         {showDraftBanner && (
           <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-center justify-between gap-4">
             <div className="text-sm text-content-primary">
-              You have an unfinished service draft from a previous session.
+              {t('services:newPage.draftBanner')}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               <button onClick={handleResumeDraft}
                 className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 rounded text-sm text-amber-300">
-                Resume draft
+                {t('services:newPage.resumeDraft')}
               </button>
               <button onClick={handleDiscardDraft}
-                className="p-1.5 text-content-secondary hover:text-content-primary" aria-label="Discard draft">
+                className="p-1.5 text-content-secondary hover:text-content-primary" aria-label={t('services:newPage.discardDraft')}>
                 <XCircleIcon className="h-5 w-5" />
               </button>
             </div>

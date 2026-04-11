@@ -115,8 +115,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <div>
-                <span className="text-sm text-content-secondary">Pass host header</span>
-                <p className="text-xs text-content-muted">Forward the original Host header to the backend (usually on).</p>
+                <span className="text-sm text-content-secondary">{t('services:routes.passHostHeader', 'Pass host header')}</span>
+                <p className="text-xs text-content-muted">{t('services:routes.passHostHeaderHelp', 'Forward the original Host header to the backend (usually on).')}</p>
               </div>
             </label>
           </div>
@@ -126,29 +126,29 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
       {/* Monitoring */}
       <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-4">
         <div>
-          <h3 className="text-content-primary font-medium">Service health monitoring</h3>
+          <h3 className="text-content-primary font-medium">{t('services:monitoring.title')}</h3>
           <p className="text-xs text-content-muted mt-1">
-            How this app checks whether your service is up. Independent from Traefik load-balancer checks above.
+            {t('services:monitoring.description')}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm text-content-secondary mb-1">Check method</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('services:monitoring.checkMethod')}</label>
             <select
               value={formData.healthCheckMethod}
               onChange={(e) => setFormData({ ...formData, healthCheckMethod: e.target.value })}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
             >
-              <option value="TCP">TCP (port open)</option>
-              <option value="HEAD">HTTP HEAD</option>
-              <option value="GET">HTTP GET</option>
-              <option value="ICMP">ICMP ping</option>
-              <option value="NONE">Disabled</option>
+              <option value="TCP">{t('services:monitoring.methodTcp')}</option>
+              <option value="HEAD">{t('services:monitoring.methodHead')}</option>
+              <option value="GET">{t('services:monitoring.methodGet')}</option>
+              <option value="ICMP">{t('services:monitoring.methodIcmp')}</option>
+              <option value="NONE">{t('services:monitoring.methodNone')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-sm text-content-secondary mb-1">Interval (seconds)</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('services:monitoring.interval')}</label>
             <input
               type="number" min={10}
               value={formData.healthCheckInterval}
@@ -160,15 +160,15 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
 
         {(formData.healthCheckMethod === 'HEAD' || formData.healthCheckMethod === 'GET') && (
           <div>
-            <label className="block text-sm text-content-secondary mb-1">Health endpoint</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('services:monitoring.endpoint')}</label>
             <input
               type="text"
               value={formData.healthEndpoint}
               onChange={(e) => setFormData({ ...formData, healthEndpoint: e.target.value })}
-              placeholder="/health or /api/status"
+              placeholder={t('services:monitoring.endpointPlaceholder')}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
             />
-            <p className="text-xs text-content-muted mt-1">Path appended to the backend URL for HTTP checks.</p>
+            <p className="text-xs text-content-muted mt-1">{t('services:monitoring.endpointHelp')}</p>
           </div>
         )}
       </div>

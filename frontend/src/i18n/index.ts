@@ -10,6 +10,7 @@ import enCanvas from './en/canvas.json';
 import enContainers from './en/containers.json';
 import enDomains from './en/domains.json';
 import enServices from './en/services.json';
+import enBackends from './en/backends.json';
 import enNotifications from './en/notifications.json';
 import enOvh from './en/ovh.json';
 import enSettings from './en/settings.json';
@@ -24,6 +25,7 @@ import frCanvas from './fr/canvas.json';
 import frContainers from './fr/containers.json';
 import frDomains from './fr/domains.json';
 import frServices from './fr/services.json';
+import frBackends from './fr/backends.json';
 import frNotifications from './fr/notifications.json';
 import frOvh from './fr/ovh.json';
 import frSettings from './fr/settings.json';
@@ -43,6 +45,7 @@ i18n
         containers: enContainers,
         domains: enDomains,
         services: enServices,
+        backends: enBackends,
         notifications: enNotifications,
         ovh: enOvh,
         settings: enSettings,
@@ -57,6 +60,7 @@ i18n
         containers: frContainers,
         domains: frDomains,
         services: frServices,
+        backends: frBackends,
         notifications: frNotifications,
         ovh: frOvh,
         settings: frSettings,

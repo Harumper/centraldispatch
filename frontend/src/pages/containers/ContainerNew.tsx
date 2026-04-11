@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ServerStackIcon } from '@heroicons/react/24/outline';
@@ -11,12 +12,8 @@ import { INITIAL_FORM_DATA, type InstanceFormData } from './instanceFormTypes';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 
-function getReturnHint(returnTo: string | null): { label: string; to: string } | null {
-  if (!returnTo) return null;
-  return { label: 'the previous page', to: returnTo };
-}
-
 export default function ContainerNew() {
+  const { t } = useTranslation(['containers', 'common']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -28,6 +25,11 @@ export default function ContainerNew() {
   const isDirty = formData.name !== '' || formData.description !== '';
   const { confirmLeave } = useUnsavedChanges(isDirty);
 
+  const getReturnHint = (): { label: string; to: string } | null => {
+    if (!returnTo) return null;
+    return { label: t('common:newPage.cameFromPrevious'), to: returnTo };
+  };
+
   const { data: instances } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((r: AxiosResponse) => r.data),
@@ -38,20 +40,20 @@ export default function ContainerNew() {
   const createMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, Record<string, unknown>>({
     mutationFn: (data) => traefikApi.createInstance(data),
     onSuccess: (r) => {
-      toast.success('Instance created');
+      toast.success(t('containers:newPage.created'));
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
       const newId = r.data?.id as string | undefined;
       if (returnTo) navigate(returnTo);
       else if (newId) navigate(`/containers/${newId}`);
       else navigate('/containers');
     },
-    onError: (e) => toast.error(e.response?.data?.error || 'Failed to create instance'),
+    onError: (e) => toast.error(e.response?.data?.error || t('containers:newPage.createFailed')),
   });
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      setError('Instance name is required');
+      setError(t('containers:newPage.nameRequired'));
       return;
     }
     setError(null);
@@ -77,11 +79,14 @@ export default function ContainerNew() {
     <div className="p-8">
       <div className="max-w-3xl mx-auto">
         <NewPageHeader
-          title="New Traefik instance"
-          description="Create a Master (public entrypoint) or a Dispatcher (routes traffic behind a master)."
+          title={t('containers:newPage.title')}
+          description={t('containers:newPage.description')}
           icon={ServerStackIcon}
-          crumbs={[{ label: 'Containers', to: '/containers' }, { label: 'New' }]}
-          returnHint={getReturnHint(returnTo)}
+          crumbs={[
+            { label: t('containers:newPage.breadcrumb'), to: '/containers' },
+            { label: t('containers:newPage.new') },
+          ]}
+          returnHint={getReturnHint()}
         />
 
         <form onSubmit={handleSubmit} className="bg-surface-secondary rounded-xl border border-border p-8">
@@ -100,11 +105,11 @@ export default function ContainerNew() {
           <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-border">
             <button type="button" onClick={handleCancel} disabled={busy}
               className="px-4 py-2 text-content-secondary hover:text-content-primary disabled:opacity-50">
-              Cancel
+              {t('common:cancel')}
             </button>
             <button type="submit" disabled={busy}
               className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
-              {busy ? 'Creating...' : 'Create instance'}
+              {busy ? t('containers:newPage.submitting') : t('containers:newPage.submit')}
             </button>
           </div>
         </form>

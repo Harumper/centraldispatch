@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, PlusIcon, MagnifyingGlassIcon, ServerStackIcon } from '@heroicons/react/24/outline';
 import type { AxiosResponse } from 'axios';
 import { backendApi } from '../services/api';
@@ -16,7 +17,8 @@ interface BackendSelectorProps {
   disabled?: boolean;
 }
 
-export default function BackendSelector({ value, onChange, placeholder = 'Select a backend...', disabled }: BackendSelectorProps) {
+export default function BackendSelector({ value, onChange, placeholder, disabled }: BackendSelectorProps) {
+  const { t } = useTranslation('backends');
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -78,7 +80,7 @@ export default function BackendSelector({ value, onChange, placeholder = 'Select
             <span className="text-xs text-gray-400 font-mono truncate">({selected.host})</span>
           </div>
         ) : (
-          <span className="text-gray-400">{placeholder}</span>
+          <span className="text-gray-400">{placeholder || t('selector.placeholder')}</span>
         )}
         <ChevronDownIcon className="h-4 w-4 text-gray-400 flex-shrink-0" />
       </button>
@@ -92,7 +94,7 @@ export default function BackendSelector({ value, onChange, placeholder = 'Select
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or host..."
+                placeholder={t('selector.searchPlaceholder')}
                 className="w-full pl-8 pr-2 py-1.5 bg-gray-900 border border-gray-700 rounded text-white text-sm focus:outline-none focus:border-primary-500"
                 autoFocus
               />
@@ -103,7 +105,7 @@ export default function BackendSelector({ value, onChange, placeholder = 'Select
               <div className="p-6 text-center">
                 <ServerStackIcon className="h-8 w-8 text-gray-600 mx-auto mb-2" />
                 <p className="text-sm text-gray-400 mb-3">
-                  {search ? `No backend matches "${search}"` : 'No backends yet'}
+                  {search ? t('selector.noMatch', { search }) : t('selector.empty')}
                 </p>
                 <button
                   type="button"
@@ -111,7 +113,7 @@ export default function BackendSelector({ value, onChange, placeholder = 'Select
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-500 rounded-lg text-white text-sm"
                 >
                   <PlusIcon className="h-4 w-4" />
-                  Create a backend
+                  {t('selector.createInline')}
                 </button>
               </div>
             ) : (
@@ -145,7 +147,7 @@ export default function BackendSelector({ value, onChange, placeholder = 'Select
             className="flex items-center justify-center gap-2 px-3 py-3 border-t border-gray-700 bg-primary-500/10 hover:bg-primary-500/20 text-sm font-medium text-primary-300 hover:text-primary-200 transition-colors"
           >
             <PlusIcon className="h-4 w-4" />
-            Create new backend
+            {t('selector.createNew')}
           </button>
         </div>
       )}

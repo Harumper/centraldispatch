@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { TraefikInstance, TraefikRole, WafMode, WafLevel } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
 
@@ -11,10 +12,12 @@ const INPUT_CLASS =
   'w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500';
 
 export default function InstanceFormFields({ formData, setFormData, masterInstances }: InstanceFormFieldsProps) {
+  const { t } = useTranslation('containers');
+
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-sm text-content-secondary mb-1">Name *</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('form.name')} *</label>
         <input
           type="text"
           value={formData.name}
@@ -26,7 +29,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
       </div>
 
       <div>
-        <label className="block text-sm text-content-secondary mb-1">Description</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('form.description')}</label>
         <input
           type="text"
           value={formData.description}
@@ -36,29 +39,29 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
       </div>
 
       <div>
-        <label className="block text-sm text-content-secondary mb-1">Role</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('form.role')}</label>
         <select
           value={formData.role}
           onChange={(e) => setFormData({ ...formData, role: e.target.value as TraefikRole })}
           className={INPUT_CLASS}
         >
-          <option value="MASTER">Master — receives traffic from the internet on HTTP/HTTPS ports</option>
-          <option value="DISPATCHER">Dispatcher — sits behind a master, routes to internal services</option>
+          <option value="MASTER">{t('form.roleMaster')}</option>
+          <option value="DISPATCHER">{t('form.roleDispatcher')}</option>
         </select>
         <p className="text-xs text-content-muted mt-1">
-          You usually have one master exposed publicly and multiple dispatchers behind it, one per group of services.
+          {t('form.roleHelp')}
         </p>
       </div>
 
       {formData.role === 'DISPATCHER' && masterInstances.length > 0 && (
         <div>
-          <label className="block text-sm text-content-secondary mb-1">Parent instance</label>
+          <label className="block text-sm text-content-secondary mb-1">{t('form.parentInstance')}</label>
           <select
             value={formData.parentId}
             onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
             className={INPUT_CLASS}
           >
-            <option value="">None</option>
+            <option value="">{t('form.parentNone')}</option>
             {masterInstances.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
@@ -69,7 +72,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
       {formData.role === 'MASTER' && (
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="block text-sm text-content-secondary mb-1">HTTP</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('form.httpPort')}</label>
             <input
               type="number"
               value={formData.httpPort}
@@ -78,7 +81,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
             />
           </div>
           <div>
-            <label className="block text-sm text-content-secondary mb-1">HTTPS</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('form.httpsPort')}</label>
             <input
               type="number"
               value={formData.httpsPort}
@@ -87,12 +90,12 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
             />
           </div>
           <div>
-            <label className="block text-sm text-content-secondary mb-1">Dashboard</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('form.dashboardPort')}</label>
             <input
               type="number"
               value={formData.dashboardPort}
               onChange={(e) => setFormData({ ...formData, dashboardPort: e.target.value })}
-              placeholder="Optional"
+              placeholder={t('form.dashboardOptional')}
               className={INPUT_CLASS}
             />
           </div>
@@ -103,8 +106,8 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
       <div className="border-t border-border pt-4">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h4 className="text-sm font-medium text-content-secondary">Docker provider</h4>
-            <p className="text-xs text-content-muted">Auto-discover containers via labels</p>
+            <h4 className="text-sm font-medium text-content-secondary">{t('form.dockerProvider')}</h4>
+            <p className="text-xs text-content-muted">{t('form.dockerProviderHelp')}</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <input
@@ -122,7 +125,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
               type="text"
               value={formData.dockerNetwork}
               onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
-              placeholder="Docker network name"
+              placeholder={t('form.dockerNetworkPlaceholder')}
               className={INPUT_CLASS}
             />
             <label className="flex items-start gap-2 cursor-pointer">
@@ -133,8 +136,8 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
                 className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <div>
-                <span className="text-sm text-content-secondary">Expose by default</span>
-                <p className="text-xs text-content-muted">If enabled, every discovered container is exposed unless explicitly opted out with a Traefik label. Off means each container must opt in.</p>
+                <span className="text-sm text-content-secondary">{t('form.exposeByDefault')}</span>
+                <p className="text-xs text-content-muted">{t('form.exposeByDefaultHelp')}</p>
               </div>
             </label>
           </div>
@@ -146,8 +149,8 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
         <div className="border-t border-border pt-4">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h4 className="text-sm font-medium text-content-secondary">WAF protection</h4>
-              <p className="text-xs text-content-muted">NGINX + ModSecurity + OWASP CRS</p>
+              <h4 className="text-sm font-medium text-content-secondary">{t('form.wafProtection')}</h4>
+              <p className="text-xs text-content-muted">{t('form.wafProtectionHelp')}</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -162,27 +165,27 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
           {formData.wafEnabled && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-content-muted mb-1">Mode</label>
+                <label className="block text-xs text-content-muted mb-1">{t('form.wafMode')}</label>
                 <select
                   value={formData.wafMode}
                   onChange={(e) => setFormData({ ...formData, wafMode: e.target.value as WafMode })}
                   className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm"
                 >
-                  <option value="BLOCK">Block attacks</option>
-                  <option value="DETECT">Detect only</option>
+                  <option value="BLOCK">{t('form.wafModeBlock')}</option>
+                  <option value="DETECT">{t('form.wafModeDetect')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-content-muted mb-1">Level</label>
+                <label className="block text-xs text-content-muted mb-1">{t('form.wafLevel')}</label>
                 <select
                   value={formData.wafLevel}
                   onChange={(e) => setFormData({ ...formData, wafLevel: e.target.value as WafLevel })}
                   className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm"
                 >
-                  <option value="LOW">Low (PL1)</option>
-                  <option value="MEDIUM">Medium (PL2)</option>
-                  <option value="HIGH">High (PL3)</option>
-                  <option value="PARANOID">Paranoid (PL4)</option>
+                  <option value="LOW">{t('form.wafLevelLow')}</option>
+                  <option value="MEDIUM">{t('form.wafLevelMedium')}</option>
+                  <option value="HIGH">{t('form.wafLevelHigh')}</option>
+                  <option value="PARANOID">{t('form.wafLevelParanoid')}</option>
                 </select>
               </div>
             </div>

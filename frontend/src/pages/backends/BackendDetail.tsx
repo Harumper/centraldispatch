@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -18,19 +19,20 @@ import BackendAdvancedTab from './AdvancedTab';
 
 type TabKey = 'general' | 'usage' | 'health' | 'advanced';
 
-const TAB_KEYS: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'general', label: 'General', Icon: AdjustmentsHorizontalIcon },
-  { key: 'usage', label: 'Usage', Icon: LinkIcon },
-  { key: 'health', label: 'Health', Icon: SignalIcon },
-  { key: 'advanced', label: 'Advanced', Icon: ExclamationTriangleIcon },
-];
-
 export default function BackendDetail() {
+  const { t } = useTranslation(['backends', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [activeTab, setActiveTab] = useState<TabKey>('general');
+
+  const TAB_KEYS: Array<{ key: TabKey; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
+    { key: 'general', label: t('backends:tabs.general'), Icon: AdjustmentsHorizontalIcon },
+    { key: 'usage', label: t('backends:tabs.usage'), Icon: LinkIcon },
+    { key: 'health', label: t('backends:tabs.health'), Icon: SignalIcon },
+    { key: 'advanced', label: t('backends:tabs.advanced'), Icon: ExclamationTriangleIcon },
+  ];
 
   const { data: backend, isLoading } = useQuery<Backend>({
     queryKey: ['backend', id],
@@ -45,28 +47,28 @@ export default function BackendDetail() {
 
   const updateMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, Record<string, unknown>>({
     mutationFn: (data) => backendApi.update(id!, data),
-    onSuccess: () => { toast.success('Backend updated'); refresh(); },
-    onError: (e) => toast.error(e.response?.data?.error || 'Failed to update'),
+    onSuccess: () => { toast.success(t('backends:toasts.updated')); refresh(); },
+    onError: (e) => toast.error(e.response?.data?.error || t('backends:toasts.updateFailed')),
   });
 
   const checkMutation = useMutation({
     mutationFn: () => backendApi.check(id!),
-    onSuccess: () => { toast.success('Health check complete'); refresh(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Check failed'),
+    onSuccess: () => { toast.success(t('backends:toasts.checkComplete')); refresh(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('backends:toasts.checkFailed')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: () => backendApi.delete(id!),
-    onSuccess: () => { toast.success('Backend deleted'); refresh(); navigate('/backends'); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to delete'),
+    onSuccess: () => { toast.success(t('backends:toasts.deleted')); refresh(); navigate('/backends'); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('backends:toasts.deleteFailed')),
   });
 
   const handleDelete = async () => {
     if (!backend) return;
     const ok = await confirm({
-      title: 'Delete backend',
-      message: `Delete "${backend.name}" (${backend.host})? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t('backends:confirmDelete.title'),
+      message: t('backends:confirmDelete.message', { name: backend.name, host: backend.host }),
+      confirmLabel: t('common:delete'),
       variant: 'danger',
     });
     if (ok) deleteMutation.mutate();
@@ -86,7 +88,7 @@ export default function BackendDetail() {
     <div className="p-8">
       <button onClick={() => navigate('/backends')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6">
         <ArrowLeftIcon className="h-4 w-4" />
-        Back to backends
+        {t('backends:button.backToBackends')}
       </button>
 
       <div className="flex items-center justify-between mb-8">
@@ -102,10 +104,10 @@ export default function BackendDetail() {
                 backend.reachable ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
               }`}>
                 {backend.reachable ? <CheckCircleIcon className="h-3 w-3" /> : <XCircleIcon className="h-3 w-3" />}
-                {backend.reachable ? 'Reachable' : 'Unreachable'}
+                {backend.reachable ? t('backends:detail.reachable') : t('backends:detail.unreachable')}
               </span>
               <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">
-                {usageCount} service{usageCount !== 1 ? 's' : ''}
+                {t('backends:detail.servicesCount', { count: usageCount })}
               </span>
             </div>
           </div>
@@ -113,7 +115,7 @@ export default function BackendDetail() {
         <button onClick={() => checkMutation.mutate()} disabled={checkMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-surface-secondary border border-border hover:border-primary-500 rounded-lg text-content-primary disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${checkMutation.isPending ? 'animate-spin' : ''}`} />
-          Check now
+          {t('backends:button.checkNow')}
         </button>
       </div>
 

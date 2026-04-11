@@ -1,0 +1,111 @@
+{
+  "title": "Backends",
+  "subtitle": "Serveurs backend réutilisables attachés à vos services",
+  "addBackend": "Ajouter un backend",
+  "newBackend": "Nouveau backend",
+  "newBackendDescription": "Un backend représente un hôte réutilisable qui peut être attaché à plusieurs services.",
+  "createFirst": "Créer votre premier backend",
+  "noBackends": "Aucun backend pour le moment",
+  "unused": "inutilisé",
+  "searchPlaceholder": "Rechercher par nom ou hôte...",
+  "filters": {
+    "allTags": "Tous les tags",
+    "all": "Tous",
+    "reachable": "Joignable",
+    "unreachable": "Injoignable",
+    "unused": "Inutilisés (orphelins)"
+  },
+  "form": {
+    "name": "Nom",
+    "nameHelp": "Un identifiant lisible pour ce serveur.",
+    "namePlaceholder": "nuc-prod-01",
+    "host": "Hôte (IP ou nom d'hôte)",
+    "hostHelp": "Juste l'hôte — pas de port, pas de protocole. Ils sont définis par service lors de l'attachement.",
+    "hostPlaceholder": "10.0.20.5 ou server.local",
+    "description": "Description",
+    "descriptionPlaceholder": "Description optionnelle",
+    "tags": "Tags",
+    "tagsPlaceholder": "prod, vm, linux",
+    "tagsHelp": "Séparés par des virgules",
+    "nameRequired": "Le nom est requis",
+    "hostRequired": "L'hôte est requis"
+  },
+  "toasts": {
+    "created": "Backend créé",
+    "updated": "Backend mis à jour",
+    "deleted": "Backend supprimé",
+    "checkComplete": "Vérification terminée",
+    "createFailed": "Échec de la création du backend",
+    "updateFailed": "Échec de la mise à jour",
+    "deleteFailed": "Échec de la suppression",
+    "checkFailed": "Échec de la vérification"
+  },
+  "button": {
+    "createBackend": "Créer le backend",
+    "creating": "Création...",
+    "backToBackends": "Retour aux backends",
+    "checkNow": "Vérifier maintenant",
+    "checking": "Vérification...",
+    "deleteBackend": "Supprimer le backend",
+    "deleting": "Suppression..."
+  },
+  "detail": {
+    "reachable": "Joignable",
+    "unreachable": "Injoignable",
+    "servicesCount_one": "{{count}} service",
+    "servicesCount_other": "{{count}} services"
+  },
+  "tabs": {
+    "general": "Général",
+    "usage": "Utilisation",
+    "health": "Santé",
+    "advanced": "Avancé"
+  },
+  "general": {
+    "information": "Informations",
+    "name": "Nom",
+    "host": "Hôte",
+    "description": "Description",
+    "tags": "Tags"
+  },
+  "usage": {
+    "usedBy_one": "Utilisé par {{count}} service",
+    "usedBy_other": "Utilisé par {{count}} services",
+    "notAttached": "Ce backend n'est attaché à aucun service pour le moment.",
+    "notAttachedHint": "Allez dans un service et utilisez le sélecteur de backend pour l'attacher.",
+    "table": {
+      "service": "Service",
+      "port": "Port",
+      "protocol": "Protocole",
+      "weight": "Poids",
+      "health": "Santé",
+      "healthy": "sain",
+      "unhealthy": "dégradé"
+    }
+  },
+  "health": {
+    "hostReachability": "Joignabilité de l'hôte",
+    "lastChecked": "Dernière vérification",
+    "lastError": "Dernière erreur",
+    "description": "Vérifie l'hôte lui-même via la résolution DNS. La santé au niveau port est vérifiée par jonction de service."
+  },
+  "advanced": {
+    "dangerZone": "Zone dangereuse",
+    "deleteTitle": "Supprimer ce backend",
+    "deleteDescription": "Une fois supprimé, ce backend ne peut pas être récupéré. Son URL pourra être recréée plus tard.",
+    "stillInUse_one": "Détachez ce backend du {{count}} service qui l'utilise encore avant de le supprimer.",
+    "stillInUse_other": "Détachez ce backend des {{count}} services qui l'utilisent encore avant de le supprimer."
+  },
+  "confirmDelete": {
+    "title": "Supprimer le backend",
+    "message": "Supprimer \"{{name}}\" ({{host}}) ? Cette action est irréversible."
+  },
+  "selector": {
+    "placeholder": "Sélectionner un backend...",
+    "searchPlaceholder": "Rechercher par nom ou hôte...",
+    "noMatch": "Aucun backend ne correspond à \"{{search}}\"",
+    "empty": "Aucun backend pour le moment",
+    "createInline": "Créer un backend",
+    "createNew": "Créer un nouveau backend"
+  }
+}

@@ -69,5 +69,12 @@
   "empty": {
     "noData": "No data available",
     "noItems": "No items yet"
+  },
+  "newPage": {
+    "returnBanner": "You came from {{label}} — you will be taken back there once this is created.",
+    "returnNow": "Return without saving →",
+    "cameFromService": "service creation",
+    "cameFromServiceSettings": "service settings",
+    "cameFromPrevious": "the previous page"
   }
 }

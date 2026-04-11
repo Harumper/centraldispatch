@@ -7,6 +7,28 @@
   "healthCheck": "Health Check",
   "archive": "Archive",
   "noServices": "No services configured yet",
+  "newPage": {
+    "breadcrumb": "Services",
+    "new": "New",
+    "description": "Configure a service, its routing domain and optional features.",
+    "draftBanner": "You have an unfinished service draft from a previous session.",
+    "resumeDraft": "Resume draft",
+    "discardDraft": "Discard draft"
+  },
+  "monitoring": {
+    "title": "Service health monitoring",
+    "description": "How this app checks whether your service is up. Independent from Traefik load-balancer checks above.",
+    "checkMethod": "Check method",
+    "interval": "Interval (seconds)",
+    "endpoint": "Health endpoint",
+    "endpointPlaceholder": "/health or /api/status",
+    "endpointHelp": "Path appended to the backend URL for HTTP checks.",
+    "methodTcp": "TCP (port open)",
+    "methodHead": "HTTP HEAD",
+    "methodGet": "HTTP GET",
+    "methodIcmp": "ICMP ping",
+    "methodNone": "Disabled"
+  },
   "tabs": {
     "general": "General",
     "backends": "Backends",

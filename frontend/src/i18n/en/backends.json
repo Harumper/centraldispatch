@@ -1,0 +1,111 @@
+{
+  "title": "Backends",
+  "subtitle": "Reusable backend servers attached to your services",
+  "addBackend": "Add backend",
+  "newBackend": "New backend",
+  "newBackendDescription": "A backend represents a reusable host that can be attached to multiple services.",
+  "createFirst": "Create your first backend",
+  "noBackends": "No backends yet",
+  "unused": "unused",
+  "searchPlaceholder": "Search name or host...",
+  "filters": {
+    "allTags": "All tags",
+    "all": "All",
+    "reachable": "Reachable",
+    "unreachable": "Unreachable",
+    "unused": "Unused (orphans)"
+  },
+  "form": {
+    "name": "Name",
+    "nameHelp": "A friendly identifier for this server.",
+    "namePlaceholder": "nuc-prod-01",
+    "host": "Host (IP or hostname)",
+    "hostHelp": "Just the host — no port, no protocol. Those are set per service when you attach this backend.",
+    "hostPlaceholder": "10.0.20.5 or server.local",
+    "description": "Description",
+    "descriptionPlaceholder": "Optional description",
+    "tags": "Tags",
+    "tagsPlaceholder": "prod, vm, linux",
+    "tagsHelp": "Comma separated",
+    "nameRequired": "Name is required",
+    "hostRequired": "Host is required"
+  },
+  "toasts": {
+    "created": "Backend created",
+    "updated": "Backend updated",
+    "deleted": "Backend deleted",
+    "checkComplete": "Health check complete",
+    "createFailed": "Failed to create backend",
+    "updateFailed": "Failed to update",
+    "deleteFailed": "Failed to delete",
+    "checkFailed": "Check failed"
+  },
+  "button": {
+    "createBackend": "Create backend",
+    "creating": "Creating...",
+    "backToBackends": "Back to backends",
+    "checkNow": "Check now",
+    "checking": "Checking...",
+    "deleteBackend": "Delete backend",
+    "deleting": "Deleting..."
+  },
+  "detail": {
+    "reachable": "Reachable",
+    "unreachable": "Unreachable",
+    "servicesCount_one": "{{count}} service",
+    "servicesCount_other": "{{count}} services"
+  },
+  "tabs": {
+    "general": "General",
+    "usage": "Usage",
+    "health": "Health",
+    "advanced": "Advanced"
+  },
+  "general": {
+    "information": "Information",
+    "name": "Name",
+    "host": "Host",
+    "description": "Description",
+    "tags": "Tags"
+  },
+  "usage": {
+    "usedBy_one": "Used by {{count}} service",
+    "usedBy_other": "Used by {{count}} services",
+    "notAttached": "This backend is not attached to any service yet.",
+    "notAttachedHint": "Go to a service and use the backend selector to attach it.",
+    "table": {
+      "service": "Service",
+      "port": "Port",
+      "protocol": "Protocol",
+      "weight": "Weight",
+      "health": "Health",
+      "healthy": "healthy",
+      "unhealthy": "unhealthy"
+    }
+  },
+  "health": {
+    "hostReachability": "Host reachability",
+    "lastChecked": "Last checked",
+    "lastError": "Last error",
+    "description": "This checks the host itself via DNS resolution. Port-level health is checked per service junction."
+  },
+  "advanced": {
+    "dangerZone": "Danger zone",
+    "deleteTitle": "Delete this backend",
+    "deleteDescription": "Once deleted, this backend cannot be recovered. Its URL can be re-added later.",
+    "stillInUse_one": "Detach this backend from the {{count}} service still using it before deleting.",
+    "stillInUse_other": "Detach this backend from all {{count}} services before deleting."
+  },
+  "confirmDelete": {
+    "title": "Delete backend",
+    "message": "Delete \"{{name}}\" ({{host}})? This cannot be undone."
+  },
+  "selector": {
+    "placeholder": "Select a backend...",
+    "searchPlaceholder": "Search by name or host...",
+    "noMatch": "No backend matches \"{{search}}\"",
+    "empty": "No backends yet",
+    "createInline": "Create a backend",
+    "createNew": "Create new backend"
+  }
+}

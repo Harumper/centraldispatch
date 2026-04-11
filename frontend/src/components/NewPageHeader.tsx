@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 
 interface BreadcrumbCrumb {
@@ -22,6 +23,8 @@ interface NewPageHeaderProps {
  *   [optional "You came from X" banner when returnTo is set]
  */
 export default function NewPageHeader({ title, description, icon: Icon, crumbs, returnHint }: NewPageHeaderProps) {
+  const { t } = useTranslation('common');
+
   return (
     <div className="mb-8">
       {crumbs.length > 0 && (
@@ -52,10 +55,10 @@ export default function NewPageHeader({ title, description, icon: Icon, crumbs, 
       {returnHint && (
         <div className="mt-6 p-4 bg-primary-500/10 border border-primary-500/30 rounded-lg flex items-center justify-between">
           <div className="text-sm text-content-primary">
-            You came from <span className="font-medium">{returnHint.label}</span> — you will be taken back there once this is created.
+            {t('newPage.returnBanner', { label: returnHint.label })}
           </div>
           <Link to={returnHint.to} className="text-sm text-primary-400 hover:text-primary-300 font-medium">
-            Return without saving →
+            {t('newPage.returnNow')}
           </Link>
         </div>
       )}

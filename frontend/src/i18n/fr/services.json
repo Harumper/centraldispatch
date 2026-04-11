@@ -7,6 +7,28 @@
   "healthCheck": "Bilan de santé",
   "archive": "Archiver",
   "noServices": "Aucun service configuré pour le moment",
+  "newPage": {
+    "breadcrumb": "Services",
+    "new": "Nouveau",
+    "description": "Configurez un service, son domaine de routage et ses options.",
+    "draftBanner": "Vous avez un brouillon de service non terminé depuis une session précédente.",
+    "resumeDraft": "Reprendre le brouillon",
+    "discardDraft": "Annuler le brouillon"
+  },
+  "monitoring": {
+    "title": "Surveillance de santé du service",
+    "description": "Comment l'application vérifie si votre service est actif. Indépendant des checks du load balancer Traefik ci-dessus.",
+    "checkMethod": "Méthode de vérification",
+    "interval": "Intervalle (secondes)",
+    "endpoint": "Endpoint de santé",
+    "endpointPlaceholder": "/health ou /api/status",
+    "endpointHelp": "Chemin ajouté à l'URL du backend pour les checks HTTP.",
+    "methodTcp": "TCP (port ouvert)",
+    "methodHead": "HTTP HEAD",
+    "methodGet": "HTTP GET",
+    "methodIcmp": "Ping ICMP",
+    "methodNone": "Désactivé"
+  },
   "tabs": {
     "general": "Général",
     "backends": "Backends",

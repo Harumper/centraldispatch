@@ -16,7 +16,7 @@ interface StepDomainRouteProps {
 }
 
 export default function StepDomainRoute({ formData, setFormData, domains, getPreviewUrl, getServiceUrl }: StepDomainRouteProps) {
-  const { t } = useTranslation(['services', 'common']);
+  const { t } = useTranslation(['services', 'common', 'domains']);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -46,7 +46,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
 
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <label className="block text-sm text-content-secondary mb-1">Domain</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('domains:title', 'Domain')}</label>
             <select
               value={formData.domainId}
               onChange={(e) => setFormData({ ...formData, domainId: e.target.value })}
@@ -66,11 +66,11 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
             className="flex items-center gap-1.5 px-3 py-2 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/30 rounded-lg text-sm text-primary-300 whitespace-nowrap"
           >
             <PlusIcon className="h-4 w-4" />
-            New domain
+            {t('domains:newPage.title', 'New domain')}
           </button>
         </div>
         <p className="text-xs text-content-muted mt-1">
-          Creating a new domain opens the full domain form, then brings you back here with it selected.
+          {t('services:wizardDomain.newDomainHint', 'Creating a new domain opens the full domain form, then brings you back here with it selected.')}
         </p>
       </div>
 

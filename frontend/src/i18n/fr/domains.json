@@ -6,6 +6,15 @@
   "details": "Détails du domaine",
   "sync": "Synchroniser",
   "noDomains": "Aucun domaine configuré pour le moment",
+  "newPage": {
+    "title": "Nouveau domaine",
+    "description": "Configurez un domaine pour router le trafic entrant à travers une instance Traefik.",
+    "breadcrumb": "Domaines",
+    "new": "Nouveau",
+    "nameRequired": "Le nom de domaine est requis",
+    "created": "Domaine créé",
+    "createFailed": "Échec de la création du domaine"
+  },
   "tabs": {
     "general": "Général",
     "certificate": "Certificat",

@@ -6,6 +6,15 @@
   "details": "Domain Details",
   "sync": "Sync",
   "noDomains": "No domains configured yet",
+  "newPage": {
+    "title": "New domain",
+    "description": "Configure a domain to route incoming traffic through a Traefik instance.",
+    "breadcrumb": "Domains",
+    "new": "New",
+    "nameRequired": "Domain name is required",
+    "created": "Domain created",
+    "createFailed": "Failed to create domain"
+  },
   "tabs": {
     "general": "General",
     "certificate": "Certificate",
