@@ -13,7 +13,6 @@ import enServices from './en/services.json';
 import enNotifications from './en/notifications.json';
 import enOvh from './en/ovh.json';
 import enSettings from './en/settings.json';
-import enApikeys from './en/apikeys.json';
 import enUsers from './en/users.json';
 import enDocs from './en/docs.json';
 
@@ -28,7 +27,6 @@ import frServices from './fr/services.json';
 import frNotifications from './fr/notifications.json';
 import frOvh from './fr/ovh.json';
 import frSettings from './fr/settings.json';
-import frApikeys from './fr/apikeys.json';
 import frUsers from './fr/users.json';
 import frDocs from './fr/docs.json';
 
@@ -48,7 +46,6 @@ i18n
         notifications: enNotifications,
         ovh: enOvh,
         settings: enSettings,
-        apikeys: enApikeys,
         users: enUsers,
         docs: enDocs,
       },
@@ -63,7 +60,6 @@ i18n
         notifications: frNotifications,
         ovh: frOvh,
         settings: frSettings,
-        apikeys: frApikeys,
         users: frUsers,
         docs: frDocs,
       },

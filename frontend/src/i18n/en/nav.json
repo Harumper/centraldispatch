@@ -6,7 +6,6 @@
   "services": "Services",
   "backends": "Backends",
   "ovhCredentials": "OVH Credentials",
-  "apiKeys": "API Keys",
   "notifications": "Notifications",
   "users": "Users",
   "settings": "Settings",

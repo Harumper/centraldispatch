@@ -32,10 +32,9 @@ export const ROLE_PERMISSIONS = {
     'backup:read', 'backup:write', 'backup:restore',
     'notifications:read', 'notifications:write', 'notifications:delete',
     'containers:read', 'containers:write', 'containers:update',
-    'api-keys:read', 'api-keys:write', 'api-keys:delete',
     'canvas:read', 'canvas:write',
     'middlewares:read', 'middlewares:write', 'middlewares:delete',
-    'import:write', 'export:read'
+    'import:write'
   ],
   OPERATOR: [
     // Can view, deploy, start, stop - but cannot delete or manage users/settings
@@ -51,8 +50,7 @@ export const ROLE_PERMISSIONS = {
     'notifications:read',
     'containers:read', 'containers:write', 'containers:update',
     'canvas:read', 'canvas:write',
-    'middlewares:read', 'middlewares:write',
-    'export:read'
+    'middlewares:read', 'middlewares:write'
   ],
   VIEWER: [
     // Read-only access
@@ -68,8 +66,7 @@ export const ROLE_PERMISSIONS = {
     'notifications:read',
     'containers:read',
     'canvas:read',
-    'middlewares:read',
-    'export:read'
+    'middlewares:read'
   ]
 } as const;
 

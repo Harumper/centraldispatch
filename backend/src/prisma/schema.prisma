@@ -710,42 +710,6 @@ model UserPreference {
 }
 
 // ===========================================
-// API Keys (External Access Tokens)
-// ===========================================
-
-model ApiKey {
-  id              String    @id @default(uuid())
-  name            String    // "GridIPAM Production", "CI/CD Pipeline"
-
-  // Token (prefixed + hashed for security)
-  keyPrefix       String    // "tm_sk_" + first 8 chars (for identification in logs)
-  keyHash         String    @unique  // SHA-256 hash of full token
-
-  // Permissions (scopes this key can access)
-  scopes          String[]  @default(["export:read"])
-
-  // Security restrictions
-  allowedIps      String[]  @default([])  // Empty = all IPs allowed
-  expiresAt       DateTime? // Null = never expires
-
-  // Metadata
-  description     String?
-  createdBy       String    // User ID who created this key
-  isActive        Boolean   @default(true)
-
-  // Usage tracking
-  lastUsedAt      DateTime?
-  lastUsedIp      String?
-  usageCount      Int       @default(0)
-
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  @@index([keyHash])
-  @@index([isActive])
-}
-
-// ===========================================
 // Application Settings (Global Configuration)
 // ===========================================
 

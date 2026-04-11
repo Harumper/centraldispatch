@@ -318,22 +318,6 @@ export interface NotificationLog {
   createdAt: string;
 }
 
-export interface ApiKey {
-  id: string;
-  name: string;
-  keyPrefix: string;
-  scopes: string[];
-  allowedIps: string[];
-  expiresAt?: string | null;
-  description?: string | null;
-  createdBy: string;
-  isActive: boolean;
-  lastUsedAt?: string | null;
-  usageCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface AppSettings {
   id: string;
   acmeEmail?: string | null;

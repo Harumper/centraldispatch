@@ -207,16 +207,6 @@ export const settingsApi = {
   getAcmeStatus: () => api.get('/settings/acme-status'),
 };
 
-export const apiKeysApi = {
-  list: () => api.get('/api-keys'),
-  get: (id: string) => api.get(`/api-keys/${id}`),
-  create: (data: Record<string, unknown> | object) => api.post('/api-keys', data),
-  update: (id: string, data: Record<string, unknown>) => api.patch(`/api-keys/${id}`, data),
-  toggle: (id: string) => api.patch(`/api-keys/${id}/toggle`),
-  delete: (id: string) => api.delete(`/api-keys/${id}`),
-  getScopes: () => api.get('/api-keys/scopes/available'),
-};
-
 export const notificationsApi = {
   listChannels: () => api.get('/notifications/channels'),
   getChannel: (id: string) => api.get(`/notifications/channels/${id}`),

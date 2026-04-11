@@ -22,7 +22,6 @@ import InstanceDetail from './pages/containers/InstanceDetail';
 import ContainerNew from './pages/containers/ContainerNew';
 import Login from './pages/Login';
 import Documentation from './pages/Documentation';
-import ApiKeys from './pages/ApiKeys';
 import Notifications from './pages/Notifications';
 import ChannelDetail from './pages/notifications/ChannelDetail';
 import Users from './pages/Users';
@@ -96,7 +95,6 @@ function App() {
         <Route path="backends/:id" element={<BackendDetail />} />
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="ovh/:id" element={<OvhCredentialDetail />} />
-        <Route path="api-keys" element={<ApiKeys />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/:id" element={<ChannelDetail />} />
         <Route path="users" element={<Users />} />

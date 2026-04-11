@@ -1,5 +1,5 @@
 import { Request } from 'express';
-import { User, ApiKey } from '@prisma/client';
+import { User } from '@prisma/client';
 
 /** Session user object attached by auth middleware */
 export interface SessionUser {
@@ -39,7 +39,6 @@ export interface AuthenticatedRequest extends Request {
     keycloakId?: string;
   };
   userRecord?: User;
-  apiKey?: ApiKey;
   userRole?: string;
 }
 
