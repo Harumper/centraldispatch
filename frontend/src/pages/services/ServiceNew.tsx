@@ -131,7 +131,8 @@ export default function ServiceNew() {
     try {
       let domainId = formData.domainId;
       const svcData: Record<string, unknown> = {
-        name: formData.name, description: formData.description, protocol: formData.protocol,
+        name: formData.name, description: formData.description,
+        type: formData.routeType, protocol: formData.protocol,
         healthEndpoint: formData.healthEndpoint, environment: formData.environment,
         tags: formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
         loadBalancer: formData.loadBalancer, lbStrategy: formData.lbStrategy,

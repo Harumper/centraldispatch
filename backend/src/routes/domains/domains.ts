@@ -86,7 +86,8 @@ router.post('/', requirePermission('domains:write'), async (req, res) => {
       positionX,
       positionY,
       wildcardSans,
-      wwwRedirect
+      wwwRedirect,
+      forceHttps
     } = req.body;
 
     // Validate domain name (allow subdomains and local TLDs)
@@ -114,7 +115,8 @@ router.post('/', requirePermission('domains:write'), async (req, res) => {
         positionX: positionX || 0,
         positionY: positionY || 0,
         wildcardSans: wildcardSans || [],
-        wwwRedirect: wwwRedirect || 'NONE'
+        wwwRedirect: wwwRedirect || 'NONE',
+        forceHttps: forceHttps !== false
       } as Prisma.DomainUncheckedCreateInput,
       include: {
         traefik: { select: { id: true, name: true } }
