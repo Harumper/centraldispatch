@@ -11,6 +11,7 @@ import UpdateProgressModal from '../components/updateProgressModal';
 import TraefikTab from './containers/TraefikTab';
 import PendingUpdatesSection from './containers/PendingUpdatesSection';
 import Gate from '../components/Gate';
+import { SkeletonCardGrid } from '../components/Skeleton';
 import ConfigPreviewModal, { type ConfigPreviewData } from './containers/ConfigPreviewModal';
 import useContainerMutations from './containers/useContainerMutations';
 import { PlusIcon } from '@heroicons/react/24/outline';
@@ -102,9 +103,7 @@ export default function Containers() {
 
       {/* Instance List */}
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-        </div>
+        <SkeletonCardGrid count={4} />
       ) : (
         <TraefikTab instances={instances || []} onAction={handleAction} />
       )}

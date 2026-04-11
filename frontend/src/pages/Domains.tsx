@@ -11,6 +11,7 @@ import {
 import DomainCard from './domains/DomainCard';
 import type { DomainWithCounts } from './domains/DomainCard';
 import Gate from '../components/Gate';
+import { SkeletonCardGrid } from '../components/Skeleton';
 
 export default function Domains() {
   const { t } = useTranslation(['domains', 'common']);
@@ -70,9 +71,7 @@ export default function Domains() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-        </div>
+        <SkeletonCardGrid />
       ) : domains && domains.length > 0 ? (
         <div className="grid gap-4">
           {domains.map((domain) => (

@@ -10,6 +10,7 @@ import type { AxiosError, AxiosResponse } from 'axios';
 import OvhCredentialForm from './ovhCredentials/OvhCredentialForm';
 import type { OvhFormData } from './ovhCredentials/OvhCredentialForm';
 import { formatDate } from '../utils/formatDate';
+import { SkeletonCardGrid } from '../components/Skeleton';
 
 interface OvhCredentialWithCount extends OvhCredential {
   _count?: { domains?: number };
@@ -64,9 +65,7 @@ export default function OvhCredentials() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-        </div>
+        <SkeletonCardGrid />
       ) : credentials && credentials.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {credentials.map((cred) => (

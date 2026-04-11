@@ -8,6 +8,7 @@ import { backendApi } from '../services/api';
 import type { Backend } from '../types/models';
 import { formatDate } from '../utils/formatDate';
 import Gate from '../components/Gate';
+import { SkeletonCardGrid } from '../components/Skeleton';
 
 export default function Backends() {
   const { t } = useTranslation(['backends', 'common']);
@@ -81,9 +82,7 @@ export default function Backends() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-        </div>
+        <SkeletonCardGrid />
       ) : filtered.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((b) => {

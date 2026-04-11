@@ -16,6 +16,7 @@ import {
 import type { Service, Domain } from '../types/models';
 import type { AxiosResponse, AxiosError } from 'axios';
 import Gate from '../components/Gate';
+import { SkeletonCardGrid } from '../components/Skeleton';
 
 interface DomainGroup {
   domain: Domain | undefined;
@@ -198,9 +199,7 @@ export default function Services() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
-        </div>
+        <SkeletonCardGrid />
       ) : services && services.length > 0 ? (
         <div className="space-y-4">
           {/* Domain groups */}
