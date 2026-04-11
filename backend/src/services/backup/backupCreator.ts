@@ -97,7 +97,7 @@ async function collectBackupData(): Promise<BackupData> {
   // Export services
   const services = await prisma.service.findMany({
     include: {
-      backends: true
+      backends: { include: { backend: true } }
     }
   });
 
@@ -108,10 +108,13 @@ async function collectBackupData(): Promise<BackupData> {
     type: s.type,
     loadBalancer: s.loadBalancer,
     lbHealthCheck: s.lbHealthCheck,
-    backends: s.backends.map(b => ({
-      url: b.url,
-      weight: b.weight,
-      healthy: b.healthy
+    backends: s.backends.map(j => ({
+      backendId: j.backendId,
+      host: j.backend.host,
+      port: j.port,
+      protocol: j.protocol,
+      weight: j.weight,
+      healthy: j.healthy
     }))
   }));
 

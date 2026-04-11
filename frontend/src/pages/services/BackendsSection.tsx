@@ -10,25 +10,32 @@ import {
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceBackend } from '../../types/models';
 import type { AxiosError } from 'axios';
+import BackendSelector from '../../components/BackendSelector';
 
 interface BackendsSectionProps {
   service: Service;
   onRefresh: () => void;
 }
 
+interface JunctionDraft {
+  backendId: string | null;
+  port: number;
+  protocol: string;
+  weight: number;
+}
+
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 
-function getServiceUrl(svc: Service): string {
-  if (svc.backends?.length) return svc.backends[0].url;
-  if (svc.host) return `${svc.protocol || 'http'}://${svc.host}:${svc.port || 80}`;
-  return '';
+function junctionDisplayUrl(j: ServiceBackend): string {
+  const host = j.backend?.host || '?';
+  return `${j.protocol}://${host}:${j.port}`;
 }
 
 export default function BackendsSection({ service, onRefresh }: BackendsSectionProps) {
   const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  const [backends, setBackends] = useState<{ url: string; weight: number }[]>([]);
+  const [drafts, setDrafts] = useState<JunctionDraft[]>([]);
   const [healthPath, setHealthPath] = useState('');
   const [healthInterval, setHealthInterval] = useState('10s');
   const [healthTimeout, setHealthTimeout] = useState('3s');
@@ -39,6 +46,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       toast.success(t('services:drawer.backendsUpdated'));
       queryClient.invalidateQueries({ queryKey: ['service', service.id] });
       queryClient.invalidateQueries({ queryKey: ['services'] });
+      queryClient.invalidateQueries({ queryKey: ['backends'] });
       setIsEditing(false);
       onRefresh();
     },
@@ -46,11 +54,21 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   });
 
   const startEdit = () => {
-    const existing = (service.backends || []).map(b => ({ url: b.url, weight: b.weight || 1 }));
+    const existing: JunctionDraft[] = (service.backends || []).map((j) => ({
+      backendId: j.backendId as string | null,
+      port: j.port,
+      protocol: j.protocol || 'http',
+      weight: j.weight || 1,
+    }));
     if (existing.length === 0 && service.host) {
-      existing.push({ url: `${service.protocol || 'http'}://${service.host}:${service.port || 80}`, weight: 1 });
+      existing.push({
+        backendId: null,
+        port: service.port || 80,
+        protocol: service.protocol || 'http',
+        weight: 1,
+      });
     }
-    setBackends(existing);
+    setDrafts(existing);
     setHealthPath(service.lbHealthPath || '');
     setHealthInterval(service.lbHealthInterval || '10s');
     setHealthTimeout(service.lbHealthTimeout || '3s');
@@ -58,9 +76,10 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   };
 
   const handleSave = () => {
+    const valid = drafts.filter((d) => d.backendId && d.port > 0);
     updateMut.mutate({
-      loadBalancer: backends.length > 0,
-      backends: backends.filter(b => b.url.trim()),
+      loadBalancer: valid.length > 0,
+      backends: valid,
       lbHealthCheck: healthPath.trim() !== '',
       lbHealthPath: healthPath.trim() || null,
       lbHealthInterval: healthInterval || '10s',
@@ -91,23 +110,42 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
 
       {isEditing ? (
         <div className="space-y-3">
-          {backends.map((b, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <input type="text" value={b.url}
-                onChange={e => { const u = [...backends]; u[i] = { ...u[i], url: e.target.value }; setBackends(u); }}
-                placeholder="http://10.0.0.1:8080" className={inputClass + ' flex-1 font-mono'} />
-              {service.lbStrategy === 'WEIGHTED' && (
-                <input type="number" value={b.weight} min={1}
-                  onChange={e => { const u = [...backends]; u[i] = { ...u[i], weight: parseInt(e.target.value) || 1 }; setBackends(u); }}
-                  className="w-20 px-3 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50" />
-              )}
-              <button onClick={() => setBackends(backends.filter((_, j) => j !== i))}
+          {drafts.map((d, i) => (
+            <div key={i} className="grid grid-cols-[1fr_100px_120px_60px_40px] gap-2 items-center">
+              <BackendSelector
+                value={d.backendId}
+                onChange={(backendId) => { const u = [...drafts]; u[i] = { ...u[i], backendId }; setDrafts(u); }}
+              />
+              <input
+                type="number" min={1} max={65535} value={d.port}
+                onChange={(e) => { const u = [...drafts]; u[i] = { ...u[i], port: parseInt(e.target.value) || 0 }; setDrafts(u); }}
+                placeholder="Port"
+                className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+              />
+              <select
+                value={d.protocol}
+                onChange={(e) => { const u = [...drafts]; u[i] = { ...u[i], protocol: e.target.value }; setDrafts(u); }}
+                className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+              >
+                <option value="http">http</option>
+                <option value="https">https</option>
+                <option value="tcp">tcp</option>
+                <option value="udp">udp</option>
+              </select>
+              {service.lbStrategy === 'WEIGHTED' ? (
+                <input
+                  type="number" min={1} value={d.weight}
+                  onChange={(e) => { const u = [...drafts]; u[i] = { ...u[i], weight: parseInt(e.target.value) || 1 }; setDrafts(u); }}
+                  className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                />
+              ) : <div />}
+              <button onClick={() => setDrafts(drafts.filter((_, j) => j !== i))}
                 className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
           ))}
-          <button onClick={() => setBackends([...backends, { url: '', weight: 1 }])}
+          <button onClick={() => setDrafts([...drafts, { backendId: null, port: 80, protocol: 'http', weight: 1 }])}
             className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1">
             <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
           </button>
@@ -121,17 +159,17 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm text-content-secondary mb-1">Health Path</label>
-                <input type="text" value={healthPath} onChange={e => setHealthPath(e.target.value)}
+                <input type="text" value={healthPath} onChange={(e) => setHealthPath(e.target.value)}
                   placeholder="/health (empty = disabled)" className={inputClass} />
               </div>
               <div>
                 <label className="block text-sm text-content-secondary mb-1">Check Interval</label>
-                <input type="text" value={healthInterval} onChange={e => setHealthInterval(e.target.value)}
+                <input type="text" value={healthInterval} onChange={(e) => setHealthInterval(e.target.value)}
                   placeholder="10s" className={inputClass} />
               </div>
               <div>
                 <label className="block text-sm text-content-secondary mb-1">Timeout</label>
-                <input type="text" value={healthTimeout} onChange={e => setHealthTimeout(e.target.value)}
+                <input type="text" value={healthTimeout} onChange={(e) => setHealthTimeout(e.target.value)}
                   placeholder="3s" className={inputClass} />
               </div>
             </div>
@@ -147,25 +185,18 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
         </div>
       ) : (
         <div className="space-y-3">
-          {service.backends?.map((b: ServiceBackend, i: number) => (
-            <div key={b.id || i} className="p-4 bg-surface-tertiary rounded-lg flex items-center gap-3">
-              <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${b.healthy !== false ? 'bg-green-400' : 'bg-red-400'}`} />
-              <span className="text-base font-mono text-content-primary flex-1">{b.url}</span>
-              {service.lbStrategy === 'WEIGHTED' && b.weight && (
-                <span className="text-sm text-content-muted">weight: {b.weight}</span>
+          {service.backends?.map((j: ServiceBackend, i: number) => (
+            <div key={j.id || i} className="p-4 bg-surface-tertiary rounded-lg flex items-center gap-3">
+              <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${j.healthy !== false ? 'bg-green-400' : 'bg-red-400'}`} />
+              <span className="text-sm text-content-secondary">{j.backend?.name || '?'}</span>
+              <span className="text-base font-mono text-content-primary flex-1">{junctionDisplayUrl(j)}</span>
+              {service.lbStrategy === 'WEIGHTED' && j.weight && (
+                <span className="text-sm text-content-muted">weight: {j.weight}</span>
               )}
             </div>
           ))}
           {(!service.backends || service.backends.length === 0) && (
-            service.host ? (
-              <div className="p-4 bg-surface-tertiary rounded-lg flex items-center gap-3">
-                <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${service.status === 'ONLINE' ? 'bg-green-400' : 'bg-gray-400'}`} />
-                <span className="text-base font-mono text-content-primary flex-1">{getServiceUrl(service)}</span>
-                <span className="text-xs text-amber-400">{t('services:backends.legacy')}</span>
-              </div>
-            ) : (
-              <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>
-            )
+            <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>
           )}
 
           {/* Traefik Health Check Status */}

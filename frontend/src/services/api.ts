@@ -87,6 +87,22 @@ export const routeApi = {
   deleteRoute: (id: string) => api.delete(`/routes/${id}`),
 };
 
+export const backendApi = {
+  list: (params?: Record<string, unknown>) => api.get('/backends', { params }),
+  get: (id: string) => api.get(`/backends/${id}`),
+  create: (data: Record<string, unknown>) => api.post('/backends', data),
+  update: (id: string, data: Record<string, unknown>) => api.put(`/backends/${id}`, data),
+  delete: (id: string) => api.delete(`/backends/${id}`),
+  check: (id: string) => api.post(`/backends/${id}/check`),
+  // Attach/detach a Backend to a Service
+  attachToService: (serviceId: string, data: { backendId: string; port: number; protocol?: string; weight?: number }) =>
+    api.post(`/services/${serviceId}/backends`, data),
+  updateJunction: (serviceId: string, junctionId: string, data: Record<string, unknown>) =>
+    api.put(`/services/${serviceId}/backends/${junctionId}`, data),
+  detachFromService: (serviceId: string, junctionId: string) =>
+    api.delete(`/services/${serviceId}/backends/${junctionId}`),
+};
+
 export const serviceApi = {
   getServices: (params?: Record<string, unknown>) => api.get('/services', { params }),
   getService: (id: string) => api.get(`/services/${id}`),

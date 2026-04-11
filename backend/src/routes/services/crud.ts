@@ -3,6 +3,7 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { normalizeBackends } from './backendHelpers.js';
 
 /**
  * Auto-apply Traefik config for all instances using this service.
@@ -86,6 +87,8 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
       return res.status(400).json({ error: 'At least one backend is required for load-balanced services' });
     }
 
+    const normalizedBackends = loadBalancer ? await normalizeBackends(backends) : [];
+
     const service = await prisma.service.create({
       data: {
         name,
@@ -111,16 +114,17 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
         lbHealthInterval: lbHealthInterval || '10s',
         lbHealthTimeout: lbHealthTimeout || '3s',
         lbPassHostHeader: lbPassHostHeader !== false,
-        // Create backends if load balancer is enabled
-        backends: loadBalancer && backends ? {
-          create: backends.map((b: { url: string; weight?: number }) => ({
-            url: b.url,
-            weight: b.weight || 1
+        backends: normalizedBackends.length > 0 ? {
+          create: normalizedBackends.map((b) => ({
+            backendId: b.backendId,
+            port: b.port,
+            protocol: b.protocol,
+            weight: b.weight
           }))
         } : undefined
       },
       include: {
-        backends: true
+        backends: { include: { backend: true } }
       }
     });
 
@@ -152,20 +156,22 @@ router.put('/:id', requirePermission('services:write'), async (req, res) => {
 
     const previous = await prisma.service.findUnique({
       where: { id },
-      include: { backends: true }
+      include: { backends: { include: { backend: true } } }
     });
 
     // Handle backends update if provided — atomic delete + create
     if (updates.backends !== undefined) {
-      const validBackends = (updates.backends || []).filter((b: { url: string }) => b.url?.trim());
+      const normalizedBackends = await normalizeBackends(updates.backends);
       await prisma.$transaction(async (tx) => {
         await tx.serviceBackend.deleteMany({ where: { serviceId: id } });
-        if (validBackends.length > 0) {
+        if (normalizedBackends.length > 0) {
           await tx.serviceBackend.createMany({
-            data: validBackends.map((b: { url: string; weight?: number }) => ({
+            data: normalizedBackends.map((b) => ({
               serviceId: id,
-              url: b.url,
-              weight: b.weight || 1
+              backendId: b.backendId,
+              port: b.port,
+              protocol: b.protocol,
+              weight: b.weight
             }))
           });
         }
@@ -201,7 +207,7 @@ router.put('/:id', requirePermission('services:write'), async (req, res) => {
         lbPassHostHeader: updates.lbPassHostHeader
       },
       include: {
-        backends: true
+        backends: { include: { backend: true } }
       }
     });
 
@@ -242,14 +248,20 @@ router.post('/migrate-orphans', requirePermission('services:write'), async (req,
 
     const results = [];
     for (const route of orphanRoutes) {
+      const normalized = await normalizeBackends([{ url: route.serviceUrl }]);
       const service = await prisma.service.create({
         data: {
           name: route.serviceName || route.name,
           protocol: route.type === 'HTTP' ? 'http' : route.type.toLowerCase(),
           type: route.type,
-          backends: {
-            create: [{ url: route.serviceUrl }]
-          }
+          backends: normalized.length > 0 ? {
+            create: normalized.map((b) => ({
+              backendId: b.backendId,
+              port: b.port,
+              protocol: b.protocol,
+              weight: b.weight
+            }))
+          } : undefined
         }
       });
 

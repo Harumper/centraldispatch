@@ -346,16 +346,41 @@ model Service {
   @@index([status, archivedAt])
 }
 
-// Service backend for load balancing (multiple servers per service)
+// Reusable backend server — a physical/logical host that can be attached to N services
+model Backend {
+  id              String           @id @default(uuid())
+  name            String           @unique                    // ex. "nuc-prod-01"
+  host            String           @unique                    // ex. "10.0.20.5" or "server.local"
+  description     String?
+  tags            String[]         @default([])
+
+  // Host-level reachability (ping / DNS resolve) — shared by all junctions
+  reachable       Boolean          @default(true)
+  lastCheckedAt   DateTime?
+  lastError       String?
+
+  services        ServiceBackend[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([reachable])
+}
+
+// Junction Service × Backend — port and protocol are specific to each usage
 model ServiceBackend {
   id              String        @id @default(uuid())
   serviceId       String
   service         Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
-  url             String        // Full URL: http://server1:3000
-  weight          Int           @default(1)  // Weight for weighted load balancing
+  backendId       String
+  backend         Backend       @relation(fields: [backendId], references: [id], onDelete: Restrict)
+  port            Int                                      // Port on the backend host
+  protocol        String        @default("http")           // http | https | tcp | udp
 
-  // Health status (tracked by health checker)
+  weight          Int           @default(1)                // Weight for weighted load balancing
+
+  // Port-level health (TCP connect / HTTP GET on host:port)
   healthy         Boolean       @default(true)
   lastHealthCheck DateTime?
   healthError     String?
@@ -363,7 +388,9 @@ model ServiceBackend {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  @@unique([serviceId, backendId, port])
   @@index([serviceId])
+  @@index([backendId])
   @@index([healthy])
 }
 

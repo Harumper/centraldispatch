@@ -96,7 +96,7 @@ router.get('/ipam/services', requireScope('export:read', 'export:services'), asy
   try {
     const services = await prisma.service.findMany({
       include: {
-        backends: true,
+        backends: { include: { backend: true } },
         routes: {
           include: { domain: true }
         }
@@ -113,9 +113,12 @@ router.get('/ipam/services', requireScope('export:read', 'export:services'), asy
       port: svc.port,
       protocol: svc.protocol,
       loadBalancer: svc.loadBalancer,
-      backends: svc.backends.map(b => ({
-        url: b.url,
-        healthy: b.healthy
+      backends: svc.backends.map(j => ({
+        url: `${j.protocol}://${j.backend.host}:${j.port}`,
+        host: j.backend.host,
+        port: j.port,
+        protocol: j.protocol,
+        healthy: j.healthy
       })),
       routes: svc.routes.map(r => ({
         name: r.name,

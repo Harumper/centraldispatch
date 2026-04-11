@@ -12,6 +12,8 @@ import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
+import Backends from './pages/Backends';
+import BackendDetail from './pages/backends/BackendDetail';
 import DomainDetail from './pages/domains/DomainDetail';
 import InstanceDetail from './pages/containers/InstanceDetail';
 import Login from './pages/Login';
@@ -82,6 +84,8 @@ function App() {
         <Route path="containers/:id" element={<InstanceDetail />} />
         <Route path="services" element={<Services />} />
         <Route path="services/:id" element={<ServiceDetail />} />
+        <Route path="backends" element={<Backends />} />
+        <Route path="backends/:id" element={<BackendDetail />} />
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="ovh/:id" element={<OvhCredentialDetail />} />
         <Route path="api-keys" element={<ApiKeys />} />

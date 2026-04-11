@@ -1,0 +1,44 @@
+import type { Backend } from '../../types/models';
+import { TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+
+interface AdvancedTabProps {
+  backend: Backend;
+  onDelete: () => void;
+  isDeleting?: boolean;
+}
+
+export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: AdvancedTabProps) {
+  const usageCount = backend.services?.length || 0;
+  const canDelete = usageCount === 0;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">Danger zone</h2>
+        <div className="p-6 bg-red-500/5 border border-red-500/30 rounded-lg">
+          <div className="flex items-start gap-3 mb-4">
+            <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-content-primary font-medium">Delete this backend</p>
+              <p className="text-sm text-content-secondary mt-1">
+                Once deleted, this backend cannot be recovered. Its URL can be re-added later.
+              </p>
+            </div>
+          </div>
+          {!canDelete && (
+            <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+              <p className="text-sm text-yellow-400">
+                Detach this backend from all {usageCount} service{usageCount > 1 ? 's' : ''} before deleting.
+              </p>
+            </div>
+          )}
+          <button onClick={onDelete} disabled={!canDelete || isDeleting}
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white disabled:opacity-50 disabled:cursor-not-allowed">
+            <TrashIcon className="h-4 w-4" />
+            {isDeleting ? 'Deleting...' : 'Delete backend'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

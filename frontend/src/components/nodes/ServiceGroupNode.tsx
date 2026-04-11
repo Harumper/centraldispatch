@@ -18,7 +18,7 @@ interface ServiceGroupService {
   port?: number | null;
   status: ServiceStatus;
   routes?: { id: string }[];
-  backends?: { url: string }[];
+  backends?: { port: number; protocol: string; backend?: { host: string } | null }[];
 }
 
 interface ServiceGroupNodeData {
@@ -117,7 +117,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
                       {service.name}
                     </div>
                     <div className="text-gray-500 font-mono text-[10px] truncate">
-                      {service.backends?.length ? service.backends[0].url : `${service.host}:${service.port}`}
+                      {service.backends?.length ? `${service.backends[0].protocol}://${service.backends[0].backend?.host || '?'}:${service.backends[0].port}` : `${service.host}:${service.port}`}
                     </div>
                   </div>
                 </div>

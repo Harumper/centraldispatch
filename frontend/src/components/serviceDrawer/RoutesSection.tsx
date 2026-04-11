@@ -96,7 +96,8 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
   });
 
   const getDefaultServiceUrl = (): string => {
-    if (service.backends?.length) return service.backends[0].url;
+    const j = service.backends?.[0];
+    if (j) return `${j.protocol}://${j.backend?.host || '?'}:${j.port}`;
     if (service.loadBalancer) return '';
     return `${service.protocol}://${service.host}:${service.port}`;
   };

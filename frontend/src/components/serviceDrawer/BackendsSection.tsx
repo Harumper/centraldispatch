@@ -12,6 +12,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceBackend } from '../../types/models';
+import BackendSelector from '../BackendSelector';
 
 interface BackendsSectionProps {
   service: Service;
@@ -20,52 +21,45 @@ interface BackendsSectionProps {
   onRefresh?: () => void;
 }
 
-interface BackendForm {
-  url: string;
+interface JunctionDraft {
+  backendId: string | null;
+  port: number;
+  protocol: string;
   weight: number;
 }
 
-export default function BackendsSection({ service, isOpen, onToggle, onRefresh }: BackendsSectionProps) {
+export default function BackendsSection({ service, isOpen, onRefresh }: BackendsSectionProps) {
   const { t } = useTranslation(['services', 'common']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  const [backends, setBackends] = useState<BackendForm[]>([]);
+  const [drafts, setDrafts] = useState<JunctionDraft[]>([]);
 
   const startEditing = () => {
-    setBackends(
-      (service.backends || []).map(b => ({ url: b.url, weight: b.weight || 1 }))
+    setDrafts(
+      (service.backends || []).map((j) => ({
+        backendId: j.backendId,
+        port: j.port,
+        protocol: j.protocol || 'http',
+        weight: j.weight || 1,
+      }))
     );
     setIsEditing(true);
   };
 
-  const cancelEditing = () => {
-    setIsEditing(false);
-    setBackends([]);
-  };
-
-  const addBackend = () => {
-    setBackends([...backends, { url: '', weight: 1 }]);
-  };
-
-  const removeBackend = (idx: number) => {
-    setBackends(backends.filter((_, i) => i !== idx));
-  };
-
-  const updateBackend = (idx: number, field: keyof BackendForm, value: string | number) => {
-    const updated = [...backends];
-    updated[idx] = { ...updated[idx], [field]: value };
-    setBackends(updated);
-  };
+  const cancelEditing = () => { setIsEditing(false); setDrafts([]); };
+  const addBackend = () => setDrafts([...drafts, { backendId: null, port: 80, protocol: 'http', weight: 1 }]);
+  const removeBackend = (idx: number) => setDrafts(drafts.filter((_, i) => i !== idx));
 
   const saveMutation = useMutation({
     mutationFn: () => serviceApi.updateService(service.id, {
-      loadBalancer: backends.length > 0,
-      backends: backends.filter(b => b.url.trim()),
+      loadBalancer: drafts.length > 0,
+      backends: drafts.filter((d) => d.backendId && d.port > 0),
     }),
     onSuccess: () => {
       toast.success(t('services:drawer.backendsUpdated'));
       setIsEditing(false);
       queryClient.invalidateQueries({ queryKey: ['services'] });
+      queryClient.invalidateQueries({ queryKey: ['backends'] });
       onRefresh?.();
     },
     onError: (error: { response?: { data?: { error?: string } } }) => {
@@ -102,18 +96,26 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
 
           {isEditing ? (
             <div className="space-y-2">
-              {backends.map((backend, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <input type="text" value={backend.url}
-                    onChange={(e) => updateBackend(idx, 'url', e.target.value)}
-                    placeholder="http://10.0.0.1:8080"
-                    className="flex-1 px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary font-mono text-sm focus:outline-none focus:border-primary-500" />
-                  {service.lbStrategy === 'WEIGHTED' && (
-                    <input type="number" value={backend.weight}
-                      onChange={(e) => updateBackend(idx, 'weight', parseInt(e.target.value) || 1)}
-                      className="w-16 px-2 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500"
-                      min={1} />
-                  )}
+              {drafts.map((d, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_70px_90px_40px] gap-1 items-center">
+                  <BackendSelector
+                    value={d.backendId}
+                    onChange={(backendId) => {
+                      const u = [...drafts]; u[idx] = { ...u[idx], backendId }; setDrafts(u);
+                    }}
+                  />
+                  <input type="number" min={1} max={65535} value={d.port}
+                    onChange={(e) => { const u = [...drafts]; u[idx] = { ...u[idx], port: parseInt(e.target.value) || 0 }; setDrafts(u); }}
+                    placeholder="Port"
+                    className="px-2 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500" />
+                  <select value={d.protocol}
+                    onChange={(e) => { const u = [...drafts]; u[idx] = { ...u[idx], protocol: e.target.value }; setDrafts(u); }}
+                    className="px-2 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500">
+                    <option value="http">http</option>
+                    <option value="https">https</option>
+                    <option value="tcp">tcp</option>
+                    <option value="udp">udp</option>
+                  </select>
                   <button onClick={() => removeBackend(idx)}
                     className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg">
                     <TrashIcon className="h-4 w-4" />
@@ -140,14 +142,15 @@ export default function BackendsSection({ service, isOpen, onToggle, onRefresh }
             </div>
           ) : (
             <>
-              {service.backends?.map((backend: ServiceBackend, idx: number) => (
-                <div key={backend.id || idx} className="flex items-center gap-3 p-3 bg-surface-tertiary rounded-lg">
-                  <span className={`w-2 h-2 rounded-full ${
-                    backend.healthy !== false ? 'bg-green-400' : 'bg-red-400'
-                  }`} />
-                  <span className="text-content-primary font-mono text-sm flex-1">{backend.url}</span>
-                  {service.lbStrategy === 'WEIGHTED' && backend.weight && (
-                    <span className="text-xs text-content-muted">{t('services:backends.weight')}: {backend.weight}</span>
+              {service.backends?.map((j: ServiceBackend, idx: number) => (
+                <div key={j.id || idx} className="flex items-center gap-3 p-3 bg-surface-tertiary rounded-lg">
+                  <span className={`w-2 h-2 rounded-full ${j.healthy !== false ? 'bg-green-400' : 'bg-red-400'}`} />
+                  <span className="text-content-secondary text-xs">{j.backend?.name || '?'}</span>
+                  <span className="text-content-primary font-mono text-sm flex-1">
+                    {`${j.protocol}://${j.backend?.host || '?'}:${j.port}`}
+                  </span>
+                  {service.lbStrategy === 'WEIGHTED' && j.weight && (
+                    <span className="text-xs text-content-muted">{t('services:backends.weight')}: {j.weight}</span>
                   )}
                 </div>
               ))}

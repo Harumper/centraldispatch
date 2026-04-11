@@ -24,7 +24,9 @@ interface ServiceNodeRoute {
 
 interface ServiceNodeBackend {
   id?: string;
-  url: string;
+  port: number;
+  protocol: string;
+  backend?: { host: string; name: string } | null;
   weight: number;
   healthy?: boolean;
 }
@@ -239,8 +241,8 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
                         backend.healthy !== false ? 'bg-green-500' : 'bg-red-500'
                       )}
                     />
-                    <span className="text-white font-mono truncate" title={backend.url}>
-                      {backend.url}
+                    <span className="text-white font-mono truncate" title={`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}>
+                      {`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}
                     </span>
                   </div>
                   {data.lbStrategy === 'WEIGHTED' && (

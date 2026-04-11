@@ -113,7 +113,7 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
     // 2. Get services from database
     const dbServices = await prisma.service.findMany({
       include: {
-        backends: true,
+        backends: { include: { backend: true } },
         routes: {
           include: {
             domain: true
@@ -137,10 +137,13 @@ router.get('/ipam', requireScope('export:read'), async (req, res) => {
         loadBalancer: svc.loadBalancer,
         lbStrategy: svc.lbStrategy,
         // Backends for load balancing
-        backends: svc.backends.map(b => ({
-          url: b.url,
-          weight: b.weight,
-          healthy: b.healthy
+        backends: svc.backends.map(j => ({
+          url: `${j.protocol}://${j.backend.host}:${j.port}`,
+          host: j.backend.host,
+          port: j.port,
+          protocol: j.protocol,
+          weight: j.weight,
+          healthy: j.healthy
         })),
         // Associated routes
         routes: svc.routes.map(r => ({

@@ -1,0 +1,235 @@
+/**
+ * Backends CRUD — list, get, create, update, delete
+ */
+import { Router } from 'express';
+import { Prisma } from '@prisma/client';
+import prisma from '../../config/database.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
+import traefikService from '../../services/traefikService.js';
+
+const router = Router();
+
+interface BackendBody {
+  name?: string;
+  host?: string;
+  description?: string | null;
+  tags?: string[];
+}
+
+// ===========================================
+// GET /api/backends
+// ===========================================
+router.get('/', requirePermission('backends:read'), async (req, res) => {
+  try {
+    const { tag, reachable, unused, search } = req.query;
+
+    const where: Prisma.BackendWhereInput = {};
+    if (tag) where.tags = { has: String(tag) };
+    if (reachable === 'true') where.reachable = true;
+    if (reachable === 'false') where.reachable = false;
+    if (search) {
+      const q = String(search);
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { host: { contains: q, mode: 'insensitive' } }
+      ];
+    }
+
+    let backends = await prisma.backend.findMany({
+      where,
+      include: { _count: { select: { services: true } } },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    if (unused === 'true') {
+      backends = backends.filter((b) => b._count.services === 0);
+    }
+
+    res.json(backends);
+  } catch (error) {
+    console.error('[Backends] List error:', error);
+    res.status(500).json({ error: 'Failed to list backends' });
+  }
+});
+
+// ===========================================
+// GET /api/backends/:id
+// ===========================================
+router.get('/:id', requirePermission('backends:read'), async (req, res) => {
+  try {
+    const backend = await prisma.backend.findUnique({
+      where: { id: req.params.id },
+      include: {
+        services: {
+          include: {
+            service: { select: { id: true, name: true, type: true } }
+          }
+        }
+      }
+    });
+    if (!backend) return res.status(404).json({ error: 'Backend not found' });
+    res.json(backend);
+  } catch (error) {
+    console.error('[Backends] Get error:', error);
+    res.status(500).json({ error: 'Failed to get backend' });
+  }
+});
+
+// ===========================================
+// POST /api/backends  (idempotent on host)
+// ===========================================
+router.post('/', requirePermission('backends:write'), async (req, res) => {
+  try {
+    const { name, host, description, tags } = (req.body as BackendBody) || {};
+    if (!name || !host) {
+      return res.status(400).json({ error: 'name and host are required' });
+    }
+
+    const existing = await prisma.backend.findUnique({ where: { host } });
+    if (existing) {
+      return res.status(200).json(existing);
+    }
+
+    const backend = await prisma.backend.create({
+      data: {
+        name,
+        host,
+        description: description || null,
+        tags: tags || []
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.SYSTEM,
+      resourceType: 'Backend',
+      resourceId: backend.id,
+      resourceName: backend.name,
+      newState: backend,
+      userId: req.session?.user?.id
+    });
+
+    res.status(201).json(backend);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2002') {
+      return res.status(409).json({ error: 'A backend with this name already exists' });
+    }
+    console.error('[Backends] Create error:', error);
+    res.status(500).json({ error: 'Failed to create backend' });
+  }
+});
+
+// ===========================================
+// PUT /api/backends/:id
+// ===========================================
+router.put('/:id', requirePermission('backends:write'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = (req.body as BackendBody) || {};
+
+    const previous = await prisma.backend.findUnique({ where: { id } });
+    if (!previous) return res.status(404).json({ error: 'Backend not found' });
+
+    const backend = await prisma.backend.update({
+      where: { id },
+      data: {
+        name: updates.name,
+        host: updates.host,
+        description: updates.description,
+        tags: updates.tags
+      }
+    });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.SYSTEM,
+      resourceType: 'Backend',
+      resourceId: backend.id,
+      resourceName: backend.name,
+      previousState: previous,
+      newState: backend,
+      userId: req.session?.user?.id
+    });
+
+    // If host changed, re-apply config for every Traefik instance that has a linked service
+    if (updates.host && updates.host !== previous.host) {
+      const linkedTraefiks = await prisma.domain.findMany({
+        where: {
+          routes: {
+            some: {
+              service: {
+                backends: { some: { backendId: id } }
+              }
+            }
+          },
+          traefikId: { not: null }
+        },
+        select: { traefikId: true },
+        distinct: ['traefikId']
+      });
+      for (const d of linkedTraefiks) {
+        if (d.traefikId) {
+          traefikService.autoApplyConfig(d.traefikId).catch((err: Error) => {
+            console.error('[Backends] Auto-apply failed:', err);
+          });
+        }
+      }
+    }
+
+    res.json(backend);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2002') {
+      return res.status(409).json({ error: 'Another backend already uses this name or host' });
+    }
+    console.error('[Backends] Update error:', error);
+    res.status(500).json({ error: 'Failed to update backend' });
+  }
+});
+
+// ===========================================
+// DELETE /api/backends/:id
+// ===========================================
+router.delete('/:id', requirePermission('backends:delete'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const backend = await prisma.backend.findUnique({
+      where: { id },
+      include: {
+        services: {
+          include: { service: { select: { id: true, name: true } } }
+        }
+      }
+    });
+    if (!backend) return res.status(404).json({ error: 'Backend not found' });
+
+    if (backend.services.length > 0) {
+      return res.status(409).json({
+        error: 'Backend is still attached to services',
+        services: backend.services.map((j) => ({
+          serviceId: j.service.id,
+          serviceName: j.service.name,
+          port: j.port
+        }))
+      });
+    }
+
+    await prisma.backend.delete({ where: { id } });
+    await logAudit({
+      action: AuditAction.DELETE,
+      category: AuditCategory.SYSTEM,
+      resourceType: 'Backend',
+      resourceId: id,
+      resourceName: backend.name,
+      previousState: backend,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ message: 'Backend deleted' });
+  } catch (error) {
+    console.error('[Backends] Delete error:', error);
+    res.status(500).json({ error: 'Failed to delete backend' });
+  }
+});
+
+export default router;

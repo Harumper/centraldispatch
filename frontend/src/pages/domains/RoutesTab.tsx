@@ -19,9 +19,8 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
   const navigate = useNavigate();
 
   const getRouteBackendUrl = (route: Route): string => {
-    if (route.service?.backends?.length) {
-      return route.service.backends[0].url;
-    }
+    const j = route.service?.backends?.[0];
+    if (j) return `${j.protocol}://${j.backend?.host || '?'}:${j.port}`;
     return route.serviceUrl || 'No backend configured';
   };
 

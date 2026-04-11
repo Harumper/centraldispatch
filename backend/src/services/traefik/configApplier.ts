@@ -237,3 +237,75 @@ export async function getDockerRoutes(containerName: string): Promise<DockerRout
     throw new Error(`Failed to get Docker routes: ${message}`);
   }
 }
+
+/**
+ * Query Traefik's API for all services (docker provider) and upsert matching
+ * Backend entities in the DB. Returns the list of upserted backends.
+ */
+export async function syncDockerBackends(containerName: string): Promise<Array<{ name: string; host: string; created: boolean }>> {
+  const containers = await docker.listContainers({ all: true, filters: { name: [containerName] } });
+  if (containers.length === 0) throw new Error('Container not deployed');
+  const container: Docker.Container = docker.getContainer(containers[0].Id);
+
+  const dockerExec = await container.exec({
+    Cmd: ['wget', '-qO-', 'http://localhost:8080/api/http/services'],
+    AttachStdout: true,
+    AttachStderr: true
+  });
+  const stream = await dockerExec.start({ hijack: true, stdin: false });
+
+  const raw = await new Promise<string>((resolve, reject) => {
+    let data = '';
+    stream.on('data', (chunk: Buffer) => {
+      if (chunk.length > 8) data += chunk.slice(8).toString('utf8');
+    });
+    stream.on('end', () => resolve(data));
+    stream.on('error', reject);
+    setTimeout(() => resolve(data), 5000);
+  });
+
+  interface TraefikServiceApi {
+    name: string;
+    provider: string;
+    loadBalancer?: { servers?: Array<{ url?: string }> };
+  }
+
+  let services: TraefikServiceApi[] = [];
+  try {
+    services = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const out: Array<{ name: string; host: string; created: boolean }> = [];
+
+  for (const svc of services.filter((s) => s.provider === 'docker')) {
+    for (const srv of svc.loadBalancer?.servers || []) {
+      if (!srv.url) continue;
+      let parsed: URL;
+      try { parsed = new URL(srv.url); } catch { continue; }
+      const host = parsed.hostname;
+      if (!host || seen.has(host)) continue;
+      seen.add(host);
+
+      const existing = await prisma.backend.findUnique({ where: { host } });
+      if (existing) {
+        out.push({ name: existing.name, host, created: false });
+      } else {
+        const name = `auto-${host.replace(/[^a-zA-Z0-9-]/g, '-')}`.slice(0, 60);
+        const created = await prisma.backend.create({
+          data: {
+            name,
+            host,
+            description: `Auto-discovered from Docker via Traefik ${containerName}`,
+            tags: ['auto-discovered', 'docker']
+          }
+        }).catch(() => null);
+        if (created) out.push({ name: created.name, host, created: true });
+      }
+    }
+  }
+
+  return out;
+}

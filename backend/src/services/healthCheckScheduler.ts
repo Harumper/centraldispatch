@@ -28,7 +28,7 @@ async function runHealthChecks(): Promise<void> {
         healthCheckMethod: { not: 'NONE' },
         archivedAt: null, // Skip archived services
       },
-      include: { backends: true },
+      include: { backends: { include: { backend: true } } },
     });
 
     for (const service of services) {

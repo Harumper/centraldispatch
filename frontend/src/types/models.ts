@@ -187,14 +187,33 @@ export interface Service {
   updatedAt: string;
 }
 
+export interface Backend {
+  id: string;
+  name: string;
+  host: string;
+  description?: string | null;
+  tags: string[];
+  reachable: boolean;
+  lastCheckedAt?: string | null;
+  lastError?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count?: { services?: number };
+  services?: ServiceBackend[];
+}
+
 export interface ServiceBackend {
   id: string;
   serviceId: string;
-  url: string;
+  backendId: string;
+  backend?: Backend;
+  port: number;
+  protocol: string;
   weight: number;
   healthy: boolean;
   lastHealthCheck?: string | null;
   healthError?: string | null;
+  service?: { id: string; name: string; type?: string };
 }
 
 export interface Route {

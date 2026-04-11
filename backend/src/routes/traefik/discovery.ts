@@ -83,6 +83,31 @@ router.get('/instances/:id/docker-routes', async (req, res) => {
   }
 });
 
+// Sync Docker-discovered backends into the Backend pool
+router.post('/instances/:id/docker-backends/sync', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const instance = await prisma.traefikInstance.findUnique({
+      where: { id },
+      select: { id: true, containerName: true, dockerEnabled: true }
+    });
+    if (!instance) return res.status(404).json({ error: 'Instance not found' });
+    if (!instance.dockerEnabled) {
+      return res.status(400).json({ error: 'Docker provider not enabled on this instance' });
+    }
+
+    const synced = await traefikService.syncDockerBackends(instance.containerName);
+    res.json({
+      synced: synced.length,
+      created: synced.filter((s) => s.created).length,
+      backends: synced
+    });
+  } catch (error) {
+    console.error('Error syncing Docker backends:', error);
+    res.status(500).json({ error: 'Failed to sync Docker backends' });
+  }
+});
+
 // Get all Docker routes across all instances with Docker provider enabled
 router.get('/docker-routes', async (req, res) => {
   try {

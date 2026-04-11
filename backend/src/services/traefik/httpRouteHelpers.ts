@@ -25,8 +25,10 @@ interface RouteWithService {
   basicAuth: string | null;
   service: {
     backends: Array<{
-      url: string;
+      port: number;
+      protocol: string;
       weight: number | null;
+      backend: { host: string };
     }>;
     lbStrategy: string;
     lbPassHostHeader: boolean;
@@ -129,11 +131,16 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
     }
     serviceConfig.loadBalancer.passHostHeader = route.passHostHeader !== false;
   } else {
-    // Service backends are the source of truth
-    serviceConfig.loadBalancer.servers = linkedService.backends.map((backend: { url: string; weight: number | null }) => {
-      const server: { url: string; weight?: number } = { url: backend.url };
-      if (linkedService.lbStrategy === 'WEIGHTED' && backend.weight) {
-        server.weight = backend.weight;
+    // Service backends are the source of truth — junction carries port/protocol, backend carries host
+    serviceConfig.loadBalancer.servers = linkedService.backends.map((junction: {
+      port: number; protocol: string; weight: number | null;
+      backend: { host: string };
+    }) => {
+      const server: { url: string; weight?: number } = {
+        url: `${junction.protocol}://${junction.backend.host}:${junction.port}`
+      };
+      if (linkedService.lbStrategy === 'WEIGHTED' && junction.weight) {
+        server.weight = junction.weight;
       }
       return server;
     });

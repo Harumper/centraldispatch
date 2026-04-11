@@ -1,7 +1,13 @@
 import { Router } from 'express';
 import net from 'net';
 import { execFile } from 'child_process';
-import { ServiceStatus, Service, ServiceBackend } from '@prisma/client';
+import { ServiceStatus, Service, Prisma } from '@prisma/client';
+
+type JunctionWithBackend = Prisma.ServiceBackendGetPayload<{ include: { backend: true } }>;
+
+function junctionUrl(j: JunctionWithBackend): string {
+  return `${j.protocol}://${j.backend.host}:${j.port}`;
+}
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
@@ -68,7 +74,7 @@ function checkIcmpPing(host: string, timeout = 3): Promise<{ online: boolean; re
  */
 export async function performHealthCheck(
   service: Service,
-  preloadedBackends?: ServiceBackend[]
+  preloadedBackends?: JunctionWithBackend[]
 ): Promise<{ status: string; responseTime: number | null }> {
   const { host, port, protocol, healthEndpoint, healthCheckMethod } = service;
 
@@ -77,20 +83,17 @@ export async function performHealthCheck(
   }
 
   // Use pre-loaded backends if provided, otherwise query (single-service check)
-  const backends = preloadedBackends ?? await prisma.serviceBackend.findMany({ where: { serviceId: service.id } });
+  const backends = preloadedBackends ?? await prisma.serviceBackend.findMany({
+    where: { serviceId: service.id },
+    include: { backend: true }
+  });
 
-  // Safely parse backend URL (may not have protocol prefix)
+  // Extract target host/port from first backend junction (or fall back to service host/port)
   let targetHost = host;
   let targetPort = port;
   if (backends.length > 0) {
-    try {
-      const backendUrl = backends[0].url.includes('://') ? backends[0].url : `http://${backends[0].url}`;
-      const parsed = new URL(backendUrl);
-      targetHost = parsed.hostname;
-      targetPort = parseInt(parsed.port) || 80;
-    } catch {
-      console.warn(`[HealthCheck] Invalid backend URL: ${backends[0].url}, falling back to host:port`);
-    }
+    targetHost = backends[0].backend.host;
+    targetPort = backends[0].port;
   }
 
   if (!targetHost) return { status: 'UNKNOWN', responseTime: null };
@@ -121,9 +124,8 @@ export async function performHealthCheck(
   }
 
   // HTTP HEAD or GET check
-  const baseUrl = backends.length > 0 ? backends[0].url : `${protocol}://${targetHost}:${targetPort}`;
-  const fullUrl = baseUrl.includes('://') ? baseUrl : `http://${baseUrl}`;
-  const url = `${fullUrl}${healthEndpoint || '/'}`;
+  const baseUrl = backends.length > 0 ? junctionUrl(backends[0]) : `${protocol}://${targetHost}:${targetPort}`;
+  const url = `${baseUrl}${healthEndpoint || '/'}`;
   const method = healthCheckMethod === 'HEAD' ? 'HEAD' : 'GET';
 
   try {
@@ -179,7 +181,7 @@ router.post('/:id/health', requirePermission('services:write'), async (req, res)
 // Check health of all services
 router.post('/health/all', requirePermission('services:write'), async (req, res) => {
   try {
-    const services = await prisma.service.findMany({ include: { backends: true } });
+    const services = await prisma.service.findMany({ include: { backends: { include: { backend: true } } } });
 
     // Run checks in parallel for better performance
     const checks = await Promise.all(

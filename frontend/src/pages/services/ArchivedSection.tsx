@@ -72,7 +72,9 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                   {t('services:archiveSection.archived')} {service.archivedAt ? new Date(service.archivedAt).toLocaleDateString() : ''}
                 </span>
                 {service.backends?.[0] && (
-                  <span className="text-xs text-content-muted ml-2 font-mono">{service.backends[0].url}</span>
+                  <span className="text-xs text-content-muted ml-2 font-mono">
+                    {`${service.backends[0].protocol}://${service.backends[0].backend?.host || '?'}:${service.backends[0].port}`}
+                  </span>
                 )}
               </div>
               <div className="flex gap-1">

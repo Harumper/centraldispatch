@@ -29,10 +29,10 @@ const envColors: Record<string, string> = {
   testing: 'bg-purple-500/20 text-purple-300',
 };
 
+import { primaryBackendUrl } from '../../lib/backendDisplay';
+
 function getServiceUrl(service: Service): string {
-  if (service.backends?.length) return service.backends[0].url;
-  if (service.host) return `${service.protocol || 'http'}://${service.host}:${service.port || 80}`;
-  return '';
+  return primaryBackendUrl(service);
 }
 
 export default function ServiceCard({

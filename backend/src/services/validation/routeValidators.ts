@@ -92,7 +92,7 @@ export async function detectRouteIssues(traefikInstanceId: string | null = null)
         select: { name: true, certificateType: true, traefikId: true }
       },
       service: {
-        include: { backends: true }
+        include: { backends: { include: { backend: true } } }
       }
     }
   });

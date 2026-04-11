@@ -33,8 +33,10 @@ interface RouteWithService {
   basicAuth: string | null;
   service: {
     backends: Array<{
-      url: string;
+      port: number;
+      protocol: string;
       weight: number | null;
+      backend: { host: string };
     }>;
     lbStrategy: string;
     lbPassHostHeader: boolean;

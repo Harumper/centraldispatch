@@ -16,7 +16,7 @@ import { generateDynamicConfig, normalizeCertPath, parseServiceAddress } from '.
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion } from './traefik/containerLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
-import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes } from './traefik/configApplier.js';
+import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
 import type { CredentialContext, InstanceForDeploy, DockerComposeStructure } from './traefik/containerManager.js';
 import type { AppSettings, OvhCredential, Prisma } from '@prisma/client';
@@ -46,7 +46,7 @@ class TraefikService {
                 include: {
                   service: {
                     include: {
-                      backends: true
+                      backends: { include: { backend: true } }
                     }
                   }
                 }
@@ -219,6 +219,10 @@ class TraefikService {
 
   async getDockerRoutes(containerName: string): ReturnType<typeof getDockerRoutes> {
     return getDockerRoutes(containerName);
+  }
+
+  async syncDockerBackends(containerName: string): ReturnType<typeof syncDockerBackends> {
+    return syncDockerBackends(containerName);
   }
 
   // Note: WAF directives are now handled by the WAF container (NGINX + ModSecurity)

@@ -74,7 +74,7 @@ router.get('/', async (req, res) => {
           select: { id: true, name: true }
         },
         service: {
-          include: { backends: true }
+          include: { backends: { include: { backend: true } } }
         }
       },
       orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }]
@@ -141,14 +141,21 @@ router.post('/', requirePermission('routes:write'), async (req, res) => {
     let resolvedServiceId = serviceId || null;
     if (!resolvedServiceId) {
       const routeName = name || `route-${Date.now()}`;
+      const { normalizeBackends } = await import('../services/backendHelpers.js');
+      const normalized = await normalizeBackends([{ url: validatedServiceUrl }]);
       const autoService = await prisma.service.create({
         data: {
           name: serviceName || routeName,
           protocol: routeType === 'HTTP' ? 'http' : routeType.toLowerCase(),
           type: routeType,
-          backends: {
-            create: [{ url: validatedServiceUrl }]
-          }
+          backends: normalized.length > 0 ? {
+            create: normalized.map((b) => ({
+              backendId: b.backendId,
+              port: b.port,
+              protocol: b.protocol,
+              weight: b.weight
+            }))
+          } : undefined
         }
       });
       resolvedServiceId = autoService.id;

@@ -44,10 +44,10 @@ const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   advanced: ExclamationTriangleIcon,
 };
 
+import { primaryBackendUrl } from '../../lib/backendDisplay';
+
 function getServiceUrl(svc: Service): string {
-  if (svc.backends?.length) return svc.backends[0].url;
-  if (svc.host) return `${svc.protocol || 'http'}://${svc.host}:${svc.port || 80}`;
-  return '';
+  return primaryBackendUrl(svc);
 }
 
 export default function ServiceDetail() {

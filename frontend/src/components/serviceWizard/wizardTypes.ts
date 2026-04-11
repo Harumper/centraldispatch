@@ -1,7 +1,9 @@
 import type { Service, RouteType, WafMode, WafLevel, LoadBalancerStrategy, DomainProvider } from '../../types';
 
 export interface WizardBackend {
-  url: string;
+  backendId: string | null;
+  port: number;
+  protocol: string;
   weight: number;
 }
 
@@ -50,7 +52,7 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   port: 80,
   protocol: 'http',
   lbStrategy: 'ROUND_ROBIN',
-  backends: [{ url: '', weight: 1 }],
+  backends: [{ backendId: null, port: 80, protocol: 'http', weight: 1 }],
   lbStickySessions: false,
   lbCookieName: '',
   lbHealthCheck: true,
@@ -87,8 +89,13 @@ export function buildFormFromService(svc: Service): WizardFormData {
     protocol: svc.protocol || 'http',
     lbStrategy: svc.lbStrategy || 'ROUND_ROBIN',
     backends: svc.backends && svc.backends.length > 0
-      ? svc.backends.map(b => ({ url: b.url, weight: b.weight || 1 }))
-      : [{ url: '', weight: 1 }],
+      ? svc.backends.map(j => ({
+          backendId: j.backendId,
+          port: j.port,
+          protocol: j.protocol || 'http',
+          weight: j.weight || 1
+        }))
+      : [{ backendId: null, port: 80, protocol: 'http', weight: 1 }],
     lbStickySessions: svc.lbStickySessions || false,
     lbCookieName: svc.lbCookieName || '',
     lbHealthCheck: svc.lbHealthCheck !== false,

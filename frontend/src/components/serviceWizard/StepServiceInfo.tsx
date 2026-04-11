@@ -6,6 +6,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { WizardFormData } from '../ServiceWizard';
 import type { LoadBalancerStrategy } from '../../types/models';
+import BackendSelector from '../BackendSelector';
 
 interface StepServiceInfoProps {
   formData: WizardFormData;
@@ -103,34 +104,52 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
             <label className="block text-sm text-content-secondary mb-2">{t('services:wizardInfo.backendServers')} *</label>
             <div className="space-y-2">
               {formData.backends.map((backend, index) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={backend.url}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                <div key={index} className="grid grid-cols-[1fr_80px_100px_60px_40px] gap-2 items-center">
+                  <BackendSelector
+                    value={backend.backendId}
+                    onChange={(backendId) => {
                       const newBackends = [...formData.backends];
-                      newBackends[index].url = e.target.value;
+                      newBackends[index] = { ...newBackends[index], backendId };
                       setFormData({ ...formData, backends: newBackends });
                     }}
-                    placeholder="http://server:8080"
-                    className="flex-1 px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
                   />
-                  {formData.lbStrategy === 'WEIGHTED' && (
+                  <input
+                    type="number" min={1} max={65535} value={backend.port}
+                    onChange={(e) => {
+                      const newBackends = [...formData.backends];
+                      newBackends[index] = { ...newBackends[index], port: parseInt(e.target.value) || 0 };
+                      setFormData({ ...formData, backends: newBackends });
+                    }}
+                    placeholder="Port"
+                    className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
+                  />
+                  <select
+                    value={backend.protocol}
+                    onChange={(e) => {
+                      const newBackends = [...formData.backends];
+                      newBackends[index] = { ...newBackends[index], protocol: e.target.value };
+                      setFormData({ ...formData, backends: newBackends });
+                    }}
+                    className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="http">http</option>
+                    <option value="https">https</option>
+                    <option value="tcp">tcp</option>
+                    <option value="udp">udp</option>
+                  </select>
+                  {formData.lbStrategy === 'WEIGHTED' ? (
                     <input
-                      type="number"
-                      value={backend.weight}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      type="number" min={1} max={100} value={backend.weight}
+                      onChange={(e) => {
                         const newBackends = [...formData.backends];
-                        newBackends[index].weight = parseInt(e.target.value, 10) || 1;
+                        newBackends[index] = { ...newBackends[index], weight: parseInt(e.target.value, 10) || 1 };
                         setFormData({ ...formData, backends: newBackends });
                       }}
-                      min="1"
-                      max="100"
-                      className="w-20 px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
+                      className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
                       title={t('services:backends.weight')}
                     />
-                  )}
-                  {formData.backends.length > 1 && (
+                  ) : <div />}
+                  {formData.backends.length > 1 ? (
                     <button
                       type="button"
                       onClick={() => {
@@ -141,7 +160,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
                     >
                       <TrashIcon className="h-4 w-4" />
                     </button>
-                  )}
+                  ) : <div />}
                 </div>
               ))}
             </div>
@@ -150,7 +169,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
               onClick={() => {
                 setFormData({
                   ...formData,
-                  backends: [...formData.backends, { url: '', weight: 1 }]
+                  backends: [...formData.backends, { backendId: null, port: 80, protocol: 'http', weight: 1 }]
                 });
               }}
               className="mt-2 flex items-center gap-1 text-sm text-purple-400 hover:text-purple-300"

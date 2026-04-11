@@ -45,10 +45,11 @@ const DEFAULT_FORM: RouteFormData = {
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 
+import { primaryBackendUrl } from '../../lib/backendDisplay';
+
 function getServiceUrl(service: Service): string {
-  if (service.backends?.length) return service.backends[0].url;
-  if (service.loadBalancer) return '';
-  return `${service.protocol}://${service.host}:${service.port}`;
+  if (service.loadBalancer && (!service.backends || service.backends.length === 0)) return '';
+  return primaryBackendUrl(service);
 }
 
 export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps) {

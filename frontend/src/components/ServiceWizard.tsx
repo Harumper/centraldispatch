@@ -79,7 +79,7 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
     if (step === 1) {
       if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
       if (!formData.loadBalancer && !formData.host.trim()) { toast.error(t('services:wizard.hostRequired')); return false; }
-      if (formData.loadBalancer && formData.backends.filter(b => b.url.trim()).length === 0) {
+      if (formData.loadBalancer && formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
         toast.error(t('services:wizard.backendUrlRequired')); return false;
       }
     }
@@ -90,7 +90,13 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
   };
 
   const getServiceUrl = (): string => {
-    if (formData.loadBalancer && formData.backends.length > 0) return formData.backends.find(b => b.url.trim())?.url || '';
+    // Preview URL for Route — when LB is enabled, use the first valid junction.
+    // Since backends are now (backendId, port), we can't build a full URL without resolving the host.
+    // Return the service-level protocol://host:port fallback (the actual routing uses the junction anyway).
+    if (formData.loadBalancer && formData.backends.length > 0) {
+      const first = formData.backends.find(b => b.backendId && b.port > 0);
+      if (first) return `${first.protocol}://resolved-at-apply:${first.port}`;
+    }
     return `${formData.protocol}://${formData.host}:${formData.port}`;
   };
 
@@ -115,8 +121,11 @@ export default function ServiceWizard({ isOpen, onClose, editingService = null }
         lbHealthInterval: formData.lbHealthInterval, lbHealthTimeout: formData.lbHealthTimeout,
         lbPassHostHeader: formData.lbPassHostHeader,
       };
-      if (formData.loadBalancer) { svcData.backends = formData.backends.filter(b => b.url.trim()); }
-      else { svcData.host = formData.host; svcData.port = parseInt(String(formData.port), 10); }
+      if (formData.loadBalancer) {
+        svcData.backends = formData.backends
+          .filter(b => b.backendId && b.port > 0)
+          .map(b => ({ backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }));
+      } else { svcData.host = formData.host; svcData.port = parseInt(String(formData.port), 10); }
 
       if (editingService) { await updateServiceMut.mutateAsync({ id: editingService.id, data: svcData }); }
       else { const r = await createServiceMut.mutateAsync(svcData); serviceId = (r as AxiosResponse<{ id: string }>).data.id; }
