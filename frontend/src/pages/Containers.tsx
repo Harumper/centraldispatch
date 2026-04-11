@@ -10,10 +10,6 @@ import LogsModal from '../components/LogsModal';
 import UpdateProgressModal from '../components/updateProgressModal';
 import TraefikTab from './containers/TraefikTab';
 import PendingUpdatesSection from './containers/PendingUpdatesSection';
-import InstanceFormModal, {
-  INITIAL_FORM_DATA,
-  type InstanceFormData,
-} from './containers/InstanceFormModal';
 import ConfigPreviewModal, { type ConfigPreviewData } from './containers/ConfigPreviewModal';
 import useContainerMutations from './containers/useContainerMutations';
 import { PlusIcon } from '@heroicons/react/24/outline';
@@ -22,9 +18,6 @@ type ActionKey = 'logs' | 'config' | 'deploy' | 'update' | 'delete';
 
 export default function Containers() {
   const { t } = useTranslation(['containers', 'common']);
-  const [showModal, setShowModal] = useState(false);
-  const [editingInstance, setEditingInstance] = useState<TraefikInstance | null>(null);
-  const [formData, setFormData] = useState<InstanceFormData>(INITIAL_FORM_DATA);
   const [showLogsModal, setShowLogsModal] = useState(false);
   const [logsInstance, setLogsInstance] = useState<TraefikInstance | null>(null);
   const [showConfigPreview, setShowConfigPreview] = useState(false);
@@ -36,7 +29,6 @@ export default function Containers() {
 
   const confirm = useConfirm();
   const navigate = useNavigate();
-  const closeModal = () => { setShowModal(false); setFormData(INITIAL_FORM_DATA); setEditingInstance(null); };
 
   // Queries
   const { data: instances, isLoading } = useQuery<TraefikInstance[]>({
@@ -44,33 +36,8 @@ export default function Containers() {
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
   });
 
-  // Mutations (extracted to hook)
-  const {
-    createMutation, updateMutation, deleteMutation,
-    deployMutation, generateConfigMutation,
-  } = useContainerMutations(closeModal);
-
-  // Helpers
-  const handleEdit = (instance: TraefikInstance) => {
-    navigate(`/containers/${instance.id}`);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const data = {
-      ...formData,
-      httpPort: parseInt(String(formData.httpPort)),
-      httpsPort: parseInt(String(formData.httpsPort)),
-      dashboardPort: formData.dashboardPort ? parseInt(String(formData.dashboardPort)) : null,
-      parentId: formData.parentId || null,
-      dockerNetwork: formData.dockerNetwork || null,
-    };
-    if (editingInstance) {
-      updateMutation.mutate({ id: editingInstance.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
-  };
+  // Mutations
+  const { deleteMutation, deployMutation } = useContainerMutations(() => {});
 
   const loadConfigPreview = async (instance: TraefikInstance) => {
     setSelectedInstance(instance);
@@ -93,8 +60,9 @@ export default function Containers() {
       const { jobId } = res.data as { jobId: string; message: string };
       setUpdateJobInfo({ instanceId, instanceName, jobId });
       setShowUpdateModal(true);
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || 'Failed to start update');
+    } catch (error: { response?: { data?: { error?: string } } } | unknown) {
+      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(msg || 'Failed to start update');
     }
   };
 
@@ -114,8 +82,6 @@ export default function Containers() {
     }
   };
 
-  const masterInstances = instances?.filter((i) => i.role === 'MASTER') || [];
-
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
@@ -124,7 +90,7 @@ export default function Containers() {
           <p className="text-content-secondary mt-1">{t('containers:subtitle')}</p>
         </div>
         <button
-          onClick={() => { setFormData(INITIAL_FORM_DATA); setEditingInstance(null); setShowModal(true); }}
+          onClick={() => navigate('/containers/new')}
           className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white font-medium"
         >
           <PlusIcon className="h-5 w-5" />{t('containers:newInstance')}
@@ -145,11 +111,7 @@ export default function Containers() {
         <PendingUpdatesSection onStartUpdate={startUpdate} />
       </div>
 
-      {/* Modals */}
-      {showModal && (
-        <InstanceFormModal formData={formData} setFormData={setFormData} editingInstance={editingInstance}
-          masterInstances={masterInstances} onSubmit={handleSubmit} onClose={closeModal} />
-      )}
+      {/* Modals (non-creation: config preview, logs, update progress) */}
       {showConfigPreview && selectedInstance && (
         <ConfigPreviewModal instance={selectedInstance} configPreview={configPreview}
           configLoading={configLoading} onClose={() => { setShowConfigPreview(false); setSelectedInstance(null); setConfigPreview(null); }} />

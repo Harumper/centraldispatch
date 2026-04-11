@@ -1,17 +1,13 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
+import { useQuery } from '@tanstack/react-query';
 import { PlusIcon, ServerStackIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import type { AxiosError, AxiosResponse } from 'axios';
+import type { AxiosResponse } from 'axios';
 import { backendApi } from '../services/api';
 import type { Backend } from '../types/models';
-import BackendForm, { type BackendFormData } from './backends/BackendForm';
 
 export default function Backends() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'reachable' | 'unreachable' | 'unused'>('all');
   const [tagFilter, setTagFilter] = useState('');
@@ -19,16 +15,6 @@ export default function Backends() {
   const { data: backends, isLoading } = useQuery<Backend[]>({
     queryKey: ['backends'],
     queryFn: () => backendApi.list().then((r: AxiosResponse) => r.data),
-  });
-
-  const createMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, BackendFormData>({
-    mutationFn: (data) => backendApi.create(data as unknown as Record<string, unknown>),
-    onSuccess: () => {
-      toast.success('Backend created');
-      queryClient.invalidateQueries({ queryKey: ['backends'] });
-      setShowModal(false);
-    },
-    onError: (e) => toast.error(e.response?.data?.error || 'Failed to create backend'),
   });
 
   const allTags = useMemo(() => {
@@ -59,7 +45,7 @@ export default function Backends() {
           <h1 className="text-2xl font-bold text-content-primary">Backends</h1>
           <p className="text-content-secondary mt-1">Reusable backend servers attached to your services</p>
         </div>
-        <button onClick={() => setShowModal(true)}
+        <button onClick={() => navigate('/backends/new')}
           className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
           <PlusIcon className="h-5 w-5 mr-2" />
           Add backend
@@ -149,18 +135,10 @@ export default function Backends() {
         <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
           <ServerStackIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
           <p className="text-content-secondary">No backends yet</p>
-          <button onClick={() => setShowModal(true)} className="mt-4 text-primary-400 hover:text-primary-300">
+          <button onClick={() => navigate('/backends/new')} className="mt-4 text-primary-400 hover:text-primary-300">
             Create your first backend
           </button>
         </div>
-      )}
-
-      {showModal && (
-        <BackendForm
-          onSubmit={(data) => createMutation.mutate(data)}
-          onClose={() => setShowModal(false)}
-          isSubmitting={createMutation.isPending}
-        />
       )}
     </div>
   );

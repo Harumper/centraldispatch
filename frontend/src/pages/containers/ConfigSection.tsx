@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraefikInstance } from '../../types/models';
-import type { InstanceFormData } from './InstanceFormModal';
+import type { InstanceFormData } from './instanceFormTypes';
 
 interface ConfigSectionProps {
   instance: TraefikInstance;

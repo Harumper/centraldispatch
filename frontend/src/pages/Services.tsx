@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi } from '../services/api';
-import ServiceWizard from '../components/ServiceWizard';
 import ServiceGroup from './services/ServiceGroup';
 import ServiceCard from './services/ServiceCard';
 import ArchivedSection from './services/ArchivedSection';
@@ -35,9 +34,6 @@ export default function Services() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Wizard state
-  const [showWizard, setShowWizard] = useState<boolean>(false);
-  const [editingService, setEditingService] = useState<Service | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   // Fetch services with routes included
@@ -52,12 +48,12 @@ export default function Services() {
     queryFn: () => domainApi.getDomains().then((res: AxiosResponse) => res.data),
   });
 
-  // Check URL params for auto-open wizard
+  // Legacy support: /services?add=true still navigates to the new page
   useEffect(() => {
     if (searchParams.get('add') === 'true') {
-      setShowWizard(true);
+      navigate('/services/new', { replace: true });
     }
-  }, [searchParams]);
+  }, [searchParams, navigate]);
 
   // Auto-navigate to service detail when coming from domain routes
   useEffect(() => {
@@ -158,11 +154,6 @@ export default function Services() {
     navigate(`/services/${service.id}`);
   };
 
-  const handleCloseWizard = () => {
-    setShowWizard(false);
-    setEditingService(null);
-  };
-
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
@@ -194,10 +185,7 @@ export default function Services() {
             {t('services:checkAllHealth')}
           </button>
           <button
-            onClick={() => {
-              setEditingService(null);
-              setShowWizard(true);
-            }}
+            onClick={() => navigate('/services/new')}
             className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
           >
             <PlusIcon className="h-5 w-5 mr-2" />
@@ -262,7 +250,7 @@ export default function Services() {
           <ServerIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
           <p className="text-content-secondary">{t('services:noServices')}</p>
           <button
-            onClick={() => setShowWizard(true)}
+            onClick={() => navigate('/services/new')}
             className="mt-4 text-primary-400 hover:text-primary-300"
           >
             {t('services:addService')}
@@ -274,13 +262,6 @@ export default function Services() {
       <ArchivedSection
         isExpanded={expandedGroups.has('archived')}
         onToggle={() => toggleGroup('archived')}
-      />
-
-      {/* Service Wizard Modal */}
-      <ServiceWizard
-        isOpen={showWizard}
-        onClose={handleCloseWizard}
-        editingService={editingService}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { WizardFormData } from '../ServiceWizard';
+import type { WizardFormData } from './wizardTypes';
 import type { WafMode, WafLevel } from '../../types/models';
 
 interface StepOptionsProps {

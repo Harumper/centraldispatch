@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Domain } from '../../types/models';
-import type { WizardFormData } from '../ServiceWizard';
+import type { WizardFormData } from './wizardTypes';
 
 interface StepDomainRouteProps {
   formData: WizardFormData;

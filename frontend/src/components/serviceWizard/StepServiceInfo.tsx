@@ -4,7 +4,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import type { WizardFormData } from '../ServiceWizard';
+import type { WizardFormData } from './wizardTypes';
 import type { LoadBalancerStrategy } from '../../types/models';
 import BackendSelector from '../BackendSelector';
 

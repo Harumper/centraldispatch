@@ -12,10 +12,14 @@ import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
+import ServiceNew from './pages/services/ServiceNew';
 import Backends from './pages/Backends';
 import BackendDetail from './pages/backends/BackendDetail';
+import BackendNew from './pages/backends/BackendNew';
 import DomainDetail from './pages/domains/DomainDetail';
+import DomainNew from './pages/domains/DomainNew';
 import InstanceDetail from './pages/containers/InstanceDetail';
+import ContainerNew from './pages/containers/ContainerNew';
 import Login from './pages/Login';
 import Documentation from './pages/Documentation';
 import ApiKeys from './pages/ApiKeys';
@@ -79,12 +83,16 @@ function App() {
         <Route index element={<Dashboard />} />
         <Route path="canvas" element={<Canvas />} />
         <Route path="domains" element={<Domains />} />
+        <Route path="domains/new" element={<DomainNew />} />
         <Route path="domains/:id" element={<DomainDetail />} />
         <Route path="containers" element={<Containers />} />
+        <Route path="containers/new" element={<ContainerNew />} />
         <Route path="containers/:id" element={<InstanceDetail />} />
         <Route path="services" element={<Services />} />
+        <Route path="services/new" element={<ServiceNew />} />
         <Route path="services/:id" element={<ServiceDetail />} />
         <Route path="backends" element={<Backends />} />
+        <Route path="backends/new" element={<BackendNew />} />
         <Route path="backends/:id" element={<BackendDetail />} />
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="ovh/:id" element={<OvhCredentialDetail />} />
