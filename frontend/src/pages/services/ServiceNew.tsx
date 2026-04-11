@@ -1,55 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { ServerIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import type { AxiosError, AxiosResponse } from 'axios';
 import { serviceApi, domainApi, routeApi } from '../../services/api';
-import {
-  ArrowLeftIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon,
-  ServerIcon, GlobeAltIcon, CogIcon, ArrowPathIcon,
-} from '@heroicons/react/24/outline';
 import StepServiceInfo from '../../components/serviceWizard/StepServiceInfo';
 import StepDomainRoute from '../../components/serviceWizard/StepDomainRoute';
 import StepOptions from '../../components/serviceWizard/StepOptions';
 import { DEFAULT_FORM_DATA } from '../../components/serviceWizard/wizardTypes';
 import type { WizardFormData } from '../../components/serviceWizard/wizardTypes';
 import type { Domain } from '../../types';
-import type { AxiosError, AxiosResponse } from 'axios';
+import NewPageHeader from '../../components/NewPageHeader';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 
-/** sessionStorage keys so the wizard state survives a trip to /backends/new. */
 const SS_FORM = 'serviceNew.formData';
-const SS_STEP = 'serviceNew.currentStep';
+const SS_PENDING_BACKEND = 'pendingBackendId';
 
-const STEPS = [
-  { id: 1, nameKey: 'wizard.stepService', icon: ServerIcon },
-  { id: 2, nameKey: 'wizard.stepDomainRoute', icon: GlobeAltIcon },
-  { id: 3, nameKey: 'wizard.stepOptions', icon: CogIcon },
-];
-
-function loadPersistedForm(): { formData: WizardFormData; currentStep: number } {
-  // Only resume the persisted form if we're coming back from /backends/new
-  // (BackendSelector left a pendingBackendId flag). Otherwise start fresh.
-  const resuming = !!sessionStorage.getItem('pendingBackendId');
-  if (!resuming) {
-    sessionStorage.removeItem(SS_FORM);
-    sessionStorage.removeItem(SS_STEP);
-    return { formData: { ...DEFAULT_FORM_DATA }, currentStep: 1 };
-  }
+function loadDraft(): WizardFormData | null {
   try {
     const raw = sessionStorage.getItem(SS_FORM);
-    const stepRaw = sessionStorage.getItem(SS_STEP);
-    if (raw) {
-      const formData = JSON.parse(raw) as WizardFormData;
-      const currentStep = stepRaw ? parseInt(stepRaw, 10) || 1 : 1;
-      return { formData, currentStep };
-    }
-  } catch { /* ignore */ }
-  return { formData: { ...DEFAULT_FORM_DATA }, currentStep: 1 };
+    if (!raw) return null;
+    return JSON.parse(raw) as WizardFormData;
+  } catch { return null; }
 }
 
-function clearPersistedForm(): void {
+function clearDraft(): void {
   sessionStorage.removeItem(SS_FORM);
-  sessionStorage.removeItem(SS_STEP);
+}
+
+function getReturnHint(returnTo: string | null): { label: string; to: string } | null {
+  if (!returnTo) return null;
+  return { label: 'the previous page', to: returnTo };
 }
 
 export default function ServiceNew() {
@@ -59,20 +42,29 @@ export default function ServiceNew() {
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
-  const initial = loadPersistedForm();
-  const [currentStep, setCurrentStep] = useState(initial.currentStep);
+  // On first mount, decide whether to resume a saved draft.
+  // Auto-resume silently when we're coming back from /backends/new
+  // (the BackendSelector placed a pendingBackendId). Otherwise show a banner.
+  const [formData, setFormData] = useState<WizardFormData>(() => {
+    const draft = loadDraft();
+    const hasPendingBackend = !!sessionStorage.getItem(SS_PENDING_BACKEND);
+    if (draft && hasPendingBackend) return draft;
+    return { ...DEFAULT_FORM_DATA };
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState<WizardFormData>(initial.formData);
+  const [showDraftBanner, setShowDraftBanner] = useState(() => {
+    const draft = loadDraft();
+    const hasPendingBackend = !!sessionStorage.getItem(SS_PENDING_BACKEND);
+    return !!draft && !hasPendingBackend;
+  });
 
-  // Persist wizard state on every change so BackendSelector-triggered
-  // navigation to /backends/new doesn't lose it.
+  const isDirty = formData.name.trim() !== '' || formData.backends.some(b => b.backendId);
+  const { confirmLeave } = useUnsavedChanges(isDirty && !isSubmitting);
+
+  // Persist on every change so a round-trip to /backends/new restores state.
   useEffect(() => {
     sessionStorage.setItem(SS_FORM, JSON.stringify(formData));
   }, [formData]);
-
-  useEffect(() => {
-    sessionStorage.setItem(SS_STEP, String(currentStep));
-  }, [currentStep]);
 
   const { data: domains } = useQuery<Domain[]>({
     queryKey: ['domains'],
@@ -92,15 +84,13 @@ export default function ServiceNew() {
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreateRoute')),
   });
 
-  const validateStep = (step: number): boolean => {
-    if (step === 1) {
-      if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
-      if (!formData.loadBalancer && !formData.host.trim()) { toast.error(t('services:wizard.hostRequired')); return false; }
-      if (formData.loadBalancer && formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
-        toast.error(t('services:wizard.backendUrlRequired')); return false;
-      }
+  const validateAll = (): boolean => {
+    if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
+    if (!formData.loadBalancer && !formData.host.trim()) { toast.error(t('services:wizard.hostRequired')); return false; }
+    if (formData.loadBalancer && formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
+      toast.error(t('services:wizard.backendUrlRequired')); return false;
     }
-    if (step === 2 && formData.createNewDomain && !formData.newDomainName.trim()) {
+    if (formData.createNewDomain && !formData.newDomainName.trim()) {
       toast.error(t('services:wizard.newDomainRequired')); return false;
     }
     return true;
@@ -109,7 +99,7 @@ export default function ServiceNew() {
   const getServiceUrl = (): string => {
     if (formData.loadBalancer && formData.backends.length > 0) {
       const first = formData.backends.find(b => b.backendId && b.port > 0);
-      if (first) return `${first.protocol}://resolved-at-apply:${first.port}`;
+      if (first) return `${first.protocol}://<backend>:${first.port}`;
     }
     return `${formData.protocol}://${formData.host}:${formData.port}`;
   };
@@ -120,13 +110,27 @@ export default function ServiceNew() {
   };
 
   const handleCancel = () => {
-    clearPersistedForm();
+    if (!confirmLeave()) return;
+    clearDraft();
     if (returnTo) navigate(returnTo);
     else navigate('/services');
   };
 
-  const handleSubmit = async (): Promise<void> => {
-    if (!validateStep(currentStep)) return;
+  const handleDiscardDraft = () => {
+    clearDraft();
+    setFormData({ ...DEFAULT_FORM_DATA });
+    setShowDraftBanner(false);
+  };
+
+  const handleResumeDraft = () => {
+    const draft = loadDraft();
+    if (draft) setFormData(draft);
+    setShowDraftBanner(false);
+  };
+
+  const handleSubmit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!validateAll()) return;
     setIsSubmitting(true);
     try {
       let domainId = formData.domainId;
@@ -134,7 +138,7 @@ export default function ServiceNew() {
         name: formData.name, description: formData.description,
         type: formData.routeType, protocol: formData.protocol,
         healthEndpoint: formData.healthEndpoint, environment: formData.environment,
-        tags: formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+        tags: formData.tags ? formData.tags.split(',').map(x => x.trim()).filter(Boolean) : [],
         loadBalancer: formData.loadBalancer, lbStrategy: formData.lbStrategy,
         lbStickySessions: formData.lbStickySessions, lbCookieName: formData.lbCookieName || null,
         lbHealthCheck: formData.lbHealthCheck, lbHealthPath: formData.lbHealthPath || null,
@@ -178,7 +182,7 @@ export default function ServiceNew() {
 
       toast.success(t('services:wizard.serviceCreated'));
       ['services', 'domains', 'routes', 'pending-changes', 'backends'].forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
-      clearPersistedForm();
+      clearDraft();
       if (returnTo) navigate(returnTo);
       else navigate(`/services/${serviceId}`);
     } catch (error) {
@@ -190,94 +194,76 @@ export default function ServiceNew() {
 
   return (
     <div className="p-8">
-      <button onClick={handleCancel}
-        className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6">
-        <ArrowLeftIcon className="h-4 w-4" />
-        Back
-      </button>
+      <div className="max-w-3xl mx-auto">
+        <NewPageHeader
+          title={t('services:wizard.newService')}
+          description="Configure a service, its routing domain and optional features."
+          icon={ServerIcon}
+          crumbs={[{ label: 'Services', to: '/services' }, { label: 'New' }]}
+          returnHint={getReturnHint(returnTo)}
+        />
 
-      <div className="flex items-center gap-4 mb-8">
-        <div className="p-4 rounded-xl bg-orange-500/20">
-          <ServerIcon className="h-8 w-8 text-orange-400" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('services:wizard.newService')}</h1>
-          <p className="text-content-secondary mt-1">
-            Configure a service, its routing and options in three steps.
-          </p>
-        </div>
-      </div>
-
-      <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden flex flex-col">
-        {/* Steps header */}
-        <div className="p-6 border-b border-border">
-          <div className="flex items-center justify-between">
-            {STEPS.map((step, idx) => {
-              const Icon = step.icon;
-              const done = currentStep > step.id;
-              const cur = currentStep === step.id;
-              return (
-                <div key={step.id} className="flex items-center flex-1">
-                  <button
-                    onClick={() => { if (done || cur) setCurrentStep(step.id); }}
-                    disabled={!done && !cur}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-                      cur ? 'bg-primary-600 text-content-primary' :
-                      done ? 'bg-green-600/20 text-green-400 hover:bg-green-600/30' :
-                      'bg-surface-tertiary text-content-muted'
-                    }`}
-                  >
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                      done ? 'bg-green-500' : cur ? 'bg-primary-500' : 'bg-border-secondary'
-                    }`}>
-                      {done ? <CheckIcon className="h-4 w-4 text-content-primary" /> : <Icon className="h-3.5 w-3.5 text-content-primary" />}
-                    </div>
-                    <span className="hidden sm:inline text-sm font-medium">{t(`services:${step.nameKey}`)}</span>
-                  </button>
-                  {idx < STEPS.length - 1 && <div className={`flex-1 h-0.5 mx-2 ${done ? 'bg-green-500' : 'bg-border-secondary'}`} />}
-                </div>
-              );
-            })}
+        {showDraftBanner && (
+          <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-center justify-between gap-4">
+            <div className="text-sm text-content-primary">
+              You have an unfinished service draft from a previous session.
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button onClick={handleResumeDraft}
+                className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 rounded text-sm text-amber-300">
+                Resume draft
+              </button>
+              <button onClick={handleDiscardDraft}
+                className="p-1.5 text-content-secondary hover:text-content-primary" aria-label="Discard draft">
+                <XCircleIcon className="h-5 w-5" />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Step body */}
-        <div className="p-6">
-          {currentStep === 1 && <StepServiceInfo formData={formData} setFormData={setFormData} />}
-          {currentStep === 2 && <StepDomainRoute formData={formData} setFormData={setFormData} domains={domains} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />}
-          {currentStep === 3 && <StepOptions formData={formData} setFormData={setFormData} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />}
-        </div>
+        <form onSubmit={handleSubmit}
+          className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
+          <section className="p-8 border-b border-border">
+            <div className="mb-6">
+              <div className="flex items-center gap-2 text-sm text-primary-400 uppercase tracking-wider font-semibold">
+                <span className="w-6 h-6 rounded-full bg-primary-500/20 flex items-center justify-center text-xs">1</span>
+                {t('services:wizard.stepService')}
+              </div>
+            </div>
+            <StepServiceInfo formData={formData} setFormData={setFormData} />
+          </section>
 
-        {/* Step footer */}
-        <div className="p-6 border-t border-border flex justify-between">
-          <button
-            onClick={currentStep === 1 ? handleCancel : () => setCurrentStep((p) => Math.max(p - 1, 1))}
-            className="flex items-center px-4 py-2 text-content-secondary hover:text-content-primary transition-colors"
-          >
-            <ChevronLeftIcon className="h-5 w-5 mr-1" />
-            {currentStep === 1 ? t('common:cancel') : t('services:wizard.previous')}
-          </button>
-          {currentStep < 3 ? (
-            <button
-              onClick={() => { if (validateStep(currentStep)) setCurrentStep((p) => Math.min(p + 1, 3)); }}
-              className="flex items-center px-6 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
-            >
-              {t('services:wizard.next')}<ChevronRightIcon className="h-5 w-5 ml-1" />
+          <section className="p-8 border-b border-border">
+            <div className="mb-6">
+              <div className="flex items-center gap-2 text-sm text-primary-400 uppercase tracking-wider font-semibold">
+                <span className="w-6 h-6 rounded-full bg-primary-500/20 flex items-center justify-center text-xs">2</span>
+                {t('services:wizard.stepDomainRoute')}
+              </div>
+            </div>
+            <StepDomainRoute formData={formData} setFormData={setFormData} domains={domains} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />
+          </section>
+
+          <section className="p-8 border-b border-border">
+            <div className="mb-6">
+              <div className="flex items-center gap-2 text-sm text-primary-400 uppercase tracking-wider font-semibold">
+                <span className="w-6 h-6 rounded-full bg-primary-500/20 flex items-center justify-center text-xs">3</span>
+                {t('services:wizard.stepOptions')}
+              </div>
+            </div>
+            <StepOptions formData={formData} setFormData={setFormData} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />
+          </section>
+
+          <div className="p-6 flex justify-end gap-3">
+            <button type="button" onClick={handleCancel} disabled={isSubmitting}
+              className="px-4 py-2 text-content-secondary hover:text-content-primary disabled:opacity-50">
+              {t('common:cancel')}
             </button>
-          ) : (
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="flex items-center px-6 py-2 bg-green-600 rounded-lg hover:bg-green-700 transition-colors text-white disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <><ArrowPathIcon className="h-5 w-5 mr-2 animate-spin" />{t('common:creating')}</>
-              ) : (
-                <><CheckIcon className="h-5 w-5 mr-2" />{t('services:wizard.createService')}</>
-              )}
+            <button type="submit" disabled={isSubmitting}
+              className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+              {isSubmitting ? t('common:creating') : t('services:wizard.createService')}
             </button>
-          )}
-        </div>
+          </div>
+        </form>
       </div>
     </div>
   );

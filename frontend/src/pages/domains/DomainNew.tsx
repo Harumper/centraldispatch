@@ -2,12 +2,20 @@ import { useState, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowLeftIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { domainApi, traefikApi } from '../../services/api';
 import type { TraefikInstance } from '../../types/models';
 import GeneralTab, { DOMAIN_FORM_INITIAL } from './GeneralTab';
 import type { DomainFormData } from './GeneralTab';
+import NewPageHeader from '../../components/NewPageHeader';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+
+function getReturnHint(returnTo: string | null): { label: string; to: string } | null {
+  if (!returnTo) return null;
+  if (returnTo.startsWith('/services/new')) return { label: 'service creation', to: returnTo };
+  return { label: 'the previous page', to: returnTo };
+}
 
 export default function DomainNew() {
   const navigate = useNavigate();
@@ -16,6 +24,9 @@ export default function DomainNew() {
   const returnTo = searchParams.get('returnTo');
 
   const [formData, setFormData] = useState<DomainFormData>({ ...DOMAIN_FORM_INITIAL });
+
+  const isDirty = formData.name !== '' || formData.description !== '' || formData.traefikId !== '';
+  const { confirmLeave } = useUnsavedChanges(isDirty);
 
   const { data: instances } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
@@ -37,6 +48,10 @@ export default function DomainNew() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!formData.name.trim()) {
+      toast.error('Domain name is required');
+      return;
+    }
     createMutation.mutate({
       ...formData,
       traefikId: formData.traefikId || null,
@@ -45,39 +60,32 @@ export default function DomainNew() {
   };
 
   const handleCancel = () => {
+    if (!confirmLeave()) return;
     if (returnTo) navigate(returnTo);
     else navigate('/domains');
   };
 
   return (
     <div className="p-8">
-      <button onClick={handleCancel}
-        className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6">
-        <ArrowLeftIcon className="h-4 w-4" />
-        Back
-      </button>
-
-      <div className="flex items-center gap-4 mb-8">
-        <div className="p-4 rounded-xl bg-cyan-500/20">
-          <GlobeAltIcon className="h-8 w-8 text-cyan-400" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">New domain</h1>
-          <p className="text-content-secondary mt-1">
-            Configure a domain to route incoming traffic through a Traefik instance.
-          </p>
-        </div>
-      </div>
-
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        <GeneralTab
-          formData={formData}
-          setFormData={setFormData}
-          editingDomain={null}
-          instances={instances}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
+      <div className="max-w-3xl mx-auto">
+        <NewPageHeader
+          title="New domain"
+          description="Configure a domain to route incoming traffic through a Traefik instance."
+          icon={GlobeAltIcon}
+          crumbs={[{ label: 'Domains', to: '/domains' }, { label: 'New' }]}
+          returnHint={getReturnHint(returnTo)}
         />
+
+        <div className="bg-surface-secondary rounded-xl border border-border p-8">
+          <GeneralTab
+            formData={formData}
+            setFormData={setFormData}
+            editingDomain={null}
+            instances={instances}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+          />
+        </div>
       </div>
     </div>
   );
