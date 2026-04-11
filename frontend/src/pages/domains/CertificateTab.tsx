@@ -7,6 +7,7 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import WildcardSansSection from './WildcardSansSection';
 import type { Domain, CertificateType } from '../../types';
 import type { DomainFormData } from './GeneralTab';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface CertificateInfo {
   exists: boolean;
@@ -133,11 +134,11 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
               <>
                 <div className="flex items-center justify-between mt-2">
                   <span className="text-sm text-gray-400">Generated</span>
-                  <span className="text-gray-300">{new Date(certInfo.certificate.generatedAt).toLocaleString()}</span>
+                  <span className="text-gray-300">{formatDateTime(certInfo.certificate.generatedAt)}</span>
                 </div>
                 <div className="flex items-center justify-between mt-2">
                   <span className="text-sm text-gray-400">Expires</span>
-                  <span className="text-gray-300">{new Date(certInfo.certificate.expiresAt).toLocaleString()}</span>
+                  <span className="text-gray-300">{formatDateTime(certInfo.certificate.expiresAt)}</span>
                 </div>
                 <div className="flex items-center justify-between mt-2">
                   <span className="text-sm text-gray-400">Files</span>

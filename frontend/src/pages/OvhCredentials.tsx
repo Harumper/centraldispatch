@@ -9,6 +9,7 @@ import { PlusIcon, CloudIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import OvhCredentialForm from './ovhCredentials/OvhCredentialForm';
 import type { OvhFormData } from './ovhCredentials/OvhCredentialForm';
+import { formatDate } from '../utils/formatDate';
 
 interface OvhCredentialWithCount extends OvhCredential {
   _count?: { domains?: number };
@@ -96,11 +97,11 @@ export default function OvhCredentials() {
                 </div>
                 <div>
                   <p className="text-xs text-content-muted">{t('common:time.lastUsed')}</p>
-                  <p className="text-content-primary mt-0.5">{cred.lastUsedAt ? new Date(cred.lastUsedAt).toLocaleDateString() : t('common:never')}</p>
+                  <p className="text-content-primary mt-0.5">{cred.lastUsedAt ? formatDate(cred.lastUsedAt) : t('common:never')}</p>
                 </div>
                 <div>
                   <p className="text-xs text-content-muted">{t('common:time.created')}</p>
-                  <p className="text-content-primary mt-0.5">{new Date(cred.createdAt).toLocaleDateString()}</p>
+                  <p className="text-content-primary mt-0.5">{formatDate(cred.createdAt)}</p>
                 </div>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Backend } from '../../types/models';
 import { TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import Gate from '../../components/Gate';
 
 interface AdvancedTabProps {
   backend: Backend;
@@ -34,11 +35,13 @@ export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: Ad
               </p>
             </div>
           )}
-          <button onClick={onDelete} disabled={!canDelete || isDeleting}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white disabled:opacity-50 disabled:cursor-not-allowed">
-            <TrashIcon className="h-4 w-4" />
-            {isDeleting ? t('button.deleting') : t('button.deleteBackend')}
-          </button>
+          <Gate permission="backends:delete">
+            <button onClick={onDelete} disabled={!canDelete || isDeleting}
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white disabled:opacity-50 disabled:cursor-not-allowed">
+              <TrashIcon className="h-4 w-4" />
+              {isDeleting ? t('button.deleting') : t('button.deleteBackend')}
+            </button>
+          </Gate>
         </div>
       </div>
     </div>

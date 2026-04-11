@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Backend } from '../../types/models';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface HealthTabProps {
   backend: Backend;
@@ -29,7 +30,7 @@ export default function BackendHealthTab({ backend, onCheck, isChecking }: Healt
               {backend.reachable ? t('detail.reachable') : t('detail.unreachable')}
             </p>
             <p className="text-sm text-content-muted">
-              {t('health.lastChecked')}: {backend.lastCheckedAt ? new Date(backend.lastCheckedAt).toLocaleString() : '—'}
+              {t('health.lastChecked')}: {formatDateTime(backend.lastCheckedAt)}
             </p>
           </div>
         </div>

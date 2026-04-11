@@ -9,6 +9,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { ContainerUpdateConfig, ContainerUpdateLog } from '../../types';
 import { useConfirm } from '../../components/ConfirmModal';
+import { formatDate, formatDateTime } from '../../utils/formatDate';
 
 interface UpdateStatusData {
   config?: ContainerUpdateConfig;
@@ -62,7 +63,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
             {updateStatus?.config?.checkSchedule || 'Not set'}
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            Last check: {updateStatus?.config?.lastCheckAt ? new Date(updateStatus.config.lastCheckAt).toLocaleString() : 'Never'}
+            Last check: {formatDateTime(updateStatus?.config?.lastCheckAt)}
           </p>
         </div>
         <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
@@ -79,7 +80,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
             <span className="text-sm text-gray-400">Last Update</span>
           </div>
           <div className="text-sm text-white">
-            {updateStatus?.config?.lastUpdateAt ? new Date(updateStatus.config.lastUpdateAt).toLocaleString() : 'Never'}
+            {formatDateTime(updateStatus?.config?.lastUpdateAt)}
           </div>
           <p className="text-xs text-gray-500 mt-1">{updateStatus?.instances?.running || 0} running instances</p>
         </div>
@@ -97,7 +98,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
               <div key={pending.instanceId} className="flex items-center justify-between bg-gray-800/50 rounded-lg p-3">
                 <div>
                   <span className="text-white font-medium">{pending.instanceName}</span>
-                  <span className="text-gray-500 text-sm ml-2">Checked: {new Date(pending.checkedAt).toLocaleString()}</span>
+                  <span className="text-gray-500 text-sm ml-2">Checked: {formatDateTime(pending.checkedAt)}</span>
                 </div>
                 <button
                   onClick={async () => {
@@ -173,7 +174,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs text-gray-500">{new Date(log.checkedAt).toLocaleDateString()}</div>
+                    <div className="text-xs text-gray-500">{formatDate(log.checkedAt)}</div>
                     <div className="text-xs text-gray-500">{new Date(log.checkedAt).toLocaleTimeString()}</div>
                   </div>
                 </div>

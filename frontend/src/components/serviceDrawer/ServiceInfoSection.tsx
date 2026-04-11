@@ -8,6 +8,7 @@ import {
   ServerIcon,
 } from '@heroicons/react/24/outline';
 import type { Service } from '../../types/models';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface ServiceInfoForm {
   name: string;
@@ -216,7 +217,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
               )}
               {service.lastCheckedAt && (
                 <p className="text-xs text-content-muted">
-                  {t('services:drawer.lastHealthCheck')}: {new Date(service.lastCheckedAt).toLocaleString()}
+                  {t('services:drawer.lastHealthCheck')}: {formatDateTime(service.lastCheckedAt)}
                 </p>
               )}
             </div>

@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { ComponentType } from 'react';
 import type { User, UserRole, UserStatus } from '../../types/models';
+import { formatDate } from '../../utils/formatDate';
 
 interface BadgeConfig {
   label: string;
@@ -123,7 +124,7 @@ export default function UserTable({
                 {user.lastLoginAt ? (
                   <div>
                     <div className="text-sm text-content-secondary">
-                      {new Date(user.lastLoginAt).toLocaleDateString()}
+                      {formatDate(user.lastLoginAt)}
                     </div>
                     <div className="text-xs text-content-muted">
                       {user.loginCount} login(s)

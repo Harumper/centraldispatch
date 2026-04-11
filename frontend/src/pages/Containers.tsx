@@ -10,6 +10,7 @@ import LogsModal from '../components/LogsModal';
 import UpdateProgressModal from '../components/updateProgressModal';
 import TraefikTab from './containers/TraefikTab';
 import PendingUpdatesSection from './containers/PendingUpdatesSection';
+import Gate from '../components/Gate';
 import ConfigPreviewModal, { type ConfigPreviewData } from './containers/ConfigPreviewModal';
 import useContainerMutations from './containers/useContainerMutations';
 import { PlusIcon } from '@heroicons/react/24/outline';
@@ -89,12 +90,14 @@ export default function Containers() {
           <h1 className="text-2xl font-bold text-content-primary">{t('containers:title')}</h1>
           <p className="text-content-secondary mt-1">{t('containers:subtitle')}</p>
         </div>
-        <button
-          onClick={() => navigate('/containers/new')}
-          className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white font-medium"
-        >
-          <PlusIcon className="h-5 w-5" />{t('containers:newInstance')}
-        </button>
+        <Gate permission="traefik:write">
+          <button
+            onClick={() => navigate('/containers/new')}
+            className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white font-medium"
+          >
+            <PlusIcon className="h-5 w-5" />{t('containers:newInstance')}
+          </button>
+        </Gate>
       </div>
 
       {/* Instance List */}

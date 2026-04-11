@@ -5,6 +5,7 @@ import { dynhostApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import type { Domain, DynHostProvider } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface DynHostConfigData {
   enabled: boolean;
@@ -153,7 +154,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
         {dynhostConfig?.lastUpdate && (
           <div className="flex items-center justify-between mt-2">
             <span className="text-sm text-gray-400">Last Update</span>
-            <span className="text-gray-300">{new Date(dynhostConfig.lastUpdate).toLocaleString()}</span>
+            <span className="text-gray-300">{formatDateTime(dynhostConfig.lastUpdate)}</span>
           </div>
         )}
         {dynhostConfig?.lastError && !publicIp && (

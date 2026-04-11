@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import DomainCard from './domains/DomainCard';
 import type { DomainWithCounts } from './domains/DomainCard';
+import Gate from '../components/Gate';
 
 export default function Domains() {
   const { t } = useTranslation(['domains', 'common']);
@@ -59,10 +60,12 @@ export default function Domains() {
             className="flex items-center px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary">
             <ArrowDownTrayIcon className="h-5 w-5 mr-2" />{t('domains:caRoot')}
           </button>
-          <button onClick={() => navigate('/domains/new')}
-            className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-            <PlusIcon className="h-5 w-5 mr-2" />{t('domains:addDomain')}
-          </button>
+          <Gate permission="domains:write">
+            <button onClick={() => navigate('/domains/new')}
+              className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
+              <PlusIcon className="h-5 w-5 mr-2" />{t('domains:addDomain')}
+            </button>
+          </Gate>
         </div>
       </div>
 
@@ -83,9 +86,11 @@ export default function Domains() {
         <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
           <GlobeAltIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
           <p className="text-content-secondary">{t('domains:noDomains')}</p>
-          <button onClick={() => navigate('/domains/new')} className="mt-4 text-primary-400 hover:text-primary-300">
-            Add your first domain
-          </button>
+          <Gate permission="domains:write">
+            <button onClick={() => navigate('/domains/new')} className="mt-4 text-primary-400 hover:text-primary-300">
+              Add your first domain
+            </button>
+          </Gate>
         </div>
       )}
     </div>

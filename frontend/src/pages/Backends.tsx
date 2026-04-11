@@ -6,6 +6,8 @@ import { PlusIcon, ServerStackIcon, MagnifyingGlassIcon } from '@heroicons/react
 import type { AxiosResponse } from 'axios';
 import { backendApi } from '../services/api';
 import type { Backend } from '../types/models';
+import { formatDate } from '../utils/formatDate';
+import Gate from '../components/Gate';
 
 export default function Backends() {
   const { t } = useTranslation(['backends', 'common']);
@@ -47,11 +49,13 @@ export default function Backends() {
           <h1 className="text-2xl font-bold text-content-primary">{t('backends:title')}</h1>
           <p className="text-content-secondary mt-1">{t('backends:subtitle')}</p>
         </div>
-        <button onClick={() => navigate('/backends/new')}
-          className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-          <PlusIcon className="h-5 w-5 mr-2" />
-          {t('backends:addBackend')}
-        </button>
+        <Gate permission="backends:write">
+          <button onClick={() => navigate('/backends/new')}
+            className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
+            <PlusIcon className="h-5 w-5 mr-2" />
+            {t('backends:addBackend')}
+          </button>
+        </Gate>
       </div>
 
       {/* Filters */}
@@ -121,12 +125,12 @@ export default function Backends() {
                   <div>
                     <p className="text-xs text-content-muted">{t('common:time.lastChecked')}</p>
                     <p className="text-content-primary mt-0.5">
-                      {b.lastCheckedAt ? new Date(b.lastCheckedAt).toLocaleDateString() : t('common:time.never')}
+                      {b.lastCheckedAt ? formatDate(b.lastCheckedAt) : t('common:time.never')}
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-content-muted">{t('common:time.created')}</p>
-                    <p className="text-content-primary mt-0.5">{new Date(b.createdAt).toLocaleDateString()}</p>
+                    <p className="text-content-primary mt-0.5">{formatDate(b.createdAt)}</p>
                   </div>
                 </div>
               </div>
@@ -137,9 +141,11 @@ export default function Backends() {
         <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
           <ServerStackIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
           <p className="text-content-secondary">{t('backends:noBackends')}</p>
-          <button onClick={() => navigate('/backends/new')} className="mt-4 text-primary-400 hover:text-primary-300">
-            {t('backends:createFirst')}
-          </button>
+          <Gate permission="backends:write">
+            <button onClick={() => navigate('/backends/new')} className="mt-4 text-primary-400 hover:text-primary-300">
+              {t('backends:createFirst')}
+            </button>
+          </Gate>
         </div>
       )}
     </div>

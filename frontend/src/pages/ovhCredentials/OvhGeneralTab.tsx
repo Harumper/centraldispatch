@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { endpoints } from './OvhCredentialForm';
+import { formatDate } from '../../utils/formatDate';
 
 interface InfoCardProps { label: string; value: string }
 function InfoCard({ label, value }: InfoCardProps) {
@@ -67,8 +68,8 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
             <InfoCard label={t('ovh:general.name')} value={credential.name} />
             <InfoCard label={t('ovh:general.endpoint')} value={credential.endpoint} />
             <InfoCard label={t('ovh:general.status')} value={credential.isActive ? t('common:status.active') : t('common:status.inactive')} />
-            <InfoCard label={t('ovh:general.created')} value={new Date(credential.createdAt).toLocaleDateString()} />
-            <InfoCard label={t('ovh:general.lastUsed')} value={credential.lastUsedAt ? new Date(credential.lastUsedAt).toLocaleDateString() : t('common:never')} />
+            <InfoCard label={t('ovh:general.created')} value={formatDate(credential.createdAt)} />
+            <InfoCard label={t('ovh:general.lastUsed')} value={credential.lastUsedAt ? formatDate(credential.lastUsedAt) : t('common:never')} />
             <InfoCard label={t('ovh:general.domains')} value={String(credential.domains.length)} />
           </div>
         ) : (

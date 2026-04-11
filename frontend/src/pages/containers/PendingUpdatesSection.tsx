@@ -6,6 +6,7 @@ import {
   ExclamationTriangleIcon,
   ArrowUpCircleIcon,
 } from '@heroicons/react/24/outline';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface PendingInstance {
   instanceId: string;
@@ -48,7 +49,7 @@ export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesS
             <div>
               <span className="text-content-primary font-medium">{pending.instanceName}</span>
               <span className="text-content-muted text-sm ml-2">
-                Checked: {new Date(pending.checkedAt).toLocaleString()}
+                Checked: {formatDateTime(pending.checkedAt)}
               </span>
             </div>
             <button

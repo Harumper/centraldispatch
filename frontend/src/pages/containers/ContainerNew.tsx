@@ -11,6 +11,9 @@ import InstanceFormFields from './InstanceFormFields';
 import { INITIAL_FORM_DATA, type InstanceFormData } from './instanceFormTypes';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { useFormDraft } from '../../hooks/useFormDraft';
+
+const DRAFT_KEY = 'containerNew.draft';
 
 export default function ContainerNew() {
   const { t } = useTranslation(['containers', 'common']);
@@ -19,7 +22,10 @@ export default function ContainerNew() {
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
-  const [formData, setFormData] = useState<InstanceFormData>({ ...INITIAL_FORM_DATA });
+  const [formData, setFormData, clearDraft] = useFormDraft<InstanceFormData>(
+    DRAFT_KEY,
+    { ...INITIAL_FORM_DATA },
+  );
   const [error, setError] = useState<string | null>(null);
 
   const isDirty = formData.name !== '' || formData.description !== '';
@@ -42,6 +48,7 @@ export default function ContainerNew() {
     onSuccess: (r) => {
       toast.success(t('containers:newPage.created'));
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+      clearDraft();
       const newId = r.data?.id as string | undefined;
       if (returnTo) navigate(returnTo);
       else if (newId) navigate(`/containers/${newId}`);
@@ -69,6 +76,7 @@ export default function ContainerNew() {
 
   const handleCancel = () => {
     if (!confirmLeave()) return;
+    clearDraft();
     if (returnTo) navigate(returnTo);
     else navigate('/containers');
   };

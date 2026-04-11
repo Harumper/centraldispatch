@@ -1,6 +1,7 @@
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
+import ErrorBoundary from './ErrorBoundary';
 import {
   HomeIcon,
   ServerStackIcon,
@@ -44,6 +45,7 @@ const navigation: NavItem[] = [
 export default function Layout() {
   const { user, logout } = useAuthStore();
   const { t } = useTranslation('nav');
+  const { pathname } = useLocation();
 
   return (
     <div className="min-h-screen bg-surface-primary flex">
@@ -99,9 +101,12 @@ export default function Layout() {
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* Main content — ErrorBoundary keyed on pathname so navigating
+          to a different page resets the boundary automatically. */}
       <main className="flex-1 overflow-auto">
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );

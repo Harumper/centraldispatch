@@ -1,8 +1,41 @@
+import i18n from '../i18n';
+
 /**
- * Format a date string to a localized date/time display.
- * Returns 'N/A' if the date is null/undefined.
+ * Convert the current i18n language to a BCP 47 locale tag accepted by Intl.
+ * Add new entries here as new languages are supported.
  */
-export function formatDate(date: string | null | undefined): string {
-  if (!date) return 'N/A';
-  return new Date(date).toLocaleString();
+function currentLocale(): string {
+  switch (i18n.language) {
+    case 'fr':
+    case 'fr-FR':
+      return 'fr-FR';
+    case 'en':
+    case 'en-US':
+    default:
+      return 'en-US';
+  }
+}
+
+const DASH = '—';
+
+/**
+ * Format an ISO date (or Date) as a localized date string.
+ * Returns a dash for null/undefined/invalid values so callers don't need to
+ * sprinkle ternaries everywhere.
+ */
+export function formatDate(iso: string | Date | null | undefined): string {
+  if (!iso) return DASH;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return DASH;
+  return d.toLocaleDateString(currentLocale());
+}
+
+/**
+ * Format an ISO date (or Date) as a localized date + time string.
+ */
+export function formatDateTime(iso: string | Date | null | undefined): string {
+  if (!iso) return DASH;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return DASH;
+  return d.toLocaleString(currentLocale());
 }

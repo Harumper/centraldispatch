@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { Service } from '../../types/models';
 import type { AxiosResponse, AxiosError } from 'axios';
+import { formatDate } from '../../utils/formatDate';
 
 interface ArchivedSectionProps {
   isExpanded: boolean;
@@ -103,7 +104,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
               <div>
                 <span className="text-content-secondary">{service.name}</span>
                 <span className="text-xs text-content-muted ml-2">
-                  {t('services:archiveSection.archived')} {service.archivedAt ? new Date(service.archivedAt).toLocaleDateString() : ''}
+                  {t('services:archiveSection.archived')} {service.archivedAt ? formatDate(service.archivedAt) : ''}
                 </span>
                 {service.backends?.[0] && (
                   <span className="text-xs text-content-muted ml-2 font-mono">

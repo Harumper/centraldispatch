@@ -8,6 +8,7 @@ import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { useFormDraft } from '../../hooks/useFormDraft';
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
@@ -15,11 +16,21 @@ const INPUT_OK = 'border-border-secondary';
 const INPUT_ERR = 'border-red-500';
 
 const SS_PENDING_BACKEND = 'pendingBackendId';
+const DRAFT_KEY = 'backendNew.draft';
 
 interface FieldErrors {
   name?: string;
   host?: string;
 }
+
+interface DraftState {
+  name: string;
+  host: string;
+  description: string;
+  tagsInput: string;
+}
+
+const INITIAL_DRAFT: DraftState = { name: '', host: '', description: '', tagsInput: '' };
 
 export default function BackendNew() {
   const { t } = useTranslation(['backends', 'common']);
@@ -28,10 +39,8 @@ export default function BackendNew() {
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
-  const [name, setName] = useState('');
-  const [host, setHost] = useState('');
-  const [description, setDescription] = useState('');
-  const [tagsInput, setTagsInput] = useState('');
+  const [draft, setDraft, clearDraft] = useFormDraft<DraftState>(DRAFT_KEY, INITIAL_DRAFT);
+  const { name, host, description, tagsInput } = draft;
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const isDirty = !!(name || host || description || tagsInput);
@@ -49,6 +58,7 @@ export default function BackendNew() {
     onSuccess: (r) => {
       toast.success(t('backends:toasts.created'));
       queryClient.invalidateQueries({ queryKey: ['backends'] });
+      clearDraft();
       const newId = r.data?.id as string | undefined;
       if (returnTo && newId) {
         sessionStorage.setItem(SS_PENDING_BACKEND, newId);
@@ -84,6 +94,7 @@ export default function BackendNew() {
 
   const handleCancel = () => {
     if (!confirmLeave()) return;
+    clearDraft();
     if (returnTo) navigate(returnTo);
     else navigate('/backends');
   };
@@ -109,7 +120,7 @@ export default function BackendNew() {
               id="backend-name"
               type="text"
               value={name}
-              onChange={(e) => { setName(e.target.value); if (errors.name) setErrors({ ...errors, name: undefined }); }}
+              onChange={(e) => { setDraft({ ...draft, name: e.target.value }); if (errors.name) setErrors({ ...errors, name: undefined }); }}
               placeholder={t('backends:form.namePlaceholder')}
               className={`${INPUT_CLASS} ${errors.name ? INPUT_ERR : INPUT_OK}`}
               disabled={busy}
@@ -130,7 +141,7 @@ export default function BackendNew() {
               id="backend-host"
               type="text"
               value={host}
-              onChange={(e) => { setHost(e.target.value); if (errors.host) setErrors({ ...errors, host: undefined }); }}
+              onChange={(e) => { setDraft({ ...draft, host: e.target.value }); if (errors.host) setErrors({ ...errors, host: undefined }); }}
               placeholder={t('backends:form.hostPlaceholder')}
               className={`${INPUT_CLASS} ${errors.host ? INPUT_ERR : INPUT_OK}`}
               disabled={busy}
@@ -150,7 +161,7 @@ export default function BackendNew() {
               id="backend-description"
               type="text"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               placeholder={t('backends:form.descriptionPlaceholder')}
               className={`${INPUT_CLASS} ${INPUT_OK}`}
               disabled={busy}
@@ -163,7 +174,7 @@ export default function BackendNew() {
               id="backend-tags"
               type="text"
               value={tagsInput}
-              onChange={(e) => setTagsInput(e.target.value)}
+              onChange={(e) => setDraft({ ...draft, tagsInput: e.target.value })}
               placeholder={t('backends:form.tagsPlaceholder')}
               className={`${INPUT_CLASS} ${INPUT_OK}`}
               disabled={busy}

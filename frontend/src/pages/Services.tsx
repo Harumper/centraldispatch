@@ -15,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { Service, Domain } from '../types/models';
 import type { AxiosResponse, AxiosError } from 'axios';
+import Gate from '../components/Gate';
 
 interface DomainGroup {
   domain: Domain | undefined;
@@ -184,13 +185,15 @@ export default function Services() {
             <ArrowPathIcon className={`h-5 w-5 mr-2 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
             {t('services:checkAllHealth')}
           </button>
-          <button
-            onClick={() => navigate('/services/new')}
-            className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
-          >
-            <PlusIcon className="h-5 w-5 mr-2" />
-            {t('services:addService')}
-          </button>
+          <Gate permission="services:write">
+            <button
+              onClick={() => navigate('/services/new')}
+              className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+            >
+              <PlusIcon className="h-5 w-5 mr-2" />
+              {t('services:addService')}
+            </button>
+          </Gate>
         </div>
       </div>
 
@@ -249,12 +252,14 @@ export default function Services() {
         <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
           <ServerIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
           <p className="text-content-secondary">{t('services:noServices')}</p>
-          <button
-            onClick={() => navigate('/services/new')}
-            className="mt-4 text-primary-400 hover:text-primary-300"
-          >
-            {t('services:addService')}
-          </button>
+          <Gate permission="services:write">
+            <button
+              onClick={() => navigate('/services/new')}
+              className="mt-4 text-primary-400 hover:text-primary-300"
+            >
+              {t('services:addService')}
+            </button>
+          </Gate>
         </div>
       )}
 

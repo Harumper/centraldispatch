@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,9 @@ import GeneralTab, { DOMAIN_FORM_INITIAL } from './GeneralTab';
 import type { DomainFormData } from './GeneralTab';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { useFormDraft } from '../../hooks/useFormDraft';
+
+const DRAFT_KEY = 'domainNew.draft';
 
 export default function DomainNew() {
   const { t } = useTranslation(['domains', 'common']);
@@ -19,7 +22,10 @@ export default function DomainNew() {
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
-  const [formData, setFormData] = useState<DomainFormData>({ ...DOMAIN_FORM_INITIAL });
+  const [formData, setFormData, clearDraft] = useFormDraft<DomainFormData>(
+    DRAFT_KEY,
+    { ...DOMAIN_FORM_INITIAL },
+  );
 
   const isDirty = formData.name !== '' || formData.description !== '' || formData.traefikId !== '';
   const { confirmLeave } = useUnsavedChanges(isDirty);
@@ -40,6 +46,7 @@ export default function DomainNew() {
     onSuccess: (r) => {
       toast.success(t('domains:newPage.created'));
       queryClient.invalidateQueries({ queryKey: ['domains'] });
+      clearDraft();
       const newId = r.data?.id as string | undefined;
       if (returnTo && newId) {
         sessionStorage.setItem('pendingDomainId', newId);
@@ -68,6 +75,7 @@ export default function DomainNew() {
 
   const handleCancel = () => {
     if (!confirmLeave()) return;
+    clearDraft();
     if (returnTo) navigate(returnTo);
     else navigate('/domains');
   };
