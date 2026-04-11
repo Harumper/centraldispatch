@@ -51,25 +51,29 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
   const [dynhostForm, setDynhostForm] = useState<DynHostFormState>(DYNHOST_FORM_INITIAL);
   const [dynhostConfig, setDynhostConfig] = useState<DynHostConfigData | null>(null);
 
+  const reloadConfig = (): void => {
+    if (!domain?.id) return;
+    dynhostApi.getConfig(domain.id)
+      .then((res: AxiosResponse<DynHostConfigData>) => {
+        setDynhostConfig(res.data);
+        if (res.data && !res.data.error) {
+          setDynhostForm({
+            enabled: res.data.enabled,
+            provider: (res.data.provider as DynHostProvider) || 'OVH',
+            hostname: res.data.hostname || '',
+            username: '', password: '',
+            checkInterval: res.data.checkInterval || 300,
+          });
+        } else {
+          setDynhostForm(DYNHOST_FORM_INITIAL);
+        }
+      })
+      .catch(() => { setDynhostConfig(null); setDynhostForm(DYNHOST_FORM_INITIAL); });
+  };
+
   useEffect(() => {
-    if (domain?.id) {
-      dynhostApi.getConfig(domain.id)
-        .then((res: AxiosResponse<DynHostConfigData>) => {
-          setDynhostConfig(res.data);
-          if (res.data && !res.data.error) {
-            setDynhostForm({
-              enabled: res.data.enabled,
-              provider: (res.data.provider as DynHostProvider) || 'OVH',
-              hostname: res.data.hostname || '',
-              username: '', password: '',
-              checkInterval: res.data.checkInterval || 300,
-            });
-          } else {
-            setDynhostForm(DYNHOST_FORM_INITIAL);
-          }
-        })
-        .catch(() => { setDynhostConfig(null); setDynhostForm(DYNHOST_FORM_INITIAL); });
-    }
+    reloadConfig();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [domain?.id]);
 
   const saveDynhostMutation = useMutation({
@@ -78,6 +82,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
     onSuccess: () => {
       toast.success('DynHost configuration saved');
       queryClient.invalidateQueries({ queryKey: ['domains'] });
+      reloadConfig();
     },
     onError: (error: AxiosError<{ error?: string }>) => {
       toast.error(error.response?.data?.error || 'Failed to save DynHost config');
