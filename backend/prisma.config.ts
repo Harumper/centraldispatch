@@ -4,7 +4,7 @@ import { defineConfig } from 'prisma/config';
 export default defineConfig({
   earlyAccess: true,
   schema: path.join(__dirname, 'src', 'prisma', 'schema.prisma'),
-  migrate: {
+  datasource: {
     async url() {
       return process.env.DATABASE_URL!;
     },
