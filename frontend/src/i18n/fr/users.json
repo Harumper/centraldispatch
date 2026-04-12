@@ -38,8 +38,23 @@
     "roleAdmin": "Admin — Accès complet",
     "createUser": "Créer l'utilisateur"
   },
+  "detail": {
+    "information": "Informations de l'utilisateur",
+    "you": "vous",
+    "pendingTitle": "Cet utilisateur est en attente d'approbation",
+    "assignRole": "Attribuer un rôle",
+    "awaitingApproval": "utilisateur(s) en attente d'approbation",
+    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer {{name}} ? Cette action est irréversible.",
+    "deleteWarning": "Supprimer définitivement ce compte utilisateur et toutes les données associées."
+  },
   "toasts": {
     "created": "Utilisateur créé avec succès",
-    "createFailed": "Échec de la création de l'utilisateur"
+    "createFailed": "Échec de la création de l'utilisateur",
+    "updated": "Utilisateur mis à jour",
+    "deleted": "Utilisateur supprimé",
+    "approved": "Utilisateur approuvé",
+    "rejected": "Utilisateur rejeté",
+    "approveFailed": "Échec de l'approbation",
+    "rejectFailed": "Échec du rejet"
   }
 }

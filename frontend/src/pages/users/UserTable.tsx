@@ -1,13 +1,12 @@
 import {
   UserIcon,
-  TrashIcon,
-  PencilIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  ClockIcon,
   KeyIcon,
   EyeIcon,
   WrenchScrewdriverIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  ClockIcon,
+  ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType } from 'react';
 import type { User, UserRole, UserStatus } from '../../types/models';
@@ -19,13 +18,13 @@ interface BadgeConfig {
   icon: ComponentType<{ className?: string }>;
 }
 
-const ROLE_BADGES: Record<UserRole, BadgeConfig> = {
+export const ROLE_BADGES: Record<UserRole, BadgeConfig> = {
   ADMIN: { label: 'Admin', color: 'bg-red-600 text-content-primary', icon: KeyIcon },
   OPERATOR: { label: 'Operator', color: 'bg-yellow-600 text-content-primary', icon: WrenchScrewdriverIcon },
   VIEWER: { label: 'Viewer', color: 'bg-blue-600 text-content-primary', icon: EyeIcon },
 };
 
-const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
+export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
   ACTIVE: { label: 'Active', color: 'bg-green-600 text-content-primary', icon: CheckCircleIcon },
   INACTIVE: { label: 'Inactive', color: 'bg-gray-600 text-content-primary', icon: XCircleIcon },
   PENDING: { label: 'Pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
@@ -34,40 +33,20 @@ const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
 interface UserTableProps {
   users: User[];
   currentUserEmail: string | undefined;
-  onEdit: (user: User) => void;
-  onDelete: (user: User) => void;
-  onApprove: (user: User) => void;
+  onRowClick: (user: User) => void;
 }
 
-export default function UserTable({
-  users,
-  currentUserEmail,
-  onEdit,
-  onDelete,
-  onApprove,
-}: UserTableProps) {
+export default function UserTable({ users, currentUserEmail, onRowClick }: UserTableProps) {
   return (
     <table className="w-full">
       <thead className="bg-surface-tertiary">
         <tr>
-          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">
-            User
-          </th>
-          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">
-            Role
-          </th>
-          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">
-            Status
-          </th>
-          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">
-            Role Source
-          </th>
-          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">
-            Last Login
-          </th>
-          <th className="px-4 py-3 text-right text-xs font-medium text-content-secondary uppercase tracking-wider">
-            Actions
-          </th>
+          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">User</th>
+          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Role</th>
+          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Status</th>
+          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Role Source</th>
+          <th className="px-4 py-3 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">Last Login</th>
+          <th className="px-4 py-3 w-8" />
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -78,7 +57,8 @@ export default function UserTable({
           const StatusIcon = statusBadge?.icon || CheckCircleIcon;
 
           return (
-            <tr key={user.id} className="hover:bg-surface-tertiary/50">
+            <tr key={user.id} onClick={() => onRowClick(user)}
+              className="hover:bg-surface-tertiary/50 cursor-pointer">
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-surface-tertiary flex items-center justify-center">
@@ -123,44 +103,15 @@ export default function UserTable({
               <td className="px-4 py-3">
                 {user.lastLoginAt ? (
                   <div>
-                    <div className="text-sm text-content-secondary">
-                      {formatDate(user.lastLoginAt)}
-                    </div>
-                    <div className="text-xs text-content-muted">
-                      {user.loginCount} login(s)
-                    </div>
+                    <div className="text-sm text-content-secondary">{formatDate(user.lastLoginAt)}</div>
+                    <div className="text-xs text-content-muted">{user.loginCount} login(s)</div>
                   </div>
                 ) : (
                   <span className="text-content-muted text-sm">Never</span>
                 )}
               </td>
-              <td className="px-4 py-3 text-right">
-                <div className="flex items-center justify-end gap-2">
-                  {user.status === 'PENDING' && (
-                    <button
-                      onClick={() => onApprove(user)}
-                      className="p-1.5 text-orange-400 hover:text-orange-300 hover:bg-surface-tertiary rounded-lg transition-colors"
-                      title="Review"
-                    >
-                      <CheckCircleIcon className="h-5 w-5" />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => onEdit(user)}
-                    className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors"
-                    title="Edit"
-                  >
-                    <PencilIcon className="h-5 w-5" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(user)}
-                    disabled={user.email === currentUserEmail}
-                    className="p-1.5 text-content-secondary hover:text-red-400 hover:bg-surface-tertiary rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Delete"
-                  >
-                    <TrashIcon className="h-5 w-5" />
-                  </button>
-                </div>
+              <td className="px-4 py-3">
+                <ChevronRightIcon className="h-4 w-4 text-content-muted" />
               </td>
             </tr>
           );
@@ -170,5 +121,4 @@ export default function UserTable({
   );
 }
 
-export { ROLE_BADGES, STATUS_BADGES };
 export type { BadgeConfig };

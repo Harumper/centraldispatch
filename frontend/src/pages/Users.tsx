@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { usersApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
-import { useConfirm } from '../components/ConfirmModal';
-import UserModal from './users/UserModal';
-import ApprovalModal from './users/ApprovalModal';
 import UserTable from './users/UserTable';
 import UserProfile from './users/UserProfile';
 import {
@@ -16,15 +13,6 @@ import {
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import type { User, UserRole, UserStatus } from '../types/models';
-
-interface UserFormData {
-  email: string;
-  name: string;
-  role: string;
-  status: string;
-  useKeycloakRole: boolean;
-  notes: string;
-}
 
 interface MyInfo {
   email: string;
@@ -38,14 +26,10 @@ interface MyInfo {
 export default function Users() {
   const { t } = useTranslation(['users', 'common']);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const confirm = useConfirm();
   const { user: currentUser } = useAuthStore();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [approvingUser, setApprovingUser] = useState<User | null>(null);
 
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.permissions?.includes('users:write');
 
@@ -60,52 +44,8 @@ export default function Users() {
     queryFn: () => usersApi.getMe() as Promise<MyInfo>,
   });
 
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => usersApi.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      setEditingUser(null);
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => usersApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-    },
-  });
-
-  const approveMutation = useMutation({
-    mutationFn: ({ id, role }: { id: string; role: string }) => usersApi.approve(id, role),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      setApprovingUser(null);
-    },
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: (id: string) => usersApi.reject(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      setApprovingUser(null);
-    },
-  });
-
-  const handleSave = (formData: UserFormData) => {
-    if (editingUser) {
-      updateMutation.mutate({ id: editingUser.id, data: formData as unknown as Record<string, unknown> });
-    }
-  };
-
-  const handleDelete = async (user: User) => {
-    if (await confirm({ title: 'Delete User', message: `Are you sure you want to delete ${user.name || user.email}?`, confirmLabel: 'Delete', variant: 'danger' })) {
-      deleteMutation.mutate(user.id);
-    }
-  };
-
   const pendingUsers = users.filter((u) => u.status === 'PENDING');
 
-  // Non-admin view
   if (!isAdmin) {
     return <UserProfile myInfo={myInfo} />;
   }
@@ -136,14 +76,14 @@ export default function Users() {
           <div className="flex items-center gap-2 mb-2">
             <ClockIcon className="h-5 w-5 text-orange-500" />
             <h3 className="font-medium text-orange-400">
-              {pendingUsers.length} user(s) awaiting approval
+              {pendingUsers.length} {t('users:detail.awaitingApproval')}
             </h3>
           </div>
           <div className="flex flex-wrap gap-2">
             {pendingUsers.map((user) => (
               <button
                 key={user.id}
-                onClick={() => setApprovingUser(user)}
+                onClick={() => navigate(`/users/${user.id}`)}
                 className="px-3 py-1 bg-orange-600/30 hover:bg-orange-600/50 border border-orange-600 rounded-lg text-sm text-orange-300 transition-colors"
               >
                 {user.name || user.email}
@@ -174,9 +114,9 @@ export default function Users() {
             className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:ring-2 focus:ring-primary-500"
           >
             <option value="">{t('users:allStatuses')}</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="PENDING">Pending</option>
+            <option value="ACTIVE">{t('common:status.active')}</option>
+            <option value="INACTIVE">{t('common:status.inactive')}</option>
+            <option value="PENDING">{t('common:status.pending')}</option>
           </select>
           <select
             value={roleFilter}
@@ -184,9 +124,9 @@ export default function Users() {
             className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:ring-2 focus:ring-primary-500"
           >
             <option value="">{t('users:allRoles')}</option>
-            <option value="ADMIN">Admin</option>
-            <option value="OPERATOR">Operator</option>
-            <option value="VIEWER">Viewer</option>
+            <option value="ADMIN">{t('common:roles.admin')}</option>
+            <option value="OPERATOR">{t('users:form.roleOperator')}</option>
+            <option value="VIEWER">{t('users:form.roleViewer')}</option>
           </select>
         </div>
       </div>
@@ -203,30 +143,10 @@ export default function Users() {
           <UserTable
             users={users}
             currentUserEmail={currentUser?.email}
-            onEdit={(user) => setEditingUser(user)}
-            onDelete={handleDelete}
-            onApprove={(user) => setApprovingUser(user)}
+            onRowClick={(user) => navigate(`/users/${user.id}`)}
           />
         )}
       </div>
-
-      {/* Modals */}
-      {editingUser && (
-        <UserModal
-          user={editingUser}
-          onClose={() => setEditingUser(null)}
-          onSave={handleSave}
-        />
-      )}
-
-      {approvingUser && (
-        <ApprovalModal
-          user={approvingUser}
-          onClose={() => setApprovingUser(null)}
-          onApprove={(id: string, role: string) => approveMutation.mutate({ id, role })}
-          onReject={(id: string) => rejectMutation.mutate(id)}
-        />
-      )}
     </div>
   );
 }

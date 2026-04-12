@@ -27,6 +27,7 @@ import ChannelDetail from './pages/notifications/ChannelDetail';
 import ChannelNew from './pages/notifications/ChannelNew';
 import Users from './pages/Users';
 import UserNew from './pages/users/UserNew';
+import UserDetail from './pages/users/UserDetail';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -102,6 +103,7 @@ function App() {
         <Route path="notifications/:id" element={<ChannelDetail />} />
         <Route path="users" element={<Users />} />
         <Route path="users/new" element={<UserNew />} />
+        <Route path="users/:id" element={<UserDetail />} />
         <Route path="settings" element={<Settings />} />
         <Route path="docs" element={<Documentation />} />
       </Route>

@@ -38,8 +38,23 @@
     "roleAdmin": "Admin — Full access",
     "createUser": "Create User"
   },
+  "detail": {
+    "information": "User Information",
+    "you": "you",
+    "pendingTitle": "This user is awaiting approval",
+    "assignRole": "Assign role",
+    "awaitingApproval": "user(s) awaiting approval",
+    "deleteConfirm": "Are you sure you want to delete {{name}}? This action cannot be undone.",
+    "deleteWarning": "Permanently delete this user account and all associated data."
+  },
   "toasts": {
     "created": "User created successfully",
-    "createFailed": "Failed to create user"
+    "createFailed": "Failed to create user",
+    "updated": "User updated successfully",
+    "deleted": "User deleted",
+    "approved": "User approved",
+    "rejected": "User rejected",
+    "approveFailed": "Failed to approve user",
+    "rejectFailed": "Failed to reject user"
   }
 }
