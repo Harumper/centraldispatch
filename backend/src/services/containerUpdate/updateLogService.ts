@@ -3,9 +3,8 @@
 // Handles update log retrieval and cleanup
 // ===========================================
 
-import { PrismaClient, type ContainerUpdateLog } from '@prisma/client';
-
-const prisma: PrismaClient = new PrismaClient();
+import type { ContainerUpdateLog } from '@prisma/client';
+import prisma from '../../config/database.js';
 
 /**
  * Get recent update logs

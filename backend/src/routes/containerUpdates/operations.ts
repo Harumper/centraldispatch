@@ -4,7 +4,7 @@
 // ===========================================
 
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../../config/database.js';
 import {
   getUpdateConfig,
   updateConfig,
@@ -18,7 +18,6 @@ import updateStreamRouter from './updateStream.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 // ===========================================

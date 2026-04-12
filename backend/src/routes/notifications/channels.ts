@@ -4,7 +4,7 @@
 // ===========================================
 
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../../config/database.js';
 import {
   testChannel,
   encryptChannelData
@@ -17,7 +17,6 @@ import {
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // ===========================================
 // Channel Management

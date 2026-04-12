@@ -4,12 +4,12 @@
 // ===========================================
 
 import { Router } from 'express';
-import { PrismaClient, Prisma, NotificationEvent } from '@prisma/client';
+import { Prisma, NotificationEvent } from '@prisma/client';
+import prisma from '../../config/database.js';
 import { getAvailableEvents } from '../../services/notificationService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // ===========================================
 // Events & Logs

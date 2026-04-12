@@ -1,4 +1,5 @@
-import { PrismaClient, ContainerUpdateConfig } from '@prisma/client';
+import { ContainerUpdateConfig } from '@prisma/client';
+import prisma from '../config/database.js';
 import { checkContainerUpdate } from './containerUpdate/imageDigestService.js';
 import {
   getUpdateLogs,
@@ -14,8 +15,6 @@ import {
 } from './containerUpdate/scheduledCheck.js';
 import type { ContainerUpdateConfigDTO } from '../types/index.js';
 import type { CheckAllResult } from './containerUpdate/scheduledCheck.js';
-
-const prisma = new PrismaClient();
 
 interface UpdateConfig {
   id: string;

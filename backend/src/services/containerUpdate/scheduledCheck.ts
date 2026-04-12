@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import prisma from '../../config/database.js';
 import Docker from 'dockerode';
 import {
   notifyContainerUpdateAvailable,
@@ -6,8 +6,6 @@ import {
 } from '../notificationService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
 import { updateInstance } from './updateOperations.js';
-
-const prisma = new PrismaClient();
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 interface UpdateConfig {

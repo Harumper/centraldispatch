@@ -4,7 +4,8 @@
 // ===========================================
 
 import { Router } from 'express';
-import { PrismaClient, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import prisma from '../../config/database.js';
 import {
   getUpdateConfig,
   getPendingUpdates,
@@ -13,7 +14,6 @@ import {
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // ===========================================
 // Logs & History

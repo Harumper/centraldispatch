@@ -3,13 +3,12 @@
 // Core logic for sending notifications to channels
 // ===========================================
 
-import { PrismaClient, NotificationEvent as NotificationEventEnum } from '@prisma/client';
+import { NotificationEvent as NotificationEventEnum } from '@prisma/client';
+import prisma from '../../config/database.js';
 import { sendEmail } from './emailSender.js';
 import { sendDiscord } from './discordSender.js';
 import { sendSignal } from './signalSender.js';
 import type { SendResult, ChannelSendResult, NotifyResult } from './types.js';
-
-const prisma = new PrismaClient();
 
 /**
  * Send notification to a specific channel
