@@ -4,7 +4,8 @@
  */
 
 import Docker from 'dockerode';
-import type { JsonValue } from '@prisma/client/runtime/library';
+import type { Prisma } from '@prisma/client';
+type JsonValue = Prisma.JsonValue;
 import prisma from '../../config/database.js';
 import { getExclusionPresets as getPresetsFromConfig, type ExclusionPreset } from './wafConfigGenerator.js';
 

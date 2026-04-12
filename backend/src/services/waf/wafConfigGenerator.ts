@@ -1,5 +1,6 @@
 import Docker from 'dockerode';
-import type { JsonValue } from '@prisma/client/runtime/library';
+import type { Prisma } from '@prisma/client';
+type JsonValue = Prisma.JsonValue;
 import fs from 'fs/promises';
 import path from 'path';
 
