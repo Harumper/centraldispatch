@@ -29,8 +29,9 @@ COPY tsconfig.json ./
 # Install all dependencies (including devDependencies for Prisma + TypeScript)
 RUN npm ci
 
-# Copy Prisma schema
+# Copy Prisma schema and config
 COPY src/prisma ./src/prisma
+COPY prisma.config.ts ./
 
 # Generate Prisma client
 RUN npx prisma generate --schema=./src/prisma/schema.prisma
