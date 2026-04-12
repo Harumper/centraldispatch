@@ -30,6 +30,24 @@
     "allFieldsRequired": "All fields are required",
     "saveSecrets": "Save Secrets"
   },
+  "newCredential": "New Credential",
+  "newCredentialDescription": "Add a new OVH API credential for DNS management",
+  "form": {
+    "namePlaceholder": "My OVH Account",
+    "nameRequired": "Credential name is required",
+    "appKeyRequired": "Application Key is required",
+    "appSecretRequired": "Application Secret is required",
+    "consumerKeyRequired": "Consumer Key is required",
+    "createCredential": "Add Credential",
+    "howToTitle": "How to get OVH API credentials",
+    "howToStep1": "Go to https://api.ovh.com/createToken/",
+    "howToStep2": "Log in, set validity to \"Unlimited\", add rights: GET/POST/PUT/DELETE on /domain/*",
+    "howToStep3": "Copy the Application Key, Application Secret, and Consumer Key"
+  },
+  "toasts": {
+    "created": "Credential added successfully",
+    "createFailed": "Failed to add credential"
+  },
   "advanced": {
     "deleteCredential": "Delete Credential",
     "unlinkDomainsFirst": "Unlink all domains from this credential before deleting."

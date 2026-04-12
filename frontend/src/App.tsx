@@ -9,6 +9,7 @@ import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
 import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
+import OvhCredentialNew from './pages/ovhCredentials/OvhCredentialNew';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
@@ -97,6 +98,7 @@ function App() {
         <Route path="backends/new" element={<BackendNew />} />
         <Route path="backends/:id" element={<BackendDetail />} />
         <Route path="ovh" element={<OvhCredentials />} />
+        <Route path="ovh/new" element={<OvhCredentialNew />} />
         <Route path="ovh/:id" element={<OvhCredentialDetail />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/new" element={<ChannelNew />} />

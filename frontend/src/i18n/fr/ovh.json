@@ -30,6 +30,24 @@
     "allFieldsRequired": "Tous les champs sont requis",
     "saveSecrets": "Enregistrer les secrets"
   },
+  "newCredential": "Nouvel identifiant",
+  "newCredentialDescription": "Ajoutez un nouvel identifiant API OVH pour la gestion DNS",
+  "form": {
+    "namePlaceholder": "Mon compte OVH",
+    "nameRequired": "Le nom de l'identifiant est requis",
+    "appKeyRequired": "La clé d'application est requise",
+    "appSecretRequired": "Le secret d'application est requis",
+    "consumerKeyRequired": "La clé consommateur est requise",
+    "createCredential": "Ajouter l'identifiant",
+    "howToTitle": "Comment obtenir les identifiants API OVH",
+    "howToStep1": "Allez sur https://api.ovh.com/createToken/",
+    "howToStep2": "Connectez-vous, définissez la validité sur « Illimitée », ajoutez les droits : GET/POST/PUT/DELETE sur /domain/*",
+    "howToStep3": "Copiez la clé d'application, le secret d'application et la clé consommateur"
+  },
+  "toasts": {
+    "created": "Identifiant ajouté avec succès",
+    "createFailed": "Échec de l'ajout de l'identifiant"
+  },
   "advanced": {
     "deleteCredential": "Supprimer l'identifiant",
     "unlinkDomainsFirst": "Dissociez tous les domaines de cet identifiant avant de le supprimer."
