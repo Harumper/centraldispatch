@@ -3,6 +3,9 @@
   "subtitle": "Configurez les canaux de notification et les abonnements aux événements",
   "addChannel": "Ajouter un canal",
   "noChannels": "Aucun canal de notification configuré",
+  "noChannelsHint": "Ajoutez un canal pour commencer à recevoir des alertes",
+  "newChannel": "Nouveau canal",
+  "newChannelDescription": "Configurez un nouveau canal de notification pour recevoir des alertes",
   "details": "Détails du canal",
   "testNotification": "Tester la notification",
   "eventsSubscribed": "Événements abonnés",
@@ -72,6 +75,16 @@
     "error": "Erreur",
     "noLogs": "Aucun log pour ce canal",
     "noLogsHint": "Envoyez une notification de test pour générer une entrée de log"
+  },
+  "form": {
+    "namePlaceholder": "Alertes Production",
+    "descriptionPlaceholder": "Alertes critiques pour l'équipe ops",
+    "nameRequired": "Le nom du canal est requis",
+    "smtpHostRequired": "L'hôte SMTP est requis",
+    "recipientsRequired": "Au moins un destinataire est requis",
+    "webhookRequired": "L'URL du webhook Discord est requise",
+    "apiUrlRequired": "L'URL de l'API Signal est requise",
+    "senderRequired": "Le numéro de téléphone de l'expéditeur est requis"
   },
   "modal": {
     "editChannel": "Modifier le canal",

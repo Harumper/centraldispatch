@@ -3,6 +3,9 @@
   "subtitle": "Configure notification channels and event subscriptions",
   "addChannel": "Add Channel",
   "noChannels": "No notification channels configured",
+  "noChannelsHint": "Add a channel to start receiving alerts",
+  "newChannel": "New Channel",
+  "newChannelDescription": "Configure a new notification channel to receive alerts",
   "details": "Channel Details",
   "testNotification": "Test Notification",
   "eventsSubscribed": "Events Subscribed",
@@ -72,6 +75,16 @@
     "error": "Error",
     "noLogs": "No logs yet for this channel",
     "noLogsHint": "Send a test notification to generate a log entry"
+  },
+  "form": {
+    "namePlaceholder": "Production Alerts",
+    "descriptionPlaceholder": "Critical alerts for the ops team",
+    "nameRequired": "Channel name is required",
+    "smtpHostRequired": "SMTP host is required",
+    "recipientsRequired": "At least one recipient is required",
+    "webhookRequired": "Discord webhook URL is required",
+    "apiUrlRequired": "Signal API URL is required",
+    "senderRequired": "Sender phone number is required"
   },
   "modal": {
     "editChannel": "Edit Channel",

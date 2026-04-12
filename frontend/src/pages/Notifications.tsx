@@ -1,32 +1,19 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { BellIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { notificationsApi } from '../services/api';
 import { channelTypeIcons, channelTypeColors } from './notifications/constants';
-import ChannelModal from './notifications/ChannelModal';
-import type { NotificationChannel, NotificationEvent } from '../types/models';
-
-interface NotificationEventOption {
-  value: NotificationEvent;
-  label: string;
-}
+import { SkeletonCardGrid } from '../components/Skeleton';
+import type { NotificationChannel } from '../types/models';
 
 export default function Notifications() {
   const { t } = useTranslation(['notifications', 'common']);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [showCreate, setShowCreate] = useState(false);
 
   const { data: channels, isLoading } = useQuery<NotificationChannel[]>({
     queryKey: ['notification-channels'],
     queryFn: () => notificationsApi.listChannels().then((r) => r.data),
-  });
-
-  const { data: events } = useQuery<NotificationEventOption[]>({
-    queryKey: ['notification-events'],
-    queryFn: () => notificationsApi.getEvents().then((r) => r.data),
   });
 
   return (
@@ -38,7 +25,7 @@ export default function Notifications() {
           <p className="text-content-secondary mt-1">{t('notifications:subtitle')}</p>
         </div>
         <button
-          onClick={() => setShowCreate(true)}
+          onClick={() => navigate('/notifications/new')}
           className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors"
         >
           <PlusIcon className="w-5 h-5" />
@@ -48,15 +35,13 @@ export default function Notifications() {
 
       {/* Channel Grid */}
       {isLoading ? (
-        <div className="flex justify-center py-24">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-        </div>
+        <SkeletonCardGrid count={4} />
       ) : channels?.length === 0 ? (
         <div className="text-center py-24 bg-surface-secondary rounded-xl border border-border">
           <BellIcon className="w-12 h-12 mx-auto mb-4 text-content-muted" />
           <p className="text-content-secondary">{t('notifications:noChannels')}</p>
-          <p className="text-sm text-content-muted mb-4">Add a channel to start receiving alerts</p>
-          <button onClick={() => setShowCreate(true)}
+          <p className="text-sm text-content-muted mb-4">{t('notifications:noChannelsHint')}</p>
+          <button onClick={() => navigate('/notifications/new')}
             className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors">
             {t('notifications:addChannel')}
           </button>
@@ -79,9 +64,9 @@ export default function Notifications() {
                       <span className="font-medium text-content-primary truncate">{channel.name}</span>
                       <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
                       {channel.enabled ? (
-                        <span className="px-2 py-0.5 text-xs rounded bg-green-500/20 text-green-400">Active</span>
+                        <span className="px-2 py-0.5 text-xs rounded bg-green-500/20 text-green-400">{t('common:status.active')}</span>
                       ) : (
-                        <span className="px-2 py-0.5 text-xs rounded bg-surface-tertiary text-content-secondary">Disabled</span>
+                        <span className="px-2 py-0.5 text-xs rounded bg-surface-tertiary text-content-secondary">{t('common:disabled')}</span>
                       )}
                     </div>
                     {channel.description && (
@@ -90,25 +75,12 @@ export default function Notifications() {
                   </div>
                 </div>
                 <div className="text-xs text-content-muted">
-                  {channel.events?.length || 0} event{channel.events?.length !== 1 ? 's' : ''} subscribed
+                  {t('notifications:eventsSubscribed')}: {channel.events?.length || 0}
                 </div>
               </button>
             );
           })}
         </div>
-      )}
-
-      {/* Create Modal */}
-      {showCreate && (
-        <ChannelModal
-          channel={null}
-          events={events || []}
-          onClose={() => setShowCreate(false)}
-          onSaved={() => {
-            setShowCreate(false);
-            queryClient.invalidateQueries({ queryKey: ['notification-channels'] });
-          }}
-        />
       )}
     </div>
   );

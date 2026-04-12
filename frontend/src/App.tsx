@@ -24,6 +24,7 @@ import Login from './pages/Login';
 import Documentation from './pages/Documentation';
 import Notifications from './pages/Notifications';
 import ChannelDetail from './pages/notifications/ChannelDetail';
+import ChannelNew from './pages/notifications/ChannelNew';
 import Users from './pages/Users';
 
 interface ProtectedRouteProps {
@@ -96,6 +97,7 @@ function App() {
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="ovh/:id" element={<OvhCredentialDetail />} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="notifications/new" element={<ChannelNew />} />
         <Route path="notifications/:id" element={<ChannelDetail />} />
         <Route path="users" element={<Users />} />
         <Route path="settings" element={<Settings />} />
