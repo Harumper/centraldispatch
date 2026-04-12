@@ -1,10 +1,12 @@
 /**
  * Keycloak Client Initialization and User Sync
+ * Uses openid-client v6 functional API
  */
-import { Issuer, Client, generators } from 'openid-client';
+import * as client from 'openid-client';
+import crypto from 'crypto';
 import prisma from '../../config/database.js';
 
-let keycloakClient: Client | null = null;
+let keycloakConfig: client.Configuration | null = null;
 
 // Get URLs from environment
 const getServerHost = () => process.env.SERVER_HOST || 'localhost';
@@ -15,37 +17,88 @@ export const getApiUrl = () => process.env.VITE_API_URL || `http://${getServerHo
 export const getFrontendUrl = () => process.env.FRONTEND_URL || `http://${getServerHost()}:${getFrontendPort()}`;
 
 /**
- * Initialize Keycloak client (singleton)
+ * Initialize Keycloak config (singleton)
  */
-export async function getKeycloakClient() {
-  if (keycloakClient) return keycloakClient;
+export async function getKeycloakConfig(): Promise<client.Configuration | null> {
+  if (keycloakConfig) return keycloakConfig;
 
   if (process.env.KEYCLOAK_ENABLED !== 'true') {
     return null;
   }
 
   try {
-    const issuer = await Issuer.discover(
+    const issuerUrl = new URL(
       `${process.env.KEYCLOAK_URL}/realms/${process.env.KEYCLOAK_REALM}`
     );
-
-    keycloakClient = new issuer.Client({
-      client_id: process.env.KEYCLOAK_CLIENT_ID || '',
-      client_secret: process.env.KEYCLOAK_CLIENT_SECRET,
-      redirect_uris: [`${getApiUrl()}/api/auth/callback`],
-      response_types: ['code']
-    });
-
-    return keycloakClient;
+    keycloakConfig = await client.discovery(
+      issuerUrl,
+      process.env.KEYCLOAK_CLIENT_ID || '',
+      process.env.KEYCLOAK_CLIENT_SECRET,
+    );
+    return keycloakConfig;
   } catch (error) {
     console.error('Failed to initialize Keycloak:', error);
     return null;
   }
 }
 
+/** PKCE code verifier (replaces generators.codeVerifier) */
+export function generateCodeVerifier(): string {
+  return client.randomPKCECodeVerifier();
+}
+
+/** PKCE code challenge (replaces generators.codeChallenge) */
+export async function generateCodeChallenge(verifier: string): Promise<string> {
+  return client.calculatePKCECodeChallenge(verifier);
+}
+
+/** Build authorization URL */
+export function buildAuthorizationUrl(
+  config: client.Configuration,
+  codeChallenge: string,
+): URL {
+  return client.buildAuthorizationUrl(config, {
+    redirect_uri: `${getApiUrl()}/api/auth/callback`,
+    scope: 'openid email profile',
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
+  });
+}
+
+/** Exchange authorization code for tokens */
+export async function handleCallback(
+  config: client.Configuration,
+  callbackUrl: URL,
+  codeVerifier: string,
+): Promise<client.TokenEndpointResponse> {
+  return client.authorizationCodeGrant(config, callbackUrl, {
+    pkceCodeVerifier: codeVerifier,
+    expectedState: client.skipStateCheck,
+  });
+}
+
+/** Fetch user info from token */
+export async function fetchUserInfo(
+  config: client.Configuration,
+  accessToken: string,
+): Promise<client.UserInfoResponse> {
+  return client.fetchUserInfo(config, accessToken, client.skipSubjectCheck);
+}
+
+/** Revoke a token */
+export async function revokeToken(
+  config: client.Configuration,
+  token: string,
+): Promise<void> {
+  try {
+    await client.tokenRevocation(config, token);
+  } catch {
+    // Ignore revocation errors
+  }
+}
+
 /**
  * Sync user from Keycloak to local database
- * Creates user if not exists, updates login info
  */
 interface KeycloakUserInfo {
   sub: string;
@@ -55,7 +108,7 @@ interface KeycloakUserInfo {
   [key: string]: unknown;
 }
 
-interface KeycloakTokenSet {
+interface TokenInfo {
   access_token?: string;
   refresh_token?: string;
   id_token?: string;
@@ -63,14 +116,14 @@ interface KeycloakTokenSet {
   [key: string]: unknown;
 }
 
-export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenSet: KeycloakTokenSet, clientIp: string) {
+export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenInfo: TokenInfo, clientIp: string) {
   try {
     let keycloakRoles: string[] = [];
 
-    if (tokenSet?.access_token) {
+    if (tokenInfo?.access_token) {
       try {
         const tokenPayload = JSON.parse(
-          Buffer.from(tokenSet.access_token.split('.')[1], 'base64').toString()
+          Buffer.from(tokenInfo.access_token.split('.')[1], 'base64').toString()
         );
 
         if (tokenPayload.realm_access?.roles) {
@@ -139,5 +192,3 @@ export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenSet:
     return { user: null, keycloakRoles: [] };
   }
 }
-
-export { generators };
