@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ErrorBoundary from './ErrorBoundary';
 
-function Boom(): JSX.Element {
+function Boom(): React.ReactNode {
   throw new Error('boom');
 }
 

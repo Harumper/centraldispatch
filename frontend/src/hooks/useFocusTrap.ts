@@ -17,7 +17,7 @@ const FOCUSABLE_SELECTOR =
 export function useFocusTrap<T extends HTMLElement>(
   active: boolean,
   onEscape?: () => void
-): React.RefObject<T> {
+): React.RefObject<T | null> {
   const containerRef = useRef<T>(null);
 
   useEffect(() => {

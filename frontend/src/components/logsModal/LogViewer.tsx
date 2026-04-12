@@ -60,8 +60,8 @@ interface LogViewerProps {
   wrapLines: boolean;
   autoScroll: boolean;
   isStreaming: boolean;
-  logsContainerRef: RefObject<HTMLDivElement>;
-  logsEndRef: RefObject<HTMLDivElement>;
+  logsContainerRef: RefObject<HTMLDivElement | null>;
+  logsEndRef: RefObject<HTMLDivElement | null>;
   onScroll: (e: UIEvent<HTMLDivElement>) => void;
   onScrollToBottom: () => void;
   onToggleLineNumbers: (checked: boolean) => void;
