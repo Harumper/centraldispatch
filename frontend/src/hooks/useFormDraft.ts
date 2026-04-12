@@ -7,6 +7,12 @@ interface UseFormDraftOptions {
    * is returned. Defaults to "always resume".
    */
   resumeWhen?: () => boolean;
+  /**
+   * Field names that must NEVER be persisted to sessionStorage (passwords,
+   * API secrets, tokens…).  These fields are stripped before writing and
+   * reset to their initial value on rehydration.
+   */
+  sensitiveFields?: string[];
 }
 
 /**
@@ -22,6 +28,16 @@ interface UseFormDraftOptions {
  *   // ...
  *   mutation.mutate(form, { onSuccess: () => { clearDraft(); navigate(...); } });
  */
+function stripSensitive(
+  current: Record<string, unknown>,
+  initial: Record<string, unknown>,
+  fields: string[],
+): Record<string, unknown> {
+  const clean = { ...current };
+  for (const f of fields) clean[f] = initial[f] ?? '';
+  return clean;
+}
+
 export function useFormDraft<T>(
   key: string,
   initial: T,
@@ -44,11 +60,14 @@ export function useFormDraft<T>(
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(key, JSON.stringify(state));
+      const toStore = options.sensitiveFields?.length
+        ? stripSensitive(state as Record<string, unknown>, initial as Record<string, unknown>, options.sensitiveFields)
+        : state;
+      sessionStorage.setItem(key, JSON.stringify(toStore));
     } catch {
       // Quota exceeded or privacy mode — fail silently
     }
-  }, [key, state]);
+  }, [key, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearDraft = (): void => {
     sessionStorage.removeItem(key);

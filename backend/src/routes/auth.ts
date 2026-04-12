@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import prisma from '../config/database.js';
 import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
@@ -12,6 +13,15 @@ import {
 import { attemptEmergencyLogin } from '../services/emergencyAccess.js';
 
 const router = Router();
+
+// Strict rate limit for emergency login: 3 attempts per 15 minutes per IP
+const emergencyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many emergency login attempts, please try again later' },
+});
 
 // Login - redirect to Keycloak
 router.get('/login', async (req, res) => {
@@ -236,7 +246,7 @@ router.get('/me', async (req, res) => {
 });
 
 // Emergency local login (break glass)
-router.post('/emergency-login', async (req, res) => {
+router.post('/emergency-login', emergencyLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {

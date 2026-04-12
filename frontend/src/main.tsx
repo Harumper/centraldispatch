@@ -7,9 +7,11 @@ import App from './App';
 import './i18n';
 import './index.css';
 
-// Apply saved theme (default: dark)
-const savedTheme = localStorage.getItem('theme') || 'dark';
-document.documentElement.className = `theme-${savedTheme}`;
+// Apply saved theme (default: dark) — validate against allowlist to prevent injection
+const VALID_THEMES = ['light', 'dark'];
+const savedTheme = localStorage.getItem('theme');
+const theme = savedTheme && VALID_THEMES.includes(savedTheme) ? savedTheme : 'dark';
+document.documentElement.className = `theme-${theme}`;
 
 const queryClient = new QueryClient({
   defaultOptions: {

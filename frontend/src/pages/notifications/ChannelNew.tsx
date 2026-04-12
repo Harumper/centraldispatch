@@ -50,7 +50,9 @@ export default function ChannelNew() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [draft, setDraft, clearDraft] = useFormDraft<ChannelDraftState>(DRAFT_KEY, INITIAL_DRAFT);
+  const [draft, setDraft, clearDraft] = useFormDraft<ChannelDraftState>(DRAFT_KEY, INITIAL_DRAFT, {
+    sensitiveFields: ['smtpPass', 'discordWebhookUrl'],
+  });
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
 
   const isDirty = !!(draft.name || draft.description || draft.smtpHost || draft.discordWebhookUrl || draft.signalApiUrl);

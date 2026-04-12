@@ -1,9 +1,9 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
 
-const execAsync: (command: string) => Promise<{ stdout: string; stderr: string }> = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 interface MkcertStatus {
   installed: boolean;
@@ -29,7 +29,7 @@ interface CaRootCertificateResult {
  */
 export async function checkMkcertStatus(): Promise<MkcertStatus> {
   try {
-    const { stdout } = await execAsync('mkcert -CAROOT');
+    const { stdout } = await execFileAsync('mkcert', ['-CAROOT']);
     const caRoot: string = stdout.trim();
 
     // Check if CA root exists
@@ -60,7 +60,7 @@ export async function initializeMkcert(): Promise<MkcertInitResult> {
   }
 
   try {
-    await execAsync('mkcert -install');
+    await execFileAsync('mkcert', ['-install']);
     return { success: true, message: 'mkcert initialized', caRoot: status.caRoot };
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -73,7 +73,7 @@ export async function initializeMkcert(): Promise<MkcertInitResult> {
  */
 export async function getCaRootCertificate(): Promise<CaRootCertificateResult> {
   try {
-    const { stdout } = await execAsync('mkcert -CAROOT');
+    const { stdout } = await execFileAsync('mkcert', ['-CAROOT']);
     const caRoot: string = stdout.trim();
     const caPath: string = path.join(caRoot, 'rootCA.pem');
 

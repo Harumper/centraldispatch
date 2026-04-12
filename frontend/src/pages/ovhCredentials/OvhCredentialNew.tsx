@@ -37,7 +37,9 @@ export default function OvhCredentialNew() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [draft, setDraft, clearDraft] = useFormDraft<DraftState>(DRAFT_KEY, INITIAL_DRAFT);
+  const [draft, setDraft, clearDraft] = useFormDraft<DraftState>(DRAFT_KEY, INITIAL_DRAFT, {
+    sensitiveFields: ['appKey', 'appSecret', 'consumerKey'],
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const isDirty = !!(draft.name || draft.appKey || draft.appSecret || draft.consumerKey);

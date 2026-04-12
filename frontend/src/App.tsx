@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
 import Layout from './components/Layout';
 import { ConfirmProvider } from './components/ConfirmModal';
 import Dashboard from './pages/Dashboard';
-import { CanvasPage as Canvas } from './pages/Canvas';
+
+// Lazy-load Canvas (pulls in reactflow + elkjs, ~200KB)
+const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
@@ -84,7 +86,7 @@ function App() {
         }
       >
         <Route index element={<Dashboard />} />
-        <Route path="canvas" element={<Canvas />} />
+        <Route path="canvas" element={<Suspense fallback={<div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" /></div>}><Canvas /></Suspense>} />
         <Route path="domains" element={<Domains />} />
         <Route path="domains/new" element={<DomainNew />} />
         <Route path="domains/:id" element={<DomainDetail />} />

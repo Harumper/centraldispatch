@@ -50,6 +50,16 @@ const app = express();
 const PORT = process.env.INTERNAL_PORT || 3000;
 const useSecureCookies = process.env.SECURE_COOKIES === 'true'; // Explicit opt-in for HTTPS
 
+// Validate critical environment variables in production
+if (process.env.NODE_ENV === 'production') {
+  if (!process.env.ENCRYPTION_KEY) {
+    throw new Error('CRITICAL: ENCRYPTION_KEY must be set in production (used for encrypting secrets at rest)');
+  }
+  if (!process.env.FRONTEND_URL) {
+    console.warn('⚠ WARNING: FRONTEND_URL not set — CORS will use default localhost origin');
+  }
+}
+
 // Session secret validation
 const sessionSecret: string = (() => {
   const secret = process.env.SESSION_SECRET;

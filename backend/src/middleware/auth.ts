@@ -43,6 +43,11 @@ export async function devModeAuth(req: Request, res: Response, next: NextFunctio
     return requireAuth(req, res, next);
   }
 
+  // Block dev-mode auto-login in production
+  if (process.env.NODE_ENV === 'production') {
+    return requireAuth(req, res, next);
+  }
+
   // Dev mode: auto-create session if not exists
   if (!req.session?.user) {
     try {
