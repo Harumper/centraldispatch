@@ -19,10 +19,10 @@ import {
 // Re-export for backward compatibility
 export { getCertificatesExpiringSoon };
 
-let dynHostTask: cron.ScheduledTask | null = null;
-let backupTask: cron.ScheduledTask | null = null;
-let certRenewalTask: cron.ScheduledTask | null = null;
-let containerUpdateTask: cron.ScheduledTask | null = null;
+let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
+let backupTask: ReturnType<typeof cron.schedule> | null = null;
+let certRenewalTask: ReturnType<typeof cron.schedule> | null = null;
+let containerUpdateTask: ReturnType<typeof cron.schedule> | null = null;
 let currentContainerUpdateSchedule: string | null = null;
 
 // Configuration
