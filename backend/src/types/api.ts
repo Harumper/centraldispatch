@@ -1,6 +1,7 @@
 import { Request } from 'express';
 import { User } from '@prisma/client';
 
+
 /** Session user object attached by auth middleware */
 export interface SessionUser {
   id: string;
