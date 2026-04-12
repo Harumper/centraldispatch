@@ -21,5 +21,25 @@
   "noUsers": "No users found",
   "profile": "Profile",
   "keycloakRoles": "Keycloak Roles",
-  "permissions": "Permissions"
+  "permissions": "Permissions",
+  "newUser": "New User",
+  "newUserDescription": "Create a new user account and assign permissions",
+  "form": {
+    "emailPlaceholder": "user@example.com",
+    "namePlaceholder": "John Doe",
+    "emailRequired": "Email is required",
+    "emailInvalid": "Invalid email address",
+    "useKeycloakRole": "Use Keycloak role (if available)",
+    "keycloakHint": "When enabled, the user's role will be derived from Keycloak realm/client roles",
+    "adminNotes": "Admin Notes",
+    "notesPlaceholder": "Internal notes about this user...",
+    "roleViewer": "Viewer — Read-only access",
+    "roleOperator": "Operator — Can deploy and manage",
+    "roleAdmin": "Admin — Full access",
+    "createUser": "Create User"
+  },
+  "toasts": {
+    "created": "User created successfully",
+    "createFailed": "Failed to create user"
+  }
 }

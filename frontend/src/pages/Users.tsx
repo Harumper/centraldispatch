@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { usersApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import { useConfirm } from '../components/ConfirmModal';
@@ -36,6 +37,7 @@ interface MyInfo {
 
 export default function Users() {
   const { t } = useTranslation(['users', 'common']);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { user: currentUser } = useAuthStore();
@@ -43,7 +45,6 @@ export default function Users() {
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [approvingUser, setApprovingUser] = useState<User | null>(null);
 
   const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.permissions?.includes('users:write');
@@ -57,14 +58,6 @@ export default function Users() {
   const { data: myInfo } = useQuery<MyInfo>({
     queryKey: ['users', 'me'],
     queryFn: () => usersApi.getMe() as Promise<MyInfo>,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) => usersApi.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      setShowCreateModal(false);
-    },
   });
 
   const updateMutation = useMutation({
@@ -101,8 +94,6 @@ export default function Users() {
   const handleSave = (formData: UserFormData) => {
     if (editingUser) {
       updateMutation.mutate({ id: editingUser.id, data: formData as unknown as Record<string, unknown> });
-    } else {
-      createMutation.mutate(formData as unknown as Record<string, unknown>);
     }
   };
 
@@ -131,7 +122,7 @@ export default function Users() {
           </div>
         </div>
         <button
-          onClick={() => setShowCreateModal(true)}
+          onClick={() => navigate('/users/new')}
           className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-content-primary rounded-lg transition-colors"
         >
           <UserPlusIcon className="h-5 w-5" />
@@ -220,13 +211,10 @@ export default function Users() {
       </div>
 
       {/* Modals */}
-      {(showCreateModal || editingUser) && (
+      {editingUser && (
         <UserModal
           user={editingUser}
-          onClose={() => {
-            setShowCreateModal(false);
-            setEditingUser(null);
-          }}
+          onClose={() => setEditingUser(null)}
           onSave={handleSave}
         />
       )}

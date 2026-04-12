@@ -21,5 +21,25 @@
   "noUsers": "Aucun utilisateur trouvé",
   "profile": "Profil",
   "keycloakRoles": "Rôles Keycloak",
-  "permissions": "Permissions"
+  "permissions": "Permissions",
+  "newUser": "Nouvel utilisateur",
+  "newUserDescription": "Créez un nouveau compte utilisateur et attribuez les permissions",
+  "form": {
+    "emailPlaceholder": "utilisateur@exemple.com",
+    "namePlaceholder": "Jean Dupont",
+    "emailRequired": "L'email est requis",
+    "emailInvalid": "Adresse email invalide",
+    "useKeycloakRole": "Utiliser le rôle Keycloak (si disponible)",
+    "keycloakHint": "Lorsque activé, le rôle de l'utilisateur sera dérivé des rôles Keycloak",
+    "adminNotes": "Notes administrateur",
+    "notesPlaceholder": "Notes internes à propos de cet utilisateur...",
+    "roleViewer": "Viewer — Accès en lecture seule",
+    "roleOperator": "Opérateur — Peut déployer et gérer",
+    "roleAdmin": "Admin — Accès complet",
+    "createUser": "Créer l'utilisateur"
+  },
+  "toasts": {
+    "created": "Utilisateur créé avec succès",
+    "createFailed": "Échec de la création de l'utilisateur"
+  }
 }
