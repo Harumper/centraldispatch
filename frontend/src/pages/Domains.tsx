@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { domainApi, ovhApi, certificateApi } from '../services/api';
 import { GlobeAltIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
-import type { DomainWithCounts } from './domains/DomainCard';
+import type { DomainWithCounts } from './domains/types';
 import { DataView } from '../components/DataView';
 import DomainListItem from './domains/DomainListItem';
 import DomainGridItem from './domains/DomainGridItem';

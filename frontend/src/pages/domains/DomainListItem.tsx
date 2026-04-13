@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, LinkIcon } from '@heroicons/react/24/outline';
-import type { DomainWithCounts } from './DomainCard';
+import type { DomainWithCounts } from './types';
 
 const statusColors: Record<string, string> = {
   ACTIVE: 'bg-green-500/20 text-green-300',
