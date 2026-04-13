@@ -1,22 +1,20 @@
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { domainApi, ovhApi, certificateApi } from '../services/api';
-import {
-  PlusIcon,
-  GlobeAltIcon,
-  ArrowDownTrayIcon,
-} from '@heroicons/react/24/outline';
-import DomainCard from './domains/DomainCard';
+import { GlobeAltIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import type { DomainWithCounts } from './domains/DomainCard';
-import Gate from '../components/Gate';
-import { SkeletonCardGrid } from '../components/Skeleton';
+import { DataView } from '../components/DataView';
+import DomainListItem from './domains/DomainListItem';
+import DomainGridItem from './domains/DomainGridItem';
 
 export default function Domains() {
   const { t } = useTranslation(['domains', 'common']);
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [providerFilter, setProviderFilter] = useState('');
 
   const { data: domains, isLoading } = useQuery<DomainWithCounts[]>({
     queryKey: ['domains'],
@@ -25,13 +23,19 @@ export default function Domains() {
 
   const syncMutation = useMutation({
     mutationFn: (id: string) => ovhApi.syncDomain(id),
-    onSuccess: () => {
-      toast.success('Sync completed');
-      queryClient.invalidateQueries({ queryKey: ['domains'] });
-    },
-    onError: (error: { response?: { data?: { error?: string } } }) =>
-      toast.error(error.response?.data?.error || 'Sync failed'),
+    onSuccess: () => { toast.success('Sync completed'); queryClient.invalidateQueries({ queryKey: ['domains'] }); },
+    onError: (error: { response?: { data?: { error?: string } } }) => toast.error(error.response?.data?.error || 'Sync failed'),
   });
+
+  const filtered = useMemo(() => {
+    if (!domains) return [];
+    return domains.filter((d) => {
+      if (search && !d.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (statusFilter && d.status !== statusFilter) return false;
+      if (providerFilter && d.provider !== providerFilter) return false;
+      return true;
+    });
+  }, [domains, search, statusFilter, providerFilter]);
 
   const downloadCaRoot = async () => {
     try {
@@ -39,59 +43,54 @@ export default function Domains() {
       const blob = new Blob([response.data], { type: 'application/x-pem-file' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'centraldispatch-ca.pem';
-      a.click();
+      a.href = url; a.download = 'centraldispatch-ca.pem'; a.click();
       window.URL.revokeObjectURL(url);
       toast.success('CA root downloaded');
-    } catch {
-      toast.error('Failed to download CA root');
-    }
+    } catch { toast.error('Failed to download CA root'); }
   };
 
-  return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('domains:title')}</h1>
-          <p className="text-content-secondary mt-1">{t('domains:subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={downloadCaRoot}
-            className="flex items-center px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary">
-            <ArrowDownTrayIcon className="h-5 w-5 mr-2" />{t('domains:caRoot')}
-          </button>
-          <Gate permission="domains:write">
-            <button onClick={() => navigate('/domains/new')}
-              className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white">
-              <PlusIcon className="h-5 w-5 mr-2" />{t('domains:addDomain')}
-            </button>
-          </Gate>
-        </div>
-      </div>
+  const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
-      {isLoading ? (
-        <SkeletonCardGrid />
-      ) : domains && domains.length > 0 ? (
-        <div className="grid gap-4">
-          {domains.map((domain) => (
-            <DomainCard key={domain.id} domain={domain}
-              onEdit={(d) => navigate(`/domains/${d.id}`)}
-              onSync={(id) => syncMutation.mutate(id)}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
-          <GlobeAltIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
-          <p className="text-content-secondary">{t('domains:noDomains')}</p>
-          <Gate permission="domains:write">
-            <button onClick={() => navigate('/domains/new')} className="mt-4 text-primary-400 hover:text-primary-300">
-              Add your first domain
-            </button>
-          </Gate>
-        </div>
-      )}
-    </div>
+  return (
+    <DataView
+      title={t('domains:title')}
+      subtitle={t('domains:subtitle')}
+      icon={GlobeAltIcon}
+      addButton={{ label: t('domains:addDomain'), to: '/domains/new' }}
+      data={filtered}
+      isLoading={isLoading}
+      keyExtractor={(d) => d.id}
+      renderListItem={(d) => <DomainListItem domain={d} />}
+      renderGridItem={(d) => <DomainGridItem domain={d} />}
+      searchPlaceholder={t('domains:searchPlaceholder', 'Search domains...')}
+      searchValue={search}
+      onSearch={setSearch}
+      filterSlot={
+        <>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
+            <option value="">{t('common:all')} statuses</option>
+            <option value="ACTIVE">{t('common:status.active')}</option>
+            <option value="INACTIVE">{t('common:status.inactive')}</option>
+            <option value="ERROR">{t('common:status.error')}</option>
+          </select>
+          <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className={sc}>
+            <option value="">{t('common:all')} providers</option>
+            <option value="OVH">OVH</option>
+            <option value="CLOUDFLARE">Cloudflare</option>
+            <option value="MANUAL">Manual</option>
+            <option value="LOCAL">Local</option>
+          </select>
+        </>
+      }
+      headerExtra={
+        <button onClick={downloadCaRoot}
+          className="flex items-center gap-2 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary text-sm">
+          <ArrowDownTrayIcon className="h-4 w-4" />{t('domains:caRoot')}
+        </button>
+      }
+      emptyIcon={GlobeAltIcon}
+      emptyText={t('domains:noDomains')}
+      viewKey="domains"
+    />
   );
 }
