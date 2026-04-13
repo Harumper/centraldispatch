@@ -18,7 +18,7 @@ export default function DataViewGroup({ label, icon, iconColor, iconBg, count, d
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
 
   return (
-    <div className="border border-border rounded-xl overflow-hidden">
+    <div className="border border-border-secondary rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-4 px-5 py-5 bg-surface-tertiary/50 hover:bg-surface-tertiary transition-colors text-left"
