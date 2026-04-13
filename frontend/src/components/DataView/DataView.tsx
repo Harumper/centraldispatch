@@ -21,6 +21,8 @@ interface GroupByConfig<T> {
   icon?: (key: string) => React.ComponentType<{ className?: string }>;
   /** Icon color */
   iconColor?: (key: string) => string;
+  /** Border color for the group */
+  borderColor?: (key: string) => string;
   /** Sort groups (by key). Default: alphabetical on label */
   sort?: (a: string, b: string) => number;
   /** Groups open by default? Default: true */
@@ -126,6 +128,7 @@ export default function DataView<T>({
               label={groupBy!.label(gKey, items)}
               icon={groupBy!.icon?.(gKey)}
               iconColor={groupBy!.iconColor?.(gKey)}
+              borderColor={groupBy!.borderColor?.(gKey)}
               count={items.length}
               defaultOpen={groupBy!.defaultOpen ?? true}
             >

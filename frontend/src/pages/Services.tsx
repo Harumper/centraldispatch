@@ -91,6 +91,7 @@ export default function Services() {
     label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
     icon: () => GlobeAltIcon,
     iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400',
+    borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-cyan-500/30',
     defaultOpen: false,
   }), [domainMap, t]);
 
