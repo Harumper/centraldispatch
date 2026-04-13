@@ -21,11 +21,9 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
       statusDot={b.reachable ? 'green' : 'red'}
       borderColor={b.reachable ? 'border-green-500/30' : 'border-red-500/30'}
       title={b.name}
-      badges={[
-        { label: b.host, className: 'font-mono text-content-muted bg-transparent' },
-        ...(usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []),
-      ]}
+      badges={usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []}
       meta={[
+        b.host,
         `${usageCount} ${t('nav:services', 'services')}`,
         `${t('common:time.lastChecked')}: ${b.lastCheckedAt ? formatDate(b.lastCheckedAt) : t('common:time.never')}`,
       ]}
