@@ -21,6 +21,14 @@
   "and": "and",
   "none": "None",
   "all": "All",
+  "filters": {
+    "allStatuses": "All statuses",
+    "allTypes": "All types",
+    "allProviders": "All providers",
+    "allRoles": "All roles",
+    "allDomains": "All domains",
+    "allTags": "All tags"
+  },
   "enabled": "Enabled",
   "disabled": "Disabled",
   "never": "Never",

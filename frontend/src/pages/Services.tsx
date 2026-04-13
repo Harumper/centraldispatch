@@ -104,14 +104,14 @@ export default function Services() {
         filterSlot={
           <>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
-              <option value="">{t('common:all')} statuses</option>
+              <option value="">{t('common:filters.allStatuses')}</option>
               <option value="ONLINE">{t('common:status.online')}</option>
               <option value="OFFLINE">{t('common:status.offline')}</option>
               <option value="MAINTENANCE">{t('common:status.maintenance')}</option>
             </select>
             {domains && domains.length > 0 && (
               <select value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)} className={sc}>
-                <option value="">{t('common:all')} domains</option>
+                <option value="">{t('common:filters.allDomains')}</option>
                 {domains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             )}

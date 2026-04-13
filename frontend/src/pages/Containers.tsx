@@ -50,12 +50,12 @@ export default function Containers() {
         filterSlot={
           <>
             <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={sc}>
-              <option value="">{t('common:all')} roles</option>
+              <option value="">{t('common:filters.allRoles')}</option>
               <option value="MASTER">{t('common:roles.master')}</option>
               <option value="DISPATCHER">{t('common:roles.dispatcher')}</option>
             </select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
-              <option value="">{t('common:all')} statuses</option>
+              <option value="">{t('common:filters.allStatuses')}</option>
               <option value="RUNNING">{t('common:status.running')}</option>
               <option value="STOPPED">{t('common:status.stopped')}</option>
             </select>

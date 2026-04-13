@@ -45,7 +45,7 @@ export default function Notifications() {
       onSearch={setSearch}
       filterSlot={
         <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className={sc}>
-          <option value="">{t('common:all')} types</option>
+          <option value="">{t('common:filters.allTypes')}</option>
           <option value="EMAIL">Email</option>
           <option value="DISCORD">Discord</option>
           <option value="SIGNAL">Signal</option>

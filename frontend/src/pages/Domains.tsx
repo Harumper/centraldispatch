@@ -68,13 +68,13 @@ export default function Domains() {
       filterSlot={
         <>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
-            <option value="">{t('common:all')} statuses</option>
+            <option value="">{t('common:filters.allStatuses')}</option>
             <option value="ACTIVE">{t('common:status.active')}</option>
             <option value="INACTIVE">{t('common:status.inactive')}</option>
             <option value="ERROR">{t('common:status.error')}</option>
           </select>
           <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className={sc}>
-            <option value="">{t('common:all')} providers</option>
+            <option value="">{t('common:filters.allProviders')}</option>
             <option value="OVH">OVH</option>
             <option value="CLOUDFLARE">Cloudflare</option>
             <option value="MANUAL">Manual</option>
