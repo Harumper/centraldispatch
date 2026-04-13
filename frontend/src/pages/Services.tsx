@@ -57,6 +57,15 @@ export default function Services() {
     });
   }, [services, search, statusFilter, domainFilter]);
 
+  const healthCheckMutation = useMutation({
+    mutationFn: (id: string) => serviceApi.checkHealth(id),
+    onSuccess: (data: AxiosResponse<{ status: string }>) => {
+      toast.success(`Status: ${data.data.status}`);
+      queryClient.invalidateQueries({ queryKey: ['services'] });
+    },
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Health check failed'),
+  });
+
   const checkAllHealthMutation = useMutation({
     mutationFn: () => serviceApi.checkAllHealth(),
     onSuccess: (data: AxiosResponse<{ status: string }[]>) => {
@@ -96,7 +105,7 @@ export default function Services() {
         data={filtered}
         isLoading={isLoading}
         keyExtractor={(s) => s.id}
-        renderListItem={(s) => <ServiceListItem service={s} />}
+        renderListItem={(s) => <ServiceListItem service={s} onHealthCheck={(id) => healthCheckMutation.mutate(id)} isHealthChecking={healthCheckMutation.isPending} />}
         renderGridItem={(s) => <ServiceGridItem service={s} />}
         searchPlaceholder={t('services:searchPlaceholder', 'Search services...')}
         searchValue={search}

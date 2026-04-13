@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import { channelTypeIcons, channelTypeColors } from './constants';
 import type { NotificationChannel } from '../../types/models';
 
@@ -33,6 +34,8 @@ export default function ChannelListItem({ channel: c }: { channel: NotificationC
           {c.description && <><span>·</span><span className="truncate">{c.description}</span></>}
         </div>
       </div>
+
+      <DataViewActions detailTo={`/notifications/${c.id}`} />
     </div>
   );
 }

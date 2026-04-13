@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
 import { ServerStackIcon } from '@heroicons/react/24/outline';
 import { traefikApi } from '../services/api';
+import LogsModal from '../components/LogsModal';
 import type { TraefikInstance } from '../types/models';
 import { DataView } from '../components/DataView';
 import InstanceListItem from './containers/InstanceListItem';
@@ -11,9 +13,17 @@ import PendingUpdatesSection from './containers/PendingUpdatesSection';
 
 export default function Containers() {
   const { t } = useTranslation(['containers', 'common']);
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [logsInstance, setLogsInstance] = useState<TraefikInstance | null>(null);
+
+  const deployMutation = useMutation({
+    mutationFn: (id: string) => traefikApi.deploy(id),
+    onSuccess: () => { toast.success(t('containers:deployed', 'Deployed')); queryClient.invalidateQueries({ queryKey: ['traefik-instances'] }); },
+    onError: () => toast.error(t('containers:deployFailed', 'Deploy failed')),
+  });
 
   const { data: instances, isLoading } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
@@ -42,7 +52,7 @@ export default function Containers() {
         data={filtered}
         isLoading={isLoading}
         keyExtractor={(i) => i.id}
-        renderListItem={(i) => <InstanceListItem instance={i} />}
+        renderListItem={(i) => <InstanceListItem instance={i} onDeploy={(id) => deployMutation.mutate(id)} onLogs={setLogsInstance} />}
         renderGridItem={(i) => <InstanceGridItem instance={i} />}
         searchPlaceholder={t('containers:searchPlaceholder', 'Search instances...')}
         searchValue={search}
@@ -69,6 +79,10 @@ export default function Containers() {
       <div className="px-8 pb-8">
         <PendingUpdatesSection onStartUpdate={() => {}} />
       </div>
+
+      {logsInstance && (
+        <LogsModal instance={logsInstance} onClose={() => setLogsInstance(null)} />
+      )}
     </>
   );
 }

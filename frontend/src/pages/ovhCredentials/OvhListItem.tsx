@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloudIcon } from '@heroicons/react/24/outline';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import { formatDate } from '../../utils/formatDate';
 import type { OvhCredential } from '../../types/models';
 
@@ -39,9 +40,7 @@ export default function OvhListItem({ credential: c }: { credential: OvhCredenti
         </div>
       </div>
 
-      <div className="text-right text-xs text-content-muted flex-shrink-0">
-        {formatDate(c.createdAt)}
-      </div>
+      <DataViewActions detailTo={`/ovh/${c.id}`} />
     </div>
   );
 }

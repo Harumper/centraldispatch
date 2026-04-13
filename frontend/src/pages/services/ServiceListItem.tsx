@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { ServerIcon } from '@heroicons/react/24/outline';
+import { ServerIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { primaryBackendUrl } from '../../lib/backendDisplay';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import type { Service, ServiceStatus } from '../../types/models';
 
 const statusColors: Record<ServiceStatus, string> = {
@@ -17,7 +18,13 @@ const envColors: Record<string, string> = {
   testing: 'bg-purple-500/20 text-purple-300',
 };
 
-export default function ServiceListItem({ service: s }: { service: Service }) {
+interface Props {
+  service: Service;
+  onHealthCheck?: (id: string) => void;
+  isHealthChecking?: boolean;
+}
+
+export default function ServiceListItem({ service: s, onHealthCheck, isHealthChecking }: Props) {
   const navigate = useNavigate();
   const url = primaryBackendUrl(s);
   const routeCount = (s as Service & { _count?: { routes?: number } })._count?.routes || s.routes?.length || 0;
@@ -50,6 +57,17 @@ export default function ServiceListItem({ service: s }: { service: Service }) {
           ))}
         </div>
       </div>
+
+      <DataViewActions
+        detailTo={`/services/${s.id}`}
+        primaryAction={onHealthCheck ? {
+          label: 'Health check',
+          icon: ArrowPathIcon,
+          onClick: () => onHealthCheck(s.id),
+          disabled: isHealthChecking,
+          spinning: isHealthChecking,
+        } : undefined}
+      />
     </div>
   );
 }

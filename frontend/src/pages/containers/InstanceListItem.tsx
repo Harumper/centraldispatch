@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ServerStackIcon } from '@heroicons/react/24/outline';
+import { ServerStackIcon, ArrowPathIcon, CommandLineIcon } from '@heroicons/react/24/outline';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import type { TraefikInstance } from '../../types/models';
 
 const roleColors: Record<string, string> = {
@@ -8,7 +9,13 @@ const roleColors: Record<string, string> = {
   DISPATCHER: 'bg-blue-500/20 text-blue-300',
 };
 
-export default function InstanceListItem({ instance: i }: { instance: TraefikInstance }) {
+interface Props {
+  instance: TraefikInstance;
+  onDeploy?: (id: string) => void;
+  onLogs?: (instance: TraefikInstance) => void;
+}
+
+export default function InstanceListItem({ instance: i, onDeploy, onLogs }: Props) {
   const { t } = useTranslation(['containers']);
   const navigate = useNavigate();
   const isRunning = i.status === 'RUNNING';
@@ -44,6 +51,20 @@ export default function InstanceListItem({ instance: i }: { instance: TraefikIns
           <span>{i.domains?.length || 0} domains</span>
         </div>
       </div>
+
+      <DataViewActions
+        detailTo={`/containers/${i.id}`}
+        primaryAction={onDeploy ? {
+          label: t('containers:deploy', 'Deploy'),
+          icon: ArrowPathIcon,
+          onClick: () => onDeploy(i.id),
+        } : undefined}
+        menuActions={onLogs ? [{
+          label: t('containers:logs', 'Logs'),
+          icon: CommandLineIcon,
+          onClick: () => onLogs(i),
+        }] : undefined}
+      />
     </div>
   );
 }

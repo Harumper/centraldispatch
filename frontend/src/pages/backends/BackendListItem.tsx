@@ -1,10 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ServerStackIcon } from '@heroicons/react/24/outline';
+import { ServerStackIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import type { Backend } from '../../types/models';
 
-export default function BackendListItem({ backend: b }: { backend: Backend }) {
+interface Props {
+  backend: Backend;
+  onCheck?: (id: string) => void;
+  isChecking?: boolean;
+}
+
+export default function BackendListItem({ backend: b, onCheck, isChecking }: Props) {
   const { t } = useTranslation(['backends', 'common', 'nav']);
   const navigate = useNavigate();
   const usageCount = b._count?.services || 0;
@@ -46,10 +53,16 @@ export default function BackendListItem({ backend: b }: { backend: Backend }) {
         </div>
       </div>
 
-      {/* Right side stats */}
-      <div className="text-right text-xs text-content-muted flex-shrink-0">
-        {formatDate(b.createdAt)}
-      </div>
+      <DataViewActions
+        detailTo={`/backends/${b.id}`}
+        primaryAction={onCheck ? {
+          label: t('backends:check', 'Check'),
+          icon: ArrowPathIcon,
+          onClick: () => onCheck(b.id),
+          disabled: isChecking,
+          spinning: isChecking,
+        } : undefined}
+      />
     </div>
   );
 }

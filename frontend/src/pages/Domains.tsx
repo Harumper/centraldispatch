@@ -60,7 +60,7 @@ export default function Domains() {
       data={filtered}
       isLoading={isLoading}
       keyExtractor={(d) => d.id}
-      renderListItem={(d) => <DomainListItem domain={d} />}
+      renderListItem={(d) => <DomainListItem domain={d} onSync={(id) => syncMutation.mutate(id)} />}
       renderGridItem={(d) => <DomainGridItem domain={d} />}
       searchPlaceholder={t('domains:searchPlaceholder', 'Search domains...')}
       searchValue={search}

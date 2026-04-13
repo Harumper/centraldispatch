@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import { formatDate } from '../../utils/formatDate';
 import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
 import type { User } from '../../types/models';
@@ -49,6 +50,8 @@ export default function UserListItem({ user: u, currentUserEmail }: UserListItem
           {u.lastLoginAt && <><span>·</span><span>{t('users:lastLogin')}: {formatDate(u.lastLoginAt)}</span></>}
         </div>
       </div>
+
+      <DataViewActions detailTo={`/users/${u.id}`} />
     </div>
   );
 }

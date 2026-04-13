@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, LinkIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, LinkIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import DataViewActions from '../../components/DataView/DataViewActions';
 import type { DomainWithCounts } from './types';
 
 const statusColors: Record<string, string> = {
@@ -17,7 +18,12 @@ const providerColors: Record<string, string> = {
   LOCAL: 'bg-purple-500/20 text-purple-300',
 };
 
-export default function DomainListItem({ domain: d }: { domain: DomainWithCounts }) {
+interface Props {
+  domain: DomainWithCounts;
+  onSync?: (id: string) => void;
+}
+
+export default function DomainListItem({ domain: d, onSync }: Props) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const isActive = d.status === 'ACTIVE';
@@ -57,6 +63,15 @@ export default function DomainListItem({ domain: d }: { domain: DomainWithCounts
           {d.description && <><span>·</span><span className="truncate">{d.description}</span></>}
         </div>
       </div>
+
+      <DataViewActions
+        detailTo={`/domains/${d.id}`}
+        primaryAction={onSync && d.provider === 'OVH' && d.ovhCredentialId ? {
+          label: t('domains:sync', 'Sync'),
+          icon: ArrowPathIcon,
+          onClick: () => onSync(d.id),
+        } : undefined}
+      />
     </div>
   );
 }
