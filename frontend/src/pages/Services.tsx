@@ -89,7 +89,8 @@ export default function Services() {
       return firstDomainId || '__no_domain__';
     },
     label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
-    icon: (k) => <GlobeAltIcon className={`h-4 w-4 ${k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400'}`} />,
+    icon: () => GlobeAltIcon,
+    iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400',
     defaultOpen: false,
   }), [domainMap, t]);
 
