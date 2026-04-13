@@ -1,129 +1,280 @@
-# Traefik Manager v2.0
+# CentralDispatch
 
-Multi-instance Traefik management with visual drag & drop interface.
+**Multi-instance Traefik reverse proxy manager with visual drag-and-drop interface.**
+
+Manage multiple Traefik instances (Master + Dispatchers), domains, SSL certificates, services, and backends from a single web UI. Built for teams running microservices behind Traefik.
+
+---
+
+## Features
+
+- **Multi-Traefik Architecture** -- Master entry point + unlimited Dispatcher instances
+- **Visual Canvas** -- Drag-and-drop topology view with React Flow
+- **Domain Management** -- Create, assign, and route domains across instances
+- **OVH DNS Integration** -- Sync DNS records automatically via OVH API
+- **Auto SSL** -- Let's Encrypt (ACME) + mkcert for local development certificates
+- **Shared Backends** -- Define servers once, attach to multiple services with different ports
+- **DynHost** -- Automatic dynamic DNS updates for home/dynamic IP setups
+- **Docker Native** -- Deploy and manage Traefik containers from the UI
+- **WAF** -- Optional ModSecurity/OWASP CRS integration per instance
+- **Notifications** -- Email, Discord, Signal alerts for service health, certificate expiry, updates
+- **RBAC** -- Role-based access control (Admin, Operator, Viewer) with optional Keycloak SSO
+- **Container Updates** -- Detect and apply Traefik image updates from the UI
+- **i18n** -- English and French out of the box
+- **Dark Theme** -- Dark, dim, and light themes
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    TRAEFIK MASTER                           │
-│                   (Main Entrypoint)                         │
-│                    Ports: 80, 443                           │
-└─────────────────┬───────────────────┬───────────────────────┘
-                  │                   │
-      ┌───────────▼───────┐   ┌───────▼───────────┐
-      │  DISPATCHER #1    │   │  DISPATCHER #2    │
-      │  (*.app.com)      │   │  (*.api.com)      │
-      └───────┬───────────┘   └───────┬───────────┘
-              │                       │
-    ┌─────────┴─────────┐   ┌─────────┴─────────┐
-    │  Domain: app.com  │   │  Domain: api.com  │
-    │  Routes:          │   │  Routes:          │
-    │  - /web → svc1    │   │  - /v1 → svc3     │
-    │  - /admin → svc2  │   │  - /v2 → svc4     │
-    └───────────────────┘   └───────────────────┘
+                    Internet
+                       |
+              +--------+--------+
+              |  TRAEFIK MASTER |   TLS termination
+              |   Ports 80/443  |   ACME certificates
+              +---+--------+---+
+                  |        |
+         +--------+    +--------+
+         | DISP #1|    | DISP #2|   Domain-specific routing
+         | *.a.com|    | *.b.com|   Plain HTTP from Master
+         +---+----+    +---+----+
+             |             |
+        +----+----+   +----+----+
+        |Service 1|   |Service 3|   Backend servers
+        |Service 2|   |Service 4|   (shared across services)
+        +---------+   +---------+
 ```
 
-## Features
+## Tech Stack
 
-- **Multi-Traefik Architecture**: Master + multiple dispatchers
-- **Visual Canvas**: Drag & drop interface with React Flow
-- **Domain Management**: Create, assign, and route domains
-- **OVH Integration**: Sync DNS records with OVH API
-- **Auto SSL**: Let's Encrypt certificate management
-- **Docker Native**: Deploy Traefik instances as containers
-
-## Ports
-
-| Service    | Port  | Description      |
-|------------|-------|------------------|
-| Backend    | 23000 | API Server       |
-| Frontend   | 23001 | Web Interface    |
-| PostgreSQL | 23002 | Database         |
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 19, TypeScript 6, Vite 8, TailwindCSS 4 |
+| State | Zustand 5, TanStack React Query 5 |
+| Canvas | React Flow 11 |
+| Backend | Node.js 20, Express 5, TypeScript 6 |
+| ORM | Prisma 7 (PostgreSQL) |
+| Database | PostgreSQL 16 |
+| Auth | Keycloak SSO (optional) + session-based |
+| Containers | Docker + Dockerode |
+| CI/CD | GitLab CI |
 
 ## Quick Start
 
+### Prerequisites
+
+- Docker and Docker Compose
+- Git
+
+### Installation
+
 ```bash
-# 1. Run the setup script (generates .env with secure secrets)
+# Clone the repository
+git clone https://github.com/your-org/centraldispatch.git
+cd centraldispatch
+
+# Run the setup script (generates secure .env)
+chmod +x setup.sh
 ./setup.sh
 
-# 2. Start the stack
-docker-compose up -d
+# Start the stack
+docker compose up -d
 
-# 3. Open the interface
+# Open the interface
 open http://localhost:23001
 ```
 
 The setup script will:
-- Generate secure random secrets (JWT, encryption keys, passwords)
-- Create the `.env` file automatically
-- Create necessary directories
+- Generate secure random secrets (JWT, encryption keys, session secret)
+- Create the `.env` file with strong passwords
+- Create necessary directories (certs, traefik-instances)
 - Set up the Docker network
 
-> **Note**: Save the credentials displayed after setup - they won't be shown again!
+> **Save the credentials displayed after setup -- they won't be shown again.**
 
-## Environment Variables
+### Default Ports
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `API_PORT` | Backend port | 23000 |
-| `FRONTEND_PORT` | Frontend port | 23001 |
-| `POSTGRES_PORT` | Database port | 23002 |
-| `POSTGRES_USER` | DB username | traefik_manager |
-| `POSTGRES_PASSWORD` | DB password | (set your own) |
-| `KEYCLOAK_ENABLED` | Enable SSO | false |
-| `KEYCLOAK_URL` | Keycloak server URL | - |
+| Service | Port | Description |
+|---------|------|-------------|
+| Frontend | 23001 | Web Interface |
+| Backend API | 23000 | REST API |
+| PostgreSQL | 23002 | Database |
+| DNS Admin | 23080 | Technitium DNS UI |
+| DNS | 23053 | DNS Server |
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust:
+
+```bash
+cp .env.example .env
+```
+
+### Required Variables
+
+| Variable | Description |
+|----------|-------------|
+| `SERVER_HOST` | Server IP or hostname |
+| `POSTGRES_PASSWORD` | Database password |
+| `JWT_SECRET` | JWT signing key (`openssl rand -base64 32`) |
+| `ENCRYPTION_KEY` | Data encryption key (32 characters) |
+| `SESSION_SECRET` | Session signing key (`openssl rand -base64 32`) |
+
+### Optional: Keycloak SSO
+
+```env
+KEYCLOAK_ENABLED=true
+KEYCLOAK_URL=https://keycloak.example.com
+KEYCLOAK_REALM=master
+KEYCLOAK_CLIENT_ID=centraldispatch
+KEYCLOAK_CLIENT_SECRET=your-client-secret
+```
+
+### Optional: Notifications
+
+Configure via the web UI at **Notifications > Add Channel**:
+- **Email** -- SMTP server configuration
+- **Discord** -- Webhook URL
+- **Signal** -- Signal CLI REST API
 
 ## Development
 
 ```bash
-# Start in development mode
-docker-compose up -d
+# Start in development mode (hot reload)
+docker compose up -d
 
-# View logs
-docker-compose logs -f backend
-docker-compose logs -f frontend
+# Backend logs
+docker compose logs -f backend
 
-# Run database migrations
-docker-compose exec backend npx prisma migrate dev
+# Frontend logs (Vite dev server)
+docker compose logs -f frontend
 
-# Open Prisma Studio
-docker-compose exec backend npx prisma studio
+# Database management
+docker compose exec backend npx prisma studio
+
+# Run frontend tests
+cd frontend && npm test
+
+# Type checking
+cd frontend && npm run typecheck
+cd backend && npm run typecheck
 ```
 
-## API Endpoints
+### Project Structure
+
+```
+centraldispatch/
+├── backend/
+│   ├── src/
+│   │   ├── index.ts              # Express app entry point
+│   │   ├── config/               # Database, environment
+│   │   ├── middleware/            # Auth, RBAC
+│   │   ├── routes/               # Express route handlers
+│   │   ├── services/             # Business logic
+│   │   ├── utils/                # Helpers
+│   │   └── prisma/
+│   │       └── schema.prisma     # Database schema
+│   ├── prisma.config.ts
+│   ├── Dockerfile / Dockerfile.prod
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/           # Reusable components (DataView, etc.)
+│   │   ├── pages/                # Page components
+│   │   ├── services/api.ts       # API client
+│   │   ├── stores/               # Zustand stores
+│   │   ├── hooks/                # Custom hooks
+│   │   ├── i18n/                 # Translations (en, fr)
+│   │   └── types/                # TypeScript definitions
+│   ├── vite.config.js
+│   ├── eslint.config.js
+│   ├── Dockerfile / Dockerfile.prod
+│   └── package.json
+├── docker-compose.yml            # Development
+├── docker-compose.prod.yml       # Production
+├── .gitlab-ci.yml                # CI/CD pipeline
+├── setup.sh                      # First-time setup
+└── .env.example                  # Environment template
+```
+
+## API Overview
 
 ### Traefik Instances
-- `GET /api/traefik/instances` - List all instances
-- `POST /api/traefik/instances` - Create instance
-- `PUT /api/traefik/instances/:id` - Update instance
-- `DELETE /api/traefik/instances/:id` - Delete instance
-- `POST /api/traefik/instances/:id/deploy` - Deploy container
-- `POST /api/traefik/instances/:id/start` - Start container
-- `POST /api/traefik/instances/:id/stop` - Stop container
+```
+GET    /api/traefik/instances          List all instances
+POST   /api/traefik/instances          Create instance
+PUT    /api/traefik/instances/:id      Update instance
+DELETE /api/traefik/instances/:id      Delete instance
+POST   /api/traefik/instances/:id/deploy  Deploy container
+```
 
 ### Domains
-- `GET /api/domains` - List all domains
-- `POST /api/domains` - Create domain
-- `PUT /api/domains/:id` - Update domain
-- `PATCH /api/domains/:id/assign` - Assign to Traefik
-- `DELETE /api/domains/:id` - Delete domain
+```
+GET    /api/domains                    List all domains
+POST   /api/domains                    Create domain
+PUT    /api/domains/:id                Update domain
+PATCH  /api/domains/:id/assign         Assign to Traefik instance
+DELETE /api/domains/:id                Delete domain
+```
 
-### OVH
-- `GET /api/ovh/credentials` - List credentials
-- `POST /api/ovh/credentials` - Add credential
-- `POST /api/ovh/credentials/:id/test` - Test connection
-- `GET /api/ovh/credentials/:id/domains` - List OVH domains
-- `POST /api/ovh/sync/:domainId` - Sync with OVH
+### Services
+```
+GET    /api/services                   List all services
+POST   /api/services                   Create service
+PUT    /api/services/:id               Update service
+DELETE /api/services/:id               Delete / archive service
+POST   /api/services/:id/health        Health check
+```
 
-## Tech Stack
+### Backends (Shared Servers)
+```
+GET    /api/backends                   List all backends
+POST   /api/backends                   Create backend
+PUT    /api/backends/:id               Update backend
+DELETE /api/backends/:id               Delete backend
+POST   /api/backends/:id/check         Reachability check
+```
 
-- **Frontend**: React 18, React Flow, TailwindCSS, Zustand
-- **Backend**: Node.js, Express, Prisma
-- **Database**: PostgreSQL 16
-- **Container**: Docker, Docker Compose
-- **Auth**: Keycloak (optional)
+### Notifications
+```
+GET    /api/notifications/channels     List channels
+POST   /api/notifications/channels     Create channel
+POST   /api/notifications/channels/:id/test  Test notification
+```
+
+## Production Deployment
+
+The included GitLab CI pipeline builds Docker images and deploys via SSH:
+
+```yaml
+# .gitlab-ci.yml stages:
+# 1. build  -- Build Docker images, push to registry
+# 2. deploy -- Pull images on server, docker compose up
+```
+
+### Manual production deployment:
+
+```bash
+# Build production images
+docker compose -f docker-compose.prod.yml build
+
+# Start in production mode
+docker compose -f docker-compose.prod.yml up -d
+```
+
+### Security Checklist
+
+- [ ] Change all default passwords in `.env`
+- [ ] Set `NODE_ENV=production`
+- [ ] Set `SECURE_COOKIES=true` (requires HTTPS)
+- [ ] Enable Keycloak SSO for real authentication
+- [ ] Configure a firewall -- only expose ports 80/443 to the internet
+- [ ] Set up regular database backups
+- [ ] Review the RBAC permissions for your team
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -1,0 +1,188 @@
+# Contributing to CentralDispatch
+
+Thank you for your interest in contributing! This guide will help you get started.
+
+## Development Setup
+
+```bash
+# Fork and clone the repository
+git clone https://github.com/your-username/centraldispatch.git
+cd centraldispatch
+
+# Run the setup script
+./setup.sh
+
+# Start the development stack
+docker compose up -d
+
+# Frontend: http://localhost:23001 (Vite hot reload)
+# Backend: http://localhost:23000 (tsx watch mode)
+# Database: localhost:23002 (PostgreSQL)
+```
+
+## Code Standards
+
+### General Rules
+
+| Rule | Limit |
+|------|-------|
+| Max file length | 300 lines (ESLint enforced) |
+| Max function length | 50 lines (soft), 80 lines (hard) |
+| Max function parameters | 4 (use object destructuring beyond) |
+| Max nesting depth | 3 levels |
+
+### TypeScript
+
+- Strict mode enabled (`strict: true` in both projects)
+- No `.js` or `.jsx` files -- everything is TypeScript
+- `const` by default, `let` only when reassignment is needed
+- Async/await everywhere, no raw Promises
+
+### Frontend (React)
+
+- Functional components only, no class components
+- TailwindCSS utility classes only, no custom CSS (except `index.css`)
+- API calls via `services/api.ts`, never call `fetch` or `axios` directly
+- State: `useState` for local, React Query for server, Zustand for global UI
+- List pages must use the `<DataView>` component for consistent layout
+- i18n: all user-facing text via `useTranslation`, keys in `i18n/{en,fr}/`
+
+### Backend (Express)
+
+- Route files: HTTP handling only (parse request, call service, send response)
+- Service files: business logic as singleton classes
+- Prisma: use the shared instance from `config/database.ts`
+- Never create `new PrismaClient()` in route or service files
+
+### Database (Prisma)
+
+- UUIDs as primary keys
+- Indexes on foreign keys and commonly filtered fields
+- Schema in `backend/src/prisma/schema.prisma`
+- Use `db push` for development, migrations for production
+
+## Making Changes
+
+### Before You Start
+
+1. Check existing issues and PRs to avoid duplicate work
+2. For non-trivial changes, open an issue first to discuss the approach
+
+### Workflow
+
+```bash
+# Create a feature branch
+git checkout -b feature/my-feature
+
+# Make your changes...
+
+# Type check
+cd frontend && npm run typecheck
+cd ../backend && npm run typecheck
+
+# Run tests
+cd frontend && npm test
+
+# Lint
+cd frontend && npm run lint
+cd ../backend && npm run lint
+
+# Commit with a descriptive message
+git commit -m "Add feature: brief description of what and why"
+
+# Push and open a PR
+git push origin feature/my-feature
+```
+
+### Commit Messages
+
+- Use imperative mood: "Add feature" not "Added feature"
+- First line: concise description of the "why" (under 72 characters)
+- Body (optional): details, context, breaking changes
+
+### Pull Request Guidelines
+
+- Keep PRs focused -- one feature or fix per PR
+- Include a description of what changed and why
+- Update translations (both `en` and `fr`) if adding user-facing text
+- Ensure `tsc --noEmit` passes with zero errors in both projects
+- Ensure ESLint passes with zero errors
+
+## Project Architecture
+
+### Frontend Component Patterns
+
+**List pages** use `<DataView>` with two render props:
+```tsx
+<DataView
+  data={items}
+  renderListItem={(item) => <MyListItem item={item} />}
+  renderGridItem={(item) => <MyGridItem item={item} />}
+  // ... search, filters, etc.
+/>
+```
+
+**List items** use `<DataViewListItem>` for uniform CSS:
+```tsx
+<DataViewListItem
+  onClick={() => navigate(`/things/${item.id}`)}
+  icon={MyIcon}
+  title={item.name}
+  badges={[{ label: 'Active', className: 'bg-green-500/20 text-green-300' }]}
+  meta={['detail 1', 'detail 2']}
+  detailTo={`/things/${item.id}`}
+/>
+```
+
+**Creation pages** use `/xxx/new` routes with `<NewPageHeader>`, `useFormDraft`, and `useUnsavedChanges`.
+
+**Detail pages** use tabs with inline editing.
+
+### Backend Route Patterns
+
+```typescript
+// routes/things/things.ts
+router.get('/', async (req, res) => {
+  const items = await prisma.thing.findMany();
+  res.json(items);
+});
+
+router.post('/', requirePermission('things:write'), async (req, res) => {
+  const data = req.body;
+  const item = await prisma.thing.create({ data });
+  res.status(201).json(item);
+});
+```
+
+## Adding a New Entity
+
+If you're adding a new entity (e.g., "Widgets"):
+
+### Backend
+1. Add model to `schema.prisma`
+2. Create `routes/widgets/widgets.ts` (CRUD)
+3. Mount in `routes/widgets.ts` aggregator
+4. Mount in `index.ts`
+5. Add permissions to `middleware/roleAuth.ts`
+
+### Frontend
+1. Create `pages/Widgets.tsx` using `<DataView>`
+2. Create `pages/widgets/WidgetListItem.tsx` using `<DataViewListItem>`
+3. Create `pages/widgets/WidgetGridItem.tsx` using `<DataViewGridItem>`
+4. Create `pages/widgets/WidgetNew.tsx` for creation
+5. Create `pages/widgets/WidgetDetail.tsx` for detail/edit
+6. Add API client in `services/api.ts`
+7. Add routes in `App.tsx`
+8. Add sidebar entry in `components/Layout.tsx`
+9. Add i18n keys in `i18n/{en,fr}/widgets.json`
+
+## Reporting Issues
+
+- Use the issue tracker with a clear title
+- Include: steps to reproduce, expected behavior, actual behavior
+- Include browser/OS version for frontend issues
+- Include Docker/Node version for backend issues
+
+## License
+
+By contributing, you agree that your contributions will be licensed under the MIT License.
