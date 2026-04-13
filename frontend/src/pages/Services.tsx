@@ -128,8 +128,8 @@ export default function Services() {
         }
         headerExtra={
           <button onClick={() => checkAllHealthMutation.mutate()} disabled={checkAllHealthMutation.isPending}
-            className="flex items-center gap-2 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary text-sm disabled:opacity-50">
-            <ArrowPathIcon className={`h-4 w-4 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
+            className="flex items-center gap-2 px-4 py-2 bg-surface-tertiary border border-border rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary disabled:opacity-50">
+            <ArrowPathIcon className={`h-5 w-5 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
             {t('services:checkAllHealth')}
           </button>
         }

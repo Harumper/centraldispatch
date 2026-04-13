@@ -84,8 +84,8 @@ export default function Domains() {
       }
       headerExtra={
         <button onClick={downloadCaRoot}
-          className="flex items-center gap-2 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary text-sm">
-          <ArrowDownTrayIcon className="h-4 w-4" />{t('domains:caRoot')}
+          className="flex items-center gap-2 px-4 py-2 bg-surface-tertiary border border-border rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary">
+          <ArrowDownTrayIcon className="h-5 w-5" />{t('domains:caRoot')}
         </button>
       }
       emptyIcon={GlobeAltIcon}

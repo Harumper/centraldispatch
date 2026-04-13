@@ -88,7 +88,7 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
             onClick={() => setMenuOpen(!menuOpen)}
             onMouseEnter={() => setMenuHovered(true)}
             onMouseLeave={() => setMenuHovered(false)}
-            className="px-2 py-1.5 rounded-lg flex items-center border transition-transform duration-100 active:scale-95 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg flex items-center border transition-transform duration-100 active:scale-95 cursor-pointer"
             style={{
               backgroundColor: menuHovered ? 'var(--bg-tertiary)' : 'var(--bg-tertiary)',
               color: menuHovered ? 'var(--text-primary)' : 'var(--text-secondary)',
