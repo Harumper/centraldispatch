@@ -92,6 +92,10 @@ export default function Services() {
     icon: () => GlobeAltIcon,
     iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400',
     borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-cyan-500/30',
+    meta: (_k, items) => {
+      const online = items.filter((s) => s.status === 'ONLINE').length;
+      return [`${online}/${items.length} online`];
+    },
     defaultOpen: false,
   }), [domainMap, t]);
 

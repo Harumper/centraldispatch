@@ -23,6 +23,8 @@ interface GroupByConfig<T> {
   iconColor?: (key: string) => string;
   /** Border color for the group */
   borderColor?: (key: string) => string;
+  /** Meta line for the group (2nd line text segments) */
+  meta?: (key: string, items: T[]) => string[];
   /** Sort groups (by key). Default: alphabetical on label */
   sort?: (a: string, b: string) => number;
   /** Groups open by default? Default: true */
@@ -129,6 +131,7 @@ export default function DataView<T>({
               icon={groupBy!.icon?.(gKey)}
               iconColor={groupBy!.iconColor?.(gKey)}
               borderColor={groupBy!.borderColor?.(gKey)}
+              meta={groupBy!.meta?.(gKey, items)}
               count={items.length}
               defaultOpen={groupBy!.defaultOpen ?? true}
             >
