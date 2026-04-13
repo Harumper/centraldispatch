@@ -1,0 +1,28 @@
+import { useNavigate } from 'react-router-dom';
+
+interface DataViewEmptyProps {
+  icon?: React.ComponentType<{ className?: string }>;
+  text: string;
+  hint?: string;
+  addButton?: { label: string; to: string };
+}
+
+export default function DataViewEmpty({ icon: Icon, text, hint, addButton }: DataViewEmptyProps) {
+  const navigate = useNavigate();
+
+  return (
+    <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
+      {Icon && <Icon className="h-12 w-12 text-content-muted mx-auto mb-4" />}
+      <p className="text-content-secondary">{text}</p>
+      {hint && <p className="text-sm text-content-muted mt-1">{hint}</p>}
+      {addButton && (
+        <button
+          onClick={() => navigate(addButton.to)}
+          className="mt-4 text-primary-400 hover:text-primary-300 transition-colors"
+        >
+          {addButton.label}
+        </button>
+      )}
+    </div>
+  );
+}

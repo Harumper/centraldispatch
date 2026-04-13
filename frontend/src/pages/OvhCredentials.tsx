@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { CloudIcon } from '@heroicons/react/24/outline';
 import { ovhApi } from '../services/api';
 import type { OvhCredential } from '../types/models';
-import { PlusIcon, CloudIcon } from '@heroicons/react/24/outline';
-import { formatDate } from '../utils/formatDate';
-import { SkeletonCardGrid } from '../components/Skeleton';
+import { DataView } from '../components/DataView';
+import OvhListItem from './ovhCredentials/OvhListItem';
+import OvhGridItem from './ovhCredentials/OvhGridItem';
 
 interface OvhCredentialWithCount extends OvhCredential {
   _count?: { domains?: number };
@@ -13,7 +13,6 @@ interface OvhCredentialWithCount extends OvhCredential {
 
 export default function OvhCredentials() {
   const { t } = useTranslation(['ovh', 'common']);
-  const navigate = useNavigate();
 
   const { data: credentials, isLoading } = useQuery<OvhCredentialWithCount[]>({
     queryKey: ['ovh-credentials'],
@@ -21,67 +20,19 @@ export default function OvhCredentials() {
   });
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('ovh:title')}</h1>
-          <p className="text-content-secondary mt-1">{t('ovh:subtitle')}</p>
-        </div>
-        <button onClick={() => navigate('/ovh/new')} className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-content-primary">
-          <PlusIcon className="h-5 w-5 mr-2" />
-          {t('ovh:addCredential')}
-        </button>
-      </div>
-
-      {isLoading ? (
-        <SkeletonCardGrid />
-      ) : credentials && credentials.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {credentials.map((cred) => (
-            <div key={cred.id} className={`bg-surface-secondary rounded-xl p-6 border transition-colors cursor-pointer hover:border-border-secondary ${
-              cred.isActive ? 'border-green-500/30' : 'border-red-500/30'
-            }`} onClick={() => navigate(`/ovh/${cred.id}`)}>
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-start gap-4">
-                  <div className={`p-3 rounded-lg relative ${cred.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-                    <CloudIcon className={`h-6 w-6 ${cred.isActive ? 'text-green-400' : 'text-red-400'}`} />
-                    <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-surface-secondary ${cred.isActive ? 'bg-green-400' : 'bg-red-400'}`} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-content-primary">{cred.name}</h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{cred.endpoint}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded ${cred.isActive ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                        {cred.isActive ? t('common:status.active') : t('common:status.inactive')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-4 text-sm">
-                <div>
-                  <p className="text-xs text-content-muted">{t('ovh:domainsLinked')}</p>
-                  <p className="text-content-primary mt-0.5">{cred._count?.domains || 0}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-content-muted">{t('common:time.lastUsed')}</p>
-                  <p className="text-content-primary mt-0.5">{cred.lastUsedAt ? formatDate(cred.lastUsedAt) : t('common:never')}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-content-muted">{t('common:time.created')}</p>
-                  <p className="text-content-primary mt-0.5">{formatDate(cred.createdAt)}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
-          <CloudIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
-          <p className="text-content-secondary">{t('ovh:noCredentials')}</p>
-          <button onClick={() => navigate('/ovh/new')} className="mt-4 text-primary-400 hover:text-primary-300">{t('ovh:addCredential')}</button>
-        </div>
-      )}
-    </div>
+    <DataView
+      title={t('ovh:title')}
+      subtitle={t('ovh:subtitle')}
+      icon={CloudIcon}
+      addButton={{ label: t('ovh:addCredential'), to: '/ovh/new' }}
+      data={credentials ?? []}
+      isLoading={isLoading}
+      keyExtractor={(c) => c.id}
+      renderListItem={(c) => <OvhListItem credential={c} />}
+      renderGridItem={(c) => <OvhGridItem credential={c} />}
+      emptyIcon={CloudIcon}
+      emptyText={t('ovh:noCredentials')}
+      viewKey="ovh"
+    />
   );
 }
