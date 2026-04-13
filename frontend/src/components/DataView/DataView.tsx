@@ -35,8 +35,11 @@ interface DataViewProps<T> {
   /** Filters (rendered by parent, placed in toolbar) */
   filterSlot?: ReactNode;
 
-  /** Extra buttons next to the Add button (e.g. health check, expand all) */
+  /** Extra buttons next to the Add button (e.g. health check, CA download) */
   headerExtra?: ReactNode;
+
+  /** Alert banner between header and toolbar (e.g. pending approvals) */
+  alertSlot?: ReactNode;
 
   /** Empty state */
   emptyIcon?: React.ComponentType<{ className?: string }>;
@@ -62,6 +65,7 @@ export default function DataView<T>({
   onSearch,
   filterSlot,
   headerExtra,
+  alertSlot,
   emptyIcon,
   emptyText,
   emptyHint,
@@ -76,9 +80,9 @@ export default function DataView<T>({
 
   return (
     <div className="p-8">
-      <DataViewHeader title={title} subtitle={subtitle} icon={icon} addButton={addButton} />
+      <DataViewHeader title={title} subtitle={subtitle} icon={icon} addButton={addButton} extra={headerExtra} />
 
-      {headerExtra && <div className="flex items-center gap-2 -mt-4 mb-6">{headerExtra}</div>}
+      {alertSlot && <div className="mb-6">{alertSlot}</div>}
 
       <DataViewToolbar
         searchValue={searchValue}

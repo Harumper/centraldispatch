@@ -6,9 +6,10 @@ interface DataViewHeaderProps {
   subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
   addButton?: { label: string; to: string };
+  extra?: React.ReactNode;
 }
 
-export default function DataViewHeader({ title, subtitle, icon: Icon, addButton }: DataViewHeaderProps) {
+export default function DataViewHeader({ title, subtitle, icon: Icon, addButton, extra }: DataViewHeaderProps) {
   const navigate = useNavigate();
 
   return (
@@ -24,15 +25,18 @@ export default function DataViewHeader({ title, subtitle, icon: Icon, addButton 
           {subtitle && <p className="text-content-secondary mt-1">{subtitle}</p>}
         </div>
       </div>
-      {addButton && (
-        <button
-          onClick={() => navigate(addButton.to)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-        >
-          <PlusIcon className="h-5 w-5" />
-          {addButton.label}
-        </button>
-      )}
+      <div className="flex items-center gap-2">
+        {extra}
+        {addButton && (
+          <button
+            onClick={() => navigate(addButton.to)}
+            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+          >
+            <PlusIcon className="h-5 w-5" />
+            {addButton.label}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

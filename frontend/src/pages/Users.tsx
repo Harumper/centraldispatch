@@ -85,9 +85,9 @@ export default function Users() {
             </select>
           </>
         }
-        headerExtra={
+        alertSlot={
           pendingUsers.length > 0 ? (
-            <div className="w-full bg-orange-900/30 border border-orange-600 rounded-lg p-3 flex items-center gap-3">
+            <div className="bg-orange-900/30 border border-orange-600 rounded-lg p-3 flex items-center gap-3">
               <ClockIcon className="h-5 w-5 text-orange-500 flex-shrink-0" />
               <span className="text-sm text-orange-300 font-medium">{pendingUsers.length} {t('users:detail.awaitingApproval')}</span>
               <div className="flex gap-2">
