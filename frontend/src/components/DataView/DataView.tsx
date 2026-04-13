@@ -105,7 +105,7 @@ export default function DataView<T>({
       );
     }
     return (
-      <div className="space-y-2">
+      <div className="space-y-3">
         {items.map((item) => (
           <div key={keyExtractor(item)}>{renderListItem(item)}</div>
         ))}
@@ -116,7 +116,7 @@ export default function DataView<T>({
   const renderContent = () => {
     if (groups) {
       return (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {groups.map(([gKey, items]) => (
             <DataViewGroup
               key={gKey}
