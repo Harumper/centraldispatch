@@ -4,10 +4,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi } from '../services/api';
-import { ArrowPathIcon, ServerIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, ServerIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
 import type { Service, Domain } from '../types/models';
 import type { AxiosResponse, AxiosError } from 'axios';
 import { DataView } from '../components/DataView';
+import type { GroupByConfig } from '../components/DataView';
 import ServiceListItem from './services/ServiceListItem';
 import ServiceGridItem from './services/ServiceGridItem';
 import ArchivedSection from './services/ArchivedSection';
@@ -66,6 +67,23 @@ export default function Services() {
     onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Health check failed'),
   });
 
+  // Build a domainId→name map for groupBy labels
+  const domainMap = useMemo(() => {
+    const m = new Map<string, string>();
+    domains?.forEach((d) => m.set(d.id, d.name));
+    return m;
+  }, [domains]);
+
+  const serviceGroupBy = useMemo<GroupByConfig<Service>>(() => ({
+    key: (s) => {
+      const firstDomainId = s.routes?.[0]?.domainId;
+      return firstDomainId || '__no_domain__';
+    },
+    label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
+    icon: (k) => <GlobeAltIcon className={`h-4 w-4 ${k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400'}`} />,
+    defaultOpen: true,
+  }), [domainMap, t]);
+
   const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
   return (
@@ -106,6 +124,7 @@ export default function Services() {
             {t('services:checkAllHealth')}
           </button>
         }
+        groupBy={serviceGroupBy}
         emptyIcon={ServerIcon}
         emptyText={t('services:noServices')}
         viewKey="services"

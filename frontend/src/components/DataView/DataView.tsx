@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useMemo, type ReactNode } from 'react';
 import DataViewHeader from './DataViewHeader';
 import DataViewToolbar, { type ViewMode } from './DataViewToolbar';
 import DataViewEmpty from './DataViewEmpty';
+import DataViewGroup from './DataViewGroup';
 import { SkeletonCard, Skeleton } from '../Skeleton';
 
 const VALID_MODES: ViewMode[] = ['list', 'grid'];
@@ -11,64 +12,58 @@ function readViewMode(key: string): ViewMode {
   return stored && VALID_MODES.includes(stored as ViewMode) ? (stored as ViewMode) : 'list';
 }
 
+interface GroupByConfig<T> {
+  /** Extract the group key from an item */
+  key: (item: T) => string;
+  /** Display label for the group */
+  label: (key: string, items: T[]) => string;
+  /** Optional icon for the group header */
+  icon?: (key: string) => ReactNode;
+  /** Sort groups (by key). Default: alphabetical on label */
+  sort?: (a: string, b: string) => number;
+  /** Groups open by default? Default: true */
+  defaultOpen?: boolean;
+}
+
 interface DataViewProps<T> {
-  /** Page header */
   title: string;
   subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
   addButton?: { label: string; to: string };
 
-  /** Data */
   data: T[];
   isLoading: boolean;
   keyExtractor: (item: T) => string;
 
-  /** Render props for the two view modes */
   renderListItem: (item: T) => ReactNode;
   renderGridItem: (item: T) => ReactNode;
 
-  /** Search (controlled by parent) */
   searchPlaceholder?: string;
   searchValue?: string;
   onSearch?: (query: string) => void;
 
-  /** Filters (rendered by parent, placed in toolbar) */
   filterSlot?: ReactNode;
-
-  /** Extra buttons next to the Add button (e.g. health check, CA download) */
   headerExtra?: ReactNode;
-
-  /** Alert banner between header and toolbar (e.g. pending approvals) */
   alertSlot?: ReactNode;
 
-  /** Empty state */
+  /** Optional grouping — items are rendered inside collapsible sections */
+  groupBy?: GroupByConfig<T>;
+
   emptyIcon?: React.ComponentType<{ className?: string }>;
   emptyText?: string;
   emptyHint?: string;
 
-  /** localStorage key for view persistence */
   viewKey: string;
 }
 
 export default function DataView<T>({
-  title,
-  subtitle,
-  icon,
-  addButton,
-  data,
-  isLoading,
-  keyExtractor,
-  renderListItem,
-  renderGridItem,
-  searchPlaceholder,
-  searchValue,
-  onSearch,
-  filterSlot,
-  headerExtra,
-  alertSlot,
-  emptyIcon,
-  emptyText,
-  emptyHint,
+  title, subtitle, icon, addButton,
+  data, isLoading, keyExtractor,
+  renderListItem, renderGridItem,
+  searchPlaceholder, searchValue, onSearch,
+  filterSlot, headerExtra, alertSlot,
+  groupBy,
+  emptyIcon, emptyText, emptyHint,
   viewKey,
 }: DataViewProps<T>) {
   const [viewMode, setViewMode] = useState<ViewMode>(() => readViewMode(viewKey));
@@ -76,6 +71,68 @@ export default function DataView<T>({
   const handleViewChange = (mode: ViewMode) => {
     setViewMode(mode);
     localStorage.setItem(`${viewKey}-view`, mode);
+  };
+
+  // Group data if groupBy is provided
+  const groups = useMemo(() => {
+    if (!groupBy || data.length === 0) return null;
+    const map = new Map<string, T[]>();
+    for (const item of data) {
+      const k = groupBy.key(item);
+      const arr = map.get(k);
+      if (arr) arr.push(item);
+      else map.set(k, [item]);
+    }
+    const entries = Array.from(map.entries());
+    if (groupBy.sort) {
+      entries.sort(([a], [b]) => groupBy.sort!(a, b));
+    } else {
+      entries.sort(([a, aItems], [b, bItems]) =>
+        groupBy.label(a, aItems).localeCompare(groupBy.label(b, bItems))
+      );
+    }
+    return entries;
+  }, [data, groupBy]);
+
+  const renderItems = (items: T[], mode: ViewMode) => {
+    if (mode === 'grid') {
+      return (
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {items.map((item) => (
+            <div key={keyExtractor(item)}>{renderGridItem(item)}</div>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-2">
+        {items.map((item) => (
+          <div key={keyExtractor(item)}>{renderListItem(item)}</div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderContent = () => {
+    if (groups) {
+      return (
+        <div className="space-y-4">
+          {groups.map(([gKey, items]) => (
+            <DataViewGroup
+              key={gKey}
+              groupKey={gKey}
+              label={groupBy!.label(gKey, items)}
+              icon={groupBy!.icon?.(gKey)}
+              count={items.length}
+              defaultOpen={groupBy!.defaultOpen ?? true}
+            >
+              {renderItems(items, viewMode)}
+            </DataViewGroup>
+          ))}
+        </div>
+      );
+    }
+    return renderItems(data, viewMode);
   };
 
   return (
@@ -121,21 +178,11 @@ export default function DataView<T>({
           hint={emptyHint}
           addButton={addButton}
         />
-      ) : viewMode === 'grid' ? (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {data.map((item) => (
-            <div key={keyExtractor(item)}>{renderGridItem(item)}</div>
-          ))}
-        </div>
       ) : (
-        <div className="space-y-3">
-          {data.map((item) => (
-            <div key={keyExtractor(item)}>{renderListItem(item)}</div>
-          ))}
-        </div>
+        renderContent()
       )}
     </div>
   );
 }
 
-export type { DataViewProps };
+export type { DataViewProps, GroupByConfig };
