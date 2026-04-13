@@ -5,8 +5,6 @@ export default defineConfig({
   earlyAccess: true,
   schema: path.join(__dirname, 'src', 'prisma', 'schema.prisma'),
   datasource: {
-    async url() {
-      return process.env.DATABASE_URL!;
-    },
+    url: process.env.DATABASE_URL ?? '',
   },
 });
