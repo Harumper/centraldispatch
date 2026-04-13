@@ -27,7 +27,6 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
         `${usageCount} ${t('nav:services', 'services')}`,
         `${t('common:time.lastChecked')}: ${b.lastCheckedAt ? formatDate(b.lastCheckedAt) : t('common:time.never')}`,
       ]}
-      tags={b.tags}
       detailTo={`/backends/${b.id}`}
       primaryAction={onCheck ? { label: t('backends:check', 'Check'), icon: ArrowPathIcon, onClick: () => onCheck(b.id), disabled: isChecking, spinning: isChecking } : undefined}
     />
