@@ -1,3 +1,4 @@
+import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CloudIcon } from '@heroicons/react/24/outline';
@@ -13,11 +14,25 @@ interface OvhCredentialWithCount extends OvhCredential {
 
 export default function OvhCredentials() {
   const { t } = useTranslation(['ovh', 'common']);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
   const { data: credentials, isLoading } = useQuery<OvhCredentialWithCount[]>({
     queryKey: ['ovh-credentials'],
     queryFn: () => ovhApi.getCredentials().then((res) => res.data),
   });
+
+  const filtered = useMemo(() => {
+    if (!credentials) return [];
+    return credentials.filter((c) => {
+      if (search && !c.name.toLowerCase().includes(search.toLowerCase()) && !c.endpoint.toLowerCase().includes(search.toLowerCase())) return false;
+      if (statusFilter === 'active' && !c.isActive) return false;
+      if (statusFilter === 'inactive' && c.isActive) return false;
+      return true;
+    });
+  }, [credentials, search, statusFilter]);
+
+  const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
   return (
     <DataView
@@ -25,11 +40,21 @@ export default function OvhCredentials() {
       subtitle={t('ovh:subtitle')}
       icon={CloudIcon}
       addButton={{ label: t('ovh:addCredential'), to: '/ovh/new' }}
-      data={credentials ?? []}
+      data={filtered}
       isLoading={isLoading}
       keyExtractor={(c) => c.id}
       renderListItem={(c) => <OvhListItem credential={c} />}
       renderGridItem={(c) => <OvhGridItem credential={c} />}
+      searchPlaceholder={t('ovh:searchPlaceholder', 'Search credentials...')}
+      searchValue={search}
+      onSearch={setSearch}
+      filterSlot={
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
+          <option value="">{t('common:filters.allStatuses')}</option>
+          <option value="active">{t('common:status.active')}</option>
+          <option value="inactive">{t('common:status.inactive')}</option>
+        </select>
+      }
       emptyIcon={CloudIcon}
       emptyText={t('ovh:noCredentials')}
       viewKey="ovh"
