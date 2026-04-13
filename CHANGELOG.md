@@ -1,0 +1,115 @@
+# Changelog
+
+All notable changes to CentralDispatch are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- Open source files: LICENSE (MIT), README, CONTRIBUTING, CHANGELOG, SECURITY
+- GitHub Actions CI workflow (lint, typecheck, tests)
+
+---
+
+## [2.1.0] - 2026-04-13
+
+### Added
+- **DataView component** -- unified list/grid toggle for all 7 list pages with consistent layout, search, filters, skeletons, and empty states
+- **DataViewListItem / DataViewGridItem** -- shared card components enforcing pixel-perfect CSS uniformity
+- **DataViewGroup** -- collapsible accordion for grouped data (Services by domain)
+- **DataViewActions** -- quick action buttons on list items (deploy, health check, sync, logs)
+- **DataViewIcon** -- standardized icon box component
+- Full-page creation forms replacing all modals: `/notifications/new`, `/users/new`, `/ovh/new`
+- Full-page user detail: `/users/:id` with inline editing and approval workflow
+- `useFormDraft` hook with `sensitiveFields` option to exclude secrets from sessionStorage
+- `useFocusTrap` hook for accessible modal focus management
+- Skip-to-content link and ARIA attributes for accessibility
+- `eslint-plugin-jsx-a11y` for accessibility linting
+- Backend unit tests: encryption (7 tests) + password hashing (6 tests)
+- Frontend unit tests: formatDate, Gate, ErrorBoundary, useFormDraft, useUnsavedChanges (26 tests)
+- Skeleton loading components for all list pages
+- i18n filter keys (`common:filters.*`) for proper French translations
+
+### Changed
+- **All 7 list pages** migrated to DataView with uniform header, toolbar, and card design
+- Services page: domain grouping via `groupBy` prop instead of custom ServiceGroup component
+- Containers page: flat list with role/status filters instead of custom TraefikTab
+- Users page: card-based layout instead of table
+- Sidebar: sticky with `h-screen`, condensed nav items
+- Canvas page: lazy-loaded (reduces initial bundle by ~200KB)
+- All node components already wrapped in `React.memo`
+
+### Removed
+- `ChannelModal.tsx` -- replaced by `/notifications/new` page
+- `UserModal.tsx` -- replaced by `/users/new` + `/users/:id` pages
+- `ApprovalModal.tsx` -- replaced by approval banner in `/users/:id`
+- `TraefikTab.tsx` -- replaced by DataView + InstanceListItem/GridItem
+- `ServiceCard.tsx` -- replaced by ServiceListItem/GridItem
+- `ServiceGroup.tsx` -- replaced by DataView groupBy
+- `DomainCard.tsx` -- replaced by DomainListItem/GridItem
+- `SkeletonCardGrid`, `SkeletonTable`, `SkeletonDetailHeader` -- replaced by DataView inline skeletons
+- Old mongoose test files from pre-Prisma era
+
+### Security
+- `useFormDraft`: secrets (API keys, passwords) excluded from sessionStorage
+- `devModeAuth`: blocked in production even without Keycloak
+- `certUtils`: `exec()` replaced by `execFile()` to prevent shell injection
+- Emergency login: dedicated rate limiter (3 attempts / 15 min)
+- `ENCRYPTION_KEY` validated at startup in production
+- `localStorage` theme validated against allowlist before DOM injection
+
+---
+
+## [2.0.0] - 2026-04-13
+
+### Changed
+- **Major dependency migration** (all packages updated to latest):
+  - TypeScript 5.9 -> 6.0
+  - React 18 -> 19, react-router-dom 6 -> 7
+  - Vite 5 -> 8, @vitejs/plugin-react 4 -> 6
+  - TailwindCSS 3 -> 4 (CSS-first config with `@theme`)
+  - Zustand 4 -> 5
+  - ESLint 8 -> 9 (flat config)
+  - Express 4 -> 5
+  - Prisma 5 -> 7 (client engine + @prisma/adapter-pg)
+  - openid-client 5 -> 6 (functional API rewrite)
+  - Helmet 7 -> 8
+  - bcryptjs 2 -> 3, dotenv 16 -> 17, uuid 9 -> 13
+  - node-cron 3 -> 4, jest 29 -> 30, supertest 6 -> 7
+
+### Fixed
+- Prisma 7: `prisma.config.ts` with `datasource.url` (plain string, not async)
+- Prisma 7: `@prisma/adapter-pg` for client engine mode
+- Prisma 7: all `new PrismaClient()` calls replaced with shared instance
+- Prisma 7: `--skip-generate` flag removed from entrypoint
+- Prisma 7: `JsonValue` import path updated
+- Vite 8: `manualChunks` converted from object to function (Rolldown)
+- React 19: `RefObject<T | null>` type updates
+- TailwindCSS 4: `@import "tailwindcss"` + `@theme` block
+- ESLint 9: flat config with `globals` package
+- node-cron 4: `ScheduledTask` type fix
+
+---
+
+## [1.0.0] - 2026-02-01
+
+### Added
+- Initial release
+- Full TypeScript migration (backend + frontend, strict mode)
+- Multi-Traefik instance management (Master + Dispatchers)
+- Visual canvas with React Flow and ELK.js layout
+- Domain management with OVH DNS integration
+- Service and route management with health checks
+- Certificate management (Let's Encrypt ACME + mkcert)
+- DynHost dynamic DNS
+- Docker container orchestration via Dockerode
+- Notification channels (Email, Discord, Signal)
+- User management with Keycloak SSO
+- WAF integration (ModSecurity + OWASP CRS)
+- Container update detection and management
+- Prometheus metrics endpoint
+- i18n (English + French)
+- Dark/dim/light themes
+- GitLab CI/CD pipeline
+- 300-line ESLint file limit
