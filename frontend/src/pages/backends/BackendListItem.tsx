@@ -2,15 +2,10 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ServerStackIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
-import DataViewActions from '../../components/DataView/DataViewActions';
-import DataViewIcon from '../../components/DataView/DataViewIcon';
+import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Backend } from '../../types/models';
 
-interface Props {
-  backend: Backend;
-  onCheck?: (id: string) => void;
-  isChecking?: boolean;
-}
+interface Props { backend: Backend; onCheck?: (id: string) => void; isChecking?: boolean }
 
 export default function BackendListItem({ backend: b, onCheck, isChecking }: Props) {
   const { t } = useTranslation(['backends', 'common', 'nav']);
@@ -18,54 +13,25 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
   const usageCount = b._count?.services || 0;
 
   return (
-    <div
+    <DataViewListItem
       onClick={() => navigate(`/backends/${b.id}`)}
-      className={`bg-surface-secondary rounded-xl p-5 border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4 ${
-        b.reachable ? 'border-green-500/30' : 'border-red-500/30'
-      }`}
-    >
-      {/* Icon */}
-      <DataViewIcon
-        icon={ServerStackIcon}
-        color={b.reachable ? 'text-green-400' : 'text-red-400'}
-        bg={b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}
-        statusDot={b.reachable ? 'green' : 'red'}
-      />
-
-      {/* Main info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-content-primary truncate">{b.name}</span>
-          <span className="text-xs font-mono text-content-muted">{b.host}</span>
-          {usageCount === 0 && (
-            <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400">{t('backends:unused')}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-3 mt-1 text-xs text-content-muted">
-          <span>{usageCount} {t('nav:services', 'services')}</span>
-          <span>·</span>
-          <span>{t('common:time.lastChecked')}: {b.lastCheckedAt ? formatDate(b.lastCheckedAt) : t('common:time.never')}</span>
-          {b.tags && b.tags.length > 0 && (
-            <>
-              <span>·</span>
-              {b.tags.map((tag) => (
-                <span key={tag} className="px-1.5 py-0.5 rounded bg-surface-tertiary text-content-secondary">{tag}</span>
-              ))}
-            </>
-          )}
-        </div>
-      </div>
-
-      <DataViewActions
-        detailTo={`/backends/${b.id}`}
-        primaryAction={onCheck ? {
-          label: t('backends:check', 'Check'),
-          icon: ArrowPathIcon,
-          onClick: () => onCheck(b.id),
-          disabled: isChecking,
-          spinning: isChecking,
-        } : undefined}
-      />
-    </div>
+      icon={ServerStackIcon}
+      iconColor={b.reachable ? 'text-green-400' : 'text-red-400'}
+      iconBg={b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}
+      statusDot={b.reachable ? 'green' : 'red'}
+      borderColor={b.reachable ? 'border-green-500/30' : 'border-red-500/30'}
+      title={b.name}
+      badges={[
+        { label: b.host, className: 'font-mono text-content-muted bg-transparent' },
+        ...(usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []),
+      ]}
+      meta={[
+        `${usageCount} ${t('nav:services', 'services')}`,
+        `${t('common:time.lastChecked')}: ${b.lastCheckedAt ? formatDate(b.lastCheckedAt) : t('common:time.never')}`,
+      ]}
+      tags={b.tags}
+      detailTo={`/backends/${b.id}`}
+      primaryAction={onCheck ? { label: t('backends:check', 'Check'), icon: ArrowPathIcon, onClick: () => onCheck(b.id), disabled: isChecking, spinning: isChecking } : undefined}
+    />
   );
 }

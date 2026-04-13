@@ -1,49 +1,36 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloudIcon } from '@heroicons/react/24/outline';
-import DataViewActions from '../../components/DataView/DataViewActions';
-import DataViewIcon from '../../components/DataView/DataViewIcon';
 import { formatDate } from '../../utils/formatDate';
+import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { OvhCredential } from '../../types/models';
 
-interface OvhCredentialWithCount extends OvhCredential {
-  _count?: { domains?: number };
-}
+interface OvhCredentialWithCount extends OvhCredential { _count?: { domains?: number } }
 
 export default function OvhListItem({ credential: c }: { credential: OvhCredentialWithCount }) {
   const { t } = useTranslation(['ovh', 'common']);
   const navigate = useNavigate();
 
   return (
-    <div
+    <DataViewListItem
       onClick={() => navigate(`/ovh/${c.id}`)}
-      className={`bg-surface-secondary rounded-xl p-5 border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4 ${
-        c.isActive ? 'border-green-500/30' : 'border-red-500/30'
-      }`}
-    >
-      <DataViewIcon
-        icon={CloudIcon}
-        color={c.isActive ? 'text-green-400' : 'text-red-400'}
-        bg={c.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}
-        statusDot={c.isActive ? 'green' : 'red'}
-      />
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-content-primary truncate">{c.name}</span>
-          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{c.endpoint}</span>
-          <span className={`text-xs px-2 py-0.5 rounded ${c.isActive ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-            {c.isActive ? t('common:status.active') : t('common:status.inactive')}
-          </span>
-        </div>
-        <div className="flex items-center gap-3 mt-1 text-xs text-content-muted">
-          <span>{c._count?.domains || 0} {t('ovh:domainsLinked')}</span>
-          <span>·</span>
-          <span>{t('common:time.lastUsed')}: {c.lastUsedAt ? formatDate(c.lastUsedAt) : t('common:never')}</span>
-        </div>
-      </div>
-
-      <DataViewActions detailTo={`/ovh/${c.id}`} />
-    </div>
+      icon={CloudIcon}
+      iconColor={c.isActive ? 'text-green-400' : 'text-red-400'}
+      iconBg={c.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}
+      statusDot={c.isActive ? 'green' : 'red'}
+      borderColor={c.isActive ? 'border-green-500/30' : 'border-red-500/30'}
+      title={c.name}
+      badges={[
+        { label: c.endpoint, className: 'bg-surface-tertiary text-content-secondary' },
+        c.isActive
+          ? { label: t('common:status.active'), className: 'bg-green-500/20 text-green-300' }
+          : { label: t('common:status.inactive'), className: 'bg-red-500/20 text-red-300' },
+      ]}
+      meta={[
+        `${c._count?.domains || 0} ${t('ovh:domainsLinked')}`,
+        `${t('common:time.lastUsed')}: ${c.lastUsedAt ? formatDate(c.lastUsedAt) : t('common:never')}`,
+      ]}
+      detailTo={`/ovh/${c.id}`}
+    />
   );
 }

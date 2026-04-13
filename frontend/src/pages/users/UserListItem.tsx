@@ -1,54 +1,37 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import DataViewActions from '../../components/DataView/DataViewActions';
-import DataViewIcon from '../../components/DataView/DataViewIcon';
 import { UserIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
+import DataViewListItem from '../../components/DataView/DataViewListItem';
 import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
 import type { User } from '../../types/models';
 
-interface UserListItemProps {
-  user: User;
-  currentUserEmail?: string;
-}
+interface Props { user: User; currentUserEmail?: string }
 
-export default function UserListItem({ user: u, currentUserEmail }: UserListItemProps) {
+export default function UserListItem({ user: u, currentUserEmail }: Props) {
   const { t } = useTranslation(['users', 'common']);
   const navigate = useNavigate();
   const roleBadge = ROLE_BADGES[u.role];
   const statusBadge = STATUS_BADGES[u.status];
-  const RoleIcon = roleBadge.icon;
-  const StatusIcon = statusBadge.icon;
+  const titleSuffix = u.email === currentUserEmail ? ` (${t('users:detail.you')})` : '';
 
   return (
-    <div
+    <DataViewListItem
       onClick={() => navigate(`/users/${u.id}`)}
-      className="bg-surface-secondary rounded-xl p-5 border border-border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4"
-    >
-      <DataViewIcon icon={UserIcon} bg={`bg-${u.role === 'ADMIN' ? 'red' : u.role === 'OPERATOR' ? 'yellow' : 'blue'}-500/20`} color={`text-${u.role === 'ADMIN' ? 'red' : u.role === 'OPERATOR' ? 'yellow' : 'blue'}-400`} />
-
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-content-primary truncate">{u.name || u.email}</span>
-          {u.email === currentUserEmail && (
-            <span className="text-xs text-primary-400">({t('users:detail.you')})</span>
-          )}
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${roleBadge.color}`}>
-            <RoleIcon className="h-3 w-3" />{roleBadge.label}
-          </span>
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge.color}`}>
-            <StatusIcon className="h-3 w-3" />{statusBadge.label}
-          </span>
-        </div>
-        <div className="flex items-center gap-3 mt-1 text-xs text-content-muted">
-          {u.name && <span>{u.email}</span>}
-          <span>{u.useKeycloakRole ? 'Keycloak' : 'Local'}</span>
-          {u.lastLoginAt && <><span>·</span><span>{t('users:lastLogin')}: {formatDate(u.lastLoginAt)}</span></>}
-        </div>
-      </div>
-
-      <DataViewActions detailTo={`/users/${u.id}`} />
-    </div>
+      icon={UserIcon}
+      iconColor={u.role === 'ADMIN' ? 'text-red-400' : u.role === 'OPERATOR' ? 'text-yellow-400' : 'text-blue-400'}
+      iconBg={u.role === 'ADMIN' ? 'bg-red-500/20' : u.role === 'OPERATOR' ? 'bg-yellow-500/20' : 'bg-blue-500/20'}
+      title={`${u.name || u.email}${titleSuffix}`}
+      badges={[
+        { label: roleBadge.label, className: roleBadge.color, icon: roleBadge.icon },
+        { label: statusBadge.label, className: statusBadge.color, icon: statusBadge.icon },
+      ]}
+      meta={[
+        ...(u.name ? [u.email] : []),
+        u.useKeycloakRole ? 'Keycloak' : 'Local',
+        ...(u.lastLoginAt ? [`${t('users:lastLogin')}: ${formatDate(u.lastLoginAt)}`] : []),
+      ]}
+      detailTo={`/users/${u.id}`}
+    />
   );
 }
