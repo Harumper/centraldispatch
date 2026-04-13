@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { ServerIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { primaryBackendUrl } from '../../lib/backendDisplay';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
 import type { Service, ServiceStatus } from '../../types/models';
 
 const statusColors: Record<ServiceStatus, string> = {
@@ -37,9 +38,11 @@ export default function ServiceListItem({ service: s, onHealthCheck, isHealthChe
         isOnline ? 'border-green-500/30' : 'border-border'
       }`}
     >
-      <div className={`p-2.5 rounded-lg flex-shrink-0 ${isOnline ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
-        <ServerIcon className={`h-5 w-5 ${isOnline ? 'text-green-400' : 'text-content-secondary'}`} />
-      </div>
+      <DataViewIcon
+        icon={ServerIcon}
+        color={isOnline ? 'text-green-400' : 'text-content-secondary'}
+        bg={isOnline ? 'bg-green-500/20' : 'bg-surface-tertiary'}
+      />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">

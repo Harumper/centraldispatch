@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloudIcon } from '@heroicons/react/24/outline';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
 import { formatDate } from '../../utils/formatDate';
 import type { OvhCredential } from '../../types/models';
 
@@ -20,10 +21,12 @@ export default function OvhListItem({ credential: c }: { credential: OvhCredenti
         c.isActive ? 'border-green-500/30' : 'border-red-500/30'
       }`}
     >
-      <div className={`p-2.5 rounded-lg relative flex-shrink-0 ${c.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-        <CloudIcon className={`h-5 w-5 ${c.isActive ? 'text-green-400' : 'text-red-400'}`} />
-        <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full border-2 border-surface-secondary ${c.isActive ? 'bg-green-400' : 'bg-red-400'}`} />
-      </div>
+      <DataViewIcon
+        icon={CloudIcon}
+        color={c.isActive ? 'text-green-400' : 'text-red-400'}
+        bg={c.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}
+        statusDot={c.isActive ? 'green' : 'red'}
+      />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">

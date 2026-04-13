@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ServerStackIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
 import type { Backend } from '../../types/models';
 
 interface Props {
@@ -24,10 +25,12 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
       }`}
     >
       {/* Icon */}
-      <div className={`p-2.5 rounded-lg relative flex-shrink-0 ${b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-        <ServerStackIcon className={`h-5 w-5 ${b.reachable ? 'text-green-400' : 'text-red-400'}`} />
-        <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full border-2 border-surface-secondary ${b.reachable ? 'bg-green-400' : 'bg-red-400'}`} />
-      </div>
+      <DataViewIcon
+        icon={ServerStackIcon}
+        color={b.reachable ? 'text-green-400' : 'text-red-400'}
+        bg={b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}
+        statusDot={b.reachable ? 'green' : 'red'}
+      />
 
       {/* Main info */}
       <div className="flex-1 min-w-0">

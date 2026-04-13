@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, LinkIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
 import type { DomainWithCounts } from './types';
 
 const statusColors: Record<string, string> = {
@@ -35,9 +36,11 @@ export default function DomainListItem({ domain: d, onSync }: Props) {
         isActive ? 'border-green-500/30' : 'border-border'
       }`}
     >
-      <div className={`p-2.5 rounded-lg flex-shrink-0 ${isActive ? 'bg-green-500/20' : 'bg-gray-500/20'}`}>
-        <GlobeAltIcon className={`h-5 w-5 ${isActive ? 'text-green-400' : 'text-gray-400'}`} />
-      </div>
+      <DataViewIcon
+        icon={GlobeAltIcon}
+        color={isActive ? 'text-green-400' : 'text-gray-400'}
+        bg={isActive ? 'bg-green-500/20' : 'bg-gray-500/20'}
+      />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">

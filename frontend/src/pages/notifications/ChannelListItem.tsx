@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
 import { channelTypeIcons, channelTypeColors } from './constants';
 import type { NotificationChannel } from '../../types/models';
 
@@ -15,9 +16,7 @@ export default function ChannelListItem({ channel: c }: { channel: NotificationC
       onClick={() => navigate(`/notifications/${c.id}`)}
       className="bg-surface-secondary rounded-xl p-5 border border-border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4"
     >
-      <div className={`p-2.5 rounded-lg flex-shrink-0 ${colorClass}`}>
-        <Icon className="h-5 w-5" />
-      </div>
+      <DataViewIcon icon={Icon} bg={colorClass} />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">

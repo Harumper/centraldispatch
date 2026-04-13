@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
+import { UserIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
 import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
 import type { User } from '../../types/models';
@@ -23,12 +25,7 @@ export default function UserListItem({ user: u, currentUserEmail }: UserListItem
       onClick={() => navigate(`/users/${u.id}`)}
       className="bg-surface-secondary rounded-xl p-5 border border-border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4"
     >
-      {/* Avatar */}
-      <div className="w-10 h-10 rounded-full bg-surface-tertiary flex items-center justify-center flex-shrink-0">
-        <span className="text-lg font-medium text-content-secondary">
-          {(u.name || u.email).charAt(0).toUpperCase()}
-        </span>
-      </div>
+      <DataViewIcon icon={UserIcon} bg={`bg-${u.role === 'ADMIN' ? 'red' : u.role === 'OPERATOR' ? 'yellow' : 'blue'}-500/20`} color={`text-${u.role === 'ADMIN' ? 'red' : u.role === 'OPERATOR' ? 'yellow' : 'blue'}-400`} />
 
       {/* Info */}
       <div className="flex-1 min-w-0">

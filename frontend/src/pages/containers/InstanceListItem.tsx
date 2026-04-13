@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ServerStackIcon, ArrowPathIcon, CommandLineIcon } from '@heroicons/react/24/outline';
 import DataViewActions from '../../components/DataView/DataViewActions';
+import DataViewIcon from '../../components/DataView/DataViewIcon';
 import type { TraefikInstance } from '../../types/models';
 
 const roleColors: Record<string, string> = {
@@ -27,9 +28,11 @@ export default function InstanceListItem({ instance: i, onDeploy, onLogs }: Prop
         isRunning ? 'border-green-500/30' : 'border-border'
       }`}
     >
-      <div className={`p-2.5 rounded-lg flex-shrink-0 ${i.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20'}`}>
-        <ServerStackIcon className={`h-5 w-5 ${i.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400'}`} />
-      </div>
+      <DataViewIcon
+        icon={ServerStackIcon}
+        color={i.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400'}
+        bg={i.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20'}
+      />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
