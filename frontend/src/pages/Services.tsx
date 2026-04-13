@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi } from '../services/api';
-import { ArrowPathIcon, ServerIcon, CubeIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, ServerIcon } from '@heroicons/react/24/outline';
 import type { Service, Domain } from '../types/models';
 import type { AxiosResponse, AxiosError } from 'axios';
 import { DataView } from '../components/DataView';
@@ -89,7 +89,7 @@ export default function Services() {
       return firstDomainId || '__no_domain__';
     },
     label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
-    icon: () => CubeIcon,
+    icon: () => ServerIcon,
     iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400',
     borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-cyan-500/30',
     meta: (_k, items) => {
