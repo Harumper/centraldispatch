@@ -12,13 +12,10 @@ interface Action {
 
 interface DataViewActionsProps {
   detailTo: string;
-  /** Primary action — always visible as icon button */
   primaryAction?: Action;
-  /** Secondary actions — in overflow menu */
   menuActions?: Action[];
 }
 
-/** Action buttons for list items. Stops click propagation so the card navigation isn't triggered. */
 export default function DataViewActions({ detailTo, primaryAction, menuActions }: DataViewActionsProps) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -35,37 +32,40 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
 
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
+  const btnBase = 'px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 border';
+  const btnAction = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-primary-600/10 hover:text-primary-400 hover:border-primary-500/30 active:scale-95 disabled:opacity-40 disabled:pointer-events-none`;
+  const btnMenu = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/80 active:scale-95`;
+  const btnDetail = `${btnBase} border-primary-500/30 bg-primary-600/10 text-primary-400 hover:bg-primary-600/20 hover:text-primary-300 active:scale-95`;
+
   return (
-    <div className="flex items-center gap-1 flex-shrink-0" onClick={stop}>
+    <div className="flex items-center gap-1.5 flex-shrink-0" onClick={stop}>
       {/* Primary action */}
       {primaryAction && (
         <button
           onClick={primaryAction.onClick}
           disabled={primaryAction.disabled}
           title={primaryAction.label}
-          className="p-1.5 text-content-secondary hover:text-primary-400 hover:bg-surface-tertiary rounded-lg transition-colors disabled:opacity-50"
+          className={btnAction}
         >
-          <primaryAction.icon className={`h-4 w-4 ${primaryAction.spinning ? 'animate-spin' : ''}`} />
+          <primaryAction.icon className={`h-3.5 w-3.5 ${primaryAction.spinning ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">{primaryAction.label}</span>
         </button>
       )}
 
       {/* Overflow menu */}
       {menuActions && menuActions.length > 0 && (
         <div className="relative" ref={menuRef}>
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors"
-          >
-            <EllipsisVerticalIcon className="h-4 w-4" />
+          <button onClick={() => setMenuOpen(!menuOpen)} className={btnMenu}>
+            <EllipsisVerticalIcon className="h-3.5 w-3.5" />
           </button>
           {menuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-40 bg-surface-secondary border border-border rounded-lg shadow-xl z-10 py-1">
+            <div className="absolute right-0 top-full mt-1 w-44 bg-surface-secondary border border-border rounded-lg shadow-xl z-10 py-1">
               {menuActions.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => { setMenuOpen(false); action.onClick(); }}
                   disabled={action.disabled}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-content-secondary hover:bg-surface-tertiary transition-colors disabled:opacity-50"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-content-secondary hover:bg-surface-tertiary transition-colors disabled:opacity-40"
                 >
                   <action.icon className={`h-4 w-4 ${action.spinning ? 'animate-spin' : ''}`} />
                   {action.label}
@@ -76,13 +76,14 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
         </div>
       )}
 
-      {/* Details chevron */}
+      {/* Details button */}
       <button
         onClick={() => navigate(detailTo)}
         title="Details"
-        className="p-1.5 text-content-muted hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+        className={btnDetail}
       >
-        <ChevronRightIcon className="h-4 w-4" />
+        <span className="hidden sm:inline">Details</span>
+        <ChevronRightIcon className="h-3.5 w-3.5" />
       </button>
     </div>
   );
