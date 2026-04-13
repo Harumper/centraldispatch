@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ServerIcon } from '@heroicons/react/24/outline';
 import { primaryBackendUrl } from '../../lib/backendDisplay';
+import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { Service, ServiceStatus } from '../../types/models';
 
 const statusColors: Record<ServiceStatus, string> = {
@@ -15,27 +16,21 @@ export default function ServiceGridItem({ service: s }: { service: Service }) {
   const url = primaryBackendUrl(s);
   const isOnline = s.status === 'ONLINE';
 
-  return (
-    <div
-      onClick={() => navigate(`/services/${s.id}`)}
-      className={`bg-surface-secondary rounded-xl p-5 border transition-colors cursor-pointer hover:border-border-secondary ${
-        isOnline ? 'border-green-500/30' : 'border-border'
-      }`}
-    >
-      <div className="flex items-center gap-3 mb-3">
-        <div className={`p-2 rounded-lg ${isOnline ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
-          <ServerIcon className={`h-5 w-5 ${isOnline ? 'text-green-400' : 'text-content-secondary'}`} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-content-primary truncate">{s.name}</p>
-          {url && <p className="text-xs font-mono text-content-muted truncate">{url}</p>}
-        </div>
-      </div>
+  const badges = [
+    { label: s.status, className: statusColors[s.status] },
+    ...(s.environment ? [{ label: s.environment, className: 'bg-surface-tertiary text-content-secondary' }] : []),
+  ];
 
-      <div className="flex items-center justify-between text-xs text-content-muted">
-        <span className={`px-1.5 py-0.5 rounded ${statusColors[s.status]}`}>{s.status}</span>
-        {s.environment && <span>{s.environment}</span>}
-      </div>
-    </div>
+  return (
+    <DataViewGridItem
+      onClick={() => navigate(`/services/${s.id}`)}
+      icon={ServerIcon}
+      iconColor={isOnline ? 'text-green-400' : 'text-content-secondary'}
+      iconBg={isOnline ? 'bg-green-500/20' : 'bg-surface-tertiary'}
+      borderColor={isOnline ? 'border-green-500/30' : undefined}
+      title={s.name}
+      subtitle={url || undefined}
+      badges={badges}
+    />
   );
 }

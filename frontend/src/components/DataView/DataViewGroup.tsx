@@ -19,10 +19,11 @@ export default function DataViewGroup({ label, icon, iconColor, iconBg, borderCo
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
 
   return (
-    <div className={`rounded-xl overflow-hidden border ${borderColor ?? 'border-border'}`}>
+    <div>
+      {/* Header — same structure as DataViewListItem */}
       <div
         onClick={() => setOpen(!open)}
-        className="bg-surface-secondary p-5 flex items-center gap-4 cursor-pointer transition-colors hover:border-border-secondary"
+        className={`bg-surface-secondary rounded-xl p-5 border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4 ${borderColor ?? 'border-border'}`}
       >
         <DataViewIcon icon={icon ?? Chevron} color={iconColor} bg={iconBg ?? 'bg-surface-tertiary'} />
 
@@ -34,9 +35,13 @@ export default function DataViewGroup({ label, icon, iconColor, iconBg, borderCo
           </div>
         </div>
       </div>
+
+      {/* Expanded content */}
       {open && (
-        <div className="p-3 border-t border-border">
-          {children}
+        <div className="mt-2 ml-6 pl-6 border-l-2 border-border">
+          <div className="space-y-3 py-1">
+            {children}
+          </div>
         </div>
       )}
     </div>
