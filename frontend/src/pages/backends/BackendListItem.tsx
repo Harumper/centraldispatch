@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ServerStackIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { CircleStackIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Backend } from '../../types/models';
@@ -15,7 +15,7 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
   return (
     <DataViewListItem
       onClick={() => navigate(`/backends/${b.id}`)}
-      icon={ServerStackIcon}
+      icon={CircleStackIcon}
       iconColor={b.reachable ? 'text-green-400' : 'text-red-400'}
       iconBg={b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}
       statusDot={b.reachable ? 'green' : 'red'}

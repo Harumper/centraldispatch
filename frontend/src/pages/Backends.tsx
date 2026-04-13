@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ServerStackIcon } from '@heroicons/react/24/outline';
+import { CircleStackIcon } from '@heroicons/react/24/outline';
 import type { AxiosResponse } from 'axios';
 import { backendApi } from '../services/api';
 import type { Backend } from '../types/models';
@@ -47,7 +47,7 @@ export default function Backends() {
     <DataView
       title={t('backends:title')}
       subtitle={t('backends:subtitle')}
-      icon={ServerStackIcon}
+      icon={CircleStackIcon}
       addButton={{ label: t('backends:addBackend'), to: '/backends/new' }}
       data={filtered}
       isLoading={isLoading}
@@ -71,7 +71,7 @@ export default function Backends() {
           </select>
         </>
       }
-      emptyIcon={ServerStackIcon}
+      emptyIcon={CircleStackIcon}
       emptyText={t('backends:noBackends')}
       viewKey="backends"
     />

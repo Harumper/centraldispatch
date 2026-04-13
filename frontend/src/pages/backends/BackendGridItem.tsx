@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ServerStackIcon } from '@heroicons/react/24/outline';
+import { CircleStackIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { Backend } from '../../types/models';
 
@@ -12,7 +12,7 @@ export default function BackendGridItem({ backend: b }: { backend: Backend }) {
   return (
     <DataViewGridItem
       onClick={() => navigate(`/backends/${b.id}`)}
-      icon={ServerStackIcon}
+      icon={CircleStackIcon}
       iconColor={b.reachable ? 'text-green-400' : 'text-red-400'}
       iconBg={b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}
       statusDot={b.reachable ? 'green' : 'red'}
