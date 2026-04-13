@@ -4,30 +4,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi, domainApi } from '../services/api';
-import ServiceGroup from './services/ServiceGroup';
-import ServiceCard from './services/ServiceCard';
-import ArchivedSection from './services/ArchivedSection';
-import {
-  PlusIcon,
-  ArrowPathIcon,
-  ServerIcon,
-  GlobeAltIcon,
-} from '@heroicons/react/24/outline';
+import { ArrowPathIcon, ServerIcon } from '@heroicons/react/24/outline';
 import type { Service, Domain } from '../types/models';
 import type { AxiosResponse, AxiosError } from 'axios';
-import Gate from '../components/Gate';
-import { SkeletonCardGrid } from '../components/Skeleton';
-
-interface DomainGroup {
-  domain: Domain | undefined;
-  domainName: string;
-  services: Service[];
-}
-
-interface GroupedServices {
-  byDomain: Record<string, DomainGroup>;
-  orphans: Service[];
-}
+import { DataView } from '../components/DataView';
+import ServiceListItem from './services/ServiceListItem';
+import ServiceGridItem from './services/ServiceGridItem';
+import ArchivedSection from './services/ArchivedSection';
 
 export default function Services() {
   const { t } = useTranslation(['services', 'common']);
@@ -36,237 +19,101 @@ export default function Services() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [domainFilter, setDomainFilter] = useState('');
+  const [archivedExpanded, setArchivedExpanded] = useState(false);
 
-  // Fetch services with routes included
   const { data: services, isLoading } = useQuery<Service[]>({
     queryKey: ['services'],
     queryFn: () => serviceApi.getServices({ includeRoutes: true }).then((res: AxiosResponse) => res.data),
   });
 
-  // Fetch domains for grouping
   const { data: domains } = useQuery<Domain[]>({
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((res: AxiosResponse) => res.data),
   });
 
-  // Legacy support: /services?add=true still navigates to the new page
   useEffect(() => {
-    if (searchParams.get('add') === 'true') {
-      navigate('/services/new', { replace: true });
-    }
+    if (searchParams.get('add') === 'true') navigate('/services/new', { replace: true });
   }, [searchParams, navigate]);
 
-  // Auto-navigate to service detail when coming from domain routes
   useEffect(() => {
     const openServiceId = (location.state as { openServiceId?: string } | null)?.openServiceId;
-    if (openServiceId) {
-      window.history.replaceState({}, '');
-      navigate(`/services/${openServiceId}`);
-    }
+    if (openServiceId) { window.history.replaceState({}, ''); navigate(`/services/${openServiceId}`); }
   }, [location.state, navigate]);
 
-  // Group services by domain
-  const groupedServices = useMemo<GroupedServices>(() => {
-    if (!services) return { byDomain: {}, orphans: [] };
-
-    const byDomain: Record<string, DomainGroup> = {};
-    const orphans: Service[] = [];
-
-    services.forEach(service => {
-      const serviceRoutes = service.routes || [];
-
-      if (serviceRoutes.length === 0) {
-        orphans.push(service);
-      } else {
-        const domainIds = [...new Set(serviceRoutes.map(r => r.domainId))];
-
-        domainIds.forEach(domainId => {
-          if (!byDomain[domainId]) {
-            const domain = domains?.find(d => d.id === domainId);
-            byDomain[domainId] = {
-              domain,
-              domainName: domain?.name || 'Unknown Domain',
-              services: [],
-            };
-          }
-          // Avoid duplicates
-          if (!byDomain[domainId].services.find(s => s.id === service.id)) {
-            byDomain[domainId].services.push(service);
-          }
-        });
+  const filtered = useMemo(() => {
+    if (!services) return [];
+    return services.filter((s) => {
+      if (search && !s.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (statusFilter && s.status !== statusFilter) return false;
+      if (domainFilter) {
+        const domainIds = s.routes?.map((r) => r.domainId) || [];
+        if (!domainIds.includes(domainFilter)) return false;
       }
+      return true;
     });
-
-    return { byDomain, orphans };
-  }, [services, domains]);
-
-  // Sort domain groups by name
-  const sortedDomainGroups = useMemo<[string, DomainGroup][]>(() => {
-    return Object.entries(groupedServices.byDomain)
-      .sort(([, a], [, b]) => a.domainName.localeCompare(b.domainName));
-  }, [groupedServices.byDomain]);
-
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroups(prev => {
-      const next = new Set(prev);
-      if (next.has(groupId)) {
-        next.delete(groupId);
-      } else {
-        next.add(groupId);
-      }
-      return next;
-    });
-  };
-
-  const expandAll = () => {
-    const allIds = [...sortedDomainGroups.map(([id]) => id), 'orphans'];
-    setExpandedGroups(new Set(allIds));
-  };
-
-  const collapseAll = () => {
-    setExpandedGroups(new Set());
-  };
-
-
-  const healthCheckMutation = useMutation({
-    mutationFn: (id: string) => serviceApi.checkHealth(id),
-    onSuccess: (data: AxiosResponse<{ status: string }>) => {
-      toast.success(`Status: ${data.data.status}`);
-      queryClient.invalidateQueries({ queryKey: ['services'] });
-    },
-    onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Health check failed');
-    },
-  });
+  }, [services, search, statusFilter, domainFilter]);
 
   const checkAllHealthMutation = useMutation({
     mutationFn: () => serviceApi.checkAllHealth(),
     onSuccess: (data: AxiosResponse<{ status: string }[]>) => {
       const online = data.data.filter((s) => s.status === 'ONLINE').length;
-      toast.success(`Health check complete: ${online}/${data.data.length} online`);
+      toast.success(`Health check: ${online}/${data.data.length} online`);
       queryClient.invalidateQueries({ queryKey: ['services'] });
     },
-    onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Health check failed');
-    },
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Health check failed'),
   });
 
-  const handleViewService = (service: Service) => {
-    navigate(`/services/${service.id}`);
-  };
+  const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('services:title')}</h1>
-          <p className="text-content-secondary mt-1">{t('services:subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={collapseAll}
-            className="px-3 py-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors text-sm"
-            title={t('common:collapseAll')}
-          >
-            {t('common:collapseAll')}
-          </button>
-          <button
-            onClick={expandAll}
-            className="px-3 py-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors text-sm"
-            title={t('common:expandAll')}
-          >
-            {t('common:expandAll')}
-          </button>
-          <button
-            onClick={() => checkAllHealthMutation.mutate()}
-            disabled={checkAllHealthMutation.isPending}
-            className="flex items-center px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary disabled:opacity-50"
-          >
-            <ArrowPathIcon className={`h-5 w-5 mr-2 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
+    <>
+      <DataView
+        title={t('services:title')}
+        subtitle={t('services:subtitle')}
+        icon={ServerIcon}
+        addButton={{ label: t('services:addService'), to: '/services/new' }}
+        data={filtered}
+        isLoading={isLoading}
+        keyExtractor={(s) => s.id}
+        renderListItem={(s) => <ServiceListItem service={s} />}
+        renderGridItem={(s) => <ServiceGridItem service={s} />}
+        searchPlaceholder={t('services:searchPlaceholder', 'Search services...')}
+        searchValue={search}
+        onSearch={setSearch}
+        filterSlot={
+          <>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
+              <option value="">{t('common:all')} statuses</option>
+              <option value="ONLINE">{t('common:status.online')}</option>
+              <option value="OFFLINE">{t('common:status.offline')}</option>
+              <option value="MAINTENANCE">{t('common:status.maintenance')}</option>
+            </select>
+            {domains && domains.length > 0 && (
+              <select value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)} className={sc}>
+                <option value="">{t('common:all')} domains</option>
+                {domains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            )}
+          </>
+        }
+        headerExtra={
+          <button onClick={() => checkAllHealthMutation.mutate()} disabled={checkAllHealthMutation.isPending}
+            className="flex items-center gap-2 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary text-sm disabled:opacity-50">
+            <ArrowPathIcon className={`h-4 w-4 ${checkAllHealthMutation.isPending ? 'animate-spin' : ''}`} />
             {t('services:checkAllHealth')}
           </button>
-          <Gate permission="services:write">
-            <button
-              onClick={() => navigate('/services/new')}
-              className="flex items-center px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
-            >
-              <PlusIcon className="h-5 w-5 mr-2" />
-              {t('services:addService')}
-            </button>
-          </Gate>
-        </div>
-      </div>
-
-      {isLoading ? (
-        <SkeletonCardGrid />
-      ) : services && services.length > 0 ? (
-        <div className="space-y-4">
-          {/* Domain groups */}
-          {sortedDomainGroups.map(([domainId, group]) => (
-            <ServiceGroup
-              key={domainId}
-              title={group.domainName}
-              icon={<GlobeAltIcon className="h-5 w-5 text-cyan-400" />}
-              services={group.services}
-              isExpanded={expandedGroups.has(domainId)}
-              onToggle={() => toggleGroup(domainId)}
-            >
-              {group.services.map((service) => (
-                <ServiceCard
-                  key={service.id}
-                  service={service}
-                  onView={handleViewService}
-
-                  onHealthCheck={(id: string) => healthCheckMutation.mutate(id)}
-                  isHealthChecking={healthCheckMutation.isPending}
-                />
-              ))}
-            </ServiceGroup>
-          ))}
-
-          {/* Orphan services (no domain) */}
-          {groupedServices.orphans.length > 0 && (
-            <ServiceGroup
-              title="No domain"
-              icon={<ServerIcon className="h-5 w-5 text-content-secondary" />}
-              services={groupedServices.orphans}
-              isExpanded={expandedGroups.has('orphans')}
-              onToggle={() => toggleGroup('orphans')}
-            >
-              {groupedServices.orphans.map((service) => (
-                <ServiceCard
-                  key={service.id}
-                  service={service}
-                  onView={handleViewService}
-
-                  onHealthCheck={(id: string) => healthCheckMutation.mutate(id)}
-                  isHealthChecking={healthCheckMutation.isPending}
-                />
-              ))}
-            </ServiceGroup>
-          )}
-        </div>
-      ) : (
-        <div className="text-center py-12 bg-surface-secondary rounded-xl border border-border">
-          <ServerIcon className="h-12 w-12 text-content-muted mx-auto mb-4" />
-          <p className="text-content-secondary">{t('services:noServices')}</p>
-          <Gate permission="services:write">
-            <button
-              onClick={() => navigate('/services/new')}
-              className="mt-4 text-primary-400 hover:text-primary-300"
-            >
-              {t('services:addService')}
-            </button>
-          </Gate>
-        </div>
-      )}
-
-      {/* Archived Services */}
-      <ArchivedSection
-        isExpanded={expandedGroups.has('archived')}
-        onToggle={() => toggleGroup('archived')}
+        }
+        emptyIcon={ServerIcon}
+        emptyText={t('services:noServices')}
+        viewKey="services"
       />
-    </div>
+
+      <div className="px-8 pb-8">
+        <ArchivedSection isExpanded={archivedExpanded} onToggle={() => setArchivedExpanded(!archivedExpanded)} />
+      </div>
+    </>
   );
 }
