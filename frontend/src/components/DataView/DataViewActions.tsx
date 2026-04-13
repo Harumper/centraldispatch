@@ -32,10 +32,10 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
 
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-  const btnBase = 'px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 border';
-  const btnAction = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-primary-600/10 hover:text-primary-400 hover:border-primary-500/30 active:scale-95 disabled:opacity-40 disabled:pointer-events-none`;
-  const btnMenu = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/80 active:scale-95`;
-  const btnDetail = `${btnBase} border-primary-500/30 bg-primary-600/10 text-primary-400 hover:bg-primary-600/20 hover:text-primary-300 active:scale-95`;
+  const btnBase = 'px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 border cursor-pointer';
+  const btnAction = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-primary-500 hover:text-white hover:border-primary-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none`;
+  const btnMenu = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-content-muted/20 hover:text-content-primary hover:border-content-muted/40 active:scale-95`;
+  const btnDetail = `${btnBase} border-primary-500/30 bg-primary-600/10 text-primary-400 hover:bg-primary-600 hover:text-white hover:border-primary-600 active:scale-95`;
 
   return (
     <div className="flex items-center gap-1.5 flex-shrink-0" onClick={stop}>
