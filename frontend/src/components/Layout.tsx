@@ -58,7 +58,7 @@ export default function Layout() {
       </a>
 
       {/* Sidebar */}
-      <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col" aria-label={t('common:sidebarLabel', 'Main navigation')}>
+      <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col h-screen sticky top-0" aria-label={t('common:sidebarLabel', 'Main navigation')}>
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-border">
           <img src="/assets/logo.png" alt="CentralDispatch" className="h-8 w-8 rounded" />
@@ -66,14 +66,14 @@ export default function Layout() {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-4 py-4 space-y-1">
+        <nav className="flex-1 px-4 py-3 space-y-0.5 overflow-y-auto">
           {navigation.map((item) => (
             <NavLink
               key={item.key}
               to={item.href}
               end={item.href === '/'}
               className={({ isActive }: { isActive: boolean }) =>
-                `flex items-center px-4 py-3 rounded-lg transition-colors ${
+                `flex items-center px-4 py-2 rounded-lg transition-colors ${
                   isActive
                     ? 'bg-primary-600 text-content-primary'
                     : 'text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
