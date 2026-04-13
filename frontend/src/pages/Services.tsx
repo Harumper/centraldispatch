@@ -81,7 +81,7 @@ export default function Services() {
     },
     label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
     icon: (k) => <GlobeAltIcon className={`h-4 w-4 ${k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400'}`} />,
-    defaultOpen: true,
+    defaultOpen: false,
   }), [domainMap, t]);
 
   const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
