@@ -16,10 +16,56 @@ interface DataViewActionsProps {
   menuActions?: Action[];
 }
 
-export default function DataViewActions({ detailTo, primaryAction, menuActions }: DataViewActionsProps) {
+function ActionButton({ action }: { action: Action }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <button
+      onClick={action.onClick}
+      disabled={action.disabled}
+      title={action.label}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="px-2.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 border transition-transform duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+      style={{
+        backgroundColor: hovered ? '#0ea5e9' : 'var(--bg-tertiary)',
+        color: hovered ? '#ffffff' : 'var(--text-secondary)',
+        borderColor: hovered ? '#0ea5e9' : 'var(--border-primary)',
+      }}
+    >
+      <action.icon className={`h-3.5 w-3.5 ${action.spinning ? 'animate-spin' : ''}`} />
+      <span className="hidden sm:inline">{action.label}</span>
+    </button>
+  );
+}
+
+function DetailButton({ to }: { to: string }) {
   const navigate = useNavigate();
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <button
+      onClick={() => navigate(to)}
+      title="Details"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="px-2.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 border transition-transform duration-100 active:scale-95 cursor-pointer"
+      style={{
+        backgroundColor: hovered ? '#0284c7' : 'rgba(2, 132, 199, 0.1)',
+        color: hovered ? '#ffffff' : '#38bdf8',
+        borderColor: hovered ? '#0284c7' : 'rgba(14, 165, 233, 0.3)',
+      }}
+    >
+      <span className="hidden sm:inline">Details</span>
+      <ChevronRightIcon className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+export default function DataViewActions({ detailTo, primaryAction, menuActions }: DataViewActionsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [menuHovered, setMenuHovered] = useState(false);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -32,30 +78,23 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
 
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-  const btnBase = 'px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 border cursor-pointer';
-  const btnAction = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-primary-500 hover:text-white hover:border-primary-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none`;
-  const btnMenu = `${btnBase} border-border bg-surface-tertiary text-content-secondary hover:bg-content-muted/20 hover:text-content-primary hover:border-content-muted/40 active:scale-95`;
-  const btnDetail = `${btnBase} border-primary-500/30 bg-primary-600/10 text-primary-400 hover:bg-primary-600 hover:text-white hover:border-primary-600 active:scale-95`;
-
   return (
     <div className="flex items-center gap-1.5 flex-shrink-0" onClick={stop}>
-      {/* Primary action */}
-      {primaryAction && (
-        <button
-          onClick={primaryAction.onClick}
-          disabled={primaryAction.disabled}
-          title={primaryAction.label}
-          className={btnAction}
-        >
-          <primaryAction.icon className={`h-3.5 w-3.5 ${primaryAction.spinning ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">{primaryAction.label}</span>
-        </button>
-      )}
+      {primaryAction && <ActionButton action={primaryAction} />}
 
-      {/* Overflow menu */}
       {menuActions && menuActions.length > 0 && (
         <div className="relative" ref={menuRef}>
-          <button onClick={() => setMenuOpen(!menuOpen)} className={btnMenu}>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            onMouseEnter={() => setMenuHovered(true)}
+            onMouseLeave={() => setMenuHovered(false)}
+            className="px-2 py-1.5 rounded-lg flex items-center border transition-transform duration-100 active:scale-95 cursor-pointer"
+            style={{
+              backgroundColor: menuHovered ? 'var(--bg-tertiary)' : 'var(--bg-tertiary)',
+              color: menuHovered ? 'var(--text-primary)' : 'var(--text-secondary)',
+              borderColor: menuHovered ? 'var(--border-secondary)' : 'var(--border-primary)',
+            }}
+          >
             <EllipsisVerticalIcon className="h-3.5 w-3.5" />
           </button>
           {menuOpen && (
@@ -65,7 +104,10 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
                   key={action.label}
                   onClick={() => { setMenuOpen(false); action.onClick(); }}
                   disabled={action.disabled}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-content-secondary hover:bg-surface-tertiary transition-colors disabled:opacity-40"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors disabled:opacity-40 cursor-pointer"
+                  style={{ color: 'var(--text-secondary)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                 >
                   <action.icon className={`h-4 w-4 ${action.spinning ? 'animate-spin' : ''}`} />
                   {action.label}
@@ -76,15 +118,7 @@ export default function DataViewActions({ detailTo, primaryAction, menuActions }
         </div>
       )}
 
-      {/* Details button */}
-      <button
-        onClick={() => navigate(detailTo)}
-        title="Details"
-        className={btnDetail}
-      >
-        <span className="hidden sm:inline">Details</span>
-        <ChevronRightIcon className="h-3.5 w-3.5" />
-      </button>
+      <DetailButton to={detailTo} />
     </div>
   );
 }
