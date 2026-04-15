@@ -15,7 +15,7 @@ interface DataViewGroupProps {
   iconBg?: string;
   borderColor?: string;
   badges?: Badge[];
-  meta?: string[];
+  meta?: (string | React.ReactNode)[];
   count: number;
   defaultOpen?: boolean;
   children: ReactNode;

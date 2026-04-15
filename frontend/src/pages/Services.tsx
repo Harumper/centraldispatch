@@ -94,7 +94,9 @@ export default function Services() {
     borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-cyan-500/30',
     meta: (_k, items) => {
       const online = items.filter((s) => s.status === 'ONLINE').length;
-      return [`${online}/${items.length} online`];
+      const total = items.length;
+      const color = online === total ? 'text-green-400' : online === 0 ? 'text-red-400' : 'text-yellow-400';
+      return [<span key="status" className={color}>{online}/{total} online</span>];
     },
     defaultOpen: false,
   }), [domainMap, t]);

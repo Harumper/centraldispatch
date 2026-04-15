@@ -24,7 +24,7 @@ interface GroupByConfig<T> {
   /** Border color for the group */
   borderColor?: (key: string) => string;
   /** Meta line for the group (2nd line text segments) */
-  meta?: (key: string, items: T[]) => string[];
+  meta?: (key: string, items: T[]) => (string | React.ReactNode)[];
   /** Sort groups (by key). Default: alphabetical on label */
   sort?: (a: string, b: string) => number;
   /** Groups open by default? Default: true */
