@@ -48,8 +48,7 @@ export function RouteForm({ routeForm, setRouteForm, domains, editingRoute, onSa
         <select
           value={routeForm.domainId}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setRouteForm({ ...routeForm, domainId: e.target.value })}
-          disabled={!!editingRoute}
-          className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded text-content-primary text-sm disabled:opacity-50"
+          className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded text-content-primary text-sm"
         >
           <option value="">{t('services:routes.selectDomain')}</option>
           {domains?.map((domain) => (

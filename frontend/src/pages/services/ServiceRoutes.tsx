@@ -149,8 +149,8 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           <h4 className="text-content-primary font-medium">{editingRoute ? t('services:routes.editRoute') : t('services:routes.newRoute')}</h4>
           <div>
             <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.domain')}</label>
-            <select value={form.domainId} disabled={!!editingRoute}
-              onChange={e => setForm({ ...form, domainId: e.target.value })} className={inputClass + ' disabled:opacity-50'}>
+            <select value={form.domainId}
+              onChange={e => setForm({ ...form, domainId: e.target.value })} className={inputClass}>
               <option value="">{t('services:routes.selectDomain')}</option>
               {domains?.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>

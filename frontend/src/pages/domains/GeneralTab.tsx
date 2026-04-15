@@ -48,7 +48,7 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
           <div>
             <label className="block text-sm text-content-secondary mb-1">Domain Name</label>
             <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })}
-              placeholder="example.com" className={inputClass} required disabled={!!editingDomain} />
+              placeholder="example.com" className={inputClass} required />
           </div>
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.description')}</label>
