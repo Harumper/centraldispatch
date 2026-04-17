@@ -180,6 +180,7 @@ export const importApi = {
   preview: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
   import: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: false }),
   export: (traefikId: string | null) => api.get('/import/yaml/export', { params: { traefikId } }),
+  exportJson: (traefikId: string | null) => api.get('/import/json/export', { params: { traefikId } }),
 };
 
 export const middlewareApi = {

@@ -85,17 +85,21 @@ export default function ImportExportSection() {
     onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || 'Import failed'),
   });
 
-  const handleExport = async (): Promise<void> => {
+  const handleExport = async (format: 'yaml' | 'json' = 'yaml'): Promise<void> => {
     try {
-      const res = await importApi.export(selectedTraefik || null);
-      const blob = new Blob([res.data as string], { type: 'text/yaml' });
+      const res = format === 'json'
+        ? await importApi.exportJson(selectedTraefik || null)
+        : await importApi.export(selectedTraefik || null);
+      const mime = format === 'json' ? 'application/json' : 'text/yaml';
+      const body = format === 'json' ? JSON.stringify(res.data, null, 2) : (res.data as string);
+      const blob = new Blob([body], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `traefik-config-${new Date().toISOString().split('T')[0]}.yaml`;
+      a.download = `centraldispatch-${new Date().toISOString().split('T')[0]}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Configuration exported');
+      toast.success(`Configuration exported as ${format.toUpperCase()}`);
     } catch {
       toast.error('Export failed');
     }
@@ -135,9 +139,13 @@ export default function ImportExportSection() {
           className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
           <ArrowUpTrayIcon className="h-4 w-4 mr-2" />{importMutation.isPending ? 'Importing...' : 'Import'}
         </button>
-        <button onClick={handleExport}
+        <button onClick={() => handleExport('yaml')}
           className="flex items-center px-4 py-2 bg-green-600 hover:bg-green-500 text-content-primary rounded-lg transition-colors ml-auto">
-          <ArrowDownTrayIcon className="h-4 w-4 mr-2" />Export
+          <ArrowDownTrayIcon className="h-4 w-4 mr-2" />Export YAML
+        </button>
+        <button onClick={() => handleExport('json')}
+          className="flex items-center px-4 py-2 bg-surface-tertiary border border-border hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors">
+          <ArrowDownTrayIcon className="h-4 w-4 mr-2" />Export JSON
         </button>
       </div>
 
