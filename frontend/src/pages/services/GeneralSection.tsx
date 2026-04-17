@@ -6,6 +6,7 @@ import { serviceApi } from '../../services/api';
 import { PencilIcon } from '@heroicons/react/24/outline';
 import type { Service } from '../../types/models';
 import type { AxiosError } from 'axios';
+import LoadBalancerFields from './LoadBalancerFields';
 
 interface GeneralSectionProps {
   service: Service;
@@ -14,6 +15,7 @@ interface GeneralSectionProps {
 
 interface InfoForm {
   name: string; description: string; protocol: string;
+  type: string; host: string; port: string;
   environment: string; healthEndpoint: string; tags: string;
   healthCheckMethod: string; healthCheckInterval: string;
   loadBalancer: boolean;
@@ -44,6 +46,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<InfoForm>({
     name: '', description: '', protocol: 'http',
+    type: 'HTTP', host: '', port: '',
     environment: '', healthEndpoint: '', tags: '',
     healthCheckMethod: 'TCP', healthCheckInterval: '60',
     loadBalancer: false, lbStrategy: 'WRR', lbStickySessions: false,
@@ -53,13 +56,18 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
 
   useEffect(() => {
     const s = service as Service & {
+      type?: string; host?: string | null; port?: number | null;
       loadBalancer?: boolean; lbStrategy?: string; lbStickySessions?: boolean;
       lbCookieName?: string | null; lbHealthCheck?: boolean; lbHealthPath?: string | null;
       lbHealthInterval?: string; lbHealthTimeout?: string; lbPassHostHeader?: boolean;
     };
     setForm({
       name: s.name || '', description: s.description || '',
-      protocol: s.protocol || 'http', environment: s.environment || '',
+      protocol: s.protocol || 'http',
+      type: s.type || 'HTTP',
+      host: s.host || '',
+      port: s.port ? String(s.port) : '',
+      environment: s.environment || '',
       healthEndpoint: s.healthEndpoint || '', tags: s.tags?.join(', ') || '',
       healthCheckMethod: s.healthCheckMethod || 'TCP',
       healthCheckInterval: String(s.healthCheckInterval || 60),
@@ -90,6 +98,9 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   const handleSave = () => {
     updateMut.mutate({
       name: form.name, description: form.description, protocol: form.protocol,
+      type: form.type,
+      host: form.loadBalancer ? null : (form.host || null),
+      port: form.loadBalancer ? null : (form.port ? parseInt(form.port) : null),
       environment: form.environment, healthEndpoint: form.healthEndpoint,
       healthCheckMethod: form.healthCheckMethod, healthCheckInterval: parseInt(form.healthCheckInterval) || 60,
       tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
@@ -105,7 +116,10 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
     });
   };
 
-  const s = service as Service & { loadBalancer?: boolean; lbStrategy?: string };
+  const s = service as Service & {
+    type?: string; host?: string | null; port?: number | null;
+    loadBalancer?: boolean; lbStrategy?: string;
+  };
 
   return (
     <div>
@@ -129,12 +143,32 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
                 <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} />
               </div>
               <div>
+                <label className="text-sm text-content-secondary mb-1 block">{t('services:general.type', 'Type')}</label>
+                <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} className={inputClass}>
+                  <option value="HTTP">HTTP</option>
+                  <option value="TCP">TCP</option>
+                  <option value="UDP">UDP</option>
+                </select>
+              </div>
+              <div>
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:general.protocol')}</label>
                 <select value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })} className={inputClass}>
                   <option value="http">HTTP</option><option value="https">HTTPS</option>
                   <option value="h2c">H2C</option><option value="tcp">TCP</option><option value="udp">UDP</option>
                 </select>
               </div>
+              {!form.loadBalancer && (
+                <>
+                  <div>
+                    <label className="text-sm text-content-secondary mb-1 block">{t('services:general.host', 'Host')}</label>
+                    <input type="text" value={form.host} onChange={e => setForm({ ...form, host: e.target.value })} placeholder="10.0.20.5" className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="text-sm text-content-secondary mb-1 block">{t('services:general.port', 'Port')}</label>
+                    <input type="number" value={form.port} onChange={e => setForm({ ...form, port: e.target.value })} placeholder="8080" className={inputClass} />
+                  </div>
+                </>
+              )}
               <div>
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:general.environment')}</label>
                 <select value={form.environment} onChange={e => setForm({ ...form, environment: e.target.value })} className={inputClass}>
@@ -177,69 +211,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
             </div>
           </div>
 
-          {/* Load balancer */}
-          <div className="space-y-4 pt-4 border-t border-border">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-content-muted uppercase">{t('services:general.loadBalancer', 'Load balancer')}</h3>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form.loadBalancer}
-                  onChange={e => setForm({ ...form, loadBalancer: e.target.checked })}
-                  className="rounded bg-surface-tertiary border-border-secondary text-primary-500" />
-                <span className="text-sm text-content-secondary">{t('common:enabled')}</span>
-              </label>
-            </div>
-            {form.loadBalancer && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm text-content-secondary mb-1 block">{t('services:general.lbStrategy', 'Strategy')}</label>
-                  <select value={form.lbStrategy} onChange={e => setForm({ ...form, lbStrategy: e.target.value })} className={inputClass}>
-                    <option value="WRR">Weighted Round-Robin</option>
-                    <option value="STICKY">Sticky Sessions</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-sm text-content-secondary mb-1 block">{t('services:general.lbCookieName', 'Cookie name (sticky)')}</label>
-                  <input type="text" value={form.lbCookieName} onChange={e => setForm({ ...form, lbCookieName: e.target.value })} placeholder="traefik_sticky" className={inputClass} />
-                </div>
-                <label className="flex items-center gap-2 cursor-pointer col-span-2">
-                  <input type="checkbox" checked={form.lbStickySessions}
-                    onChange={e => setForm({ ...form, lbStickySessions: e.target.checked })}
-                    className="rounded bg-surface-tertiary border-border-secondary text-primary-500" />
-                  <span className="text-sm text-content-secondary">{t('services:general.lbStickySessions', 'Enable sticky sessions')}</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer col-span-2">
-                  <input type="checkbox" checked={form.lbPassHostHeader}
-                    onChange={e => setForm({ ...form, lbPassHostHeader: e.target.checked })}
-                    className="rounded bg-surface-tertiary border-border-secondary text-primary-500" />
-                  <span className="text-sm text-content-secondary">{t('services:general.lbPassHostHeader', 'Pass Host header')}</span>
-                </label>
-                <div className="col-span-2 pt-2 border-t border-border">
-                  <label className="flex items-center gap-2 cursor-pointer mb-3">
-                    <input type="checkbox" checked={form.lbHealthCheck}
-                      onChange={e => setForm({ ...form, lbHealthCheck: e.target.checked })}
-                      className="rounded bg-surface-tertiary border-border-secondary text-primary-500" />
-                    <span className="text-sm text-content-secondary">{t('services:general.lbHealthCheck', 'Traefik health check')}</span>
-                  </label>
-                  {form.lbHealthCheck && (
-                    <div className="grid grid-cols-3 gap-3">
-                      <div>
-                        <label className="text-xs text-content-secondary mb-1 block">{t('services:general.lbHealthPath', 'Path')}</label>
-                        <input type="text" value={form.lbHealthPath} onChange={e => setForm({ ...form, lbHealthPath: e.target.value })} placeholder="/health" className={inputClass} />
-                      </div>
-                      <div>
-                        <label className="text-xs text-content-secondary mb-1 block">{t('services:general.lbHealthInterval', 'Interval')}</label>
-                        <input type="text" value={form.lbHealthInterval} onChange={e => setForm({ ...form, lbHealthInterval: e.target.value })} placeholder="30s" className={inputClass} />
-                      </div>
-                      <div>
-                        <label className="text-xs text-content-secondary mb-1 block">{t('services:general.lbHealthTimeout', 'Timeout')}</label>
-                        <input type="text" value={form.lbHealthTimeout} onChange={e => setForm({ ...form, lbHealthTimeout: e.target.value })} placeholder="5s" className={inputClass} />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
+          <LoadBalancerFields form={form} setForm={setForm} />
 
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
@@ -252,7 +224,10 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       ) : (
         <div className="grid grid-cols-2 gap-6">
           <InfoCard label={t('services:general.name')} value={service.name} />
+          <InfoCard label={t('services:general.type', 'Type')} value={s.type || 'HTTP'} />
           <InfoCard label={t('services:general.protocol')} value={service.protocol?.toUpperCase()} />
+          <InfoCard label={t('services:general.host', 'Host')} value={s.host || '-'} />
+          <InfoCard label={t('services:general.port', 'Port')} value={s.port ? String(s.port) : '-'} />
           <InfoCard label={t('services:general.description')} value={service.description || '-'} />
           <InfoCard label={t('services:general.environment')} value={service.environment || '-'} />
           <InfoCard label={t('services:general.healthCheckMethod')} value={service.healthCheckMethod || 'TCP'} />
