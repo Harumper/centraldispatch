@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Domain, TraefikInstance, WwwRedirect } from '../../types/models';
+import type { Domain, TraefikInstance, OvhCredential, WwwRedirect } from '../../types/models';
 
 export type DomainProvider = 'MANUAL' | 'OVH' | 'CLOUDFLARE' | 'LOCAL';
 export type CertificateType = 'LETSENCRYPT' | 'MKCERT' | 'MANUAL' | 'NONE';
@@ -32,11 +32,12 @@ interface GeneralTabProps {
   setFormData: React.Dispatch<React.SetStateAction<DomainFormData>>;
   editingDomain: Domain | null;
   instances: TraefikInstance[] | undefined;
+  ovhCredentials?: OvhCredential[];
   onSubmit: (e: FormEvent) => void;
   onCancel: () => void;
 }
 
-export default function GeneralTab({ formData, setFormData, editingDomain, instances, onSubmit, onCancel }: GeneralTabProps) {
+export default function GeneralTab({ formData, setFormData, editingDomain, instances, ovhCredentials, onSubmit, onCancel }: GeneralTabProps) {
   const { t } = useTranslation(['domains', 'common']);
 
   return (
@@ -71,6 +72,26 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
               <option value="LOCAL">Local</option>
             </select>
           </div>
+          {formData.provider === 'OVH' && ovhCredentials && ovhCredentials.length > 0 && (
+            <div>
+              <label className="block text-sm text-content-secondary mb-1">{t('domains:general.ovhCredential', 'OVH Credential')}</label>
+              <select value={formData.ovhCredentialId} onChange={e => setFormData({ ...formData, ovhCredentialId: e.target.value })} className={inputClass}>
+                <option value="">{t('domains:general.selectCredential', 'Select a credential...')}</option>
+                {ovhCredentials.map(c => <option key={c.id} value={c.id}>{c.name} ({c.endpoint})</option>)}
+              </select>
+              {!formData.ovhCredentialId && (
+                <p className="text-xs text-yellow-400 mt-1">{t('domains:general.credentialRequired', 'An OVH credential is required for DNS sync')}</p>
+              )}
+            </div>
+          )}
+          {formData.provider === 'OVH' && formData.ovhCredentialId && (
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={formData.autoSync}
+                onChange={e => setFormData({ ...formData, autoSync: e.target.checked })}
+                className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
+              <span className="text-sm text-content-secondary">{t('domains:general.autoSync', 'Auto-sync DNS records with OVH')}</span>
+            </label>
+          )}
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.traefikInstance')}</label>
             <select value={formData.traefikId} onChange={e => setFormData({ ...formData, traefikId: e.target.value })} className={inputClass}>

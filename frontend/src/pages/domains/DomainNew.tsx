@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { GlobeAltIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
-import { domainApi, traefikApi } from '../../services/api';
-import type { TraefikInstance } from '../../types/models';
+import { domainApi, traefikApi, ovhApi } from '../../services/api';
+import type { TraefikInstance, OvhCredential } from '../../types/models';
 import GeneralTab, { DOMAIN_FORM_INITIAL } from './GeneralTab';
 import type { DomainFormData } from './GeneralTab';
 import NewPageHeader from '../../components/NewPageHeader';
@@ -39,6 +39,11 @@ export default function DomainNew() {
   const { data: instances } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((r: AxiosResponse) => r.data),
+  });
+
+  const { data: ovhCredentials } = useQuery<OvhCredential[]>({
+    queryKey: ['ovh-credentials'],
+    queryFn: () => ovhApi.getCredentials().then((r: AxiosResponse) => r.data),
   });
 
   const createMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, Record<string, unknown>>({
@@ -100,6 +105,7 @@ export default function DomainNew() {
             setFormData={setFormData}
             editingDomain={null}
             instances={instances}
+            ovhCredentials={ovhCredentials}
             onSubmit={handleSubmit}
             onCancel={handleCancel}
           />

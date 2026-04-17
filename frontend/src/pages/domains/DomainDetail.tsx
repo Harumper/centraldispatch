@@ -226,7 +226,7 @@ export default function DomainDetail() {
       <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && (
           <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
-            instances={instances} onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
+            instances={instances} ovhCredentials={ovhCredentials} onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
         )}
         {activeTab === 'certificate' && (
           <CertificateTab domain={domain} formData={formData} setFormData={setFormData}
