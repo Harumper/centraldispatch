@@ -1,23 +1,68 @@
 import { Router } from 'express';
-import { parseFilters, fetchDomainsWithRoutes } from './exportShared.js';
+import { parseFilters, fetchDomainsWithRoutes, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
 
 const router = Router();
 
-/** Export configuration as JSON — full structured format for tooling / backups. */
+/** Reduce a domain to only the fields matching the requested detail level. */
+function projectDomain(d: DomainWithRoutes, detail: ExportDetail): Record<string, unknown> {
+  const routes = d.routes.map(r => projectRoute(r, detail));
+  if (detail === 'minimal') return { name: d.name, routes };
+  if (detail === 'standard') {
+    return {
+      name: d.name,
+      description: d.description,
+      provider: d.provider,
+      certificateType: d.certificateType,
+      traefikId: d.traefikId,
+      routes,
+    };
+  }
+  return { ...d, routes };
+}
+
+function projectRoute(r: DomainWithRoutes['routes'][number], detail: ExportDetail): Record<string, unknown> {
+  if (detail === 'minimal') {
+    return { subdomain: r.subdomain, serviceUrl: r.serviceUrl };
+  }
+  if (detail === 'standard') {
+    return {
+      name: r.name,
+      subdomain: r.subdomain,
+      serviceUrl: r.serviceUrl,
+      pathPrefix: r.pathPrefix,
+      tlsEnabled: r.tlsEnabled,
+      websocket: r.websocket,
+      service: r.service ? {
+        name: r.service.name,
+        protocol: r.service.protocol,
+        environment: r.service.environment,
+        tags: r.service.tags,
+        healthEndpoint: r.service.healthEndpoint,
+      } : null,
+    };
+  }
+  return r;
+}
+
+/** Export configuration as JSON — honours detail level (minimal/standard/full). */
 router.get('/json/export', async (req, res) => {
   try {
     const filters = parseFilters(req);
+    const detail = filters.detail || 'standard';
     const domains = await fetchDomainsWithRoutes(filters);
+
+    const projected = domains.map(d => projectDomain(d, detail));
 
     const output = {
       exportedAt: new Date().toISOString(),
       version: '2.0',
-      filter: Object.values(filters).some(v => v) ? filters : null,
+      detail,
+      filter: Object.entries(filters).some(([k, v]) => k !== 'detail' && v) ? filters : null,
       stats: {
         domains: domains.length,
         routes: domains.reduce((sum, d) => sum + d.routes.length, 0),
       },
-      domains,
+      domains: projected,
     };
 
     res.type('application/json').send(JSON.stringify(output, null, 2));

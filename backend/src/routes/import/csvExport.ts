@@ -1,9 +1,8 @@
 import { Router } from 'express';
-import { parseFilters, fetchDomainsWithRoutes } from './exportShared.js';
+import { parseFilters, fetchDomainsWithRoutes, type ExportDetail } from './exportShared.js';
 
 const router = Router();
 
-/** CSV-escape a cell value (double-quote and escape inner quotes). */
 function csvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
   const str = String(value);
@@ -13,49 +12,59 @@ function csvCell(value: string | number | null | undefined): string {
   return str;
 }
 
-/** Export configuration as CSV — flat table of routes. Suitable for Excel/Sheets. */
+/** Columns for each detail level. */
+const COLUMNS: Record<ExportDetail, string[]> = {
+  minimal: ['fullDomain', 'target'],
+  standard: [
+    'domain', 'subdomain', 'fullDomain', 'routeName', 'target',
+    'pathPrefix', 'environment', 'tags', 'provider',
+  ],
+  full: [
+    'domain', 'subdomain', 'fullDomain', 'routeName', 'target',
+    'pathPrefix', 'tlsEnabled', 'websocket', 'certResolver',
+    'serviceName', 'serviceHost', 'servicePort', 'serviceProtocol', 'serviceType',
+    'environment', 'tags', 'healthEndpoint',
+    'provider', 'certificateType', 'traefik',
+  ],
+};
+
+/** Export configuration as CSV — honours detail level (minimal/standard/full). */
 router.get('/csv/export', async (req, res) => {
   try {
     const filters = parseFilters(req);
+    const detail = filters.detail || 'standard';
+    const columns = COLUMNS[detail];
     const domains = await fetchDomainsWithRoutes(filters);
 
-    const headers = [
-      'domain', 'subdomain', 'fullDomain', 'routeName', 'target',
-      'pathPrefix', 'tlsEnabled', 'websocket', 'certResolver',
-      'serviceName', 'serviceHost', 'servicePort', 'serviceProtocol', 'serviceType',
-      'environment', 'tags', 'healthEndpoint',
-      'provider', 'certificateType', 'traefik',
-    ];
-
-    const rows: string[] = [headers.join(',')];
+    const rows: string[] = [columns.join(',')];
 
     for (const domain of domains) {
       if (domain.routes.length === 0) continue;
       for (const route of domain.routes) {
         const fullDomain = route.subdomain === '@' ? domain.name : `${route.subdomain}.${domain.name}`;
-        const cells = [
-          domain.name,
-          route.subdomain,
+        const rowData: Record<string, string | number | null | undefined> = {
+          domain: domain.name,
+          subdomain: route.subdomain,
           fullDomain,
-          route.name || '',
-          route.serviceUrl,
-          route.pathPrefix || '',
-          route.tlsEnabled ? 'true' : 'false',
-          route.websocket ? 'true' : 'false',
-          route.certResolver || '',
-          route.service?.name || '',
-          route.service?.host || '',
-          route.service?.port ?? '',
-          route.service?.protocol || '',
-          route.service?.type || '',
-          route.service?.environment || '',
-          route.service?.tags.join(';') || '',
-          route.service?.healthEndpoint || '',
-          domain.provider,
-          domain.certificateType,
-          domain.traefik?.name || '',
-        ].map(csvCell);
-        rows.push(cells.join(','));
+          routeName: route.name || '',
+          target: route.serviceUrl,
+          pathPrefix: route.pathPrefix || '',
+          tlsEnabled: route.tlsEnabled ? 'true' : 'false',
+          websocket: route.websocket ? 'true' : 'false',
+          certResolver: route.certResolver || '',
+          serviceName: route.service?.name || '',
+          serviceHost: route.service?.host || '',
+          servicePort: route.service?.port ?? '',
+          serviceProtocol: route.service?.protocol || '',
+          serviceType: route.service?.type || '',
+          environment: route.service?.environment || '',
+          tags: route.service?.tags.join(';') || '',
+          healthEndpoint: route.service?.healthEndpoint || '',
+          provider: domain.provider,
+          certificateType: domain.certificateType,
+          traefik: domain.traefik?.name || '',
+        };
+        rows.push(columns.map(c => csvCell(rowData[c])).join(','));
       }
     }
 

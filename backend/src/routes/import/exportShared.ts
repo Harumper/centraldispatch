@@ -2,11 +2,14 @@ import type { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 
+export type ExportDetail = 'minimal' | 'standard' | 'full';
+
 export interface ExportFilters {
   traefikId?: string;
   domainId?: string;
   tag?: string;
   environment?: string;
+  detail?: ExportDetail;
 }
 
 export interface DomainWithRoutes {
@@ -45,14 +48,18 @@ export interface DomainWithRoutes {
   }>;
 }
 
+const VALID_DETAILS: readonly ExportDetail[] = ['minimal', 'standard', 'full'] as const;
+
 /** Parse filters from query parameters. */
 export function parseFilters(req: Request): ExportFilters {
   const q = req.query as Record<string, string | undefined>;
+  const rawDetail = q.detail as ExportDetail | undefined;
   return {
     traefikId: q.traefikId || undefined,
     domainId: q.domainId || undefined,
     tag: q.tag || undefined,
     environment: q.environment || undefined,
+    detail: rawDetail && VALID_DETAILS.includes(rawDetail) ? rawDetail : 'standard',
   };
 }
 

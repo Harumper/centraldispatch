@@ -177,17 +177,20 @@ export const certificateApi = {
   checkLocal: (domainName: string) => api.get(`/certificates/check-local/${domainName}`),
 };
 
+export type ExportDetail = 'minimal' | 'standard' | 'full';
 export interface ExportFilters {
   traefikId?: string | null;
   domainId?: string | null;
   tag?: string | null;
   environment?: string | null;
+  detail?: ExportDetail;
 }
 const filterParams = (f: ExportFilters) => ({
   traefikId: f.traefikId || undefined,
   domainId: f.domainId || undefined,
   tag: f.tag || undefined,
   environment: f.environment || undefined,
+  detail: f.detail || undefined,
 });
 export const importApi = {
   preview: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
