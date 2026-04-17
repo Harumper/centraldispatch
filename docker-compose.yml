@@ -70,6 +70,9 @@ services:
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.40}
+      # Use polling for file watcher — host inotify limit is low
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
     volumes:
       - ./backend:/app
       - /app/node_modules

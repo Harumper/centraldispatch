@@ -7,8 +7,11 @@ import crypto from 'crypto';
 
 const ENCRYPTION_KEY: string = (() => {
   const key = process.env.ENCRYPTION_KEY;
-  if (!key || key.length < 32) {
-    throw new Error('[CryptoHelpers] ENCRYPTION_KEY must be set and at least 32 characters');
+  if (!key || key.length < 16) {
+    throw new Error('[CryptoHelpers] ENCRYPTION_KEY must be set and at least 16 characters');
+  }
+  if (key.length < 32) {
+    console.warn('[CryptoHelpers] ENCRYPTION_KEY is shorter than 32 characters — recommend 32+ for best entropy');
   }
   return key;
 })();

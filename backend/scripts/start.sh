@@ -21,7 +21,7 @@ MAX_RETRIES=30
 RETRY_COUNT=0
 
 while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
-  if echo "SELECT 1" | npx prisma db execute --schema=/app/src/prisma/schema.prisma --stdin > /dev/null 2>&1; then
+  if echo "SELECT 1" | npx prisma db execute --stdin > /dev/null 2>&1; then
     echo "Database is ready!"
     break
   fi
