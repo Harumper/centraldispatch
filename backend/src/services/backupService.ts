@@ -6,6 +6,7 @@ import {
   cleanupOldBackups,
   exportInstanceConfig
 } from './backup/backupManager.js';
+import { restoreBackup, type RestoreResult } from './backup/backupRestorer.js';
 import type { BackupData, BackupResult, BackupListItem, InstanceExport } from './backup/types.js';
 
 // Re-export types for consumers
@@ -52,6 +53,10 @@ class BackupService {
 
   async exportInstanceConfig(instanceId: string): Promise<InstanceExport> {
     return exportInstanceConfig(instanceId);
+  }
+
+  async restoreBackup(backupName: string, userId: string | null = null): Promise<RestoreResult> {
+    return restoreBackup(this.backupDir, backupName, userId);
   }
 }
 

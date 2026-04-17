@@ -148,6 +148,7 @@ export const systemApi = {
   createBackup: () => api.post('/system/backups'),
   getBackup: (name: string) => api.get(`/system/backups/${name}`),
   deleteBackup: (name: string) => api.delete(`/system/backups/${name}`),
+  restoreBackup: (name: string) => api.post(`/system/backups/${name}/restore`),
   getSchedulerStatus: () => api.get('/system/scheduler/status'),
   triggerBackup: () => api.post('/system/scheduler/backup'),
   triggerCertRenewal: () => api.post('/system/scheduler/cert-renewal'),
@@ -176,11 +177,27 @@ export const certificateApi = {
   checkLocal: (domainName: string) => api.get(`/certificates/check-local/${domainName}`),
 };
 
+export interface ExportFilters {
+  traefikId?: string | null;
+  domainId?: string | null;
+  tag?: string | null;
+  environment?: string | null;
+}
+const filterParams = (f: ExportFilters) => ({
+  traefikId: f.traefikId || undefined,
+  domainId: f.domainId || undefined,
+  tag: f.tag || undefined,
+  environment: f.environment || undefined,
+});
 export const importApi = {
   preview: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: true }),
   import: (config: string, traefikId: string | null) => api.post('/import/yaml', { config, traefikId, dryRun: false }),
-  export: (traefikId: string | null) => api.get('/import/yaml/export', { params: { traefikId } }),
-  exportJson: (traefikId: string | null) => api.get('/import/json/export', { params: { traefikId } }),
+  importJson: (config: string, traefikId: string | null) => api.post('/import/json', { config, traefikId, dryRun: false }),
+  previewJson: (config: string, traefikId: string | null) => api.post('/import/json', { config, traefikId, dryRun: true }),
+  diff: (config: string) => api.post('/import/diff', { config }),
+  export: (filters: ExportFilters = {}) => api.get('/import/yaml/export', { params: filterParams(filters) }),
+  exportJson: (filters: ExportFilters = {}) => api.get('/import/json/export', { params: filterParams(filters) }),
+  exportCsv: (filters: ExportFilters = {}) => api.get('/import/csv/export', { params: filterParams(filters) }),
 };
 
 export const middlewareApi = {

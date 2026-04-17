@@ -188,74 +188,75 @@ async function processEntry(
   }
 }
 
+export interface YamlImportOutcome {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+/** Core YAML import — parses, validates, and processes. Returns a status+body to send. */
+export async function runYamlImport(
+  config: string,
+  traefikId: string | undefined,
+  dryRun: boolean,
+  userId: string | undefined
+): Promise<YamlImportOutcome> {
+  if (!config) return { status: 400, body: { error: 'Config YAML is required' } };
+
+  let parsed: Record<string, YamlEntry>;
+  try {
+    parsed = yaml.load(config) as Record<string, YamlEntry>;
+  } catch (e: unknown) {
+    return { status: 400, body: { error: 'Invalid YAML: ' + (e as Error).message } };
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    return { status: 400, body: { error: 'YAML must be an object with route definitions' } };
+  }
+
+  const results: ImportResults = { domains: [], services: [], routes: [], errors: [], skipped: [] };
+  const domainGroups = groupEntriesByDomain(parsed, results);
+
+  const VALID_DOMAIN_NAME = /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/;
+  for (const domainName of Object.keys(domainGroups)) {
+    if (!VALID_DOMAIN_NAME.test(domainName)) {
+      return { status: 400, body: { error: `Invalid domain name in import: "${domainName}"` } };
+    }
+  }
+
+  for (const [domainName, entries] of Object.entries(domainGroups)) {
+    await processDomainGroup(domainName, entries, traefikId, dryRun, results);
+  }
+
+  if (!dryRun) {
+    await logAudit({
+      action: AuditAction.CREATE,
+      category: AuditCategory.SYSTEM,
+      resourceType: 'Import',
+      resourceId: 'yaml-import',
+      resourceName: 'YAML Import',
+      newState: {
+        domainsCreated: results.domains.filter((d) => d.created).length,
+        servicesCreated: results.services.filter((s) => s.created).length,
+        routesCreated: results.routes.filter((r) => r.created).length,
+      },
+      userId,
+    });
+  }
+
+  return {
+    status: 200,
+    body: { success: true, dryRun, summary: buildSummary(results), details: results },
+  };
+}
+
 /**
  * Import routes from YAML configuration
  */
 router.post('/yaml', requirePermission('import:write'), async (req, res) => {
   try {
     const { config, traefikId, dryRun = false } = req.body;
-
-    if (!config) {
-      return res.status(400).json({ error: 'Config YAML is required' });
-    }
-
-    let parsed: Record<string, YamlEntry>;
-    try {
-      parsed = yaml.load(config) as Record<string, YamlEntry>;
-    } catch (e: unknown) {
-      return res.status(400).json({ error: 'Invalid YAML: ' + (e as Error).message });
-    }
-
-    if (!parsed || typeof parsed !== 'object') {
-      return res.status(400).json({ error: 'YAML must be an object with route definitions' });
-    }
-
-    const results: ImportResults = {
-      domains: [],
-      services: [],
-      routes: [],
-      errors: [],
-      skipped: []
-    };
-
-    const domainGroups = groupEntriesByDomain(parsed, results);
-
-    // Validate all domain names to prevent injection or malformed entries
-    const VALID_DOMAIN_NAME = /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/;
-    for (const domainName of Object.keys(domainGroups)) {
-      if (!VALID_DOMAIN_NAME.test(domainName)) {
-        return res.status(400).json({
-          error: `Invalid domain name in import: "${domainName}"`
-        });
-      }
-    }
-
-    for (const [domainName, entries] of Object.entries(domainGroups)) {
-      await processDomainGroup(domainName, entries, traefikId, dryRun, results);
-    }
-
-    if (!dryRun) {
-      await logAudit({
-        action: AuditAction.CREATE,
-        category: AuditCategory.SYSTEM,
-        resourceType: 'Import',
-        resourceId: 'yaml-import',
-        resourceName: 'YAML Import',
-        newState: {
-          domainsCreated: results.domains.filter((d) => d.created).length,
-          servicesCreated: results.services.filter((s) => s.created).length,
-          routesCreated: results.routes.filter((r) => r.created).length
-        },
-        userId: req.session?.user?.id
-      });
-    }
-
-    res.json({
-      success: true,
-      dryRun,
-      summary: buildSummary(results),
-      details: results
-    });
+    const outcome = await runYamlImport(config, traefikId, dryRun, req.session?.user?.id);
+    res.status(outcome.status).json(outcome.body);
   } catch (error: unknown) {
     console.error('Import error:', error);
     res.status(500).json({ error: 'Import failed: ' + (error as Error).message });

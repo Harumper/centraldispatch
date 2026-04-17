@@ -85,6 +85,19 @@ router.get('/backups/:name', async (req, res) => {
   }
 });
 
+// Restore a backup (merge mode: add missing records, keep existing ones)
+router.post('/backups/:name/restore', requirePermission('backup:write'), async (req, res) => {
+  try {
+    const { name } = req.params;
+    const userId = req.session?.user?.id || null;
+    const result = await backupService.restoreBackup(name, userId);
+    res.json(result);
+  } catch (error) {
+    console.error('Error restoring backup:', error);
+    res.status(500).json({ error: 'Failed to restore backup: ' + (error as Error).message });
+  }
+});
+
 // Delete backup
 router.delete('/backups/:name', requirePermission('backup:write'), async (req, res) => {
   try {

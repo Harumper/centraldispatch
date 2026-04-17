@@ -1,24 +1,10 @@
 import { Router } from 'express';
 import yaml from 'js-yaml';
-import { Prisma } from '@prisma/client';
-import prisma from '../../config/database.js';
+import { parseFilters, filtersToText, fetchDomainsWithRoutes, type DomainWithRoutes } from './exportShared.js';
 
 const router = Router();
 
-interface RouteForExport {
-  name: string | null;
-  subdomain: string;
-  serviceName: string | null;
-  serviceUrl: string;
-  pathPrefix: string | null;
-  service: {
-    name: string;
-    protocol: string | null;
-    environment: string | null;
-    tags: string[];
-    healthEndpoint: string | null;
-  } | null;
-}
+type RouteForExport = DomainWithRoutes['routes'][number];
 
 /** Build the YAML body for a single domain's routes. */
 function buildDomainYaml(domainName: string, routes: RouteForExport[]): string {
@@ -43,25 +29,8 @@ function buildDomainYaml(domainName: string, routes: RouteForExport[]): string {
 /** Export configuration to YAML, grouped and commented per domain. */
 router.get('/yaml/export', async (req, res) => {
   try {
-    const { traefikId } = req.query;
-    const where: Prisma.DomainWhereInput = {};
-    if (traefikId) where.traefikId = traefikId as string;
-
-    const domains = await prisma.domain.findMany({
-      where,
-      orderBy: { name: 'asc' },
-      include: {
-        traefik: { select: { name: true } },
-        routes: {
-          orderBy: { subdomain: 'asc' },
-          include: {
-            service: {
-              select: { name: true, protocol: true, environment: true, tags: true, healthEndpoint: true },
-            },
-          },
-        },
-      },
-    });
+    const filters = parseFilters(req);
+    const domains = await fetchDomainsWithRoutes(filters);
 
     const totalRoutes = domains.reduce((sum, d) => sum + d.routes.length, 0);
     const now = new Date().toISOString();
@@ -73,11 +42,11 @@ router.get('/yaml/export', async (req, res) => {
     output += `# Exported at: ${now}\n`;
     output += `# Domains:     ${domains.length}\n`;
     output += `# Routes:      ${totalRoutes}\n`;
-    if (traefikId) output += `# Filter:      traefikId=${traefikId}\n`;
+    output += `# Filter:      ${filtersToText(filters)}\n`;
     output += '# ==========================================================\n\n';
 
     if (domains.length === 0) {
-      output += '# No domains to export.\n';
+      output += '# No domains match the export criteria.\n';
       res.type('text/yaml').send(output);
       return;
     }
@@ -103,45 +72,6 @@ router.get('/yaml/export', async (req, res) => {
     res.type('text/yaml').send(output);
   } catch (error) {
     console.error('Export error:', error);
-    res.status(500).json({ error: 'Export failed: ' + (error as Error).message });
-  }
-});
-
-/** Export configuration as JSON — full structured format for tooling / backups. */
-router.get('/json/export', async (req, res) => {
-  try {
-    const { traefikId } = req.query;
-    const where: Prisma.DomainWhereInput = {};
-    if (traefikId) where.traefikId = traefikId as string;
-
-    const domains = await prisma.domain.findMany({
-      where,
-      orderBy: { name: 'asc' },
-      include: {
-        traefik: { select: { id: true, name: true, role: true } },
-        routes: {
-          orderBy: { subdomain: 'asc' },
-          include: {
-            service: { include: { backends: { include: { backend: true } } } },
-          },
-        },
-      },
-    });
-
-    const output = {
-      exportedAt: new Date().toISOString(),
-      version: '2.0',
-      filter: traefikId ? { traefikId } : null,
-      stats: {
-        domains: domains.length,
-        routes: domains.reduce((sum, d) => sum + d.routes.length, 0),
-      },
-      domains,
-    };
-
-    res.type('application/json').send(JSON.stringify(output, null, 2));
-  } catch (error) {
-    console.error('JSON export error:', error);
     res.status(500).json({ error: 'Export failed: ' + (error as Error).message });
   }
 });

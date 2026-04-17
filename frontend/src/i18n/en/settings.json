@@ -6,6 +6,7 @@
     "acme": "ACME",
     "containerUpdates": "Container Updates",
     "importExport": "Import / Export",
+    "backups": "Backups",
     "account": "Account"
   },
   "general": {

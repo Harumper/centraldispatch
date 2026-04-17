@@ -20,7 +20,9 @@ import {
   ShieldCheckIcon,
   SignalIcon,
   ExclamationTriangleIcon,
+  ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
+import { importApi } from '../../services/api';
 import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
 
 type TabKey = 'general' | 'certificate' | 'dynhost' | 'routes' | 'advanced';
@@ -151,6 +153,27 @@ export default function DomainDetail() {
     });
   };
 
+  const handleExport = async (format: 'yaml' | 'json') => {
+    if (!domain) return;
+    try {
+      const res = format === 'json'
+        ? await importApi.exportJson({ domainId: domain.id })
+        : await importApi.export({ domainId: domain.id });
+      const mime = format === 'json' ? 'application/json' : 'text/yaml';
+      const body = format === 'json' ? JSON.stringify(res.data, null, 2) : (res.data as string);
+      const blob = new Blob([body], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${domain.name}-${new Date().toISOString().split('T')[0]}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${domain.name} as ${format.toUpperCase()}`);
+    } catch {
+      toast.error('Export failed');
+    }
+  };
+
   const handleDelete = async () => {
     if (!domain) return;
     if (await confirm({
@@ -189,7 +212,7 @@ export default function DomainDetail() {
       </button>
 
       {/* Header */}
-      <div className="flex items-center mb-8">
+      <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-6">
           <div className="p-3 rounded-xl bg-cyan-500/20">
             <GlobeAltIcon className="h-7 w-7 text-cyan-400" />
@@ -206,6 +229,16 @@ export default function DomainDetail() {
               <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
             </div>
           </div>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => handleExport('yaml')} title="Export this domain as YAML"
+            className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors">
+            <ArrowDownTrayIcon className="h-4 w-4 mr-1.5" />YAML
+          </button>
+          <button onClick={() => handleExport('json')} title="Export this domain as JSON"
+            className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors">
+            <ArrowDownTrayIcon className="h-4 w-4 mr-1.5" />JSON
+          </button>
         </div>
       </div>
 
