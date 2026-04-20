@@ -23,6 +23,44 @@ export interface SnapshotPayload {
 
 export type SnapshotLevel = 'full' | 'config' | 'metadata';
 
+export type SnapshotSource = 'manual' | 'scheduled' | 'import';
+
+export const CURRENT_SNAPSHOT_VERSION = 3;
+
+/**
+ * Canonical manifest.json shape (v3). Stored alongside `data.json` inside the
+ * tar.gz archive. The checksum lets us detect corruption on read.
+ */
+export interface SnapshotManifest {
+  version: number;
+  createdAt: string;
+  level: SnapshotLevel;
+  source: SnapshotSource;
+  createdBy: string | null;
+  checksum: {
+    algorithm: 'sha256';
+    data: string;
+  };
+  stats: SnapshotStats;
+}
+
+export interface SnapshotStats {
+  instances: number;
+  entryPoints: number;
+  backends: number;
+  domains: number;
+  services: number;
+  routes: number;
+  middlewarePresets: number;
+}
+
+export function emptySnapshotStats(): SnapshotStats {
+  return {
+    instances: 0, entryPoints: 0, backends: 0,
+    domains: 0, services: 0, routes: 0, middlewarePresets: 0,
+  };
+}
+
 export type RestoreStrategy = 'merge' | 'replace';
 
 export interface RestoreOptions {

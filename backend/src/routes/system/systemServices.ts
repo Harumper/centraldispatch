@@ -85,6 +85,26 @@ router.get('/backups/:name', async (req, res) => {
   }
 });
 
+// Download a backup archive (v3 tar.gz only; legacy v1 dirs cannot be streamed)
+router.get('/backups/:name/download', async (req, res) => {
+  try {
+    const { name } = req.params;
+    if (!/^snapshot-[\w\-.]+\.tar\.gz$/.test(name)) {
+      return res.status(400).json({ error: 'Invalid snapshot name' });
+    }
+    const archivePath = await backupService.getBackupArchivePath(name);
+    if (!archivePath) {
+      return res.status(404).json({ error: 'Archive not found (legacy backups have no download)' });
+    }
+    res.setHeader('Content-Type', 'application/gzip');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+    res.sendFile(archivePath);
+  } catch (error) {
+    console.error('Error downloading backup:', error);
+    res.status(500).json({ error: 'Failed to download backup' });
+  }
+});
+
 // Restore a backup (merge mode: add missing records, keep existing ones)
 router.post('/backups/:name/restore', requirePermission('backup:write'), async (req, res) => {
   try {
