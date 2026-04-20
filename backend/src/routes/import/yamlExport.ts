@@ -29,13 +29,28 @@ function buildDomainYaml(domainName: string, routes: RouteForExport[], detail: E
       if (route.websocket) entry.websocket = true;
       if (route.certResolver) entry.certResolver = route.certResolver;
       if (route.service) {
-        entry.service = {
+        const backends = route.service.backends.map(j => ({
+          name: j.backend?.name,
+          host: j.backend?.host,
+          port: j.port,
+          protocol: j.protocol,
+          ...(j.weight ? { weight: j.weight } : {}),
+        }));
+        const svcEntry: Record<string, unknown> = {
           name: route.service.name,
           type: route.service.type,
-          host: route.service.host,
-          port: route.service.port,
           protocol: route.service.protocol,
         };
+        if (route.service.loadBalancer) {
+          svcEntry.loadBalancer = true;
+          if (route.service.lbStrategy) svcEntry.lbStrategy = route.service.lbStrategy;
+          svcEntry.backends = backends;
+        } else if (backends.length > 0) {
+          const first = backends[0];
+          svcEntry.host = first.host;
+          svcEntry.port = first.port;
+        }
+        entry.service = svcEntry;
       }
     }
     entries[key] = entry;

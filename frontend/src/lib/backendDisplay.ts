@@ -6,13 +6,10 @@ export function junctionUrl(j: ServiceBackend): string {
   return `${j.protocol}://${host}:${j.port}`;
 }
 
-/** Get the primary backend URL for a Service (first junction, or legacy host:port). */
+/** Get the primary backend URL for a Service (first junction). */
 export function primaryBackendUrl(service: Service): string {
   if (service.backends && service.backends.length > 0) {
     return junctionUrl(service.backends[0]);
-  }
-  if (service.host) {
-    return `${service.protocol || 'http'}://${service.host}:${service.port || 80}`;
   }
   return '';
 }

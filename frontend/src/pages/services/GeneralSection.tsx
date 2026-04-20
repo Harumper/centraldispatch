@@ -15,7 +15,7 @@ interface GeneralSectionProps {
 
 interface InfoForm {
   name: string; description: string; protocol: string;
-  type: string; host: string; port: string;
+  type: string;
   environment: string; healthEndpoint: string; tags: string;
   healthCheckMethod: string; healthCheckInterval: string;
   loadBalancer: boolean;
@@ -46,7 +46,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<InfoForm>({
     name: '', description: '', protocol: 'http',
-    type: 'HTTP', host: '', port: '',
+    type: 'HTTP',
     environment: '', healthEndpoint: '', tags: '',
     healthCheckMethod: 'TCP', healthCheckInterval: '60',
     loadBalancer: false, lbStrategy: 'WRR', lbStickySessions: false,
@@ -56,7 +56,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
 
   useEffect(() => {
     const s = service as Service & {
-      type?: string; host?: string | null; port?: number | null;
+      type?: string;
       loadBalancer?: boolean; lbStrategy?: string; lbStickySessions?: boolean;
       lbCookieName?: string | null; lbHealthCheck?: boolean; lbHealthPath?: string | null;
       lbHealthInterval?: string; lbHealthTimeout?: string; lbPassHostHeader?: boolean;
@@ -65,8 +65,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       name: s.name || '', description: s.description || '',
       protocol: s.protocol || 'http',
       type: s.type || 'HTTP',
-      host: s.host || '',
-      port: s.port ? String(s.port) : '',
       environment: s.environment || '',
       healthEndpoint: s.healthEndpoint || '', tags: s.tags?.join(', ') || '',
       healthCheckMethod: s.healthCheckMethod || 'TCP',
@@ -99,8 +97,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
     updateMut.mutate({
       name: form.name, description: form.description, protocol: form.protocol,
       type: form.type,
-      host: form.loadBalancer ? null : (form.host || null),
-      port: form.loadBalancer ? null : (form.port ? parseInt(form.port) : null),
       environment: form.environment, healthEndpoint: form.healthEndpoint,
       healthCheckMethod: form.healthCheckMethod, healthCheckInterval: parseInt(form.healthCheckInterval) || 60,
       tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
@@ -117,7 +113,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   };
 
   const s = service as Service & {
-    type?: string; host?: string | null; port?: number | null;
+    type?: string;
     loadBalancer?: boolean; lbStrategy?: string;
   };
 
@@ -157,18 +153,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
                   <option value="h2c">H2C</option><option value="tcp">TCP</option><option value="udp">UDP</option>
                 </select>
               </div>
-              {!form.loadBalancer && (
-                <>
-                  <div>
-                    <label className="text-sm text-content-secondary mb-1 block">{t('services:general.host', 'Host')}</label>
-                    <input type="text" value={form.host} onChange={e => setForm({ ...form, host: e.target.value })} placeholder="10.0.20.5" className={inputClass} />
-                  </div>
-                  <div>
-                    <label className="text-sm text-content-secondary mb-1 block">{t('services:general.port', 'Port')}</label>
-                    <input type="number" value={form.port} onChange={e => setForm({ ...form, port: e.target.value })} placeholder="8080" className={inputClass} />
-                  </div>
-                </>
-              )}
               <div>
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:general.environment')}</label>
                 <select value={form.environment} onChange={e => setForm({ ...form, environment: e.target.value })} className={inputClass}>
@@ -226,8 +210,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
           <InfoCard label={t('services:general.name')} value={service.name} />
           <InfoCard label={t('services:general.type', 'Type')} value={s.type || 'HTTP'} />
           <InfoCard label={t('services:general.protocol')} value={service.protocol?.toUpperCase()} />
-          <InfoCard label={t('services:general.host', 'Host')} value={s.host || '-'} />
-          <InfoCard label={t('services:general.port', 'Port')} value={s.port ? String(s.port) : '-'} />
           <InfoCard label={t('services:general.description')} value={service.description || '-'} />
           <InfoCard label={t('services:general.environment')} value={service.environment || '-'} />
           <InfoCard label={t('services:general.healthCheckMethod')} value={service.healthCheckMethod || 'TCP'} />

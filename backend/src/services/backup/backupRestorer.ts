@@ -37,21 +37,43 @@ async function restoreDomain(d: Record<string, unknown>, stats: RestoreStats): P
   return created;
 }
 
-/** Recreate a service if none match by host+port. */
+interface BackupBackendEntry {
+  host?: string;
+  port?: number;
+  protocol?: string;
+  weight?: number;
+}
+
+/** Recreate a service and rebuild its backend junctions. Skips if name already exists. */
 async function restoreService(s: Record<string, unknown>, stats: RestoreStats): Promise<Service | null> {
-  const host = (s.host as string) || null;
-  const port = (s.port as number) || null;
-  if (host && port) {
-    const existing = await prisma.service.findFirst({ where: { host, port } });
-    if (existing) { stats.servicesSkipped++; return existing; }
+  const name = s.name as string;
+  const existing = await prisma.service.findFirst({ where: { name } });
+  if (existing) { stats.servicesSkipped++; return existing; }
+
+  const backends = (s.backends as BackupBackendEntry[] | undefined) || [];
+  const junctions: { backendId: string; port: number; protocol: string; weight: number }[] = [];
+  for (const b of backends) {
+    if (!b.host || !b.port) continue;
+    const backend = await prisma.backend.upsert({
+      where: { host: b.host },
+      create: { name: `auto-${b.host}`.slice(0, 60), host: b.host },
+      update: {},
+    });
+    junctions.push({
+      backendId: backend.id,
+      port: b.port,
+      protocol: b.protocol || 'http',
+      weight: b.weight ?? 1,
+    });
   }
+
   const created = await prisma.service.create({
     data: {
-      name: s.name as string,
+      name,
       description: (s.description as string) || null,
       type: (s.type as ServiceType) || 'HTTP',
-      host, port,
       loadBalancer: (s.loadBalancer as boolean) ?? false,
+      backends: junctions.length > 0 ? { create: junctions } : undefined,
     },
   });
   stats.servicesCreated++;

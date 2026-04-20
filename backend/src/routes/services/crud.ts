@@ -49,8 +49,6 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
     const {
       name,
       description,
-      host,
-      port,
       type,
       protocol,
       healthEndpoint,
@@ -60,7 +58,7 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
       environment,
       positionX,
       positionY,
-      // Load balancer settings
+      // Load balancer settings (loadBalancer is a UI flag only)
       loadBalancer,
       lbStrategy,
       lbStickySessions,
@@ -77,24 +75,19 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
       return res.status(400).json({ error: 'name is required' });
     }
 
-    // If not using load balancer, host is required
-    if (!loadBalancer && !host) {
-      return res.status(400).json({ error: 'host is required for non-load-balanced services' });
+    if (!backends || !Array.isArray(backends) || backends.length === 0) {
+      return res.status(400).json({ error: 'At least one backend is required' });
     }
 
-    // If using load balancer, at least one backend is required
-    if (loadBalancer && (!backends || backends.length === 0)) {
-      return res.status(400).json({ error: 'At least one backend is required for load-balanced services' });
+    const normalizedBackends = await normalizeBackends(backends);
+    if (normalizedBackends.length === 0) {
+      return res.status(400).json({ error: 'No valid backend provided' });
     }
-
-    const normalizedBackends = loadBalancer ? await normalizeBackends(backends) : [];
 
     const service = await prisma.service.create({
       data: {
         name,
         description,
-        host: loadBalancer ? null : host,
-        port: loadBalancer ? null : (port || 80),
         type: type || 'HTTP',
         protocol: protocol || 'http',
         healthEndpoint,
@@ -114,14 +107,14 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
         lbHealthInterval: lbHealthInterval || '10s',
         lbHealthTimeout: lbHealthTimeout || '3s',
         lbPassHostHeader: lbPassHostHeader !== false,
-        backends: normalizedBackends.length > 0 ? {
+        backends: {
           create: normalizedBackends.map((b) => ({
             backendId: b.backendId,
             port: b.port,
             protocol: b.protocol,
             weight: b.weight
           }))
-        } : undefined
+        }
       },
       include: {
         backends: { include: { backend: true } }
@@ -183,8 +176,6 @@ router.put('/:id', requirePermission('services:write'), async (req, res) => {
       data: {
         name: updates.name,
         description: updates.description,
-        host: updates.loadBalancer ? null : updates.host,
-        port: updates.loadBalancer ? null : updates.port,
         type: updates.type,
         protocol: updates.protocol,
         healthEndpoint: updates.healthEndpoint,

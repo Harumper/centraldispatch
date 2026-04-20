@@ -5,13 +5,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ServerIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
-import { serviceApi, domainApi, routeApi } from '../../services/api';
+import { serviceApi, domainApi, routeApi, backendApi } from '../../services/api';
 import StepServiceInfo from '../../components/serviceWizard/StepServiceInfo';
 import StepDomainRoute from '../../components/serviceWizard/StepDomainRoute';
 import StepOptions from '../../components/serviceWizard/StepOptions';
 import { DEFAULT_FORM_DATA } from '../../components/serviceWizard/wizardTypes';
 import type { WizardFormData } from '../../components/serviceWizard/wizardTypes';
-import type { Domain } from '../../types';
+import type { Domain, Backend } from '../../types';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 
@@ -72,6 +72,11 @@ export default function ServiceNew() {
     queryFn: () => domainApi.getDomains().then((res: AxiosResponse) => res.data),
   });
 
+  const { data: backendsList } = useQuery<Backend[]>({
+    queryKey: ['backends'],
+    queryFn: () => backendApi.list().then((res: AxiosResponse) => res.data),
+  });
+
   const createServiceMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => serviceApi.createService(data),
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreate')),
@@ -83,19 +88,18 @@ export default function ServiceNew() {
 
   const validateAll = (): boolean => {
     if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
-    if (!formData.loadBalancer && !formData.host.trim()) { toast.error(t('services:wizard.hostRequired')); return false; }
-    if (formData.loadBalancer && formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
+    if (formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
       toast.error(t('services:wizard.backendUrlRequired')); return false;
     }
     return true;
   };
 
   const getServiceUrl = (): string => {
-    if (formData.loadBalancer && formData.backends.length > 0) {
-      const first = formData.backends.find(b => b.backendId && b.port > 0);
-      if (first) return `${first.protocol}://<backend>:${first.port}`;
-    }
-    return `${formData.protocol}://${formData.host}:${formData.port}`;
+    const first = formData.backends.find(b => b.backendId && b.port > 0);
+    if (!first) return '';
+    const backend = backendsList?.find(b => b.id === first.backendId);
+    const host = backend?.host || '<backend>';
+    return `${first.protocol}://${host}:${first.port}`;
   };
 
   const getPreviewUrl = (): string => {
@@ -142,14 +146,9 @@ export default function ServiceNew() {
         lbHealthInterval: formData.lbHealthInterval, lbHealthTimeout: formData.lbHealthTimeout,
         lbPassHostHeader: formData.lbPassHostHeader,
       };
-      if (formData.loadBalancer) {
-        svcData.backends = formData.backends
-          .filter(b => b.backendId && b.port > 0)
-          .map(b => ({ backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }));
-      } else {
-        svcData.host = formData.host;
-        svcData.port = parseInt(String(formData.port), 10);
-      }
+      svcData.backends = formData.backends
+        .filter(b => b.backendId && b.port > 0)
+        .map(b => ({ backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }));
 
       const r = await createServiceMut.mutateAsync(svcData);
       const serviceId = (r as AxiosResponse<{ id: string }>).data.id;

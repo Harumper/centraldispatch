@@ -41,9 +41,15 @@ export interface DomainWithRoutes {
       environment: string | null;
       tags: string[];
       healthEndpoint: string | null;
-      host: string | null;
-      port: number | null;
       type: string;
+      loadBalancer: boolean;
+      lbStrategy: string | null;
+      backends: Array<{
+        port: number;
+        protocol: string;
+        weight: number | null;
+        backend: { host: string; name: string } | null;
+      }>;
     } | null;
   }>;
 }
@@ -90,7 +96,14 @@ export async function fetchDomainsWithRoutes(filters: ExportFilters): Promise<Do
           service: {
             select: {
               id: true, name: true, protocol: true, environment: true,
-              tags: true, healthEndpoint: true, host: true, port: true, type: true,
+              tags: true, healthEndpoint: true, type: true,
+              loadBalancer: true, lbStrategy: true,
+              backends: {
+                select: {
+                  port: true, protocol: true, weight: true,
+                  backend: { select: { host: true, name: true } },
+                },
+              },
             },
           },
         },

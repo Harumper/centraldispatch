@@ -13,8 +13,6 @@ import { formatDateTime } from '../../utils/formatDate';
 interface ServiceInfoForm {
   name: string;
   description: string;
-  host: string;
-  port: number | string;
   protocol: string;
   healthEndpoint: string;
   environment: string;
@@ -39,7 +37,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
   const [serviceForm, setServiceForm] = useState<ServiceInfoForm>({
-    name: '', description: '', host: '', port: 80,
+    name: '', description: '',
     protocol: 'http', healthEndpoint: '', environment: '', tags: '',
   });
 
@@ -47,7 +45,6 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
     if (service) {
       setServiceForm({
         name: service.name || '', description: service.description || '',
-        host: service.host || '', port: service.port || 80,
         protocol: service.protocol || 'http', healthEndpoint: service.healthEndpoint || '',
         environment: service.environment || '', tags: service.tags?.join(', ') || '',
       });
@@ -70,7 +67,6 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   const handleSaveService = () => {
     const data: Record<string, unknown> = {
       name: serviceForm.name, description: serviceForm.description,
-      host: serviceForm.host, port: parseInt(String(serviceForm.port), 10),
       protocol: serviceForm.protocol, healthEndpoint: serviceForm.healthEndpoint,
       environment: serviceForm.environment,
       tags: serviceForm.tags ? serviceForm.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
@@ -82,7 +78,6 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
     setIsEditing(false);
     setServiceForm({
       name: service.name || '', description: service.description || '',
-      host: service.host || '', port: service.port || 80,
       protocol: service.protocol || 'http', healthEndpoint: service.healthEndpoint || '',
       environment: service.environment || '', tags: service.tags?.join(', ') || '',
     });
@@ -91,7 +86,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   const getServiceUrl = (): string => {
     const j = service?.backends?.[0];
     if (j) return `${j.protocol}://${j.backend?.host || '?'}:${j.port}`;
-    return `${service?.protocol || 'http'}://${service?.host || ''}:${service?.port || 80}`;
+    return '';
   };
 
   return (
@@ -125,22 +120,6 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, description: e.target.value })}
                   className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
               </div>
-              {!service.loadBalancer && (
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
-                    <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.hostIp')}</label>
-                    <input type="text" value={serviceForm.host}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, host: e.target.value })}
-                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.port')}</label>
-                    <input type="number" value={serviceForm.port}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, port: e.target.value })}
-                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
-                  </div>
-                </div>
-              )}
               <div>
                 <label className="block text-sm text-content-secondary mb-1">{t('services:general.protocol')}</label>
                 <select value={serviceForm.protocol}

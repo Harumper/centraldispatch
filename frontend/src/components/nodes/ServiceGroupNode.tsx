@@ -117,7 +117,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
                       {service.name}
                     </div>
                     <div className="text-gray-500 font-mono text-[10px] truncate">
-                      {service.backends?.length ? `${service.backends[0].protocol}://${service.backends[0].backend?.host || '?'}:${service.backends[0].port}` : `${service.host}:${service.port}`}
+                      {service.backends?.length ? `${service.backends[0].protocol}://${service.backends[0].backend?.host || '?'}:${service.backends[0].port}` : ''}
                     </div>
                   </div>
                 </div>

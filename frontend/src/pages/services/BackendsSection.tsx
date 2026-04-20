@@ -61,14 +61,6 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       protocol: j.protocol || 'http',
       weight: j.weight || 1,
     }));
-    if (existing.length === 0 && service.host) {
-      existing.push({
-        backendId: null,
-        port: service.port || 80,
-        protocol: service.protocol || 'http',
-        weight: 1,
-      });
-    }
     setDrafts(existing);
     setHealthPath(service.lbHealthPath || '');
     setHealthInterval(service.lbHealthInterval || '10s');
@@ -79,7 +71,6 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   const handleSave = () => {
     const valid = drafts.filter((d) => d.backendId && d.port > 0);
     updateMut.mutate({
-      loadBalancer: valid.length > 0,
       backends: valid,
       lbHealthCheck: healthPath.trim() !== '',
       lbHealthPath: healthPath.trim() || null,
@@ -88,7 +79,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
     });
   };
 
-  const backendCount = service.backends?.length || (service.host ? 1 : 0);
+  const backendCount = service.backends?.length || 0;
 
   return (
     <div>

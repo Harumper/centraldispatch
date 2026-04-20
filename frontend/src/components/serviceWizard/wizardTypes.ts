@@ -12,8 +12,6 @@ export interface WizardFormData {
   name: string;
   description: string;
   loadBalancer: boolean;
-  host: string;
-  port: number | string;
   protocol: string;
   lbStrategy: LoadBalancerStrategy;
   backends: WizardBackend[];
@@ -49,8 +47,6 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   name: '',
   description: '',
   loadBalancer: false,
-  host: '',
-  port: 80,
   protocol: 'http',
   lbStrategy: 'ROUND_ROBIN',
   backends: [{ backendId: null, port: 80, protocol: 'http', weight: 1 }],
@@ -85,8 +81,6 @@ export function buildFormFromService(svc: Service): WizardFormData {
     name: svc.name || '',
     description: svc.description || '',
     loadBalancer: svc.loadBalancer || false,
-    host: svc.host || '',
-    port: svc.port || 80,
     protocol: svc.protocol || 'http',
     lbStrategy: svc.lbStrategy || 'ROUND_ROBIN',
     backends: svc.backends && svc.backends.length > 0
