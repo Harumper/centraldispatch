@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { create as createTar } from 'tar';
 import yaml from 'js-yaml';
 import { collectSnapshot, type SnapshotCollectionResult } from './snapshotCollector.js';
+import { encryptSnapshotData } from './snapshotCrypto.js';
 import {
   CURRENT_SNAPSHOT_VERSION,
   type SnapshotLevel,
@@ -101,11 +102,26 @@ export async function createSnapshot(
   };
 
   try {
+    let payloadFile: string;
+    if (level === 'full') {
+      const enc = encryptSnapshotData(dataJson);
+      await fs.writeFile(path.join(stagingDir, 'data.json.enc'), enc.ciphertext);
+      manifest.encryption = {
+        algorithm: 'aes-256-gcm',
+        kdf: 'scrypt',
+        salt: enc.salt,
+        iv: enc.iv,
+        authTag: enc.authTag,
+      };
+      payloadFile = 'data.json.enc';
+    } else {
+      await fs.writeFile(path.join(stagingDir, 'data.json'), dataJson);
+      payloadFile = 'data.json';
+    }
     await fs.writeFile(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
-    await fs.writeFile(path.join(stagingDir, 'data.json'), dataJson);
     const instanceFiles = await writeInstanceConfigs(stagingDir, collected.instances);
 
-    const entries = ['manifest.json', 'data.json', ...instanceFiles];
+    const entries = ['manifest.json', payloadFile, ...instanceFiles];
     await createTar(
       { gzip: true, cwd: stagingDir, file: archivePath, portable: true },
       entries

@@ -10,6 +10,9 @@ import {
   restoreInstance, restoreBackend, restoreDomain, restoreService,
   restoreRoute, restoreMiddlewarePreset,
 } from './recordRestorers.js';
+import {
+  restoreUser, restoreOvhCredential, restoreLocalCertificate, restoreDynHostConfig,
+} from './recordRestorersFull.js';
 import { emptyStats, type SnapshotPayload, type RestoreOptions, type SnapshotRestoreStats } from './types.js';
 
 interface Ctx {
@@ -40,6 +43,12 @@ export async function restoreSnapshot(
 
   const mkCtx = (counter: Ctx['counter']): Ctx => ({ options: opts, counter, ids });
 
+  for (const raw of payload.users || []) {
+    await restoreUser(raw, { options: opts, counter: stats.users });
+  }
+  for (const raw of payload.ovhCredentials || []) {
+    await restoreOvhCredential(raw, { options: opts, counter: stats.ovhCredentials });
+  }
   for (const raw of payload.instances || []) {
     await restoreInstance(raw, mkCtx(stats.instances));
   }
@@ -48,6 +57,12 @@ export async function restoreSnapshot(
   }
   for (const raw of payload.domains || []) {
     await restoreDomain(raw, mkCtx(stats.domains));
+  }
+  for (const raw of payload.localCertificates || []) {
+    await restoreLocalCertificate(raw, { options: opts, counter: stats.localCertificates });
+  }
+  for (const raw of payload.dynhostConfigs || []) {
+    await restoreDynHostConfig(raw, { options: opts, counter: stats.dynhostConfigs });
   }
   for (const raw of payload.services || []) {
     await restoreService(raw, mkCtx(stats.services));

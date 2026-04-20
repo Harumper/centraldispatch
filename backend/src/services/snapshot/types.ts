@@ -19,6 +19,12 @@ export interface SnapshotPayload {
   services?: Record<string, unknown>[];
   routes?: Record<string, unknown>[];
   middlewarePresets?: Record<string, unknown>[];
+  // Sensitive buckets — only present in level=full. The data.json is
+  // AES-256-GCM encrypted at rest when these are included.
+  users?: Record<string, unknown>[];
+  ovhCredentials?: Record<string, unknown>[];
+  localCertificates?: Record<string, unknown>[];
+  dynhostConfigs?: Record<string, unknown>[];
 }
 
 export type SnapshotLevel = 'full' | 'config' | 'metadata';
@@ -41,6 +47,18 @@ export interface SnapshotManifest {
     algorithm: 'sha256';
     data: string;
   };
+  /**
+   * Present when the `data.json` payload is encrypted (required for level=full).
+   * Scrypt(ENCRYPTION_KEY, salt) → 32-byte key; AES-256-GCM(iv) produces
+   * ciphertext + authTag. Manifest stays unencrypted so listings still work.
+   */
+  encryption?: {
+    algorithm: 'aes-256-gcm';
+    kdf: 'scrypt';
+    salt: string;   // hex
+    iv: string;     // hex
+    authTag: string; // hex
+  };
   stats: SnapshotStats;
 }
 
@@ -52,12 +70,17 @@ export interface SnapshotStats {
   services: number;
   routes: number;
   middlewarePresets: number;
+  users: number;
+  ovhCredentials: number;
+  localCertificates: number;
+  dynhostConfigs: number;
 }
 
 export function emptySnapshotStats(): SnapshotStats {
   return {
     instances: 0, entryPoints: 0, backends: 0,
     domains: 0, services: 0, routes: 0, middlewarePresets: 0,
+    users: 0, ovhCredentials: 0, localCertificates: 0, dynhostConfigs: 0,
   };
 }
 
@@ -84,6 +107,10 @@ export interface SnapshotRestoreStats {
   services: RestoreCounter;
   routes: RestoreCounter;
   middlewarePresets: RestoreCounter;
+  users: RestoreCounter;
+  ovhCredentials: RestoreCounter;
+  localCertificates: RestoreCounter;
+  dynhostConfigs: RestoreCounter;
 }
 
 export function emptyCounter(): RestoreCounter {
@@ -99,6 +126,10 @@ export function emptyStats(): SnapshotRestoreStats {
     services: emptyCounter(),
     routes: emptyCounter(),
     middlewarePresets: emptyCounter(),
+    users: emptyCounter(),
+    ovhCredentials: emptyCounter(),
+    localCertificates: emptyCounter(),
+    dynhostConfigs: emptyCounter(),
   };
 }
 

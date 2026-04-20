@@ -1,65 +1,40 @@
 /**
- * Collect DB records into a SnapshotPayload.
+ * Collect DB records into a SnapshotPayload, gated by snapshot level.
  *
- * Level `full` includes everything currently captured by the legacy backup.
- * Redaction for `config`/`metadata` levels is added in phase 3.
+ *   metadata → business records only (domains, routes, services, presets).
+ *              Suitable for sharing or documentation. No secrets.
+ *
+ *   config   → adds instances, entryPoints, backends. Instance configs
+ *              (staticConfig / dynamicConfig) are stripped because they may
+ *              carry credentials inside middlewares. No secrets leak.
+ *
+ *   full     → adds users, ovhCredentials, localCertificates, dynhostConfigs,
+ *              and raw instance configs. The resulting `data.json` MUST be
+ *              encrypted at rest (enforced in snapshotCreator).
  */
 import prisma from '../../config/database.js';
 import type { SnapshotLevel, SnapshotPayload, SnapshotStats } from './types.js';
 import { emptySnapshotStats } from './types.js';
+import { collectFullExtras } from './snapshotCollectorFull.js';
 
 export interface SnapshotCollectionResult {
   payload: SnapshotPayload;
   stats: SnapshotStats;
-  /** Per-instance configs needed to write instances/<name>/{traefik,dynamic}.yml */
+  /** Per-instance configs. Populated only for level=full. */
   instances: Array<{
     containerName: string;
     config: { staticConfig?: unknown; dynamicConfig?: unknown } | null;
   }>;
 }
 
-export async function collectSnapshot(level: SnapshotLevel = 'full'): Promise<SnapshotCollectionResult> {
-  const instances = await prisma.traefikInstance.findMany({
-    include: { entryPoints: true, config: true },
-  });
-
-  const domains = await prisma.domain.findMany();
-  const routes = await prisma.route.findMany({
-    include: { domain: { select: { name: true } } },
-  });
-  const services = await prisma.service.findMany({
-    include: { backends: { include: { backend: true } } },
-  });
-  const backends = await prisma.backend.findMany();
-  const presets = await prisma.middlewarePreset.findMany();
-
-  const payload: SnapshotPayload = {
-    version: 3,
-    timestamp: new Date().toISOString(),
-    level,
-    instances: instances.map(i => ({
-      name: i.name,
-      role: i.role,
-      containerName: i.containerName,
-      httpPort: i.httpPort,
-      httpsPort: i.httpsPort,
-      dashboardPort: i.dashboardPort,
-      dockerNetwork: i.dockerNetwork,
-      wafEnabled: i.wafEnabled,
-      parentId: i.parentId,
-      entryPoints: i.entryPoints.map(ep => ({
-        name: ep.name,
-        port: ep.port,
-        transport: ep.transport,
-        tlsEnabled: ep.tlsEnabled,
-      })),
-    })),
-    backends: backends.map(b => ({
-      name: b.name,
-      host: b.host,
-      description: b.description,
-      tags: b.tags,
-    })),
+async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
+  const [domains, routes, services, presets] = await Promise.all([
+    prisma.domain.findMany(),
+    prisma.route.findMany({ include: { domain: { select: { name: true } } } }),
+    prisma.service.findMany({ include: { backends: { include: { backend: true } } } }),
+    prisma.middlewarePreset.findMany(),
+  ]);
+  return {
     domains: domains.map(d => ({
       name: d.name,
       description: d.description,
@@ -103,21 +78,79 @@ export async function collectSnapshot(level: SnapshotLevel = 'full'): Promise<Sn
       isSystem: p.isSystem,
     })),
   };
+}
+
+async function collectConfigBuckets(): Promise<Partial<SnapshotPayload> & {
+  rawInstances: Array<{ containerName: string; config: { staticConfig?: unknown; dynamicConfig?: unknown } | null }>;
+}> {
+  const [instances, backends] = await Promise.all([
+    prisma.traefikInstance.findMany({ include: { entryPoints: true, config: true } }),
+    prisma.backend.findMany(),
+  ]);
+  return {
+    instances: instances.map(i => ({
+      name: i.name,
+      role: i.role,
+      containerName: i.containerName,
+      httpPort: i.httpPort,
+      httpsPort: i.httpsPort,
+      dashboardPort: i.dashboardPort,
+      dockerNetwork: i.dockerNetwork,
+      wafEnabled: i.wafEnabled,
+      parentId: i.parentId,
+      entryPoints: i.entryPoints.map(ep => ({
+        name: ep.name,
+        port: ep.port,
+        transport: ep.transport,
+        tlsEnabled: ep.tlsEnabled,
+      })),
+    })),
+    backends: backends.map(b => ({
+      name: b.name,
+      host: b.host,
+      description: b.description,
+      tags: b.tags,
+    })),
+    rawInstances: instances.map(i => ({ containerName: i.containerName, config: i.config })),
+  };
+}
+
+export async function collectSnapshot(level: SnapshotLevel = 'full'): Promise<SnapshotCollectionResult> {
+  const payload: SnapshotPayload = {
+    version: 3,
+    timestamp: new Date().toISOString(),
+    level,
+  };
+
+  Object.assign(payload, await collectMetadataBuckets());
+
+  let instanceConfigs: SnapshotCollectionResult['instances'] = [];
+  if (level === 'config' || level === 'full') {
+    const cfg = await collectConfigBuckets();
+    payload.instances = cfg.instances;
+    payload.backends = cfg.backends;
+    if (level === 'full') instanceConfigs = cfg.rawInstances;
+  }
+
+  if (level === 'full') {
+    Object.assign(payload, await collectFullExtras());
+  }
 
   const stats: SnapshotStats = {
     ...emptySnapshotStats(),
     instances: payload.instances?.length ?? 0,
-    entryPoints: instances.reduce((n, i) => n + i.entryPoints.length, 0),
+    entryPoints: (payload.instances || [])
+      .reduce((n, i) => n + ((i.entryPoints as unknown[] | undefined)?.length ?? 0), 0),
     backends: payload.backends?.length ?? 0,
     domains: payload.domains?.length ?? 0,
     services: payload.services?.length ?? 0,
     routes: payload.routes?.length ?? 0,
     middlewarePresets: payload.middlewarePresets?.length ?? 0,
+    users: payload.users?.length ?? 0,
+    ovhCredentials: payload.ovhCredentials?.length ?? 0,
+    localCertificates: payload.localCertificates?.length ?? 0,
+    dynhostConfigs: payload.dynhostConfigs?.length ?? 0,
   };
 
-  return {
-    payload,
-    stats,
-    instances: instances.map(i => ({ containerName: i.containerName, config: i.config })),
-  };
+  return { payload, stats, instances: instanceConfigs };
 }

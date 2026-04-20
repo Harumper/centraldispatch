@@ -14,6 +14,7 @@ import crypto from 'crypto';
 import { x as extractTar } from 'tar';
 import type { SnapshotManifest, SnapshotPayload, SnapshotStats } from './types.js';
 import { emptySnapshotStats } from './types.js';
+import { decryptSnapshotData } from './snapshotCrypto.js';
 
 export interface LoadedSnapshot {
   name: string;
@@ -76,15 +77,28 @@ async function readV1Directory(name: string, fullPath: string): Promise<LoadedSn
   return { name, path: fullPath, format: 'v1-dir', manifest, payload };
 }
 
+async function loadDataJson(tmpDir: string, manifest: SnapshotManifest): Promise<string> {
+  if (manifest.encryption) {
+    const encPath = path.join(tmpDir, 'data.json.enc');
+    const ciphertext = await fs.readFile(encPath);
+    return decryptSnapshotData(ciphertext, {
+      salt: manifest.encryption.salt,
+      iv: manifest.encryption.iv,
+      authTag: manifest.encryption.authTag,
+    });
+  }
+  return fs.readFile(path.join(tmpDir, 'data.json'), 'utf-8');
+}
+
 async function readV3Archive(name: string, fullPath: string): Promise<LoadedSnapshot> {
-  // Extract to a temp directory, then read manifest + data.
+  // Extract to a temp directory, then read manifest + (optionally decrypt) data.
   const tmpDir = path.join(path.dirname(fullPath), `.read-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   await fs.mkdir(tmpDir, { recursive: true });
   try {
     await extractTar({ file: fullPath, cwd: tmpDir });
     const manifestRaw = await fs.readFile(path.join(tmpDir, 'manifest.json'), 'utf-8');
-    const dataRaw = await fs.readFile(path.join(tmpDir, 'data.json'), 'utf-8');
     const manifest = JSON.parse(manifestRaw) as SnapshotManifest;
+    const dataRaw = await loadDataJson(tmpDir, manifest);
     const computed = sha256(dataRaw);
     if (manifest.checksum.algorithm === 'sha256' && manifest.checksum.data !== computed) {
       throw new Error(`Snapshot checksum mismatch for ${name}: manifest=${manifest.checksum.data}, computed=${computed}`);
