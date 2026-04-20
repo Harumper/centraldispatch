@@ -1,0 +1,188 @@
+/**
+ * Per-record restorers — each handles one Prisma model.
+ *
+ * Every restorer follows the same contract: match by identity, respect the
+ * merge strategy, advance the counter. They are intentionally independent so
+ * the orchestrator in `snapshotRestorer.ts` can call them in any topological
+ * order without coupling.
+ */
+import prisma from '../../config/database.js';
+import type {
+  DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole,
+} from '@prisma/client';
+import {
+  findInstanceByName, findDomainByName, findBackendByHost,
+  findServiceByIdentity, findRouteByIdentity, findMiddlewarePresetByName,
+  sanitizeBackendName,
+} from './matching.js';
+import type { RestoreOptions, RestoreCounter, SnapshotServiceBackendEntry } from './types.js';
+
+interface Context {
+  options: RestoreOptions;
+  counter: RestoreCounter;
+  /** Maps a snapshot-local id (or name) to the real DB id after upsert. */
+  ids: { domains: Map<string, string>; services: Map<string, string> };
+}
+
+export async function restoreInstance(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const name = raw.name as string;
+  const existing = await findInstanceByName(name);
+  if (existing) { ctx.counter.skipped++; return; }
+  // Instances are fairly complex (entry points + configs). Phase 1 restores
+  // the top-level shape only. Nested data (entryPoints, configs) is handled
+  // separately in follow-up phases.
+  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+  await prisma.traefikInstance.create({
+    data: {
+      name,
+      role: (raw.role as TraefikRole) || 'DISPATCHER',
+      containerName: (raw.containerName as string) || name,
+      httpPort: (raw.httpPort as number) || 80,
+      httpsPort: (raw.httpsPort as number) || 443,
+      dashboardPort: (raw.dashboardPort as number) || null,
+      dockerNetwork: (raw.dockerNetwork as string) || 'traefik_network',
+      wafEnabled: (raw.wafEnabled as boolean) ?? false,
+      parentId: (raw.parentId as string) || null,
+    },
+  });
+  ctx.counter.created++;
+}
+
+export async function restoreBackend(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const host = raw.host as string;
+  if (!host) { ctx.counter.skipped++; return; }
+  const existing = await findBackendByHost(host);
+  if (existing) { ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+  await prisma.backend.create({
+    data: {
+      name: (raw.name as string) || sanitizeBackendName(host),
+      host,
+      description: (raw.description as string) || null,
+      tags: (raw.tags as string[]) || [],
+    },
+  });
+  ctx.counter.created++;
+}
+
+export async function restoreDomain(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const name = raw.name as string;
+  const existing = await findDomainByName(name);
+  if (existing) { ctx.ids.domains.set(name, existing.id); ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+  const created = await prisma.domain.create({
+    data: {
+      name,
+      description: (raw.description as string) || null,
+      provider: (raw.provider as DomainProvider) || 'MANUAL',
+      certificateType: (raw.certificateType as CertificateType) || 'LETSENCRYPT',
+      traefikId: (raw.traefikId as string) || ctx.options.defaultTraefikId || null,
+      wildcardSans: (raw.wildcardSans as string[]) || [],
+    },
+  });
+  ctx.ids.domains.set(name, created.id);
+  ctx.counter.created++;
+}
+
+/** Upsert a Backend from a raw host and return its id. */
+export async function upsertBackendForHost(host: string): Promise<string> {
+  const existing = await findBackendByHost(host);
+  if (existing) return existing.id;
+  const created = await prisma.backend.create({
+    data: { name: sanitizeBackendName(host), host },
+  });
+  return created.id;
+}
+
+async function buildServiceJunctions(
+  entries: SnapshotServiceBackendEntry[]
+): Promise<{ backendId: string; port: number; protocol: string; weight: number }[]> {
+  const junctions = [];
+  for (const entry of entries) {
+    const host = entry.host;
+    const port = entry.port;
+    if (!host || !port) continue;
+    const backendId = entry.backendId || await upsertBackendForHost(host);
+    junctions.push({
+      backendId,
+      port,
+      protocol: entry.protocol || 'http',
+      weight: entry.weight ?? 1,
+    });
+  }
+  return junctions;
+}
+
+export async function restoreService(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const name = raw.name as string;
+  const backends = (raw.backends as SnapshotServiceBackendEntry[]) || [];
+  const primary = backends[0];
+  const existing = await findServiceByIdentity(name, { host: primary?.host, port: primary?.port });
+  if (existing) { ctx.ids.services.set(name, existing.id); ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+
+  const junctions = await buildServiceJunctions(backends);
+  const created = await prisma.service.create({
+    data: {
+      name,
+      description: (raw.description as string) || null,
+      type: (raw.type as ServiceType) || 'HTTP',
+      protocol: (raw.protocol as string) || 'http',
+      loadBalancer: (raw.loadBalancer as boolean) ?? false,
+      backends: junctions.length > 0 ? { create: junctions } : undefined,
+    },
+  });
+  ctx.ids.services.set(name, created.id);
+  ctx.counter.created++;
+}
+
+export async function restoreRoute(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const domainName = (raw.domainName as string) || (raw.domain as string);
+  const domainId = ctx.ids.domains.get(domainName);
+  if (!domainId) { ctx.counter.skipped++; return; }
+
+  const subdomain = (raw.subdomain as string) || '@';
+  const pathPrefix = (raw.pathPrefix as string) || null;
+  const existing = await findRouteByIdentity(domainId, subdomain, pathPrefix);
+  if (existing) { ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+
+  const serviceName = raw.serviceName as string | undefined;
+  const serviceId = serviceName ? ctx.ids.services.get(serviceName) : undefined;
+
+  await prisma.route.create({
+    data: {
+      name: (raw.name as string) || `${subdomain}.${domainName}`,
+      domainId,
+      serviceId,
+      subdomain,
+      pathPrefix,
+      type: (raw.type as RouteType) || 'HTTP',
+      serviceUrl: raw.serviceUrl as string,
+      serviceName: serviceName || null,
+      enabled: (raw.enabled as boolean) ?? true,
+      tlsEnabled: (raw.tlsEnabled as boolean) ?? true,
+      stripPrefix: (raw.stripPrefix as boolean) ?? false,
+      websocket: (raw.websocket as boolean) ?? false,
+      certResolver: (raw.certResolver as string) || 'letsencrypt',
+    },
+  });
+  ctx.counter.created++;
+}
+
+export async function restoreMiddlewarePreset(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const name = raw.name as string;
+  if (!name) { ctx.counter.skipped++; return; }
+  const existing = await findMiddlewarePresetByName(name);
+  if (existing) { ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+  await prisma.middlewarePreset.create({
+    data: {
+      name,
+      description: (raw.description as string) || null,
+      config: (raw.config ?? {}) as object,
+      isSystem: (raw.isSystem as boolean) ?? false,
+    },
+  });
+  ctx.counter.created++;
+}

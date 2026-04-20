@@ -13,6 +13,8 @@ import {
   type YamlEntry
 } from './yamlParsingHelpers.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { findServiceByIdentity } from '../../services/snapshot/matching.js';
+import { upsertBackendForHost } from '../../services/snapshot/recordRestorers.js';
 
 const router = Router();
 
@@ -99,23 +101,28 @@ async function processEntry(
   dryRun: boolean,
   results: ImportResults
 ): Promise<void> {
-  let service = await prisma.service.findFirst({
-    where: {
-      host: entry.targetInfo.host,
-      port: entry.targetInfo.port
-    }
+  let service = await findServiceByIdentity(entry.name, {
+    host: entry.targetInfo.host,
+    port: entry.targetInfo.port,
   });
 
   if (!service && !dryRun) {
+    const backendId = await upsertBackendForHost(entry.targetInfo.host);
     service = await prisma.service.create({
       data: {
         name: entry.name,
         description: `Backend for ${entry.fullDomain}`,
-        host: entry.targetInfo.host,
-        port: entry.targetInfo.port,
         protocol: entry.targetInfo.protocol,
-        type: entry.targetInfo.protocol.toUpperCase() as ServiceType
-      }
+        type: entry.targetInfo.protocol.toUpperCase() as ServiceType,
+        backends: {
+          create: [{
+            backendId,
+            port: entry.targetInfo.port,
+            protocol: entry.targetInfo.protocol,
+            weight: 1,
+          }],
+        },
+      },
     });
 
     results.services.push({
