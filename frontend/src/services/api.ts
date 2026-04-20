@@ -155,6 +155,25 @@ export const systemApi = {
   getExpiringCerts: (days = 30) => api.get('/system/certificates/expiring', { params: { days } }),
 };
 
+export const snapshotApi = {
+  list: (level?: 'metadata' | 'config' | 'full') =>
+    api.get('/snapshots', { params: level ? { level } : undefined }),
+  create: (level: 'metadata' | 'config' | 'full') =>
+    api.post('/snapshots', { level }),
+  get: (name: string) => api.get(`/snapshots/${encodeURIComponent(name)}`),
+  restore: (name: string, opts: { dryRun?: boolean; strategy?: 'merge' | 'replace' } = {}) =>
+    api.post(`/snapshots/${encodeURIComponent(name)}/restore`, opts),
+  delete: (name: string) => api.delete(`/snapshots/${encodeURIComponent(name)}`),
+  downloadUrl: (name: string) => `/api/snapshots/${encodeURIComponent(name)}/download`,
+  upload: (file: File) =>
+    api.post('/snapshots/upload', file, {
+      headers: {
+        'Content-Type': 'application/gzip',
+        'X-Filename': file.name,
+      },
+    }),
+};
+
 export const dynhostApi = {
   getPublicIp: () => api.get('/dynhost/ip'),
   getSchedulerStatus: () => api.get('/dynhost/scheduler/status'),

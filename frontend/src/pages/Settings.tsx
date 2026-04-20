@@ -12,7 +12,7 @@ import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
 import ContainerUpdatesSection from './settings/ContainerUpdatesSection';
 import ImportExportSection from './settings/ImportExportSection';
-import BackupsSection from './settings/BackupsSection';
+import SnapshotsSection from './settings/SnapshotsSection';
 import AccountTab from './settings/AccountTab';
 
 type TabKey = 'general' | 'acme' | 'updates' | 'import-export' | 'backups' | 'account';
@@ -72,7 +72,7 @@ export default function Settings() {
         {activeTab === 'acme' && <AcmeSection />}
         {activeTab === 'updates' && <ContainerUpdatesSection />}
         {activeTab === 'import-export' && <ImportExportSection />}
-        {activeTab === 'backups' && <BackupsSection />}
+        {activeTab === 'backups' && <SnapshotsSection />}
         {activeTab === 'account' && <AccountTab />}
       </div>
     </div>

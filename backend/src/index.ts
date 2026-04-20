@@ -33,6 +33,7 @@ import notificationRoutes from './routes/notifications.js';
 import containerUpdateRoutes from './routes/containerUpdates.js';
 import usersRoutes from './routes/users.js';
 import errorRoutes from './routes/errors.js';
+import snapshotsRoutes from './routes/snapshots.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -197,6 +198,7 @@ app.use('/api/notifications', devModeAuth, notificationRoutes);
 app.use('/api/container-updates', devModeAuth, containerUpdateRoutes);
 app.use('/api/users', devModeAuth, usersRoutes);
 app.use('/api/errors', devModeAuth, errorRoutes);
+app.use('/api/snapshots', devModeAuth, snapshotsRoutes);
 
 // ===========================================
 // Error Handlers
