@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import validationService from '../../services/validationService.js';
-import backupService from '../../services/backupService.js';
 import schedulerService from '../../services/schedulerService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
@@ -46,90 +45,7 @@ router.get('/validation/pre-deploy/:instanceId', async (req, res) => {
   }
 });
 
-// =============================================
-// Backup Endpoints
-// =============================================
-
-// List backups
-router.get('/backups', async (req, res) => {
-  try {
-    const backups = await backupService.listBackups();
-    res.json(backups);
-  } catch (error) {
-    console.error('Error listing backups:', error);
-    res.status(500).json({ error: 'Failed to list backups' });
-  }
-});
-
-// Create backup
-router.post('/backups', requirePermission('backup:write'), async (req, res) => {
-  try {
-    const userId = req.session?.user?.id || null;
-    const result = await backupService.createBackup(userId);
-    res.json(result);
-  } catch (error) {
-    console.error('Error creating backup:', error);
-    res.status(500).json({ error: 'Failed to create backup' });
-  }
-});
-
-// Get backup details
-router.get('/backups/:name', async (req, res) => {
-  try {
-    const { name } = req.params;
-    const backup = await backupService.getBackup(name);
-    res.json(backup);
-  } catch (error) {
-    console.error('Error getting backup:', error);
-    res.status(404).json({ error: (error as Error).message });
-  }
-});
-
-// Download a backup archive (v3 tar.gz only; legacy v1 dirs cannot be streamed)
-router.get('/backups/:name/download', async (req, res) => {
-  try {
-    const { name } = req.params;
-    if (!/^snapshot-[\w\-.]+\.tar\.gz$/.test(name)) {
-      return res.status(400).json({ error: 'Invalid snapshot name' });
-    }
-    const archivePath = await backupService.getBackupArchivePath(name);
-    if (!archivePath) {
-      return res.status(404).json({ error: 'Archive not found (legacy backups have no download)' });
-    }
-    res.setHeader('Content-Type', 'application/gzip');
-    res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
-    res.sendFile(archivePath);
-  } catch (error) {
-    console.error('Error downloading backup:', error);
-    res.status(500).json({ error: 'Failed to download backup' });
-  }
-});
-
-// Restore a backup (merge mode: add missing records, keep existing ones)
-router.post('/backups/:name/restore', requirePermission('backup:write'), async (req, res) => {
-  try {
-    const { name } = req.params;
-    const userId = req.session?.user?.id || null;
-    const result = await backupService.restoreBackup(name, userId);
-    res.json(result);
-  } catch (error) {
-    console.error('Error restoring backup:', error);
-    res.status(500).json({ error: 'Failed to restore backup: ' + (error as Error).message });
-  }
-});
-
-// Delete backup
-router.delete('/backups/:name', requirePermission('backup:write'), async (req, res) => {
-  try {
-    const { name } = req.params;
-    const userId = req.session?.user?.id || null;
-    const result = await backupService.deleteBackup(name, userId);
-    res.json(result);
-  } catch (error) {
-    console.error('Error deleting backup:', error);
-    res.status(500).json({ error: 'Failed to delete backup' });
-  }
-});
+// Backup endpoints moved to /api/snapshots (see routes/snapshots.ts).
 
 // =============================================
 // Scheduler Endpoints

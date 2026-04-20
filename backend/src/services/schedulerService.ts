@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { checkAllDynHosts } from './dynhostService.js';
-import backupService from './backupService.js';
+import snapshotService from './snapshotService.js';
 import {
   checkAllUpdates,
   getUpdateConfig,
@@ -78,9 +78,9 @@ export async function initScheduler(): Promise<void> {
   if (BACKUP_ENABLED) {
     backupTask = cron.schedule(BACKUP_SCHEDULE, async () => {
       try {
-        console.log('[Scheduler] Starting automatic backup...');
-        const result = await backupService.createBackup();
-        console.log(`[Scheduler] Backup completed: ${result.stats.instances} instances, ${result.stats.domains} domains, ${result.stats.routes} routes`);
+        console.log('[Scheduler] Starting automatic snapshot...');
+        const result = await snapshotService.create({ level: 'full', source: 'scheduled' });
+        console.log(`[Scheduler] Snapshot completed: ${result.stats.instances} instances, ${result.stats.domains} domains, ${result.stats.routes} routes`);
 
         // Send notification
         await notifyBackupCompleted(result.path);
@@ -234,10 +234,10 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
 }
 
 /**
- * Manually trigger a backup
+ * Manually trigger a full snapshot (equivalent to the nightly scheduled one).
  */
-export async function triggerBackup(userId: string | null = null): Promise<Awaited<ReturnType<typeof backupService.createBackup>>> {
-  return backupService.createBackup(userId);
+export async function triggerBackup(userId: string | null = null): Promise<Awaited<ReturnType<typeof snapshotService.create>>> {
+  return snapshotService.create({ level: 'full', source: 'manual', createdBy: userId });
 }
 
 /**
