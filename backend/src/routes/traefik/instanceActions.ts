@@ -2,11 +2,17 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import {
+  UpdateInstancePositionSchema,
+  UpdateInstanceAcmeEmailSchema,
+  UpdateInstanceParentSchema,
+} from '../../schemas/misc.js';
 
 const router = Router();
 
 // Update instance position (for drag & drop)
-router.patch('/instances/:id/position', requirePermission('traefik:write'), async (req, res) => {
+router.patch('/instances/:id/position', requirePermission('traefik:write'), validateBody(UpdateInstancePositionSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;
@@ -24,7 +30,7 @@ router.patch('/instances/:id/position', requirePermission('traefik:write'), asyn
 });
 
 // Update ACME email for certificate resolver
-router.patch('/instances/:id/acme-email', requirePermission('traefik:write'), async (req, res) => {
+router.patch('/instances/:id/acme-email', requirePermission('traefik:write'), validateBody(UpdateInstanceAcmeEmailSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { email } = req.body;
@@ -57,7 +63,7 @@ router.patch('/instances/:id/acme-email', requirePermission('traefik:write'), as
 });
 
 // Set parent instance (for hierarchy connections)
-router.patch('/instances/:id/parent', requirePermission('traefik:write'), async (req, res) => {
+router.patch('/instances/:id/parent', requirePermission('traefik:write'), validateBody(UpdateInstanceParentSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { parentId } = req.body;

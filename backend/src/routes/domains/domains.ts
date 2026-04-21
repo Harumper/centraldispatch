@@ -8,6 +8,7 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
+import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 
 const router = Router();
 
@@ -239,7 +240,7 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
 });
 
 // Update domain position
-router.patch('/:id/position', requirePermission('domains:write'), async (req, res) => {
+router.patch('/:id/position', requirePermission('domains:write'), validateBody(UpdateDomainPositionSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;

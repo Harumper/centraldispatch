@@ -4,6 +4,8 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { autoRedeployWafIfNeeded } from './routeCrud.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { BulkCreateRoutesSchema } from '../../schemas/misc.js';
 
 const router = Router();
 
@@ -101,7 +103,7 @@ router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
 });
 
 // Bulk create routes for a domain
-router.post('/bulk', requirePermission('routes:write'), async (req, res) => {
+router.post('/bulk', requirePermission('routes:write'), validateBody(BulkCreateRoutesSchema), async (req, res) => {
   try {
     const { domainId, routes } = req.body;
 

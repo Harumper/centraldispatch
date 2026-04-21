@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import prisma from '../config/database.js';
 import { requirePermission } from '../middleware/roleAuth.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { UpdateAppSettingsSchema, UpdateAcmeEmailSchema } from '../schemas/settings.js';
 
 const router = Router();
 
@@ -30,7 +32,7 @@ router.get('/', async (req, res) => {
 });
 
 // Update application settings
-router.put('/', requirePermission('settings:write'), async (req, res) => {
+router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSettingsSchema), async (req, res) => {
   try {
     const { 
       acmeEmail, 
@@ -135,7 +137,7 @@ router.put('/', requirePermission('settings:write'), async (req, res) => {
 });
 
 // Update ACME email specifically
-router.patch('/acme-email', requirePermission('settings:write'), async (req, res) => {
+router.patch('/acme-email', requirePermission('settings:write'), validateBody(UpdateAcmeEmailSchema), async (req, res) => {
   try {
     const { email } = req.body;
 

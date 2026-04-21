@@ -3,6 +3,8 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateEntryPointSchema, UpdateEntryPointSchema } from '../../schemas/traefikEntryPoint.js';
 
 const router = Router();
 
@@ -21,7 +23,7 @@ router.get('/instances/:id/entrypoints', async (req, res) => {
 });
 
 // Create entry point
-router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), async (req, res) => {
+router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), validateBody(CreateEntryPointSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const {
@@ -107,7 +109,7 @@ router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), as
 });
 
 // Update entry point
-router.put('/instances/:id/entrypoints/:epId', requirePermission('traefik:write'), async (req, res) => {
+router.put('/instances/:id/entrypoints/:epId', requirePermission('traefik:write'), validateBody(UpdateEntryPointSchema), async (req, res) => {
   try {
     const { epId } = req.params;
     const updates = req.body;

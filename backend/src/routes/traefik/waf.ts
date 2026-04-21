@@ -4,6 +4,8 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { UpdateWafSettingsSchema, UpdateWafExclusionsSchema } from '../../schemas/traefikEntryPoint.js';
 
 const router = Router();
 
@@ -118,7 +120,7 @@ router.get('/instances/:id/waf/logs', async (req, res) => {
 });
 
 // Update WAF settings
-router.patch('/instances/:id/waf/settings', requirePermission('traefik:write'), async (req, res) => {
+router.patch('/instances/:id/waf/settings', requirePermission('traefik:write'), validateBody(UpdateWafSettingsSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { wafEnabled, wafMode, wafLevel } = req.body;
@@ -242,7 +244,7 @@ router.get('/instances/:id/waf/exclusions', async (req, res) => {
 });
 
 // Update WAF exclusions
-router.put('/instances/:id/waf/exclusions', requirePermission('traefik:write'), async (req, res) => {
+router.put('/instances/:id/waf/exclusions', requirePermission('traefik:write'), validateBody(UpdateWafExclusionsSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { exclusions } = req.body;

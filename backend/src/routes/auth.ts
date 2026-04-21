@@ -16,6 +16,8 @@ import {
   revokeToken,
 } from './auth/keycloak.js';
 import { attemptEmergencyLogin } from '../services/emergencyAccess.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { EmergencyLoginSchema } from '../schemas/auth.js';
 
 const router = Router();
 
@@ -202,7 +204,7 @@ router.get('/me', async (req, res) => {
 });
 
 // Emergency local login (break glass)
-router.post('/emergency-login', emergencyLimiter, async (req, res) => {
+router.post('/emergency-login', emergencyLimiter, validateBody(EmergencyLoginSchema), async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {

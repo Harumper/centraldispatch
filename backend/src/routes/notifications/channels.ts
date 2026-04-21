@@ -15,6 +15,8 @@ import {
   sanitiseUpdateData
 } from './channelHelpers.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateChannelSchema, UpdateChannelSchema } from '../../schemas/notification.js';
 
 const router = Router();
 
@@ -78,7 +80,7 @@ router.get('/channels/:id', async (req, res) => {
  * POST /api/notifications/channels
  * Create a new notification channel
  */
-router.post('/channels', requirePermission('notifications:write'), async (req, res) => {
+router.post('/channels', requirePermission('notifications:write'), validateBody(CreateChannelSchema), async (req, res) => {
   try {
     const validationError = validateChannelCreate(req.body);
     if (validationError) {
@@ -125,7 +127,7 @@ router.post('/channels', requirePermission('notifications:write'), async (req, r
  * PATCH /api/notifications/channels/:id
  * Update a notification channel
  */
-router.patch('/channels/:id', requirePermission('notifications:write'), async (req, res) => {
+router.patch('/channels/:id', requirePermission('notifications:write'), validateBody(UpdateChannelSchema), async (req, res) => {
   try {
     const existing = await prisma.notificationChannel.findUnique({
       where: { id: req.params.id }

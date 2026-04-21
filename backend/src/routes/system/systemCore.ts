@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { UpdatePreferencesSchema } from '../../schemas/settings.js';
 
 const router = Router();
 
@@ -135,7 +137,7 @@ router.get('/preferences', async (req, res) => {
   }
 });
 
-router.put('/preferences', async (req, res) => {
+router.put('/preferences', validateBody(UpdatePreferencesSchema), async (req, res) => {
   try {
     const userId = req.session?.user?.id || 'anonymous';
     const { canvasZoom, canvasPositionX, canvasPositionY, theme, sidebarCollapsed } = req.body;
