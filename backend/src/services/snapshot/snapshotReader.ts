@@ -90,12 +90,41 @@ async function loadDataJson(tmpDir: string, manifest: SnapshotManifest): Promise
   return fs.readFile(path.join(tmpDir, 'data.json'), 'utf-8');
 }
 
+/**
+ * Decompression limits (tar-bomb protection). A full-level snapshot rarely
+ * exceeds a few MB in memory; 200 MB + 5k entries is well above any legit
+ * case but shuts down zip bombs that expand thousands of times their size.
+ */
+const MAX_DECOMPRESSED_BYTES = 200 * 1024 * 1024;
+const MAX_ENTRIES = 5000;
+
 async function readV3Archive(name: string, fullPath: string): Promise<LoadedSnapshot> {
   // Extract to a temp directory, then read manifest + (optionally decrypt) data.
   const tmpDir = path.join(path.dirname(fullPath), `.read-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   await fs.mkdir(tmpDir, { recursive: true });
   try {
-    await extractTar({ file: fullPath, cwd: tmpDir });
+    let totalBytes = 0;
+    let entryCount = 0;
+    await extractTar({
+      file: fullPath,
+      cwd: tmpDir,
+      onentry: entry => {
+        entryCount++;
+        if (entryCount > MAX_ENTRIES) {
+          throw new Error(`Snapshot rejected: too many entries (> ${MAX_ENTRIES})`);
+        }
+        const declared = typeof entry.size === 'number' ? entry.size : 0;
+        totalBytes += declared;
+        if (totalBytes > MAX_DECOMPRESSED_BYTES) {
+          throw new Error(`Snapshot rejected: decompressed size exceeds ${MAX_DECOMPRESSED_BYTES} bytes`);
+        }
+        // Defensive: absolute paths or parent-escapes should never reach us
+        // because `tar` normalizes by default, but fail loudly if they do.
+        if (path.isAbsolute(entry.path) || entry.path.includes('..')) {
+          throw new Error(`Snapshot rejected: unsafe entry path "${entry.path}"`);
+        }
+      },
+    });
     const manifestRaw = await fs.readFile(path.join(tmpDir, 'manifest.json'), 'utf-8');
     const manifest = JSON.parse(manifestRaw) as SnapshotManifest;
     const dataRaw = await loadDataJson(tmpDir, manifest);

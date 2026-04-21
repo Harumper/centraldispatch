@@ -9,6 +9,8 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../schemas/traefikInstance.js';
 
 const router = Router();
 
@@ -49,7 +51,7 @@ async function validateParent(parentId: string): Promise<{ status: number; error
 }
 
 // Create new Traefik instance
-router.post('/instances', requirePermission('traefik:write'), async (req: Request, res: Response) => {
+router.post('/instances', requirePermission('traefik:write'), validateBody(CreateTraefikInstanceSchema), async (req: Request, res: Response) => {
   try {
     const {
       name,
@@ -139,7 +141,7 @@ router.post('/instances', requirePermission('traefik:write'), async (req: Reques
 });
 
 // Update instance
-router.put('/instances/:id', requirePermission('traefik:write'), async (req: Request, res: Response) => {
+router.put('/instances/:id', requirePermission('traefik:write'), validateBody(UpdateTraefikInstanceSchema), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const updates = req.body;

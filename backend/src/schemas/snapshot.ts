@@ -1,0 +1,20 @@
+/**
+ * Zod schemas for the /api/snapshots mutating endpoints.
+ * Matches the SnapshotLevel / RestoreStrategy types in services/snapshot/types.
+ */
+import { z } from 'zod';
+
+export const SnapshotLevelSchema = z.enum(['metadata', 'config', 'full']);
+export const RestoreStrategySchema = z.enum(['merge', 'replace']);
+
+export const CreateSnapshotSchema = z.object({
+  level: SnapshotLevelSchema.optional(),
+}).strict();
+
+export const RestoreSnapshotSchema = z.object({
+  dryRun: z.boolean().optional(),
+  strategy: RestoreStrategySchema.optional(),
+}).strict();
+
+export type CreateSnapshotInput = z.infer<typeof CreateSnapshotSchema>;
+export type RestoreSnapshotInput = z.infer<typeof RestoreSnapshotSchema>;

@@ -6,6 +6,8 @@
 import { Router, raw } from 'express';
 import snapshotService from '../services/snapshotService.js';
 import { requirePermission } from '../middleware/roleAuth.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { CreateSnapshotSchema, RestoreSnapshotSchema } from '../schemas/snapshot.js';
 import type { SnapshotLevel } from '../services/snapshot/types.js';
 
 const router = Router();
@@ -30,9 +32,9 @@ router.get('/', requirePermission('backup:read'), async (req, res) => {
   }
 });
 
-router.post('/', requirePermission('backup:write'), async (req, res) => {
+router.post('/', requirePermission('backup:write'), validateBody(CreateSnapshotSchema), async (req, res) => {
   try {
-    const level = parseLevel((req.body as { level?: unknown })?.level) || 'full';
+    const level = (req.body.level as SnapshotLevel | undefined) || 'full';
     const userId = req.session?.user?.id || null;
     const created = await snapshotService.create({ level, source: 'manual', createdBy: userId });
     res.status(201).json(created);
@@ -70,11 +72,11 @@ router.get('/:name/download', requirePermission('backup:read'), async (req, res)
   }
 });
 
-router.post('/:name/restore', requirePermission('backup:write'), async (req, res) => {
+router.post('/:name/restore', requirePermission('backup:write'), validateBody(RestoreSnapshotSchema), async (req, res) => {
   try {
     const { name } = req.params;
     if (!isValidName(name)) return res.status(400).json({ error: 'Invalid snapshot name' });
-    const body = (req.body as { dryRun?: boolean; strategy?: 'merge' | 'replace' }) || {};
+    const body = req.body as { dryRun?: boolean; strategy?: 'merge' | 'replace' };
     const userId = req.session?.user?.id || null;
     const result = await snapshotService.restore(
       name,

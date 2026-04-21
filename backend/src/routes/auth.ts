@@ -242,17 +242,26 @@ router.post('/emergency-login', emergencyLimiter, async (req, res) => {
 
 // Logout
 router.post('/logout', async (req, res) => {
+  // Best-effort Keycloak revocation. Log on failure but still invalidate the
+  // server-side session and clear the cookie so the user is effectively out.
   try {
     const config = await getKeycloakConfig();
     if (config && req.session.tokens?.access_token) {
       await revokeToken(config, req.session.tokens.access_token);
     }
-    req.session.destroy(() => {});
-    res.json({ success: true });
   } catch (error) {
-    console.error('Logout error:', error);
-    res.json({ success: true });
+    console.error('[logout] Keycloak token revocation failed:', (error as Error).message);
   }
+
+  await new Promise<void>(resolve => {
+    req.session.destroy(err => {
+      if (err) console.error('[logout] session destroy failed:', err.message);
+      resolve();
+    });
+  });
+
+  res.clearCookie('connect.sid', { path: '/' });
+  res.json({ success: true });
 });
 
 export default router;

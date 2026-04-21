@@ -1,0 +1,43 @@
+/**
+ * Zod schemas for Traefik instance create/update payloads.
+ *
+ * These endpoints eventually drive dockerode, so the schemas focus on:
+ *  - a strict `name` format (used verbatim in the container name)
+ *  - port numbers bounded to TCP/UDP range
+ *  - enum fields matched against the Prisma enums
+ *  - no unknown keys (`.strict()`) so surprise payloads can't slip through
+ */
+import { z } from 'zod';
+
+const NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_\-. ]{0,62}$/;
+const NETWORK_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_\-.]{0,62}$/;
+
+const Port = z.number().int().min(1).max(65535);
+const OptionalPort = Port.nullable().optional();
+
+const TraefikRoleSchema = z.enum(['MASTER', 'DISPATCHER']);
+const WafModeSchema = z.enum(['BLOCK', 'DETECTION']);
+const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH']);
+
+export const CreateTraefikInstanceSchema = z.object({
+  name: z.string().regex(NAME_PATTERN, 'name must be alphanumeric with hyphens/underscores'),
+  description: z.string().max(500).optional().nullable(),
+  role: TraefikRoleSchema.optional(),
+  parentId: z.string().uuid().optional().nullable(),
+  httpPort: Port.optional(),
+  httpsPort: Port.optional(),
+  dashboardPort: OptionalPort,
+  positionX: z.number().optional(),
+  positionY: z.number().optional(),
+  dockerEnabled: z.boolean().optional(),
+  dockerNetwork: z.string().regex(NETWORK_PATTERN).max(63).optional().nullable(),
+  dockerExposedByDefault: z.boolean().optional(),
+  wafEnabled: z.boolean().optional(),
+  wafMode: WafModeSchema.optional(),
+  wafLevel: WafLevelSchema.optional(),
+}).strict();
+
+export const UpdateTraefikInstanceSchema = CreateTraefikInstanceSchema.partial().strict();
+
+export type CreateTraefikInstanceInput = z.infer<typeof CreateTraefikInstanceSchema>;
+export type UpdateTraefikInstanceInput = z.infer<typeof UpdateTraefikInstanceSchema>;
