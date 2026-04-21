@@ -134,8 +134,9 @@ export function emptyStats(): SnapshotRestoreStats {
 }
 
 /**
- * Backends nested inside a service record, as written by backupCreator.
- * Legacy (v1) entries may also appear with {host, port} directly.
+ * Backends nested inside a service record in a snapshot payload.
+ * Legacy v1 backup entries may carry {host, port} directly without a
+ * backendId; newer payloads set backendId and resolve host from the Backend.
  */
 export interface SnapshotServiceBackendEntry {
   backendId?: string;
