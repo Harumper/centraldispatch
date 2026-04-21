@@ -3,6 +3,8 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateDnsRecordSchema } from '../../schemas/ovh.js';
 
 const router = Router();
 
@@ -33,7 +35,7 @@ router.get('/domains/:domain/records', async (req, res) => {
 });
 
 // Create DNS record on OVH
-router.post('/domains/:domain/records', requirePermission('dns:write'), async (req, res) => {
+router.post('/domains/:domain/records', requirePermission('dns:write'), validateBody(CreateDnsRecordSchema), async (req, res) => {
   try {
     const { domain } = req.params;
     const { credentialId, subdomain, fieldType, target, ttl } = req.body;

@@ -4,6 +4,8 @@ import { encrypt } from '../../utils/encryption.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateOvhCredentialSchema, UpdateOvhCredentialSchema } from '../../schemas/ovh.js';
 
 const router = Router();
 
@@ -65,7 +67,7 @@ router.get('/credentials/:id', async (req, res) => {
 });
 
 // Create OVH credential
-router.post('/credentials', requirePermission('ovh:write'), async (req, res) => {
+router.post('/credentials', requirePermission('ovh:write'), validateBody(CreateOvhCredentialSchema), async (req, res) => {
   try {
     const { name, appKey, appSecret, consumerKey, endpoint } = req.body;
 
@@ -112,7 +114,7 @@ router.post('/credentials', requirePermission('ovh:write'), async (req, res) => 
 });
 
 // Update OVH credential
-router.put('/credentials/:id', requirePermission('ovh:write'), async (req, res) => {
+router.put('/credentials/:id', requirePermission('ovh:write'), validateBody(UpdateOvhCredentialSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { name, appKey, appSecret, consumerKey, endpoint, isActive } = req.body;

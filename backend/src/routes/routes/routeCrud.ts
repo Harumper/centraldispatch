@@ -5,6 +5,8 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
 
 const router = Router();
 
@@ -109,7 +111,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create route
-router.post('/', requirePermission('routes:write'), async (req, res) => {
+router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSchema), async (req, res) => {
   try {
     const {
       name,
@@ -211,7 +213,7 @@ router.post('/', requirePermission('routes:write'), async (req, res) => {
 });
 
 // Update route
-router.put('/:id', requirePermission('routes:write'), async (req, res) => {
+router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;

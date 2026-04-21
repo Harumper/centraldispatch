@@ -5,6 +5,8 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateBackendSchema, UpdateBackendSchema } from '../../schemas/backend.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 
@@ -79,7 +81,7 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
 // ===========================================
 // POST /api/backends  (idempotent on host)
 // ===========================================
-router.post('/', requirePermission('backends:write'), async (req, res) => {
+router.post('/', requirePermission('backends:write'), validateBody(CreateBackendSchema), async (req, res) => {
   try {
     const { name, host, description, tags } = (req.body as BackendBody) || {};
     if (!name || !host) {
@@ -123,7 +125,7 @@ router.post('/', requirePermission('backends:write'), async (req, res) => {
 // ===========================================
 // PUT /api/backends/:id
 // ===========================================
-router.put('/:id', requirePermission('backends:write'), async (req, res) => {
+router.put('/:id', requirePermission('backends:write'), validateBody(UpdateBackendSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = (req.body as BackendBody) || {};

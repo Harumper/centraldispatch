@@ -8,6 +8,8 @@ import {
 } from '../services/dynhostService.js';
 import { getSchedulerStatus } from '../services/schedulerService.js';
 import { requirePermission } from '../middleware/roleAuth.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { UpsertDynHostSchema } from '../schemas/dynhost.js';
 
 const router = Router();
 
@@ -68,7 +70,7 @@ router.get('/domain/:domainId', async (req, res) => {
 });
 
 // Create or update DynHost config for a domain
-router.post('/domain/:domainId', requirePermission('domains:write'), async (req, res) => {
+router.post('/domain/:domainId', requirePermission('domains:write'), validateBody(UpsertDynHostSchema), async (req, res) => {
   try {
     const { domainId } = req.params;
     const {

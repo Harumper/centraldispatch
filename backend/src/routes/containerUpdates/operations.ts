@@ -16,6 +16,8 @@ import type { ContainerUpdateConfigDTO } from '../../types/settings.js';
 import Docker from 'dockerode';
 import updateStreamRouter from './updateStream.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { UpdateContainerConfigSchema } from '../../schemas/containerUpdates.js';
 
 const router = Router();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -42,7 +44,7 @@ router.get('/config', async (req, res) => {
  * PATCH /api/container-updates/config
  * Update the configuration
  */
-router.patch('/config', requirePermission('containers:update'), async (req, res) => {
+router.patch('/config', requirePermission('containers:update'), validateBody(UpdateContainerConfigSchema), async (req, res) => {
   try {
     const {
       enabled,

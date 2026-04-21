@@ -6,6 +6,8 @@ import dnsService from '../../services/dnsService.js';
 import certificateService from '../../services/certificateService.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
 
 const router = Router();
 
@@ -73,7 +75,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create domain
-router.post('/', requirePermission('domains:write'), async (req, res) => {
+router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSchema), async (req, res) => {
   try {
     const {
       name,
@@ -177,7 +179,7 @@ router.post('/', requirePermission('domains:write'), async (req, res) => {
 });
 
 // Update domain
-router.put('/:id', requirePermission('domains:write'), async (req, res) => {
+router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomainSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;

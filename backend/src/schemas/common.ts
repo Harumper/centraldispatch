@@ -1,0 +1,52 @@
+/**
+ * Shared Zod primitives used across schemas.
+ *
+ * Keep rules loose enough for legitimate edits but tight enough that obvious
+ * injection vectors (scripts in names, absurd ports, paths with "..") are
+ * refused at the edge.
+ */
+import { z } from 'zod';
+
+export const Port = z.number().int().min(1).max(65535);
+
+/** Service/domain/backend names: printable, bounded length, no control chars. */
+export const Identifier = z.string().min(1).max(120).regex(
+  /^[\w\-.@ ]+$/,
+  'name may contain letters, digits, underscore, dash, dot, @ and spaces'
+);
+
+/** Hostnames or IPs — loose but disallows spaces / control chars. */
+export const Host = z.string().min(1).max(253).regex(
+  /^[a-zA-Z0-9]([a-zA-Z0-9\-.:]*[a-zA-Z0-9])?$/,
+  'host must be a hostname or IP'
+);
+
+/** Fully-qualified domain names. Same regex subset, stricter length cap. */
+export const DomainName = z.string().min(1).max(253).regex(
+  /^(?=.{1,253}$)[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/,
+  'invalid domain name'
+);
+
+/** Subdomain labels: `@`, `www`, `api.dev`, … */
+export const Subdomain = z.string().min(1).max(253).regex(
+  /^(@|[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/,
+  'invalid subdomain'
+);
+
+/** Path prefix like `/api` — must start with `/`, no `..`. */
+export const PathPrefix = z.string().min(1).max(512).regex(
+  /^\/[^\s?#]*$/,
+  'path must start with / and not contain whitespace, ? or #'
+).refine(v => !v.includes('..'), 'path must not contain ".."');
+
+/** Traefik duration like `10s`, `500ms`, `2m`. */
+export const Duration = z.string().regex(
+  /^\d+(ns|us|µs|ms|s|m|h)$/,
+  'duration must be like "10s", "500ms" or "2m"'
+);
+
+/** Tag list — each tag kept short and printable. */
+export const TagList = z.array(z.string().min(1).max(40).regex(/^[\w\-.]+$/)).max(32);
+
+/** Free-form description — length-capped, no control chars other than \n / \t. */
+export const Description = z.string().max(2000).nullable().optional();

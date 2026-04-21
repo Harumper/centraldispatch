@@ -2,6 +2,8 @@ import { Router } from 'express';
 import middlewareService from '../services/middlewareService.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import { requirePermission } from '../middleware/roleAuth.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { CreateMiddlewarePresetSchema, UpdateMiddlewarePresetSchema } from '../schemas/middleware.js';
 
 const router = Router();
 
@@ -31,7 +33,7 @@ router.get('/presets/:name', async (req, res) => {
 });
 
 // Create custom preset
-router.post('/presets', requirePermission('middlewares:write'), async (req, res) => {
+router.post('/presets', requirePermission('middlewares:write'), validateBody(CreateMiddlewarePresetSchema), async (req, res) => {
   try {
     const { name, description, config } = req.body;
 
@@ -66,7 +68,7 @@ router.post('/presets', requirePermission('middlewares:write'), async (req, res)
 });
 
 // Update custom preset
-router.put('/presets/:name', requirePermission('middlewares:write'), async (req, res) => {
+router.put('/presets/:name', requirePermission('middlewares:write'), validateBody(UpdateMiddlewarePresetSchema), async (req, res) => {
   try {
     const { description, config } = req.body;
 

@@ -3,6 +3,8 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateServiceSchema, UpdateServiceSchema } from '../../schemas/service.js';
 import { normalizeBackends } from './backendHelpers.js';
 
 /**
@@ -44,7 +46,7 @@ export async function autoApplyForService(serviceId: string): Promise<number> {
 const router = Router();
 
 // Create service
-router.post('/', requirePermission('services:write'), async (req, res) => {
+router.post('/', requirePermission('services:write'), validateBody(CreateServiceSchema), async (req, res) => {
   try {
     const {
       name,
@@ -142,7 +144,7 @@ router.post('/', requirePermission('services:write'), async (req, res) => {
 });
 
 // Update service
-router.put('/:id', requirePermission('services:write'), async (req, res) => {
+router.put('/:id', requirePermission('services:write'), validateBody(UpdateServiceSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;

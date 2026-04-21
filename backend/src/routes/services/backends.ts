@@ -3,14 +3,23 @@
  */
 import { Router } from 'express';
 import prisma from '../../config/database.js';
+import { z } from 'zod';
 import { autoApplyForService } from './services.js';
 import { checkTcpConnection } from './healthCheck.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { AttachBackendSchema } from '../../schemas/backend.js';
+
+const UpdateJunctionSchema = z.object({
+  port: z.number().int().min(1).max(65535).optional(),
+  protocol: z.enum(['http', 'https', 'h2c', 'tcp', 'udp']).optional(),
+  weight: z.number().int().min(1).max(100).optional(),
+}).strict();
 
 const router = Router();
 
 // Attach a Backend to a Service on a given port
-router.post('/:id/backends', requirePermission('services:write'), async (req, res) => {
+router.post('/:id/backends', requirePermission('services:write'), validateBody(AttachBackendSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { backendId, port, protocol, weight } = req.body as {
@@ -57,7 +66,7 @@ router.post('/:id/backends', requirePermission('services:write'), async (req, re
 });
 
 // Update a junction (port / protocol / weight)
-router.put('/:id/backends/:junctionId', requirePermission('services:write'), async (req, res) => {
+router.put('/:id/backends/:junctionId', requirePermission('services:write'), validateBody(UpdateJunctionSchema), async (req, res) => {
   try {
     const { id, junctionId } = req.params;
     const { port, protocol, weight } = req.body as {

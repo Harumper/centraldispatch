@@ -12,6 +12,8 @@ import {
   getAllRoles,
   getRoleInfo
 } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { CreateUserSchema } from '../../schemas/user.js';
 
 const router = Router();
 
@@ -172,7 +174,7 @@ router.get('/:id', requirePermission('users:read'), async (req, res) => {
  * POST /api/users
  * Create a new user manually (Admin only)
  */
-router.post('/', requirePermission('users:write'), async (req, res) => {
+router.post('/', requirePermission('users:write'), validateBody(CreateUserSchema), async (req, res) => {
   try {
     const { email, name, role, status, useKeycloakRole, notes } = req.body;
 

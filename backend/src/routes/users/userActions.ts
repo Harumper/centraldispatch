@@ -5,6 +5,8 @@
 import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { validateBody } from '../../middleware/validateBody.js';
+import { UpdateUserSchema } from '../../schemas/user.js';
 
 const router = Router();
 
@@ -16,7 +18,7 @@ const router = Router();
  * PUT /api/users/:id
  * Update a user (Admin only)
  */
-router.put('/:id', requirePermission('users:write'), async (req, res) => {
+router.put('/:id', requirePermission('users:write'), validateBody(UpdateUserSchema), async (req, res) => {
   try {
     const { name, role, status, useKeycloakRole, notes } = req.body;
 
