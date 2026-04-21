@@ -299,10 +299,6 @@ model Service {
   name            String
   description     String?
 
-  // Deprecated — replaced by the `backends` junction. Slated for removal in a
-  // follow-up migration once all code paths have been verified off these fields.
-  host            String?
-  port            Int?          @default(80)
   type            ServiceType   @default(HTTP)
   protocol        String        @default("http")
 

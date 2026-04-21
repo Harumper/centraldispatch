@@ -5,8 +5,7 @@
  * self-contained and can be restored independently. The restorer walks buckets
  * in topological order (instances → backends → domains → services → routes → …).
  *
- * `version` follows the internal snapshot schema. Legacy backups (v1) are
- * adapted on read; new snapshots emit v3.
+ * `version` follows the internal snapshot schema. Current format is v3.
  */
 export interface SnapshotPayload {
   version?: number;
@@ -135,8 +134,8 @@ export function emptyStats(): SnapshotRestoreStats {
 
 /**
  * Backends nested inside a service record in a snapshot payload.
- * Legacy v1 backup entries may carry {host, port} directly without a
- * backendId; newer payloads set backendId and resolve host from the Backend.
+ * Snapshots carry `{host, port, protocol, weight}` — host is the unique key
+ * that lets the restorer upsert the Backend row before wiring the junction.
  */
 export interface SnapshotServiceBackendEntry {
   backendId?: string;

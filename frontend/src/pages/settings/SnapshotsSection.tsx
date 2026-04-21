@@ -14,7 +14,6 @@ type SnapshotLevel = 'metadata' | 'config' | 'full';
 interface SnapshotItem {
   name: string;
   path: string;
-  format: 'v1-dir' | 'v3-tar';
   timestamp: string;
   size: number;
   level: string;
@@ -190,7 +189,6 @@ export default function SnapshotsSection() {
         <div className="space-y-2">
           {snapshots.map((s) => {
             const badge = LEVEL_BADGES[s.level] || LEVEL_BADGES.full;
-            const isDownloadable = s.format === 'v3-tar';
             return (
               <div key={s.name} className="flex items-center gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg">
                 <div className="flex-1 min-w-0">
@@ -199,9 +197,6 @@ export default function SnapshotsSection() {
                       {badge.icon && <LockClosedIcon className="h-3 w-3" />}
                       {badge.label}
                     </span>
-                    {s.format === 'v1-dir' && (
-                      <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-muted">legacy v1</span>
-                    )}
                     <div className="text-content-primary font-mono text-sm truncate">{s.name}</div>
                   </div>
                   <div className="text-xs text-content-secondary mt-1">
@@ -211,9 +206,8 @@ export default function SnapshotsSection() {
                 </div>
                 <button
                   onClick={() => handleDownload(s.name)}
-                  disabled={!isDownloadable}
-                  className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  title={isDownloadable ? 'Download archive' : 'Legacy v1 backups cannot be downloaded'}
+                  className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors"
+                  title="Download archive"
                 >
                   <ArrowDownTrayIcon className="h-4 w-4" />
                 </button>

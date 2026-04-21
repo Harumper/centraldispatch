@@ -19,7 +19,7 @@ function parseLevel(raw: unknown): SnapshotLevel | undefined {
   return (VALID_LEVELS as readonly string[]).includes(raw) ? raw as SnapshotLevel : undefined;
 }
 
-const isValidName = (name: string): boolean => /^[\w\-.]+\.tar\.gz$/.test(name) || /^backup-[\w\-.]+$/.test(name);
+const isValidName = (name: string): boolean => /^[\w\-.]+\.tar\.gz$/.test(name);
 
 router.get('/', requirePermission('backup:read'), async (req, res) => {
   try {
@@ -62,7 +62,7 @@ router.get('/:name/download', requirePermission('backup:read'), async (req, res)
     const { name } = req.params;
     if (!isValidName(name)) return res.status(400).json({ error: 'Invalid snapshot name' });
     const p = await snapshotService.downloadPath(name);
-    if (!p) return res.status(404).json({ error: 'Archive not available (legacy backup directories are not downloadable)' });
+    if (!p) return res.status(404).json({ error: 'Snapshot not found' });
     res.setHeader('Content-Type', 'application/gzip');
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
     res.sendFile(p);

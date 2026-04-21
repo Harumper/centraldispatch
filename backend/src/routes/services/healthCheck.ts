@@ -76,27 +76,21 @@ export async function performHealthCheck(
   service: Service,
   preloadedBackends?: JunctionWithBackend[]
 ): Promise<{ status: string; responseTime: number | null }> {
-  const { host, port, protocol, healthEndpoint, healthCheckMethod } = service;
+  const { protocol, healthEndpoint, healthCheckMethod } = service;
 
   if (healthCheckMethod === 'NONE') {
     return { status: 'UNKNOWN', responseTime: null };
   }
 
-  // Use pre-loaded backends if provided, otherwise query (single-service check)
+  // Services always reference backends through the junction; pull the first one.
   const backends = preloadedBackends ?? await prisma.serviceBackend.findMany({
     where: { serviceId: service.id },
     include: { backend: true }
   });
 
-  // Extract target host/port from first backend junction (or fall back to service host/port)
-  let targetHost = host;
-  let targetPort = port;
-  if (backends.length > 0) {
-    targetHost = backends[0].backend.host;
-    targetPort = backends[0].port;
-  }
-
-  if (!targetHost) return { status: 'UNKNOWN', responseTime: null };
+  if (backends.length === 0) return { status: 'UNKNOWN', responseTime: null };
+  const targetHost = backends[0].backend.host;
+  const targetPort = backends[0].port;
 
   // SSRF protection: block cloud metadata endpoints
   const BLOCKED_HOSTS = ['169.254.169.254', 'metadata.google.internal'];

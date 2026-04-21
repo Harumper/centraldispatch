@@ -69,7 +69,6 @@ class SnapshotService {
       return {
         name: created.name,
         path: created.path,
-        format: 'v3-tar',
         timestamp: created.manifest.createdAt,
         size: stat.size,
         level: created.manifest.level,
@@ -125,15 +124,11 @@ class SnapshotService {
     return { success: true };
   }
 
-  /**
-   * Return the on-disk tar.gz path for download. Legacy v1 directories can't
-   * be streamed (never had a single file) and return null.
-   */
+  /** Return the on-disk tar.gz path for download, or null if not found. */
   async downloadPath(name: string): Promise<string | null> {
     const items = await this.list();
     const match = items.find(i => i.name === name);
-    if (!match || match.format !== 'v3-tar') return null;
-    return match.path;
+    return match?.path ?? null;
   }
 
   /** Persist an uploaded tar.gz buffer into the storage dir. Returns its name. */
