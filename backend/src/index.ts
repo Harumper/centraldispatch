@@ -10,6 +10,9 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 
+// Config
+import { validateSecrets } from './config/secrets.js';
+
 // Middleware
 import { devModeAuth } from './middleware/auth.js';
 
@@ -45,6 +48,9 @@ import metricsRoute from './routes/metrics.js';
 
 // Config
 dotenv.config();
+
+// Fail fast on missing / weak secrets before any route is registered.
+validateSecrets();
 
 const app = express();
 // Internal port (inside container) - different from API_PORT which is external

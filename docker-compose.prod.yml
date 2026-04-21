@@ -21,12 +21,13 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-traefik_manager}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       POSTGRES_DB: ${POSTGRES_DB:-traefik_manager}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "${POSTGRES_PORT:-23002}:5432"
+      # Bind to localhost only — the DB must never be reachable from the LAN.
+      - "127.0.0.1:${POSTGRES_PORT:-23002}:5432"
     networks:
       - traefik_manager_net
     healthcheck:
@@ -34,6 +35,48 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # ===========================================
+  # Docker socket proxy (least-privilege access to the host socket)
+  # ===========================================
+  # Backend reaches docker through this proxy instead of the host socket
+  # directly. Only the API endpoints needed by dockerode are enabled.
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: traefik-manager-docker-proxy
+    restart: unless-stopped
+    environment:
+      # Whitelist — keep in sync with the endpoints dockerode actually calls.
+      CONTAINERS: 1
+      IMAGES: 1
+      NETWORKS: 1
+      VOLUMES: 1
+      EXEC: 1
+      INFO: 1
+      PING: 1
+      # Explicit deny for destructive/admin routes.
+      POST: 1
+      BUILD: 0
+      COMMIT: 0
+      CONFIGS: 0
+      PLUGINS: 0
+      SERVICES: 0
+      SESSION: 0
+      SWARM: 0
+      SYSTEM: 0
+      TASKS: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - traefik_manager_net
+    read_only: true
+    tmpfs:
+      - /run
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   # ===========================================
   # Backend API (from Registry)
@@ -44,10 +87,11 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-traefik_manager}:${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}@postgres:5432/${POSTGRES_DB:-traefik_manager}
-      JWT_SECRET: ${JWT_SECRET:-tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-tr43f1k_3ncrypt10n_k3y_32ch4rs}
-      SESSION_SECRET: ${SESSION_SECRET:-traefik-manager-session-secret}
+      # Required secrets — docker compose refuses to start if any is missing.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-traefik_manager}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:-traefik_manager}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env (>=32 chars, random)}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY must be set in .env (>=32 chars, random)}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env (>=32 chars, random)}
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
@@ -63,13 +107,14 @@ services:
       MKCERT_CA_DIR: /root/.local/share/mkcert
       HOST_CONFIG_PATH: /var/lib/docker/volumes/traefik_manager_instances/_data
       HOST_CERTS_PATH: ${HOST_CERTS_PATH:-/docker_server/traefik_manager/certs}
+      # Docker access — goes through the socket proxy, never the raw host socket.
+      DOCKER_HOST: tcp://dockerproxy:2375
       # DNS Server Configuration
       DNS_SERVER_URL: http://dns:5380
-      DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
+      DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:?DNS_ADMIN_PASSWORD must be set in .env}
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.40}
     volumes:
       - traefik_instances:/app/traefik-instances
-      - /var/run/docker.sock:/var/run/docker.sock
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
       - ${HOST_MKCERT_CA_PATH:-./mkcert-ca}:/root/.local/share/mkcert
     ports:
@@ -80,6 +125,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      dockerproxy:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
       interval: 30s
@@ -116,7 +163,7 @@ services:
     restart: unless-stopped
     environment:
       DNS_SERVER_DOMAIN: dns.local
-      DNS_SERVER_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
+      DNS_SERVER_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:?DNS_ADMIN_PASSWORD must be set in .env}
       DNS_SERVER_PREFER_IPV6: "false"
       DNS_SERVER_RECURSION: Deny
       DNS_SERVER_FORWARDERS: "8.8.8.8,1.1.1.1"

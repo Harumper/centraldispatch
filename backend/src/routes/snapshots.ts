@@ -19,7 +19,7 @@ function parseLevel(raw: unknown): SnapshotLevel | undefined {
 
 const isValidName = (name: string): boolean => /^[\w\-.]+\.tar\.gz$/.test(name) || /^backup-[\w\-.]+$/.test(name);
 
-router.get('/', async (req, res) => {
+router.get('/', requirePermission('backup:read'), async (req, res) => {
   try {
     const level = parseLevel(req.query.level);
     const items = await snapshotService.list(level);
@@ -42,7 +42,7 @@ router.post('/', requirePermission('backup:write'), async (req, res) => {
   }
 });
 
-router.get('/:name', async (req, res) => {
+router.get('/:name', requirePermission('backup:read'), async (req, res) => {
   try {
     const { name } = req.params;
     if (!isValidName(name)) return res.status(400).json({ error: 'Invalid snapshot name' });
@@ -55,7 +55,7 @@ router.get('/:name', async (req, res) => {
   }
 });
 
-router.get('/:name/download', async (req, res) => {
+router.get('/:name/download', requirePermission('backup:read'), async (req, res) => {
   try {
     const { name } = req.params;
     if (!isValidName(name)) return res.status(400).json({ error: 'Invalid snapshot name' });

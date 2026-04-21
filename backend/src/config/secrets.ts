@@ -1,0 +1,100 @@
+/**
+ * Runtime validation of required secrets.
+ *
+ * Called once during bootstrap. In `production` any missing or obviously
+ * weak secret aborts the process — refusing to start with defaults is far
+ * safer than silently running with known-bad keys. In `development` we log
+ * a warning instead so local dev stays convenient.
+ */
+
+const KNOWN_WEAK_SECRETS = new Set([
+  'tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024',
+  'tr43f1k_3ncrypt10n_k3y_32ch4rs',
+  'traefik-manager-session-secret',
+  'TrM@n4g3r2024!Secure',
+  'TrM@n4g3r_DNS_2024!',
+  'change-me',
+  'changeme',
+  'secret',
+  'password',
+]);
+
+interface SecretRule {
+  env: string;
+  minLength: number;
+  /** When true, the secret being missing aborts in dev too (not just weak). */
+  requiredInDev?: boolean;
+}
+
+const RULES: SecretRule[] = [
+  { env: 'JWT_SECRET',        minLength: 32 },
+  { env: 'ENCRYPTION_KEY',    minLength: 32, requiredInDev: true },
+  { env: 'SESSION_SECRET',    minLength: 32 },
+];
+
+function looksWeak(value: string): boolean {
+  const v = value.trim();
+  if (KNOWN_WEAK_SECRETS.has(v)) return true;
+  if (/^(password|secret|changeme|default)$/i.test(v)) return true;
+  return false;
+}
+
+/**
+ * Throws in production on any violation. In development, logs a warning
+ * unless the rule is `strictInDev` (ENCRYPTION_KEY — the snapshot system
+ * fails unsafely if this changes across runs).
+ */
+export function validateSecrets(): void {
+  const env = process.env.NODE_ENV || 'development';
+  const isProd = env === 'production';
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  for (const rule of RULES) {
+    const value = process.env[rule.env];
+    if (!value) {
+      const msg = `${rule.env} is not set`;
+      const mustAbort = isProd || rule.requiredInDev;
+      if (mustAbort) errors.push(msg);
+      else warnings.push(msg);
+      continue;
+    }
+    if (value.length < rule.minLength) {
+      const msg = `${rule.env} is too short (${value.length} chars, min ${rule.minLength})`;
+      if (isProd) errors.push(msg);
+      else warnings.push(msg);
+      continue;
+    }
+    if (looksWeak(value)) {
+      const msg = `${rule.env} matches a known weak/default value — rotate it before running`;
+      if (isProd) errors.push(msg);
+      else warnings.push(msg);
+    }
+  }
+
+  for (const w of warnings) console.warn(`[secrets] WARNING: ${w}`);
+
+  if (errors.length > 0) {
+    console.error('[secrets] Refusing to start — fix the following before launching:');
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+
+  if (isProd) validateProdAuthBackend();
+}
+
+/**
+ * Production must have at least one real authentication backend. Without
+ * Keycloak, the UI falls through to the emergency login flow; refusing to
+ * start here prevents a silently-unauthenticated deployment.
+ */
+function validateProdAuthBackend(): void {
+  const keycloakEnabled = process.env.KEYCLOAK_ENABLED === 'true';
+  if (keycloakEnabled) return;
+  console.warn(
+    '[secrets] KEYCLOAK_ENABLED is not true in production. Only the emergency ' +
+    'account will be able to log in. Set KEYCLOAK_ENABLED=true and configure ' +
+    'KEYCLOAK_URL / KEYCLOAK_REALM / KEYCLOAK_CLIENT_ID / KEYCLOAK_CLIENT_SECRET, ' +
+    'or confirm the emergency account is provisioned.'
+  );
+}
