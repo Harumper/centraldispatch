@@ -39,6 +39,7 @@ export default function DnsTab({ domain }: DnsTabProps) {
 
   const [showAdd, setShowAdd] = useState(false);
   const [draft, setDraft] = useState({ subdomain: '*', type: 'A', value: '', ttl: 300 });
+  const [setupTargetIp, setSetupTargetIp] = useState('');
 
   const { data: check } = useQuery<ZoneCheck>({
     queryKey: ['dns-zone-check', zone],
@@ -54,7 +55,7 @@ export default function DnsTab({ domain }: DnsTabProps) {
   });
 
   const setupMut = useMutation({
-    mutationFn: () => dnsApi.setupLocal(zone),
+    mutationFn: (serverIp?: string) => dnsApi.setupLocal(zone, serverIp),
     onSuccess: () => {
       toast.success('Local zone created with wildcard record');
       qc.invalidateQueries({ queryKey: ['dns-zone-check', zone] });
@@ -153,17 +154,32 @@ export default function DnsTab({ domain }: DnsTabProps) {
                 : 'Create the zone with a wildcard record to start resolving this domain locally.'}
             </div>
           </div>
-          {!zoneExists && (
+        </div>
+        {!zoneExists && (
+          <div className="mt-4 flex items-end gap-3">
+            <div className="flex-1">
+              <label className="block text-xs text-content-secondary mb-1 uppercase tracking-wide">Target IP</label>
+              <input
+                type="text"
+                value={setupTargetIp}
+                onChange={(e) => setSetupTargetIp(e.target.value)}
+                placeholder="e.g. 10.0.20.10 (Traefik instance LAN IP)"
+                className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500"
+              />
+              <p className="text-xs text-content-muted mt-1">
+                IP that the wildcard A record will resolve to (typically your Traefik instance). Leave empty to use the server default.
+              </p>
+            </div>
             <button
-              onClick={() => setupMut.mutate()}
+              onClick={() => setupMut.mutate(setupTargetIp.trim() || undefined)}
               disabled={setupMut.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 flex-shrink-0"
             >
               <BoltIcon className="h-4 w-4" />
               {setupMut.isPending ? 'Creating…' : 'Setup local resolution'}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {zoneExists && (

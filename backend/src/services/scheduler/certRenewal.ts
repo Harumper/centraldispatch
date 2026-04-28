@@ -5,9 +5,16 @@ import {
   notifyCertificateRenewed,
   notifyCertificateRenewalFailed
 } from '../notificationService.js';
+import { getSettings } from '../appSettingsService.js';
 
-// Configuration
-const CERT_RENEWAL_DAYS_BEFORE: number = parseInt(process.env.CERT_RENEWAL_DAYS_BEFORE || '30', 10);
+/**
+ * Source of truth: AppSettings.certRenewalDaysBefore (default 30).
+ * The legacy env var CERT_RENEWAL_DAYS_BEFORE is no longer read.
+ */
+async function renewDaysBefore(): Promise<number> {
+  const s = await getSettings();
+  return s.certRenewalDaysBefore || 30;
+}
 
 interface RenewalResult {
   renewed: number;
@@ -26,7 +33,8 @@ interface ExpiringCertInfo {
  * Check certificates expiring soon and auto-renew
  */
 export async function checkAndRenewCertificates(): Promise<RenewalResult> {
-  const renewalThreshold = new Date(Date.now() + CERT_RENEWAL_DAYS_BEFORE * 24 * 60 * 60 * 1000);
+  const daysBefore = await renewDaysBefore();
+  const renewalThreshold = new Date(Date.now() + daysBefore * 24 * 60 * 60 * 1000);
 
   try {
     // Find certificates expiring within threshold
@@ -47,7 +55,7 @@ export async function checkAndRenewCertificates(): Promise<RenewalResult> {
       return { renewed: 0, errors: [] };
     }
 
-    console.log(`[CertRenewal] Found ${expiringCerts.length} certificate(s) expiring within ${CERT_RENEWAL_DAYS_BEFORE} days`);
+    console.log(`[CertRenewal] Found ${expiringCerts.length} certificate(s) expiring within ${daysBefore} days`);
 
     const results: RenewalResult = {
       renewed: 0,
@@ -128,4 +136,3 @@ export async function getCertificatesExpiringSoon(days: number = 30): Promise<Ex
   }));
 }
 
-export { CERT_RENEWAL_DAYS_BEFORE };

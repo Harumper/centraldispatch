@@ -743,6 +743,39 @@ model AppSettings {
   // General settings
   defaultCertResolver String  @default("letsencrypt")
 
+  // -------------------------------------------------------------------
+  // Backup / Snapshot
+  // -------------------------------------------------------------------
+  autoBackupEnabled       Boolean  @default(true)
+  autoBackupSchedule      String   @default("0 2 * * *")  // cron expression
+  maxSnapshots            Int      @default(10)
+
+  // -------------------------------------------------------------------
+  // Certificate renewal scheduler
+  // -------------------------------------------------------------------
+  certRenewalEnabled      Boolean  @default(true)
+  certRenewalSchedule     String   @default("0 3 * * *")
+  certRenewalDaysBefore   Int      @default(30)
+
+  // -------------------------------------------------------------------
+  // Internal DNS (Technitium)
+  // -------------------------------------------------------------------
+  dnsForwarders           String[] @default(["1.1.1.1", "8.8.8.8"])
+  dnsLocalSuffixes        String[] @default([".local", ".lan", ".home", ".internal", ".test", ".localhost"])
+
+  // -------------------------------------------------------------------
+  // Maintenance — log retention + emergency access
+  // -------------------------------------------------------------------
+  auditLogRetentionDays      Int  @default(90)
+  notifLogRetentionDays      Int  @default(30)
+  archivedServicePurgeDays   Int  @default(30)
+  emergencyAccessDurationMs  Int  @default(14400000)  // 4 hours
+
+  // -------------------------------------------------------------------
+  // Health
+  // -------------------------------------------------------------------
+  globalHealthCheckIntervalSec Int @default(60)
+
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 }

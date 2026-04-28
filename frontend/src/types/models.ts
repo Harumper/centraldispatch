@@ -320,6 +320,7 @@ export interface NotificationLog {
 
 export interface AppSettings {
   id: string;
+  // ACME / Let's Encrypt
   acmeEmail?: string | null;
   acmeServer: string;
   acmeChallengeType: AcmeChallengeType;
@@ -328,6 +329,24 @@ export interface AppSettings {
   dnsResolvers: string[];
   ovhCredentialId?: string | null;
   defaultCertResolver: string;
+  // Backup
+  autoBackupEnabled: boolean;
+  autoBackupSchedule: string;
+  maxSnapshots: number;
+  // Cert renewal
+  certRenewalEnabled: boolean;
+  certRenewalSchedule: string;
+  certRenewalDaysBefore: number;
+  // Internal DNS
+  dnsForwarders: string[];
+  dnsLocalSuffixes: string[];
+  // Maintenance
+  auditLogRetentionDays: number;
+  notifLogRetentionDays: number;
+  archivedServicePurgeDays: number;
+  emergencyAccessDurationMs: number;
+  // Health
+  globalHealthCheckIntervalSec: number;
 }
 
 export interface AuditLog {

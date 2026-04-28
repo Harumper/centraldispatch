@@ -239,6 +239,11 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
 ╚═══════════════════════════════════════════╝
   `);
 
+  // Push current DNS forwarders to Technitium and keep them in sync with
+  // any future AppSettings change.
+  const { initForwardersSync } = await import('./services/dns/forwardersSync.js');
+  await initForwardersSync();
+
   // Initialize scheduled tasks (DynHost, etc.)
   await initScheduler();
 

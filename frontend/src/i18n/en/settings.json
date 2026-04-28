@@ -4,9 +4,11 @@
   "tabs": {
     "general": "General",
     "acme": "ACME",
+    "dns": "DNS",
     "containerUpdates": "Container Updates",
     "importExport": "Import / Export",
     "backups": "Backups",
+    "maintenance": "Maintenance",
     "account": "Account"
   },
   "general": {

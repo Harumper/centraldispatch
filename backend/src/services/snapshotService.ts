@@ -14,12 +14,15 @@ import {
   type SnapshotListItem,
 } from './snapshot/snapshotReader.js';
 import { restoreSnapshot } from './snapshot/snapshotRestorer.js';
+import { getSettings } from './appSettingsService.js';
 import type {
   SnapshotLevel, SnapshotSource, SnapshotRestoreStats, RestoreOptions,
 } from './snapshot/types.js';
 
 const STORAGE_DIR = process.env.BACKUP_DIR || '/app/backups';
-const MAX_SNAPSHOTS = parseInt(process.env.MAX_BACKUPS || '10', 10);
+
+/** Default fallback when AppSettings is unavailable. */
+const DEFAULT_MAX_SNAPSHOTS = parseInt(process.env.MAX_BACKUPS || '10', 10);
 
 export interface CreateOptions {
   level?: SnapshotLevel;
@@ -41,7 +44,7 @@ class SnapshotService {
 
   constructor() {
     this.storageDir = STORAGE_DIR;
-    this.maxSnapshots = MAX_SNAPSHOTS;
+    this.maxSnapshots = DEFAULT_MAX_SNAPSHOTS;
   }
 
   async create(opts: CreateOptions = {}): Promise<SnapshotListItem> {
@@ -53,7 +56,9 @@ class SnapshotService {
         source: opts.source || (opts.createdBy ? 'manual' : 'scheduled'),
         createdBy: opts.createdBy ?? null,
       });
-      await cleanupSnapshots(this.storageDir, this.maxSnapshots);
+      const settings = await getSettings().catch(() => null);
+      const max = settings?.maxSnapshots ?? this.maxSnapshots;
+      await cleanupSnapshots(this.storageDir, max);
 
       await logAudit({
         action: AuditAction.CREATE,

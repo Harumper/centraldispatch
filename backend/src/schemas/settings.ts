@@ -5,7 +5,20 @@ import { z } from 'zod';
 
 const AcmeChallengeTypeSchema = z.enum(['HTTP', 'DNS']);
 
+const Cron = z.string().min(9).max(64).regex(
+  /^\S+( +\S+){4,5}$/,
+  'cron must have 5 or 6 space-separated fields'
+);
+
+const Suffix = z.string().min(2).max(40).regex(
+  /^\.[a-zA-Z0-9.-]+$/,
+  'suffix must start with "." and contain only letters, digits, dot or dash'
+);
+
+const Forwarder = z.string().min(1).max(128);
+
 export const UpdateAppSettingsSchema = z.object({
+  // ACME
   acmeEmail: z.string().email().max(254).nullable().optional(),
   acmeServer: z.string().url().max(512).optional(),
   defaultCertResolver: z.string().max(64).optional(),
@@ -17,6 +30,29 @@ export const UpdateAppSettingsSchema = z.object({
     z.string().max(1024),
   ]).optional(),
   ovhCredentialId: z.string().uuid().nullable().optional(),
+
+  // Backup
+  autoBackupEnabled: z.boolean().optional(),
+  autoBackupSchedule: Cron.optional(),
+  maxSnapshots: z.number().int().min(1).max(1000).optional(),
+
+  // Certificate renewal
+  certRenewalEnabled: z.boolean().optional(),
+  certRenewalSchedule: Cron.optional(),
+  certRenewalDaysBefore: z.number().int().min(1).max(90).optional(),
+
+  // Internal DNS
+  dnsForwarders: z.array(Forwarder).max(8).optional(),
+  dnsLocalSuffixes: z.array(Suffix).max(32).optional(),
+
+  // Maintenance
+  auditLogRetentionDays: z.number().int().min(1).max(3650).optional(),
+  notifLogRetentionDays: z.number().int().min(1).max(3650).optional(),
+  archivedServicePurgeDays: z.number().int().min(1).max(3650).optional(),
+  emergencyAccessDurationMs: z.number().int().min(60_000).max(86_400_000).optional(),
+
+  // Health
+  globalHealthCheckIntervalSec: z.number().int().min(10).max(3600).optional(),
 }).strict();
 
 export const UpdateAcmeEmailSchema = z.object({

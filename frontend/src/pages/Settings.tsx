@@ -7,33 +7,41 @@ import {
   DocumentArrowDownIcon,
   ArchiveBoxIcon,
   UserIcon,
+  GlobeAltIcon,
+  WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline';
 import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
 import ContainerUpdatesSection from './settings/ContainerUpdatesSection';
 import ImportExportSection from './settings/ImportExportSection';
 import SnapshotsSection from './settings/SnapshotsSection';
+import DnsSettingsSection from './settings/DnsSettingsSection';
+import MaintenanceSection from './settings/MaintenanceSection';
 import AccountTab from './settings/AccountTab';
 
-type TabKey = 'general' | 'acme' | 'updates' | 'import-export' | 'backups' | 'account';
+type TabKey = 'general' | 'acme' | 'dns' | 'updates' | 'import-export' | 'backups' | 'maintenance' | 'account';
 
 const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   general: Cog6ToothIcon,
   acme: ShieldCheckIcon,
+  dns: GlobeAltIcon,
   updates: ArrowDownTrayIcon,
   'import-export': DocumentArrowDownIcon,
   backups: ArchiveBoxIcon,
+  maintenance: WrenchScrewdriverIcon,
   account: UserIcon,
 };
 
-const TAB_KEYS: TabKey[] = ['general', 'acme', 'updates', 'import-export', 'backups', 'account'];
+const TAB_KEYS: TabKey[] = ['general', 'acme', 'dns', 'updates', 'import-export', 'backups', 'maintenance', 'account'];
 
 const TAB_I18N: Record<TabKey, string> = {
   general: 'settings:tabs.general',
   acme: 'settings:tabs.acme',
+  dns: 'settings:tabs.dns',
   updates: 'settings:tabs.containerUpdates',
   'import-export': 'settings:tabs.importExport',
   backups: 'settings:tabs.backups',
+  maintenance: 'settings:tabs.maintenance',
   account: 'settings:tabs.account',
 };
 
@@ -70,9 +78,11 @@ export default function Settings() {
       <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && <GeneralTab />}
         {activeTab === 'acme' && <AcmeSection />}
+        {activeTab === 'dns' && <DnsSettingsSection />}
         {activeTab === 'updates' && <ContainerUpdatesSection />}
         {activeTab === 'import-export' && <ImportExportSection />}
         {activeTab === 'backups' && <SnapshotsSection />}
+        {activeTab === 'maintenance' && <MaintenanceSection />}
         {activeTab === 'account' && <AccountTab />}
       </div>
     </div>

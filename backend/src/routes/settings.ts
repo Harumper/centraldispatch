@@ -3,6 +3,8 @@ import prisma from '../config/database.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { UpdateAppSettingsSchema, UpdateAcmeEmailSchema } from '../schemas/settings.js';
+import { refreshSettings } from '../services/appSettingsService.js';
+import type { UpdateAppSettingsInput } from '../schemas/settings.js';
 
 const router = Router();
 
@@ -34,89 +36,51 @@ router.get('/', async (req, res) => {
 // Update application settings
 router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSettingsSchema), async (req, res) => {
   try {
-    const { 
-      acmeEmail, 
-      acmeServer, 
-      defaultCertResolver,
-      acmeChallengeType,
-      dnsProvider,
-      dnsDelayBeforeCheck,
-      dnsResolvers,
-      ovhCredentialId
-    } = req.body;
+    const body = req.body as UpdateAppSettingsInput;
 
-    // Validate email if provided
-    if (acmeEmail !== undefined && acmeEmail !== null && acmeEmail !== '') {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(acmeEmail)) {
-        return res.status(400).json({ error: 'Invalid email format' });
-      }
-      // Reject example.com emails
-      if (acmeEmail.endsWith('@example.com')) {
-        return res.status(400).json({ error: 'Please use a real email address, not @example.com' });
+    // Cross-field validation that Zod can't express alone.
+    if (body.acmeEmail && body.acmeEmail.endsWith('@example.com')) {
+      return res.status(400).json({ error: 'Please use a real email address, not @example.com' });
+    }
+    if (body.acmeChallengeType === 'DNS' && body.dnsProvider === undefined) {
+      // existing check kept for parity — only reject when explicitly DNS without provider
+      const existing = await prisma.appSettings.findUnique({ where: { id: 'default' } });
+      if (!existing?.dnsProvider) {
+        return res.status(400).json({ error: 'DNS provider is required for DNS challenge' });
       }
     }
-
-    // Validate ACME server URL if provided
-    if (acmeServer !== undefined && acmeServer !== null && acmeServer !== '') {
-      try {
-        new URL(acmeServer);
-      } catch {
-        return res.status(400).json({ error: 'Invalid ACME server URL' });
-      }
+    if (body.ovhCredentialId) {
+      const credential = await prisma.ovhCredential.findUnique({ where: { id: body.ovhCredentialId } });
+      if (!credential) return res.status(400).json({ error: 'Invalid OVH credential' });
     }
 
-    // Validate DNS provider if DNS challenge is selected
-    if (acmeChallengeType === 'DNS' && !dnsProvider) {
-      return res.status(400).json({ error: 'DNS provider is required for DNS challenge' });
-    }
+    // Normalize ambiguous fields.
+    const dnsResolvers = body.dnsResolvers === undefined
+      ? undefined
+      : Array.isArray(body.dnsResolvers)
+        ? body.dnsResolvers.filter((r): r is string => typeof r === 'string' && r.trim() !== '')
+        : body.dnsResolvers.split(',').map(r => r.trim()).filter(Boolean);
+    const dnsDelay = typeof body.dnsDelayBeforeCheck === 'string'
+      ? parseInt(body.dnsDelayBeforeCheck, 10)
+      : body.dnsDelayBeforeCheck;
 
-    // Validate OVH credential if OVH provider is selected
-    if (acmeChallengeType === 'DNS' && dnsProvider === 'OVH' && ovhCredentialId) {
-      const credential = await prisma.ovhCredential.findUnique({
-        where: { id: ovhCredentialId }
-      });
-      if (!credential) {
-        return res.status(400).json({ error: 'Invalid OVH credential' });
-      }
-    }
-
-    // Validate dnsResolvers format
-    let resolversArray = undefined;
-    if (dnsResolvers !== undefined) {
-      if (Array.isArray(dnsResolvers)) {
-        resolversArray = dnsResolvers.filter(r => typeof r === 'string' && r.trim());
-      } else if (typeof dnsResolvers === 'string') {
-        resolversArray = dnsResolvers.split(',').map(r => r.trim()).filter(Boolean);
-      }
-    }
+    // Build the Prisma payload by listing every accepted field once.
+    const update: Record<string, unknown> = { ...body };
+    delete update.dnsResolvers;
+    delete update.dnsDelayBeforeCheck;
+    if (dnsResolvers !== undefined) update.dnsResolvers = dnsResolvers;
+    if (dnsDelay !== undefined && Number.isFinite(dnsDelay)) update.dnsDelayBeforeCheck = dnsDelay;
+    if (body.acmeEmail === '') update.acmeEmail = null;
+    if (body.dnsProvider === '') update.dnsProvider = null;
 
     const settings = await prisma.appSettings.upsert({
       where: { id: 'default' },
-      update: {
-        ...(acmeEmail !== undefined && { acmeEmail: acmeEmail || null }),
-        ...(acmeServer !== undefined && { acmeServer }),
-        ...(defaultCertResolver !== undefined && { defaultCertResolver }),
-        ...(acmeChallengeType !== undefined && { acmeChallengeType }),
-        ...(dnsProvider !== undefined && { dnsProvider: dnsProvider || null }),
-        ...(dnsDelayBeforeCheck !== undefined && { dnsDelayBeforeCheck: parseInt(dnsDelayBeforeCheck) || 30 }),
-        ...(resolversArray !== undefined && { dnsResolvers: resolversArray }),
-        ...(ovhCredentialId !== undefined && { ovhCredentialId: ovhCredentialId || null })
-      },
-      create: {
-        id: 'default',
-        acmeEmail: acmeEmail || null,
-        acmeServer: acmeServer || 'https://acme-v02.api.letsencrypt.org/directory',
-        defaultCertResolver: defaultCertResolver || 'letsencrypt',
-        acmeChallengeType: acmeChallengeType || 'HTTP',
-        dnsProvider: dnsProvider || null,
-        dnsDelayBeforeCheck: parseInt(dnsDelayBeforeCheck) || 30,
-        dnsResolvers: resolversArray || ['8.8.8.8:53', '1.1.1.1:53'],
-        ovhCredentialId: ovhCredentialId || null
-      }
+      update,
+      create: { id: 'default', ...update },
     });
 
-    // Log the change
+    await refreshSettings();
+
     await prisma.auditLog.create({
       data: {
         action: 'UPDATE',
@@ -125,7 +89,7 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
         resourceId: 'default',
         resourceName: 'Application Settings',
         message: 'Application settings updated',
-        newState: settings
+        newState: settings,
       }
     });
 
