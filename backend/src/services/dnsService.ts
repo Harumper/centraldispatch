@@ -17,6 +17,7 @@ import {
   createZone as _createZone,
   deleteZone as _deleteZone,
   getRecords as _getRecords,
+  getAllRecords as _getAllRecords,
   addRecord as _addRecord,
   deleteRecord as _deleteRecord
 } from './dns/recordManager.js';
@@ -118,6 +119,10 @@ class DnsService implements DnsApiClient {
 
   async getRecords(zone: string, subdomain: string = '@'): Promise<Record<string, unknown>[]> {
     return _getRecords(this, zone, subdomain);
+  }
+
+  async getAllRecords(zone: string): Promise<Record<string, unknown>[]> {
+    return _getAllRecords(this, zone);
   }
 
   async addRecord(zone: string, record: DnsRecord): Promise<DnsApiResponse> {

@@ -19,6 +19,7 @@
     "general": "General",
     "certificate": "Certificate",
     "dynhost": "DynHost",
+    "dns": "DNS",
     "routes": "Routes",
     "advanced": "Settings"
   },

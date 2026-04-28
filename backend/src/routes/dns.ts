@@ -76,8 +76,10 @@ router.delete('/zones/:zone', requirePermission('dns:delete'), async (req, res) 
 router.get('/zones/:zone/records', async (req, res) => {
   try {
     const { zone } = req.params;
-    const { subdomain } = req.query;
-    const records = await dnsService.getRecords(zone, (subdomain as string | undefined) || '@');
+    const { subdomain, all } = req.query;
+    const records = all === 'true'
+      ? await dnsService.getAllRecords(zone)
+      : await dnsService.getRecords(zone, (subdomain as string | undefined) || '@');
     res.json(records);
   } catch (error) {
     console.error('Error getting records:', error);

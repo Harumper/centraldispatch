@@ -9,6 +9,7 @@ import GeneralTab from './GeneralTab';
 import { DOMAIN_FORM_INITIAL } from './GeneralTab';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
+import DnsTab from './DnsTab';
 import DynHostTab from './DynHostTab';
 import CertificateTab from './CertificateTab';
 import DomainSettingsTab from './DomainSettingsTab';
@@ -25,13 +26,14 @@ import {
 import ExportModal from '../../components/ExportModal';
 import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
 
-type TabKey = 'general' | 'certificate' | 'dynhost' | 'routes' | 'advanced';
+type TabKey = 'general' | 'certificate' | 'dynhost' | 'dns' | 'routes' | 'advanced';
 
 // Tab labels are translated inside the component via useTranslation
 const TAB_KEYS: Array<{ key: TabKey; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'general', Icon: AdjustmentsHorizontalIcon },
   { key: 'certificate', Icon: ShieldCheckIcon },
   { key: 'dynhost', Icon: SignalIcon },
+  { key: 'dns', Icon: GlobeAltIcon },
   { key: 'routes', Icon: DocumentTextIcon },
   { key: 'advanced', Icon: ExclamationTriangleIcon },
 ];
@@ -249,6 +251,7 @@ export default function DomainDetail() {
           <DynHostTab domain={domain} publicIp={publicIp ?? null}
             onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)} />
         )}
+        {activeTab === 'dns' && <DnsTab domain={domain} />}
         {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
         {activeTab === 'advanced' && (
           <DomainSettingsTab onDelete={handleDelete} hasRoutes={domainRoutes.length > 0} />

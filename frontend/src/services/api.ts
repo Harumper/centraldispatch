@@ -129,11 +129,22 @@ export const ovhApi = {
 };
 
 export const dnsApi = {
-  getRecords: (domainId: string) => api.get(`/dns/domain/${domainId}`),
-  createRecord: (data: Record<string, unknown>) => api.post('/dns', data),
-  updateRecord: (id: string, data: Record<string, unknown>) => api.put(`/dns/${id}`, data),
-  deleteRecord: (id: string) => api.delete(`/dns/${id}`),
-  toggleTraefik: (id: string) => api.patch(`/dns/${id}/traefik`),
+  status: () => api.get('/dns/status'),
+  listZones: () => api.get('/dns/zones'),
+  createZone: (zone: string) => api.post('/dns/zones', { zone }),
+  deleteZone: (zone: string) => api.delete(`/dns/zones/${encodeURIComponent(zone)}`),
+  listRecords: (zone: string) => api.get(`/dns/zones/${encodeURIComponent(zone)}/records`),
+  listAllRecords: (zone: string) => api.get(`/dns/zones/${encodeURIComponent(zone)}/records`, { params: { all: 'true' } }),
+  addRecord: (zone: string, data: { subdomain: string; type: string; value: string; ttl?: number }) =>
+    api.post(`/dns/zones/${encodeURIComponent(zone)}/records`, data),
+  deleteRecord: (zone: string, data: { subdomain: string; type: string; value?: string }) =>
+    api.delete(`/dns/zones/${encodeURIComponent(zone)}/records`, { data }),
+  setupLocal: (domain: string, serverIp?: string) =>
+    api.post('/dns/local/setup', { domain, ...(serverIp ? { serverIp } : {}) }),
+  removeLocal: (domain: string) =>
+    api.delete(`/dns/local/${encodeURIComponent(domain)}`),
+  checkLocal: (domain: string) =>
+    api.get(`/dns/local/check/${encodeURIComponent(domain)}`),
 };
 
 export const systemApi = {

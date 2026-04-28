@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { domainApi, ovhApi, certificateApi } from '../services/api';
+import { domainApi, ovhApi, certificateApi, dnsApi } from '../services/api';
 import { GlobeAltIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import type { DomainWithCounts } from './domains/types';
 import { DataView } from '../components/DataView';
@@ -20,6 +20,21 @@ export default function Domains() {
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((res) => res.data),
   });
+
+  const { data: dnsZones } = useQuery<Array<Record<string, unknown>>>({
+    queryKey: ['dns-zones'],
+    queryFn: () => dnsApi.listZones().then((res) => res.data),
+    staleTime: 30_000,
+  });
+
+  const localDnsSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const z of dnsZones || []) {
+      const name = (z.name as string | undefined)?.toLowerCase();
+      if (name) s.add(name);
+    }
+    return s;
+  }, [dnsZones]);
 
   const syncMutation = useMutation({
     mutationFn: (id: string) => ovhApi.syncDomain(id),
@@ -60,8 +75,8 @@ export default function Domains() {
       data={filtered}
       isLoading={isLoading}
       keyExtractor={(d) => d.id}
-      renderListItem={(d) => <DomainListItem domain={d} onSync={(id) => syncMutation.mutate(id)} />}
-      renderGridItem={(d) => <DomainGridItem domain={d} />}
+      renderListItem={(d) => <DomainListItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} onSync={(id) => syncMutation.mutate(id)} />}
+      renderGridItem={(d) => <DomainGridItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} />}
       searchPlaceholder={t('domains:searchPlaceholder', 'Search domains...')}
       searchValue={search}
       onSearch={setSearch}

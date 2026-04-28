@@ -49,12 +49,25 @@ async function deleteZone(client: DnsApiClient, domain: string): Promise<boolean
 }
 
 /**
- * Get records for a zone
+ * Get records for a zone (single domain).
  */
 async function getRecords(client: DnsApiClient, zone: string, subdomain: string = '@'): Promise<Record<string, unknown>[]> {
   const data = await client.apiRequest('/api/zones/records/get', {
     zone,
     domain: subdomain === '@' ? zone : `${subdomain}.${zone}`
+  });
+  return (data.response?.records as Record<string, unknown>[]) || [];
+}
+
+/**
+ * List every record of a zone (apex, all subdomains, wildcards).
+ * Uses Technitium's listZone flag.
+ */
+async function getAllRecords(client: DnsApiClient, zone: string): Promise<Record<string, unknown>[]> {
+  const data = await client.apiRequest('/api/zones/records/get', {
+    zone,
+    domain: zone,
+    listZone: 'true',
   });
   return (data.response?.records as Record<string, unknown>[]) || [];
 }
@@ -145,4 +158,4 @@ async function deleteRecord(
   }
 }
 
-export { listZones, createZone, deleteZone, getRecords, addRecord, deleteRecord };
+export { listZones, createZone, deleteZone, getRecords, getAllRecords, addRecord, deleteRecord };

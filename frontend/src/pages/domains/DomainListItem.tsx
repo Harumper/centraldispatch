@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, ArrowPathIcon, BoltIcon } from '@heroicons/react/24/outline';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { DomainWithCounts } from './types';
 
@@ -13,9 +13,9 @@ const providerColors: Record<string, string> = {
   MANUAL: 'bg-gray-500/20 text-gray-300', LOCAL: 'bg-purple-500/20 text-purple-300',
 };
 
-interface Props { domain: DomainWithCounts; onSync?: (id: string) => void }
+interface Props { domain: DomainWithCounts; hasLocalDns?: boolean; onSync?: (id: string) => void }
 
-export default function DomainListItem({ domain: d, onSync }: Props) {
+export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const isActive = d.status === 'ACTIVE';
@@ -25,6 +25,7 @@ export default function DomainListItem({ domain: d, onSync }: Props) {
     { label: d.status, className: statusColors[d.status] ?? '' },
     ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }] : []),
     ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }] : []),
+    ...(hasLocalDns ? [{ label: 'Local DNS', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
   ];
 
   const meta = [

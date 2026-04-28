@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { GlobeAltIcon, ShieldCheckIcon, SignalIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, BoltIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { DomainWithCounts } from './types';
 
@@ -10,7 +10,12 @@ const statusColors: Record<string, string> = {
   PENDING_SYNC: 'bg-yellow-500/20 text-yellow-300',
 };
 
-export default function DomainGridItem({ domain: d }: { domain: DomainWithCounts }) {
+interface DomainGridItemProps {
+  domain: DomainWithCounts;
+  hasLocalDns?: boolean;
+}
+
+export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridItemProps) {
   const navigate = useNavigate();
   const isActive = d.status === 'ACTIVE';
 
@@ -21,6 +26,9 @@ export default function DomainGridItem({ domain: d }: { domain: DomainWithCounts
       : []),
     ...(d.dynHost?.enabled
       ? [{ label: 'DH', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }]
+      : []),
+    ...(hasLocalDns
+      ? [{ label: 'Local', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }]
       : []),
   ];
 
