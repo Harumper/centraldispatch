@@ -174,6 +174,17 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:general.description')}</label>
                 <input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className={inputClass} />
               </div>
+              <label className="col-span-2 flex items-start gap-3 p-3 bg-surface-tertiary/40 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
+                <input type="checkbox" checked={form.insecureSkipVerify}
+                  onChange={e => setForm({ ...form, insecureSkipVerify: e.target.checked })}
+                  className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500" />
+                <div className="flex-1">
+                  <span className="text-sm text-content-primary font-medium">Skip TLS verification</span>
+                  <p className="text-xs text-content-muted mt-0.5">
+                    Accept self-signed / mismatched certs on the backend (Proxmox, iDRAC, IPMI, …). Only enable for trusted LAN backends.
+                  </p>
+                </div>
+              </label>
             </div>
           </div>
 
