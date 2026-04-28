@@ -146,17 +146,14 @@ router.delete('/zones/:zone/records', requirePermission('dns:delete'), async (re
   }
 });
 
-// Setup a local domain (create zone + A record + wildcard)
+// Setup a local domain (create zone + A record + wildcard).
+// Accepts ANY domain — split-DNS scenarios commonly use public domains
+// (e.g. lab.example.test) resolved internally to LAN IPs.
 router.post('/local/setup', requirePermission('dns:write'), async (req, res) => {
   try {
     const { domain, serverIp } = req.body;
     if (!domain) {
       return res.status(400).json({ error: 'Domain is required' });
-    }
-    if (!dnsService.isLocalDomain(domain)) {
-      return res.status(400).json({
-        error: 'Domain must end with a local suffix (.local, .lan, .home, .internal, .test, .localhost)'
-      });
     }
     const result = await dnsService.setupLocalDomain(domain, serverIp);
     await logAudit({
@@ -195,15 +192,21 @@ router.delete('/local/:domain', requirePermission('dns:delete'), async (req, res
   }
 });
 
-// Check if a domain is considered local
-router.get('/local/check/:domain', (req, res) => {
-  const domain = req.params.domain;
-  const isLocal = dnsService.isLocalDomain(domain);
-  res.json({
-    domain,
-    isLocal,
-    localSuffixes: ['.local', '.lan', '.home', '.internal', '.test', '.localhost']
-  });
+// Check whether a zone for this domain exists in the internal DNS.
+router.get('/local/check/:domain', async (req, res) => {
+  try {
+    const domain = req.params.domain.toLowerCase();
+    const zones = await dnsService.listZones();
+    const exists = zones.some(z => (z.name as string | undefined)?.toLowerCase() === domain);
+    res.json({
+      domain,
+      exists,
+      isLocalSuffix: dnsService.isLocalDomain(domain),
+    });
+  } catch (error) {
+    console.error('Error checking local domain:', error);
+    res.status(500).json({ error: 'Failed to check domain' });
+  }
 });
 
 // Get DNS settings
