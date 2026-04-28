@@ -14,12 +14,24 @@ export const CreateBackendSchema = z.object({
 
 export const UpdateBackendSchema = CreateBackendSchema.partial().strict();
 
-export const AttachBackendSchema = z.object({
+const Protocol = z.enum(['http', 'https', 'h2c', 'tcp', 'udp']);
+const Port = z.number().int().min(1).max(65535);
+
+const AttachByBackendId = z.object({
   backendId: z.string().uuid(),
-  port: z.number().int().min(1).max(65535),
-  protocol: z.enum(['http', 'https', 'h2c', 'tcp', 'udp']).optional(),
+  port: Port,
+  protocol: Protocol.optional(),
   weight: z.number().int().min(1).max(100).optional(),
 }).strict();
+
+const AttachByHost = z.object({
+  host: Host,
+  port: Port,
+  protocol: Protocol.optional(),
+  weight: z.number().int().min(1).max(100).optional(),
+}).strict();
+
+export const AttachBackendSchema = z.union([AttachByBackendId, AttachByHost]);
 
 export type CreateBackendInput = z.infer<typeof CreateBackendSchema>;
 export type UpdateBackendInput = z.infer<typeof UpdateBackendSchema>;

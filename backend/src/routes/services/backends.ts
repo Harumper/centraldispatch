@@ -9,6 +9,7 @@ import { checkTcpConnection } from './healthCheck.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { AttachBackendSchema } from '../../schemas/backend.js';
+import { normalizeBackends } from './backendHelpers.js';
 
 const UpdateJunctionSchema = z.object({
   port: z.number().int().min(1).max(65535).optional(),
@@ -18,35 +19,28 @@ const UpdateJunctionSchema = z.object({
 
 const router = Router();
 
-// Attach a Backend to a Service on a given port
+// Attach a Backend to a Service on a given port. Accepts either an existing
+// backendId or a direct host (Quick IP — upserts a Backend behind the scenes).
 router.post('/:id/backends', requirePermission('services:write'), validateBody(AttachBackendSchema), async (req, res) => {
   try {
     const { id } = req.params;
-    const { backendId, port, protocol, weight } = req.body as {
-      backendId?: string; port?: number; protocol?: string; weight?: number;
-    };
-
-    if (!backendId || typeof port !== 'number') {
-      return res.status(400).json({ error: 'backendId and port are required' });
-    }
-
     const service = await prisma.service.findUnique({ where: { id } });
     if (!service) return res.status(404).json({ error: 'Service not found' });
     if (!service.loadBalancer) {
       return res.status(400).json({ error: 'Service must have load balancer enabled to add backends' });
     }
 
-    const backendExists = await prisma.backend.findUnique({ where: { id: backendId } });
-    if (!backendExists) return res.status(404).json({ error: 'Backend not found' });
+    const [normalized] = await normalizeBackends([req.body]);
+    if (!normalized) return res.status(400).json({ error: 'Invalid backend payload' });
 
     try {
       const junction = await prisma.serviceBackend.create({
         data: {
           serviceId: id,
-          backendId,
-          port,
-          protocol: protocol || 'http',
-          weight: weight || 1
+          backendId: normalized.backendId,
+          port: normalized.port,
+          protocol: normalized.protocol,
+          weight: normalized.weight,
         },
         include: { backend: true }
       });

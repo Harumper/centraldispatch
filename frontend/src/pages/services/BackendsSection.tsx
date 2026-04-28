@@ -10,7 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceBackend } from '../../types/models';
 import type { AxiosError } from 'axios';
-import BackendSelector from '../../components/BackendSelector';
+import BackendInput from '../../components/BackendInput';
 
 interface BackendsSectionProps {
   service: Service;
@@ -19,6 +19,7 @@ interface BackendsSectionProps {
 
 interface JunctionDraft {
   backendId: string | null;
+  host: string;
   port: number;
   protocol: string;
   weight: number;
@@ -57,6 +58,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   const startEdit = () => {
     const existing: JunctionDraft[] = (service.backends || []).map((j) => ({
       backendId: j.backendId as string | null,
+      host: '',
       port: j.port,
       protocol: j.protocol || 'http',
       weight: j.weight || 1,
@@ -69,7 +71,11 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   };
 
   const handleSave = () => {
-    const valid = drafts.filter((d) => d.backendId && d.port > 0);
+    const valid = drafts
+      .filter((d) => (d.backendId || d.host.trim()) && d.port > 0)
+      .map((d) => d.backendId
+        ? { backendId: d.backendId, port: d.port, protocol: d.protocol, weight: d.weight }
+        : { host: d.host.trim(), port: d.port, protocol: d.protocol, weight: d.weight });
     updateMut.mutate({
       backends: valid,
       lbHealthCheck: healthPath.trim() !== '',
@@ -104,9 +110,9 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
         <div className="space-y-3">
           {drafts.map((d, i) => (
             <div key={i} className="grid grid-cols-[1fr_100px_120px_60px_40px] gap-2 items-center">
-              <BackendSelector
-                value={d.backendId}
-                onChange={(backendId) => { const u = [...drafts]; u[i] = { ...u[i], backendId }; setDrafts(u); }}
+              <BackendInput
+                value={{ backendId: d.backendId, host: d.host }}
+                onChange={(v) => { const u = [...drafts]; u[i] = { ...u[i], ...v }; setDrafts(u); }}
               />
               <input
                 type="number" min={1} max={65535} value={d.port}
@@ -137,7 +143,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
               </button>
             </div>
           ))}
-          <button onClick={() => setDrafts([...drafts, { backendId: null, port: 80, protocol: 'http', weight: 1 }])}
+          <button onClick={() => setDrafts([...drafts, { backendId: null, host: '', port: 80, protocol: 'http', weight: 1 }])}
             className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1">
             <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
           </button>

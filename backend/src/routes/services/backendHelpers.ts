@@ -1,7 +1,11 @@
 /**
  * Shared helpers — normalize backends input into junction rows.
- * Accepts either the legacy `{url, weight}` format (auto-creates a Backend entity)
- * or the new `{backendId, port, protocol?, weight?}` format.
+ *
+ * Three input shapes are accepted:
+ *   { backendId, port, protocol?, weight? }   reference an existing Backend
+ *   { host,      port, protocol?, weight? }   "Quick IP": upsert a Backend
+ *                                              tagged auto-created from the host
+ *   { url,                       weight? }    legacy YAML/JSON import shape
  */
 import prisma from '../../config/database.js';
 
@@ -17,7 +21,14 @@ export interface NewBackendInput {
   weight?: number;
 }
 
-export type BackendInput = LegacyBackendInput | NewBackendInput;
+export interface QuickHostBackendInput {
+  host: string;
+  port: number;
+  protocol?: string;
+  weight?: number;
+}
+
+export type BackendInput = LegacyBackendInput | NewBackendInput | QuickHostBackendInput;
 
 export interface NormalizedJunction {
   backendId: string;
@@ -36,6 +47,15 @@ function defaultPortFor(protocol: string): number {
   return 0;
 }
 
+async function upsertBackendByHost(host: string): Promise<string> {
+  const existing = await prisma.backend.findUnique({ where: { host } });
+  if (existing) return existing.id;
+  const created = await prisma.backend.create({
+    data: { name: sanitizeName(host), host, tags: ['auto-created'] },
+  });
+  return created.id;
+}
+
 async function upsertBackendFromUrl(url: string): Promise<{ backendId: string; port: number; protocol: string } | null> {
   let parsed: URL;
   try {
@@ -47,17 +67,8 @@ async function upsertBackendFromUrl(url: string): Promise<{ backendId: string; p
   const host = parsed.hostname;
   const port = parsed.port ? parseInt(parsed.port, 10) : defaultPortFor(protocol);
   if (!host || !port) return null;
-
-  const existing = await prisma.backend.findUnique({ where: { host } });
-  const backend = existing || (await prisma.backend.create({
-    data: {
-      name: sanitizeName(host),
-      host,
-      tags: ['auto-created']
-    }
-  }));
-
-  return { backendId: backend.id, port, protocol };
+  const backendId = await upsertBackendByHost(host);
+  return { backendId, port, protocol };
 }
 
 /**
@@ -70,9 +81,9 @@ export async function normalizeBackends(inputs: unknown): Promise<NormalizedJunc
 
   for (const raw of inputs) {
     if (!raw || typeof raw !== 'object') continue;
-    const item = raw as Partial<LegacyBackendInput & NewBackendInput>;
+    const item = raw as Partial<LegacyBackendInput & NewBackendInput & QuickHostBackendInput>;
 
-    // New format: explicit backendId + port
+    // 1. Reference to a managed Backend
     if (item.backendId && typeof item.port === 'number') {
       out.push({
         backendId: item.backendId,
@@ -83,7 +94,19 @@ export async function normalizeBackends(inputs: unknown): Promise<NormalizedJunc
       continue;
     }
 
-    // Legacy format: URL → upsert Backend
+    // 2. Quick IP — upsert a Backend tagged auto-created
+    if (item.host && typeof item.port === 'number') {
+      const backendId = await upsertBackendByHost(item.host);
+      out.push({
+        backendId,
+        port: item.port,
+        protocol: item.protocol || 'http',
+        weight: item.weight || 1,
+      });
+      continue;
+    }
+
+    // 3. Legacy YAML/JSON URL — upsert from full URL
     if (item.url) {
       const parsed = await upsertBackendFromUrl(item.url);
       if (parsed) {

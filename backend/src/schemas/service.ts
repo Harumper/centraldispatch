@@ -4,7 +4,7 @@
  * are deprecated and rejected here.
  */
 import { z } from 'zod';
-import { Port, Identifier, Description, TagList, Duration } from './common.js';
+import { Port, Host, Identifier, Description, TagList, Duration } from './common.js';
 
 const ProtocolSchema = z.enum(['http', 'https', 'h2c', 'tcp', 'udp']);
 const ServiceTypeSchema = z.enum(['HTTP', 'TCP', 'UDP']);
@@ -12,12 +12,28 @@ const LoadBalancerStrategySchema = z.enum(['ROUND_ROBIN', 'WEIGHTED', 'FAILOVER'
 const HealthCheckMethodSchema = z.enum(['TCP', 'HEAD', 'GET', 'ICMP', 'NONE']);
 const EnvironmentSchema = z.enum(['', 'production', 'staging', 'development', 'testing']).optional();
 
-export const ServiceBackendEntrySchema = z.object({
+/**
+ * A backend entry on a service can be either:
+ *  - a reference to a managed Backend record (`backendId`), or
+ *  - a direct host (`host`) — useful for one-off endpoints (Proxmox, iDRAC,
+ *    IPMI, …) where creating a full Backend record is overkill. The API
+ *    upserts an auto-tagged Backend row behind the scenes.
+ */
+const ByBackendId = z.object({
   backendId: z.string().uuid(),
   port: Port,
   protocol: ProtocolSchema.optional(),
   weight: z.number().int().min(1).max(100).optional(),
 }).strict();
+
+const ByHost = z.object({
+  host: Host,
+  port: Port,
+  protocol: ProtocolSchema.optional(),
+  weight: z.number().int().min(1).max(100).optional(),
+}).strict();
+
+export const ServiceBackendEntrySchema = z.union([ByBackendId, ByHost]);
 
 export const CreateServiceSchema = z.object({
   name: Identifier,

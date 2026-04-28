@@ -6,7 +6,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { WizardFormData, WizardBackend } from './wizardTypes';
 import type { LoadBalancerStrategy } from '../../types/models';
-import BackendSelector from '../BackendSelector';
+import BackendInput from '../BackendInput';
 
 interface StepServiceInfoProps {
   formData: WizardFormData;
@@ -15,7 +15,7 @@ interface StepServiceInfoProps {
 
 function ensureAtLeastOne(backends: WizardBackend[]): WizardBackend[] {
   if (backends.length > 0) return backends;
-  return [{ backendId: null, port: 80, protocol: 'http', weight: 1 }];
+  return [{ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 }];
 }
 
 export default function StepServiceInfo({ formData, setFormData }: StepServiceInfoProps) {
@@ -83,9 +83,9 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
         <div>
           <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.backendServers')} *</label>
           <div className="grid grid-cols-[1fr_100px_120px] gap-2 items-center">
-            <BackendSelector
-              value={backends[0].backendId}
-              onChange={(backendId) => updateBackend(0, { backendId })}
+            <BackendInput
+              value={{ backendId: backends[0].backendId, host: backends[0].host }}
+              onChange={(v) => updateBackend(0, v)}
             />
             <input
               type="number" min={1} max={65535} value={backends[0].port}
@@ -128,9 +128,9 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
             <div className="space-y-2">
               {backends.map((backend, index) => (
                 <div key={index} className="grid grid-cols-[1fr_80px_100px_60px_40px] gap-2 items-center">
-                  <BackendSelector
-                    value={backend.backendId}
-                    onChange={(backendId) => updateBackend(index, { backendId })}
+                  <BackendInput
+                    value={{ backendId: backend.backendId, host: backend.host }}
+                    onChange={(v) => updateBackend(index, v)}
                   />
                   <input
                     type="number" min={1} max={65535} value={backend.port}
@@ -173,7 +173,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
               onClick={() => {
                 setFormData({
                   ...formData,
-                  backends: [...backends, { backendId: null, port: 80, protocol: 'http', weight: 1 }]
+                  backends: [...backends, { backendId: null, host: '', port: 80, protocol: 'http', weight: 1 }]
                 });
               }}
               className="mt-2 flex items-center gap-1 text-sm text-purple-400 hover:text-purple-300"

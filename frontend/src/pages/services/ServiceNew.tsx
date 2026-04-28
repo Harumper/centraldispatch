@@ -88,17 +88,19 @@ export default function ServiceNew() {
 
   const validateAll = (): boolean => {
     if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
-    if (formData.backends.filter(b => b.backendId && b.port > 0).length === 0) {
+    const validBackends = formData.backends.filter(b => (b.backendId || b.host.trim()) && b.port > 0);
+    if (validBackends.length === 0) {
       toast.error(t('services:wizard.backendUrlRequired')); return false;
     }
     return true;
   };
 
   const getServiceUrl = (): string => {
-    const first = formData.backends.find(b => b.backendId && b.port > 0);
+    const first = formData.backends.find(b => (b.backendId || b.host.trim()) && b.port > 0);
     if (!first) return '';
-    const backend = backendsList?.find(b => b.id === first.backendId);
-    const host = backend?.host || '<backend>';
+    const host = first.backendId
+      ? (backendsList?.find(b => b.id === first.backendId)?.host || '<backend>')
+      : first.host;
     return `${first.protocol}://${host}:${first.port}`;
   };
 
@@ -147,8 +149,10 @@ export default function ServiceNew() {
         lbPassHostHeader: formData.lbPassHostHeader,
       };
       svcData.backends = formData.backends
-        .filter(b => b.backendId && b.port > 0)
-        .map(b => ({ backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }));
+        .filter(b => (b.backendId || b.host.trim()) && b.port > 0)
+        .map(b => b.backendId
+          ? { backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }
+          : { host: b.host.trim(), port: b.port, protocol: b.protocol, weight: b.weight });
 
       const r = await createServiceMut.mutateAsync(svcData);
       const serviceId = (r as AxiosResponse<{ id: string }>).data.id;

@@ -1,7 +1,13 @@
 import type { Service, RouteType, WafMode, WafLevel, LoadBalancerStrategy } from '../../types';
 
+/**
+ * A backend slot in the wizard. Either `backendId` is set (referencing a
+ * managed Backend) or `host` is set (Quick IP — the API will upsert a
+ * Backend tagged auto-created on submit). Mutually exclusive.
+ */
 export interface WizardBackend {
   backendId: string | null;
+  host: string;
   port: number;
   protocol: string;
   weight: number;
@@ -49,7 +55,7 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   loadBalancer: false,
   protocol: 'http',
   lbStrategy: 'ROUND_ROBIN',
-  backends: [{ backendId: null, port: 80, protocol: 'http', weight: 1 }],
+  backends: [{ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 }],
   lbStickySessions: false,
   lbCookieName: '',
   lbHealthCheck: true,
@@ -86,11 +92,12 @@ export function buildFormFromService(svc: Service): WizardFormData {
     backends: svc.backends && svc.backends.length > 0
       ? svc.backends.map(j => ({
           backendId: j.backendId,
+          host: '',
           port: j.port,
           protocol: j.protocol || 'http',
           weight: j.weight || 1
         }))
-      : [{ backendId: null, port: 80, protocol: 'http', weight: 1 }],
+      : [{ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 }],
     lbStickySessions: svc.lbStickySessions || false,
     lbCookieName: svc.lbCookieName || '',
     lbHealthCheck: svc.lbHealthCheck !== false,
