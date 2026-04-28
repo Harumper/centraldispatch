@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi } from '../../services/api';
+import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi, dnsApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import GeneralTab from './GeneralTab';
 import { DOMAIN_FORM_INITIAL } from './GeneralTab';
@@ -72,6 +72,13 @@ export default function DomainDetail() {
     queryKey: ['ovh-credentials'],
     queryFn: () => ovhApi.getCredentials().then((res) => res.data),
   });
+
+  const { data: localDnsCheck } = useQuery<{ exists: boolean }>({
+    queryKey: ['dns-zone-check', domain?.name],
+    queryFn: () => dnsApi.checkLocal(domain!.name).then((res) => res.data),
+    enabled: !!domain?.name,
+  });
+  const hasLocalDns = !!localDnsCheck?.exists;
 
   const { data: publicIp } = useQuery<string>({
     queryKey: ['public-ip'],
@@ -239,7 +246,8 @@ export default function DomainDetail() {
       <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && (
           <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
-            instances={instances} ovhCredentials={ovhCredentials} onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
+            instances={instances} ovhCredentials={ovhCredentials} hasLocalDns={hasLocalDns}
+            onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
         )}
         {activeTab === 'certificate' && (
           <CertificateTab domain={domain} formData={formData} setFormData={setFormData}

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
+import dnsService from '../../services/dnsService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDnsRecordSchema } from '../../schemas/ovh.js';
@@ -128,6 +129,18 @@ router.post('/sync/:domainId', requirePermission('dns:write'), async (req, res) 
 
     if (!domain.ovhCredential) {
       return res.status(400).json({ error: 'No OVH credential linked to this domain' });
+    }
+
+    // Refuse to push public records for domains served locally — pushing
+    // would re-create the public DNS leak the local-only setup avoids.
+    const localZones = await dnsService.listZones().catch(() => []);
+    const hasLocalZone = localZones.some(z => (z.name as string | undefined)?.toLowerCase() === domain.name.toLowerCase());
+    if (hasLocalZone) {
+      return res.status(409).json({
+        error: 'This domain is resolved by the internal DNS server. ' +
+               'Syncing to OVH would expose its records publicly. ' +
+               'Remove the local zone first if you really want to sync.',
+      });
     }
 
     const result = await ovhService.syncDomain(domain as unknown as Parameters<typeof ovhService.syncDomain>[0]);

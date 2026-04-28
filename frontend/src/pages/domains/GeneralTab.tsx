@@ -33,11 +33,12 @@ interface GeneralTabProps {
   editingDomain: Domain | null;
   instances: TraefikInstance[] | undefined;
   ovhCredentials?: OvhCredential[];
+  hasLocalDns?: boolean;
   onSubmit: (e: FormEvent) => void;
   onCancel: () => void;
 }
 
-export default function GeneralTab({ formData, setFormData, editingDomain, instances, ovhCredentials, onSubmit, onCancel }: GeneralTabProps) {
+export default function GeneralTab({ formData, setFormData, editingDomain, instances, ovhCredentials, hasLocalDns, onSubmit, onCancel }: GeneralTabProps) {
   const { t } = useTranslation(['domains', 'common']);
 
   return (
@@ -84,13 +85,20 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
               )}
             </div>
           )}
-          {formData.provider === 'OVH' && formData.ovhCredentialId && (
+          {formData.provider === 'OVH' && formData.ovhCredentialId && !hasLocalDns && (
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={formData.autoSync}
                 onChange={e => setFormData({ ...formData, autoSync: e.target.checked })}
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
               <span className="text-sm text-content-secondary">{t('domains:general.autoSync', 'Auto-sync DNS records with OVH')}</span>
             </label>
+          )}
+          {formData.provider === 'OVH' && hasLocalDns && (
+            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+              This domain is resolved by the internal DNS. OVH sync is disabled to prevent
+              public exposure of LAN-only records. The OVH credential is still used for
+              the Let's Encrypt DNS-01 challenge (TXT record only).
+            </div>
           )}
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.traefikInstance')}</label>

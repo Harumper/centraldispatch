@@ -46,7 +46,7 @@ export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props
       badges={badges}
       meta={meta}
       detailTo={`/domains/${d.id}`}
-      primaryAction={onSync && d.provider === 'OVH' && d.ovhCredentialId ? { label: t('domains:sync', 'Sync'), icon: ArrowPathIcon, onClick: () => onSync(d.id) } : undefined}
+      primaryAction={onSync && d.provider === 'OVH' && d.ovhCredentialId && !hasLocalDns ? { label: t('domains:sync', 'Sync'), icon: ArrowPathIcon, onClick: () => onSync(d.id) } : undefined}
     />
   );
 }
