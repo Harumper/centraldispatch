@@ -9,26 +9,37 @@ import { DataView } from '../components/DataView';
 import BackendListItem from './backends/BackendListItem';
 import BackendGridItem from './backends/BackendGridItem';
 
+const AUTO_TAG = 'auto-created';
+
 export default function Backends() {
   const { t } = useTranslation(['backends', 'common']);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'reachable' | 'unreachable' | 'unused'>('all');
   const [tagFilter, setTagFilter] = useState('');
+  const [showAuto, setShowAuto] = useState(false);
 
   const { data: backends, isLoading } = useQuery<Backend[]>({
     queryKey: ['backends'],
     queryFn: () => backendApi.list().then((r: AxiosResponse) => r.data),
   });
 
+  // Tags shown in the filter dropdown — the auto-created tag is hidden because
+  // it has its own dedicated toggle.
   const allTags = useMemo(() => {
     const s = new Set<string>();
-    backends?.forEach((b) => b.tags?.forEach((tag) => s.add(tag)));
+    backends?.forEach((b) => b.tags?.forEach((tag) => { if (tag !== AUTO_TAG) s.add(tag); }));
     return Array.from(s).sort();
   }, [backends]);
+
+  const autoCount = useMemo(
+    () => (backends || []).filter(b => b.tags?.includes(AUTO_TAG)).length,
+    [backends]
+  );
 
   const filtered = useMemo(() => {
     if (!backends) return [];
     return backends.filter((b) => {
+      if (!showAuto && b.tags?.includes(AUTO_TAG)) return false;
       if (search) {
         const q = search.toLowerCase();
         if (!b.name.toLowerCase().includes(q) && !b.host.toLowerCase().includes(q)) return false;
@@ -39,7 +50,7 @@ export default function Backends() {
       if (statusFilter === 'unused' && (b._count?.services || 0) > 0) return false;
       return true;
     });
-  }, [backends, search, statusFilter, tagFilter]);
+  }, [backends, search, statusFilter, tagFilter, showAuto]);
 
   const selectClass = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
@@ -69,6 +80,17 @@ export default function Backends() {
             <option value="unreachable">{t('backends:filters.unreachable')}</option>
             <option value="unused">{t('backends:filters.unused')}</option>
           </select>
+          {autoCount > 0 && (
+            <label className="flex items-center gap-2 px-3 py-2 bg-surface-secondary border border-border rounded-lg text-sm cursor-pointer text-content-secondary hover:text-content-primary">
+              <input
+                type="checkbox"
+                checked={showAuto}
+                onChange={(e) => setShowAuto(e.target.checked)}
+                className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
+              />
+              <span>{t('backends:filters.showAuto', { defaultValue: 'Show auto-created ({{n}})', n: autoCount })}</span>
+            </label>
+          )}
         </>
       }
       emptyIcon={CircleStackIcon}
