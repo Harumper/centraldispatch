@@ -10,6 +10,7 @@ interface LBForm {
   lbHealthInterval: string;
   lbHealthTimeout: string;
   lbPassHostHeader: boolean;
+  insecureSkipVerify: boolean;
 }
 
 interface Props<T extends LBForm> {
@@ -34,6 +35,17 @@ export default function LoadBalancerFields<T extends LBForm>({ form, setForm }: 
           <span className="text-sm text-content-secondary">{t('common:enabled')}</span>
         </label>
       </div>
+      <label className="flex items-start gap-3 p-3 bg-surface-tertiary/40 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
+        <input type="checkbox" checked={form.insecureSkipVerify}
+          onChange={e => setForm(f => ({ ...f, insecureSkipVerify: e.target.checked }))}
+          className={`${checkboxClass} mt-0.5`} />
+        <div className="flex-1">
+          <span className="text-sm text-content-primary font-medium">Skip TLS verification</span>
+          <p className="text-xs text-content-muted mt-0.5">
+            Accept self-signed / mismatched certs on the backend (Proxmox, iDRAC, IPMI, …). Only enable for trusted LAN backends.
+          </p>
+        </div>
+      </label>
       {form.loadBalancer && (
         <div className="grid grid-cols-2 gap-4">
           <div>

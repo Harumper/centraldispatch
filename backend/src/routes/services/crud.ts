@@ -70,6 +70,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
       lbHealthInterval,
       lbHealthTimeout,
       lbPassHostHeader,
+      insecureSkipVerify,
       backends
     } = req.body;
 
@@ -109,6 +110,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
         lbHealthInterval: lbHealthInterval || '10s',
         lbHealthTimeout: lbHealthTimeout || '3s',
         lbPassHostHeader: lbPassHostHeader !== false,
+        insecureSkipVerify: insecureSkipVerify === true,
         backends: {
           create: normalizedBackends.map((b) => ({
             backendId: b.backendId,
@@ -197,7 +199,8 @@ router.put('/:id', requirePermission('services:write'), validateBody(UpdateServi
         lbHealthPath: updates.lbHealthPath,
         lbHealthInterval: updates.lbHealthInterval,
         lbHealthTimeout: updates.lbHealthTimeout,
-        lbPassHostHeader: updates.lbPassHostHeader
+        lbPassHostHeader: updates.lbPassHostHeader,
+        insecureSkipVerify: updates.insecureSkipVerify,
       },
       include: {
         backends: { include: { backend: true } }

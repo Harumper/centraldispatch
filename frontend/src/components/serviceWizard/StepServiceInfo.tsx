@@ -229,6 +229,21 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
           <option value="udp">UDP</option>
         </select>
       </div>
+
+      <label className="flex items-start gap-3 p-3 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
+        <input
+          type="checkbox"
+          checked={formData.insecureSkipVerify}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, insecureSkipVerify: e.target.checked })}
+          className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500"
+        />
+        <div className="flex-1">
+          <span className="text-sm text-content-primary font-medium">Skip TLS verification</span>
+          <p className="text-xs text-content-muted mt-0.5">
+            Accept self-signed or mismatched certificates on the backend (Proxmox, iDRAC, IPMI, …). Only enable when you know the backend is trustworthy on the LAN.
+          </p>
+        </div>
+      </label>
     </div>
   );
 }

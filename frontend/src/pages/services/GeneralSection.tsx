@@ -27,6 +27,7 @@ interface InfoForm {
   lbHealthInterval: string;
   lbHealthTimeout: string;
   lbPassHostHeader: boolean;
+  insecureSkipVerify: boolean;
 }
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
@@ -52,6 +53,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
     loadBalancer: false, lbStrategy: 'WRR', lbStickySessions: false,
     lbCookieName: '', lbHealthCheck: false, lbHealthPath: '',
     lbHealthInterval: '30s', lbHealthTimeout: '5s', lbPassHostHeader: true,
+    insecureSkipVerify: false,
   });
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       loadBalancer?: boolean; lbStrategy?: string; lbStickySessions?: boolean;
       lbCookieName?: string | null; lbHealthCheck?: boolean; lbHealthPath?: string | null;
       lbHealthInterval?: string; lbHealthTimeout?: string; lbPassHostHeader?: boolean;
+      insecureSkipVerify?: boolean;
     };
     setForm({
       name: s.name || '', description: s.description || '',
@@ -78,6 +81,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       lbHealthInterval: s.lbHealthInterval || '30s',
       lbHealthTimeout: s.lbHealthTimeout || '5s',
       lbPassHostHeader: s.lbPassHostHeader ?? true,
+      insecureSkipVerify: s.insecureSkipVerify ?? false,
     });
   }, [service]);
 
@@ -109,6 +113,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       lbHealthInterval: form.lbHealthInterval,
       lbHealthTimeout: form.lbHealthTimeout,
       lbPassHostHeader: form.lbPassHostHeader,
+      insecureSkipVerify: form.insecureSkipVerify,
     });
   };
 

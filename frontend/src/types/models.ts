@@ -171,6 +171,7 @@ export interface Service {
   lbHealthInterval: string;
   lbHealthTimeout: string;
   lbPassHostHeader: boolean;
+  insecureSkipVerify?: boolean;
   backends?: ServiceBackend[];
   status: ServiceStatus;
   lastCheckedAt?: string | null;

@@ -27,8 +27,12 @@ export interface TraefikServiceConfig {
     sticky?: Record<string, unknown>;
     healthCheck?: Record<string, unknown>;
     responseForwarding?: Record<string, unknown>;
+    serversTransport?: string;
   };
 }
+
+/** Name of the shared serversTransport that disables backend cert verification. */
+export const INSECURE_TRANSPORT_NAME = 'insecure-skip-verify';
 
 /** Traefik middleware configuration */
 export type TraefikMiddlewareConfig = Record<string, unknown>;
@@ -130,6 +134,7 @@ export interface DynamicConfigMutable {
     routers: Record<string, TraefikRouterConfig>;
     services: Record<string, TraefikServiceConfig>;
     middlewares: Record<string, TraefikMiddlewareConfig>;
+    serversTransports?: Record<string, { insecureSkipVerify?: boolean }>;
   };
   tcp: {
     routers: Record<string, TraefikTcpRouterConfig>;
@@ -291,6 +296,16 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, _conte
       ? `service-${firstRoute.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${firstRoute.id.slice(0, 8)}`
       : null;
     generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName, isMkcert);
+  }
+
+  // If any service references the shared insecure transport, define it once.
+  const usesInsecureTransport = Object.values(config.http.services).some(
+    s => s.loadBalancer.serversTransport === INSECURE_TRANSPORT_NAME
+  );
+  if (usesInsecureTransport) {
+    config.http.serversTransports = {
+      [INSECURE_TRANSPORT_NAME]: { insecureSkipVerify: true },
+    };
   }
 
   // Clean up empty sections (Traefik v3 doesn't accept empty definitions)

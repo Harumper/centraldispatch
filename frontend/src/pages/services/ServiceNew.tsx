@@ -147,6 +147,7 @@ export default function ServiceNew() {
         lbHealthCheck: formData.lbHealthCheck, lbHealthPath: formData.lbHealthPath || null,
         lbHealthInterval: formData.lbHealthInterval, lbHealthTimeout: formData.lbHealthTimeout,
         lbPassHostHeader: formData.lbPassHostHeader,
+        insecureSkipVerify: formData.insecureSkipVerify,
       };
       svcData.backends = formData.backends
         .filter(b => (b.backendId || b.host.trim()) && b.port > 0)

@@ -313,6 +313,10 @@ model Service {
   lbHealthTimeout     String                @default("3s")        // Health check timeout
   lbPassHostHeader    Boolean               @default(true)        // Pass original Host header
 
+  // Skip TLS cert verification when forwarding to HTTPS backends with
+  // self-signed / mismatched certs (Proxmox, iDRAC, IPMI, …).
+  insecureSkipVerify  Boolean               @default(false)
+
   // Multiple backends for load balancing
   backends        ServiceBackend[]
 

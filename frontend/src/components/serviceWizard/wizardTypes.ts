@@ -28,6 +28,7 @@ export interface WizardFormData {
   lbHealthInterval: string;
   lbHealthTimeout: string;
   lbPassHostHeader: boolean;
+  insecureSkipVerify: boolean;
   // Service-level monitoring health check
   healthCheckMethod: string;
   healthCheckInterval: number;
@@ -63,6 +64,7 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   lbHealthInterval: '10s',
   lbHealthTimeout: '3s',
   lbPassHostHeader: true,
+  insecureSkipVerify: false,
   healthCheckMethod: 'TCP',
   healthCheckInterval: 60,
   healthEndpoint: '',
@@ -105,6 +107,7 @@ export function buildFormFromService(svc: Service): WizardFormData {
     lbHealthInterval: svc.lbHealthInterval || '10s',
     lbHealthTimeout: svc.lbHealthTimeout || '3s',
     lbPassHostHeader: svc.lbPassHostHeader !== false,
+    insecureSkipVerify: (svc as { insecureSkipVerify?: boolean }).insecureSkipVerify === true,
     healthCheckMethod: svc.healthCheckMethod || 'TCP',
     healthCheckInterval: svc.healthCheckInterval || 60,
     healthEndpoint: svc.healthEndpoint || '',

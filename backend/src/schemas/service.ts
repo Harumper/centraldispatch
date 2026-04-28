@@ -56,6 +56,7 @@ export const CreateServiceSchema = z.object({
   lbHealthInterval: Duration.optional(),
   lbHealthTimeout: Duration.optional(),
   lbPassHostHeader: z.boolean().optional(),
+  insecureSkipVerify: z.boolean().optional(),
   backends: z.array(ServiceBackendEntrySchema).min(1).max(64),
 }).strict();
 

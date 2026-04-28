@@ -147,6 +147,12 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
 
     serviceConfig.loadBalancer.passHostHeader = linkedService.lbPassHostHeader !== false;
 
+    // Backend uses a self-signed / mismatched cert (Proxmox, iDRAC, IPMI, …).
+    // Reference the shared transport defined at the dynamic config root.
+    if ((linkedService as { insecureSkipVerify?: boolean }).insecureSkipVerify) {
+      serviceConfig.loadBalancer.serversTransport = 'insecure-skip-verify';
+    }
+
     // Sticky sessions configuration
     if (linkedService.lbStickySessions) {
       serviceConfig.loadBalancer.sticky = {
