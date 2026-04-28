@@ -4,95 +4,60 @@
 // ===========================================
 
 import type { DnsApiClient, SetupLocalDomainResult } from './types.js';
-import { createZone, addRecord, deleteRecord } from './recordManager.js';
+import { createZone, deleteZone, addRecord } from './recordManager.js';
 
 const DNS_SERVER_IP: string = process.env.DNS_SERVER_IP || '127.0.0.1';
 
 /**
- * Setup a local domain with DNS and prepare for mkcert.
- * Creates the zone and adds A record pointing to server IP.
+ * Setup a local domain with DNS.
+ *
+ * The input is always treated as the zone itself, with apex (@) and wildcard
+ * (*) A records pointing to `serverIp`. This is what split-DNS workflows
+ * expect: creating `lab.example.test` produces a Technitium zone of that
+ * exact name (not a record under `example.test`), so subsequent records
+ * like `nas.lab.example.test` can be added under it.
  */
 async function setupLocalDomain(
   client: DnsApiClient,
   domain: string,
   serverIp: string = DNS_SERVER_IP
 ): Promise<SetupLocalDomainResult> {
-  // Extract base zone from domain (e.g., "app.home.local" -> "home.local")
-  const parts = domain.split('.');
-  let zone = domain;
-  let subdomain = '@';
+  const zone = domain;
 
-  // If domain has more than 2 parts, treat the last 2 as the zone
-  if (parts.length > 2) {
-    zone = parts.slice(-2).join('.');
-    subdomain = parts.slice(0, -2).join('.');
-  }
-
-  // Create zone if it doesn't exist
   await createZone(client, zone);
 
-  // Add A record
   await addRecord(client, zone, {
-    subdomain,
+    subdomain: '@',
     type: 'A',
     value: serverIp,
-    ttl: 300
+    ttl: 300,
   });
 
-  // Also add wildcard for subdomains
-  if (subdomain === '@') {
-    await addRecord(client, zone, {
-      subdomain: '*',
-      type: 'A',
-      value: serverIp,
-      ttl: 300
-    });
-  }
+  await addRecord(client, zone, {
+    subdomain: '*',
+    type: 'A',
+    value: serverIp,
+    ttl: 300,
+  });
 
   return {
     zone,
-    subdomain,
+    subdomain: '@',
     serverIp,
-    success: true
+    success: true,
   };
 }
 
 /**
- * Remove a local domain setup
+ * Remove a local domain — drops the whole Technitium zone.
+ * Mirrors the setup contract: the input is the zone itself.
  */
 async function removeLocalDomain(
   client: DnsApiClient,
   domain: string
 ): Promise<{ success: boolean }> {
-  const parts = domain.split('.');
-  let zone = domain;
-  let subdomain = '@';
-
-  if (parts.length > 2) {
-    zone = parts.slice(-2).join('.');
-    subdomain = parts.slice(0, -2).join('.');
-  }
-
   try {
-    await deleteRecord(client, zone, {
-      subdomain,
-      type: 'A',
-      value: DNS_SERVER_IP
-    });
-
-    // If it was a root domain, also remove wildcard
-    if (subdomain === '@') {
-      try {
-        await deleteRecord(client, zone, {
-          subdomain: '*',
-          type: 'A',
-          value: DNS_SERVER_IP
-        });
-      } catch (e: unknown) {
-        // Wildcard might not exist
-      }
-    }
-
+    await deleteZone(client, domain);
     return { success: true };
   } catch (error: unknown) {
     console.error(`Failed to remove local domain ${domain}:`, error);
