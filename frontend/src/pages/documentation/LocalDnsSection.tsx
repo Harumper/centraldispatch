@@ -1,60 +1,53 @@
+import { useTranslation, Trans } from 'react-i18next';
 import { Alert, CodeBlock } from './DocHelpers';
 
 /**
  * Walkthrough of the split-DNS pattern: a public subdomain resolved
  * internally by Technitium, with Let's Encrypt certs delivered via the
- * DNS-01 challenge. Concrete example uses lab.example.test.
+ * DNS-01 challenge. Uses lab.example.com as the running example.
  */
 export default function LocalDnsSection() {
+  const { t } = useTranslation(['docs']);
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Local DNS &amp; Split-DNS</h2>
-        <p className="text-gray-400">
-          Expose your homelab on the LAN with publicly-trusted Let&apos;s Encrypt certificates,
-          without ever opening ports to the internet.
-        </p>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:localDns.title')}</h2>
+        <p className="text-gray-400">{t('docs:localDns.subtitle')}</p>
       </div>
 
-      {/* ============================== */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Why split-DNS?</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.whyTitle')}</h3>
         <p className="text-gray-400 mb-3">
-          Traditional &quot;<code className="text-cyan-300">.local</code>&quot; / &quot;
-          <code className="text-cyan-300">.lan</code>&quot; suffixes work, but force every device
-          to install a private CA (mkcert) so the browser trusts the certs. Split-DNS solves this:
-          you pick a real subdomain you own (e.g. <code className="text-cyan-300">lab.example.test</code>),
-          resolve it locally to LAN IPs, and obtain a wildcard cert through Let&apos;s Encrypt&apos;s
-          DNS-01 challenge. Every browser, phone and TV trusts it out of the box.
+          <Trans i18nKey="docs:localDns.whyDesc" components={{ em: <em />, code: <code className="text-cyan-300" /> }} />
         </p>
       </div>
 
-      {/* ============================== */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Architecture</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.archTitle')}</h3>
         <CodeBlock>
-{`Public DNS (OVH)             Internal DNS (Technitium)
-─────────────────             ─────────────────────────
-  *.example.test               lab.example.test (zone)
-    → www site                    @ → 10.0.20.10
-                                  * → 10.0.20.10
+{`Public DNS (your provider)         Internal DNS (Technitium)
+───────────────────────────        ─────────────────────────
+  *.example.com                      lab.example.com (zone)
+    → www site                         @ → 10.0.20.10
+                                       * → 10.0.20.10
 
-  lab.example.test  TXT
-    "Reserved for local..."     ↑ resolved by pfSense
-                                  Domain Override
+  lab.example.com  TXT
+    "Reserved for local..."          ↑ resolved by pfSense
+                                       Domain Override
 
-           ↑                              ↑
-           │ DNS-01 challenge             │ LAN clients
-           │ (TXT temporaire)             │ via pfSense
-           │ pour cert wildcard           │
-           │ *.lab.example.test          │
+           ↑                                 ↑
+           │ DNS-01 challenge                │ LAN clients
+           │ (transient TXT)                 │ via pfSense
+           │ for wildcard                    │
+           │ *.lab.example.com               │
 
       ┌────────────────────────────────────────┐
       │   Traefik (10.0.20.10)                 │
-      │   Wildcard cert *.lab.example.test    │
+      │   Wildcard cert *.lab.example.com      │
       └────────────────────────────────────────┘
                   │
-        Routes par Host header
+            Routes by Host header
                   │
        ┌──────────┼──────────┐
        ▼          ▼          ▼
@@ -63,157 +56,122 @@ export default function LocalDnsSection() {
         </CodeBlock>
       </div>
 
-      {/* ============================== */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Setup walkthrough — example: <code className="text-cyan-300">lab.example.test</code></h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.setupTitle')}</h3>
 
-        <h4 className="text-md font-semibold text-white mt-4 mb-2">1. Create the domain in Traefik Manager</h4>
-        <p className="text-gray-400 mb-2">
-          <strong>Domains → New Domain</strong> :
-        </p>
+        <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step1Title')}</h4>
+        <p className="text-gray-400 mb-2">{t('docs:localDns.step1Desc')}</p>
         <CodeBlock>
-{`Name             : lab.example.test
-Provider         : OVH
+{`Name             : lab.example.com
+Provider         : OVH (or your DNS provider)
 OVH Credential   : your-credential
 Certificate Type : LETSENCRYPT
-Wildcard SANs    : *.lab.example.test
+Wildcard SANs    : *.lab.example.com
 Traefik Instance : your master instance
 ☑ Also resolve locally via internal DNS  (creates the Technitium zone in
                                           one click and points the wildcard
                                           to the Traefik instance IP)`}
         </CodeBlock>
 
-        <h4 className="text-md font-semibold text-white mt-4 mb-2">2. Verify the wildcard cert was obtained</h4>
+        <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step2Title')}</h4>
         <p className="text-gray-400 mb-2">
-          Open the domain detail page, switch to the <strong>Certificate</strong> tab.
-          Status should turn <span className="text-green-300">ACTIVE</span> within ~30 s
-          (the project posts the <code className="text-cyan-300">_acme-challenge.lab.example.test</code>
-          TXT via OVH, Let&apos;s Encrypt validates, the cert lands).
+          <Trans i18nKey="docs:localDns.step2Desc" components={{ strong: <strong />, span: <span className="text-green-300" /> }} />
         </p>
 
-        <h4 className="text-md font-semibold text-white mt-4 mb-2">3. Plug a TXT &quot;blocker&quot; in the public zone</h4>
-        <Alert type="warning">
-          A wildcard <code>*.example.test</code> at OVH may match deeper subdomains
-          (<code>proxmox.lab.example.test</code>) on lenient resolvers like Cloudflare.
-          Drop a single TXT record on the parent label so the wildcard stops cascading.
-        </Alert>
-        <CodeBlock title="OVH zone editor — add this single line">
+        <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step3Title')}</h4>
+        <Alert type="warning">{t('docs:localDns.step3Alert')}</Alert>
+        <CodeBlock title={t('docs:localDns.step3Code')}>
 {`lab 3600 IN TXT "Reserved for local resolution only - see internal Technitium DNS"`}
         </CodeBlock>
         <p className="text-gray-400">
-          Verify with: <code className="text-cyan-300">dig @1.1.1.1 proxmox.lab.example.test A +short</code> →
-          must return <em>nothing</em> (NXDOMAIN). Sub-subdomains under <code>lab</code> are now
-          public-DNS-invisible.
+          <Trans i18nKey="docs:localDns.step3Verify" components={{ code: <code className="text-cyan-300" />, em: <em /> }} />
         </p>
 
-        <h4 className="text-md font-semibold text-white mt-4 mb-2">4. Configure pfSense to forward to Technitium</h4>
-        <p className="text-gray-400 mb-2">
-          <strong>Services → DNS Resolver → Domain Overrides → Add</strong> :
-        </p>
+        <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step4Title')}</h4>
+        <p className="text-gray-400 mb-2">{t('docs:localDns.step4Desc')}</p>
         <CodeBlock>
-{`Domain      : lab.example.test
+{`Domain      : lab.example.com
 IP Address  : 10.0.20.10@23053       ← @PORT syntax is mandatory
 Description : Homelab local DNS`}
         </CodeBlock>
         <Alert type="warning">
-          <strong>DNSSEC users</strong>: the local Technitium zone is unsigned, so DNSSEC
-          validation will SERVFAIL the override. Add this in&nbsp;
-          <strong>DNS Resolver → Custom Options</strong>:
+          {t('docs:localDns.step4Alert')}
           <pre className="mt-2 bg-gray-900 p-2 rounded text-xs">{`server:
-    domain-insecure: "lab.example.test"`}</pre>
+    domain-insecure: "lab.example.com"`}</pre>
         </Alert>
 
-        <h4 className="text-md font-semibold text-white mt-4 mb-2">5. (Optional) Wire Netbird for remote access</h4>
+        <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step5Title')}</h4>
         <p className="text-gray-400 mb-2">
-          When you&apos;re away from the LAN but connected via Netbird, you can resolve
-          <code className="text-cyan-300"> lab.example.test</code> through the tunnel:
+          <Trans i18nKey="docs:localDns.step5Desc" components={{ code: <code className="text-cyan-300" /> }} />
         </p>
         <CodeBlock>
 {`Netbird admin → DNS → Nameservers → Add Group
   Name           : Homelab DNS
-  Match Domains  : lab.example.test
+  Match Domains  : lab.example.com
   Nameserver     : 10.0.10.1 : 53     (your pfSense LAN IP)
   Distribution   : All (or your personal group)`}
         </CodeBlock>
       </div>
 
-      {/* ============================== */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Adding a new service afterwards</h3>
-        <p className="text-gray-400 mb-3">
-          Once the wildcard zone is in place, exposing a new machine takes &lt;1 minute.
-          No DNS, no certificate, no firewall change is required:
-        </p>
-        <CodeBlock title="Example: Proxmox at 10.0.10.20">
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.addServiceTitle')}</h3>
+        <p className="text-gray-400 mb-3">{t('docs:localDns.addServiceDesc')}</p>
+        <CodeBlock title={t('docs:localDns.addServiceCodeTitle')}>
 {`Services → New
   Name        : proxmox
   Backend     : 🔀 Quick IP → 10.0.10.20
   Port        : 8006
   Protocol    : https
   ☑ Skip TLS verification        ← Proxmox uses a self-signed cert
-  Domain      : lab.example.test
+  Domain      : lab.example.com
   Subdomain   : proxmox
 
-Result → https://proxmox.lab.example.test   (green padlock everywhere)`}
+Result → https://proxmox.lab.example.com   (green padlock everywhere)`}
         </CodeBlock>
-
         <p className="text-gray-400 mt-3">
-          Common backends that need <strong>Skip TLS verification</strong>: Proxmox,
-          iDRAC / iLO / IPMI, ESXi, managed switches, Synology DSM at 5001 — anything
-          serving HTTPS with a self-signed certificate that doesn&apos;t cover the LAN IP.
+          <Trans i18nKey="docs:localDns.addServiceFooter" components={{ strong: <strong /> }} />
         </p>
       </div>
 
-      {/* ============================== */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Verification checklist</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.checklistTitle')}</h3>
         <CodeBlock>
 {`# DNS resolves correctly on the LAN (via pfSense)
-nslookup proxmox.lab.example.test <pfsense-ip>
+nslookup proxmox.lab.example.com <pfsense-ip>
 # → Address: 10.0.20.10
 
 # DNS does NOT resolve publicly
-dig @1.1.1.1 proxmox.lab.example.test A +short
+dig @1.1.1.1 proxmox.lab.example.com A +short
 # → (empty)
 
 # Certificate is publicly trusted
-curl -vI https://proxmox.lab.example.test 2>&1 | grep -i 'subject\\|issuer'
+curl -vI https://proxmox.lab.example.com 2>&1 | grep -i 'subject\\|issuer'
 # → issuer: C=US, O=Let's Encrypt`}
         </CodeBlock>
       </div>
 
-      {/* ============================== */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">Common pitfalls</h3>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.pitfallsTitle')}</h3>
         <ul className="space-y-2 text-gray-400 text-sm">
           <li>
-            <strong className="text-white">OVH auto-sync left enabled.</strong>
-            For local-only domains the project disables OVH sync automatically once a
-            Technitium zone exists, but if you turn it back on it re-creates the public
-            DNS leak. Keep <em>autoSync</em> off and the Sync button hidden.
+            <strong className="text-white">{t('docs:localDns.pitfallAutoSyncTitle')}</strong>{' '}
+            <Trans i18nKey="docs:localDns.pitfallAutoSyncDesc" components={{ em: <em /> }} />
           </li>
           <li>
-            <strong className="text-white">Adding a sibling local subdomain.</strong>
-            If you later create <code>iot.example.test</code>, plant a TXT blocker on
-            the <code>iot</code> label too — otherwise the parent <code>*.example.test</code>
-            wildcard re-leaks under the new label.
+            <strong className="text-white">{t('docs:localDns.pitfallSiblingTitle')}</strong>{' '}
+            <Trans i18nKey="docs:localDns.pitfallSiblingDesc" components={{ code: <code className="text-cyan-300" /> }} />
           </li>
           <li>
-            <strong className="text-white">Browser DNS-over-HTTPS bypassing pfSense.</strong>
-            Chrome / Firefox / Edge all ship with DoH on by default. If a client &quot;can&apos;t
-            find&quot; the local hostname despite a working <code>nslookup</code>, disable
-            DoH in the browser settings.
+            <strong className="text-white">{t('docs:localDns.pitfallDohTitle')}</strong>{' '}
+            {t('docs:localDns.pitfallDohDesc')}
           </li>
           <li>
-            <strong className="text-white">Wildcard cert depth limit.</strong>
-            <code>*.lab.example.test</code> covers <code>nas.lab…</code> but not
-            <code> a.b.lab…</code>. For deeper hierarchy add <code>*.deep.lab.example.test</code>
-            to the domain&apos;s <em>Wildcard SANs</em>.
+            <strong className="text-white">{t('docs:localDns.pitfallWildcardDepthTitle')}</strong>{' '}
+            <Trans i18nKey="docs:localDns.pitfallWildcardDepthDesc" components={{ code: <code className="text-cyan-300" />, em: <em /> }} />
           </li>
           <li>
-            <strong className="text-white">Self-signed backend without Skip TLS verification.</strong>
-            Traefik returns 500 with <code>x509: certificate is valid for ..., not 10.0.X.Y</code>.
-            Toggle <em>Skip TLS verification</em> on the service.
+            <strong className="text-white">{t('docs:localDns.pitfallSelfSignedTitle')}</strong>{' '}
+            <Trans i18nKey="docs:localDns.pitfallSelfSignedDesc" components={{ code: <code className="text-cyan-300" />, em: <em /> }} />
           </li>
         </ul>
       </div>
