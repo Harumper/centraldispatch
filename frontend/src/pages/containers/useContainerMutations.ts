@@ -2,6 +2,19 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 
+/**
+ * Long-running container actions (deploy/start/stop/WAF) talk to dockerode
+ * and may block 5-30 s. Without a leading loading toast users assume the
+ * click did nothing. Helper installs a loading toast on mutate, swaps it
+ * to success/error on resolve.
+ */
+function loadingToast(message: string) {
+  return { id: toast.loading(message) };
+}
+function resolveToast(handle: { id: string }, kind: 'success' | 'error', message: string) {
+  toast[kind](message, { id: handle.id });
+}
+
 export default function useContainerMutations(onCloseModal: () => void) {
   const queryClient = useQueryClient();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
@@ -42,18 +55,30 @@ export default function useContainerMutations(onCloseModal: () => void) {
     onError: onErr('Failed to delete'),
   });
   const deployMutation = useMutation({
-    mutationFn: (id: string) => traefikApi.deploy(id),
-    onSuccess: () => { toast.success('Instance deployed'); invalidate(); },
+    mutationFn: async (id: string) => {
+      const handle = loadingToast('Deploying instance…');
+      try { const r = await traefikApi.deploy(id); resolveToast(handle, 'success', 'Instance deployed'); return r; }
+      catch (e) { resolveToast(handle, 'error', 'Failed to deploy'); throw e; }
+    },
+    onSuccess: () => invalidate(),
     onError: onDeployError('Failed to deploy'),
   });
   const startMutation = useMutation({
-    mutationFn: (id: string) => traefikApi.start(id),
-    onSuccess: () => { toast.success('Instance started'); invalidate(); },
+    mutationFn: async (id: string) => {
+      const handle = loadingToast('Starting instance…');
+      try { const r = await traefikApi.start(id); resolveToast(handle, 'success', 'Instance started'); return r; }
+      catch (e) { resolveToast(handle, 'error', 'Failed to start'); throw e; }
+    },
+    onSuccess: () => invalidate(),
     onError: onDeployError('Failed to start'),
   });
   const stopMutation = useMutation({
-    mutationFn: (id: string) => traefikApi.stop(id),
-    onSuccess: () => { toast.success('Instance stopped'); invalidate(); },
+    mutationFn: async (id: string) => {
+      const handle = loadingToast('Stopping instance…');
+      try { const r = await traefikApi.stop(id); resolveToast(handle, 'success', 'Instance stopped'); return r; }
+      catch (e) { resolveToast(handle, 'error', 'Failed to stop'); throw e; }
+    },
+    onSuccess: () => invalidate(),
     onError: onErr('Failed to stop'),
   });
   const generateConfigMutation = useMutation({

@@ -155,12 +155,16 @@ export default function InstanceDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {instance.status === 'RUNNING' ? (
-            <button onClick={() => stopMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors">
-              <StopIcon className="h-4 w-4" /> {t('containers:stop')}
+            <button onClick={() => stopMutation.mutate(id!)} disabled={stopMutation.isPending}
+              className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 disabled:opacity-50 transition-colors">
+              <StopIcon className={`h-4 w-4 ${stopMutation.isPending ? 'animate-pulse' : ''}`} />
+              {stopMutation.isPending ? 'Stopping…' : t('containers:stop')}
             </button>
           ) : instance.status === 'STOPPED' ? (
-            <button onClick={() => startMutation.mutate(id!)} className="flex items-center gap-2 px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 transition-colors">
-              <PlayIcon className="h-4 w-4" /> {t('containers:start')}
+            <button onClick={() => startMutation.mutate(id!)} disabled={startMutation.isPending}
+              className="flex items-center gap-2 px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 disabled:opacity-50 transition-colors">
+              <PlayIcon className={`h-4 w-4 ${startMutation.isPending ? 'animate-pulse' : ''}`} />
+              {startMutation.isPending ? 'Starting…' : t('containers:start')}
             </button>
           ) : null}
           <button onClick={() => deployMutation.mutate(id!)} disabled={deployMutation.isPending}
