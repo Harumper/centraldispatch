@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { certificateApi, domainApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
-import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import {
+  ArrowDownTrayIcon, ShieldCheckIcon, ExclamationTriangleIcon,
+  ArrowPathIcon,
+} from '@heroicons/react/24/outline';
 import WildcardSansSection from './WildcardSansSection';
 import type { Domain, CertificateType } from '../../types';
 import type { DomainFormData } from './GeneralTab';
@@ -13,6 +16,19 @@ interface CertificateInfo {
   exists: boolean;
   filesExist?: boolean;
   certificate?: { generatedAt: string; expiresAt: string };
+}
+
+interface LiveCertInfo {
+  ok: boolean;
+  hostname: string;
+  subject?: string;
+  issuer?: string;
+  validFrom?: string;
+  validTo?: string;
+  daysRemaining?: number;
+  sans?: string[];
+  serialNumber?: string;
+  error?: string;
 }
 
 interface WildcardAnalysis {
@@ -31,9 +47,164 @@ interface CertificateTabProps {
   onSaveCertConfig: () => void;
 }
 
-const CERT_TYPES: { value: CertificateType; label: string; desc: string }[] = [
-  { value: 'LETSENCRYPT', label: "Let's Encrypt", desc: 'Automatic certificate for public domains' },
-  { value: 'MKCERT', label: 'mkcert', desc: 'Locally-trusted certificate for development' },
+interface AcmeLogsPanelProps {
+  lines: Array<{ type: string; message: string }>;
+  error?: string;
+  isLoading: boolean;
+  onRefresh: () => void;
+}
+
+function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: AcmeLogsPanelProps) {
+  const [open, setOpen] = useState(false);
+  const errorLines = lines.filter(l => /error|fail|invalid|denied|rate ?limit/i.test(l.message));
+  const recentError = errorLines[errorLines.length - 1];
+
+  return (
+    <div className="bg-gray-700/30 border border-gray-600 rounded-lg overflow-hidden">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between p-3 hover:bg-gray-700/50 transition-colors text-left"
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-300 font-medium">Recent ACME activity</span>
+          {recentError && !open && (
+            <span className="text-xs px-2 py-0.5 bg-red-500/20 text-red-300 rounded">
+              {errorLines.length} error{errorLines.length === 1 ? '' : 's'} in the last log window
+            </span>
+          )}
+          {!recentError && lines.length > 0 && !open && (
+            <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-300 rounded">
+              {lines.length} line{lines.length === 1 ? '' : 's'}, no error
+            </span>
+          )}
+        </div>
+        <span className="text-xs text-gray-500">{open ? 'Hide' : 'Show'}</span>
+      </button>
+      {open && (
+        <div className="border-t border-gray-600 p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-gray-400">
+              Filtered Traefik logs matching the domain or ACME keywords. Last 40 entries.
+            </p>
+            <button onClick={onRefresh} disabled={isLoading}
+              className="text-xs text-primary-400 hover:text-primary-300">
+              {isLoading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
+          {error && (
+            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded p-2">
+              {error}
+            </div>
+          )}
+          {lines.length === 0 && !error && (
+            <p className="text-xs text-gray-500 italic">No ACME-related lines in the recent log window.</p>
+          )}
+          {lines.length > 0 && (
+            <pre className="bg-gray-900 text-xs text-gray-300 p-3 rounded overflow-x-auto max-h-80">
+              {lines.map((l, i) => (
+                <div key={i} className={/error|fail/i.test(l.message) ? 'text-red-300' : ''}>
+                  {l.message}
+                </div>
+              ))}
+            </pre>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface LiveCertPanelProps {
+  data: LiveCertInfo | undefined;
+  isLoading: boolean;
+  onRefresh: () => void;
+}
+
+function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPanelProps) {
+  if (isLoading) {
+    return (
+      <div className="bg-gray-700/30 border border-gray-600 rounded-lg p-4">
+        <p className="text-sm text-gray-400">Probing the certificate served by Traefik…</p>
+      </div>
+    );
+  }
+
+  if (!data || !data.ok) {
+    return (
+      <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 space-y-3">
+        <div className="flex items-start gap-2">
+          <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm text-red-200 font-medium">Certificate not reachable</p>
+            <p className="text-xs text-gray-400 mt-1">
+              Traefik did not present a certificate when we connected to{' '}
+              <code className="text-red-200">{data?.hostname || '(unknown)'}</code>.
+              {' '}Common causes: route not deployed yet, ACME challenge failed, OVH credentials missing,
+              or no public DNS / split-DNS configured for the domain.
+            </p>
+            {data?.error && (
+              <p className="text-xs text-red-300 mt-2 font-mono">{data.error}</p>
+            )}
+          </div>
+          <button onClick={onRefresh}
+            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
+            title="Re-check now">
+            <ArrowPathIcon className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const days = data.daysRemaining ?? 0;
+  const tone = days > 14 ? 'green' : days > 0 ? 'amber' : 'red';
+  const styles = {
+    green: 'bg-green-500/10 border-green-500/30 text-green-200',
+    amber: 'bg-amber-500/10 border-amber-500/30 text-amber-200',
+    red: 'bg-red-500/10 border-red-500/30 text-red-200',
+  }[tone];
+
+  return (
+    <div className={`border rounded-lg p-4 ${styles}`}>
+      <div className="flex items-start gap-3">
+        <ShieldCheckIcon className="h-5 w-5 flex-shrink-0 mt-0.5" />
+        <div className="flex-1 space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold">
+              Certificate served by Traefik
+            </p>
+            <button onClick={onRefresh}
+              className="p-1.5 hover:bg-white/10 rounded"
+              title="Re-check now">
+              <ArrowPathIcon className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-y-1.5 gap-x-6 text-xs">
+            <div className="text-gray-400">Issuer</div><div className="text-gray-200">{data.issuer}</div>
+            <div className="text-gray-400">Subject</div><div className="text-gray-200 font-mono">{data.subject}</div>
+            <div className="text-gray-400">Valid from</div><div className="text-gray-200">{data.validFrom && formatDateTime(data.validFrom)}</div>
+            <div className="text-gray-400">Valid to</div><div className="text-gray-200">{data.validTo && formatDateTime(data.validTo)}</div>
+            <div className="text-gray-400">Days remaining</div>
+            <div className="font-semibold">{days} day{days === 1 ? '' : 's'}{days <= 14 && days > 0 ? ' — renewal upcoming' : ''}{days <= 0 ? ' — EXPIRED' : ''}</div>
+            {data.sans && data.sans.length > 0 && (
+              <>
+                <div className="text-gray-400">SANs</div>
+                <div className="text-gray-200 font-mono text-xs break-all">{data.sans.slice(0, 8).join(', ')}{data.sans.length > 8 ? ` +${data.sans.length - 8}` : ''}</div>
+              </>
+            )}
+          </div>
+          <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-white/10">
+            Probed live via TLS handshake against <code>{data.hostname}</code>. Certificates are automatically obtained and renewed by Traefik.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CERT_TYPES: { value: CertificateType; label: string; desc: string; recommended?: boolean }[] = [
+  { value: 'LETSENCRYPT', label: "Let's Encrypt", desc: 'Automatic certificate, publicly trusted. Pair with split-DNS for LAN-only setups (see Documentation → Local DNS).', recommended: true },
+  { value: 'MKCERT', label: 'mkcert', desc: 'Locally-trusted certificate for offline / no-public-domain setups. Requires installing the CA root on every device.' },
   { value: 'MANUAL', label: 'Manual', desc: 'Manually provided certificate' },
   { value: 'NONE', label: 'None', desc: 'No TLS certificate' },
 ];
@@ -60,6 +231,23 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
         .catch(() => setCertInfo(null));
     }
   }, [domain?.id]);
+
+  // Live TLS handshake — works for any cert type. Cached 60 s to avoid hammering.
+  const liveCert = useQuery<LiveCertInfo>({
+    queryKey: ['domain-live-cert', domain?.id],
+    queryFn: () => certificateApi.getLiveCertificate(domain.id).then((r: { data: LiveCertInfo }) => r.data),
+    enabled: !!domain?.id,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const acmeLogs = useQuery<{ lines: Array<{ type: string; message: string }>; error?: string }>({
+    queryKey: ['domain-acme-logs', domain?.id],
+    queryFn: () => certificateApi.getAcmeLogs(domain.id).then((r: { data: { lines: Array<{ type: string; message: string }>; error?: string } }) => r.data),
+    enabled: !!domain?.id && domain?.certificateType === 'LETSENCRYPT',
+    staleTime: 30_000,
+    retry: false,
+  });
 
   const generateCertMutation = useMutation({
     mutationFn: () => certificateApi.generateCertificate(domain.id),
@@ -99,7 +287,11 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
             <select value={formData.certificateType}
               onChange={e => setFormData({ ...formData, certificateType: e.target.value as CertificateType })}
               className={inputClass}>
-              {CERT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              {CERT_TYPES.map(t => (
+                <option key={t.value} value={t.value}>
+                  {t.label}{t.recommended ? '  ⭐ recommended' : ''}
+                </option>
+              ))}
             </select>
             <p className="text-xs text-gray-500 mt-1">
               {CERT_TYPES.find(t => t.value === formData.certificateType)?.desc}
@@ -171,9 +363,19 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
             </div>
           )}
           {domain.certificateType === 'LETSENCRYPT' && (
-            <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4">
-              <p className="text-sm text-gray-400">Certificates are automatically obtained and renewed by Traefik.</p>
-            </div>
+            <>
+              <LiveCertPanel
+                data={liveCert.data}
+                isLoading={liveCert.isLoading}
+                onRefresh={() => liveCert.refetch()}
+              />
+              <AcmeLogsPanel
+                lines={acmeLogs.data?.lines || []}
+                error={acmeLogs.data?.error}
+                isLoading={acmeLogs.isLoading}
+                onRefresh={() => acmeLogs.refetch()}
+              />
+            </>
           )}
           {domain.certificateType === 'NONE' && (
             <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">

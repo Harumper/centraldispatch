@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import {
   ShieldExclamationIcon,
   ArrowTopRightOnSquareIcon,
@@ -7,6 +8,7 @@ import {
   LockOpenIcon,
   GlobeAltIcon,
 } from '@heroicons/react/24/outline';
+import { certificateApi } from '../../services/api';
 import type { Domain, Route } from '../../types';
 
 interface RoutesTabProps {
@@ -14,9 +16,36 @@ interface RoutesTabProps {
   domainRoutes: Route[];
 }
 
+interface LiveCertInfo {
+  ok: boolean;
+  daysRemaining?: number;
+  error?: string;
+  issuer?: string;
+}
+
+function certBadge(live: LiveCertInfo | undefined, hasTls: boolean) {
+  if (!hasTls || !live) return null;
+  if (!live.ok) {
+    return { tone: 'bg-red-500/20 text-red-300', label: 'cert error', title: live.error || 'unreachable' };
+  }
+  const d = live.daysRemaining ?? 0;
+  if (d <= 0) return { tone: 'bg-red-500/20 text-red-300', label: 'expired', title: live.issuer };
+  if (d <= 30) return { tone: 'bg-amber-500/20 text-amber-300', label: `${d} d left`, title: live.issuer };
+  return { tone: 'bg-green-500/20 text-green-300', label: 'cert OK', title: `${live.issuer} • ${d} d left` };
+}
+
 export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
+
+  // Same queryKey as CertificateTab → React Query dedupes the request.
+  const { data: live } = useQuery<LiveCertInfo>({
+    queryKey: ['domain-live-cert', domain.id],
+    queryFn: () => certificateApi.getLiveCertificate(domain.id).then((r: { data: LiveCertInfo }) => r.data),
+    enabled: !!domain.id,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const getRouteBackendUrl = (route: Route): string => {
     const j = route.service?.backends?.[0];
@@ -77,6 +106,12 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                     ) : (
                       <LockOpenIcon className="h-3.5 w-3.5 text-gray-500" title="No TLS" />
                     )}
+                    {(() => {
+                      const b = certBadge(live, !!route.tlsEnabled && route.enabled);
+                      return b ? (
+                        <span className={`text-xs px-1.5 py-0.5 rounded ${b.tone}`} title={b.title}>{b.label}</span>
+                      ) : null;
+                    })()}
                     {!route.enabled && (
                       <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">disabled</span>
                     )}
