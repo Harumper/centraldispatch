@@ -6,6 +6,7 @@
     "loadBalancer": "Load Balancer",
     "traefik": "Traefik",
     "domains": "Domaines",
+    "localDns": "DNS local",
     "services": "Services",
     "backends": "Backends",
     "docker": "Docker",

@@ -16,19 +16,21 @@ import WafSection from './documentation/WafSection';
 import LoadBalancerSection from './documentation/LoadBalancerSection';
 import TraefikSection from './documentation/TraefikSection';
 import DomainsSection from './documentation/DomainsSection';
+import LocalDnsSection from './documentation/LocalDnsSection';
 import ServicesSection from './documentation/ServicesSection';
 import BackendsSection from './documentation/BackendsSection';
 import DockerSection from './documentation/DockerSection';
 import NotificationsSection from './documentation/NotificationsSection';
 import ContainerUpdatesSection from './documentation/ContainerUpdatesSection';
 
-type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'services' | 'backends' | 'docker' | 'notifications' | 'updates';
+type TabKey = 'waf' | 'load-balancer' | 'traefik' | 'domains' | 'local-dns' | 'services' | 'backends' | 'docker' | 'notifications' | 'updates';
 
 const TAB_CONFIG: Array<{ key: TabKey; i18nKey: string; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'waf', i18nKey: 'waf', Icon: ShieldExclamationIcon },
   { key: 'load-balancer', i18nKey: 'loadBalancer', Icon: ScaleIcon },
   { key: 'traefik', i18nKey: 'traefik', Icon: ServerStackIcon },
   { key: 'domains', i18nKey: 'domains', Icon: GlobeAltIcon },
+  { key: 'local-dns', i18nKey: 'localDns', Icon: GlobeAltIcon },
   { key: 'services', i18nKey: 'services', Icon: CubeIcon },
   { key: 'backends', i18nKey: 'backends', Icon: CircleStackIcon },
   { key: 'docker', i18nKey: 'docker', Icon: ArrowPathIcon },
@@ -70,6 +72,7 @@ export default function Documentation() {
         {activeTab === 'load-balancer' && <LoadBalancerSection />}
         {activeTab === 'traefik' && <TraefikSection />}
         {activeTab === 'domains' && <DomainsSection />}
+        {activeTab === 'local-dns' && <LocalDnsSection />}
         {activeTab === 'services' && <ServicesSection />}
         {activeTab === 'backends' && <BackendsSection />}
         {activeTab === 'docker' && <DockerSection />}
