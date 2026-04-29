@@ -72,6 +72,7 @@ services:
     read_only: true
     tmpfs:
       - /run
+      - /tmp
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:2375/_ping"]
       interval: 30s
