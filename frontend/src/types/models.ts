@@ -5,7 +5,7 @@ export type TraefikStatus = 'RUNNING' | 'STOPPED' | 'ERROR' | 'PENDING';
 export type TransportProtocol = 'TCP' | 'UDP';
 export type RoutingMode = 'HTTP' | 'HTTPS' | 'TCP_PASSTHROUGH' | 'UDP_PASSTHROUGH';
 export type DomainProvider = 'OVH' | 'CLOUDFLARE' | 'MANUAL' | 'LOCAL';
-export type DomainStatus = 'ACTIVE' | 'INACTIVE' | 'ERROR' | 'PENDING_SYNC';
+export type DomainSyncStatus = 'OK' | 'SYNC_FAILED';
 export type WwwRedirect = 'NONE' | 'APEX_TO_WWW' | 'WWW_TO_APEX';
 export type CertificateType = 'LETSENCRYPT' | 'MKCERT' | 'MANUAL' | 'NONE';
 export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'NS' | 'PTR' | 'CAA';
@@ -93,7 +93,7 @@ export interface Domain {
   name: string;
   description?: string | null;
   provider: DomainProvider;
-  status: DomainStatus;
+  syncStatus: DomainSyncStatus;
   traefikId?: string | null;
   traefik?: TraefikInstance | null;
   positionX: number;

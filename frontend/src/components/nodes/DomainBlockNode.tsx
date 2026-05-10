@@ -2,14 +2,14 @@ import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { GlobeAltIcon, ShieldCheckIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import type { DomainStatus } from '../../types/models';
+import type { DomainSyncStatus } from '../../types/models';
 
 interface DomainBlockData {
   id: string;
   name: string;
   provider: string;
   certificateType: string;
-  status: DomainStatus;
+  syncStatus: DomainSyncStatus;
   serviceCount: number;
   onlineCount: number;
   offlineCount: number;

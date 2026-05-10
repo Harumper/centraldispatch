@@ -15,12 +15,12 @@ const router = Router();
 // Get all domains
 router.get('/', async (req, res) => {
   try {
-    const { traefikId, provider, status } = req.query;
+    const { traefikId, provider, syncStatus } = req.query;
 
     const where: Prisma.DomainWhereInput = {};
     if (traefikId) where.traefikId = String(traefikId);
     if (provider) where.provider = provider as Prisma.EnumDomainProviderFilter;
-    if (status) where.status = status as Prisma.EnumDomainStatusFilter;
+    if (syncStatus) where.syncStatus = syncStatus as Prisma.EnumDomainSyncStatusFilter;
 
     const domains = await prisma.domain.findMany({
       where,
@@ -196,7 +196,7 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
         autoSync: updates.autoSync,
         certificateType: updates.certificateType,
         ovhCredentialId: updates.ovhCredentialId,
-        status: updates.status,
+        syncStatus: updates.syncStatus,
         positionX: updates.positionX,
         positionY: updates.positionY,
         wildcardSans: updates.wildcardSans,

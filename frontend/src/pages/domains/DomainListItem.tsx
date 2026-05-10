@@ -1,13 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, ArrowPathIcon, BoltIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, ArrowPathIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { DomainWithCounts } from './types';
 
-const statusColors: Record<string, string> = {
-  ACTIVE: 'bg-green-500/20 text-green-300', INACTIVE: 'bg-gray-500/20 text-gray-300',
-  ERROR: 'bg-red-500/20 text-red-300', PENDING_SYNC: 'bg-yellow-500/20 text-yellow-300',
-};
 const providerColors: Record<string, string> = {
   OVH: 'bg-blue-500/20 text-blue-300', CLOUDFLARE: 'bg-orange-500/20 text-orange-300',
   MANUAL: 'bg-gray-500/20 text-gray-300', LOCAL: 'bg-purple-500/20 text-purple-300',
@@ -18,11 +14,11 @@ interface Props { domain: DomainWithCounts; hasLocalDns?: boolean; onSync?: (id:
 export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
-  const isActive = d.status === 'ACTIVE';
+  const hasSyncError = d.syncStatus === 'SYNC_FAILED';
 
   const badges = [
     { label: d.provider, className: providerColors[d.provider] ?? '' },
-    { label: d.status, className: statusColors[d.status] ?? '' },
+    ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }] : []),
     ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }] : []),
     ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }] : []),
     ...(hasLocalDns ? [{ label: 'Local DNS', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
@@ -39,9 +35,9 @@ export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props
     <DataViewListItem
       onClick={() => navigate(`/domains/${d.id}`)}
       icon={GlobeAltIcon}
-      iconColor={isActive ? 'text-green-400' : 'text-gray-400'}
-      iconBg={isActive ? 'bg-green-500/20' : 'bg-gray-500/20'}
-      borderColor={isActive ? 'border-green-500/30' : 'border-border'}
+      iconColor={hasSyncError ? 'text-red-400' : 'text-content-secondary'}
+      iconBg={hasSyncError ? 'bg-red-500/20' : 'bg-surface-tertiary'}
+      borderColor={hasSyncError ? 'border-red-500/30' : 'border-border'}
       title={d.name}
       badges={badges}
       meta={meta}

@@ -136,6 +136,12 @@ router.post('/sync/:domainId', requirePermission('dns:write'), async (req, res) 
     const localZones = await dnsService.listZones().catch(() => []);
     const hasLocalZone = localZones.some(z => (z.name as string | undefined)?.toLowerCase() === domain.name.toLowerCase());
     if (hasLocalZone) {
+      if (domain.syncStatus === 'SYNC_FAILED' || domain.syncError) {
+        await prisma.domain.update({
+          where: { id: domainId },
+          data: { syncStatus: 'OK', syncError: null },
+        });
+      }
       return res.status(409).json({
         error: 'This domain is resolved by the internal DNS server. ' +
                'Syncing to OVH would expose its records publicly. ' +
@@ -150,7 +156,7 @@ router.post('/sync/:domainId', requirePermission('dns:write'), async (req, res) 
       data: {
         lastSyncAt: new Date(),
         syncError: result.error || null,
-        status: result.success ? 'ACTIVE' : 'ERROR'
+        syncStatus: result.success ? 'OK' : 'SYNC_FAILED'
       }
     });
 

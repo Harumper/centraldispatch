@@ -26,8 +26,8 @@ router.get('/stats', async (req, res) => {
       where: { status: 'RUNNING' }
     });
 
-    const activeDomains = await prisma.domain.count({
-      where: { status: 'ACTIVE' }
+    const syncFailedDomains = await prisma.domain.count({
+      where: { syncStatus: 'SYNC_FAILED' }
     });
 
     res.json({
@@ -37,7 +37,7 @@ router.get('/stats', async (req, res) => {
       },
       domains: {
         total: domainCount,
-        active: activeDomains
+        syncFailed: syncFailedDomains
       },
       routes: routeCount,
       dnsRecords: recordCount

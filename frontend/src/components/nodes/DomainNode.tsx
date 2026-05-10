@@ -10,7 +10,7 @@ import {
 } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import type {
-  DomainStatus,
+  DomainSyncStatus,
   DomainProvider,
   CertificateType,
   Route,
@@ -26,7 +26,7 @@ interface DomainNodeRoute {
 
 interface DomainNodeData {
   name: string;
-  status: DomainStatus;
+  syncStatus: DomainSyncStatus;
   provider: DomainProvider;
   certificateType: CertificateType;
   traefikId?: string | null;
@@ -36,11 +36,9 @@ interface DomainNodeData {
   };
 }
 
-const statusColors: Record<DomainStatus, string> = {
-  ACTIVE: 'border-green-500 bg-green-500/10',
-  INACTIVE: 'border-gray-500 bg-gray-500/10',
-  ERROR: 'border-red-500 bg-red-500/10',
-  PENDING_SYNC: 'border-yellow-500 bg-yellow-500/10',
+const syncStatusColors: Record<DomainSyncStatus, string> = {
+  OK: 'border-gray-700 bg-gray-800/40',
+  SYNC_FAILED: 'border-red-500 bg-red-500/10',
 };
 
 const providerLabels: Record<DomainProvider, { text: string; color: string }> = {
@@ -71,7 +69,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
     <div
       className={clsx(
         'rounded-lg border-2 transition-all',
-        statusColors[data.status] || 'border-gray-500 bg-gray-500/10',
+        syncStatusColors[data.syncStatus] || 'border-gray-700 bg-gray-800/40',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
         'w-[240px]'
       )}

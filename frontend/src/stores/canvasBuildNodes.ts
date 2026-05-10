@@ -239,7 +239,7 @@ function buildGlobalView(
       id: `domain-${domain.id}`, type: 'domainBlockNode', position: { x: 0, y: 0 },
       data: {
         id: domain.id, name: domain.name, provider: domain.provider,
-        certificateType: domain.certificateType, status: domain.status,
+        certificateType: domain.certificateType, syncStatus: domain.syncStatus,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
       },
     });

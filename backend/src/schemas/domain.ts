@@ -24,7 +24,7 @@ export const CreateDomainSchema = z.object({
 }).strict();
 
 export const UpdateDomainSchema = CreateDomainSchema.partial().extend({
-  status: z.enum(['ACTIVE', 'INACTIVE', 'PENDING', 'ERROR']).optional(),
+  syncStatus: z.enum(['OK', 'SYNC_FAILED']).optional(),
 }).strict();
 
 export type CreateDomainInput = z.infer<typeof CreateDomainSchema>;

@@ -158,11 +158,9 @@ enum DomainProvider {
   LOCAL
 }
 
-enum DomainStatus {
-  ACTIVE
-  INACTIVE
-  ERROR
-  PENDING_SYNC
+enum DomainSyncStatus {
+  OK
+  SYNC_FAILED
 }
 
 enum WwwRedirect {
@@ -176,7 +174,7 @@ model Domain {
   name            String          @unique
   description     String?
   provider        DomainProvider  @default(MANUAL)
-  status          DomainStatus    @default(ACTIVE)
+  syncStatus      DomainSyncStatus @default(OK)
 
   traefikId       String?
   traefik         TraefikInstance? @relation(fields: [traefikId], references: [id])
@@ -214,7 +212,7 @@ model Domain {
   updatedAt       DateTime        @updatedAt
 
   @@index([provider])
-  @@index([status])
+  @@index([syncStatus])
   @@index([traefikId])
   @@index([certificateType])
   @@index([name])

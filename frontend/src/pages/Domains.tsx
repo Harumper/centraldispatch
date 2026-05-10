@@ -13,7 +13,7 @@ export default function Domains() {
   const { t } = useTranslation(['domains', 'common']);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [syncStatusFilter, setSyncStatusFilter] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
 
   const { data: domains, isLoading } = useQuery<DomainWithCounts[]>({
@@ -46,11 +46,11 @@ export default function Domains() {
     if (!domains) return [];
     return domains.filter((d) => {
       if (search && !d.name.toLowerCase().includes(search.toLowerCase())) return false;
-      if (statusFilter && d.status !== statusFilter) return false;
+      if (syncStatusFilter && d.syncStatus !== syncStatusFilter) return false;
       if (providerFilter && d.provider !== providerFilter) return false;
       return true;
     });
-  }, [domains, search, statusFilter, providerFilter]);
+  }, [domains, search, syncStatusFilter, providerFilter]);
 
   const downloadCaRoot = async () => {
     try {
@@ -82,11 +82,10 @@ export default function Domains() {
       onSearch={setSearch}
       filterSlot={
         <>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={sc}>
-            <option value="">{t('common:filters.allStatuses')}</option>
-            <option value="ACTIVE">{t('common:status.active')}</option>
-            <option value="INACTIVE">{t('common:status.inactive')}</option>
-            <option value="ERROR">{t('common:status.error')}</option>
+          <select value={syncStatusFilter} onChange={(e) => setSyncStatusFilter(e.target.value)} className={sc}>
+            <option value="">{t('domains:filters.allSyncStatuses', 'All sync states')}</option>
+            <option value="OK">{t('domains:filters.syncOk', 'Sync OK')}</option>
+            <option value="SYNC_FAILED">{t('domains:filters.syncFailed', 'Sync failed')}</option>
           </select>
           <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className={sc}>
             <option value="">{t('common:filters.allProviders')}</option>

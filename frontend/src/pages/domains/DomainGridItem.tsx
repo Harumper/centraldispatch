@@ -1,14 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, BoltIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
+import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { DomainWithCounts } from './types';
-
-const statusColors: Record<string, string> = {
-  ACTIVE: 'bg-green-500/20 text-green-300',
-  INACTIVE: 'bg-gray-500/20 text-gray-300',
-  ERROR: 'bg-red-500/20 text-red-300',
-  PENDING_SYNC: 'bg-yellow-500/20 text-yellow-300',
-};
 
 interface DomainGridItemProps {
   domain: DomainWithCounts;
@@ -16,11 +10,14 @@ interface DomainGridItemProps {
 }
 
 export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridItemProps) {
+  const { t } = useTranslation(['domains']);
   const navigate = useNavigate();
-  const isActive = d.status === 'ACTIVE';
+  const hasSyncError = d.syncStatus === 'SYNC_FAILED';
 
   const badges = [
-    { label: d.status, className: statusColors[d.status] ?? '' },
+    ...(hasSyncError
+      ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }]
+      : []),
     ...(d.certificateType && d.certificateType !== 'NONE'
       ? [{ label: 'TLS', className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }]
       : []),
@@ -36,9 +33,9 @@ export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridIte
     <DataViewGridItem
       onClick={() => navigate(`/domains/${d.id}`)}
       icon={GlobeAltIcon}
-      iconColor={isActive ? 'text-green-400' : 'text-gray-400'}
-      iconBg={isActive ? 'bg-green-500/20' : 'bg-gray-500/20'}
-      borderColor={isActive ? 'border-green-500/30' : undefined}
+      iconColor={hasSyncError ? 'text-red-400' : 'text-content-secondary'}
+      iconBg={hasSyncError ? 'bg-red-500/20' : 'bg-surface-tertiary'}
+      borderColor={hasSyncError ? 'border-red-500/30' : undefined}
       title={d.name}
       subtitle={d.provider}
       badges={badges}

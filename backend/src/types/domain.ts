@@ -1,6 +1,6 @@
 import {
   DomainProvider,
-  DomainStatus,
+  DomainSyncStatus,
   CertificateType,
   WwwRedirect,
   DnsRecordType,
@@ -22,7 +22,7 @@ export interface CreateDomainDTO {
 }
 
 export interface UpdateDomainDTO extends Partial<CreateDomainDTO> {
-  status?: DomainStatus;
+  syncStatus?: DomainSyncStatus;
   positionX?: number;
   positionY?: number;
 }
@@ -66,7 +66,7 @@ export interface DomainWithRelations {
   name: string;
   description?: string | null;
   provider: DomainProvider;
-  status: DomainStatus;
+  syncStatus: DomainSyncStatus;
   traefikId?: string | null;
   forceHttps: boolean;
   wwwRedirect: WwwRedirect;
