@@ -88,7 +88,7 @@ export default function BackendNew() {
       name: name.trim(),
       host: host.trim(),
       description: description.trim() || null,
-      tags: tagsInput.split(',').map((x) => x.trim()).filter(Boolean),
+      tags: tagsInput.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean),
     });
   };
 

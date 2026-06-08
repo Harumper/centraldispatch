@@ -45,8 +45,10 @@ export const Duration = z.string().regex(
   'duration must be like "10s", "500ms" or "2m"'
 );
 
-/** Tag list — each tag kept short and printable. */
-export const TagList = z.array(z.string().min(1).max(40).regex(/^[\w\-.]+$/)).max(32);
+/** Tag list — each tag is a single token: Unicode letters (accents),
+ *  digits and the - _ . separators. Whitespace splits tags, so it is not
+ *  allowed inside a tag. */
+export const TagList = z.array(z.string().min(1).max(40).regex(/^[\p{L}\p{N}\-._]+$/u)).max(32);
 
 /** Free-form description — length-capped, no control chars other than \n / \t. */
 export const Description = z.string().max(2000).nullable().optional();

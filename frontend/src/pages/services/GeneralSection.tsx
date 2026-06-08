@@ -103,7 +103,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       type: form.type,
       environment: form.environment, healthEndpoint: form.healthEndpoint,
       healthCheckMethod: form.healthCheckMethod, healthCheckInterval: parseInt(form.healthCheckInterval) || 60,
-      tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+      tags: form.tags ? form.tags.split(/[\s,]+/).map(t => t.trim()).filter(Boolean) : [],
       loadBalancer: form.loadBalancer,
       lbStrategy: form.lbStrategy,
       lbStickySessions: form.lbStickySessions,

@@ -141,7 +141,7 @@ export default function ServiceNew() {
         healthCheckMethod: formData.healthCheckMethod,
         healthCheckInterval: formData.healthCheckInterval,
         environment: formData.environment,
-        tags: formData.tags ? formData.tags.split(',').map(x => x.trim()).filter(Boolean) : [],
+        tags: formData.tags ? formData.tags.split(/[\s,]+/).map(x => x.trim()).filter(Boolean) : [],
         loadBalancer: formData.loadBalancer, lbStrategy: formData.lbStrategy,
         lbStickySessions: formData.lbStickySessions, lbCookieName: formData.lbCookieName || null,
         lbHealthCheck: formData.lbHealthCheck, lbHealthPath: formData.lbHealthPath || null,

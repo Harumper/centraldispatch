@@ -26,7 +26,7 @@
     "descriptionPlaceholder": "Optional description",
     "tags": "Tags",
     "tagsPlaceholder": "prod, vm, linux",
-    "tagsHelp": "Comma separated",
+    "tagsHelp": "Separated by commas or spaces",
     "nameRequired": "Name is required",
     "hostRequired": "Host is required"
   },

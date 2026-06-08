@@ -40,7 +40,7 @@ export default function BackendGeneralTab({ backend, onSave, isSaving }: General
       name: name.trim(),
       host: host.trim(),
       description: description.trim(),
-      tags: tagsInput.split(',').map((x) => x.trim()).filter(Boolean),
+      tags: tagsInput.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean),
     });
     setIsEditing(false);
   };

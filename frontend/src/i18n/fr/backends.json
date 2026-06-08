@@ -26,7 +26,7 @@
     "descriptionPlaceholder": "Description optionnelle",
     "tags": "Tags",
     "tagsPlaceholder": "prod, vm, linux",
-    "tagsHelp": "Séparés par des virgules",
+    "tagsHelp": "Séparés par des virgules ou des espaces",
     "nameRequired": "Le nom est requis",
     "hostRequired": "L'hôte est requis"
   },

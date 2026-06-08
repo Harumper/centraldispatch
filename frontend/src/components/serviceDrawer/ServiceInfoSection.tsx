@@ -69,7 +69,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
       name: serviceForm.name, description: serviceForm.description,
       protocol: serviceForm.protocol, healthEndpoint: serviceForm.healthEndpoint,
       environment: serviceForm.environment,
-      tags: serviceForm.tags ? serviceForm.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+      tags: serviceForm.tags ? serviceForm.tags.split(/[\s,]+/).map((t) => t.trim()).filter(Boolean) : [],
     };
     updateServiceMutation.mutate({ id: service.id, data });
   };
