@@ -6,8 +6,8 @@ import { Port, Identifier, Description } from './common.js';
 
 const TransportSchema = z.enum(['TCP', 'UDP']);
 const RoutingModeSchema = z.enum(['HTTP', 'TCP', 'UDP']);
-const WafModeSchema = z.enum(['BLOCK', 'DETECTION']);
-const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH']);
+const WafModeSchema = z.enum(['BLOCK', 'DETECT']);
+const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'PARANOID']);
 
 export const CreateEntryPointSchema = z.object({
   name: Identifier,

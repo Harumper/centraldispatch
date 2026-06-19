@@ -16,8 +16,8 @@ const Port = z.number().int().min(1).max(65535);
 const OptionalPort = Port.nullable().optional();
 
 const TraefikRoleSchema = z.enum(['MASTER', 'DISPATCHER']);
-const WafModeSchema = z.enum(['BLOCK', 'DETECTION']);
-const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH']);
+const WafModeSchema = z.enum(['BLOCK', 'DETECT']);
+const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'PARANOID']);
 
 export const CreateTraefikInstanceSchema = z.object({
   name: z.string().regex(NAME_PATTERN, 'name must be alphanumeric with hyphens/underscores'),
