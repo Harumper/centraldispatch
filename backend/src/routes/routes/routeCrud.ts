@@ -218,7 +218,10 @@ router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSc
     const { id } = req.params;
     const updates = req.body;
 
-    const previous = await prisma.route.findUnique({ where: { id } });
+    const previous = await prisma.route.findUnique({
+      where: { id },
+      include: { domain: { select: { id: true, traefikId: true } } }
+    });
 
     const routeType = updates.type || previous?.type || 'HTTP';
     const validatedServiceUrl = updates.serviceUrl
@@ -229,6 +232,7 @@ router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSc
       where: { id },
       data: {
         name: updates.name,
+        domainId: updates.domainId,
         serviceId: updates.serviceId,
         type: updates.type,
         subdomain: updates.subdomain,
@@ -276,6 +280,15 @@ router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSc
 
       // Auto-redeploy WAF if enabled (async, don't block response)
       autoRedeployWafIfNeeded(route.domain.traefikId);
+    }
+
+    // If the route moved to a different domain, re-apply the previous
+    // domain's config too so the route is dropped from its old Traefik.
+    const prevTraefikId = previous?.domain?.traefikId;
+    if (prevTraefikId && prevTraefikId !== route.domain?.traefikId) {
+      traefikService.autoApplyConfig(prevTraefikId).catch(err => {
+        console.error('[Route Update] Auto-apply (previous domain) failed:', err);
+      });
     }
 
     res.json(route);
