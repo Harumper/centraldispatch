@@ -3,62 +3,12 @@ import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
-import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
+import { validateServiceUrl, autoRedeployWafIfNeeded, findDuplicateRoute } from './routeHelpers.js';
 
 const router = Router();
-
-/**
- * Validate and normalize service URL based on route type
- */
-export function validateServiceUrl(serviceUrl: string, routeType: string) {
-  if (!serviceUrl) return serviceUrl;
-
-  if (routeType === 'HTTP') {
-    if (serviceUrl.startsWith('tcp://') || serviceUrl.startsWith('udp://')) {
-      return serviceUrl.replace(/^tcp:\/\//, 'http://').replace(/^udp:\/\//, 'http://');
-    } else if (!serviceUrl.startsWith('http://') && !serviceUrl.startsWith('https://')) {
-      return `http://${serviceUrl}`;
-    }
-  } else if (routeType === 'TCP') {
-    if (serviceUrl.startsWith('http://') || serviceUrl.startsWith('https://')) {
-      return serviceUrl.replace(/^https?:\/\//, 'tcp://');
-    } else if (!serviceUrl.startsWith('tcp://')) {
-      return `tcp://${serviceUrl}`;
-    }
-  } else if (routeType === 'UDP') {
-    if (!serviceUrl.startsWith('udp://')) {
-      return `udp://${serviceUrl.replace(/^.*:\/\//, '')}`;
-    }
-  }
-
-  return serviceUrl;
-}
-
-/**
- * Auto-redeploy WAF container when routes change
- * This triggers a container restart with updated settings
- */
-export async function autoRedeployWafIfNeeded(traefikId: string) {
-  if (!traefikId) return;
-
-  try {
-    const dispatcher = await prisma.traefikInstance.findUnique({
-      where: { id: traefikId },
-      select: { wafEnabled: true, wafContainerName: true, name: true }
-    });
-
-    // Only redeploy if WAF is enabled and container exists
-    if (dispatcher?.wafEnabled && dispatcher?.wafContainerName) {
-      console.log(`[Route Change] Auto-redeploying WAF for dispatcher ${dispatcher.name}`);
-      await wafService.redeploy(traefikId);
-    }
-  } catch (err) {
-    console.error('[Route Change] Auto-redeploy WAF failed:', (err as Error).message);
-  }
-}
 
 // Get all routes
 router.get('/', async (req, res) => {
@@ -133,6 +83,14 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
     if (!domainId || !serviceUrl) {
       return res.status(400).json({
         error: 'domainId and serviceUrl are required'
+      });
+    }
+
+    // Reject a route that collides with an existing one on the same address.
+    const duplicate = await findDuplicateRoute({ domainId, subdomain, pathPrefix });
+    if (duplicate) {
+      return res.status(409).json({
+        error: `A route already exists for this host and path on this domain (${duplicate.name}).`
       });
     }
 
@@ -222,6 +180,21 @@ router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSc
       where: { id },
       include: { domain: { select: { id: true, traefikId: true } } }
     });
+
+    // Reject a move/edit that would collide with another route's address.
+    const finalDomainId = updates.domainId ?? previous?.domainId;
+    const finalSubdomain = updates.subdomain ?? previous?.subdomain;
+    const finalPathPrefix = updates.pathPrefix !== undefined ? updates.pathPrefix : previous?.pathPrefix;
+    if (finalDomainId) {
+      const duplicate = await findDuplicateRoute({
+        domainId: finalDomainId, subdomain: finalSubdomain, pathPrefix: finalPathPrefix, excludeId: id
+      });
+      if (duplicate) {
+        return res.status(409).json({
+          error: `A route already exists for this host and path on this domain (${duplicate.name}).`
+        });
+      }
+    }
 
     const routeType = updates.type || previous?.type || 'HTTP';
     const validatedServiceUrl = updates.serviceUrl

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
-import { autoRedeployWafIfNeeded } from './routeCrud.js';
+import { autoRedeployWafIfNeeded } from './routeHelpers.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { BulkCreateRoutesSchema } from '../../schemas/misc.js';
