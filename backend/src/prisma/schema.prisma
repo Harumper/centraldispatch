@@ -54,6 +54,9 @@ model TraefikInstance {
   httpPort        Int       @default(80)
   httpsPort       Int       @default(443)
   dashboardPort   Int?
+  // Host port publishing Traefik's Prometheus /metrics (internal :8082).
+  // Null = metrics disabled for this instance.
+  metricsPort     Int?
 
   positionX   Float         @default(0)
   positionY   Float         @default(0)

@@ -61,6 +61,7 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
       httpPort,
       httpsPort,
       dashboardPort,
+      metricsPort,
       positionX,
       positionY,
       dockerEnabled,
@@ -74,6 +75,7 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
     validatePort(httpPort, 'HTTP port');
     validatePort(httpsPort, 'HTTPS port');
     validatePort(dashboardPort, 'Dashboard port');
+    validatePort(metricsPort, 'Metrics port');
 
     if (parentId) {
       const parentError = await validateParent(parentId);
@@ -94,6 +96,7 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
         httpPort: httpPort || 80,
         httpsPort: httpsPort || 443,
         dashboardPort,
+        metricsPort,
         positionX: positionX || 0,
         positionY: positionY || 0,
         dockerEnabled: dockerEnabled || false,
@@ -158,6 +161,7 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
     if (updates.httpPort) validatePort(updates.httpPort, 'HTTP port');
     if (updates.httpsPort) validatePort(updates.httpsPort, 'HTTPS port');
     if (updates.dashboardPort) validatePort(updates.dashboardPort, 'Dashboard port');
+    if (updates.metricsPort) validatePort(updates.metricsPort, 'Metrics port');
 
     // Validate role change
     if (updates.role && updates.role !== previous.role) {
@@ -191,6 +195,7 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
         httpPort: updates.httpPort,
         httpsPort: updates.httpsPort,
         dashboardPort: updates.dashboardPort,
+        metricsPort: updates.metricsPort,
         positionX: updates.positionX,
         positionY: updates.positionY,
         dockerEnabled: updates.dockerEnabled,

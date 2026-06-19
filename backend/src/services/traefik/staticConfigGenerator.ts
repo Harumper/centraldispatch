@@ -10,6 +10,7 @@ interface InstanceForStaticConfig {
   role: string;
   parentId: string | null;
   dashboardPort: number | null;
+  metricsPort: number | null;
   httpPort: number;
   httpsPort: number;
   dockerEnabled: boolean;
@@ -208,6 +209,22 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
       // Log warning but don't add invalid config
       console.warn(`[TraefikService] No ACME email configured for instance ${instance.name}. Let's Encrypt will not work.`);
     }
+  }
+
+  // Prometheus metrics — expose Traefik's own data-plane metrics on a
+  // dedicated internal entry point (:8082), published on the host via
+  // metricsPort. Per-entrypoint/router/service labels enable per-domain RPS,
+  // open connections and latency.
+  if (instance.metricsPort) {
+    config.entryPoints.metrics = { address: ':8082' };
+    config.metrics = {
+      prometheus: {
+        entryPoint: 'metrics',
+        addEntryPointsLabels: true,
+        addRoutersLabels: true,
+        addServicesLabels: true,
+      },
+    };
   }
 
   return config;

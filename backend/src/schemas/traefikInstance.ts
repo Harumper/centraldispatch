@@ -27,6 +27,7 @@ export const CreateTraefikInstanceSchema = z.object({
   httpPort: Port.optional(),
   httpsPort: Port.optional(),
   dashboardPort: OptionalPort,
+  metricsPort: OptionalPort,
   positionX: z.number().optional(),
   positionY: z.number().optional(),
   dockerEnabled: z.boolean().optional(),

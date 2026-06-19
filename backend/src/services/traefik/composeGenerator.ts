@@ -19,6 +19,7 @@ export interface InstanceForDeploy {
   httpPort: number;
   httpsPort: number;
   dashboardPort: number | null;
+  metricsPort: number | null;
   dockerEnabled: boolean;
   dockerNetwork: string | null;
   config: {
@@ -125,6 +126,12 @@ export function generateDockerCompose(
     }
   }
 
+  // Publish the Prometheus metrics port (internal :8082) — also for internal
+  // dispatchers, so the monitoring host can scrape each instance.
+  if (instance.metricsPort) {
+    ports.push(`${instance.metricsPort}:8082`);
+  }
+
   const environment: string[] = buildDnsEnvVars(credentialContext);
 
   const serviceConfig: ComposeServiceConfig = {
@@ -208,6 +215,12 @@ export async function createContainer(
   if (instance.dashboardPort && !isInternalOnly) {
     ExposedPorts['8080/tcp'] = {};
     PortBindings['8080/tcp'] = [{ HostPort: instance.dashboardPort.toString() }];
+  }
+
+  // Prometheus metrics port (also for internal dispatchers).
+  if (instance.metricsPort) {
+    ExposedPorts['8082/tcp'] = {};
+    PortBindings['8082/tcp'] = [{ HostPort: instance.metricsPort.toString() }];
   }
 
   const Env: string[] = buildDnsEnvVars(credentialContext);
