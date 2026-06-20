@@ -50,40 +50,58 @@ export default function Settings() {
   const [activeTab, setActiveTab] = useState<TabKey>('general');
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-content-primary">{t('settings:title')}</h1>
         <p className="text-content-secondary mt-1">{t('settings:subtitle')}</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
-        {TAB_KEYS.map((key) => {
-          const Icon = TAB_ICONS[key];
-          const label = t(TAB_I18N[key]);
-          return (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-content-primary' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
-            }`}>
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-          );
-        })}
+      {/* Mobile: dropdown selector */}
+      <div className="md:hidden mb-4">
+        <select
+          value={activeTab}
+          onChange={(e) => setActiveTab(e.target.value as TabKey)}
+          className="w-full px-4 py-2.5 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+        >
+          {TAB_KEYS.map((key) => (
+            <option key={key} value={key}>{t(TAB_I18N[key])}</option>
+          ))}
+        </select>
       </div>
 
-      {/* Tab Content */}
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        {activeTab === 'general' && <GeneralTab />}
-        {activeTab === 'acme' && <AcmeSection />}
-        {activeTab === 'dns' && <DnsSettingsSection />}
-        {activeTab === 'updates' && <ContainerUpdatesSection />}
-        {activeTab === 'import-export' && <ImportExportSection />}
-        {activeTab === 'backups' && <SnapshotsSection />}
-        {activeTab === 'maintenance' && <MaintenanceSection />}
-        {activeTab === 'account' && <AccountTab />}
+      <div className="md:flex md:gap-6">
+        {/* Desktop: vertical sidebar */}
+        <nav className="hidden md:block md:w-56 md:flex-shrink-0">
+          <div className="flex flex-col gap-1 sticky top-8">
+            {TAB_KEYS.map((key) => {
+              const Icon = TAB_ICONS[key];
+              const label = t(TAB_I18N[key]);
+              const active = activeTab === key;
+              return (
+                <button key={key} onClick={() => setActiveTab(key)} title={label}
+                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors ${
+                    active ? 'bg-primary-600 text-white' : 'text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
+                  }`}>
+                  <Icon className="h-5 w-5 flex-shrink-0" />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Tab Content */}
+        <div className="flex-1 min-w-0 bg-surface-secondary rounded-xl border border-border p-5 sm:p-8">
+          {activeTab === 'general' && <GeneralTab />}
+          {activeTab === 'acme' && <AcmeSection />}
+          {activeTab === 'dns' && <DnsSettingsSection />}
+          {activeTab === 'updates' && <ContainerUpdatesSection />}
+          {activeTab === 'import-export' && <ImportExportSection />}
+          {activeTab === 'backups' && <SnapshotsSection />}
+          {activeTab === 'maintenance' && <MaintenanceSection />}
+          {activeTab === 'account' && <AccountTab />}
+        </div>
       </div>
     </div>
   );
