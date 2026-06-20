@@ -61,6 +61,8 @@ def psql(query):
         "docker", "exec", DB_CONTAINER,
         "psql", "-U", DB_USER, "-d", DB_NAME, "-tAF", "\t", "-c", query,
     ])
+    # psql drops a trailing empty field (e.g. NULL metricsPort), so a row may
+    # come back with fewer columns than selected — callers must tolerate it.
     return [line.split("\t") for line in out.splitlines() if line]
 
 
@@ -72,6 +74,7 @@ def list_instances():
     )
     out = []
     for r in rows:
+        r = (r + ["", "", "", ""])[:4]  # pad short rows (NULL metricsPort)
         out.append({
             "id": r[0], "name": r[1], "containerName": r[2],
             "metricsPort": int(r[3]) if r[3] else None,
