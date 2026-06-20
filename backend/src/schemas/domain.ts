@@ -6,7 +6,7 @@ import { DomainName, Description } from './common.js';
 
 const ProviderSchema = z.enum(['MANUAL', 'OVH', 'CLOUDFLARE', 'LOCAL']);
 const CertTypeSchema = z.enum(['LETSENCRYPT', 'MKCERT', 'CUSTOM', 'SELF_SIGNED']);
-const WwwRedirectSchema = z.enum(['NONE', 'TO_APEX', 'TO_WWW']);
+const WwwRedirectSchema = z.enum(['NONE', 'APEX_TO_WWW', 'WWW_TO_APEX']);
 
 export const CreateDomainSchema = z.object({
   name: DomainName,

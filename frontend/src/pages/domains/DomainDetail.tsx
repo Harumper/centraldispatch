@@ -122,6 +122,8 @@ export default function DomainDetail() {
       queryClient.invalidateQueries({ queryKey: ['domain', id] });
       queryClient.invalidateQueries({ queryKey: ['domains'] });
     },
+    onError: (error: { response?: { data?: { error?: string } } }) =>
+      toast.error(error.response?.data?.error || 'Failed to update domain'),
   });
 
   const deleteMutation = useMutation({
