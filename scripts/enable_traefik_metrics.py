@@ -180,6 +180,22 @@ def cmd_list(_args):
         print(f"{i['name']:<28}{i['containerName']:<30}{str(port):<14}{img}")
 
 
+def cmd_prometheus(args):
+    """Génère le bloc de scrape Prometheus prêt à coller (cibles IP:port)."""
+    rows = [i for i in list_instances() if i["metricsPort"]]
+    if not rows:
+        print("# Aucune instance avec metricsPort — lance d'abord `apply`.")
+        return
+    print('  - job_name: "traefik"')
+    print("    metrics_path: /metrics")
+    print("    scrape_interval: 15s")
+    print("    static_configs:")
+    for i in rows:
+        print(f'      - targets: ["{args.host}:{i["metricsPort"]}"]')
+        print(f'        labels: {{ project: "centraldispatch", '
+              f'instance: "{i["containerName"]}", env: "{args.env}" }}')
+
+
 def cmd_apply(args):
     targets = [t.strip() for t in args.only.split(",")] if args.only else None
     taken = used_ports()
@@ -232,6 +248,10 @@ def main():
     a.add_argument("--force", action="store_true", help="Réappliquer même si metricsPort déjà défini")
     a.add_argument("--dry-run", action="store_true", help="Simuler sans rien modifier")
     a.set_defaults(func=cmd_apply)
+    pr = sub.add_parser("prometheus", help="Générer le bloc de scrape Prometheus (cibles IP:port)")
+    pr.add_argument("--host", required=True, help="IP hôte joignable par Prometheus (ex: 10.0.20.10)")
+    pr.add_argument("--env", default="prod", help="Label env (def: prod)")
+    pr.set_defaults(func=cmd_prometheus)
     args = p.parse_args()
     args.func(args)
 
