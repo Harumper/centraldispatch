@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { systemApi } from '../../services/api';
 import TraefikImageSection from './TraefikImageSection';
+import PrometheusSdSection from './PrometheusSdSection';
 
 interface SystemStats {
   traefik?: { total: number; running: number };
@@ -114,6 +115,9 @@ export default function GeneralTab() {
 
       {/* Traefik image */}
       <TraefikImageSection />
+
+      {/* Prometheus auto-discovery */}
+      <PrometheusSdSection />
     </div>
   );
 }

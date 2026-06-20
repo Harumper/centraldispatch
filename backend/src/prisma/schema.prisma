@@ -752,6 +752,10 @@ model AppSettings {
   // Null = fall back to TRAEFIK_IMAGE env / built-in default.
   traefikImage        String?
 
+  // LAN IP/host of the Docker host, reachable by Prometheus, used to build
+  // the http_sd target list (host:metricsPort). Null = SD returns no targets.
+  metricsScrapeHost   String?
+
   // -------------------------------------------------------------------
   // Backup / Snapshot
   // -------------------------------------------------------------------

@@ -44,6 +44,7 @@ export interface TraefikInstance {
   httpPort: number;
   httpsPort: number;
   dashboardPort?: number | null;
+  metricsPort?: number | null;
   positionX: number;
   positionY: number;
   configDirty: boolean;
@@ -331,6 +332,7 @@ export interface AppSettings {
   ovhCredentialId?: string | null;
   defaultCertResolver: string;
   traefikImage?: string | null;
+  metricsScrapeHost?: string | null;
   // Backup
   autoBackupEnabled: boolean;
   autoBackupSchedule: string;

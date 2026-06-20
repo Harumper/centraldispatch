@@ -45,6 +45,7 @@ import { startArchiveCleanup } from './services/archiveCleanup.js';
 import { startHealthCheckScheduler } from './services/healthCheckScheduler.js';
 import { metricsMiddleware } from './middleware/metrics.js';
 import metricsRoute from './routes/metrics.js';
+import prometheusSdRoute from './routes/prometheusSd.js';
 
 // Config
 dotenv.config();
@@ -140,6 +141,8 @@ const authLimiter = rateLimit({
 
 // Prometheus metrics — before rate limiter and auth (no auth required for scraping)
 app.use('/metrics', metricsRoute);
+// Prometheus http_sd target list — also unauthenticated (scraper can't auth)
+app.use('/prometheus-sd', prometheusSdRoute);
 app.use(metricsMiddleware);
 
 app.use(globalLimiter);

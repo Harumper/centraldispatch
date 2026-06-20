@@ -26,6 +26,10 @@ export const UpdateAppSettingsSchema = z.object({
     /^[a-z0-9]+([._/-][a-z0-9]+)*(:[a-zA-Z0-9._-]+)?$/,
     'invalid image reference'
   ).nullable().optional(),
+  metricsScrapeHost: z.string().min(1).max(253).regex(
+    /^[a-zA-Z0-9.-]+$/,
+    'must be a hostname or IP'
+  ).nullable().optional(),
   acmeChallengeType: AcmeChallengeTypeSchema.optional(),
   dnsProvider: z.string().max(64).nullable().optional(),
   dnsDelayBeforeCheck: z.number().int().min(0).max(3600).or(z.string().regex(/^\d+$/)).optional(),
