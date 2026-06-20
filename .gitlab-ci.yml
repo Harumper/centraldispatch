@@ -113,6 +113,9 @@ deploy_dev:
     - echo "Copying backend scripts..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
     - scp -r backend/scripts/ $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/backend/
+    - echo "Copying ops scripts..."
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/scripts"
+    - scp scripts/*.py $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/scripts/
     - echo "Logging into registry..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
@@ -167,6 +170,9 @@ deploy_prod:
     - echo "Copying backend scripts..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
     - scp backend/scripts/*.js $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/backend/scripts/
+    - echo "Copying ops scripts..."
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/scripts"
+    - scp scripts/*.py $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/scripts/
     - echo "Logging into registry..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
