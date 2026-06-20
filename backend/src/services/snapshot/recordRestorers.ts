@@ -9,6 +9,7 @@
 import prisma from '../../config/database.js';
 import type {
   DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole,
+  WwwRedirect, WafMode, WafLevel,
 } from '@prisma/client';
 import {
   findInstanceByName, findDomainByName, findBackendByHost,
@@ -35,13 +36,21 @@ export async function restoreInstance(raw: Record<string, unknown>, ctx: Context
   await prisma.traefikInstance.create({
     data: {
       name,
+      description: (raw.description as string) || null,
       role: (raw.role as TraefikRole) || 'DISPATCHER',
       containerName: (raw.containerName as string) || name,
       httpPort: (raw.httpPort as number) || 80,
       httpsPort: (raw.httpsPort as number) || 443,
       dashboardPort: (raw.dashboardPort as number) || null,
+      metricsPort: (raw.metricsPort as number) || null,
+      dockerEnabled: (raw.dockerEnabled as boolean) ?? false,
       dockerNetwork: (raw.dockerNetwork as string) || 'traefik_network',
+      dockerExposedByDefault: (raw.dockerExposedByDefault as boolean) ?? false,
       wafEnabled: (raw.wafEnabled as boolean) ?? false,
+      wafMode: (raw.wafMode as WafMode) || 'BLOCK',
+      wafLevel: (raw.wafLevel as WafLevel) || 'MEDIUM',
+      positionX: (raw.positionX as number) ?? 0,
+      positionY: (raw.positionY as number) ?? 0,
       parentId: (raw.parentId as string) || null,
     },
   });
@@ -70,6 +79,11 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
   const existing = await findDomainByName(name);
   if (existing) { ctx.ids.domains.set(name, existing.id); ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
+  // Only restore the OVH credential link if that credential still exists,
+  // otherwise the foreign key would reject the whole create.
+  const ovhId = raw.ovhCredentialId as string | undefined;
+  const ovhCredentialId = ovhId && await prisma.ovhCredential.findUnique({ where: { id: ovhId } })
+    ? ovhId : null;
   const created = await prisma.domain.create({
     data: {
       name,
@@ -78,6 +92,12 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
       certificateType: (raw.certificateType as CertificateType) || 'LETSENCRYPT',
       traefikId: (raw.traefikId as string) || ctx.options.defaultTraefikId || null,
       wildcardSans: (raw.wildcardSans as string[]) || [],
+      wwwRedirect: (raw.wwwRedirect as WwwRedirect) || 'NONE',
+      forceHttps: (raw.forceHttps as boolean) ?? true,
+      autoSync: (raw.autoSync as boolean) ?? false,
+      ovhCredentialId,
+      positionX: (raw.positionX as number) ?? 0,
+      positionY: (raw.positionY as number) ?? 0,
     },
   });
   ctx.ids.domains.set(name, created.id);
