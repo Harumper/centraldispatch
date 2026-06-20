@@ -9,7 +9,10 @@
     "importExport": "Import / Export",
     "backups": "Sauvegardes",
     "maintenance": "Maintenance",
-    "account": "Compte"
+    "account": "Compte",
+    "certificates": "Certificats",
+    "data": "Données",
+    "system": "Système"
   },
   "general": {
     "application": "Application",
