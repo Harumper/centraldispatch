@@ -63,7 +63,7 @@ export async function deployInstance(
   const configPath: string = path.join(CONFIG_BASE_PATH, instance.containerName);
 
   // Create docker-compose for this instance
-  const composeContent: DockerComposeStructure = generateDockerCompose(instance as InstanceForDeploy, configPath, credentialContext);
+  const composeContent: DockerComposeStructure = await generateDockerCompose(instance as InstanceForDeploy, configPath, credentialContext);
 
   await fs.writeFile(
     path.join(configPath, 'docker-compose.yml'),

@@ -38,6 +38,7 @@ export const traefikApi = {
   stop: (id: string) => api.post(`/traefik/instances/${id}/stop`),
   update: (id: string) => api.post(`/traefik/instances/${id}/update`),
   getVersion: (id: string) => api.get(`/traefik/instances/${id}/version`),
+  getAvailableVersions: () => api.get('/traefik/traefik-versions'),
   getHierarchy: () => api.get('/traefik/hierarchy'),
   // Entry Points
   getEntryPoints: (id: string) => api.get(`/traefik/instances/${id}/entrypoints`),

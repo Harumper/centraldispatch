@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { systemApi } from '../../services/api';
+import TraefikImageSection from './TraefikImageSection';
 
 interface SystemStats {
   traefik?: { total: number; running: number };
-  domains?: { total: number; active: number };
+  domains?: { total: number; syncFailed: number };
   routes?: number;
   dnsRecords?: number;
 }
@@ -52,7 +53,9 @@ export default function GeneralTab() {
           <div className="p-4 bg-surface-tertiary rounded-lg">
             <p className="text-xs text-content-secondary mb-1">{t('settings:general.domains')}</p>
             <p className="text-xl font-bold text-content-primary">{stats?.domains?.total || 0}</p>
-            <p className="text-green-400 text-xs">{stats?.domains?.active || 0} {t('settings:general.active')}</p>
+            {stats?.domains?.syncFailed
+              ? <p className="text-red-400 text-xs">{stats.domains.syncFailed} {t('settings:general.syncFailed', 'sync échouée')}</p>
+              : <p className="text-green-400 text-xs">{t('settings:general.allSynced', 'sync OK')}</p>}
           </div>
           <div className="p-4 bg-surface-tertiary rounded-lg">
             <p className="text-xs text-content-secondary mb-1">{t('settings:general.routes')}</p>
@@ -108,6 +111,9 @@ export default function GeneralTab() {
           </select>
         </div>
       </div>
+
+      {/* Traefik image */}
+      <TraefikImageSection />
     </div>
   );
 }

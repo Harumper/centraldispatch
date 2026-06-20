@@ -22,6 +22,10 @@ export const UpdateAppSettingsSchema = z.object({
   acmeEmail: z.string().email().max(254).nullable().optional(),
   acmeServer: z.string().url().max(512).optional(),
   defaultCertResolver: z.string().max(64).optional(),
+  traefikImage: z.string().min(1).max(200).regex(
+    /^[a-z0-9]+([._/-][a-z0-9]+)*(:[a-zA-Z0-9._-]+)?$/,
+    'invalid image reference'
+  ).nullable().optional(),
   acmeChallengeType: AcmeChallengeTypeSchema.optional(),
   dnsProvider: z.string().max(64).nullable().optional(),
   dnsDelayBeforeCheck: z.number().int().min(0).max(3600).or(z.string().regex(/^\d+$/)).optional(),

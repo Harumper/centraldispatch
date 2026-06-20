@@ -330,6 +330,7 @@ export interface AppSettings {
   dnsResolvers: string[];
   ovhCredentialId?: string | null;
   defaultCertResolver: string;
+  traefikImage?: string | null;
   // Backup
   autoBackupEnabled: boolean;
   autoBackupSchedule: string;

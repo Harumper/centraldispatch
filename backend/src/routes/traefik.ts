@@ -6,6 +6,7 @@ import entrypointsRouter from './traefik/entrypoints.js';
 import configRouter from './traefik/config.js';
 import discoveryRouter from './traefik/discovery.js';
 import wafRouter from './traefik/waf.js';
+import versionsRouter from './traefik/versions.js';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/', entrypointsRouter);
 router.use('/', configRouter);
 router.use('/', discoveryRouter);
 router.use('/', wafRouter);
+router.use('/', versionsRouter);
 
 export default router;

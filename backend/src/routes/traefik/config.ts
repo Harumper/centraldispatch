@@ -25,7 +25,7 @@ router.get('/instances/:id/config-preview', async (req, res) => {
     // Generate docker-compose preview
     const path = await import('path');
     const configPath = path.join(traefikService.configBasePath, instance.containerName);
-    const dockerCompose = traefikService.generateDockerCompose(instance, configPath);
+    const dockerCompose = await traefikService.generateDockerCompose(instance, configPath);
 
     // Return as YAML strings for display
     res.json({

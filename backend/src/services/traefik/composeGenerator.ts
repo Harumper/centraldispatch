@@ -7,7 +7,8 @@
 import path from 'path';
 import Docker from 'dockerode';
 import { decrypt } from '../../utils/encryption.js';
-import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, TRAEFIK_IMAGE } from './dockerClient.js';
+import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH } from './dockerClient.js';
+import { resolveTraefikImage } from '../appSettingsService.js';
 
 /** Instance from Prisma with config and entryPoints relations */
 export interface InstanceForDeploy {
@@ -96,11 +97,12 @@ function buildDnsEnvVars(credentialContext: CredentialContext): string[] {
  * @param credentialContext - { globalSettings, ovhCredential } for DNS challenge env vars
  * @returns The docker-compose structure
  */
-export function generateDockerCompose(
+export async function generateDockerCompose(
   instance: InstanceForDeploy,
   configPath: string,
   credentialContext: CredentialContext = {}
-): DockerComposeStructure {
+): Promise<DockerComposeStructure> {
+  const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
 
@@ -135,7 +137,7 @@ export function generateDockerCompose(
   const environment: string[] = buildDnsEnvVars(credentialContext);
 
   const serviceConfig: ComposeServiceConfig = {
-    image: TRAEFIK_IMAGE,
+    image,
     container_name: instance.containerName,
     restart: 'unless-stopped',
     expose: isInternalOnly ? ['80'] : undefined,
@@ -189,6 +191,7 @@ export async function createContainer(
   configPath: string,
   credentialContext: CredentialContext = {}
 ): Promise<Docker.Container> {
+  const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
 
@@ -226,7 +229,7 @@ export async function createContainer(
   const Env: string[] = buildDnsEnvVars(credentialContext);
 
   const containerConfig: Docker.ContainerCreateOptions = {
-    Image: TRAEFIK_IMAGE,
+    Image: image,
     name: instance.containerName,
     ExposedPorts,
     Env: Env.length > 0 ? Env : undefined,

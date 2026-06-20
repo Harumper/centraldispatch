@@ -748,6 +748,10 @@ model AppSettings {
   // General settings
   defaultCertResolver String  @default("letsencrypt")
 
+  // Pinned Traefik image for managed instances (e.g. "traefik:v3.7.5").
+  // Null = fall back to TRAEFIK_IMAGE env / built-in default.
+  traefikImage        String?
+
   // -------------------------------------------------------------------
   // Backup / Snapshot
   // -------------------------------------------------------------------

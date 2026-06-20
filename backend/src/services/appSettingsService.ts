@@ -7,6 +7,7 @@
  */
 import prisma from '../config/database.js';
 import type { AppSettings } from '@prisma/client';
+import { TRAEFIK_IMAGE } from './traefik/dockerClient.js';
 
 let cached: AppSettings | null = null;
 let cachePromise: Promise<AppSettings> | null = null;
@@ -38,6 +39,15 @@ export async function refreshSettings(): Promise<AppSettings> {
     try { listener(next); } catch (err) { console.error('[appSettings] listener failed:', err); }
   }
   return next;
+}
+
+/**
+ * Effective Traefik image for managed instances:
+ * DB setting (traefikImage) → TRAEFIK_IMAGE env → built-in default.
+ */
+export async function resolveTraefikImage(): Promise<string> {
+  const settings = await getSettings();
+  return settings.traefikImage?.trim() || TRAEFIK_IMAGE;
 }
 
 /** Subscribe to settings changes. Returns the unsubscribe handle. */

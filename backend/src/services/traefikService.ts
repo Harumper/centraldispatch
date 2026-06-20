@@ -150,7 +150,7 @@ class TraefikService {
     );
   }
 
-  generateDockerCompose(instance: InstanceForDeploy, configPath: string): DockerComposeStructure {
+  async generateDockerCompose(instance: InstanceForDeploy, configPath: string): Promise<DockerComposeStructure> {
     const credentialContext: CredentialContext = {
       globalSettings: this._globalSettings,
       ovhCredential: this._ovhCredential
