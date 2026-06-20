@@ -82,7 +82,10 @@ function Field({ label, hint, children }: FieldProps) {
   );
 }
 
-export default function MaintenanceSection() {
+type MaintGroup = 'backups' | 'certRenewal' | 'logs' | 'other';
+
+export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }) {
+  const show = (g: MaintGroup) => !groups || groups.includes(g);
   const qc = useQueryClient();
   const [form, setForm] = useState<FormState | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -117,6 +120,7 @@ export default function MaintenanceSection() {
 
   return (
     <div className="space-y-6">
+      {show('backups') && (
       <Section title="Snapshots / Backups" Icon={ArchiveBoxIcon}
         description="Scheduled snapshot creation and retention policy.">
         <Field label="Enabled">
@@ -138,7 +142,9 @@ export default function MaintenanceSection() {
             className={inputClass} />
         </Field>
       </Section>
+      )}
 
+      {show('certRenewal') && (
       <Section title="Certificate renewal" Icon={ShieldCheckIcon}
         description="When and how often to check for expiring certificates.">
         <Field label="Enabled">
@@ -160,7 +166,9 @@ export default function MaintenanceSection() {
             className={inputClass} />
         </Field>
       </Section>
+      )}
 
+      {show('logs') && (
       <Section title="Log retention" Icon={ClockIcon}
         description="How long the system keeps logs and archived records before purging.">
         <Field label="Audit logs (days)">
@@ -179,8 +187,10 @@ export default function MaintenanceSection() {
             className={inputClass} />
         </Field>
       </Section>
+      )}
 
-      <Section title="Other" Icon={BoltIcon}>
+      {show('other') && (
+      <Section title="Emergency access & health" Icon={BoltIcon}>
         <Field label="Emergency access duration (minutes)" hint="How long an emergency token stays valid.">
           <input type="number" min={1} max={1440}
             value={Math.round(form.emergencyAccessDurationMs / 60_000)}
@@ -194,6 +204,7 @@ export default function MaintenanceSection() {
             className={inputClass} />
         </Field>
       </Section>
+      )}
 
       <div className="flex justify-end gap-2 sticky bottom-4 bg-surface-secondary/95 backdrop-blur-sm p-3 rounded-xl border border-border shadow-lg">
         <button

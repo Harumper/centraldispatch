@@ -62,6 +62,7 @@ export default function Settings() {
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <AcmeSection />
             <DnsSettingsSection />
+            <MaintenanceSection groups={['certRenewal']} />
           </div>
         )}
 
@@ -69,13 +70,14 @@ export default function Settings() {
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <ImportExportSection />
             <SnapshotsSection />
+            <MaintenanceSection groups={['backups']} />
           </div>
         )}
 
         {activeTab === 'system' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <ContainerUpdatesSection />
-            <MaintenanceSection />
+            <MaintenanceSection groups={['logs', 'other']} />
           </div>
         )}
 
