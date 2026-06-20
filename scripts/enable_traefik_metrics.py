@@ -246,7 +246,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list", help="Lister les instances et leur metricsPort").set_defaults(func=cmd_list)
     a = sub.add_parser("apply", help="Assigner metricsPort + recréer les conteneurs")
-    a.add_argument("--base", type=int, default=28082, help="Premier port hôte (def: 28082)")
+    a.add_argument("--base", type=int, default=23100, help="Premier port hôte (def: 23100)")
     a.add_argument("--only", default="", help="Limiter à certaines instances (noms séparés par des virgules)")
     a.add_argument("--force", action="store_true", help="Réappliquer même si metricsPort déjà défini")
     a.add_argument("--dry-run", action="store_true", help="Simuler sans rien modifier")

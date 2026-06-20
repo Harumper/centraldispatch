@@ -14,6 +14,22 @@ import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../
 
 const router = Router();
 
+// Base host port for Traefik Prometheus metrics. New instances get the first
+// free port from here, keeping a compact, logical 231xx sequence.
+const METRICS_PORT_BASE = Number(process.env.METRICS_PORT_BASE) || 23100;
+
+/** First unused metrics host port from the base. */
+async function nextFreeMetricsPort(): Promise<number> {
+  const rows = await prisma.traefikInstance.findMany({
+    where: { metricsPort: { not: null } },
+    select: { metricsPort: true },
+  });
+  const used = new Set(rows.map(r => r.metricsPort));
+  let port = METRICS_PORT_BASE;
+  while (used.has(port)) port++;
+  return port;
+}
+
 /**
  * Validate that a port number is between 1 and 65535.
  * Throws if invalid.
@@ -86,6 +102,10 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
 
     const containerName = `traefik-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 
+    // Auto-assign the next free metrics port if none was provided, so new
+    // instances are scraped by Prometheus (http_sd) without manual setup.
+    const resolvedMetricsPort = metricsPort ?? await nextFreeMetricsPort();
+
     const instance = await prisma.traefikInstance.create({
       data: {
         name,
@@ -96,7 +116,7 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
         httpPort: httpPort || 80,
         httpsPort: httpsPort || 443,
         dashboardPort,
-        metricsPort,
+        metricsPort: resolvedMetricsPort,
         positionX: positionX || 0,
         positionY: positionY || 0,
         dockerEnabled: dockerEnabled || false,
