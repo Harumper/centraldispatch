@@ -7,7 +7,7 @@
 import path from 'path';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
-import { docker, CONFIG_BASE_PATH } from './dockerClient.js';
+import { docker, CONFIG_BASE_PATH, TRAEFIK_IMAGE } from './dockerClient.js';
 import type { InstanceForDeploy } from './composeGenerator.js';
 
 /** Result from stop/start operations */
@@ -179,7 +179,7 @@ export async function updateInstance(
 
     // Get real image name from container inspect (avoids sha256 digest)
     const containerDetails = await container.inspect();
-    const imageName: string = containerDetails.Config?.Image || containerInfo.Image || 'traefik:latest';
+    const imageName: string = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;
 
     // 2. Pull the latest image
     console.log(`Pulling latest image ${imageName} for ${instance.containerName}...`);

@@ -2,6 +2,7 @@ import prisma from '../../config/database.js';
 import Docker from 'dockerode';
 import { logError } from '../errorLogService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
+import { TRAEFIK_IMAGE } from '../traefik/dockerClient.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 export interface PullProgressEvent {
@@ -74,7 +75,7 @@ async function updateInstanceWithProgress(
 
     // Get the real image name (not sha256 digest)
     const containerDetails = await container.inspect();
-    const imageName = containerDetails.Config?.Image || containerInfo.Image || 'traefik:latest';
+    const imageName = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;
 
     // Pre-flight: check if update is needed
     emit('pulling', 'in_progress', 'Checking for updates...');

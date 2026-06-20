@@ -7,7 +7,7 @@
 import path from 'path';
 import Docker from 'dockerode';
 import { decrypt } from '../../utils/encryption.js';
-import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH } from './dockerClient.js';
+import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, TRAEFIK_IMAGE } from './dockerClient.js';
 
 /** Instance from Prisma with config and entryPoints relations */
 export interface InstanceForDeploy {
@@ -135,7 +135,7 @@ export function generateDockerCompose(
   const environment: string[] = buildDnsEnvVars(credentialContext);
 
   const serviceConfig: ComposeServiceConfig = {
-    image: 'traefik:latest',
+    image: TRAEFIK_IMAGE,
     container_name: instance.containerName,
     restart: 'unless-stopped',
     expose: isInternalOnly ? ['80'] : undefined,
@@ -226,7 +226,7 @@ export async function createContainer(
   const Env: string[] = buildDnsEnvVars(credentialContext);
 
   const containerConfig: Docker.ContainerCreateOptions = {
-    Image: 'traefik:latest',
+    Image: TRAEFIK_IMAGE,
     name: instance.containerName,
     ExposedPorts,
     Env: Env.length > 0 ? Env : undefined,

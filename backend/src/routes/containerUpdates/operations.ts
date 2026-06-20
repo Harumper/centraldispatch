@@ -5,6 +5,7 @@
 
 import { Router } from 'express';
 import prisma from '../../config/database.js';
+import { TRAEFIK_IMAGE } from '../../services/traefik/dockerClient.js';
 import {
   getUpdateConfig,
   updateConfig,
@@ -145,7 +146,7 @@ router.post('/check/:instanceId', requirePermission('containers:update'), async 
     }
 
     const containerInfo = containers[0];
-    const imageName = containerInfo.Image || 'traefik:latest';
+    const imageName = containerInfo.Image || TRAEFIK_IMAGE;
 
     const result = await checkContainerUpdate(containerInfo.Id, imageName);
 
