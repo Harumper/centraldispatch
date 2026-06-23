@@ -43,6 +43,30 @@ async function pullLatestImage(
   });
 }
 
+/** Exact-name container lookup (Docker name filter is a substring match). */
+async function findContainerByName(name: string) {
+  const list = await docker.listContainers({ all: true, filters: { name: [name] } });
+  return list.find(c => c.Names.some(n => n.replace(/^\//, '') === name)) || null;
+}
+
+/** Best-effort force-remove of a container by exact name. */
+async function removeContainerByName(name: string): Promise<void> {
+  try {
+    const info = await findContainerByName(name);
+    if (info) await docker.getContainer(info.Id).remove({ force: true });
+  } catch { /* best-effort */ }
+}
+
+/** Poll up to ~10s for a container to be running. */
+async function waitForRunning(name: string): Promise<boolean> {
+  for (let i = 0; i < 2; i++) {
+    await new Promise(r => setTimeout(r, 5000));
+    const info = await findContainerByName(name);
+    if (info && info.State === 'running') return true;
+  }
+  return false;
+}
+
 /**
  * Update a single Traefik instance with optional progress callbacks.
  * Includes rollback on deploy failure and health verification.
@@ -61,17 +85,11 @@ async function updateInstanceWithProgress(
   console.log(`[ContainerUpdate] Updating instance: ${instance.name}`);
 
   try {
-    // Find the container
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
-
-    if (containers.length === 0) {
+    // Find the container (exact name match)
+    const containerInfo = await findContainerByName(instance.containerName);
+    if (!containerInfo) {
       throw new Error(`Container ${instance.containerName} not found`);
     }
-
-    const containerInfo = containers[0];
     const container = docker.getContainer(containerInfo.Id);
 
     // Get the real image name (not sha256 digest)
@@ -103,7 +121,11 @@ async function updateInstanceWithProgress(
     });
     emit('pulling', 'done', `Image pulled: ${targetImage}`);
 
-    // Step 2: Stop
+    const rollbackName = `${instance.containerName}-rollback`;
+    // Drop any stale rollback container left by a prior failed run.
+    await removeContainerByName(rollbackName);
+
+    // Step 2: Stop the old container
     if (containerInfo.State === 'running') {
       emit('stopping', 'in_progress', `Stopping container: ${instance.containerName}`);
       await container.stop();
@@ -112,48 +134,42 @@ async function updateInstanceWithProgress(
       emit('stopping', 'done', 'Container was not running');
     }
 
-    // Step 3: Remove
-    emit('removing', 'in_progress', `Removing old container: ${instance.containerName}`);
-    await container.remove();
-    emit('removing', 'done', 'Old container removed');
+    // Step 3: Preserve the old container (rename) instead of deleting it, so it
+    // can be restored if the new one fails. It is stopped, so it holds no host
+    // ports while the new container binds them.
+    emit('removing', 'in_progress', 'Preserving previous container for rollback');
+    await container.rename({ name: rollbackName });
+    emit('removing', 'done', 'Previous container preserved');
 
-    // Step 4: Deploy
-    emit('deploying', 'in_progress', `Re-deploying instance: ${instance.name}`);
-    const traefikServiceModule = await import('../traefikService.js');
-    const traefikService = traefikServiceModule.default;
-
+    // Step 4 + 5: Deploy the new container and verify it runs. Any failure
+    // rolls back to the preserved container so the instance is never left down.
+    const traefikService = (await import('../traefikService.js')).default;
     try {
+      emit('deploying', 'in_progress', `Re-deploying instance: ${instance.name}`);
       await traefikService.deployInstance(instanceId);
+      emit('deploying', 'done', 'Instance redeployed');
+
+      emit('verifying', 'in_progress', 'Waiting for container to start...');
+      if (!(await waitForRunning(instance.containerName))) {
+        throw new Error('Verification failed: container is not running after deploy');
+      }
+      emit('verifying', 'done', 'Container is running');
     } catch (deployError) {
-      emit('rollback', 'in_progress', 'Deploy failed. Attempting to redeploy with existing config...');
+      emit('rollback', 'in_progress', 'Deploy failed — restoring previous container…');
+      await removeContainerByName(instance.containerName);
       try {
-        await traefikService.deployInstance(instanceId);
-        emit('rollback', 'done', 'Redeploy succeeded');
-      } catch (rollbackError) {
-        emit('rollback', 'error', `Redeploy also failed: ${(rollbackError as Error).message}`);
+        const old = docker.getContainer(rollbackName);
+        await old.rename({ name: instance.containerName });
+        await old.start();
+        emit('rollback', 'done', 'Previous container restored — service preserved');
+      } catch (rbErr) {
+        emit('rollback', 'error', `Restore failed: ${(rbErr as Error).message}`);
       }
       throw new Error(`Deploy failed: ${(deployError as Error).message}`);
     }
-    emit('deploying', 'done', 'Instance redeployed');
 
-    // Step 5: Verify health (check at 5s, then 10s)
-    emit('verifying', 'in_progress', 'Waiting for container to start...');
-    await new Promise(resolve => setTimeout(resolve, 5000));
-
-    let postContainers = await docker.listContainers({
-      filters: { name: [instance.containerName] }
-    });
-    if (postContainers.length === 0 || postContainers[0].State !== 'running') {
-      emit('verifying', 'in_progress', 'Container not ready yet, waiting 5 more seconds...');
-      await new Promise(resolve => setTimeout(resolve, 5000));
-      postContainers = await docker.listContainers({
-        filters: { name: [instance.containerName] }
-      });
-    }
-    if (postContainers.length === 0 || postContainers[0].State !== 'running') {
-      throw new Error('Verification failed: container is not running after deploy');
-    }
-    emit('verifying', 'done', 'Container is running and healthy');
+    // Success — drop the preserved rollback container.
+    await removeContainerByName(rollbackName);
 
     // Log the update
     await logUpdateSuccess(instance, imageName);
