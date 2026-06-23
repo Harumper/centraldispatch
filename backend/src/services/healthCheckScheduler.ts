@@ -6,14 +6,20 @@
  */
 
 import { ServiceStatus } from '@prisma/client';
+import Docker from 'dockerode';
 import prisma from '../config/database.js';
 import { performHealthCheck } from '../routes/services/healthCheck.js';
 import { healthcheckRunsTotal, healthcheckChecksTotal, healthcheckDuration, healthcheckTransitions } from './metrics/registry.js';
 
 const SCHEDULER_INTERVAL_MS = 30 * 1000; // Run every 30 seconds
 const FAIL_THRESHOLD = 3; // Consecutive failures before OFFLINE
+const INSTANCE_DOWN_THRESHOLD = 2; // Consecutive down checks before alerting (debounce deploys)
+
+const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
+const instanceDownCounts = new Map<string, number>();
 
 let isRunning = false;
+let isCheckingInstances = false;
 
 async function runHealthChecks(): Promise<void> {
   if (isRunning) return; // Prevent overlap
@@ -90,6 +96,68 @@ async function runHealthChecks(): Promise<void> {
 }
 
 /**
+ * Liveness check for Traefik instance containers. The service health check
+ * only probes backends — nothing watched the Traefik containers themselves,
+ * so an instance going down raised no alert. This fills that gap: an instance
+ * that should be RUNNING but whose container isn't → status ERROR + alert
+ * (after a short debounce to ignore transient deploy windows); recovery flips
+ * it back and notifies.
+ */
+async function runInstanceLivenessChecks(): Promise<void> {
+  if (isCheckingInstances) return;
+  isCheckingInstances = true;
+  try {
+    const instances = await prisma.traefikInstance.findMany();
+    for (const inst of instances) {
+      // Skip instances that are not expected to be running.
+      if (inst.status === 'STOPPED' || inst.status === 'PENDING') {
+        instanceDownCounts.delete(inst.id);
+        continue;
+      }
+
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { name: [inst.containerName] },
+      });
+      const running = containers.length > 0 && containers[0].State === 'running';
+
+      if (running) {
+        instanceDownCounts.delete(inst.id);
+        if (inst.status === 'ERROR') {
+          await prisma.traefikInstance.update({ where: { id: inst.id }, data: { status: 'RUNNING' } });
+          console.log(`[Liveness] Traefik instance ${inst.name} recovered`);
+          triggerInstanceNotification('started', inst.name);
+        }
+        continue;
+      }
+
+      // Container is down. Debounce before alerting to avoid deploy false-alarms.
+      const count = (instanceDownCounts.get(inst.id) || 0) + 1;
+      instanceDownCounts.set(inst.id, count);
+      if (count >= INSTANCE_DOWN_THRESHOLD && inst.status === 'RUNNING') {
+        await prisma.traefikInstance.update({ where: { id: inst.id }, data: { status: 'ERROR' } });
+        console.log(`[Liveness] Traefik instance ${inst.name} is DOWN (${count} checks)`);
+        triggerInstanceNotification('stopped', inst.name);
+      }
+    }
+  } catch (error) {
+    console.error('[Liveness] Instance check error:', error);
+  } finally {
+    isCheckingInstances = false;
+  }
+}
+
+async function triggerInstanceNotification(type: 'stopped' | 'started', name: string): Promise<void> {
+  try {
+    const { notifyContainerStopped, notifyContainerStarted } = await import('./notification/eventNotifiers.js');
+    if (type === 'stopped') await notifyContainerStopped(name);
+    else await notifyContainerStarted(name);
+  } catch (err) {
+    console.error(`[Liveness] Failed to send ${type} notification for ${name}:`, err);
+  }
+}
+
+/**
  * Trigger notification for health events (fire-and-forget).
  */
 async function triggerNotification(type: 'unhealthy' | 'recovered', serviceName: string, error?: string): Promise<void> {
@@ -114,12 +182,15 @@ export function startHealthCheckScheduler(): void {
   // Run once at startup (after 10s delay to let services initialize)
   setTimeout(() => {
     runHealthChecks().catch(err => console.error('[HealthCheck] Initial run failed:', err));
+    runInstanceLivenessChecks().catch(err => console.error('[Liveness] Initial run failed:', err));
   }, 10000);
 
   // Then every 30 seconds
   setInterval(() => {
     runHealthChecks().catch(err => console.error('[HealthCheck] Scheduled run failed:', err));
+    runInstanceLivenessChecks().catch(err => console.error('[Liveness] Scheduled run failed:', err));
   }, SCHEDULER_INTERVAL_MS);
 
   console.log(`[HealthCheck] Scheduler started — checking every ${SCHEDULER_INTERVAL_MS / 1000}s, threshold: ${FAIL_THRESHOLD} failures`);
+  console.log(`[Liveness] Traefik instance liveness monitoring enabled (alert after ${INSTANCE_DOWN_THRESHOLD} down checks)`);
 }
