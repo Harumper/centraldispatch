@@ -3,6 +3,7 @@ import Docker from 'dockerode';
 import { logError } from '../errorLogService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
 import { TRAEFIK_IMAGE } from '../traefik/dockerClient.js';
+import { resolveTraefikImage } from '../appSettingsService.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 export interface PullProgressEvent {
@@ -90,14 +91,17 @@ async function updateInstanceWithProgress(
       console.log('[ContainerUpdate] Pre-flight check failed, proceeding with update');
     }
 
-    // Step 1: Pull
-    emit('pulling', 'in_progress', `Pulling image: ${imageName}`);
-    await pullLatestImage(imageName, (event) => {
+    // Step 1: Pull the image the recreate will actually use (resolved target,
+    // which may differ from the running image), BEFORE removing the old
+    // container — so a pull failure aborts without taking the instance down.
+    const targetImage = await resolveTraefikImage();
+    emit('pulling', 'in_progress', `Pulling image: ${targetImage}`);
+    await pullLatestImage(targetImage, (event) => {
       if (event.id && event.status) {
-        emit('pulling', 'in_progress', `Pulling image: ${imageName}`, `${event.id}: ${event.status} ${event.progress || ''}`);
+        emit('pulling', 'in_progress', `Pulling image: ${targetImage}`, `${event.id}: ${event.status} ${event.progress || ''}`);
       }
     });
-    emit('pulling', 'done', `Image pulled: ${imageName}`);
+    emit('pulling', 'done', `Image pulled: ${targetImage}`);
 
     // Step 2: Stop
     if (containerInfo.State === 'running') {

@@ -10,6 +10,26 @@ import { decrypt } from '../../utils/encryption.js';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 
+/**
+ * Ensure an image is present locally, pulling it if missing. Without this,
+ * createContainer fails with "no such image" when the configured Traefik
+ * image isn't cached — which can leave an instance down after a recreate.
+ */
+export async function ensureImagePulled(image: string): Promise<void> {
+  try {
+    await docker.getImage(image).inspect();
+    return; // already present
+  } catch {
+    // not cached locally — pull below
+  }
+  await new Promise<void>((resolve, reject) => {
+    docker.pull(image, (err: Error | null, stream: NodeJS.ReadableStream) => {
+      if (err) return reject(err);
+      docker.modem.followProgress(stream, (e: Error | null) => (e ? reject(e) : resolve()));
+    });
+  });
+}
+
 /** Instance from Prisma with config and entryPoints relations */
 export interface InstanceForDeploy {
   id: string;
@@ -249,6 +269,9 @@ export async function createContainer(
   if (Object.keys(PortBindings).length > 0) {
     containerConfig.HostConfig!.PortBindings = PortBindings;
   }
+
+  // Pull the image first so creation never fails on a missing local image.
+  await ensureImagePulled(image);
 
   const container: Docker.Container = await docker.createContainer(containerConfig);
 
