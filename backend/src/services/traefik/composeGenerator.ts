@@ -5,10 +5,16 @@
  */
 
 import path from 'path';
+import fs from 'fs/promises';
 import Docker from 'dockerode';
 import { decrypt } from '../../utils/encryption.js';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
+
+// A3/NONROOT: UID/GID non-root des instances Traefik générées. Valeurs arbitraires
+// hors plage système ; l'image officielle traefik n'a pas d'utilisateur dédié.
+export const TRAEFIK_RUN_UID = 2000;
+export const TRAEFIK_RUN_GID = 2000;
 
 /**
  * Ensure an image is present locally, pulling it if missing. Without this,
@@ -159,6 +165,10 @@ export async function generateDockerCompose(
   const serviceConfig: ComposeServiceConfig = {
     image,
     container_name: instance.containerName,
+    // A3/NONROOT: run as non-root with only the capability needed to bind 80/443.
+    user: `${TRAEFIK_RUN_UID}:${TRAEFIK_RUN_GID}`,
+    cap_drop: ['ALL'],
+    cap_add: ['NET_BIND_SERVICE'],
     restart: 'unless-stopped',
     expose: isInternalOnly ? ['80'] : undefined,
     ports: ports.length > 0 ? ports : undefined,
@@ -253,6 +263,8 @@ export async function createContainer(
   const containerConfig: Docker.ContainerCreateOptions = {
     Image: image,
     name: instance.containerName,
+    // A3/NONROOT: run the instance as a non-root user.
+    User: `${TRAEFIK_RUN_UID}:${TRAEFIK_RUN_GID}`,
     ExposedPorts,
     Env: Env.length > 0 ? Env : undefined,
     HostConfig: {
@@ -264,6 +276,10 @@ export async function createContainer(
         `${hostPath}/letsencrypt:/letsencrypt`,
         `${HOST_CERTS_PATH}:/certs:ro`
       ],
+      // A3/NONROOT: drop every capability, keep only NET_BIND_SERVICE so the
+      // non-root process can still bind privileged ports 80/443.
+      CapDrop: ['ALL'],
+      CapAdd: ['NET_BIND_SERVICE'],
       RestartPolicy: { Name: 'unless-stopped' },
       NetworkMode: 'traefik_network'
     }
@@ -273,6 +289,12 @@ export async function createContainer(
     containerConfig.HostConfig!.PortBindings = PortBindings;
   }
 
+  // A3/NONROOT: make /letsencrypt owned by the runtime UID before start. For the
+  // Master (the only instance carrying acme.json) this also enforces acme.json is
+  // 600 + uid 2000, aborting otherwise to avoid Let's Encrypt re-issuance. For
+  // dispatchers (empty /letsencrypt) it is a no-op on acme.json.
+  await ensureLetsencryptOwnership(configPath, instance.role);
+
   // Pull the image first so creation never fails on a missing local image.
   await ensureImagePulled(image);
 
@@ -280,4 +302,56 @@ export async function createContainer(
 
   await container.start();
   return container;
+}
+
+/**
+ * A3/NONROOT — make <configPath>/letsencrypt usable by the non-root runtime UID,
+ * WITHOUT ever re-issuing certificates. Two regimes by role:
+ *
+ *  - ALL roles: chown the dir (and any present entries) to the runtime UID/GID and
+ *    chmod the DIRECTORY only to 700. `chown(2)` does NOT change st_mode, so an
+ *    existing acme.json keeps its 600. All steps are best-effort and the entry
+ *    loop is a no-op when /letsencrypt is empty (dispatchers) — it never touches
+ *    a non-existent acme.json and never throws on an empty dir.
+ *
+ *  - MASTER only (the sole instance carrying acme.json): additionally re-affirm
+ *    acme.json to 600 and VERIFY it is exactly 600 + owned by the runtime UID
+ *    before start. If not, THROW — aborting the deploy rather than letting Traefik
+ *    crash-loop or silently re-issue (Let's Encrypt rate-limit guard). A missing
+ *    acme.json (first issuance) is allowed.
+ *
+ * Dispatchers get NO acme.json treatment — their /letsencrypt is empty by design.
+ * The API must run as root for chown to take effect; otherwise the Master verify
+ * step catches a still-root-owned acme.json and aborts cleanly.
+ */
+export async function ensureLetsencryptOwnership(configPath: string, role: string): Promise<void> {
+  const leDir = path.join(configPath, 'letsencrypt');
+  const acmeFile = path.join(leDir, 'acme.json');
+  await fs.mkdir(leDir, { recursive: true });
+
+  // Ownership best-effort — chown preserves the mode. No-op on entries if empty.
+  await fs.chown(leDir, TRAEFIK_RUN_UID, TRAEFIK_RUN_GID).catch(() => {});
+  for (const entry of await fs.readdir(leDir)) {
+    await fs.chown(path.join(leDir, entry), TRAEFIK_RUN_UID, TRAEFIK_RUN_GID).catch(() => {});
+  }
+  await fs.chmod(leDir, 0o700).catch(() => {}); // directory only, never recursive
+
+  // acme.json treatment is MASTER-only. Dispatchers have an empty /letsencrypt.
+  if (role !== 'MASTER') return;
+
+  await fs.chmod(acmeFile, 0o600).catch(() => {}); // re-affirm 600 if present
+  try {
+    const st = await fs.stat(acmeFile);
+    const mode = st.mode & 0o777;
+    if (mode !== 0o600 || st.uid !== TRAEFIK_RUN_UID) {
+      throw new Error(
+        `[A3/NONROOT] acme.json must be 600 and owned by uid ${TRAEFIK_RUN_UID} ` +
+        `(got mode ${mode.toString(8)}, uid ${st.uid}) — aborting start to avoid ` +
+        `Let's Encrypt re-issuance`
+      );
+    }
+  } catch (e: unknown) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return; // no acme.json yet (first issuance) → OK
+    throw e;
+  }
 }
