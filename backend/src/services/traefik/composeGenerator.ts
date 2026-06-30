@@ -131,6 +131,12 @@ export async function generateDockerCompose(
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
+  // FEAT-CUSTOMCFG: the Master mounts the dynamic DIRECTORY (parent folder —
+  // required for fsnotify watch on a Docker volume, holds generated.yml +
+  // optional custom.yml); dispatchers keep mounting the single dynamic.yml file.
+  const dynamicMount: string = instance.role === 'MASTER'
+    ? `${hostPath}/dynamic:/etc/traefik/dynamic`
+    : `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`;
 
   // Generate ports from entry points
   const ports: string[] = [];
@@ -178,7 +184,7 @@ export async function generateDockerCompose(
     // breaks nothing. Docker discovery for the api stays via dockerproxy.
     volumes: [
       `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
-      `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`,
+      dynamicMount,
       `${hostPath}/letsencrypt:/letsencrypt`,
       `${HOST_CERTS_PATH}:/certs:ro`
     ],
@@ -226,6 +232,10 @@ export async function createContainer(
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
+  // FEAT-CUSTOMCFG: Master mounts the dynamic DIRECTORY; dispatchers the file.
+  const dynamicMount: string = instance.role === 'MASTER'
+    ? `${hostPath}/dynamic:/etc/traefik/dynamic`
+    : `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`;
 
   // Build exposed ports and port bindings
   const ExposedPorts: Record<string, Record<string, never>> = {};
@@ -272,7 +282,7 @@ export async function createContainer(
       // use providers.file). Removing it breaks nothing; the api keeps dockerproxy.
       Binds: [
         `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
-        `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`,
+        dynamicMount,
         `${hostPath}/letsencrypt:/letsencrypt`,
         `${HOST_CERTS_PATH}:/certs:ro`
       ],

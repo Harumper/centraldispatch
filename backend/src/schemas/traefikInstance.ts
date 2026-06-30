@@ -40,5 +40,12 @@ export const CreateTraefikInstanceSchema = z.object({
 
 export const UpdateTraefikInstanceSchema = CreateTraefikInstanceSchema.partial().strict();
 
+// FEAT-CUSTOMCFG: raw dynamic-config escape hatch. Deliberately NOT part of
+// UpdateTraefikInstanceSchema (which is traefik:write) — it has its own
+// traefik:admin endpoint. nullable() allows clearing the custom config.
+export const UpdateCustomConfigSchema = z.object({
+  customConfig: z.string().max(262144).nullable(),
+}).strict();
+
 export type CreateTraefikInstanceInput = z.infer<typeof CreateTraefikInstanceSchema>;
 export type UpdateTraefikInstanceInput = z.infer<typeof UpdateTraefikInstanceSchema>;

@@ -22,6 +22,8 @@ export const ROLE_PERMISSIONS = {
     'users:read', 'users:write', 'users:delete',
     'settings:read', 'settings:write',
     'traefik:read', 'traefik:write', 'traefik:delete', 'traefik:deploy',
+    'traefik:admin', // FEAT-CUSTOMCFG: raw dynamic-config escape hatch — ADMIN only
+
     'domains:read', 'domains:write', 'domains:delete',
     'routes:read', 'routes:write', 'routes:delete',
     'services:read', 'services:write', 'services:delete',

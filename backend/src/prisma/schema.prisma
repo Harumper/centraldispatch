@@ -79,6 +79,11 @@ model TraefikInstance {
   wafPort               Int       @default(8080)  // Port WAF listens on
   wafExclusions         Json      @default("[]")  // Rule exclusions: [{path, ruleIds, description}]
 
+  // FEAT-CUSTOMCFG: raw Traefik dynamic-config YAML merged alongside the generated
+  // config (Master only, providers.file.directory mode). Admin-only. NULL/empty =
+  // no custom.yml written. Stored in DB, re-generated to disk on each deploy.
+  customConfig          String?   @db.Text
+
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")

@@ -8,6 +8,9 @@ import {
   UpdateInstanceAcmeEmailSchema,
   UpdateInstanceParentSchema,
 } from '../../schemas/misc.js';
+import { UpdateCustomConfigSchema } from '../../schemas/traefikInstance.js';
+import { validateCustomDynamicConfig } from '../../utils/customConfigValidator.js';
+import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 
 const router = Router();
 
@@ -132,6 +135,54 @@ router.patch('/instances/:id/parent', requirePermission('traefik:write'), valida
   } catch (error) {
     console.error('Error setting parent:', error);
     res.status(500).json({ error: 'Failed to set parent' });
+  }
+});
+
+// FEAT-CUSTOMCFG: raw Traefik dynamic-config escape hatch (Master only).
+// Gated by traefik:admin (ADMIN only) — raw YAML can route/expose anything on the
+// shared Master, so it is an admin-grade injection surface. NOT exposed via the
+// general PUT (traefik:write), which uses a strict schema without customConfig.
+router.patch('/instances/:id/custom-config', requirePermission('traefik:admin'), validateBody(UpdateCustomConfigSchema), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { customConfig } = req.body as { customConfig: string | null };
+
+    const instance = await prisma.traefikInstance.findUnique({ where: { id } });
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+    if (instance.role !== 'MASTER') {
+      return res.status(400).json({ error: 'Custom config is only supported on a MASTER instance' });
+    }
+
+    const raw = (customConfig || '').trim();
+    if (raw) {
+      const check = validateCustomDynamicConfig(raw);
+      if (!check.ok) {
+        return res.status(400).json({ error: `Invalid custom config: ${check.error}`, code: 'CUSTOM_CONFIG_INVALID' });
+      }
+    }
+
+    await prisma.traefikInstance.update({ where: { id }, data: { customConfig: raw || null } });
+
+    // Regenerate config so custom.yml is written; Traefik hot-reloads via the
+    // directory watch (no container recreation needed for a config change).
+    await traefikService.generateConfig(id);
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      resourceName: instance.name,
+      message: 'Custom dynamic config updated',
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error updating custom config:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to update custom config' });
   }
 });
 

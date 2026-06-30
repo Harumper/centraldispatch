@@ -13,6 +13,7 @@ import prisma from '../config/database.js';
 import { CONFIG_BASE_PATH } from './traefik/dockerClient.js';
 import { generateStaticConfig } from './traefik/staticConfigGenerator.js';
 import { generateDynamicConfig, normalizeCertPath, parseServiceAddress } from './traefik/dynamicConfigGenerator.js';
+import { validateCustomDynamicConfig } from '../utils/customConfigValidator.js';
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
@@ -107,9 +108,29 @@ class TraefikService {
     }
 
     try {
-      await fs.writeFile(path.join(configPath, 'dynamic.yml'), yaml.dump(dynamicConfig));
+      if (instance.role === 'MASTER') {
+        // FEAT-CUSTOMCFG: directory mode. CentralDispatch owns generated.yml and
+        // custom.yml; Traefik merges every *.yml in the folder and hot-reloads.
+        const dynDir = path.join(configPath, 'dynamic');
+        await fs.mkdir(dynDir, { recursive: true });
+        await fs.writeFile(path.join(dynDir, 'generated.yml'), yaml.dump(dynamicConfig));
+
+        const customPath = path.join(dynDir, 'custom.yml');
+        const raw = (instance.customConfig || '').trim();
+        if (raw) {
+          const check = validateCustomDynamicConfig(raw);
+          // A broken/out-of-shape YAML must NEVER be written — the Master would
+          // fall on reload. Abort generation with a clear error instead.
+          if (!check.ok) throw new Error(`Invalid customConfig: ${check.error}`);
+          await fs.writeFile(customPath, raw);
+        } else {
+          await fs.rm(customPath, { force: true }); // empty → drop any stale custom.yml
+        }
+      } else {
+        await fs.writeFile(path.join(configPath, 'dynamic.yml'), yaml.dump(dynamicConfig));
+      }
     } catch (err) {
-      throw new Error(`Failed to write dynamic.yml for ${instance.name}: ${(err as Error).message}`);
+      throw new Error(`Failed to write dynamic config for ${instance.name}: ${(err as Error).message}`);
     }
 
     // Update config in database

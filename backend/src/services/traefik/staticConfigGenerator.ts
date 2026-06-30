@@ -61,7 +61,7 @@ interface TraefikStaticConfig {
   ping?: Record<string, never>;
   entryPoints: Record<string, StaticEntryPointConfig>;
   providers: {
-    file: { filename: string; watch: boolean };
+    file: { filename?: string; directory?: string; watch: boolean };
     docker?: DockerProviderConfig;
   };
   log: { level: string };
@@ -87,10 +87,11 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
     ping: isInternalDispatcher ? {} : undefined,
     entryPoints: {},
     providers: {
-      file: {
-        filename: '/etc/traefik/dynamic.yml',
-        watch: true
-      }
+      // FEAT-CUSTOMCFG: the Master reads a DIRECTORY (generated.yml + optional
+      // custom.yml merged by Traefik); dispatchers keep the single-file mode.
+      file: instance.role === 'MASTER'
+        ? { directory: '/etc/traefik/dynamic', watch: true }
+        : { filename: '/etc/traefik/dynamic.yml', watch: true }
     },
     log: {
       level: 'INFO'
