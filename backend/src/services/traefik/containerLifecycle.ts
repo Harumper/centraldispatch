@@ -73,6 +73,43 @@ export async function stopInstance(instanceId: string): Promise<LifecycleResult>
 }
 
 /**
+ * Remove the Docker container backing an instance — used on instance deletion.
+ * Resolves by EXACT name (A4 helper, so siblings like `<name>-rollback` are
+ * never hit). Semantics tuned for the delete flow:
+ *  - container already gone  → no-op (warn + return), so a stale instance stays
+ *    deletable;
+ *  - container present       → graceful stop (if running) then remove WITHOUT
+ *    force, so Traefik can drain in-flight connections; force is only a fallback
+ *    if the graceful remove fails;
+ *  - real Docker error       → THROWN, so the caller can abort before touching
+ *    the DB and never leaves an orphaned container behind.
+ * @param containerName - The instance's containerName
+ * @returns { removed } — true if a container was stopped+removed, false if none existed
+ */
+export async function removeInstanceContainer(containerName: string): Promise<{ removed: boolean }> {
+  const info = await findContainerByName(containerName, { client: docker });
+
+  if (!info) {
+    console.warn(`[Lifecycle] No container named ${containerName} to remove (already gone)`);
+    return { removed: false };
+  }
+
+  const container: Docker.Container = docker.getContainer(info.Id);
+  if (info.State === 'running') {
+    await container.stop(); // graceful: let Traefik drain in-flight connections
+  }
+  try {
+    await container.remove(); // no force: default path is a clean removal
+  } catch (removeErr) {
+    // Fallback only — a clean remove failed (e.g. still-terminating container).
+    console.warn(`[Lifecycle] Graceful remove of ${containerName} failed, retrying with force: ${(removeErr as Error).message}`);
+    await container.remove({ force: true });
+  }
+  console.log(`[Lifecycle] Removed container ${containerName}`);
+  return { removed: true };
+}
+
+/**
  * Start a Traefik instance container
  * @param instanceId - The instance ID
  * @returns { success }

@@ -11,6 +11,7 @@ import { Router, Request, Response } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import mutationsRouter from './instanceMutations.js';
+import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
@@ -83,6 +84,23 @@ router.delete('/instances/:id', requirePermission('traefik:delete'), async (req:
     if (instance.children.length > 0) {
       return res.status(400).json({
         error: 'Cannot delete instance with child instances'
+      });
+    }
+
+    // Remove the Docker container FIRST, DB rows second. Order matters: a real
+    // Docker error aborts here (the $transaction below never runs), so the DB
+    // stays consistent and no container is orphaned. A container that is already
+    // gone is a no-op inside removeInstanceContainer (warn + continue), so a
+    // stale instance remains deletable.
+    try {
+      await traefikService.removeInstanceContainer(instance.containerName);
+    } catch (dockerError) {
+      // Distinct from a DB failure: the instance is STILL in the database
+      // (transaction never ran) and the operation is safely retryable.
+      console.error(`[Instance Delete] Docker removal failed for ${instance.containerName}:`, dockerError);
+      return res.status(500).json({
+        error: `Failed to remove container, instance NOT deleted: ${(dockerError as Error).message}`,
+        code: 'CONTAINER_REMOVAL_FAILED'
       });
     }
 

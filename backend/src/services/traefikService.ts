@@ -14,7 +14,7 @@ import { CONFIG_BASE_PATH } from './traefik/dockerClient.js';
 import { generateStaticConfig } from './traefik/staticConfigGenerator.js';
 import { generateDynamicConfig, normalizeCertPath, parseServiceAddress } from './traefik/dynamicConfigGenerator.js';
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
-import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion } from './traefik/containerLifecycle.js';
+import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
@@ -170,6 +170,10 @@ class TraefikService {
 
   async stopInstance(instanceId: string): ReturnType<typeof stopInstance> {
     return stopInstance(instanceId);
+  }
+
+  async removeInstanceContainer(containerName: string): ReturnType<typeof removeInstanceContainer> {
+    return removeInstanceContainer(containerName);
   }
 
   async startInstance(instanceId: string): ReturnType<typeof startInstance> {
