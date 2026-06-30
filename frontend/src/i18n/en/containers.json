@@ -70,8 +70,20 @@
     "waf": "WAF",
     "logs": "Logs",
     "configPreview": "Config Preview",
+    "advancedYaml": "Advanced Config (YAML)",
     "advanced": "Advanced",
     "updates": "Updates"
+  },
+  "advancedYaml": {
+    "title": "Custom Traefik configuration (raw YAML)",
+    "description": "Raw dynamic configuration merged with the Master's generated config. Admins only.",
+    "placeholder": "http:\n  routers:\n    my-router:\n      rule: \"Host(`example.com`)\"\n      service: my-service",
+    "hint": "Allowed top-level keys: http, tcp, udp, tls. Merged with the generated configuration.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Custom configuration saved",
+    "saveFailed": "Save failed",
+    "invalid": "Invalid configuration"
   },
   "config": {
     "instanceConfiguration": "Instance Configuration",

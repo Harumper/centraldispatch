@@ -14,17 +14,19 @@ import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
 import WafSection from './WafSection';
 import LogsSection from './LogsSection';
+import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
+import { useAuthStore } from '../../stores/authStore';
 import {
   ArrowLeftIcon, ServerStackIcon, TrashIcon,
   PlayIcon, StopIcon, CogIcon, ArrowUpCircleIcon,
   DocumentTextIcon, AdjustmentsHorizontalIcon,
-  ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon,
+  ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon, CodeBracketIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosResponse } from 'axios';
 
-type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced';
+type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced' | 'customyaml';
 
 export default function InstanceDetail() {
   const { t } = useTranslation(['containers', 'common']);
@@ -32,6 +34,7 @@ export default function InstanceDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const { hasPermission } = useAuthStore();
   const [activeTab, setActiveTab] = useState<TabKey>('config');
   const [formData, setFormData] = useState<InstanceFormData>(INITIAL_FORM_DATA);
   const [isEditing, setIsEditing] = useState(false);
@@ -188,6 +191,10 @@ export default function InstanceDetail() {
             : []),
           { key: 'logs' as TabKey, icon: CommandLineIcon, label: t('containers:tabs.logs') },
           { key: 'preview' as TabKey, icon: DocumentTextIcon, label: t('containers:tabs.configPreview') },
+          // FEAT-CUSTOMCFG-UI: Master-only raw YAML editor, gated by traefik:admin.
+          ...(instance.role === 'MASTER' && hasPermission('traefik:admin')
+            ? [{ key: 'customyaml' as TabKey, icon: CodeBracketIcon, label: t('containers:tabs.advancedYaml') }]
+            : []),
           { key: 'advanced' as TabKey, icon: ExclamationTriangleIcon, label: t('containers:tabs.advanced') },
         ]).map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => { setActiveTab(key); if (key === 'preview') loadPreview(); }}
@@ -227,6 +234,9 @@ export default function InstanceDetail() {
           ) : (
             <div className="text-center py-12 text-content-secondary">Click tab to load config preview</div>
           )
+        )}
+        {activeTab === 'customyaml' && instance.role === 'MASTER' && hasPermission('traefik:admin') && (
+          <InstanceAdvancedConfig instanceId={instance.id} initialValue={instance.customConfig ?? ''} />
         )}
         {activeTab === 'advanced' && (
           <div>

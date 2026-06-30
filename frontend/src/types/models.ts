@@ -58,6 +58,7 @@ export interface TraefikInstance {
   wafLevel: WafLevel;
   wafPort: number;
   wafExclusions: WafExclusion[];
+  customConfig?: string | null;
   parentId?: string | null;
   parent?: TraefikInstance | null;
   children?: TraefikInstance[];

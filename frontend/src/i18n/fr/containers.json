@@ -70,8 +70,20 @@
     "waf": "WAF",
     "logs": "Logs",
     "configPreview": "Aperçu de la config",
+    "advancedYaml": "Config avancée (YAML)",
     "advanced": "Avancé",
     "updates": "Mises à jour"
+  },
+  "advancedYaml": {
+    "title": "Configuration Traefik personnalisée (YAML brut)",
+    "description": "Configuration dynamique brute fusionnée avec la configuration générée du Master. Réservé aux administrateurs.",
+    "placeholder": "http:\n  routers:\n    mon-routeur:\n      rule: \"Host(`exemple.com`)\"\n      service: mon-service",
+    "hint": "Top-level autorisés : http, tcp, udp, tls. Fusionné avec la configuration générée.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Configuration personnalisée enregistrée",
+    "saveFailed": "Échec de l'enregistrement",
+    "invalid": "Configuration invalide"
   },
   "config": {
     "instanceConfiguration": "Configuration de l'instance",

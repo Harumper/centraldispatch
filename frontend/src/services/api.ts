@@ -29,6 +29,8 @@ export const traefikApi = {
   getInstance: (id: string) => api.get(`/traefik/instances/${id}`),
   createInstance: (data: Record<string, unknown>) => api.post('/traefik/instances', data),
   updateInstance: (id: string, data: Record<string, unknown>) => api.put(`/traefik/instances/${id}`, data),
+  // FEAT-CUSTOMCFG-UI: raw dynamic-config escape hatch (Master, admin-only).
+  updateCustomConfig: (id: string, customConfig: string | null) => api.patch(`/traefik/instances/${id}/custom-config`, { customConfig }),
   updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/traefik/instances/${id}/position`, position),
   setParent: (id: string, parentId: string | null) => api.patch(`/traefik/instances/${id}/parent`, { parentId }),
   deleteInstance: (id: string) => api.delete(`/traefik/instances/${id}`),
