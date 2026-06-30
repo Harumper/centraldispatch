@@ -10,6 +10,7 @@ import {
 } from '../../schemas/misc.js';
 import { UpdateCustomConfigSchema, UpdateExternalNetworksSchema } from '../../schemas/traefikInstance.js';
 import { validateCustomDynamicConfig } from '../../utils/customConfigValidator.js';
+import { preflightInstanceTopology, preflightRemoveFlatNetwork } from '../../services/traefik/networkPreflight.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 
 const router = Router();
@@ -219,6 +220,30 @@ router.patch('/instances/:id/external-networks', requirePermission('traefik:admi
   } catch (error) {
     console.error('Error updating external networks:', error);
     res.status(500).json({ error: (error as Error).message || 'Failed to update external networks' });
+  }
+});
+
+// A2-PREFLIGHT: read-only DRY-RUN network diagnostic for one instance. Returns the
+// safe `applied` set the generator would attach + any blockers (with fixes). No
+// action is taken. Run this BEFORE any migration to see what would happen.
+router.get('/instances/:id/preflight', requirePermission('traefik:write'), async (req, res) => {
+  try {
+    const result = await preflightInstanceTopology(req.params.id);
+    res.json(result);
+  } catch (error) {
+    console.error('Error running network preflight:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to run preflight' });
+  }
+});
+
+// A2-PREFLIGHT: read-only check whether traefik_network can be safely removed
+// (lists every container still attached). No action is taken.
+router.get('/preflight/flat-network', requirePermission('traefik:write'), async (_req, res) => {
+  try {
+    res.json(await preflightRemoveFlatNetwork());
+  } catch (error) {
+    console.error('Error running flat-network preflight:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to run flat-network preflight' });
   }
 });
 

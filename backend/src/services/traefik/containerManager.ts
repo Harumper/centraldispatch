@@ -13,6 +13,7 @@ import yaml from 'js-yaml';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH, findContainerByName } from './dockerClient.js';
+import { preflightInstanceTopology } from './networkPreflight.js';
 import {
   generateDockerCompose,
   createContainer,
@@ -62,8 +63,20 @@ export async function deployInstance(
 
   const configPath: string = path.join(CONFIG_BASE_PATH, instance.containerName);
 
+  // A2-PREFLIGHT: VERIFY before ACT. The controller (read-only) returns the safe,
+  // validated `applied` network set. We attach ONLY that — whatever is not
+  // validated is not attached, so the instance stays on traefik_network. In the
+  // current state (no cd-ctrl-* created), `applied` is [traefik_network] → no
+  // topology change. Blockers are logged for visibility (use the dry-run endpoint
+  // GET /instances/:id/preflight for the full diagnostic); they never fail a deploy.
+  const preflight = await preflightInstanceTopology(instanceId);
+  const networks: string[] = preflight.plan.applied;
+  if (preflight.plan.blockers.length > 0) {
+    console.warn(`[A2-PREFLIGHT] ${instance.name}: attaching [${networks.join(', ')}]; not-yet-validated → ${preflight.plan.blockers.map(b => b.code).join(', ')}`);
+  }
+
   // Create docker-compose for this instance
-  const composeContent: DockerComposeStructure = await generateDockerCompose(instance as InstanceForDeploy, configPath, credentialContext);
+  const composeContent: DockerComposeStructure = await generateDockerCompose(instance as InstanceForDeploy, configPath, credentialContext, networks);
 
   await fs.writeFile(
     path.join(configPath, 'docker-compose.yml'),
@@ -87,7 +100,7 @@ export async function deployInstance(
         await container.start();
       }
     } else {
-      await createContainer(instance as InstanceForDeploy, configPath, credentialContext);
+      await createContainer(instance as InstanceForDeploy, configPath, credentialContext, networks);
     }
 
     return { success: true, message: 'Instance deployed' };

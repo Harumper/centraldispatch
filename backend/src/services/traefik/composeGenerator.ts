@@ -8,7 +8,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import Docker from 'dockerode';
 import { decrypt } from '../../utils/encryption.js';
-import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH } from './dockerClient.js';
+import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 
 // A3/NONROOT: UID/GID non-root des instances Traefik générées. Valeurs arbitraires
@@ -126,7 +126,8 @@ function buildDnsEnvVars(credentialContext: CredentialContext): string[] {
 export async function generateDockerCompose(
   instance: InstanceForDeploy,
   configPath: string,
-  credentialContext: CredentialContext = {}
+  credentialContext: CredentialContext = {},
+  networks: string[] = []
 ): Promise<DockerComposeStructure> {
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
@@ -188,25 +189,21 @@ export async function generateDockerCompose(
       `${hostPath}/letsencrypt:/letsencrypt`,
       `${HOST_CERTS_PATH}:/certs:ro`
     ],
-    networks: ['traefik_network']
+    // A2-PREFLIGHT: documentary networks = the validated `applied` set passed by
+    // deployInstance (defaults to traefik_network when none → unchanged).
+    networks: networks.length > 0 ? [...networks] : ['traefik_network']
   };
-
-  if (instance.dockerEnabled && instance.dockerNetwork && instance.dockerNetwork !== 'traefik_network') {
-    serviceConfig.networks.push(instance.dockerNetwork);
-  }
 
   // Remove undefined keys
   Object.keys(serviceConfig).forEach((key: string) => {
     if (serviceConfig[key] === undefined) delete serviceConfig[key];
   });
 
-  const networksConfig: Record<string, { external: boolean }> = {
-    traefik_network: { external: true }
-  };
-
-  if (instance.dockerEnabled && instance.dockerNetwork && instance.dockerNetwork !== 'traefik_network') {
-    networksConfig[instance.dockerNetwork] = { external: true };
-  }
+  // All A2 networks (cd-ctrl-* created manually, cd-ext-* external) are declared
+  // external here — the documentary compose is not used for `up`; Dockerode does
+  // the real create/attach in createContainer.
+  const networksConfig: Record<string, { external: boolean }> = {};
+  for (const net of serviceConfig.networks) networksConfig[net] = { external: true };
 
   return {
     version: '3.8',
@@ -227,7 +224,8 @@ export async function generateDockerCompose(
 export async function createContainer(
   instance: InstanceForDeploy,
   configPath: string,
-  credentialContext: CredentialContext = {}
+  credentialContext: CredentialContext = {},
+  networks: string[] = []
 ): Promise<Docker.Container> {
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
@@ -291,7 +289,10 @@ export async function createContainer(
       CapDrop: ['ALL'],
       CapAdd: ['NET_BIND_SERVICE'],
       RestartPolicy: { Name: 'unless-stopped' },
-      NetworkMode: 'traefik_network'
+      // A2-PREFLIGHT: primary network = first of the validated `applied` set
+      // (computed by deployInstance via the preflight controller). Defaults to
+      // traefik_network when no networks are passed → behaviour unchanged.
+      NetworkMode: networks[0] || 'traefik_network'
     }
   };
 
@@ -309,6 +310,14 @@ export async function createContainer(
   await ensureImagePulled(image);
 
   const container: Docker.Container = await docker.createContainer(containerConfig);
+
+  // A2: multi-homing. Docker accepts ONE network at create (NetworkMode); attach
+  // the remaining validated networks BEFORE start so DNS-by-name is ready at boot.
+  // Re-applied on every (re)create → persistent multi-homing, no manual connect.
+  // External cd-ext-* use allowMissing so an absent external stack never aborts.
+  for (const net of networks.slice(1)) {
+    await connectContainerToNetwork(net, instance.containerName, { allowMissing: isExternal(net) });
+  }
 
   await container.start();
   return container;
