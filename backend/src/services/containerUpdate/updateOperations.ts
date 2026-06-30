@@ -2,7 +2,7 @@ import prisma from '../../config/database.js';
 import Docker from 'dockerode';
 import { logError } from '../errorLogService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
-import { TRAEFIK_IMAGE } from '../traefik/dockerClient.js';
+import { TRAEFIK_IMAGE, findContainerByName as findExact } from '../traefik/dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -44,10 +44,7 @@ async function pullLatestImage(
 }
 
 /** Exact-name container lookup (Docker name filter is a substring match). */
-async function findContainerByName(name: string) {
-  const list = await docker.listContainers({ all: true, filters: { name: [name] } });
-  return list.find(c => c.Names.some(n => n.replace(/^\//, '') === name)) || null;
-}
+const findContainerByName = (name: string) => findExact(name, { client: docker });
 
 /** Best-effort force-remove of a container by exact name. */
 async function removeContainerByName(name: string): Promise<void> {

@@ -5,7 +5,7 @@
 
 import { Router } from 'express';
 import prisma from '../../config/database.js';
-import { TRAEFIK_IMAGE } from '../../services/traefik/dockerClient.js';
+import { TRAEFIK_IMAGE, findContainerByName } from '../../services/traefik/dockerClient.js';
 import {
   getUpdateConfig,
   updateConfig,
@@ -135,17 +135,13 @@ router.post('/check/:instanceId', requirePermission('containers:update'), async 
       return res.status(404).json({ error: 'Instance not found' });
     }
 
-    // Get container info
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    // Get container info (exact name match)
+    const containerInfo = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!containerInfo) {
       return res.status(404).json({ error: 'Container not found' });
     }
 
-    const containerInfo = containers[0];
     const imageName = containerInfo.Image || TRAEFIK_IMAGE;
 
     const result = await checkContainerUpdate(containerInfo.Id, imageName);

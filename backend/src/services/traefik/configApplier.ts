@@ -6,7 +6,7 @@
 
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
-import { docker } from './dockerClient.js';
+import { docker, findContainerByName } from './dockerClient.js';
 import { logError } from '../errorLogService.js';
 import { configAppliesTotal, configApplyDuration } from '../metrics/registry.js';
 
@@ -156,16 +156,13 @@ export async function autoApplyAllDirty(
  */
 export async function getDockerRoutes(containerName: string): Promise<DockerRoute[]> {
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [containerName] }
-    });
+    const info = await findContainerByName(containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!info) {
       throw new Error('Container not deployed');
     }
 
-    const container: Docker.Container = docker.getContainer(containers[0].Id);
+    const container: Docker.Container = docker.getContainer(info.Id);
 
     // NOTE: container.exec is Dockerode API, NOT child_process
     const dockerExec = await container.exec({
@@ -243,9 +240,9 @@ export async function getDockerRoutes(containerName: string): Promise<DockerRout
  * Backend entities in the DB. Returns the list of upserted backends.
  */
 export async function syncDockerBackends(containerName: string): Promise<Array<{ name: string; host: string; created: boolean }>> {
-  const containers = await docker.listContainers({ all: true, filters: { name: [containerName] } });
-  if (containers.length === 0) throw new Error('Container not deployed');
-  const container: Docker.Container = docker.getContainer(containers[0].Id);
+  const info = await findContainerByName(containerName, { client: docker });
+  if (!info) throw new Error('Container not deployed');
+  const container: Docker.Container = docker.getContainer(info.Id);
 
   const dockerExec = await container.exec({
     Cmd: ['wget', '-qO-', 'http://localhost:8080/api/http/services'],

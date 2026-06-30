@@ -7,7 +7,7 @@
 import path from 'path';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
-import { docker, CONFIG_BASE_PATH, TRAEFIK_IMAGE } from './dockerClient.js';
+import { docker, CONFIG_BASE_PATH, TRAEFIK_IMAGE, findContainerByName } from './dockerClient.js';
 import type { InstanceForDeploy } from './composeGenerator.js';
 
 /** Result from stop/start operations */
@@ -55,12 +55,13 @@ export async function stopInstance(instanceId: string): Promise<LifecycleResult>
   }
 
   try {
-    const containers = await docker.listContainers({
-      filters: { name: [instance.containerName] }
-    });
+    // Exact-name match: Docker's `name` filter is a substring match and would
+    // otherwise hit siblings (…-rollback, name-dynamic). all:false → only stop a
+    // running container (a stopped one is a no-op, preserving prior behaviour).
+    const info = await findContainerByName(instance.containerName, { client: docker, all: false });
 
-    if (containers.length > 0) {
-      const container: Docker.Container = docker.getContainer(containers[0].Id);
+    if (info) {
+      const container: Docker.Container = docker.getContainer(info.Id);
       await container.stop();
     }
 
@@ -86,13 +87,10 @@ export async function startInstance(instanceId: string): Promise<LifecycleResult
   }
 
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    const info = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length > 0) {
-      const container: Docker.Container = docker.getContainer(containers[0].Id);
+    if (info) {
+      const container: Docker.Container = docker.getContainer(info.Id);
       await container.start();
     } else {
       throw new Error('Container not found, deploy first');
@@ -120,16 +118,12 @@ export async function getInstanceStatus(instanceId: string): Promise<InstanceSta
   }
 
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    const container = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!container) {
       return { status: 'NOT_DEPLOYED' };
     }
 
-    const container = containers[0];
     return {
       status: container.State.toUpperCase(),
       containerId: container.Id,
@@ -164,17 +158,13 @@ export async function updateInstance(
   }
 
   try {
-    // 1. Find the container and get its real image name
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    // 1. Find the container (exact name match) and get its real image name
+    const containerInfo = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!containerInfo) {
       throw new Error('Container not found, deploy first');
     }
 
-    const containerInfo = containers[0];
     const container: Docker.Container = docker.getContainer(containerInfo.Id);
 
     // Get real image name from container inspect (avoids sha256 digest)
@@ -254,16 +244,12 @@ export async function getTraefikVersion(instanceId: string): Promise<TraefikVers
   }
 
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    const containerInfo = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!containerInfo) {
       return { version: null, status: 'NOT_DEPLOYED' };
     }
 
-    const containerInfo = containers[0];
     const container: Docker.Container = docker.getContainer(containerInfo.Id);
     const inspect = await container.inspect();
 

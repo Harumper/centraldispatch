@@ -10,6 +10,7 @@ import Docker from 'dockerode';
 import prisma from '../config/database.js';
 import { performHealthCheck } from '../routes/services/healthCheck.js';
 import { healthcheckRunsTotal, healthcheckChecksTotal, healthcheckDuration, healthcheckTransitions } from './metrics/registry.js';
+import { findContainerByName } from './traefik/dockerClient.js';
 
 const SCHEDULER_INTERVAL_MS = 30 * 1000; // Run every 30 seconds
 const FAIL_THRESHOLD = 3; // Consecutive failures before OFFLINE
@@ -115,11 +116,8 @@ async function runInstanceLivenessChecks(): Promise<void> {
         continue;
       }
 
-      const containers = await docker.listContainers({
-        all: true,
-        filters: { name: [inst.containerName] },
-      });
-      const running = containers.length > 0 && containers[0].State === 'running';
+      const info = await findContainerByName(inst.containerName, { client: docker });
+      const running = !!info && info.State === 'running';
 
       if (running) {
         instanceDownCounts.delete(inst.id);

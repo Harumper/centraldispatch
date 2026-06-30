@@ -6,7 +6,7 @@ import {
 } from '../notificationService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
 import { updateInstance } from './updateOperations.js';
-import { TRAEFIK_IMAGE } from '../traefik/dockerClient.js';
+import { TRAEFIK_IMAGE, findContainerByName } from '../traefik/dockerClient.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 interface UpdateConfig {
@@ -79,17 +79,13 @@ async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
 
   for (const instance of instances) {
     try {
-      const containers = await docker.listContainers({
-        all: true,
-        filters: { name: [instance.containerName] }
-      });
+      const containerInfo = await findContainerByName(instance.containerName, { client: docker });
 
-      if (containers.length === 0) {
+      if (!containerInfo) {
         console.log(`[ContainerUpdate] Container not found for ${instance.name}`);
         continue;
       }
 
-      const containerInfo = containers[0];
       // containerInfo.Image can be a sha256 digest — inspect to get the real image name
       const containerDetails = await docker.getContainer(containerInfo.Id).inspect();
       const imageName = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;

@@ -12,7 +12,7 @@ import fs from 'fs/promises';
 import yaml from 'js-yaml';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
-import { docker, CONFIG_BASE_PATH } from './dockerClient.js';
+import { docker, CONFIG_BASE_PATH, findContainerByName } from './dockerClient.js';
 import {
   generateDockerCompose,
   createContainer,
@@ -72,14 +72,18 @@ export async function deployInstance(
 
   // Try to create/start container
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    // Docker's `name` filter is a SUBSTRING match, so filtering on
+    // `instance.containerName` ALSO returns siblings such as
+    // `${containerName}-rollback` (created by the update flow in
+    // updateOperations.ts before calling deployInstance). Select the EXACT
+    // name, otherwise we restart the stopped rollback container instead of
+    // creating the new one — leaving no container named `containerName` and
+    // making the post-deploy verification fail with a false negative.
+    const existing = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length > 0) {
-      const container: Docker.Container = docker.getContainer(containers[0].Id);
-      if (containers[0].State !== 'running') {
+    if (existing) {
+      const container: Docker.Container = docker.getContainer(existing.Id);
+      if (existing.State !== 'running') {
         await container.start();
       }
     } else {

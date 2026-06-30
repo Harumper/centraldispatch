@@ -6,7 +6,7 @@
 
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
-import { docker } from './dockerClient.js';
+import { docker, findContainerByName } from './dockerClient.js';
 
 /** Options for fetching container logs */
 interface LogOptions {
@@ -43,16 +43,13 @@ export async function getContainerLogs(instanceId: string, options: LogOptions =
   const { tail = 100, since = 0 } = options;
 
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    const info = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!info) {
       throw new Error('Container not deployed');
     }
 
-    const container: Docker.Container = docker.getContainer(containers[0].Id);
+    const container: Docker.Container = docker.getContainer(info.Id);
     const logs = await container.logs({
       stdout: true,
       stderr: true,
@@ -114,16 +111,13 @@ export async function streamContainerLogs(
   }
 
   try {
-    const containers = await docker.listContainers({
-      all: true,
-      filters: { name: [instance.containerName] }
-    });
+    const info = await findContainerByName(instance.containerName, { client: docker });
 
-    if (containers.length === 0) {
+    if (!info) {
       throw new Error('Container not deployed');
     }
 
-    const container: Docker.Container = docker.getContainer(containers[0].Id);
+    const container: Docker.Container = docker.getContainer(info.Id);
 
     const stream = await container.logs({
       stdout: true,
