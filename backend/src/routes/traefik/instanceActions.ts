@@ -8,7 +8,7 @@ import {
   UpdateInstanceAcmeEmailSchema,
   UpdateInstanceParentSchema,
 } from '../../schemas/misc.js';
-import { UpdateCustomConfigSchema } from '../../schemas/traefikInstance.js';
+import { UpdateCustomConfigSchema, UpdateExternalNetworksSchema } from '../../schemas/traefikInstance.js';
 import { validateCustomDynamicConfig } from '../../utils/customConfigValidator.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 
@@ -183,6 +183,42 @@ router.patch('/instances/:id/custom-config', requirePermission('traefik:admin'),
   } catch (error) {
     console.error('Error updating custom config:', error);
     res.status(500).json({ error: (error as Error).message || 'Failed to update custom config' });
+  }
+});
+
+// A2/NETWORK: declare the external Docker networks a Master joins (cd-ext-*),
+// e.g. ["cd-ext-netbird"]. ADMIN-only (traefik:admin). Persisted only — it takes
+// effect on the instance's next (re)create, when the generator attaches the
+// networks (Stage 2 wiring). Master-only; cd-ext-* names are enforced by the schema.
+router.patch('/instances/:id/external-networks', requirePermission('traefik:admin'), validateBody(UpdateExternalNetworksSchema), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { externalNetworks } = req.body as { externalNetworks: string[] };
+
+    const instance = await prisma.traefikInstance.findUnique({ where: { id } });
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+    if (instance.role !== 'MASTER') {
+      return res.status(400).json({ error: 'External networks are only supported on a MASTER instance' });
+    }
+
+    await prisma.traefikInstance.update({ where: { id }, data: { externalNetworks } });
+
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      resourceName: instance.name,
+      message: `External networks set: ${externalNetworks.join(', ') || '(none)'}`,
+      userId: req.session?.user?.id
+    });
+
+    res.json({ success: true, externalNetworks });
+  } catch (error) {
+    console.error('Error updating external networks:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to update external networks' });
   }
 });
 

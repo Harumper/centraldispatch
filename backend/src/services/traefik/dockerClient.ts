@@ -25,3 +25,78 @@ export const TRAEFIK_IMAGE: string = process.env.TRAEFIK_IMAGE || 'traefik:v3.7.
 export const CONFIG_BASE_PATH: string = process.env.TRAEFIK_CONFIG_PATH || '/app/traefik-instances';
 export const HOST_CONFIG_PATH: string = process.env.HOST_CONFIG_PATH || '/var/lib/docker/volumes/traefik_manager_instances/_data';
 export const HOST_CERTS_PATH: string = process.env.HOST_CERTS_PATH || '/docker_server/traefik_manager/certs';
+
+// ─── A2/NETWORK — isolated control-network topology ─────────────────────────
+// Kill-switch (scope A2 only). When set, deployInstance keeps the flat
+// historical traefik_network instead of per-dispatcher cd-ctrl-* isolation.
+// Does NOT affect A1 (socket) or A3 (non-root). External-network attachment
+// (cd-ext-*) stays active in BOTH modes (orthogonal — a topology rollback must
+// not re-break NetBird). NOTE (Stage 1): these helpers are defined but NOT yet
+// wired into createContainer; wiring lands in Stage 2.
+export const CD_LEGACY_TOPOLOGY: boolean = process.env.CD_LEGACY_TOPOLOGY === '1';
+export const LEGACY_FLAT_NETWORK = 'traefik_network';
+
+/** Managed control-network name for an instance, derived from its containerName. */
+export function controlNetworkName(containerName: string): string {
+  return `cd-ctrl-${containerName.replace(/^traefik-/, '')}`;
+}
+
+/** External (non-app-managed) networks follow the cd-ext-* convention. */
+export function isExternal(networkName: string): boolean {
+  return networkName.startsWith('cd-ext-');
+}
+
+/**
+ * Ensure a MANAGED control network exists. Bridge, NON-internal — `--internal`
+ * cuts egress to external IP backends (502, pilot finding). Idempotent
+ * (409 = race/already-exists is swallowed). Never used for cd-ext-* networks,
+ * which belong to external stacks and must pre-exist.
+ */
+export async function ensureControlNetwork(name: string): Promise<void> {
+  try {
+    await docker.getNetwork(name).inspect();
+    return; // already exists
+  } catch {
+    // absent — create below
+  }
+  try {
+    await docker.createNetwork({
+      Name: name,
+      Driver: 'bridge',
+      Internal: false, // NON-internal: egress to external backends must work
+      CheckDuplicate: true,
+      Labels: { 'traefik-manager.role': 'control', 'traefik-manager.network': name },
+    });
+    console.log(`[Docker] Control network created: ${name}`);
+  } catch (e: unknown) {
+    if ((e as { statusCode?: number }).statusCode !== 409) throw e; // 409 = race → ok
+  }
+}
+
+/**
+ * Attach a container (resolved by EXACT name) to a network. Idempotent: a
+ * container already on the network (403/409) is treated as success. For EXTERNAL
+ * networks, pass { allowMissing: true } so a missing cd-ext-* network is a
+ * WARN + skip instead of an error — the Master must never fall because an
+ * external stack's network is absent (only that stack's routing 502s).
+ */
+export async function connectContainerToNetwork(
+  networkName: string,
+  containerName: string,
+  opts: { allowMissing?: boolean } = {}
+): Promise<void> {
+  const info = await findContainerByName(containerName);
+  if (!info) return; // container not (yet) present — nothing to attach
+  try {
+    await docker.getNetwork(networkName).connect({ Container: info.Id });
+    console.log(`[Docker] ${containerName} connected to ${networkName}`);
+  } catch (e: unknown) {
+    const code = (e as { statusCode?: number }).statusCode;
+    if (code === 403 || code === 409) return; // already connected → ok
+    if (code === 404 && opts.allowMissing) {
+      console.warn(`[Docker] Network ${networkName} absent — skipped attaching ${containerName} (external network not up?)`);
+      return;
+    }
+    throw e;
+  }
+}

@@ -47,5 +47,13 @@ export const UpdateCustomConfigSchema = z.object({
   customConfig: z.string().max(262144).nullable(),
 }).strict();
 
+// A2/NETWORK: external Docker networks a Master joins (cd-ext-* convention only,
+// so this can never request an app-managed cd-ctrl-* or an arbitrary network).
+// traefik:admin endpoint, separate from the traefik:write instance schema.
+const ExternalNetworkName = z.string().regex(/^cd-ext-[a-z0-9][a-z0-9-]{0,61}$/, 'must match cd-ext-<name>');
+export const UpdateExternalNetworksSchema = z.object({
+  externalNetworks: z.array(ExternalNetworkName).max(16),
+}).strict();
+
 export type CreateTraefikInstanceInput = z.infer<typeof CreateTraefikInstanceSchema>;
 export type UpdateTraefikInstanceInput = z.infer<typeof UpdateTraefikInstanceSchema>;

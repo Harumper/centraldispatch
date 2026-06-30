@@ -84,6 +84,12 @@ model TraefikInstance {
   // no custom.yml written. Stored in DB, re-generated to disk on each deploy.
   customConfig          String?   @db.Text
 
+  // A2/NETWORK: external Docker networks this instance (a Master) joins beyond its
+  // children's derived cd-ctrl-* — e.g. ["cd-ext-netbird"] so the Master can
+  // resolve container names of external stacks referenced from custom.yml.
+  // Admin-managed. Attached on every (re)create (persistent multi-homing).
+  externalNetworks      String[]  @default([])
+
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")
