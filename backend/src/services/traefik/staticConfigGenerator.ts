@@ -97,16 +97,14 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
     }
   };
 
-  // Add Docker provider if enabled (for auto-discovery of containers)
+  // A1/EXP-01: the Docker provider is deliberately DISABLED in generated
+  // instances. The socket is no longer mounted (A1), so emitting providers.docker
+  // would point Traefik at a non-existent endpoint and break startup. Instances
+  // route to external backends via providers.file; Docker discovery is the api's
+  // job (via dockerproxy). The dockerEnabled toggle may persist in DB/UI but is
+  // INERT here — a future toggle can never reopen EXP-01.
   if (instance.dockerEnabled) {
-    config.providers.docker = {
-      exposedByDefault: instance.dockerExposedByDefault || false,
-      watch: true
-    };
-    // Add specific network if configured
-    if (instance.dockerNetwork) {
-      config.providers.docker.network = instance.dockerNetwork;
-    }
+    console.warn(`[StaticConfig] providers.docker disabled for ${instance.name} — dockerEnabled ignored (A1/EXP-01: socket removed; discovery is API-only via dockerproxy)`);
   }
 
   // Remove undefined keys

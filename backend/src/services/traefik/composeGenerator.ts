@@ -163,8 +163,10 @@ export async function generateDockerCompose(
     expose: isInternalOnly ? ['80'] : undefined,
     ports: ports.length > 0 ? ports : undefined,
     environment: environment.length > 0 ? environment : undefined,
+    // A1/EXP-01: the Docker socket is deliberately NOT mounted. It was dead
+    // (0/12 instances use providers.docker — all providers.file), so removing it
+    // breaks nothing. Docker discovery for the api stays via dockerproxy.
     volumes: [
-      '/var/run/docker.sock:/var/run/docker.sock:ro',
       `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
       `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`,
       `${hostPath}/letsencrypt:/letsencrypt`,
@@ -254,8 +256,9 @@ export async function createContainer(
     ExposedPorts,
     Env: Env.length > 0 ? Env : undefined,
     HostConfig: {
+      // A1/EXP-01: Docker socket deliberately NOT bound (dead — all instances
+      // use providers.file). Removing it breaks nothing; the api keeps dockerproxy.
       Binds: [
-        '/var/run/docker.sock:/var/run/docker.sock:ro',
         `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
         `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`,
         `${hostPath}/letsencrypt:/letsencrypt`,
