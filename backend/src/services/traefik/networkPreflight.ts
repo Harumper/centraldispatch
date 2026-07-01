@@ -68,9 +68,14 @@ export function evaluateTopology(i: EvalInput): TopologyPlan {
     const applied: string[] = [];
     for (const n of childCtrl) {
       const s = i.net(n);
-      if (!s.exists) blockers.push({ code: 'NETWORK_MISSING', message: `control network ${n} is absent`, fix: `docker network create --driver bridge ${n}` });
-      else if (s.internal) blockers.push({ code: 'NETWORK_INTERNAL', message: `${n} is --internal (egress to external backends would 502)`, fix: `recreate ${n} without --internal` });
-      else applied.push(n);
+      // cd-ctrl is app-managed (A2-NETLIFE): a missing one is auto-created on
+      // deploy → a NOTE, not a blocker. Only --internal (egress 502) blocks.
+      if (s.exists && s.internal) {
+        blockers.push({ code: 'NETWORK_INTERNAL', message: `${n} is --internal (egress to external backends would 502)`, fix: `recreate ${n} without --internal` });
+      } else {
+        if (!s.exists) notes.push(`${n} absent → auto-created by the app on deploy (A2-NETLIFE)`);
+        applied.push(n);
+      }
     }
     for (const n of i.externalNetworks) {
       const s = i.net(n);
@@ -87,24 +92,21 @@ export function evaluateTopology(i: EvalInput): TopologyPlan {
     return { ok: blockers.length === 0, desired, applied, blockers, notes };
   }
 
-  // DISPATCHER
+  // DISPATCHER — cd-ctrl-self is app-managed (A2-NETLIFE): auto-created and the
+  // Master auto-attached on deploy. So a missing network or an unattached Master
+  // are NOTES, not blockers. Only an --internal cd-ctrl (egress 502) blocks.
   const self = controlNetworkName(i.containerName);
   const desired = [self];
   const s = i.net(self);
-  if (!s.exists) {
-    notes.push(`${self} not created yet → dispatcher stays on traefik_network (not migrated)`);
-    blockers.push({ code: 'NETWORK_MISSING', message: `control network ${self} is absent`, fix: `docker network create --driver bridge ${self}` });
-    return { ok: false, desired, applied: [FLAT], blockers, notes };
-  }
-  if (s.internal) {
+  if (s.exists && s.internal) {
     blockers.push({ code: 'NETWORK_INTERNAL', message: `${self} is --internal (egress 502 risk)`, fix: `recreate ${self} without --internal` });
-    return { ok: false, desired, applied: [FLAT], blockers, notes };
+  } else if (!s.exists) {
+    notes.push(`${self} absent → auto-created by the app on deploy (A2-NETLIFE)`);
   }
   if (i.parentContainerName && !i.masterOnSelfNetwork) {
-    blockers.push({ code: 'MASTER_NOT_ATTACHED', message: `Master ${i.parentContainerName} is not attached to ${self} yet`, fix: `attach/recreate the Master first so it joins ${self} (order: Master before dispatcher)` });
-    return { ok: false, desired, applied: [FLAT], blockers, notes };
+    notes.push(`Master ${i.parentContainerName} not on ${self} yet → auto-attached by the app on deploy (A2-NETLIFE)`);
   }
-  return { ok: true, desired, applied: [self], blockers, notes };
+  return { ok: blockers.length === 0, desired, applied: [self], blockers, notes };
 }
 
 /** PURE — flat-network removal safety. */

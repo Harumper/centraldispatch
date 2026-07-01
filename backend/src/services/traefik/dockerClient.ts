@@ -100,3 +100,45 @@ export async function connectContainerToNetwork(
     throw e;
   }
 }
+
+/**
+ * A2-NETLIFE: detach a container (by EXACT name) from a network. Idempotent — a
+ * container not on the network (403) or a missing network/container (404) is a
+ * no-op. Used before removing a cd-ctrl (Docker refuses to rm a network in use).
+ */
+export async function disconnectContainerFromNetwork(networkName: string, containerName: string): Promise<void> {
+  const info = await findContainerByName(containerName);
+  if (!info) return;
+  try {
+    await docker.getNetwork(networkName).disconnect({ Container: info.Id });
+    console.log(`[Docker] ${containerName} disconnected from ${networkName}`);
+  } catch (e: unknown) {
+    const code = (e as { statusCode?: number }).statusCode;
+    if (code === 403 || code === 404) return; // not connected / no such network → ok
+    throw e;
+  }
+}
+
+/** A2-NETLIFE: remove a network if it exists. Idempotent (404 → no-op). Only ever
+ * called for app-managed cd-ctrl-* networks, never for external cd-ext-*. */
+export async function removeNetworkIfExists(name: string): Promise<void> {
+  try {
+    await docker.getNetwork(name).remove();
+    console.log(`[Docker] Control network removed: ${name}`);
+  } catch (e: unknown) {
+    if ((e as { statusCode?: number }).statusCode === 404) return;
+    throw e;
+  }
+}
+
+/** A2-NETLIFE: names of containers currently attached to a network (empty array
+ * if the network is absent). */
+export async function listNetworkContainerNames(name: string): Promise<string[]> {
+  try {
+    const info = await docker.getNetwork(name).inspect() as { Containers?: Record<string, { Name?: string }> };
+    return Object.values(info.Containers || {}).map(c => c.Name).filter((n): n is string => !!n);
+  } catch (e: unknown) {
+    if ((e as { statusCode?: number }).statusCode === 404) return [];
+    throw e;
+  }
+}

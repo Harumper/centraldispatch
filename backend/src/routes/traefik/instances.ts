@@ -104,6 +104,15 @@ router.delete('/instances/:id', requirePermission('traefik:delete'), async (req:
       });
     }
 
+    // A2-NETLIFE: tear down the dispatcher's app-owned cd-ctrl (detach the Master
+    // hot, then remove the network only if no non-Master container remains). Never
+    // touches cd-ext-*. Best-effort — a cleanup failure must not block the deletion.
+    try {
+      await traefikService.teardownInstanceNetwork(instance);
+    } catch (netErr) {
+      console.warn(`[A2-NETLIFE] network teardown failed for ${instance.containerName}:`, (netErr as Error).message);
+    }
+
     // Detach domains, delete config and instance atomically
     await prisma.$transaction([
       prisma.domain.updateMany({ where: { traefikId: id }, data: { traefikId: null } }),

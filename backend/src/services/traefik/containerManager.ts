@@ -14,6 +14,7 @@ import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH, findContainerByName } from './dockerClient.js';
 import { preflightInstanceTopology } from './networkPreflight.js';
+import { provisionInstanceNetworks } from './networkLifecycle.js';
 import {
   generateDockerCompose,
   createContainer,
@@ -63,12 +64,16 @@ export async function deployInstance(
 
   const configPath: string = path.join(CONFIG_BASE_PATH, instance.containerName);
 
+  // A2-NETLIFE: provision the app-owned cd-ctrl networks FIRST — create this
+  // instance's cd-ctrl (idempotent) and hot-attach the Master, without recreating
+  // it. cd-ext-* are never created. This makes a brand-new dispatcher "just work".
+  await provisionInstanceNetworks(instance);
+
   // A2-PREFLIGHT: VERIFY before ACT. The controller (read-only) returns the safe,
-  // validated `applied` network set. We attach ONLY that — whatever is not
-  // validated is not attached, so the instance stays on traefik_network. In the
-  // current state (no cd-ctrl-* created), `applied` is [traefik_network] → no
-  // topology change. Blockers are logged for visibility (use the dry-run endpoint
-  // GET /instances/:id/preflight for the full diagnostic); they never fail a deploy.
+  // validated `applied` network set; the generator attaches only that. cd-ctrl are
+  // app-managed (created just above → present), so preflight no longer blocks on a
+  // missing cd-ctrl; it still blocks on the irrecoverable (an --internal network,
+  // a missing external cd-ext-*). Full diagnostic: GET /instances/:id/preflight.
   const preflight = await preflightInstanceTopology(instanceId);
   const networks: string[] = preflight.plan.applied;
   if (preflight.plan.blockers.length > 0) {

@@ -24,30 +24,31 @@ const baseMaster: EvalInput = {
   net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true, legacy: false,
 };
 
-describe('evaluateTopology — DISPATCHER', () => {
-  it('EXISTENCE: cd-ctrl absent → blocker NETWORK_MISSING, stays flat, ok=false', () => {
+describe('evaluateTopology — DISPATCHER (cd-ctrl app-managed, A2-NETLIFE)', () => {
+  it('cd-ctrl absent → NOTE (auto-created), applied=[cd-ctrl-self], NO blocker', () => {
     const p = evaluateTopology({ ...baseDispatcher, net: netLookup({}) });
-    expect(p.ok).toBe(false);
-    expect(p.applied).toEqual(['traefik_network']);
-    expect(p.blockers.map(b => b.code)).toContain('NETWORK_MISSING');
-    expect(p.blockers[0].fix).toMatch(/docker network create/);
+    expect(p.ok).toBe(true);
+    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
+    expect(p.blockers).toHaveLength(0);
+    expect(p.notes.join(' ')).toMatch(/auto-created/);
   });
 
-  it('EGRESS: cd-ctrl is --internal → blocker NETWORK_INTERNAL, stays flat', () => {
+  it('EGRESS: cd-ctrl is --internal → blocker NETWORK_INTERNAL (irrecoverable)', () => {
     const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-app-demo': present(true) }) });
     expect(p.ok).toBe(false);
     expect(p.blockers.map(b => b.code)).toContain('NETWORK_INTERNAL');
-    expect(p.applied).toEqual(['traefik_network']);
+    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
   });
 
-  it('ORDER: cd-ctrl exists but Master not attached → MASTER_NOT_ATTACHED, stays flat', () => {
+  it('Master not attached yet → NOTE (auto-attached on deploy), NOT a blocker', () => {
     const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-app-demo': present() }), masterOnSelfNetwork: false });
-    expect(p.ok).toBe(false);
-    expect(p.blockers.map(b => b.code)).toContain('MASTER_NOT_ATTACHED');
-    expect(p.applied).toEqual(['traefik_network']);
+    expect(p.ok).toBe(true);
+    expect(p.blockers).toHaveLength(0);
+    expect(p.notes.join(' ')).toMatch(/auto-attached/);
+    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
   });
 
-  it('validated: cd-ctrl exists, non-internal, Master attached → migrate to cd-ctrl-self', () => {
+  it('validated: cd-ctrl exists non-internal, Master attached → applied=[cd-ctrl-self]', () => {
     const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-app-demo': present() }), masterOnSelfNetwork: true });
     expect(p.ok).toBe(true);
     expect(p.applied).toEqual(['cd-ctrl-app-demo']);
@@ -56,11 +57,13 @@ describe('evaluateTopology — DISPATCHER', () => {
 });
 
 describe('evaluateTopology — MASTER', () => {
-  it('child cd-ctrl absent → blocker, keeps traefik_network (transition)', () => {
+  it('child cd-ctrl absent → NOTE (auto-created), applied includes it (+ flat during transition), NO blocker', () => {
     const p = evaluateTopology({ ...baseMaster, net: netLookup({}) });
-    expect(p.ok).toBe(false);
-    expect(p.blockers.map(b => b.code)).toContain('NETWORK_MISSING');
-    expect(p.applied).toContain('traefik_network');
+    expect(p.ok).toBe(true);
+    expect(p.blockers).toHaveLength(0);
+    expect(p.applied).toContain('cd-ctrl-app-demo');
+    expect(p.applied).toContain('traefik_network'); // baseMaster.flatHasManagedMembers=true
+    expect(p.notes.join(' ')).toMatch(/auto-created/);
   });
 
   it('external network absent → EXTERNAL_NETWORK_MISSING with "provide" fix', () => {

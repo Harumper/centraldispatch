@@ -16,6 +16,7 @@ import { generateDynamicConfig, normalizeCertPath, parseServiceAddress } from '.
 import { validateCustomDynamicConfig } from '../utils/customConfigValidator.js';
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
+import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/networkLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
@@ -195,6 +196,11 @@ class TraefikService {
 
   async removeInstanceContainer(containerName: string): ReturnType<typeof removeInstanceContainer> {
     return removeInstanceContainer(containerName);
+  }
+
+  // A2-NETLIFE: on delete, detach the Master and remove the dispatcher's cd-ctrl.
+  async teardownInstanceNetwork(instance: LifecycleInstance): ReturnType<typeof teardownInstanceNetwork> {
+    return teardownInstanceNetwork(instance);
   }
 
   async startInstance(instanceId: string): ReturnType<typeof startInstance> {
