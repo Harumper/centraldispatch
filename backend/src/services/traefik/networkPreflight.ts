@@ -113,6 +113,17 @@ export function evaluateFlatRemoval(members: string[]): { ok: boolean; blockers:
   return { ok: false, blockers: [{ code: 'FLAT_NETWORK_IN_USE', message: `traefik_network still has ${members.length} attached container(s): ${members.join(', ')}`, fix: 'migrate/detach them before removing traefik_network' }] };
 }
 
+/**
+ * A2-FLATDROP — transition check for a Master: are there managed containers OTHER
+ * THAN this instance still on traefik_network? The Master is itself attached to
+ * the flat network, so it MUST be excluded from its own "can I drop flat?"
+ * decision — otherwise the count never reaches zero (circular self-count) and the
+ * Master never leaves traefik_network even when it is the only one left on it.
+ */
+export function hasOtherFlatMembers(flatMembers: string[], selfContainerName: string): boolean {
+  return flatMembers.some(name => name !== selfContainerName);
+}
+
 // ─── Docker readers (read-only) ─────────────────────────────────────────────
 
 async function inspectNetwork(name: string): Promise<NetState> {
@@ -190,7 +201,9 @@ export async function preflightInstanceTopology(instanceId: string): Promise<Ins
     parentContainerName,
     net: (n) => states.get(n) ?? { exists: false, internal: false },
     masterOnSelfNetwork,
-    flatHasManagedMembers: flatMembers.length > 0,
+    // A2-FLATDROP: exclude the Master itself — it is on the flat network too, so
+    // counting it would keep traefik_network forever (circular self-count).
+    flatHasManagedMembers: hasOtherFlatMembers(flatMembers, instance.containerName),
     legacy: CD_LEGACY_TOPOLOGY,
   });
 

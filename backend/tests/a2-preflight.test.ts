@@ -4,7 +4,7 @@
  * check family. The async wrappers only fetch these states then call this core.
  */
 import { describe, it, expect } from '@jest/globals';
-import { evaluateTopology, evaluateFlatRemoval, type NetState, type EvalInput } from '../src/services/traefik/networkPreflight.js';
+import { evaluateTopology, evaluateFlatRemoval, hasOtherFlatMembers, type NetState, type EvalInput } from '../src/services/traefik/networkPreflight.js';
 
 const present = (internal = false): NetState => ({ exists: true, internal });
 const absent: NetState = { exists: false, internal: false };
@@ -103,6 +103,45 @@ describe('evaluateTopology — kill-switch', () => {
   it('legacy DISPATCHER → flat only', () => {
     const p = evaluateTopology({ ...baseDispatcher, legacy: true });
     expect(p.applied).toEqual(['traefik_network']);
+  });
+});
+
+describe('hasOtherFlatMembers — A2-FLATDROP (Master must not self-count)', () => {
+  it('Master alone on flat (only itself) → false → it can drop traefik_network', () => {
+    expect(hasOtherFlatMembers(['traefik-main'], 'traefik-main')).toBe(false);
+  });
+  it('Master + a non-migrated dispatcher still on flat → true → keep traefik_network', () => {
+    expect(hasOtherFlatMembers(['traefik-main', 'traefik-app-demo'], 'traefik-main')).toBe(true);
+  });
+  it('flat empty → false', () => {
+    expect(hasOtherFlatMembers([], 'traefik-main')).toBe(false);
+  });
+});
+
+describe('end-to-end: Master alone drops flat, Master + non-migrated keeps it', () => {
+  const validatedMaster = (flatHasManagedMembers: boolean): EvalInput => ({
+    role: 'MASTER', containerName: 'traefik-main', externalNetworks: ['cd-ext-netbird'],
+    childContainerNames: ['traefik-app-demo'], parentContainerName: null,
+    net: netLookup({ 'cd-ctrl-app-demo': present(), 'cd-ext-netbird': present() }),
+    masterOnSelfNetwork: false, flatHasManagedMembers, legacy: false,
+  });
+
+  it('Master is the ONLY managed container on flat → hasOtherFlatMembers=false → applied WITHOUT traefik_network', () => {
+    // hasOtherFlatMembers(['traefik-main'], 'traefik-main') === false
+    const p = evaluateTopology(validatedMaster(false));
+    expect(p.applied).toEqual(['cd-ctrl-app-demo', 'cd-ext-netbird']);
+    expect(p.applied).not.toContain('traefik_network');
+  });
+
+  it('a non-migrated dispatcher is still on flat → hasOtherFlatMembers=true → applied KEEPS traefik_network', () => {
+    const p = evaluateTopology(validatedMaster(true));
+    expect(p.applied[0]).toBe('traefik_network');
+    expect(p.applied).toContain('cd-ctrl-app-demo');
+  });
+
+  it('kill-switch forces flat regardless of members', () => {
+    const p = evaluateTopology({ ...validatedMaster(false), legacy: true });
+    expect(p.applied).toEqual(['traefik_network', 'cd-ext-netbird']);
   });
 });
 
