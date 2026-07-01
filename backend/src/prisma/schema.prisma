@@ -603,6 +603,20 @@ model AcmeChallengeRecord {
   @@index([zone])
 }
 
+// EXP02-ACME: the emitter's ACME account, one per directory URL. Staging and prod
+// are SEPARATE LE environments → distinct accounts, never mixed. The account
+// private key is stored ENCRYPTED (utils/encryption.ts AES-256-GCM, same as
+// OvhCredential — never the CBC of cryptoHelpers.ts). The Master's prod account
+// (its acme.json) is untouched.
+model AcmeAccount {
+  id            String   @id @default(uuid())
+  directory     String   @unique   // ACME directory URL (e.g. acme-staging-v02 / acme-v02)
+  accountKeyEnc String   @db.Text  // account private key (PEM), encrypted at rest
+  accountUrl    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
 // ===========================================
 // Audit & Logs
 // ===========================================

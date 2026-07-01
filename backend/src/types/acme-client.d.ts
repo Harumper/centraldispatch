@@ -17,7 +17,9 @@ declare module 'acme-client' {
     [key: string]: unknown;
   }
   export class Client {
-    constructor(opts: { directoryUrl: string; accountKey: Buffer | string });
+    constructor(opts: { directoryUrl: string; accountKey: Buffer | string; accountUrl?: string });
+    createAccount(opts: { termsOfServiceAgreed: boolean; contact?: string[] }): Promise<unknown>;
+    getAccountUrl(): string;
     createOrder(opts: { identifiers: Array<{ type: string; value: string }> }): Promise<unknown>;
     getAuthorizations(order: unknown): Promise<Authorization[]>;
     getChallengeKeyAuthorization(challenge: Challenge): Promise<string>;

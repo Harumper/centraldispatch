@@ -15,6 +15,8 @@ import { Resolver } from 'node:dns/promises';
 import ovhService from '../ovhService.js';
 import prisma from '../../config/database.js';
 import { prismaChallengeStore } from './challengeStorePrisma.js';
+import { prismaAcmeAccountStore } from './acmeAccountPrisma.js';
+import { ensureAccount, type AcmeRegistrar } from './acmeAccount.js';
 import { makeOvhTxtPort, type OvhLowLevelOps } from './ovhTxtPort.js';
 import {
   issueWildcard,
@@ -103,8 +105,21 @@ export function buildPropagationProbe(): PropagationProbe {
 /** ACME port over acme-client (real protocol). Exercised at B2 staging, not B1 tests. */
 export async function buildAcmePort(directoryUrl: string): Promise<AcmePort> {
   const acme = await import('acme-client');
-  const accountKey = await acme.crypto.createPrivateKey();
-  const client = new acme.Client({ directoryUrl, accountKey });
+  const email = process.env.EXP02_ACME_ACCOUNT_EMAIL || 'admin@example.com';
+
+  // EXP02-ACME: lazy-register (or reuse) an account for THIS directory. Persisted +
+  // encrypted, keyed by directoryUrl → staging and prod accounts never mix.
+  const registrar: AcmeRegistrar = {
+    async generateKey() { return (await acme.crypto.createPrivateKey()).toString(); },
+    async register(accountKeyPem, existingUrl) {
+      const c = new acme.Client({ directoryUrl, accountKey: accountKeyPem, accountUrl: existingUrl ?? undefined });
+      await c.createAccount({ termsOfServiceAgreed: true, contact: [`mailto:${email}`] });
+      return { accountUrl: c.getAccountUrl() };
+    },
+  };
+  const { accountKeyPem, accountUrl } = await ensureAccount(prismaAcmeAccountStore(), registrar, directoryUrl);
+
+  const client = new acme.Client({ directoryUrl, accountKey: accountKeyPem, accountUrl });
   // EXP02-ACME — APEX (B2): wildcard + bare apex. `*.example.test` does NOT match
   // `example.test`, so the apex is a separate SAN + a separate DNS-01 authorization.
   // Both authorizations resolve to the SAME record name `_acme-challenge.example.test`
