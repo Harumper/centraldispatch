@@ -16,12 +16,12 @@ function netLookup(map: Record<string, NetState>) {
 const baseDispatcher: EvalInput = {
   role: 'DISPATCHER', containerName: 'traefik-app-demo', externalNetworks: [],
   childContainerNames: [], parentContainerName: 'traefik-main',
-  net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true, legacy: false,
+  net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true,
 };
 const baseMaster: EvalInput = {
   role: 'MASTER', containerName: 'traefik-main', externalNetworks: [],
   childContainerNames: ['traefik-app-demo'], parentContainerName: null,
-  net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true, legacy: false,
+  net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true,
 };
 
 describe('evaluateTopology — DISPATCHER (cd-ctrl app-managed, A2-NETLIFE)', () => {
@@ -96,19 +96,6 @@ describe('evaluateTopology — MASTER', () => {
   });
 });
 
-describe('evaluateTopology — kill-switch', () => {
-  it('legacy MASTER → flat + external (external orthogonal to the switch)', () => {
-    const p = evaluateTopology({ ...baseMaster, legacy: true, externalNetworks: ['cd-ext-netbird'] });
-    expect(p.applied).toEqual(['traefik_network', 'cd-ext-netbird']);
-    expect(p.notes.join(' ')).toMatch(/CD_LEGACY_TOPOLOGY/);
-  });
-
-  it('legacy DISPATCHER → flat only', () => {
-    const p = evaluateTopology({ ...baseDispatcher, legacy: true });
-    expect(p.applied).toEqual(['traefik_network']);
-  });
-});
-
 describe('hasOtherFlatMembers — A2-FLATDROP (Master must not self-count)', () => {
   it('Master alone on flat (only itself) → false → it can drop traefik_network', () => {
     expect(hasOtherFlatMembers(['traefik-main'], 'traefik-main')).toBe(false);
@@ -126,7 +113,7 @@ describe('end-to-end: Master alone drops flat, Master + non-migrated keeps it', 
     role: 'MASTER', containerName: 'traefik-main', externalNetworks: ['cd-ext-netbird'],
     childContainerNames: ['traefik-app-demo'], parentContainerName: null,
     net: netLookup({ 'cd-ctrl-app-demo': present(), 'cd-ext-netbird': present() }),
-    masterOnSelfNetwork: false, flatHasManagedMembers, legacy: false,
+    masterOnSelfNetwork: false, flatHasManagedMembers,
   });
 
   it('Master is the ONLY managed container on flat → hasOtherFlatMembers=false → applied WITHOUT traefik_network', () => {
@@ -140,11 +127,6 @@ describe('end-to-end: Master alone drops flat, Master + non-migrated keeps it', 
     const p = evaluateTopology(validatedMaster(true));
     expect(p.applied[0]).toBe('traefik_network');
     expect(p.applied).toContain('cd-ctrl-app-demo');
-  });
-
-  it('kill-switch forces flat regardless of members', () => {
-    const p = evaluateTopology({ ...validatedMaster(false), legacy: true });
-    expect(p.applied).toEqual(['traefik_network', 'cd-ext-netbird']);
   });
 });
 

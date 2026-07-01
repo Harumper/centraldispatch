@@ -19,12 +19,10 @@
  *    container still relies on it (so migrating it never strands other dispatchers
  *    or NetBird), and drops it only once flat is empty.
  *  - REMOVAL SAFETY: traefik_network must have no attached container before removal.
- *  - Kill-switch CD_LEGACY_TOPOLOGY forces flat; external (cd-ext-*) stays attached
- *    in both modes (orthogonal) so a topology rollback never re-breaks NetBird.
  */
 import prisma from '../../config/database.js';
 import {
-  docker, controlNetworkName, isExternal, LEGACY_FLAT_NETWORK, CD_LEGACY_TOPOLOGY,
+  docker, controlNetworkName, isExternal, LEGACY_FLAT_NETWORK,
 } from './dockerClient.js';
 
 export interface NetState { exists: boolean; internal: boolean }
@@ -46,7 +44,6 @@ export interface EvalInput {
   net: (name: string) => NetState;
   masterOnSelfNetwork: boolean;
   flatHasManagedMembers: boolean;
-  legacy: boolean;
 }
 
 const FLAT = LEGACY_FLAT_NETWORK;
@@ -55,12 +52,6 @@ const FLAT = LEGACY_FLAT_NETWORK;
 export function evaluateTopology(i: EvalInput): TopologyPlan {
   const blockers: PreflightBlocker[] = [];
   const notes: string[] = [];
-
-  if (i.legacy) {
-    const applied = i.role === 'MASTER' ? [FLAT, ...i.externalNetworks] : [FLAT];
-    notes.push('CD_LEGACY_TOPOLOGY=1 → flat traefik_network forced (A2 isolation off)');
-    return { ok: true, desired: applied, applied, blockers, notes };
-  }
 
   if (i.role === 'MASTER') {
     const childCtrl = i.childContainerNames.map(controlNetworkName);
@@ -206,7 +197,6 @@ export async function preflightInstanceTopology(instanceId: string): Promise<Ins
     // A2-FLATDROP: exclude the Master itself — it is on the flat network too, so
     // counting it would keep traefik_network forever (circular self-count).
     flatHasManagedMembers: hasOtherFlatMembers(flatMembers, instance.containerName),
-    legacy: CD_LEGACY_TOPOLOGY,
   });
 
   return { instance: { id: instance.id, name: instance.name, role: instance.role, containerName: instance.containerName }, plan, flatMembers };

@@ -27,13 +27,10 @@ export const HOST_CONFIG_PATH: string = process.env.HOST_CONFIG_PATH || '/var/li
 export const HOST_CERTS_PATH: string = process.env.HOST_CERTS_PATH || '/docker_server/traefik_manager/certs';
 
 // ─── A2/NETWORK — isolated control-network topology ─────────────────────────
-// Kill-switch (scope A2 only). When set, deployInstance keeps the flat
-// historical traefik_network instead of per-dispatcher cd-ctrl-* isolation.
-// Does NOT affect A1 (socket) or A3 (non-root). External-network attachment
-// (cd-ext-*) stays active in BOTH modes (orthogonal — a topology rollback must
-// not re-break NetBird). NOTE (Stage 1): these helpers are defined but NOT yet
-// wired into createContainer; wiring lands in Stage 2.
-export const CD_LEGACY_TOPOLOGY: boolean = process.env.CD_LEGACY_TOPOLOGY === '1';
+// Per-dispatcher cd-ctrl-* isolation (A2). External-network attachment (cd-ext-*)
+// is orthogonal and stays active. LEGACY_FLAT_NETWORK names the historical flat
+// network, kept only for the flat-network removal-safety helpers
+// (evaluateFlatRemoval / hasOtherFlatMembers in networkPreflight).
 export const LEGACY_FLAT_NETWORK = 'traefik_network';
 
 /** Managed control-network name for an instance, derived from its containerName. */
