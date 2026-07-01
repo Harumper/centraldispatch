@@ -122,7 +122,6 @@ services:
       - "${API_PORT:-23000}:3000"
     networks:
       - traefik_manager_net
-      - traefik_network
     depends_on:
       postgres:
         condition: service_healthy
@@ -192,8 +191,6 @@ networks:
   traefik_manager_net:
     driver: bridge
     name: traefik_manager_net
-  traefik_network:
-    external: true
 
 # ===========================================
 # Volumes
