@@ -34,10 +34,10 @@ build-images:
     - echo "Building Backend API image..."
     - |
       docker build -f backend/Dockerfile.prod \
-                   -t $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA \
+                   -t $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHORT_SHA \
                    -t $CI_REGISTRY_IMAGE/api:latest \
                    ./backend
-    - docker push $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA && echo "API SHA image pushed"
+    - docker push $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHORT_SHA && echo "API SHA image pushed"
     - docker push $CI_REGISTRY_IMAGE/api:latest && echo "API latest image pushed"
     - echo "Backend API image built and pushed"
 
@@ -45,10 +45,10 @@ build-images:
     - echo "Building Frontend UI image..."
     - |
       docker build -f frontend/Dockerfile.prod \
-                   -t $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHA \
+                   -t $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHORT_SHA \
                    -t $CI_REGISTRY_IMAGE/ui:latest \
                    ./frontend
-    - docker push $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHA && echo "UI SHA image pushed"
+    - docker push $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHORT_SHA && echo "UI SHA image pushed"
     - docker push $CI_REGISTRY_IMAGE/ui:latest && echo "UI latest image pushed"
     - echo "Frontend UI image built and pushed"
 
@@ -56,10 +56,10 @@ build-images:
     - echo "Building WAF image..."
     - |
       docker build -f docker/waf/Dockerfile \
-                   -t $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHA \
+                   -t $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHORT_SHA \
                    -t $CI_REGISTRY_IMAGE/waf:latest \
                    ./docker/waf
-    - docker push $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHA && echo "WAF SHA image pushed"
+    - docker push $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHORT_SHA && echo "WAF SHA image pushed"
     - docker push $CI_REGISTRY_IMAGE/waf:latest && echo "WAF latest image pushed"
     - echo "WAF image built and pushed"
 
