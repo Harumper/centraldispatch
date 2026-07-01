@@ -7,6 +7,7 @@ import configRouter from './traefik/config.js';
 import discoveryRouter from './traefik/discovery.js';
 import wafRouter from './traefik/waf.js';
 import versionsRouter from './traefik/versions.js';
+import acmeRouter from './traefik/acme.js'; // EXP02-ACME (B2 staging run)
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/', configRouter);
 router.use('/', discoveryRouter);
 router.use('/', wafRouter);
 router.use('/', versionsRouter);
+router.use('/', acmeRouter); // EXP02-ACME
 
 export default router;

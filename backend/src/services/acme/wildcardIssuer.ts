@@ -28,21 +28,26 @@ export const WILDCARD_ISSUER_ENABLED = process.env.EXP02_WILDCARD_ISSUER === '1'
 /** Default target = Let's Encrypt STAGING. Prod directory is opted into only at B3. */
 export const LETSENCRYPT_STAGING_DIRECTORY = 'https://acme-staging-v02.api.letsencrypt.org/directory';
 
-/** OVH TXT record port. Implementations MUST refresh the zone (ovhService bundles it). */
+/**
+ * OVH TXT record port. Implementations MUST refresh the zone (ovhService bundles it).
+ * N.B. an order can require MULTIPLE key-authorizations under the SAME record name
+ * `_acme-challenge.<zone>` — e.g. wildcard `*.example.test` + apex `example.test`
+ * → 2 distinct TXT values published simultaneously (must NOT overwrite each other).
+ */
 export interface OvhTxtPort {
-  /** Create the `_acme-challenge` TXT with `value` AND refresh the zone. Returns the record id. */
-  createChallengeTxt(value: string): Promise<{ id: number }>;
-  /** Delete a TXT record by id AND refresh the zone. Idempotent (missing id = no-op). */
-  deleteChallengeTxt(id: number): Promise<void>;
+  /** Publish EACH value as its own `_acme-challenge` TXT AND refresh. Returns the record ids. */
+  createChallengeTxt(values: string[]): Promise<{ ids: number[] }>;
+  /** Delete the given TXT record ids AND refresh. Idempotent (missing id = no-op). */
+  deleteChallengeTxt(ids: number[]): Promise<void>;
   /** Delete ALL existing `_acme-challenge` TXT records (crash-safety before create). */
   purgeChallengeTxt(): Promise<void>;
 }
 
 /** ACME protocol port (abstracts acme-client so the order is our own, testable code). */
 export interface AcmePort {
-  /** Create account + order for the wildcard; return the DNS-01 key-authorization TXT value. */
-  prepareOrder(): Promise<{ dnsTxtValue: string }>;
-  /** Notify the challenge is ready, wait for valid, finalize the CSR, return cert + key. */
+  /** Create account + order; return one DNS-01 key-authorization TXT value PER authorization. */
+  prepareOrder(): Promise<{ dnsTxtValues: string[] }>;
+  /** Complete every challenge, wait for valid, finalize the CSR, return cert + key. */
   finalizeOrder(): Promise<{ certificate: string; privateKey: string }>;
 }
 
@@ -60,9 +65,20 @@ export interface IssueWildcardOptions {
 
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
+/**
+ * A challenge value counts as "propagated" only when present on EVERY authoritative
+ * nameserver (Let's Encrypt may validate against any of them). Given the TXT values
+ * each NS returned, return the values visible on ALL of them (the intersection). An
+ * NS that errored/lagged contributes an empty set → it blocks until it catches up.
+ */
+export function valuesOnAllNameservers(perNameserver: string[][]): string[] {
+  if (perNameserver.length === 0) return [];
+  return perNameserver.reduce((acc, cur) => acc.filter(v => cur.includes(v)));
+}
+
 async function pollUntilPropagated(
   probe: PropagationProbe,
-  expected: string,
+  expected: string[],
   timeoutMs: number,
   intervalMs: number,
   log: (m: string) => void,
@@ -76,12 +92,15 @@ async function pollUntilPropagated(
     } catch {
       // NXDOMAIN / SERVFAIL while the record propagates — treated as "not yet".
     }
-    if (seen.includes(expected)) {
-      log(`[EXP02-EMITTER] TXT propagated after ${attempt} probe(s)`);
+    // ALL expected values must be visible (both wildcard and apex TXT for a
+    // dual-identifier order) before we let ACME validate.
+    const missing = expected.filter(v => !seen.includes(v));
+    if (missing.length === 0) {
+      log(`[EXP02-EMITTER] ${expected.length} challenge TXT propagated after ${attempt} probe(s)`);
       return;
     }
     if (Date.now() >= deadline) {
-      throw new Error(`_acme-challenge TXT not propagated within ${timeoutMs}ms (bounded poll)`);
+      throw new Error(`${missing.length}/${expected.length} _acme-challenge TXT not propagated within ${timeoutMs}ms (bounded poll)`);
     }
     attempt++;
     await sleep(Math.min(intervalMs * attempt, 30_000)); // linear backoff, capped at 30s
@@ -101,29 +120,29 @@ export async function issueWildcard(
   const timeoutMs = opts.pollTimeoutMs ?? 120_000;
   const intervalMs = opts.pollIntervalMs ?? 5_000;
 
-  // 1. ACME account + order → the TXT value to publish.
-  const { dnsTxtValue } = await ports.acme.prepareOrder();
-  log('[EXP02-EMITTER] order prepared');
+  // 1. ACME account + order → one TXT value per authorization (wildcard [+ apex]).
+  const { dnsTxtValues } = await ports.acme.prepareOrder();
+  log(`[EXP02-EMITTER] order prepared (${dnsTxtValues.length} challenge value(s))`);
 
   // 2. Crash-safety: drop any orphan _acme-challenge TXT left by a prior aborted run.
   await ports.ovh.purgeChallengeTxt();
 
-  // 3. Create the TXT (zone refresh bundled in the port — footgun #2 handled).
-  const rec = await ports.ovh.createChallengeTxt(dnsTxtValue);
-  log(`[EXP02-EMITTER] challenge TXT created (id=${rec.id}) + zone refreshed`);
+  // 3. Publish ALL challenge TXT (zone refresh bundled in the port — footgun #2 handled).
+  const { ids } = await ports.ovh.createChallengeTxt(dnsTxtValues);
+  log(`[EXP02-EMITTER] ${ids.length} challenge TXT created (ids=${ids.join(',')}) + zone refreshed`);
 
   try {
-    // 4. Bounded propagation poll BEFORE validation (no POST-and-hope).
-    await pollUntilPropagated(ports.probe, dnsTxtValue, timeoutMs, intervalMs, log);
+    // 4. Bounded propagation poll — ALL values visible BEFORE validation (no POST-and-hope).
+    await pollUntilPropagated(ports.probe, dnsTxtValues, timeoutMs, intervalMs, log);
 
-    // 5. Validate + finalize + fetch cert.
+    // 5. Validate every challenge + finalize + fetch cert.
     const result = await ports.acme.finalizeOrder();
     log('[EXP02-EMITTER] certificate obtained (staging, in memory)');
     return result;
   } finally {
-    // 6. Cleanup on SUCCESS and FAILURE — never leave an orphan challenge TXT.
+    // 6. Cleanup ALL TXT on SUCCESS and FAILURE — never leave an orphan challenge TXT.
     await ports.ovh
-      .deleteChallengeTxt(rec.id)
+      .deleteChallengeTxt(ids)
       .catch(e => log(`[EXP02-EMITTER] cleanup warning: ${(e as Error).message}`));
   }
 }
