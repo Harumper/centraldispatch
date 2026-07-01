@@ -3,6 +3,7 @@
  * Generates the Traefik static configuration (traefik.yml)
  * from an instance and global settings.
  */
+import { isAcmeEmitter } from './acmeEmitter.js';
 
 /** Instance with entryPoints, config, and hierarchy info from Prisma */
 interface InstanceForStaticConfig {
@@ -159,11 +160,9 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
   // - MASTER: always handles TLS from public
   // - DISPATCHER without parent: standalone dispatcher, handles its own TLS
   // - DISPATCHER with parent: receives HTTP from Master, NO certificate resolver needed
-  // Note: isInternalDispatcher already defined above in fallback logic
-  const isInternalDispatcherForAcme: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
-  const hasHttpsEntryPoint: boolean = instance.entryPoints?.some(ep => ep.routingMode === 'HTTPS' && ep.certResolver) ?? false;
-
-  if (!isInternalDispatcherForAcme && (instance.role === 'MASTER' || hasHttpsEntryPoint)) {
+  // EXP02-ACME: the SAME predicate now gates OVH_* env injection (composeGenerator)
+  // so emission and injection can never diverge again. Behaviour unchanged here.
+  if (isAcmeEmitter(instance)) {
     // Find HTTP entry point for ACME challenge
     const httpEntryPoint: string = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP')?.name || 'web';
 

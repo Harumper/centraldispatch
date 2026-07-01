@@ -10,6 +10,7 @@ import Docker from 'dockerode';
 import { decrypt } from '../../utils/encryption.js';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
+import { isAcmeEmitter } from './acmeEmitter.js';
 
 // A3/NONROOT: UID/GID non-root des instances Traefik générées. Valeurs arbitraires
 // hors plage système ; l'image officielle traefik n'a pas d'utilisateur dédié.
@@ -58,6 +59,9 @@ export interface InstanceForDeploy {
     port: number;
     transport: string;
     routingMode: string;
+    // EXP02-ACME: present in the Prisma rows (deployInstance includes entryPoints);
+    // required by isAcmeEmitter so the same predicate can gate OVH_* injection.
+    certResolver?: string | null;
   }>;
 }
 
@@ -102,7 +106,13 @@ export interface DockerComposeStructure {
  * Build DNS challenge environment variables from credential context.
  * Decrypts OVH credentials before including them.
  */
-function buildDnsEnvVars(credentialContext: CredentialContext): string[] {
+function buildDnsEnvVars(credentialContext: CredentialContext, instance: InstanceForDeploy): string[] {
+  // EXP02-ACME: single point of guard. Only an ACME EMITTER may ever receive the
+  // decrypted OVH creds — the SAME predicate as the certResolver gate. Internal
+  // dispatchers (HTTP-only) return early → no OVH_* in their env. Routing every
+  // callsite through this guard makes a non-emitter injection path impossible.
+  if (!isAcmeEmitter(instance)) return [];
+
   const { globalSettings, ovhCredential } = credentialContext;
   const env: string[] = [];
 
@@ -167,7 +177,7 @@ export async function generateDockerCompose(
     ports.push(`${instance.metricsPort}:8082`);
   }
 
-  const environment: string[] = buildDnsEnvVars(credentialContext);
+  const environment: string[] = buildDnsEnvVars(credentialContext, instance);
 
   const serviceConfig: ComposeServiceConfig = {
     image,
@@ -266,7 +276,7 @@ export async function createContainer(
     PortBindings['8082/tcp'] = [{ HostPort: instance.metricsPort.toString() }];
   }
 
-  const Env: string[] = buildDnsEnvVars(credentialContext);
+  const Env: string[] = buildDnsEnvVars(credentialContext, instance);
 
   const containerConfig: Docker.ContainerCreateOptions = {
     Image: image,
