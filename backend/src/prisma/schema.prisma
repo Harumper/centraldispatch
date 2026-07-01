@@ -588,6 +588,21 @@ model OvhCredential {
   updatedAt       DateTime    @updatedAt
 }
 
+// EXP02-ACME: in-flight ACME DNS-01 challenge TXT VALUES this emitter is about to
+// publish. Persisted BEFORE the OVH POST, so a crash can never orphan an untracked
+// record. Cleanup deletes the `_acme-challenge` TXT whose value EXACTLY matches a
+// stored value — never a name-wide wipe (the shared name also holds CNAME-delegation
+// targets, concurrent renewals, and a third-party "acme" placeholder, all with
+// different values). Rows are removed as soon as the record is deleted.
+model AcmeChallengeRecord {
+  id           String   @id @default(uuid())
+  value        String   @unique   // the ACME DNS-01 key-authorization TXT value
+  zone         String
+  createdAt    DateTime @default(now())
+
+  @@index([zone])
+}
+
 // ===========================================
 // Audit & Logs
 // ===========================================

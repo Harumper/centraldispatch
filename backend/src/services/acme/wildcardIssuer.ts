@@ -35,12 +35,20 @@ export const LETSENCRYPT_STAGING_DIRECTORY = 'https://acme-staging-v02.api.letse
  * → 2 distinct TXT values published simultaneously (must NOT overwrite each other).
  */
 export interface OvhTxtPort {
-  /** Publish EACH value as its own `_acme-challenge` TXT AND refresh. Returns the record ids. */
+  /**
+   * Publish EACH value as its own `_acme-challenge` TXT AND refresh. Each value is
+   * persisted (in the store) BEFORE the OVH POST, so a crash can never leave an
+   * OVH record that no cleanup knows about. Returns the created record ids (logging).
+   */
   createChallengeTxt(values: string[]): Promise<{ ids: number[] }>;
-  /** Delete the given TXT record ids AND refresh. Idempotent (missing id = no-op). */
-  deleteChallengeTxt(ids: number[]): Promise<void>;
-  /** Delete ALL existing `_acme-challenge` TXT records (crash-safety before create). */
-  purgeChallengeTxt(): Promise<void>;
+  /**
+   * Idempotently delete every challenge TXT this emitter is tracking — this run's
+   * AND crash orphans from a prior aborted run — matched by EXACT value, then forget
+   * them. NEVER a name-wide wipe: the third-party "acme" placeholder and any
+   * concurrent renewal's challenge have different values and are untouched. Used
+   * both at run start (drain prior orphans) and in `finally` (drain this run).
+   */
+  cleanup(): Promise<void>;
 }
 
 /** ACME protocol port (abstracts acme-client so the order is our own, testable code). */
@@ -124,15 +132,17 @@ export async function issueWildcard(
   const { dnsTxtValues } = await ports.acme.prepareOrder();
   log(`[EXP02-EMITTER] order prepared (${dnsTxtValues.length} challenge value(s))`);
 
-  // 2. Crash-safety: drop any orphan _acme-challenge TXT left by a prior aborted run.
-  await ports.ovh.purgeChallengeTxt();
+  // 2. Crash-safety: drain any orphan challenge TXT tracked by a prior aborted run
+  //    (matched by value; never a name-wide wipe).
+  await ports.ovh.cleanup();
 
-  // 3. Publish ALL challenge TXT (zone refresh bundled in the port — footgun #2 handled).
+  // 3. Publish ALL challenge TXT (value persisted BEFORE the OVH POST → no orphan
+  //    window; zone refresh bundled in the port — footgun #2 handled).
   const { ids } = await ports.ovh.createChallengeTxt(dnsTxtValues);
   log(`[EXP02-EMITTER] ${ids.length} challenge TXT created (ids=${ids.join(',')}) + zone refreshed`);
 
   try {
-    // 4. Bounded propagation poll — ALL values visible BEFORE validation (no POST-and-hope).
+    // 4. Bounded propagation poll — ALL values visible on ALL NS BEFORE validation.
     await pollUntilPropagated(ports.probe, dnsTxtValues, timeoutMs, intervalMs, log);
 
     // 5. Validate every challenge + finalize + fetch cert.
@@ -140,9 +150,9 @@ export async function issueWildcard(
     log('[EXP02-EMITTER] certificate obtained (staging, in memory)');
     return result;
   } finally {
-    // 6. Cleanup ALL TXT on SUCCESS and FAILURE — never leave an orphan challenge TXT.
+    // 6. Cleanup on SUCCESS and FAILURE — delete every tracked TXT by value + forget.
     await ports.ovh
-      .deleteChallengeTxt(ids)
+      .cleanup()
       .catch(e => log(`[EXP02-EMITTER] cleanup warning: ${(e as Error).message}`));
   }
 }

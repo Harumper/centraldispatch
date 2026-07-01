@@ -14,12 +14,13 @@
 import { Resolver } from 'node:dns/promises';
 import ovhService from '../ovhService.js';
 import prisma from '../../config/database.js';
+import { prismaChallengeStore } from './challengeStorePrisma.js';
+import { makeOvhTxtPort, type OvhLowLevelOps } from './ovhTxtPort.js';
 import {
   issueWildcard,
   valuesOnAllNameservers,
   WILDCARD_ISSUER_ENABLED,
   LETSENCRYPT_STAGING_DIRECTORY,
-  type OvhTxtPort,
   type AcmePort,
   type PropagationProbe,
 } from './wildcardIssuer.js';
@@ -29,31 +30,25 @@ const WILDCARD = `*.${ZONE}`;
 const CHALLENGE_SUB = '_acme-challenge';
 const PUBLIC_RESOLVERS = ['1.1.1.1', '8.8.8.8'];
 
-/** OVH TXT port over ovhService (create/delete both refresh the zone). */
-export function buildOvhTxtPort(credential: Parameters<typeof ovhService.createDnsRecord>[0]): OvhTxtPort {
+/** Live OVH ops over ovhService (holds the single decrypted credential + refresh). */
+export function ovhServiceOps(credential: Parameters<typeof ovhService.createDnsRecord>[0]): OvhLowLevelOps {
   return {
-    async createChallengeTxt(values) {
-      const ids: number[] = [];
-      // One TXT per key-authorization, same subdomain, distinct targets (no overwrite).
-      for (const value of values) {
-        const rec = await ovhService.createDnsRecord(credential, ZONE, {
-          subdomain: CHALLENGE_SUB, fieldType: 'TXT', target: value, ttl: 60,
-        });
-        if (rec.id == null) throw new Error('OVH createDnsRecord returned no id');
-        ids.push(rec.id);
-      }
-      return { ids };
+    async createTxt(value) {
+      const rec = await ovhService.createDnsRecord(credential, ZONE, {
+        subdomain: CHALLENGE_SUB, fieldType: 'TXT', target: value, ttl: 60,
+      });
+      if (rec.id == null) throw new Error('OVH createDnsRecord returned no id');
+      return rec.id;
     },
-    async deleteChallengeTxt(ids) {
-      for (const id of ids) {
-        await ovhService.deleteDnsRecord(credential, ZONE, id).catch(() => { /* idempotent */ });
-      }
-    },
-    async purgeChallengeTxt() {
+    async deleteByValue(value) {
+      // List the zone but delete ONLY the _acme-challenge TXT whose value matches
+      // EXACTLY (OVH may quote TXT targets → strip surrounding quotes on both sides).
+      // Idempotent: no match → no-op (record already gone / never created).
+      const norm = (s: string): string => s.replace(/^"|"$/g, '');
       const records = await ovhService.getDnsRecords(credential, ZONE);
       for (const r of records) {
-        if (r.subdomain === CHALLENGE_SUB && r.type === 'TXT') {
-          await ovhService.deleteDnsRecord(credential, ZONE, r.id).catch(() => { /* best-effort purge */ });
+        if (r.subdomain === CHALLENGE_SUB && r.type === 'TXT' && norm(r.value) === norm(value)) {
+          await ovhService.deleteDnsRecord(credential, ZONE, r.id);
         }
       }
     },
@@ -167,8 +162,9 @@ export async function issueWildcardCertificate(): Promise<{ certificate: string;
     throw new Error(`EXP02 B2 refuses a non-staging ACME directory (${directoryUrl}) — staging only`);
   }
   const acmePort = await buildAcmePort(directoryUrl);
+  const ovhPort = makeOvhTxtPort(ovhServiceOps(credential), prismaChallengeStore(ZONE));
   return issueWildcard(
-    { ovh: buildOvhTxtPort(credential), acme: acmePort, probe: buildPropagationProbe() },
+    { ovh: ovhPort, acme: acmePort, probe: buildPropagationProbe() },
     { logger: (m) => console.log(m) },
   );
 }
