@@ -1,4 +1,4 @@
-import { RouteType, WafMode, WafLevel } from '@prisma/client';
+import { RouteType } from '@prisma/client';
 
 export interface CreateRouteDTO {
   name: string;
@@ -20,10 +20,6 @@ export interface CreateRouteDTO {
   customHeaders?: Record<string, string>;
   basicAuth?: string;
   ipWhitelist?: string[];
-  wafEnabled?: boolean;
-  wafMode?: WafMode;
-  wafLevel?: WafLevel;
-  wafCustomRules?: string[];
   responseTimeout?: number;
   idleTimeout?: number;
 }

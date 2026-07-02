@@ -11,11 +11,10 @@ import {
   PencilIcon,
   LockClosedIcon,
   LockOpenIcon,
-  ShieldExclamationIcon,
   SignalIcon,
   SignalSlashIcon,
 } from '@heroicons/react/24/outline';
-import type { Service, Domain, Route, RouteType, WafMode, WafLevel } from '../../types/models';
+import type { Service, Domain, Route, RouteType } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
 
 interface ServiceRoutesProps {
@@ -32,15 +31,11 @@ interface RouteFormData {
   tlsEnabled: boolean;
   websocket: boolean;
   stripPrefix: boolean;
-  wafEnabled: boolean;
-  wafMode: WafMode;
-  wafLevel: WafLevel;
 }
 
 const DEFAULT_FORM: RouteFormData = {
   domainId: '', subdomain: '@', pathPrefix: '', type: 'HTTP',
   enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
-  wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 };
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
@@ -103,7 +98,6 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
       domainId: route.domainId, subdomain: route.subdomain || '@', pathPrefix: route.pathPrefix || '',
       type: route.type, enabled: route.enabled, tlsEnabled: route.tlsEnabled,
       websocket: route.websocket, stripPrefix: route.stripPrefix,
-      wafEnabled: route.wafEnabled, wafMode: route.wafMode, wafLevel: route.wafLevel,
     });
     setEditingRoute(route);
     setShowForm(false);
@@ -181,7 +175,6 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
               { key: 'enabled', label: t('common:enabled'), color: 'primary' },
               ...(form.type === 'HTTP' ? [
                 { key: 'websocket', label: t('services:routes.websocket'), color: 'primary' },
-                { key: 'wafEnabled', label: t('services:routes.waf'), color: 'amber' },
               ] : []),
             ].map(({ key, label, color }) => (
               <label key={key} className="flex items-center gap-2 cursor-pointer">
@@ -221,7 +214,6 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                     ) : (
                       <span className="text-xs px-2 py-0.5 rounded bg-gray-500/20 text-gray-400"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
                     )}
-                    {route.wafEnabled && <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300"><ShieldExclamationIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.waf')}</span>}
                     {route.websocket && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">WS</span>}
                     {!route.enabled && <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">{t('common:disabled')}</span>}
                   </div>

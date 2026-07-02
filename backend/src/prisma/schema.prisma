@@ -468,12 +468,6 @@ model Route {
   basicAuth       String?     // user:password (hashed)
   ipWhitelist     String[]    @default([])
 
-  // WAF (Web Application Firewall) - Coraza
-  wafEnabled      Boolean     @default(false)
-  wafMode         WafMode     @default(BLOCK)           // Block or DetectionOnly
-  wafLevel        WafLevel    @default(MEDIUM)          // Security level (affects CRS paranoia)
-  wafCustomRules  String[]    @default([])              // Custom SecRule directives
-
   // Timeouts (milliseconds, 0 = default)
   responseTimeout Int         @default(0)
   idleTimeout     Int         @default(0)

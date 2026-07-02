@@ -10,8 +10,6 @@ import type {
   HealthCheckMethod,
   LoadBalancerStrategy,
   RouteType,
-  WafMode,
-  WafLevel,
   NotificationChannelType,
   NotificationEvent,
   AcmeChallengeType,
@@ -105,9 +103,6 @@ export interface RouteFormData {
   stripPrefix: boolean;
   passHostHeader: boolean;
   websocket: boolean;
-  wafEnabled: boolean;
-  wafMode: WafMode;
-  wafLevel: WafLevel;
 }
 
 export interface NotificationChannelFormData {

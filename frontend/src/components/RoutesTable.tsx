@@ -22,7 +22,7 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
   const [editForm, setEditForm] = useState<EditFormState>({
     subdomain: '', pathPrefix: '', type: 'HTTP',
     enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
-    passHostHeader: true, wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
+    passHostHeader: true,
     responseTimeout: 0, idleTimeout: 0,
   });
 
@@ -47,9 +47,6 @@ export default function RoutesTable({ domains, services }: RoutesTableProps) {
       websocket: route.websocket || false,
       stripPrefix: route.stripPrefix || false,
       passHostHeader: route.passHostHeader !== false,
-      wafEnabled: route.wafEnabled || false,
-      wafMode: route.wafMode || 'BLOCK',
-      wafLevel: route.wafLevel || 'MEDIUM',
       responseTimeout: route.responseTimeout || 0,
       idleTimeout: route.idleTimeout || 0,
     });

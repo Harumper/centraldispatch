@@ -1,4 +1,4 @@
-import type { Service, RouteType, WafMode, WafLevel, LoadBalancerStrategy } from '../../types';
+import type { Service, RouteType, LoadBalancerStrategy } from '../../types';
 
 /**
  * A backend slot in the wizard. Either `backendId` is set (referencing a
@@ -40,9 +40,6 @@ export interface WizardFormData {
   routeType: RouteType;
   // Options
   tlsEnabled: boolean;
-  wafEnabled: boolean;
-  wafMode: WafMode;
-  wafLevel: WafLevel;
   websocket: boolean;
   stripPrefix: boolean;
   passHostHeader: boolean;
@@ -73,9 +70,6 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   pathPrefix: '',
   routeType: 'HTTP',
   tlsEnabled: true,
-  wafEnabled: false,
-  wafMode: 'BLOCK',
-  wafLevel: 'MEDIUM',
   websocket: false,
   stripPrefix: false,
   passHostHeader: true,
@@ -116,9 +110,6 @@ export function buildFormFromService(svc: Service): WizardFormData {
     pathPrefix: route?.pathPrefix || '',
     routeType: (route?.type as RouteType) || 'HTTP',
     tlsEnabled: route?.tlsEnabled !== false,
-    wafEnabled: route?.wafEnabled || false,
-    wafMode: route?.wafMode || 'BLOCK',
-    wafLevel: route?.wafLevel || 'MEDIUM',
     websocket: route?.websocket || false,
     stripPrefix: route?.stripPrefix || false,
     passHostHeader: route?.passHostHeader !== false,

@@ -167,7 +167,6 @@ export default function ServiceNew() {
           tlsEnabled: formData.tlsEnabled, certResolver: formData.tlsEnabled ? 'letsencrypt' : null,
           websocket: formData.websocket, stripPrefix: formData.stripPrefix,
           passHostHeader: formData.passHostHeader,
-          wafEnabled: formData.wafEnabled, wafMode: formData.wafMode, wafLevel: formData.wafLevel,
         };
         await createRouteMut.mutateAsync(rData);
       }

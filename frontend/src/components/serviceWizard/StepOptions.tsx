@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import type { WizardFormData } from './wizardTypes';
-import type { WafMode, WafLevel } from '../../types/models';
 
 interface StepOptionsProps {
   formData: WizardFormData;
@@ -32,52 +31,6 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
               <p className="text-xs text-content-muted">{t('services:wizardOptions.tlsDescription')}</p>
             </div>
           </label>
-
-          {formData.routeType === 'HTTP' && (
-            <>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formData.wafEnabled}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, wafEnabled: e.target.checked })}
-                  className="rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500"
-                />
-                <div>
-                  <span className="text-content-primary">{t('services:wizardOptions.enableWaf')}</span>
-                  <p className="text-xs text-content-muted">{t('services:wizardOptions.wafDescription')}</p>
-                </div>
-              </label>
-
-              {formData.wafEnabled && (
-                <div className="grid grid-cols-2 gap-3 pl-8">
-                  <div>
-                    <label className="block text-xs text-content-muted mb-1">{t('services:wizardOptions.mode')}</label>
-                    <select
-                      value={formData.wafMode}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, wafMode: e.target.value as WafMode })}
-                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded text-sm text-content-primary"
-                    >
-                      <option value="BLOCK">{t('services:wizardOptions.block')}</option>
-                      <option value="DETECT">{t('services:wizardOptions.detectOnly')}</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-content-muted mb-1">{t('services:wizardOptions.level')}</label>
-                    <select
-                      value={formData.wafLevel}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, wafLevel: e.target.value as WafLevel })}
-                      className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded text-sm text-content-primary"
-                    >
-                      <option value="LOW">Low</option>
-                      <option value="MEDIUM">Medium</option>
-                      <option value="HIGH">High</option>
-                      <option value="PARANOID">Paranoid</option>
-                    </select>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
         </div>
       )}
 
@@ -229,12 +182,6 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
                   {formData.tlsEnabled ? t('common:enabled') : t('common:disabled')}
                 </span>
               </div>
-              {formData.wafEnabled && (
-                <div className="flex justify-between">
-                  <span className="text-content-secondary">{t('services:routes.waf')}:</span>
-                  <span className="text-amber-400">{formData.wafMode} / {formData.wafLevel}</span>
-                </div>
-              )}
             </>
           )}
         </div>

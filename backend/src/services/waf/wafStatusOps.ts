@@ -15,7 +15,6 @@ const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 export interface DispatcherRoute {
   id: string;
   name: string;
-  wafEnabled: boolean;
   [key: string]: unknown;
 }
 
@@ -31,7 +30,6 @@ export interface WafStatus {
   mode?: string;
   level?: string;
   routesTotal?: number;
-  routesProtected?: number;
   exclusions: JsonValue[];
 }
 
@@ -105,9 +103,6 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
     const info = await container.inspect();
 
     const routes = await getRoutesForDispatcher(dispatcherId);
-    const routesProtected = routes.filter((r) =>
-      r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
-    ).length;
 
     return {
       enabled: dispatcher.wafEnabled,
@@ -116,7 +111,6 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
       mode: dispatcher.wafMode,
       level: dispatcher.wafLevel,
       routesTotal: routes.length,
-      routesProtected,
       exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
     };
   } catch (err: unknown) {

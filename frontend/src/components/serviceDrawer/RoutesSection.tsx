@@ -23,7 +23,6 @@ interface RoutesSectionProps {
 const DEFAULT_ROUTE_FORM: DrawerRouteFormData = {
   domainId: '', subdomain: '@', pathPrefix: '', type: 'HTTP',
   enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
-  wafEnabled: false, wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 };
 
 export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: RoutesSectionProps) {
@@ -113,8 +112,6 @@ export default function RoutesSection({ service, isOpen, onToggle, onRefresh }: 
       pathPrefix: route.pathPrefix || '', type: route.type || 'HTTP',
       enabled: route.enabled !== false, tlsEnabled: route.tlsEnabled !== false,
       websocket: route.websocket || false, stripPrefix: route.stripPrefix || false,
-      wafEnabled: route.wafEnabled || false, wafMode: route.wafMode || 'BLOCK',
-      wafLevel: route.wafLevel || 'MEDIUM',
     });
     setEditingRoute(route);
     setShowAddRoute(false);

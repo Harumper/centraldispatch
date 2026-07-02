@@ -2,13 +2,12 @@ import { useTranslation } from 'react-i18next';
 import {
   PencilIcon,
   TrashIcon,
-  ShieldExclamationIcon,
   SignalIcon,
   SignalSlashIcon,
   LockClosedIcon,
   LockOpenIcon,
 } from '@heroicons/react/24/outline';
-import type { Domain, RouteType, WafMode, WafLevel, Route } from '../../types';
+import type { Domain, RouteType, Route } from '../../types';
 
 export interface DrawerRouteFormData {
   domainId: string;
@@ -19,9 +18,6 @@ export interface DrawerRouteFormData {
   tlsEnabled: boolean;
   websocket: boolean;
   stripPrefix: boolean;
-  wafEnabled: boolean;
-  wafMode: WafMode;
-  wafLevel: WafLevel;
 }
 
 interface RouteFormProps {
@@ -116,12 +112,6 @@ export function RouteForm({ routeForm, setRouteForm, domains, editingRoute, onSa
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500 text-sm" />
               <span className="text-xs text-content-secondary">{t('services:routes.websocket')}</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={routeForm.wafEnabled}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRouteForm({ ...routeForm, wafEnabled: e.target.checked })}
-                className="rounded bg-surface-tertiary border-border-secondary text-amber-500 text-sm" />
-              <span className="text-xs text-content-secondary">{t('services:routes.waf')}</span>
-            </label>
           </>
         )}
       </div>
@@ -173,11 +163,6 @@ export function RouteItem({ route, onToggle, onEdit, onDelete }: RouteItemProps)
             ) : (
               <span className="text-xs px-1.5 py-0.5 rounded bg-surface-tertiary text-content-secondary">
                 <LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}
-              </span>
-            )}
-            {route.wafEnabled && (
-              <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                <ShieldExclamationIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.waf')}
               </span>
             )}
             {route.websocket && (

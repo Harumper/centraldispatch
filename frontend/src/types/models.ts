@@ -242,10 +242,6 @@ export interface Route {
   customHeaders?: Record<string, string> | null;
   basicAuth?: string | null;
   ipWhitelist: string[];
-  wafEnabled: boolean;
-  wafMode: WafMode;
-  wafLevel: WafLevel;
-  wafCustomRules: string[];
   responseTimeout: number;
   idleTimeout: number;
   createdAt: string;

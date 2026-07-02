@@ -25,7 +25,6 @@ export interface WafDeployResult {
   success: boolean;
   containerName: string;
   routesTotal: number;
-  routesProtected: number;
   exclusionsCount: number;
 }
 
@@ -38,7 +37,6 @@ export interface WafRedeployResult {
   error?: string;
   containerName?: string;
   routesTotal?: number;
-  routesProtected?: number;
   exclusionsCount?: number;
 }
 
@@ -86,16 +84,12 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   });
 
   const routes = await getRoutesForDispatcher(dispatcherId);
-  const routesProtected = routes.filter((r) =>
-    r.wafEnabled === true || (r.wafEnabled === null && dispatcher.wafEnabled)
-  ).length;
   const exclusions = (dispatcher.wafExclusions as unknown as WafExclusion[]) || [];
 
   return {
     success: true,
     containerName,
     routesTotal: routes.length,
-    routesProtected,
     exclusionsCount: exclusions.length
   };
 }

@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ShieldExclamationIcon,
   ArrowTopRightOnSquareIcon,
   LockClosedIcon,
   LockOpenIcon,
@@ -114,11 +113,6 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                     })()}
                     {!route.enabled && (
                       <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">disabled</span>
-                    )}
-                    {route.wafEnabled && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 flex items-center gap-1">
-                        <ShieldExclamationIcon className="h-3 w-3" />WAF
-                      </span>
                     )}
                   </div>
                   {route.service && (

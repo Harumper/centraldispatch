@@ -1,7 +1,6 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import type { UseMutationResult } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
-import type { WafMode, WafLevel } from '../../types/models';
 import type { FlatRoute, EditFormState } from './types';
 
 interface EditRouteModalProps {
@@ -131,47 +130,6 @@ export default function EditRouteModal({
               />
               <span className="text-sm text-gray-300">Pass Host Header</span>
             </label>
-          </div>
-
-          {/* WAF Section */}
-          <div className="border-t border-gray-700 pt-4 space-y-3">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editForm.wafEnabled}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditForm({ ...editForm, wafEnabled: e.target.checked })}
-                className="rounded bg-gray-700 border-gray-600 text-primary-500 focus:ring-primary-500"
-              />
-              <span className="text-sm font-medium text-gray-300">Web Application Firewall (WAF)</span>
-            </label>
-            {editForm.wafEnabled && (
-              <div className="grid grid-cols-2 gap-3 pl-6">
-                <div>
-                  <label className="block text-xs text-gray-400 mb-1">Mode</label>
-                  <select
-                    value={editForm.wafMode}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEditForm({ ...editForm, wafMode: e.target.value as WafMode })}
-                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
-                  >
-                    <option value="BLOCK">Block</option>
-                    <option value="DETECT">Detect only</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-400 mb-1">Level</label>
-                  <select
-                    value={editForm.wafLevel}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEditForm({ ...editForm, wafLevel: e.target.value as WafLevel })}
-                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:border-primary-500"
-                  >
-                    <option value="LOW">Low (PL1)</option>
-                    <option value="MEDIUM">Medium (PL2)</option>
-                    <option value="HIGH">High (PL3)</option>
-                    <option value="PARANOID">Paranoid (PL4)</option>
-                  </select>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Advanced timeouts */}

@@ -220,11 +220,6 @@ router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSc
         websocket: updates.websocket,
         stripPrefix: updates.stripPrefix,
         passHostHeader: updates.passHostHeader,
-        // WAF settings
-        wafEnabled: updates.wafEnabled,
-        wafMode: updates.wafMode,
-        wafLevel: updates.wafLevel,
-        wafCustomRules: updates.wafCustomRules,
         // Timeouts
         responseTimeout: updates.responseTimeout,
         idleTimeout: updates.idleTimeout
