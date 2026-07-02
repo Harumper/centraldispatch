@@ -8,10 +8,11 @@ import type { TraefikInstance } from '../../types';
 import type { AxiosResponse } from 'axios';
 
 /**
- * /waf — centralized WAF overview (C4, read-only): every dispatcher with its
- * domains and REAL runtime state from getWafStatus, grouped per dispatcher
- * (the sidecar protects a whole dispatcher — never a single domain).
- * Actions (toggle/deploy) land in C5, detail drawer in C6, logs in C7.
+ * /waf — centralized WAF overview: every dispatcher with its domains and REAL
+ * runtime state from getWafStatus, grouped per dispatcher (the sidecar
+ * protects a whole dispatcher — never a single domain). Row actions (toggle =
+ * intent, explicit deploy/undeploy/redeploy, persistent 502 banner) are wired
+ * via useWafActions (C5); detail drawer lands in C6, logs in C7.
  */
 export default function WafOverview() {
   const { t } = useTranslation('waf');
@@ -79,13 +80,14 @@ export default function WafOverview() {
         </div>
       ) : (
         <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
-          <div className="grid grid-cols-[minmax(0,2fr)_80px_110px_130px_150px_70px] gap-3 px-5 py-3 border-b border-border bg-surface-tertiary/50 text-xs font-medium text-content-muted uppercase tracking-wide">
+          <div className="grid grid-cols-[minmax(0,2fr)_80px_110px_130px_150px_60px_130px] gap-3 px-5 py-3 border-b border-border bg-surface-tertiary/50 text-xs font-medium text-content-muted uppercase tracking-wide">
             <span>{t('overview.columns.dispatcher')}</span>
             <span className="text-center">{t('overview.columns.waf')}</span>
             <span>{t('overview.columns.mode')}</span>
             <span>{t('overview.columns.level')}</span>
             <span>{t('overview.columns.status')}</span>
             <span className="text-center">{t('overview.columns.routes')}</span>
+            <span className="text-right">{t('overview.columns.actions')}</span>
           </div>
           {dispatchers.map(d => (
             <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} />

@@ -18,13 +18,32 @@
       "mode": "Mode",
       "level": "Niveau",
       "status": "État",
-      "routes": "Routes"
+      "routes": "Routes",
+      "actions": "Actions"
     },
     "modeBlock": "Block",
     "modeDetect": "Détection",
     "inactive": "Inactif",
-    "toggleReadOnly": "Activation depuis la fiche du dispatcher (onglet WAF)",
+    "toggleBlockedUndeployFirst": "Retirez d'abord le conteneur WAF (Undeploy) avant de désactiver",
+    "actionDeploy": "Déployer",
+    "actionDeploying": "Déploiement…",
+    "actionUndeploy": "Retirer",
+    "undeployConfirmTitle": "Retirer le conteneur WAF",
+    "undeployConfirmText": "Retirer ce conteneur WAF ? Le trafic ira directement au dispatcher, sans filtrage.",
     "noDomains": "Aucun domaine assigné",
     "noDispatchers": "Aucun dispatcher — créez une instance DISPATCHER pour activer un WAF"
+  },
+  "toasts": {
+    "deployed": "WAF déployé — le trafic est filtré",
+    "removed": "WAF retiré — trafic routé en direct",
+    "redeployed": "WAF redéployé",
+    "deployFailed": "Échec du déploiement du WAF",
+    "removeFailed": "Échec du retrait du WAF",
+    "redeployFailed": "Échec du redéploiement du WAF"
+  },
+  "banner": {
+    "title": "WAF déployé mais le trafic n'est PAS filtré — la route Master n'a pas basculé",
+    "retry": "Réappliquer le Master",
+    "unknownReason": "Raison inconnue — consultez les logs de l'API"
   }
 }

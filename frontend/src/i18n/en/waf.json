@@ -18,13 +18,32 @@
       "mode": "Mode",
       "level": "Level",
       "status": "Status",
-      "routes": "Routes"
+      "routes": "Routes",
+      "actions": "Actions"
     },
     "modeBlock": "Block",
     "modeDetect": "Detect",
     "inactive": "Inactive",
-    "toggleReadOnly": "Enable from the dispatcher's page (WAF tab)",
+    "toggleBlockedUndeployFirst": "Undeploy the WAF container first, then disable",
+    "actionDeploy": "Deploy",
+    "actionDeploying": "Deploying…",
+    "actionUndeploy": "Undeploy",
+    "undeployConfirmTitle": "Remove WAF Container",
+    "undeployConfirmText": "Remove this WAF container? Traffic will go directly to the dispatcher without filtering.",
     "noDomains": "No domain assigned",
     "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF"
+  },
+  "toasts": {
+    "deployed": "WAF deployed — traffic is filtered",
+    "removed": "WAF removed — traffic routed directly",
+    "redeployed": "WAF redeployed",
+    "deployFailed": "Failed to deploy WAF",
+    "removeFailed": "Failed to remove WAF",
+    "redeployFailed": "Failed to redeploy WAF"
+  },
+  "banner": {
+    "title": "WAF deployed but traffic is NOT filtered — the Master route did not flip",
+    "retry": "Re-apply Master",
+    "unknownReason": "Unknown reason — check the API logs"
   }
 }
