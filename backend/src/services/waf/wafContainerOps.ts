@@ -17,9 +17,25 @@ import {
 } from './wafConfigGenerator.js';
 import type { WafExclusion } from '../../types/index.js';
 import { getRoutesForDispatcher } from './wafStatusOps.js';
+import { controlNetworkName } from '../traefik/dockerClient.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 const WAF_CONFIG_DIR: string = process.env.WAF_CONFIG_DIR || '/app/waf-configs';
+
+/**
+ * Site 3 (Lot 3B): the WAF is a sidecar of the dispatcher — it must co-reside on
+ * the dispatcher's control network to reach it (`backendUrl = http://<dispatcher>`).
+ * Derive that network from the SAME source of truth as the real deploy
+ * (`plan.applied` for a DISPATCHER = `[controlNetworkName(self)]`), NOT the
+ * vestigial `dockerNetwork` DB field (polluted with removed flat networks). A WAF
+ * with no resolvable network is an invalid state → fail-fast (mirrors composeGenerator).
+ */
+export function resolveWafNetwork(dispatcher: { containerName: string }): string {
+  if (!dispatcher.containerName) {
+    throw new Error('[WafService] dispatcher has no containerName — cannot resolve WAF network');
+  }
+  return controlNetworkName(dispatcher.containerName);
+}
 
 export interface WafDeployResult {
   success: boolean;
@@ -43,8 +59,7 @@ export interface WafRedeployResult {
 /** Deploy WAF container for a dispatcher */
 export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   const dispatcher = await prisma.traefikInstance.findUnique({
-    where: { id: dispatcherId },
-    include: { parent: true }
+    where: { id: dispatcherId }
   });
 
   if (!dispatcher) throw new Error('Dispatcher not found');
@@ -52,7 +67,7 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   if (!dispatcher.wafEnabled) throw new Error('WAF not enabled on dispatcher');
 
   const containerName = getContainerName(dispatcher);
-  const networkName = dispatcher.dockerNetwork || dispatcher.parent?.dockerNetwork || 'traefik_network';
+  const networkName = resolveWafNetwork(dispatcher);
   const backendUrl = `http://${dispatcher.containerName}:80`;
   const paranoia = getParanoiaLevel(dispatcher.wafLevel);
   const ruleEngine = getModSecRuleEngine(dispatcher.wafMode);
