@@ -8,7 +8,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import Docker from 'dockerode';
 import { decrypt } from '../../utils/encryption.js';
-import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal } from './dockerClient.js';
+import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal, controlNetworkName } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 import { isAcmeEmitter } from './acmeEmitter.js';
 
@@ -200,8 +200,10 @@ export async function generateDockerCompose(
       `${HOST_CERTS_PATH}:/certs:ro`
     ],
     // A2-PREFLIGHT: documentary networks = the validated `applied` set passed by
-    // deployInstance (defaults to traefik_network when none → unchanged).
-    networks: networks.length > 0 ? [...networks] : ['traefik_network']
+    // deployInstance. This compose is preview-only (never `up`'d — see below), so
+    // when called without a plan (preview route) we show the instance's likely
+    // control network cd-ctrl-<slug>, not the removed flat traefik_network.
+    networks: networks.length > 0 ? [...networks] : [controlNetworkName(instance.containerName)]
   };
 
   // Remove undefined keys
@@ -237,6 +239,15 @@ export async function createContainer(
   credentialContext: CredentialContext = {},
   networks: string[] = []
 ): Promise<Docker.Container> {
+  // A2: an instance MUST have at least one resolved network. deployInstance always
+  // passes a non-empty plan.applied (DISPATCHER → [cd-ctrl-self]; MASTER → never
+  // empty via the transition-safety unshift). An empty set here means that
+  // invariant was broken upstream → fail loud (before any image pull / chown)
+  // rather than silently landing on the removed flat traefik_network.
+  if (networks.length === 0) {
+    throw new Error(`[composeGenerator] no resolved network for ${instance.containerName} — aborting create`);
+  }
+
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
@@ -300,9 +311,9 @@ export async function createContainer(
       CapAdd: ['NET_BIND_SERVICE'],
       RestartPolicy: { Name: 'unless-stopped' },
       // A2-PREFLIGHT: primary network = first of the validated `applied` set
-      // (computed by deployInstance via the preflight controller). Defaults to
-      // traefik_network when no networks are passed → behaviour unchanged.
-      NetworkMode: networks[0] || 'traefik_network'
+      // (computed by deployInstance via the preflight controller). Guaranteed
+      // non-empty by the guard above — no flat-network fallback.
+      NetworkMode: networks[0]
     }
   };
 
