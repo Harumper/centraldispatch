@@ -36,6 +36,7 @@ interface DispatcherLike {
   id: string;
   wafLevel: string;
   wafMode: string;
+  wafPort?: number;
   wafExclusions?: WafExclusionItem[] | JsonValue;
 }
 
@@ -158,6 +159,9 @@ export async function createContainer(
   const paranoia = getParanoiaLevel(dispatcher.wafLevel);
   const thresholds = getAnomalyThresholds(dispatcher.wafLevel);
   const ruleEngine = getModSecRuleEngine(dispatcher.wafMode);
+  // The Master targets http://<waf>:<wafPort> (masterRoutingGenerator) — NGINX
+  // must listen on the SAME port, so honor the DB field instead of hardcoding.
+  const wafPort = dispatcher.wafPort || 8080;
 
   // Pull image if not present
   try {
@@ -200,7 +204,7 @@ export async function createContainer(
     },
     Env: [
       `BACKEND=${backendUrl}`,
-      `PORT=8080`,
+      `PORT=${wafPort}`,
       `MODSEC_RULE_ENGINE=${ruleEngine}`,
       `PARANOIA=${paranoia}`,
       `BLOCKING_PARANOIA=${paranoia}`,
@@ -208,7 +212,7 @@ export async function createContainer(
       `ANOMALY_OUTBOUND=${thresholds.outbound}`,
       `MAX_FILE_SIZE=10485760`
     ],
-    ExposedPorts: { '8080/tcp': {} },
+    ExposedPorts: { [`${wafPort}/tcp`]: {} },
     HostConfig: {
       NetworkMode: networkName,
       RestartPolicy: { Name: 'unless-stopped' },

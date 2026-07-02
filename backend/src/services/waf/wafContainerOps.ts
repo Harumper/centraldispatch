@@ -77,7 +77,8 @@ async function applyMasterRouting(parentId: string | null): Promise<{ applied: b
 /** Deploy WAF container for a dispatcher */
 export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   const dispatcher = await prisma.traefikInstance.findUnique({
-    where: { id: dispatcherId }
+    where: { id: dispatcherId },
+    include: { entryPoints: true }
   });
 
   if (!dispatcher) throw new Error('Dispatcher not found');
@@ -86,7 +87,10 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
 
   const containerName = getContainerName(dispatcher);
   const networkName = resolveWafNetwork(dispatcher);
-  const backendUrl = `http://${dispatcher.containerName}:80`;
+  // Proxy to the dispatcher's actual HTTP entrypoint — same lookup as the
+  // Master's direct route (masterRoutingGenerator), not a hardcoded :80.
+  const httpEntryPoint = dispatcher.entryPoints.find(ep => ep.routingMode === 'HTTP');
+  const backendUrl = `http://${dispatcher.containerName}:${httpEntryPoint?.port || 80}`;
   const paranoia = getParanoiaLevel(dispatcher.wafLevel);
   const ruleEngine = getModSecRuleEngine(dispatcher.wafMode);
   const exclusionsPath = await generateExclusionsConfig(dispatcher);
