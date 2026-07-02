@@ -31,7 +31,14 @@
     "undeployConfirmTitle": "Retirer le conteneur WAF",
     "undeployConfirmText": "Retirer ce conteneur WAF ? Le trafic ira directement au dispatcher, sans filtrage.",
     "noDomains": "Aucun domaine assigné",
-    "noDispatchers": "Aucun dispatcher — créez une instance DISPATCHER pour activer un WAF"
+    "noDispatchers": "Aucun dispatcher — créez une instance DISPATCHER pour activer un WAF",
+    "details": "Détails"
+  },
+  "drawer": {
+    "openInstance": "Ouvrir la fiche de l'instance",
+    "unsavedTitle": "Modifications non enregistrées",
+    "unsavedText": "Des exclusions modifiées n'ont pas été enregistrées. Fermer et perdre ces modifications ?",
+    "unsavedConfirm": "Fermer sans enregistrer"
   },
   "toasts": {
     "deployed": "WAF déployé — le trafic est filtré",

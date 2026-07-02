@@ -1,12 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
-import { traefikApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import { getWafModeColor } from './StatusBadge';
 import { useWafStatus } from '../../hooks/useWafStatus';
+import { useWafActions } from '../../hooks/useWafActions';
 import WafStatusBadge from './WafStatusBadge';
 import WafExclusionsPanel from './WafExclusionsPanel';
+import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import {
   ShieldCheckIcon,
   XCircleIcon,
@@ -15,17 +14,17 @@ import {
   ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types';
-import type { AxiosError } from 'axios';
 
 interface WafSectionProps {
   instance: TraefikInstance;
   onRefresh: () => void;
+  /** C6: forwarded to the exclusions editor so a drawer can guard its close. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export default function WafSection({ instance, onRefresh }: WafSectionProps) {
+export default function WafSection({ instance, onRefresh, onDirtyChange }: WafSectionProps) {
   const confirm = useConfirm();
-  const queryClient = useQueryClient();
-  const { t } = useTranslation(['containers', 'common']);
+  const { t } = useTranslation(['containers', 'common', 'waf']);
 
   // C3: real runtime state (docker inspect server-side) — the old badge derived
   // from wafContainerName presence showed a crashed WAF as "Running".
@@ -34,34 +33,10 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
   const statusQuery = useWafStatus(instance.id, instance.wafEnabled);
   const runtimeStatus = statusQuery.data?.status;
 
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-    queryClient.invalidateQueries({ queryKey: ['waf-status', instance.id] });
-    onRefresh();
-  };
-
-  const deployWafMutation = useMutation({
-    mutationFn: () => traefikApi.deployWaf(instance.id),
-    onSuccess: () => { toast.success('WAF deployed successfully'); invalidateAll(); },
-    onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to deploy WAF');
-      invalidateAll(); // a 502 (route not flipped) still leaves a running container
-    },
-  });
-
-  const undeployWafMutation = useMutation({
-    mutationFn: () => traefikApi.undeployWaf(instance.id),
-    onSuccess: () => { toast.success('WAF removed successfully'); invalidateAll(); },
-    onError: (error: AxiosError<{ error?: string }>) =>
-      toast.error(error.response?.data?.error || 'Failed to remove WAF'),
-  });
-
-  const redeployWafMutation = useMutation({
-    mutationFn: () => traefikApi.redeployWaf(instance.id),
-    onSuccess: () => { toast.success('WAF redeployed'); invalidateAll(); },
-    onError: (error: AxiosError<{ error?: string }>) =>
-      toast.error(error.response?.data?.error || 'Failed to redeploy WAF'),
-  });
+  // C6: same mutations + persistent 502 banner as the /waf rows and drawer —
+  // one error path everywhere (useWafActions already invalidates every key
+  // that the old onRefresh covered).
+  const { deploy, undeploy, redeploy, routingError } = useWafActions(instance.id);
 
   const isWafDeployed = !!instance.wafContainerName;
   const needsRedeploy = runtimeStatus === 'STOPPED' || runtimeStatus === 'NOT_FOUND';
@@ -77,8 +52,8 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
   const httpEntryPoint = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP');
 
   const handleRemoveWaf = async () => {
-    if (await confirm({ title: 'Remove WAF Container', message: 'Remove this WAF container? Traffic will go directly to the dispatcher without filtering.', confirmLabel: 'Remove', variant: 'warning' })) {
-      undeployWafMutation.mutate();
+    if (await confirm({ title: t('waf:overview.undeployConfirmTitle'), message: t('waf:overview.undeployConfirmText'), confirmLabel: t('waf:overview.actionUndeploy'), variant: 'warning' })) {
+      undeploy.mutate();
     }
   };
 
@@ -105,26 +80,32 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
           </div>
           <div className="flex items-center gap-2">
             {isWafDeployed && needsRedeploy && (
-              <button onClick={() => redeployWafMutation.mutate()} disabled={redeployWafMutation.isPending}
+              <button onClick={() => redeploy.mutate()} disabled={redeploy.isPending}
                 className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
-                <ArrowPathIcon className={`h-4 w-4 ${redeployWafMutation.isPending ? 'animate-spin' : ''}`} />
+                <ArrowPathIcon className={`h-4 w-4 ${redeploy.isPending ? 'animate-spin' : ''}`} />
                 <span className="text-sm font-medium">{t('containers:redeploy')}</span>
               </button>
             )}
             {isWafDeployed ? (
-              <button onClick={handleRemoveWaf} disabled={undeployWafMutation.isPending}
+              <button onClick={handleRemoveWaf} disabled={undeploy.isPending}
                 className="flex items-center gap-2 px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50">
                 <TrashIcon className="h-4 w-4" /><span className="text-sm font-medium">Remove WAF</span>
               </button>
             ) : (
-              <button onClick={() => deployWafMutation.mutate()} disabled={deployWafMutation.isPending}
+              <button onClick={() => deploy.mutate()} disabled={deploy.isPending}
                 className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
                 <ShieldCheckIcon className="h-4 w-4" />
-                <span className="text-sm font-medium">{deployWafMutation.isPending ? 'Deploying...' : 'Deploy WAF'}</span>
+                <span className="text-sm font-medium">{deploy.isPending ? 'Deploying...' : 'Deploy WAF'}</span>
               </button>
             )}
           </div>
         </div>
+        {/* C6: same persistent degraded-security banner as the /waf rows */}
+        {routingError && (
+          <div className="mt-4">
+            <WafRoutingErrorBanner message={routingError} onRetry={() => redeploy.mutate()} retryPending={redeploy.isPending} />
+          </div>
+        )}
       </div>
 
       {/* Config Grid */}
@@ -164,7 +145,7 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
       </div>
 
       {/* Exclusions */}
-      {isWafDeployed && <WafExclusionsPanel instance={instance} onRefresh={onRefresh} />}
+      {isWafDeployed && <WafExclusionsPanel instance={instance} onRefresh={onRefresh} onDirtyChange={onDirtyChange} />}
     </div>
   );
 }

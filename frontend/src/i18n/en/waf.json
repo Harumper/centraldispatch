@@ -31,7 +31,14 @@
     "undeployConfirmTitle": "Remove WAF Container",
     "undeployConfirmText": "Remove this WAF container? Traffic will go directly to the dispatcher without filtering.",
     "noDomains": "No domain assigned",
-    "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF"
+    "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF",
+    "details": "Details"
+  },
+  "drawer": {
+    "openInstance": "Open instance page",
+    "unsavedTitle": "Unsaved changes",
+    "unsavedText": "Modified exclusions have not been saved. Close and lose these changes?",
+    "unsavedConfirm": "Close without saving"
   },
   "toasts": {
     "deployed": "WAF deployed — traffic is filtered",

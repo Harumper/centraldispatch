@@ -30,19 +30,23 @@ interface NewExclusionForm {
 interface WafExclusionsPanelProps {
   instance: TraefikInstance;
   onRefresh: () => void;
+  /** C6: lets a container (drawer) confirm before discarding unsaved edits. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
  * CRS rule-exclusions editor (presets + custom, save & redeploy).
  * Extracted from WafSection (C3, 300-line limit) — also reused by the
- * /waf overview drawer (Lot 3).
+ * /waf overview drawer (C6).
  */
-export default function WafExclusionsPanel({ instance, onRefresh }: WafExclusionsPanelProps) {
+export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange }: WafExclusionsPanelProps) {
   const queryClient = useQueryClient();
   const [exclusions, setExclusions] = useState<WafExclusion[]>([]);
   const [presets, setPresets] = useState<WafExclusionPreset[]>([]);
   const [newExclusion, setNewExclusion] = useState<NewExclusionForm>({ path: '', ruleIds: '', description: '' });
   const [loaded, setLoaded] = useState(false);
+  // Snapshot of the last loaded/saved state — edits diverging from it are "unsaved".
+  const [savedSnapshot, setSavedSnapshot] = useState('[]');
 
   useEffect(() => {
     if (!instance.wafEnabled || loaded) return;
@@ -51,17 +55,24 @@ export default function WafExclusionsPanel({ instance, onRefresh }: WafExclusion
       traefikApi.getWafExclusions(instance.id),
       traefikApi.getWafExclusionPresets(),
     ]).then(([exclusionsRes, presetsRes]) => {
-      setExclusions(exclusionsRes.data.exclusions || []);
+      const initial = exclusionsRes.data.exclusions || [];
+      setExclusions(initial);
+      setSavedSnapshot(JSON.stringify(initial));
       setPresets(presetsRes.data || []);
     }).catch(() => {
       toast.error('Failed to load WAF exclusions');
     });
   }, [instance.id, instance.wafEnabled, loaded]);
 
+  const isDirty = JSON.stringify(exclusions) !== savedSnapshot
+    || !!(newExclusion.path || newExclusion.ruleIds || newExclusion.description);
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+
   const updateExclusionsMutation = useMutation({
     mutationFn: (excl: WafExclusion[]) => traefikApi.updateWafExclusions(instance.id, excl),
-    onSuccess: () => {
+    onSuccess: (_res, excl) => {
       toast.success('Exclusions saved and WAF redeployed');
+      setSavedSnapshot(JSON.stringify(excl));
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
       queryClient.invalidateQueries({ queryKey: ['waf-status', instance.id] });
       onRefresh();

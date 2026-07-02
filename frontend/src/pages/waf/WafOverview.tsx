@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { traefikApi } from '../../services/api';
 import { useWafStatuses } from '../../hooks/useWafStatus';
 import WafDispatcherRow from './WafDispatcherRow';
+import WafDrawer from './WafDrawer';
 import type { TraefikInstance } from '../../types';
 import type { AxiosResponse } from 'axios';
 
@@ -16,6 +18,7 @@ import type { AxiosResponse } from 'axios';
  */
 export default function WafOverview() {
   const { t } = useTranslation('waf');
+  const [detailsId, setDetailsId] = useState<string | null>(null);
 
   const { data: instances, isLoading } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
@@ -90,10 +93,17 @@ export default function WafOverview() {
             <span className="text-right">{t('overview.columns.actions')}</span>
           </div>
           {dispatchers.map(d => (
-            <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} />
+            <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)}
+              onOpenDetails={() => setDetailsId(d.id)} />
           ))}
         </div>
       )}
+
+      {/* Detail drawer — instance resolved live from the query data */}
+      {detailsId && (() => {
+        const selected = dispatchers.find(d => d.id === detailsId);
+        return selected ? <WafDrawer instance={selected} onClose={() => setDetailsId(null)} /> : null;
+      })()}
     </div>
   );
 }
