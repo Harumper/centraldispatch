@@ -48,6 +48,18 @@
     "removeFailed": "Failed to remove WAF",
     "redeployFailed": "Failed to redeploy WAF"
   },
+  "events": {
+    "title": "ModSecurity events",
+    "refresh": "Refresh",
+    "showRaw": "Raw logs",
+    "hideRaw": "Events view",
+    "blocked": "BLOCKED",
+    "detected": "DETECTED",
+    "empty": "No blocked events — all clear",
+    "emptyHint": "Across the last {{count}} log lines of the WAF container",
+    "rawEmpty": "(empty logs)",
+    "fetchError": "Failed to fetch WAF logs"
+  },
   "banner": {
     "title": "WAF deployed but traffic is NOT filtered — the Master route did not flip",
     "retry": "Re-apply Master",

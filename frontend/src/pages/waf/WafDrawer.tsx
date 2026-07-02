@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { XMarkIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import WafSection from '../containers/WafSection';
 import WafEnableEmptyState from '../containers/WafEnableEmptyState';
+import WafEventsLog from './WafEventsLog';
 import { useConfirm } from '../../components/ConfirmModal';
 import type { TraefikInstance } from '../../types';
 
@@ -70,7 +71,11 @@ export default function WafDrawer({ instance, onClose }: WafDrawerProps) {
         <div className="p-6">
           {/* Same composition as InstanceDetail's WAF tab: enable CTA when off. */}
           {instance.wafEnabled ? (
-            <WafSection instance={instance} onRefresh={onRefresh} onDirtyChange={setDirty} />
+            <>
+              <WafSection instance={instance} onRefresh={onRefresh} onDirtyChange={setDirty} />
+              {/* C7: ModSecurity events — only meaningful once a container exists */}
+              {instance.wafContainerName && <WafEventsLog instanceId={instance.id} />}
+            </>
           ) : (
             <WafEnableEmptyState instanceId={instance.id} onEnabled={onRefresh} />
           )}

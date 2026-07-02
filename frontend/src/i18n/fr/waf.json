@@ -48,6 +48,18 @@
     "removeFailed": "Échec du retrait du WAF",
     "redeployFailed": "Échec du redéploiement du WAF"
   },
+  "events": {
+    "title": "Événements ModSecurity",
+    "refresh": "Rafraîchir",
+    "showRaw": "Logs bruts",
+    "hideRaw": "Vue événements",
+    "blocked": "BLOQUÉ",
+    "detected": "DÉTECTÉ",
+    "empty": "Aucun événement bloqué — rien à signaler",
+    "emptyHint": "Sur les {{count}} dernières lignes de log du conteneur WAF",
+    "rawEmpty": "(logs vides)",
+    "fetchError": "Impossible de récupérer les logs du WAF"
+  },
   "banner": {
     "title": "WAF déployé mais le trafic n'est PAS filtré — la route Master n'a pas basculé",
     "retry": "Réappliquer le Master",
