@@ -34,6 +34,7 @@ export default function WafSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.activation')}</h3>
+        <p className="text-gray-400 text-sm mb-3">{t('docs:waf.activationScope')}</p>
         <ol className="list-decimal list-inside space-y-2 text-gray-300">
           <li>
             <strong>{t('docs:waf.activationStep1Strong')}</strong>{' '}
@@ -44,6 +45,29 @@ export default function WafSection() {
             <span className="text-gray-500">{t('docs:waf.activationStep2Hint')}</span>
           </li>
         </ol>
+        <div className="mt-3">
+          <Alert type="info">{t('docs:waf.activationD2')}</Alert>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.centralPage')}</h3>
+        <p className="text-gray-300 text-sm">{t('docs:waf.centralPageDesc')}</p>
+        <p className="text-gray-500 text-xs mt-2">{t('docs:waf.eventsLimit')}</p>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.workflow')}</h3>
+        <ol className="list-decimal list-inside space-y-2 text-gray-300">
+          {([1, 2, 3, 4, 5, 6] as const).map(n => (
+            <li key={n}>{t(`docs:waf.workflowStep${n}`)}</li>
+          ))}
+        </ol>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.degraded')}</h3>
+        <Alert type="warning">{t('docs:waf.degradedDesc')}</Alert>
       </div>
 
       <div>
