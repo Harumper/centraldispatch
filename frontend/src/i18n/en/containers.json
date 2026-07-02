@@ -115,7 +115,13 @@
     "enabledToast": "WAF enabled — deploy the container to start filtering",
     "settingsApplied": "WAF settings applied (container redeployed)",
     "settingsSaved": "WAF settings saved",
-    "settingsFailed": "Failed to update WAF settings"
+    "settingsFailed": "Failed to update WAF settings",
+    "statusChecking": "Checking…",
+    "statusRunning": "Running",
+    "statusStopped": "Stopped",
+    "statusNotFound": "Container not found",
+    "statusNotDeployed": "Not deployed",
+    "statusUnknown": "Status unknown"
   },
   "danger": {
     "deleteDescription": "This will permanently delete the Traefik instance and its configuration. This action cannot be undone.",

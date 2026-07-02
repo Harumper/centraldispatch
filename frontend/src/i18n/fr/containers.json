@@ -115,7 +115,13 @@
     "enabledToast": "WAF activé — déployez le conteneur pour commencer à filtrer",
     "settingsApplied": "Paramètres WAF appliqués (conteneur redéployé)",
     "settingsSaved": "Paramètres WAF enregistrés",
-    "settingsFailed": "Échec de la mise à jour des paramètres WAF"
+    "settingsFailed": "Échec de la mise à jour des paramètres WAF",
+    "statusChecking": "Vérification…",
+    "statusRunning": "Actif",
+    "statusStopped": "Arrêté",
+    "statusNotFound": "Conteneur introuvable",
+    "statusNotDeployed": "Non déployé",
+    "statusUnknown": "Statut inconnu"
   },
   "danger": {
     "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",

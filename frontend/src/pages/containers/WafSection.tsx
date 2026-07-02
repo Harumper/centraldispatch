@@ -1,35 +1,21 @@
-import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import { getWafModeColor } from './StatusBadge';
+import { useWafStatus } from '../../hooks/useWafStatus';
+import WafStatusBadge from './WafStatusBadge';
+import WafExclusionsPanel from './WafExclusionsPanel';
 import {
   ShieldCheckIcon,
-  ShieldExclamationIcon,
   XCircleIcon,
   DocumentTextIcon,
   TrashIcon,
-  PlusIcon,
   ArrowPathIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import type { TraefikInstance, WafExclusion } from '../../types';
+import type { TraefikInstance } from '../../types';
 import type { AxiosError } from 'axios';
-
-interface WafExclusionPreset {
-  id: string;
-  name: string;
-  description: string;
-  exclusion: WafExclusion;
-}
-
-interface NewExclusionForm {
-  path: string;
-  ruleIds: string;
-  description: string;
-}
 
 interface WafSectionProps {
   instance: TraefikInstance;
@@ -39,87 +25,46 @@ interface WafSectionProps {
 export default function WafSection({ instance, onRefresh }: WafSectionProps) {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const [exclusions, setExclusions] = useState<WafExclusion[]>([]);
-  const [presets, setPresets] = useState<WafExclusionPreset[]>([]);
-  const [newExclusion, setNewExclusion] = useState<NewExclusionForm>({ path: '', ruleIds: '', description: '' });
-  const [loaded, setLoaded] = useState(false);
+  const { t } = useTranslation(['containers', 'common']);
 
-  useEffect(() => {
-    if (!instance.wafEnabled || loaded) return;
-    setLoaded(true);
-    Promise.all([
-      traefikApi.getWafExclusions(instance.id),
-      traefikApi.getWafExclusionPresets(),
-    ]).then(([exclusionsRes, presetsRes]) => {
-      setExclusions(exclusionsRes.data.exclusions || []);
-      setPresets(presetsRes.data || []);
-    }).catch(() => {
-      toast.error('Failed to load WAF exclusions');
-    });
-  }, [instance.id, instance.wafEnabled, loaded]);
+  // C3: real runtime state (docker inspect server-side) — the old badge derived
+  // from wafContainerName presence showed a crashed WAF as "Running".
+  // Debt: "deployed but route not flipped" (masterRoutingApplied) is not exposed
+  // by getWafStatus and is lost on refresh — post-v1 backend nice-to-have.
+  const statusQuery = useWafStatus(instance.id, instance.wafEnabled);
+  const runtimeStatus = statusQuery.data?.status;
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+    queryClient.invalidateQueries({ queryKey: ['waf-status', instance.id] });
+    onRefresh();
+  };
 
   const deployWafMutation = useMutation({
     mutationFn: () => traefikApi.deployWaf(instance.id),
-    onSuccess: () => {
-      toast.success('WAF deployed successfully');
-      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-      onRefresh();
+    onSuccess: () => { toast.success('WAF deployed successfully'); invalidateAll(); },
+    onError: (error: AxiosError<{ error?: string }>) => {
+      toast.error(error.response?.data?.error || 'Failed to deploy WAF');
+      invalidateAll(); // a 502 (route not flipped) still leaves a running container
     },
-    onError: (error: AxiosError<{ error?: string }>) =>
-      toast.error(error.response?.data?.error || 'Failed to deploy WAF'),
   });
 
   const undeployWafMutation = useMutation({
     mutationFn: () => traefikApi.undeployWaf(instance.id),
-    onSuccess: () => {
-      toast.success('WAF removed successfully');
-      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-      onRefresh();
-    },
+    onSuccess: () => { toast.success('WAF removed successfully'); invalidateAll(); },
     onError: (error: AxiosError<{ error?: string }>) =>
       toast.error(error.response?.data?.error || 'Failed to remove WAF'),
   });
 
-  const updateExclusionsMutation = useMutation({
-    mutationFn: (excl: WafExclusion[]) => traefikApi.updateWafExclusions(instance.id, excl),
-    onSuccess: () => {
-      toast.success('Exclusions saved and WAF redeployed');
-      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-      onRefresh();
-    },
+  const redeployWafMutation = useMutation({
+    mutationFn: () => traefikApi.redeployWaf(instance.id),
+    onSuccess: () => { toast.success('WAF redeployed'); invalidateAll(); },
     onError: (error: AxiosError<{ error?: string }>) =>
-      toast.error(error.response?.data?.error || 'Failed to update exclusions'),
+      toast.error(error.response?.data?.error || 'Failed to redeploy WAF'),
   });
 
-  const addExclusion = (): void => {
-    if (!newExclusion.path || !newExclusion.ruleIds) {
-      toast.error('Path and rule IDs are required');
-      return;
-    }
-    const ruleIds = newExclusion.ruleIds.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
-    if (ruleIds.length === 0) { toast.error('Invalid rule IDs'); return; }
-    setExclusions([...exclusions, {
-      path: newExclusion.path,
-      ruleIds: ruleIds.map(String),
-      description: newExclusion.description || `Custom exclusion for ${newExclusion.path}`,
-    }]);
-    setNewExclusion({ path: '', ruleIds: '', description: '' });
-  };
-
-  const removeExclusion = (index: number): void => {
-    setExclusions(exclusions.filter((_, i) => i !== index));
-  };
-
-  const applyPreset = (preset: WafExclusionPreset): void => {
-    if (exclusions.some(e => e.path === preset.exclusion.path)) {
-      toast.error('This path already has an exclusion');
-      return;
-    }
-    setExclusions([...exclusions, preset.exclusion]);
-    toast.success(`Added ${preset.name} preset`);
-  };
-
   const isWafDeployed = !!instance.wafContainerName;
+  const needsRedeploy = runtimeStatus === 'STOPPED' || runtimeStatus === 'NOT_FOUND';
   const levelMap: Record<string, { label: string; color: string; desc: string }> = {
     LOW: { label: 'Level 1 - Low', color: 'text-green-400', desc: 'Minimal false positives' },
     MEDIUM: { label: 'Level 2 - Medium', color: 'text-blue-400', desc: 'Balanced protection' },
@@ -127,16 +72,15 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
     PARANOID: { label: 'Level 4 - Paranoid', color: 'text-red-400', desc: 'Maximum security' },
   };
   const level = levelMap[instance.wafLevel] || levelMap.LOW;
+  // C3: real dispatcher HTTP entrypoint port (mirrors backend deploy since
+  // f6ee4cf3) — never a hardcoded :80. Card hidden when entryPoints are absent.
+  const httpEntryPoint = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP');
 
   const handleRemoveWaf = async () => {
     if (await confirm({ title: 'Remove WAF Container', message: 'Remove this WAF container? Traffic will go directly to the dispatcher without filtering.', confirmLabel: 'Remove', variant: 'warning' })) {
       undeployWafMutation.mutate();
     }
   };
-
-  const statusBadge = isWafDeployed
-    ? <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400"><span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />Running</span>
-    : <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-500/20 text-gray-400">Not deployed</span>;
 
   return (
     <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
@@ -150,7 +94,7 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
             <div>
               <div className="flex items-center gap-3 mb-1">
                 <h3 className="text-lg font-semibold text-content-primary">Web Application Firewall</h3>
-                {statusBadge}
+                <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={runtimeStatus} />
               </div>
               <p className="text-sm text-content-secondary">
                 {isWafDeployed
@@ -159,18 +103,27 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
               </p>
             </div>
           </div>
-          {isWafDeployed ? (
-            <button onClick={handleRemoveWaf} disabled={undeployWafMutation.isPending}
-              className="flex items-center gap-2 px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50">
-              <TrashIcon className="h-4 w-4" /><span className="text-sm font-medium">Remove WAF</span>
-            </button>
-          ) : (
-            <button onClick={() => deployWafMutation.mutate()} disabled={deployWafMutation.isPending}
-              className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
-              <ShieldCheckIcon className="h-4 w-4" />
-              <span className="text-sm font-medium">{deployWafMutation.isPending ? 'Deploying...' : 'Deploy WAF'}</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {isWafDeployed && needsRedeploy && (
+              <button onClick={() => redeployWafMutation.mutate()} disabled={redeployWafMutation.isPending}
+                className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
+                <ArrowPathIcon className={`h-4 w-4 ${redeployWafMutation.isPending ? 'animate-spin' : ''}`} />
+                <span className="text-sm font-medium">{t('containers:redeploy')}</span>
+              </button>
+            )}
+            {isWafDeployed ? (
+              <button onClick={handleRemoveWaf} disabled={undeployWafMutation.isPending}
+                className="flex items-center gap-2 px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50">
+                <TrashIcon className="h-4 w-4" /><span className="text-sm font-medium">Remove WAF</span>
+              </button>
+            ) : (
+              <button onClick={() => deployWafMutation.mutate()} disabled={deployWafMutation.isPending}
+                className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
+                <ShieldCheckIcon className="h-4 w-4" />
+                <span className="text-sm font-medium">{deployWafMutation.isPending ? 'Deploying...' : 'Deploy WAF'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -191,106 +144,27 @@ export default function WafSection({ instance, onRefresh }: WafSectionProps) {
             <span className={`text-sm font-medium ${level.color}`}>{level.label}</span>
             <p className="text-xs text-content-muted mt-1">{level.desc}</p>
           </div>
-          <div className="bg-surface-tertiary rounded-lg p-3">
-            <div className="text-xs text-content-muted mb-1">Network</div>
-            <div className="text-sm text-content-secondary font-mono">{instance.dockerNetwork || 'traefik_network'}</div>
-            <p className="text-xs text-content-muted mt-1">Docker network</p>
-          </div>
-          <div className="bg-surface-tertiary rounded-lg p-3">
-            <div className="text-xs text-content-muted mb-1">Backend</div>
-            <div className="text-sm text-content-secondary font-mono truncate">{instance.containerName}:80</div>
-            <p className="text-xs text-content-muted mt-1">Proxied to dispatcher</p>
-          </div>
+          {statusQuery.data?.network && (
+            <div className="bg-surface-tertiary rounded-lg p-3">
+              <div className="text-xs text-content-muted mb-1">Network</div>
+              {/* C3: the ACTUAL network from docker inspect (getWafStatus) — same
+                  source as the badge; the vestigial dockerNetwork field is gone. */}
+              <div className="text-sm text-content-secondary font-mono">{statusQuery.data.network}</div>
+              <p className="text-xs text-content-muted mt-1">Control network</p>
+            </div>
+          )}
+          {httpEntryPoint && (
+            <div className="bg-surface-tertiary rounded-lg p-3">
+              <div className="text-xs text-content-muted mb-1">Backend</div>
+              <div className="text-sm text-content-secondary font-mono truncate">{instance.containerName}:{httpEntryPoint.port}</div>
+              <p className="text-xs text-content-muted mt-1">Proxied to dispatcher</p>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Exclusions Section */}
-      {isWafDeployed && (
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="text-sm font-medium text-content-secondary flex items-center gap-2">
-              <ShieldExclamationIcon className="h-4 w-4 text-amber-400" />
-              Rule Exclusions ({exclusions.length})
-            </h4>
-          </div>
-
-          <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 flex items-start gap-2">
-            <ExclamationTriangleIcon className="h-4 w-4 text-blue-400 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-content-secondary">Rule exclusions bypass specific ModSecurity rules for certain URL paths. Use to fix false positives without disabling protection.</p>
-          </div>
-          {presets.length > 0 && (
-            <div>
-              <div className="text-xs text-content-muted mb-2">Quick Add Presets</div>
-              <div className="flex flex-wrap gap-2">
-                {presets.map((preset) => (
-                  <button key={preset.id} onClick={() => applyPreset(preset)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-sm" title={preset.description}>
-                    <PlusIcon className="h-3.5 w-3.5 text-content-secondary" />
-                    <span className="text-content-primary">{preset.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Current Exclusions List */}
-          {exclusions.length > 0 ? (
-            <div className="space-y-2">
-              {exclusions.map((excl, i) => (
-                <div key={i} className="flex items-start justify-between p-3 bg-surface-tertiary rounded-lg">
-                  <div className="flex-1">
-                    <span className="text-content-primary font-mono text-sm">{excl.path}</span>
-                    {excl.description && <p className="text-content-secondary text-xs mt-1 mb-1.5">{excl.description}</p>}
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {excl.ruleIds.map((id) => (
-                        <span key={id} className="text-xs px-2 py-0.5 bg-red-500/20 text-red-300 rounded font-mono">{id}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <button onClick={() => removeExclusion(i)} className="p-1 text-red-400 hover:text-red-300 ml-3" title="Remove">
-                    <TrashIcon className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-6 bg-surface-tertiary rounded-lg">
-              <ShieldCheckIcon className="h-8 w-8 text-content-muted mx-auto mb-2" />
-              <p className="text-content-secondary text-sm">No exclusions configured</p>
-            </div>
-          )}
-
-          {/* Add Custom Exclusion Form */}
-          <div className="border-t border-border pt-4">
-            <div className="text-xs text-content-muted mb-2">Add Custom Exclusion</div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {(['path', 'ruleIds', 'description'] as const).map((field) => (
-                <input key={field} type="text" value={newExclusion[field]}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewExclusion({ ...newExclusion, [field]: e.target.value })}
-                  placeholder={{ path: 'URL Path (e.g. /oauth/)', ruleIds: 'Rule IDs (e.g. 930120, 931130)', description: 'Description' }[field]}
-                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
-              ))}
-            </div>
-            <button onClick={addExclusion}
-              className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary text-sm">
-              <PlusIcon className="h-4 w-4" />Add Exclusion
-            </button>
-          </div>
-
-          {/* Save & Redeploy */}
-          <div className="flex justify-end pt-2">
-            <button onClick={() => updateExclusionsMutation.mutate(exclusions)}
-              disabled={updateExclusionsMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 text-white disabled:opacity-50 transition-colors">
-              {updateExclusionsMutation.isPending ? (
-                <><ArrowPathIcon className="h-4 w-4 animate-spin" />Saving...</>
-              ) : (
-                <><CheckCircleIcon className="h-4 w-4" />Save &amp; Redeploy WAF</>
-              )}
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Exclusions */}
+      {isWafDeployed && <WafExclusionsPanel instance={instance} onRefresh={onRefresh} />}
     </div>
   );
 }

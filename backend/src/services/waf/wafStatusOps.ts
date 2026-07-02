@@ -30,6 +30,12 @@ export interface WafStatus {
   mode?: string;
   level?: string;
   routesTotal?: number;
+  // Actual Docker network the WAF container is attached to (from docker
+  // inspect, not derived) — single source for the UI's Network card.
+  // Null when the container is absent (NOT_DEPLOYED / NOT_FOUND).
+  // Post-v1 companion: also expose masterRoutingApplied here (route-flip state
+  // currently only known from the deploy response, lost on refresh).
+  network: string | null;
   exclusions: JsonValue[];
 }
 
@@ -94,6 +100,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
     return {
       enabled: dispatcher?.wafEnabled || false,
       status: 'NOT_DEPLOYED',
+      network: null,
       exclusions: (dispatcher?.wafExclusions as JsonValue[]) || []
     };
   }
@@ -103,6 +110,10 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
     const info = await container.inspect();
 
     const routes = await getRoutesForDispatcher(dispatcherId);
+    // The WAF sidecar is created on a single cd-ctrl-* network; if it ever has
+    // several (manual attach), prefer the control network, else the first one.
+    const networks = Object.keys(info.NetworkSettings?.Networks ?? {});
+    const network = networks.find(n => n.startsWith('cd-ctrl-')) ?? networks[0] ?? null;
 
     return {
       enabled: dispatcher.wafEnabled,
@@ -111,6 +122,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
       mode: dispatcher.wafMode,
       level: dispatcher.wafLevel,
       routesTotal: routes.length,
+      network,
       exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
     };
   } catch (err: unknown) {
@@ -118,6 +130,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
       return {
         enabled: dispatcher.wafEnabled,
         status: 'NOT_FOUND',
+        network: null,
         exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
       };
     }
