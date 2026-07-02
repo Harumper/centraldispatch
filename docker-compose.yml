@@ -140,7 +140,8 @@ services:
     networks:
       - traefik_manager_net
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5380/"]
+      # The Technitium image ships no wget/curl — probe the DNS service itself with dig.
+      test: ["CMD-SHELL", "dig @127.0.0.1 +time=3 +tries=1 . >/dev/null"]
       interval: 30s
       timeout: 10s
       retries: 3
