@@ -13,6 +13,7 @@ import EntryPointsModal from './EntryPointsModal';
 import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
 import WafSection from './WafSection';
+import WafEnableEmptyState from './WafEnableEmptyState';
 import LogsSection from './LogsSection';
 import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
@@ -24,7 +25,7 @@ import {
   ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon, CodeBracketIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
-import type { AxiosResponse } from 'axios';
+import type { AxiosError, AxiosResponse } from 'axios';
 
 type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced' | 'customyaml';
 
@@ -73,16 +74,41 @@ export default function InstanceDetail() {
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    updateMutation.mutate({
-      ...formData,
-      httpPort: parseInt(String(formData.httpPort)),
-      httpsPort: parseInt(String(formData.httpsPort)),
-      dashboardPort: formData.dashboardPort ? parseInt(String(formData.dashboardPort)) : null,
-      parentId: formData.parentId || null,
-      dockerNetwork: formData.dockerNetwork || null,
-    });
+    if (!instance) return;
+    // D1(b): waf* fields are written via PATCH /waf/settings (which redeploys a
+    // live WAF), NOT via PUT /instances. TODO post-v1: drop waf* handling from
+    // PUT /instances backend-side — until then two write paths exist in the API.
+    const { wafEnabled, wafMode, wafLevel, ...instanceFields } = formData;
+    try {
+      await updateMutation.mutateAsync({
+        ...instanceFields,
+        httpPort: parseInt(String(formData.httpPort)),
+        httpsPort: parseInt(String(formData.httpsPort)),
+        dashboardPort: formData.dashboardPort ? parseInt(String(formData.dashboardPort)) : null,
+        parentId: formData.parentId || null,
+        dockerNetwork: formData.dockerNetwork || null,
+      });
+    } catch (error) {
+      toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to update instance');
+      return;
+    }
+    const wafChanged = wafEnabled !== instance.wafEnabled
+      || wafMode !== instance.wafMode || wafLevel !== instance.wafLevel;
+    if (formData.role === 'DISPATCHER' && wafChanged) {
+      try {
+        await traefikApi.updateWafSettings(id!, { wafEnabled, wafMode, wafLevel });
+        // D2(b): settings only — deploying the container stays an explicit action.
+        toast.success(instance.wafContainerName
+          ? t('containers:waf.settingsApplied')
+          : t('containers:waf.settingsSaved'));
+        queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
+        queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+      } catch (error) {
+        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || t('containers:waf.settingsFailed'));
+      }
+    }
   };
 
   const loadPreview = async () => {
@@ -186,7 +212,9 @@ export default function InstanceDetail() {
         {([
           { key: 'config' as TabKey, icon: AdjustmentsHorizontalIcon, label: t('containers:tabs.configuration') },
           { key: 'entrypoints' as TabKey, icon: ServerStackIcon, label: t('containers:tabs.entryPoints') },
-          ...(instance.role === 'DISPATCHER' && instance.wafEnabled
+          // C1: tab visible for every DISPATCHER — when wafEnabled is false it
+          // shows an enable CTA instead of being unreachable (activation dead-end).
+          ...(instance.role === 'DISPATCHER'
             ? [{ key: 'waf' as TabKey, icon: ShieldCheckIcon, label: t('containers:tabs.waf') }]
             : []),
           { key: 'logs' as TabKey, icon: CommandLineIcon, label: t('containers:tabs.logs') },
@@ -218,10 +246,17 @@ export default function InstanceDetail() {
           <EntryPointsModal selectedInstance={instance} onClose={noop} inline />
         )}
         {activeTab === 'waf' && (
-          <WafSection instance={instance} onRefresh={() => {
-            queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
-            queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-          }} />
+          instance.wafEnabled ? (
+            <WafSection instance={instance} onRefresh={() => {
+              queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
+              queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+            }} />
+          ) : (
+            <WafEnableEmptyState instanceId={instance.id} onEnabled={() => {
+              queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
+              queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+            }} />
+          )
         )}
         {activeTab === 'logs' && (
           <LogsSection instance={instance} />

@@ -41,7 +41,8 @@
     "wafLevelLow": "Low (PL1)",
     "wafLevelMedium": "Medium (PL2)",
     "wafLevelHigh": "High (PL3)",
-    "wafLevelParanoid": "Paranoid (PL4)"
+    "wafLevelParanoid": "Paranoid (PL4)",
+    "wafEditHint": "Saving redeploys the WAF if it is running"
   },
   "details": "Instance Details",
   "deploy": "Deploy",
@@ -106,7 +107,15 @@
     "network": "Network",
     "deployWaf": "Deploy WAF",
     "removeWaf": "Remove WAF",
-    "exclusions": "Exclusions"
+    "exclusions": "Exclusions",
+    "notEnabledTitle": "WAF not enabled",
+    "notEnabledText": "The application firewall (NGINX + ModSecurity + OWASP CRS) is not enabled on this dispatcher. Enable it, then deploy the container to start filtering traffic.",
+    "enableCta": "Enable WAF",
+    "enabling": "Enabling…",
+    "enabledToast": "WAF enabled — deploy the container to start filtering",
+    "settingsApplied": "WAF settings applied (container redeployed)",
+    "settingsSaved": "WAF settings saved",
+    "settingsFailed": "Failed to update WAF settings"
   },
   "danger": {
     "deleteDescription": "This will permanently delete the Traefik instance and its configuration. This action cannot be undone.",

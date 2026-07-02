@@ -41,7 +41,8 @@
     "wafLevelLow": "Faible (PL1)",
     "wafLevelMedium": "Moyen (PL2)",
     "wafLevelHigh": "Élevé (PL3)",
-    "wafLevelParanoid": "Paranoïaque (PL4)"
+    "wafLevelParanoid": "Paranoïaque (PL4)",
+    "wafEditHint": "Enregistrer redéploie le WAF s'il est actif"
   },
   "details": "Détails de l'instance",
   "deploy": "Déployer",
@@ -106,7 +107,15 @@
     "network": "Réseau",
     "deployWaf": "Déployer le WAF",
     "removeWaf": "Supprimer le WAF",
-    "exclusions": "Exclusions"
+    "exclusions": "Exclusions",
+    "notEnabledTitle": "WAF non activé",
+    "notEnabledText": "Le pare-feu applicatif (NGINX + ModSecurity + OWASP CRS) n'est pas activé sur ce dispatcher. Activez-le, puis déployez le conteneur pour filtrer le trafic.",
+    "enableCta": "Activer le WAF",
+    "enabling": "Activation…",
+    "enabledToast": "WAF activé — déployez le conteneur pour commencer à filtrer",
+    "settingsApplied": "Paramètres WAF appliqués (conteneur redéployé)",
+    "settingsSaved": "Paramètres WAF enregistrés",
+    "settingsFailed": "Échec de la mise à jour des paramètres WAF"
   },
   "danger": {
     "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",

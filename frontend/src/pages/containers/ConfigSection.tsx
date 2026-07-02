@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraefikInstance } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
+import WafFormFields from './WafFormFields';
 
 interface ConfigSectionProps {
   instance: TraefikInstance;
@@ -82,6 +83,11 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
               <div><label className="block text-sm text-content-secondary mb-1">{t('containers:config.dashboardPort')}</label>
                 <input type="number" value={formData.dashboardPort} onChange={e => setFormData({ ...formData, dashboardPort: e.target.value })} className={inputCls} /></div>
             </div>
+          )}
+          {/* C1: WAF enable/mode/level editable post-creation. Written via
+              PATCH /waf/settings in InstanceDetail.handleSubmit (D1), not PUT. */}
+          {formData.role === 'DISPATCHER' && (
+            <WafFormFields formData={formData} setFormData={setFormData} showRedeployHint />
           )}
           <InfoField label={t('containers:config.container')} value={instance.containerName} mono />
           <div className="flex justify-end gap-3 pt-2">
