@@ -3,10 +3,10 @@ import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 
 /**
- * Long-running container actions (deploy/start/stop/WAF) talk to dockerode
+ * Long-running container actions (deploy/start/stop) talk to dockerode
  * and may block 5-30 s. Without a leading loading toast users assume the
  * click did nothing. Helper installs a loading toast on mutate, swaps it
- * to success/error on resolve.
+ * to success/error on resolve. (WAF mutations live in WafSection.)
  */
 function loadingToast(message: string) {
   return { id: toast.loading(message) };
@@ -86,20 +86,9 @@ export default function useContainerMutations(onCloseModal: () => void) {
     onSuccess: () => toast.success('Config generated'),
     onError: onErr('Failed to generate config'),
   });
-  const deployWafMutation = useMutation({
-    mutationFn: (id: string) => traefikApi.deployWaf(id),
-    onSuccess: () => { toast.success('WAF deployed'); invalidate(); },
-    onError: onErr('Failed to deploy WAF'),
-  });
-  const undeployWafMutation = useMutation({
-    mutationFn: (id: string) => traefikApi.undeployWaf(id),
-    onSuccess: () => { toast.success('WAF removed'); invalidate(); },
-    onError: onErr('Failed to remove WAF'),
-  });
-
   return {
     createMutation, updateMutation, deleteMutation,
     deployMutation, startMutation, stopMutation,
-    generateConfigMutation, deployWafMutation, undeployWafMutation,
+    generateConfigMutation,
   };
 }

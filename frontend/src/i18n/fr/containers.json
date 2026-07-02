@@ -100,13 +100,10 @@
     "domains": "Domaines"
   },
   "waf": {
-    "wafConfig": "Configuration du WAF",
     "mode": "Mode",
     "paranoiaLevel": "Niveau de paranoïa",
-    "container": "Conteneur WAF",
     "network": "Réseau",
     "deployWaf": "Déployer le WAF",
-    "removeWaf": "Supprimer le WAF",
     "exclusions": "Exclusions",
     "notEnabledTitle": "WAF non activé",
     "notEnabledText": "Le pare-feu applicatif (NGINX + ModSecurity + OWASP CRS) n'est pas activé sur ce dispatcher. Activez-le, puis déployez le conteneur pour filtrer le trafic.",

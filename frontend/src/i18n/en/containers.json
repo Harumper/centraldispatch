@@ -100,13 +100,10 @@
     "domains": "Domains"
   },
   "waf": {
-    "wafConfig": "WAF Configuration",
     "mode": "Mode",
     "paranoiaLevel": "Paranoia Level",
-    "container": "WAF Container",
     "network": "Network",
     "deployWaf": "Deploy WAF",
-    "removeWaf": "Remove WAF",
     "exclusions": "Exclusions",
     "notEnabledTitle": "WAF not enabled",
     "notEnabledText": "The application firewall (NGINX + ModSecurity + OWASP CRS) is not enabled on this dispatcher. Enable it, then deploy the container to start filtering traffic.",
