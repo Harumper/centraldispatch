@@ -58,7 +58,14 @@
     "empty": "Aucun événement bloqué — rien à signaler",
     "emptyHint": "Sur les {{count}} dernières lignes de log du conteneur WAF",
     "rawEmpty": "(logs vides)",
-    "fetchError": "Impossible de récupérer les logs du WAF"
+    "fetchError": "Impossible de récupérer les logs du WAF",
+    "score": "score",
+    "rulesCount_one": "règle",
+    "rulesCount_other": "règles",
+    "summaryEvents_one": "événement",
+    "summaryEvents_other": "événements",
+    "topRules": "Règles les plus déclenchées (guide de calibration)",
+    "moreRules": "autres règles"
   },
   "banner": {
     "title": "WAF déployé mais le trafic n'est PAS filtré — la route Master n'a pas basculé",

@@ -58,7 +58,14 @@
     "empty": "No blocked events — all clear",
     "emptyHint": "Across the last {{count}} log lines of the WAF container",
     "rawEmpty": "(empty logs)",
-    "fetchError": "Failed to fetch WAF logs"
+    "fetchError": "Failed to fetch WAF logs",
+    "score": "score",
+    "rulesCount_one": "rule",
+    "rulesCount_other": "rules",
+    "summaryEvents_one": "event",
+    "summaryEvents_other": "events",
+    "topRules": "Most triggered rules (calibration guide)",
+    "moreRules": "more rules"
   },
   "banner": {
     "title": "WAF deployed but traffic is NOT filtered — the Master route did not flip",

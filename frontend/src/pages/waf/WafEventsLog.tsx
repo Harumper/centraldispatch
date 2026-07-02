@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { ArrowPathIcon, ShieldCheckIcon, ShieldExclamationIcon } from '@heroicons/react/24/outline';
 import { traefikApi } from '../../services/api';
 import { parseWafEvents } from './wafLogParser';
+import WafEventsSummary from './WafEventsSummary';
+import WafEventCard from './WafEventCard';
 import type { AxiosResponse } from 'axios';
 
-const FETCH_LINES = 200; // server-side docker tail — keeps the payload bounded
+const FETCH_LINES = 200; // server-side docker tail — one JSON transaction per line
 const MAX_EVENTS = 100;  // rendered events cap, newest first
 
 interface WafEventsLogProps {
@@ -14,9 +16,9 @@ interface WafEventsLogProps {
 }
 
 /**
- * ModSecurity events viewer (C7) — the last dead endpoint (getWafLogs)
- * brought back to life. The endpoint returns RAW docker logs; wafLogParser
- * extracts the ModSecurity lines defensively (unparsed lines shown raw).
+ * ModSecurity events viewer (C7 v2) — parses the JSON audit log (one
+ * transaction per line, verified on the real image), with severity/rule
+ * counters to guide exclusion calibration and an expandable detail per event.
  * SECURITY: log content is attacker-controlled (logged XSS/SQLi payloads) —
  * everything is rendered as React text nodes (auto-escaped), NEVER as HTML.
  */
@@ -69,29 +71,12 @@ export default function WafEventsLog({ instanceId }: WafEventsLogProps) {
             <p className="text-xs text-content-muted mt-1">{t('events.emptyHint', { count: FETCH_LINES })}</p>
           </div>
         ) : (
-          <div className="space-y-2 max-h-96 overflow-y-auto">
-            {events.map((ev, i) => (
-              <div key={i} className="p-3 bg-surface-tertiary rounded-lg text-xs space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  {ev.severity && (
-                    <span className={`px-1.5 py-0.5 rounded font-medium ${ev.denied ? 'bg-red-500/20 text-red-300' : 'bg-orange-500/20 text-orange-300'}`}>
-                      {ev.denied ? t('events.blocked') : t('events.detected')}
-                    </span>
-                  )}
-                  {ev.timestamp && <span className="text-content-muted font-mono">{ev.timestamp}</span>}
-                  {ev.clientIp && <span className="text-cyan-400 font-mono">{ev.clientIp}</span>}
-                  {ev.ruleIds.map(id => (
-                    <span key={id} className="px-1.5 py-0.5 bg-red-500/10 text-red-300 rounded font-mono">#{id}</span>
-                  ))}
-                </div>
-                {ev.msg && <p className="text-content-primary break-words">{ev.msg}</p>}
-                {ev.uri && <p className="text-content-secondary font-mono break-all">{ev.uri}</p>}
-                {!ev.msg && !ev.ruleIds.length && (
-                  <p className="text-content-secondary font-mono break-all">{ev.raw}</p>
-                )}
-              </div>
-            ))}
-          </div>
+          <>
+            <WafEventsSummary events={events} />
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {events.map((ev, i) => <WafEventCard key={ev.uniqueId ?? i} event={ev} />)}
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -1,51 +1,110 @@
 import { describe, it, expect } from 'vitest';
-import { parseWafEvents } from './wafLogParser';
+import { parseWafEvents, countByRule, countBySeverity } from './wafLogParser';
 
-// Realistic nginx+ModSecurity v3 error-log line, docker `timestamps: true` prefix.
-const DENY_LINE = '2026-07-02T14:03:21.123456789Z 2026/07/02 14:03:21 [error] 8#8: *42 [client 203.0.113.7] ModSecurity: Access denied with code 403 (phase 2). Matched "Operator `Ge\' with parameter `5\' against variable `TX:ANOMALY_SCORE\'" [file "/etc/modsecurity.d/owasp-crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf"] [line "80"] [id "949110"] [msg "Inbound Anomaly Score Exceeded (Total Score: 10)"] [severity "CRITICAL"] [uri "/produits"] [unique_id "1719928200"]';
-const WARN_LINE = '2026-07-02T14:03:21.100000000Z 2026/07/02 14:03:21 [error] 8#8: *42 [client 203.0.113.7] ModSecurity: Warning. detected SQLi using libinjection [file "..."] [id "942100"] [msg "SQL Injection Attack Detected via libinjection"] [severity "CRITICAL"] [uri "/produits"]';
-const NOISE_LINE = '2026-07-02T14:03:20.000000000Z 203.0.113.7 - - [02/Jul/2026:14:03:20 +0000] "GET / HTTP/1.1" 200 612';
-const WEIRD_MODSEC_LINE = '2026-07-02T14:04:00.000000000Z something ModSecurity happened but in an unexpected format';
+// Fixture derived from a REAL transaction captured on the prod WAF image
+// (probe container, DetectionOnly): exact structure, abbreviated messages.
+const SQLI_TX = JSON.stringify({
+  transaction: {
+    client_ip: '172.17.0.1',
+    time_stamp: 'Thu Jul  2 18:51:30 2026',
+    unique_id: '178301829014.544803',
+    is_interrupted: false,
+    request: { method: 'GET', uri: "/produits?id=1%27%20OR%20%271%27=%271" },
+    response: { http_code: 502 },
+    messages: [
+      { message: 'SQL Injection Attack Detected via libinjection',
+        details: { ruleId: '942100', severity: '2', data: "Matched Data: s&sos found within ARGS:id: 1' OR '1'='1", match: 'detected SQLi using libinjection.' } },
+      { message: 'SQL Injection Attack: SQL Boolean-based attack detected',
+        details: { ruleId: '942130', severity: '2', data: "Matched Data:  '1'='1 found within ARGS:id: 1", match: '…' } },
+      { message: 'Inbound Anomaly Score Exceeded (Total Score: 40)',
+        details: { ruleId: '949110', severity: '0', data: '', match: "Matched \"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `40' )" } },
+    ],
+  },
+});
 
-describe('parseWafEvents', () => {
-  it('extrait ts/ip/id/msg/severity/uri d\'une ligne Access denied', () => {
-    const [ev] = parseWafEvents(DENY_LINE);
+const BLOCKED_TX = JSON.stringify({
+  transaction: {
+    client_ip: '203.0.113.7', time_stamp: 'Thu Jul  2 19:00:00 2026', unique_id: '42',
+    is_interrupted: true,
+    request: { method: 'GET', uri: '/login' },
+    response: { http_code: 403 },
+    messages: [{ message: 'SQL Injection Attack', details: { ruleId: '942390', severity: '2', data: 'x', match: 'm' } }],
+  },
+});
+
+const XSS_TX = JSON.stringify({
+  transaction: {
+    client_ip: '1.2.3.4', time_stamp: 'now', unique_id: '7', is_interrupted: false,
+    request: { method: 'GET', uri: '/search?q=<script>alert(1)</script>' },
+    response: { http_code: 200 },
+    messages: [{ message: 'XSS Attack Detected', details: { ruleId: '941100', severity: '2', data: 'Matched Data: <script>alert(1)</script> found within ARGS:q', match: 'm' } }],
+  },
+});
+
+// Legacy nginx error-log format (mixed logs fallback).
+const LEGACY_LINE = '2026-07-02T14:03:21.123456789Z 2026/07/02 14:03:21 [error] 8#8: *42 [client 203.0.113.7] ModSecurity: Access denied with code 403 (phase 2). [id "949110"] [msg "Inbound Anomaly Score Exceeded (Total Score: 10)"] [severity "CRITICAL"] [uri "/produits"]';
+const NOISE_LINE = '2026/07/02 18:51:30 [error] 597#597: *1 connect() failed (111: Connection refused) while connecting to upstream';
+const TRUNCATED_TX = '{"transaction": {"client_ip": "1.2.3.4", "request": {"uri": "/x"';
+
+describe('parseWafEvents (JSON audit log)', () => {
+  it('parse une transaction réelle : champs, règles, score/seuil', () => {
+    const [ev] = parseWafEvents(SQLI_TX);
+    expect(ev.clientIp).toBe('172.17.0.1');
+    expect(ev.method).toBe('GET');
+    expect(ev.uri).toContain('/produits');
+    expect(ev.httpCode).toBe(502);
+    expect(ev.uniqueId).toBe('178301829014.544803');
+    expect(ev.denied).toBe(false); // DetectionOnly
+    expect(ev.anomalyScore).toBe(40);
+    expect(ev.anomalyThreshold).toBe(5);
+    expect(ev.rules).toHaveLength(3);
+    expect(ev.rules[0]).toMatchObject({ ruleId: '942100', severity: 'CRITICAL', isScore: false });
+    expect(ev.rules[0].data).toContain('ARGS:id'); // paramètre incriminé → exclusion chirurgicale
+    expect(ev.rules[2].isScore).toBe(true); // 949110 = règle de scoring
+  });
+
+  it('is_interrupted=true → bloqué', () => {
+    const [ev] = parseWafEvents(BLOCKED_TX);
     expect(ev.denied).toBe(true);
-    expect(ev.timestamp).toBe('2026-07-02 14:03:21');
-    expect(ev.clientIp).toBe('203.0.113.7');
-    expect(ev.ruleIds).toEqual(['949110']);
-    expect(ev.msg).toContain('Inbound Anomaly Score Exceeded');
-    expect(ev.severity).toBe('CRITICAL');
-    expect(ev.uri).toBe('/produits');
+    expect(ev.httpCode).toBe(403);
   });
 
-  it('distingue Warning (DETECT) de Access denied (BLOCK)', () => {
-    const [ev] = parseWafEvents(WARN_LINE);
-    expect(ev.denied).toBe(false);
-    expect(ev.ruleIds).toEqual(['942100']);
+  it('préfixe docker timestamps devant le JSON toléré', () => {
+    const [ev] = parseWafEvents(`2026-07-02T18:51:30.000000000Z ${SQLI_TX}`);
+    expect(ev.rules).toHaveLength(3);
   });
 
-  it('ignore les lignes access-log sans ModSecurity', () => {
-    expect(parseWafEvents(NOISE_LINE)).toHaveLength(0);
+  it('JSON tronqué → événement brut, jamais droppé ni crash', () => {
+    const [ev] = parseWafEvents(TRUNCATED_TX);
+    expect(ev.rules).toHaveLength(0);
+    expect(ev.raw).toContain('"transaction"');
   });
 
-  it('ne perd jamais une ligne ModSecurity non parsable (raw conservé)', () => {
-    const [ev] = parseWafEvents(WEIRD_MODSEC_LINE);
-    expect(ev.ruleIds).toEqual([]);
-    expect(ev.msg).toBeUndefined();
-    expect(ev.raw).toContain('unexpected format');
+  it('fallback texte legacy toujours fonctionnel, bruit nginx ignoré', () => {
+    const events = parseWafEvents([NOISE_LINE, LEGACY_LINE].join('\n'));
+    expect(events).toHaveLength(1);
+    expect(events[0].denied).toBe(true);
+    expect(events[0].rules[0].ruleId).toBe('949110');
   });
 
-  it('multi-lignes: un événement par ligne ModSecurity, ordre conservé', () => {
-    const events = parseWafEvents([NOISE_LINE, WARN_LINE, DENY_LINE].join('\n'));
-    expect(events).toHaveLength(2);
-    expect(events[0].denied).toBe(false);
-    expect(events[1].denied).toBe(true);
+  it('payloads d\'attaque (uri et data) restent des strings inertes', () => {
+    const [ev] = parseWafEvents(XSS_TX);
+    expect(ev.uri).toBe('/search?q=<script>alert(1)</script>');
+    expect(ev.rules[0].data).toContain('<script>alert(1)</script>');
+    // Rendu en nœuds texte React (échappés) — jamais dangerouslySetInnerHTML.
+  });
+});
+
+describe('agrégations (calibration)', () => {
+  const events = parseWafEvents([SQLI_TX, SQLI_TX, BLOCKED_TX].join('\n'));
+
+  it('countByRule : trié par fréquence, règles de scoring exclues', () => {
+    const rules = countByRule(events);
+    expect(rules[0]).toMatchObject({ ruleId: '942100', count: 2 });
+    expect(rules.find(r => r.ruleId === '949110')).toBeUndefined();
   });
 
-  it('payload d\'attaque reste une string inerte (jamais évaluée)', () => {
-    const xss = DENY_LINE.replace('/produits', '/<script>alert(1)</script>');
-    const [ev] = parseWafEvents(xss);
-    expect(ev.uri).toBe('/<script>alert(1)</script>'); // texte brut, échappé au rendu par React
+  it('countBySeverity : totaux par label, scoring exclu', () => {
+    expect(countBySeverity(events)).toEqual({ CRITICAL: 5 });
   });
 });
