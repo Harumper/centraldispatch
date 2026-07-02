@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { traefikApi } from '../services/api';
-import type { AxiosResponse } from 'axios';
 
 /** Shape of GET /traefik/instances/:id/waf/status (backend wafStatusOps.getStatus). */
 export interface WafStatusData {
@@ -15,21 +15,40 @@ export interface WafStatusData {
 }
 
 /**
+ * Single query definition for the WAF runtime state — shared by useWafStatus
+ * (instance tab) and useWafStatuses (/waf overview) so both hit the SAME
+ * cache entry: no double-fetch, no divergence.
+ */
+function wafStatusQueryOptions(instanceId: string) {
+  return {
+    queryKey: ['waf-status', instanceId] as const,
+    queryFn: () => traefikApi.getWafStatus(instanceId).then(res => res.data as WafStatusData),
+    refetchInterval: 30_000,
+  };
+}
+
+/**
  * Real runtime WAF state (docker inspect server-side) — the single source for
  * WAF status badges. Never derive "Running" from wafContainerName presence:
  * a crashed container would still show green (C3).
  *
- * Reused per-row by the /waf overview (Lot 3, useQueries over instances).
  * Debt note: the "deployed but master route not flipped" state
  * (masterRoutingApplied) is only known from the deploy response and is NOT
  * exposed by this endpoint — it is lost on refresh. Post-v1 backend
  * nice-to-have: expose it in getWafStatus (like `network` already is).
  */
 export function useWafStatus(instanceId: string, enabled = true) {
-  return useQuery<WafStatusData>({
-    queryKey: ['waf-status', instanceId],
-    queryFn: () => traefikApi.getWafStatus(instanceId).then((res: AxiosResponse) => res.data),
-    enabled,
-    refetchInterval: 30_000,
+  return useQuery({ ...wafStatusQueryOptions(instanceId), enabled });
+}
+
+/**
+ * Runtime state for a set of dispatchers (/waf overview, C4). One
+ * getWafStatus per WAF-enabled dispatcher — acceptable at ~10 instances;
+ * a bulk endpoint stays a post-v1 nice-to-have.
+ */
+export function useWafStatuses(instanceIds: string[]): Map<string, UseQueryResult<WafStatusData>> {
+  const results = useQueries({
+    queries: instanceIds.map(id => wafStatusQueryOptions(id)),
   });
+  return new Map(instanceIds.map((id, i) => [id, results[i]]));
 }

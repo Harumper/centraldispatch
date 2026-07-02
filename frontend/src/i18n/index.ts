@@ -16,6 +16,7 @@ import enOvh from './en/ovh.json';
 import enSettings from './en/settings.json';
 import enUsers from './en/users.json';
 import enDocs from './en/docs.json';
+import enWaf from './en/waf.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -31,6 +32,7 @@ import frOvh from './fr/ovh.json';
 import frSettings from './fr/settings.json';
 import frUsers from './fr/users.json';
 import frDocs from './fr/docs.json';
+import frWaf from './fr/waf.json';
 
 i18n
   .use(LanguageDetector)
@@ -51,6 +53,7 @@ i18n
         settings: enSettings,
         users: enUsers,
         docs: enDocs,
+        waf: enWaf,
       },
       fr: {
         common: frCommon,
@@ -66,6 +69,7 @@ i18n
         settings: frSettings,
         users: frUsers,
         docs: frDocs,
+        waf: frWaf,
       },
     },
     defaultNS: 'common',

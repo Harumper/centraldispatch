@@ -15,6 +15,7 @@ import {
   BellIcon,
   UsersIcon,
   CircleStackIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 
 interface NavItem {
@@ -33,6 +34,7 @@ const navigation: NavItem[] = [
   { key: 'canvas', href: '/canvas', icon: Squares2X2Icon },
   { key: 'containers', href: '/containers', icon: ServerStackIcon },
   { key: 'domains', href: '/domains', icon: GlobeAltIcon },
+  { key: 'waf', href: '/waf', icon: ShieldCheckIcon },
   { key: 'services', href: '/services', icon: CubeIcon },
   { key: 'backends', href: '/backends', icon: CircleStackIcon },
   { key: 'ovhCredentials', href: '/ovh', icon: CloudIcon },

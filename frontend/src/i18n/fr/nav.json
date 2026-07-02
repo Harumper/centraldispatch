@@ -3,6 +3,7 @@
   "canvas": "Canvas",
   "containers": "Conteneurs",
   "domains": "Domaines",
+  "waf": "WAF",
   "services": "Services",
   "backends": "Backends",
   "ovhCredentials": "Identifiants OVH",

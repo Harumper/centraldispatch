@@ -1,0 +1,30 @@
+{
+  "overview": {
+    "title": "Web Application Firewall",
+    "subtitle": "NGINX + ModSecurity v3 + OWASP CRS · Master → WAF → Dispatcher",
+    "summary": {
+      "running_one": "running",
+      "running_other": "running",
+      "degraded_one": "degraded",
+      "degraded_other": "degraded",
+      "toDeploy_one": "to deploy",
+      "toDeploy_other": "to deploy",
+      "inactive_one": "inactive",
+      "inactive_other": "inactive"
+    },
+    "columns": {
+      "dispatcher": "Dispatcher",
+      "waf": "WAF",
+      "mode": "Mode",
+      "level": "Level",
+      "status": "Status",
+      "routes": "Routes"
+    },
+    "modeBlock": "Block",
+    "modeDetect": "Detect",
+    "inactive": "Inactive",
+    "toggleReadOnly": "Enable from the dispatcher's page (WAF tab)",
+    "noDomains": "No domain assigned",
+    "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF"
+  }
+}
