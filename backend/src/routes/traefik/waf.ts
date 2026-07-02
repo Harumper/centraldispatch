@@ -43,18 +43,9 @@ router.post('/instances/:id/waf/deploy', requirePermission('traefik:write'), asy
       return res.status(400).json({ error: 'WAF is not enabled on this instance. Enable it first.' });
     }
 
+    // deploy() also flips the Master route through the WAF (awaited) —
+    // masterRoutingApplied tells us whether traffic actually goes through it.
     const result = await wafService.deploy(id);
-
-    // Auto-apply parent config to route through WAF
-    const dispatcher = await prisma.traefikInstance.findUnique({
-      where: { id },
-      select: { parentId: true }
-    });
-    if (dispatcher?.parentId) {
-      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
-        console.error('[WAF Deploy] Auto-apply parent failed:', err);
-      });
-    }
 
     await logAudit({
       action: AuditAction.DEPLOY,
@@ -62,9 +53,19 @@ router.post('/instances/:id/waf/deploy', requirePermission('traefik:write'), asy
       resourceType: 'WAF',
       resourceId: id,
       resourceName: result.containerName,
-      message: 'WAF container deployed',
+      message: result.masterRoutingApplied
+        ? 'WAF container deployed'
+        : 'WAF container deployed BUT master routing not applied (traffic bypasses WAF)',
       userId: req.session?.user?.id
     });
+
+    if (!result.masterRoutingApplied) {
+      return res.status(502).json({
+        ...result,
+        error: `WAF deployed but master routing failed — traffic still bypasses the WAF: ${result.masterRoutingError}`,
+        code: 'MASTER_ROUTING_NOT_APPLIED'
+      });
+    }
 
     res.json(result);
   } catch (error) {
@@ -77,18 +78,9 @@ router.post('/instances/:id/waf/deploy', requirePermission('traefik:write'), asy
 router.post('/instances/:id/waf/undeploy', requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
+    // undeploy() flips the Master back to direct routing BEFORE removing the
+    // container (throws and leaves the WAF in place if the flip fails).
     const result = await wafService.undeploy(id);
-
-    // Auto-apply parent config to route directly to dispatcher
-    const dispatcher = await prisma.traefikInstance.findUnique({
-      where: { id },
-      select: { parentId: true }
-    });
-    if (dispatcher?.parentId) {
-      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
-        console.error('[WAF Undeploy] Auto-apply parent failed:', err);
-      });
-    }
 
     await logAudit({
       action: AuditAction.DELETE,
@@ -155,19 +147,23 @@ router.patch('/instances/:id/waf/settings', requirePermission('traefik:write'), 
     });
 
     // If WAF is enabled and container exists, redeploy with new settings
+    // (deploy() also re-applies the Master routing, awaited).
     if (updated.wafEnabled && updated.wafContainerName) {
       await wafService.deploy(id);
-    }
-
-    // Auto-apply parent config
-    const dispatcher = await prisma.traefikInstance.findUnique({
-      where: { id },
-      select: { parentId: true }
-    });
-    if (dispatcher?.parentId) {
-      traefikService.autoApplyConfig(dispatcher.parentId).catch(err => {
-        console.error('[WAF Settings] Auto-apply parent failed:', err);
+    } else {
+      // Toggling wafEnabled changes the Master routing condition even without a
+      // redeploy — re-apply the parent, AWAITED (a silent failure here would
+      // leave traffic routed through/around the WAF contrary to the setting).
+      const dispatcher = await prisma.traefikInstance.findUnique({
+        where: { id },
+        select: { parentId: true }
       });
+      if (dispatcher?.parentId) {
+        const applyRes = await traefikService.autoApplyConfig(dispatcher.parentId);
+        if (!applyRes.applied) {
+          console.error('[WAF Settings] Master re-apply failed:', applyRes.error || applyRes.reason);
+        }
+      }
     }
 
     await logAudit({

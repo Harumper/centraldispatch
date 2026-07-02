@@ -32,8 +32,8 @@ class WafService {
     return deploy(dispatcherId);
   }
 
-  async undeploy(dispatcherId: string): Promise<WafUndeployResult> {
-    return undeploy(dispatcherId);
+  async undeploy(dispatcherId: string, opts: { force?: boolean } = {}): Promise<WafUndeployResult> {
+    return undeploy(dispatcherId, opts);
   }
 
   async redeploy(dispatcherId: string): Promise<WafRedeployResult> {

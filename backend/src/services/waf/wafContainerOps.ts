@@ -18,6 +18,7 @@ import {
 import type { WafExclusion } from '../../types/index.js';
 import { getRoutesForDispatcher } from './wafStatusOps.js';
 import { controlNetworkName } from '../traefik/dockerClient.js';
+import traefikService from '../traefikService.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 const WAF_CONFIG_DIR: string = process.env.WAF_CONFIG_DIR || '/app/waf-configs';
@@ -42,6 +43,10 @@ export interface WafDeployResult {
   containerName: string;
   routesTotal: number;
   exclusionsCount: number;
+  // False = the WAF container runs but the Master still routes DIRECTLY to the
+  // dispatcher (traffic bypasses the WAF). Callers must surface this.
+  masterRoutingApplied: boolean;
+  masterRoutingError?: string;
 }
 
 export interface WafUndeployResult {
@@ -54,6 +59,19 @@ export interface WafRedeployResult {
   containerName?: string;
   routesTotal?: number;
   exclusionsCount?: number;
+  masterRoutingApplied?: boolean;
+  masterRoutingError?: string;
+}
+
+/**
+ * Re-point the Master (parent) at/away from the WAF by regenerating its config.
+ * AWAITED on purpose — the deploy/undeploy result must reflect whether the route
+ * flip actually happened, otherwise "deployed" can silently mean "bypassed".
+ */
+async function applyMasterRouting(parentId: string | null): Promise<{ applied: boolean; error?: string }> {
+  if (!parentId) return { applied: true }; // no parent → nothing to flip
+  const res = await traefikService.autoApplyConfig(parentId);
+  return { applied: res.applied, error: res.error || res.reason };
 }
 
 /** Deploy WAF container for a dispatcher */
@@ -98,6 +116,13 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
     data: { wafContainerName: containerName }
   });
 
+  // Flip the Master route THROUGH the WAF, now that the container is up.
+  // Order matters: container first, route second (never route to a dead WAF).
+  const masterRouting = await applyMasterRouting(dispatcher.parentId);
+  if (!masterRouting.applied) {
+    console.error(`[WafService] Master routing NOT applied — traffic still bypasses ${containerName}: ${masterRouting.error}`);
+  }
+
   const routes = await getRoutesForDispatcher(dispatcherId);
   const exclusions = (dispatcher.wafExclusions as unknown as WafExclusion[]) || [];
 
@@ -105,12 +130,21 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
     success: true,
     containerName,
     routesTotal: routes.length,
-    exclusionsCount: exclusions.length
+    exclusionsCount: exclusions.length,
+    masterRoutingApplied: masterRouting.applied,
+    masterRoutingError: masterRouting.error
   };
 }
 
-/** Undeploy WAF container */
-export async function undeploy(dispatcherId: string): Promise<WafUndeployResult> {
+/**
+ * Undeploy WAF container.
+ * Order is the REVERSE of deploy: flip the Master back to direct routing FIRST,
+ * remove the container second — otherwise generated.yml points at a dead WAF
+ * (transient 502s, or permanent if the re-apply then fails).
+ * `force` skips the abort-on-flip-failure (used when the dispatcher itself is
+ * being deleted — the parent is re-applied by that flow anyway).
+ */
+export async function undeploy(dispatcherId: string, opts: { force?: boolean } = {}): Promise<WafUndeployResult> {
   const dispatcher = await prisma.traefikInstance.findUnique({
     where: { id: dispatcherId }
   });
@@ -121,6 +155,22 @@ export async function undeploy(dispatcherId: string): Promise<WafUndeployResult>
 
   const containerName = dispatcher.wafContainerName;
 
+  // 1. Flip route back to direct (wafContainerName=null makes the generator skip the WAF)
+  await prisma.traefikInstance.update({
+    where: { id: dispatcherId },
+    data: { wafContainerName: null }
+  });
+  const masterRouting = await applyMasterRouting(dispatcher.parentId);
+  if (!masterRouting.applied && !opts.force) {
+    // Abort + restore: the WAF stays in path — no window where the Master routes to a dead target.
+    await prisma.traefikInstance.update({
+      where: { id: dispatcherId },
+      data: { wafContainerName: containerName }
+    });
+    throw new Error(`Master re-apply failed — WAF left in place: ${masterRouting.error}`);
+  }
+
+  // 2. Now the Master no longer targets the WAF — safe to remove it.
   try {
     const container = docker.getContainer(containerName);
     await container.stop().catch(() => {});
@@ -136,11 +186,6 @@ export async function undeploy(dispatcherId: string): Promise<WafUndeployResult>
   } catch (err: unknown) {
     console.warn(`[WafService] Could not clean up config dir:`, err instanceof Error ? err.message : String(err));
   }
-
-  await prisma.traefikInstance.update({
-    where: { id: dispatcherId },
-    data: { wafContainerName: null }
-  });
 
   console.log(`[WafService] Undeployed ${containerName}`);
   return { success: true };

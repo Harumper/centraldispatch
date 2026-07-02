@@ -12,6 +12,7 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import mutationsRouter from './instanceMutations.js';
 import traefikService from '../../services/traefikService.js';
+import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
@@ -85,6 +86,18 @@ router.delete('/instances/:id', requirePermission('traefik:delete'), async (req:
       return res.status(400).json({
         error: 'Cannot delete instance with child instances'
       });
+    }
+
+    // WAF sidecar first: without this, the WAF container survives its dispatcher
+    // (and keeps the cd-ctrl network from being removed below). force: the parent
+    // re-apply is handled by this flow anyway (configDirty at the end) — a flip
+    // failure must not block the deletion.
+    if (instance.wafContainerName) {
+      try {
+        await wafService.undeploy(id, { force: true });
+      } catch (wafErr) {
+        console.warn(`[Instance Delete] WAF undeploy failed for ${instance.containerName}:`, (wafErr as Error).message);
+      }
     }
 
     // Remove the Docker container FIRST, DB rows second. Order matters: a real
