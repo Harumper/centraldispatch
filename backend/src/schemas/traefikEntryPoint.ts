@@ -33,6 +33,20 @@ export const UpdateWafSettingsSchema = z.object({
   wafEnabled: z.boolean().optional(),
 }).strict();
 
+// ModSecurity target: COLLECTION or COLLECTION:name (e.g. ARGS, ARGS:code,
+// REQUEST_COOKIES:session). Constrained so it can't break out of the generated
+// SecRule directive string (no quotes/semicolons/whitespace).
+const WafTargetSchema = z.string()
+  .regex(/^[A-Z_]+(:[A-Za-z0-9_.-]+)?$/, 'target must be COLLECTION or COLLECTION:name (e.g. ARGS:code)')
+  .max(128);
+
+const WafExclusionSchema = z.object({
+  path: z.string().min(1).max(512),
+  ruleIds: z.array(z.union([z.string().max(16), z.number().int()])).min(1).max(64),
+  description: z.string().max(512).optional(),
+  target: WafTargetSchema.optional(),
+}).strict();
+
 export const UpdateWafExclusionsSchema = z.object({
-  exclusions: z.array(z.string().max(512)).max(256),
+  exclusions: z.array(WafExclusionSchema).max(256),
 }).strict();

@@ -68,6 +68,10 @@ interface WafExclusionItem {
   path: string;
   ruleIds: (string | number)[];
   description?: string;
+  // Optional ModSecurity target (e.g. "ARGS:code"). Present → surgical exclusion
+  // (ctl:ruleRemoveTargetById, rule kept for every other target). Absent → the
+  // whole rule is removed on the path (ctl:ruleRemoveById), the Lot A behavior.
+  target?: string;
 }
 
 export interface ExclusionPreset {
@@ -156,18 +160,26 @@ export async function generateExclusionsConfig(dispatcher: DispatcherLike): Prom
     '',
   ];
 
+  // Monotonic id so the same ruleId can be excluded on several paths/targets
+  // without colliding (1000000+ruleId collided when a rule appeared twice —
+  // e.g. 942100 on ARGS:code AND ARGS:state — breaking config load).
+  let exclusionId = 1000000;
+
   for (const exclusion of exclusions) {
-    const { path: urlPath, ruleIds, description } = exclusion;
+    const { path: urlPath, ruleIds, description, target } = exclusion;
 
     if (!urlPath || !ruleIds || ruleIds.length === 0) continue;
 
-    lines.push(`# ${description || 'Custom exclusion'}`);
+    lines.push(`# ${description || 'Custom exclusion'}${target ? ` (target ${target})` : ''}`);
 
-    // Create exclusion rule for each rule ID
+    // One path-scoped SecRule per rule ID. With a target → ruleRemoveTargetById
+    // (surgical: only that parameter), else ruleRemoveById (the whole rule).
     for (const ruleId of ruleIds) {
-      // Use SecRule to exclude specific rules for matching paths
+      const ctl = target
+        ? `ctl:ruleRemoveTargetById=${ruleId};${target}`
+        : `ctl:ruleRemoveById=${ruleId}`;
       lines.push(
-        `SecRule REQUEST_URI "@beginsWith ${urlPath}" "id:${1000000 + parseInt(String(ruleId))},phase:1,pass,nolog,ctl:ruleRemoveById=${ruleId}"`
+        `SecRule REQUEST_URI "@beginsWith ${urlPath}" "id:${exclusionId++},phase:1,pass,nolog,${ctl}"`
       );
     }
     lines.push('');

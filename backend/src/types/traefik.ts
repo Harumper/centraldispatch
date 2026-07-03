@@ -30,6 +30,8 @@ export interface WafExclusion {
   path: string;
   ruleIds: string[];
   description?: string;
+  /** Optional ModSecurity target (e.g. "ARGS:code") for a surgical exclusion. */
+  target?: string;
 }
 
 export interface EntryPointDTO {

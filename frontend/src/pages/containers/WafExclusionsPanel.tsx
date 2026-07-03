@@ -24,6 +24,7 @@ interface WafExclusionPreset {
 interface NewExclusionForm {
   path: string;
   ruleIds: string;
+  target: string;
   description: string;
 }
 
@@ -43,7 +44,7 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
   const queryClient = useQueryClient();
   const [exclusions, setExclusions] = useState<WafExclusion[]>([]);
   const [presets, setPresets] = useState<WafExclusionPreset[]>([]);
-  const [newExclusion, setNewExclusion] = useState<NewExclusionForm>({ path: '', ruleIds: '', description: '' });
+  const [newExclusion, setNewExclusion] = useState<NewExclusionForm>({ path: '', ruleIds: '', target: '', description: '' });
   const [loaded, setLoaded] = useState(false);
   // Snapshot of the last loaded/saved state — edits diverging from it are "unsaved".
   const [savedSnapshot, setSavedSnapshot] = useState('[]');
@@ -65,7 +66,7 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
   }, [instance.id, instance.wafEnabled, loaded]);
 
   const isDirty = JSON.stringify(exclusions) !== savedSnapshot
-    || !!(newExclusion.path || newExclusion.ruleIds || newExclusion.description);
+    || !!(newExclusion.path || newExclusion.ruleIds || newExclusion.target || newExclusion.description);
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
 
   const updateExclusionsMutation = useMutation({
@@ -88,12 +89,18 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
     }
     const ruleIds = newExclusion.ruleIds.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
     if (ruleIds.length === 0) { toast.error('Invalid rule IDs'); return; }
+    const target = newExclusion.target.trim();
+    if (target && !/^[A-Z_]+(:[A-Za-z0-9_.-]+)?$/.test(target)) {
+      toast.error('Target must be COLLECTION or COLLECTION:name (e.g. ARGS:code)');
+      return;
+    }
     setExclusions([...exclusions, {
       path: newExclusion.path,
       ruleIds: ruleIds.map(String),
       description: newExclusion.description || `Custom exclusion for ${newExclusion.path}`,
+      ...(target ? { target } : {}),
     }]);
-    setNewExclusion({ path: '', ruleIds: '', description: '' });
+    setNewExclusion({ path: '', ruleIds: '', target: '', description: '' });
   };
 
   const removeExclusion = (index: number): void => {
@@ -143,7 +150,18 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
           {exclusions.map((excl, i) => (
             <div key={i} className="flex items-start justify-between p-3 bg-surface-tertiary rounded-lg">
               <div className="flex-1">
-                <span className="text-content-primary font-mono text-sm">{excl.path}</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-content-primary font-mono text-sm">{excl.path}</span>
+                  {excl.target ? (
+                    <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 font-mono" title="Surgical: rule kept for every other parameter">
+                      🎯 {excl.target}
+                    </span>
+                  ) : (
+                    <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" title="Whole rule disabled on this path">
+                      whole rule
+                    </span>
+                  )}
+                </div>
                 {excl.description && <p className="text-content-secondary text-xs mt-1 mb-1.5">{excl.description}</p>}
                 <div className="flex flex-wrap gap-1 mt-1">
                   {excl.ruleIds.map((id) => (
@@ -167,14 +185,23 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
       {/* Add Custom Exclusion Form */}
       <div className="border-t border-border pt-4">
         <div className="text-xs text-content-muted mb-2">Add Custom Exclusion</div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {(['path', 'ruleIds', 'description'] as const).map((field) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {(['path', 'ruleIds', 'target', 'description'] as const).map((field) => (
             <input key={field} type="text" value={newExclusion[field]}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewExclusion({ ...newExclusion, [field]: e.target.value })}
-              placeholder={{ path: 'URL Path (e.g. /oauth/)', ruleIds: 'Rule IDs (e.g. 930120, 931130)', description: 'Description' }[field]}
+              placeholder={{
+                path: 'URL Path (e.g. /oauth/)',
+                ruleIds: 'Rule IDs (e.g. 930120, 931130)',
+                target: 'Target param (optional, e.g. ARGS:code)',
+                description: 'Description',
+              }[field]}
               className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
           ))}
         </div>
+        <p className="text-xs text-content-muted mt-1.5">
+          <span className="text-green-300">Targeted</span> (e.g. <span className="font-mono">ARGS:code</span>) disables the rule for that one parameter only — safer.
+          Leave the target empty to disable the whole rule on this path.
+        </p>
         <button onClick={addExclusion}
           className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary text-sm">
           <PlusIcon className="h-4 w-4" />Add Exclusion
