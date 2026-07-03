@@ -31,6 +31,34 @@ export function wafExclusionsHostPath(containerName: string): string {
 // Default WAF image
 const WAF_IMAGE: string = process.env.WAF_IMAGE || 'registry.example.com/your-org/centraldispatch/waf:latest';
 
+// Allowed request content-types (CRS rule 920420, tx.allowed_request_content_type).
+// The CRS 4.x default omits text/plain, so socket.io long-polling
+// (Content-Type: text/plain;charset=UTF-8) trips 920420 — a false positive.
+// We WIDEN the CRS default (all its types) + text/plain; we never narrow it, and
+// no rule is disabled.
+// FORMAT (verified against rule 920420): it does
+//   setvar:'tx.content_type=|%{tx.0}|'  ...  "!@within %{tx.allowed_request_content_type}"
+// so each type MUST be pipe-wrapped ("|t1| |t2| … |tN|") — a bare "t1|t2" list makes
+// @within miss and 920420 keeps firing. Override with WAF_ALLOWED_REQUEST_CONTENT_TYPE
+// as a simple pipe/comma list; wrapping is applied here.
+// TODO (enhancement): expose this per-dispatcher in the UI.
+const DEFAULT_ALLOWED_CONTENT_TYPES: string[] = [
+  'application/x-www-form-urlencoded',
+  'multipart/form-data',
+  'multipart/related',
+  'text/xml',
+  'application/xml',
+  'application/soap+xml',
+  'application/json',
+  'application/cloudevents+json',
+  'application/cloudevents-batch+json',
+  'text/plain',
+];
+const allowedContentTypes: string[] = process.env.WAF_ALLOWED_REQUEST_CONTENT_TYPE
+  ? process.env.WAF_ALLOWED_REQUEST_CONTENT_TYPE.split(/[|,]/).map(s => s.trim()).filter(Boolean)
+  : DEFAULT_ALLOWED_CONTENT_TYPES;
+const ALLOWED_REQUEST_CONTENT_TYPE: string = `|${allowedContentTypes.join('| |')}|`;
+
 interface AnomalyThresholds {
   inbound: number;
   outbound: number;
@@ -217,10 +245,14 @@ export async function createContainer(
       `BACKEND=${backendUrl}`,
       `PORT=${wafPort}`,
       `MODSEC_RULE_ENGINE=${ruleEngine}`,
+      // PARANOIA drives tx.blocking/detection_paranoia_level (proven: PARANOIA=3
+      // → PL3 in the processed crs-setup.conf). BLOCKING_PARANOIA is redundant
+      // but harmless; kept for explicitness. The wafLevel cursor is already live.
       `PARANOIA=${paranoia}`,
       `BLOCKING_PARANOIA=${paranoia}`,
       `ANOMALY_INBOUND=${thresholds.inbound}`,
       `ANOMALY_OUTBOUND=${thresholds.outbound}`,
+      `ALLOWED_REQUEST_CONTENT_TYPE=${ALLOWED_REQUEST_CONTENT_TYPE}`,
       `MAX_FILE_SIZE=10485760`
     ],
     ExposedPorts: { [`${wafPort}/tcp`]: {} },
