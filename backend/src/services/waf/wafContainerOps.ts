@@ -5,7 +5,6 @@
 
 import Docker from 'dockerode';
 import fs from 'fs/promises';
-import path from 'path';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import {
@@ -13,7 +12,8 @@ import {
   getParanoiaLevel,
   getModSecRuleEngine,
   generateExclusionsConfig,
-  createContainer
+  createContainer,
+  wafConfigDir
 } from './wafConfigGenerator.js';
 import type { WafExclusion } from '../../types/index.js';
 import { getRoutesForDispatcher } from './wafStatusOps.js';
@@ -21,7 +21,6 @@ import { controlNetworkName } from '../traefik/dockerClient.js';
 import traefikService from '../traefikService.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
-const WAF_CONFIG_DIR: string = process.env.WAF_CONFIG_DIR || '/app/waf-configs';
 
 /**
  * Site 3 (Lot 3B): the WAF is a sidecar of the dispatcher — it must co-reside on
@@ -185,7 +184,7 @@ export async function undeploy(dispatcherId: string, opts: { force?: boolean } =
   }
 
   try {
-    const configDir = path.join(WAF_CONFIG_DIR, dispatcher.containerName);
+    const configDir = wafConfigDir(dispatcher.containerName);
     await fs.rm(configDir, { recursive: true, force: true });
   } catch (err: unknown) {
     console.warn(`[WafService] Could not clean up config dir:`, err instanceof Error ? err.message : String(err));

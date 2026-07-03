@@ -3,11 +3,30 @@ import type { Prisma } from '@prisma/client';
 type JsonValue = Prisma.JsonValue;
 import fs from 'fs/promises';
 import path from 'path';
+import { CONFIG_BASE_PATH, HOST_CONFIG_PATH } from '../traefik/dockerClient.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
-// Directory for WAF configurations
-const WAF_CONFIG_DIR: string = process.env.WAF_CONFIG_DIR || '/app/waf-configs';
+// WAF exclusion configs live on the SAME shared volume as dispatcher configs
+// (traefik_instances), under a waf/ subdir. Two views of the same storage:
+//   - in-container (where the API writes): CONFIG_BASE_PATH/waf/<container>/...
+//   - host (what Docker binds into the WAF): HOST_CONFIG_PATH/waf/<container>/...
+// The old /app/waf-configs path was NOT on any shared volume, so the bind source
+// (resolved host-side by Docker) didn't exist → Docker mounted an empty dir over
+// the CRS rules file → exclusions silently never reached ModSecurity. This mirrors
+// the dispatcher mechanism (composeGenerator: HOST_CONFIG_PATH + containerName) —
+// same single source of truth for the host path, no parallel translation.
+const WAF_SUBDIR = 'waf';
+
+/** In-container dir where the API writes a dispatcher's WAF configs (shared volume). */
+export function wafConfigDir(containerName: string): string {
+  return path.join(CONFIG_BASE_PATH, WAF_SUBDIR, containerName);
+}
+
+/** Host path of the exclusions file — the bind-mount SOURCE for the WAF container. */
+export function wafExclusionsHostPath(containerName: string): string {
+  return path.join(HOST_CONFIG_PATH, WAF_SUBDIR, containerName, 'exclusions.conf');
+}
 
 // Default WAF image
 const WAF_IMAGE: string = process.env.WAF_IMAGE || 'registry.example.com/your-org/centraldispatch/waf:latest';
@@ -92,22 +111,11 @@ export function getModSecRuleEngine(wafMode: string): string {
  */
 export async function generateExclusionsConfig(dispatcher: DispatcherLike): Promise<string> {
   const exclusions: WafExclusionItem[] = (dispatcher.wafExclusions as WafExclusionItem[]) || [];
-  const configDir = path.join(WAF_CONFIG_DIR, dispatcher.containerName);
+  const configDir = wafConfigDir(dispatcher.containerName);
   const configPath = path.join(configDir, 'exclusions.conf');
 
-  // Ensure config directory exists
+  // Ensure config directory exists (on the shared volume — see wafConfigDir)
   await fs.mkdir(configDir, { recursive: true });
-
-  // Remove any existing directory at the config path (Docker creates dirs for missing mount sources)
-  try {
-    const stat = await fs.stat(configPath);
-    if (stat.isDirectory()) {
-      await fs.rm(configPath, { recursive: true });
-      console.log(`[WafService] Removed stale directory at ${configPath}`);
-    }
-  } catch (err: unknown) {
-    // File doesn't exist, that's fine
-  }
 
   // Generate ModSecurity exclusion rules
   const lines: string[] = [
@@ -185,11 +193,14 @@ export async function createContainer(
     }
   }
 
-  // Prepare volume binds for exclusions config
+  // Prepare volume binds for exclusions config. The bind SOURCE must be the HOST
+  // path (Docker resolves it host-side), not the API-container path that
+  // generateExclusionsConfig wrote to — the two are the same file on the shared
+  // volume. `exclusionsPath` is only a truthiness guard that generation ran.
   const binds: string[] = [];
   if (exclusionsPath) {
-    // Mount exclusions.conf to the CRS rules directory
-    binds.push(`${exclusionsPath}:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro`);
+    const hostExclusionsPath = wafExclusionsHostPath(dispatcher.containerName);
+    binds.push(`${hostExclusionsPath}:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro`);
   }
 
   const container = await docker.createContainer({
