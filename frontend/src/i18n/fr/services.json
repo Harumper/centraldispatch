@@ -36,6 +36,8 @@
     "advanced": "Avancé"
   },
   "general": {
+    "lbPassHostHeader": "Transmettre l’en-tête Host",
+    "lbPassHostHeaderHelp": "Transmet l’hôte public au backend. Décochez pour les appliances qui exigent leur propre hôte (iDRAC, IPMI…).",
     "serviceInfo": "Informations du service",
     "name": "Nom",
     "protocol": "Protocole",
