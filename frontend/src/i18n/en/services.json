@@ -36,8 +36,6 @@
     "advanced": "Advanced"
   },
   "general": {
-    "lbPassHostHeader": "Pass Host header",
-    "lbPassHostHeaderHelp": "Forwards the public host to the backend. Uncheck for appliances that require their own host (iDRAC, IPMI…).",
     "serviceInfo": "Service Information",
     "name": "Name",
     "protocol": "Protocol",
@@ -46,8 +44,7 @@
     "healthCheckMethod": "Health Check Method",
     "checkInterval": "Check Interval",
     "description": "Description",
-    "tags": "Tags",
-    "proxy": "Proxy"
+    "tags": "Tags"
   },
   "backends": {
     "title": "Backends",

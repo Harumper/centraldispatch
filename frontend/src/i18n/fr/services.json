@@ -36,8 +36,6 @@
     "advanced": "Avancé"
   },
   "general": {
-    "lbPassHostHeader": "Transmettre l’en-tête Host",
-    "lbPassHostHeaderHelp": "Transmet l’hôte public au backend. Décochez pour les appliances qui exigent leur propre hôte (iDRAC, IPMI…).",
     "serviceInfo": "Informations du service",
     "name": "Nom",
     "protocol": "Protocole",
@@ -46,8 +44,7 @@
     "healthCheckMethod": "Méthode de vérification",
     "checkInterval": "Intervalle de vérification",
     "description": "Description",
-    "tags": "Étiquettes",
-    "proxy": "Proxy"
+    "tags": "Étiquettes"
   },
   "backends": {
     "title": "Backends",
