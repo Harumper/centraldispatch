@@ -100,6 +100,17 @@
     "title": "Supprimer le backend",
     "message": "Supprimer \"{{name}}\" ({{host}}) ? Cette action est irréversible."
   },
+  "input": {
+    "placeholder": "Choisir un backend ou saisir une adresse…",
+    "searchPlaceholder": "Nom d’un backend, ou IP / hôte (ex. 10.0.20.5)",
+    "oneOffBadge": "usage unique",
+    "useOneOff": "Utiliser « {{host}} »",
+    "useOneOffHint": "usage unique · non ajouté à votre liste",
+    "saveReusable": "…et l’enregistrer comme backend réutilisable",
+    "saveReusableHint": "ajouté à votre liste de backends",
+    "noBackends": "Aucun backend enregistré",
+    "createFull": "Créer un backend (formulaire complet)"
+  },
   "selector": {
     "placeholder": "Sélectionner un backend...",
     "searchPlaceholder": "Rechercher par nom ou hôte...",

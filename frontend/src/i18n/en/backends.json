@@ -100,6 +100,17 @@
     "title": "Delete backend",
     "message": "Delete \"{{name}}\" ({{host}})? This cannot be undone."
   },
+  "input": {
+    "placeholder": "Pick a backend or type an address…",
+    "searchPlaceholder": "A backend name, or an IP / host (e.g. 10.0.20.5)",
+    "oneOffBadge": "one-off",
+    "useOneOff": "Use “{{host}}”",
+    "useOneOffHint": "one-off · not added to your list",
+    "saveReusable": "…and save it as a reusable backend",
+    "saveReusableHint": "added to your backends list",
+    "noBackends": "No backends yet",
+    "createFull": "Create a backend (full form)"
+  },
   "selector": {
     "placeholder": "Select a backend...",
     "searchPlaceholder": "Search by name or host...",
