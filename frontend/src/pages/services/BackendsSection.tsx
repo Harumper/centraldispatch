@@ -23,6 +23,7 @@ interface JunctionDraft {
   port: number;
   protocol: string;
   weight: number;
+  ephemeral?: boolean;
 }
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
@@ -75,7 +76,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       .filter((d) => (d.backendId || d.host.trim()) && d.port > 0)
       .map((d) => d.backendId
         ? { backendId: d.backendId, port: d.port, protocol: d.protocol, weight: d.weight }
-        : { host: d.host.trim(), port: d.port, protocol: d.protocol, weight: d.weight });
+        : { host: d.host.trim(), port: d.port, protocol: d.protocol, weight: d.weight, ephemeral: d.ephemeral === true });
     updateMut.mutate({
       backends: valid,
       lbHealthCheck: healthPath.trim() !== '',
@@ -111,7 +112,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
           {drafts.map((d, i) => (
             <div key={i} className="grid grid-cols-[1fr_100px_120px_60px_40px] gap-2 items-center">
               <BackendInput
-                value={{ backendId: d.backendId, host: d.host }}
+                value={{ backendId: d.backendId, host: d.host, ephemeral: d.ephemeral }}
                 onChange={(v) => { const u = [...drafts]; u[i] = { ...u[i], ...v }; setDrafts(u); }}
               />
               <input

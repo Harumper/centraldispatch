@@ -9,7 +9,7 @@ import { checkTcpConnection } from './healthCheck.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { AttachBackendSchema } from '../../schemas/backend.js';
-import { normalizeBackends } from './backendHelpers.js';
+import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 
 const UpdateJunctionSchema = z.object({
   port: z.number().int().min(1).max(65535).optional(),
@@ -117,6 +117,7 @@ router.delete('/:id/backends/:junctionId', requirePermission('services:delete'),
       throw txError;
     }
 
+    cleanupOrphanEphemeralBackends().catch((err) => console.error('[Backend Delete] Cleanup failed:', err));
     autoApplyForService(id).catch((err) => console.error('[Backend Delete] Auto-apply failed:', err));
     res.json({ success: true });
   } catch (error) {

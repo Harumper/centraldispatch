@@ -31,6 +31,7 @@ const ByHost = z.object({
   port: Port,
   protocol: ProtocolSchema.optional(),
   weight: z.number().int().min(1).max(100).optional(),
+  ephemeral: z.boolean().optional(),
 }).strict();
 
 export const ServiceBackendEntrySchema = z.union([ByBackendId, ByHost]);

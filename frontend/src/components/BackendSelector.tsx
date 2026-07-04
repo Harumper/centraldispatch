@@ -30,6 +30,16 @@ export default function BackendSelector({ value, onChange, placeholder, disabled
     queryFn: () => backendApi.list().then((r: AxiosResponse) => r.data),
   });
 
+  // The dropdown list hides ephemeral backends (one-off iDRAC/IPMI endpoints),
+  // but a service may already reference one. When the current value is missing
+  // from the list, fetch it on its own so the field still shows the real host.
+  const inList = !value || !!backends?.some((b) => b.id === value);
+  const { data: fallbackSelected } = useQuery<Backend>({
+    queryKey: ['backend', value],
+    queryFn: () => backendApi.get(value as string).then((r: AxiosResponse) => r.data),
+    enabled: !!value && !!backends && !inList,
+  });
+
   // If /backends/new just created a backend and we're empty, claim it.
   useEffect(() => {
     if (value) return;
@@ -58,7 +68,7 @@ export default function BackendSelector({ value, onChange, placeholder, disabled
     return backends.filter((b) => b.name.toLowerCase().includes(q) || b.host.toLowerCase().includes(q));
   }, [backends, search]);
 
-  const selected = backends?.find((b) => b.id === value);
+  const selected = backends?.find((b) => b.id === value) || fallbackSelected;
 
   const openCreate = () => {
     const returnTo = location.pathname + location.search;
@@ -78,6 +88,11 @@ export default function BackendSelector({ value, onChange, placeholder, disabled
             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${selected.reachable ? 'bg-green-400' : 'bg-red-400'}`} />
             <span className="truncate">{selected.name}</span>
             <span className="text-xs text-gray-400 font-mono truncate">({selected.host})</span>
+            {selected.ephemeral && (
+              <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                {t('selector.ephemeralBadge', 'temp')}
+              </span>
+            )}
           </div>
         ) : (
           <span className="text-gray-400">{placeholder || t('selector.placeholder')}</span>

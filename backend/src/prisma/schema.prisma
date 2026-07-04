@@ -366,6 +366,10 @@ model Backend {
   description     String?
   tags            String[]         @default([])
 
+  // One-off backend (iDRAC, IPMI, …): hidden from the main list and
+  // auto-deleted once no service references it.
+  ephemeral       Boolean          @default(false)
+
   // Host-level reachability (ping / DNS resolve) — shared by all junctions
   reachable       Boolean          @default(true)
   lastCheckedAt   DateTime?
@@ -377,6 +381,7 @@ model Backend {
   updatedAt       DateTime         @updatedAt
 
   @@index([reachable])
+  @@index([ephemeral])
 }
 
 // Junction Service × Backend — port and protocol are specific to each usage

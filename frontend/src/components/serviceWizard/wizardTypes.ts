@@ -11,6 +11,7 @@ export interface WizardBackend {
   port: number;
   protocol: string;
   weight: number;
+  ephemeral?: boolean;
 }
 
 export interface WizardFormData {

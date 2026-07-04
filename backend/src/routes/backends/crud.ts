@@ -24,9 +24,12 @@ interface BackendBody {
 // ===========================================
 router.get('/', requirePermission('backends:read'), async (req, res) => {
   try {
-    const { tag, reachable, unused, search } = req.query;
+    const { tag, reachable, unused, search, includeEphemeral } = req.query;
 
     const where: Prisma.BackendWhereInput = {};
+    // Ephemeral backends (one-off iDRAC/IPMI endpoints) stay out of the
+    // production list unless explicitly requested.
+    if (includeEphemeral !== 'true') where.ephemeral = false;
     if (tag) where.tags = { has: String(tag) };
     if (reachable === 'true') where.reachable = true;
     if (reachable === 'false') where.reachable = false;
