@@ -6,6 +6,7 @@
 
 import prisma from '../config/database.js';
 import { cleanupPurgedTotal, cleanupRunsTotal } from './metrics/registry.js';
+import { cleanupOrphanEphemeralBackends } from '../routes/services/backendHelpers.js';
 
 const PURGE_AFTER_DAYS = 30;
 const AUDIT_LOG_RETENTION_DAYS = 90;
@@ -60,6 +61,9 @@ async function purgeArchivedServices(): Promise<number> {
     ]);
     console.log(`[ArchiveCleanup] Purged service "${service.name}" (archived > ${PURGE_AFTER_DAYS} days)`);
   }
+
+  // Drop ephemeral backends left orphaned by the purged services.
+  await cleanupOrphanEphemeralBackends();
 
   return expired.length;
 }

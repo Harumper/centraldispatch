@@ -153,7 +153,7 @@ export default function ServiceNew() {
         .filter(b => (b.backendId || b.host.trim()) && b.port > 0)
         .map(b => b.backendId
           ? { backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }
-          : { host: b.host.trim(), port: b.port, protocol: b.protocol, weight: b.weight });
+          : { host: b.host.trim(), port: b.port, protocol: b.protocol, weight: b.weight, ephemeral: b.ephemeral === true });
 
       const r = await createServiceMut.mutateAsync(svcData);
       const serviceId = (r as AxiosResponse<{ id: string }>).data.id;

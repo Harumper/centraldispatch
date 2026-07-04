@@ -11,6 +11,10 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
   const { t } = useTranslation(['backends', 'common', 'nav']);
   const navigate = useNavigate();
   const usageCount = b._count?.services || 0;
+  const badges = [
+    ...(b.ephemeral ? [{ label: t('backends:ephemeral', { defaultValue: 'temp' }), className: 'bg-amber-500/20 text-amber-300' }] : []),
+    ...(usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []),
+  ];
 
   return (
     <DataViewListItem
@@ -21,7 +25,7 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
       statusDot={b.reachable ? 'green' : 'red'}
       borderColor={b.reachable ? 'border-green-500/30' : 'border-red-500/30'}
       title={b.name}
-      badges={usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []}
+      badges={badges}
       meta={[
         b.host,
         `${usageCount} ${t('nav:services', 'services')}`,

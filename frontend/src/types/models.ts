@@ -198,6 +198,7 @@ export interface Backend {
   host: string;
   description?: string | null;
   tags: string[];
+  ephemeral?: boolean;
   reachable: boolean;
   lastCheckedAt?: string | null;
   lastError?: string | null;

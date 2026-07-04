@@ -5,6 +5,8 @@ import { logAudit, AuditAction } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
+import { cleanupOrphanEphemeralBackends } from './backendHelpers.js';
+
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
 
@@ -133,6 +135,7 @@ router.delete('/:id', requirePermission('services:delete'), async (req, res) => 
         prisma.serviceBackend.deleteMany({ where: { serviceId: id } }),
         prisma.service.delete({ where: { id } })
       ]);
+      await cleanupOrphanEphemeralBackends();
     } else {
       // Soft-delete: archive service, detach routes
       await prisma.$transaction([

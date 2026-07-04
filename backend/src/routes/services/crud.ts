@@ -5,7 +5,7 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateServiceSchema, UpdateServiceSchema } from '../../schemas/service.js';
-import { normalizeBackends } from './backendHelpers.js';
+import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 
 /**
  * Auto-apply Traefik config for all instances using this service.
@@ -173,6 +173,8 @@ router.put('/:id', requirePermission('services:write'), validateBody(UpdateServi
           });
         }
       });
+      // Backends were replaced — drop any ephemeral backend left orphaned.
+      await cleanupOrphanEphemeralBackends();
     }
 
     const service = await prisma.service.update({

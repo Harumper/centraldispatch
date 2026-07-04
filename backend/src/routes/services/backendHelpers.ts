@@ -26,6 +26,7 @@ export interface QuickHostBackendInput {
   port: number;
   protocol?: string;
   weight?: number;
+  ephemeral?: boolean;
 }
 
 export type BackendInput = LegacyBackendInput | NewBackendInput | QuickHostBackendInput;
@@ -47,13 +48,54 @@ function defaultPortFor(protocol: string): number {
   return 0;
 }
 
-async function upsertBackendByHost(host: string): Promise<string> {
+async function upsertBackendByHost(host: string, ephemeral = false): Promise<string> {
   const existing = await prisma.backend.findUnique({ where: { host } });
   if (existing) return existing.id;
   const created = await prisma.backend.create({
-    data: { name: sanitizeName(host), host, tags: ['auto-created'] },
+    data: {
+      name: sanitizeName(host),
+      host,
+      ephemeral,
+      tags: ephemeral ? ['auto-created', 'ephemeral'] : ['auto-created'],
+    },
   });
   return created.id;
+}
+
+/**
+ * Delete every ephemeral Backend no longer referenced by any service.
+ * Called after a junction is removed so one-off endpoints (iDRAC, IPMI, …)
+ * clean themselves up once they are no longer in use.
+ *
+ * SAFETY — this is delete logic, so the guarantees are explicit:
+ * - It is a SINGLE conditional `deleteMany`, i.e. atomic at the SQL-statement
+ *   level: the "is it referenced?" test IS the WHERE clause (`services: none`
+ *   → `NOT EXISTS` sub-query), evaluated inside the same statement. There is no
+ *   read-then-delete gap to race.
+ * - `ephemeral: true` lives in the WHERE and is NOT bypassable: a normal
+ *   backend can never match, so it is never touched.
+ * - `services: { none: {} }` deletes only when ZERO junctions remain, so a
+ *   backend still shared by another service survives (proven by runtime test).
+ *   The count is over the raw junction relation, independent of the list's
+ *   ephemeral-masking filter.
+ * - Concurrency backstop: ServiceBackend.backend is `onDelete: Restrict`
+ *   (schema.prisma) — the DB refuses to delete a backend that gained a junction,
+ *   so a racing attach can only fail the ATTACH (transient FK error), never
+ *   orphan a junction.
+ * Isolation: ReadCommitted (Prisma default) is sufficient given the above; the
+ * only residual race needs concurrent attach of the same one-off host at the
+ * same instant — out of scenario for iDRAC/IPMI endpoints. Serializable was
+ * judged over-dimensioned (adds retry-on-serialization-failure for a
+ * non-existent threat at this scale).
+ */
+export async function cleanupOrphanEphemeralBackends(): Promise<number> {
+  const { count } = await prisma.backend.deleteMany({
+    where: { ephemeral: true, services: { none: {} } },
+  });
+  if (count > 0) {
+    console.log(`[Backends] Cleaned up ${count} orphan ephemeral backend(s)`);
+  }
+  return count;
 }
 
 async function upsertBackendFromUrl(url: string): Promise<{ backendId: string; port: number; protocol: string } | null> {
@@ -96,7 +138,7 @@ export async function normalizeBackends(inputs: unknown): Promise<NormalizedJunc
 
     // 2. Quick IP — upsert a Backend tagged auto-created
     if (item.host && typeof item.port === 'number') {
-      const backendId = await upsertBackendByHost(item.host);
+      const backendId = await upsertBackendByHost(item.host, item.ephemeral === true);
       out.push({
         backendId,
         port: item.port,

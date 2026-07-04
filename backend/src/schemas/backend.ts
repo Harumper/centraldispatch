@@ -29,6 +29,7 @@ const AttachByHost = z.object({
   port: Port,
   protocol: Protocol.optional(),
   weight: z.number().int().min(1).max(100).optional(),
+  ephemeral: z.boolean().optional(),
 }).strict();
 
 export const AttachBackendSchema = z.union([AttachByBackendId, AttachByHost]);

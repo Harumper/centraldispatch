@@ -6,6 +6,7 @@ import { autoRedeployWafIfNeeded } from './routeHelpers.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { BulkCreateRoutesSchema } from '../../schemas/misc.js';
+import { cleanupOrphanEphemeralBackends } from '../services/backendHelpers.js';
 
 const router = Router();
 
@@ -71,6 +72,9 @@ router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
         await prisma.service.delete({ where: { id: orphanServiceId } }).catch(err => {
           console.warn('[Route Delete] Failed to clean up orphaned service:', (err as Error).message);
         });
+        // Cascade dropped its junctions — sweep any ephemeral backend left orphaned.
+        await cleanupOrphanEphemeralBackends().catch(err =>
+          console.warn('[Route Delete] Ephemeral cleanup failed:', (err as Error).message));
         console.log(`[Route Delete] Cleaned up orphaned service ${orphanServiceId}`);
       }
     }
