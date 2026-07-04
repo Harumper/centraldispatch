@@ -211,6 +211,21 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
             </div>
           </div>
 
+          {/* Proxy — applies with or without the load balancer. iDRAC/IPMI
+              appliances 400 on a foreign Host, so this must be reachable here. */}
+          <div className="space-y-3 pt-4 border-t border-border">
+            <h3 className="text-xs font-semibold text-content-muted uppercase">{t('services:general.proxy', 'Proxy')}</h3>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.lbPassHostHeader}
+                onChange={e => setForm({ ...form, lbPassHostHeader: e.target.checked })}
+                className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
+              <span>
+                <span className="block text-sm text-content-secondary">{t('services:general.lbPassHostHeader', 'Transmettre l’en-tête Host')}</span>
+                <span className="block text-xs text-content-muted">{t('services:general.lbPassHostHeaderHelp', 'Transmet l’hôte public au backend. Décochez pour les appliances qui exigent leur propre hôte (iDRAC, IPMI…).')}</span>
+              </span>
+            </label>
+          </div>
+
           <LoadBalancerFields form={form} setForm={setForm} />
 
           <div className="flex justify-end gap-3 pt-2">

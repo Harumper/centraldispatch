@@ -46,7 +46,8 @@
     "healthCheckMethod": "Health Check Method",
     "checkInterval": "Check Interval",
     "description": "Description",
-    "tags": "Tags"
+    "tags": "Tags",
+    "proxy": "Proxy"
   },
   "backends": {
     "title": "Backends",

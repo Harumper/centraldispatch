@@ -34,19 +34,6 @@ export default function LoadBalancerFields<T extends LBForm>({ form, setForm }: 
           <span className="text-sm text-content-secondary">{t('common:enabled')}</span>
         </label>
       </div>
-
-      {/* Proxy option — applies with OR without the load balancer, so it stays
-          outside the LB block (an iDRAC/IPMI backend needs it OFF). */}
-      <label className="flex items-start gap-2 cursor-pointer">
-        <input type="checkbox" checked={form.lbPassHostHeader}
-          onChange={e => setForm(f => ({ ...f, lbPassHostHeader: e.target.checked }))}
-          className={`${checkboxClass} mt-0.5`} />
-        <span>
-          <span className="block text-sm text-content-secondary">{t('services:general.lbPassHostHeader', 'Pass Host header')}</span>
-          <span className="block text-xs text-content-muted">{t('services:general.lbPassHostHeaderHelp', 'Transmet l’hôte public au backend. Décochez pour les appliances qui exigent leur propre hôte (iDRAC, IPMI…).')}</span>
-        </span>
-      </label>
-
       {form.loadBalancer && (
         <div className="grid grid-cols-2 gap-4">
           <div>

@@ -46,7 +46,8 @@
     "healthCheckMethod": "Méthode de vérification",
     "checkInterval": "Intervalle de vérification",
     "description": "Description",
-    "tags": "Étiquettes"
+    "tags": "Étiquettes",
+    "proxy": "Proxy"
   },
   "backends": {
     "title": "Backends",
