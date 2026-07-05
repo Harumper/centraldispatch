@@ -5,7 +5,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import type { WizardFormData, WizardBackend } from './wizardTypes';
-import type { LoadBalancerStrategy } from '../../types/models';
+import { LOAD_BALANCER_STRATEGIES, LOAD_BALANCER_STRATEGY_LABELS, type LoadBalancerStrategy } from '../../types/models';
 import BackendInput from '../BackendInput';
 
 interface StepServiceInfoProps {
@@ -117,9 +117,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, lbStrategy: e.target.value as LoadBalancerStrategy })}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-purple-500"
             >
-              <option value="ROUND_ROBIN">Round Robin</option>
-              <option value="WEIGHTED">Weighted</option>
-              <option value="FAILOVER">Failover</option>
+              {LOAD_BALANCER_STRATEGIES.map(s => <option key={s} value={s}>{LOAD_BALANCER_STRATEGY_LABELS[s]}</option>)}
             </select>
           </div>
 

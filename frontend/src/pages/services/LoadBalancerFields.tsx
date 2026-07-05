@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { LOAD_BALANCER_STRATEGIES, LOAD_BALANCER_STRATEGY_LABELS, type LoadBalancerStrategy } from '../../types/models';
 
 interface LBForm {
   loadBalancer: boolean;
-  lbStrategy: string;
+  lbStrategy: LoadBalancerStrategy;
   lbStickySessions: boolean;
   lbCookieName: string;
   lbHealthCheck: boolean;
@@ -38,9 +39,8 @@ export default function LoadBalancerFields<T extends LBForm>({ form, setForm }: 
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="text-sm text-content-secondary mb-1 block">{t('services:general.lbStrategy', 'Strategy')}</label>
-            <select value={form.lbStrategy} onChange={e => setForm(f => ({ ...f, lbStrategy: e.target.value }))} className={inputClass}>
-              <option value="WRR">Weighted Round-Robin</option>
-              <option value="STICKY">Sticky Sessions</option>
+            <select value={form.lbStrategy} onChange={e => setForm(f => ({ ...f, lbStrategy: e.target.value as LoadBalancerStrategy }))} className={inputClass}>
+              {LOAD_BALANCER_STRATEGIES.map(s => <option key={s} value={s}>{LOAD_BALANCER_STRATEGY_LABELS[s]}</option>)}
             </select>
           </div>
           <div>

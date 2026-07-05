@@ -4,11 +4,13 @@
  * are deprecated and rejected here.
  */
 import { z } from 'zod';
+import { LoadBalancerStrategy } from '@prisma/client';
 import { Port, Host, Identifier, Description, TagList, Duration } from './common.js';
 
 const ProtocolSchema = z.enum(['http', 'https', 'h2c', 'tcp', 'udp']);
 const ServiceTypeSchema = z.enum(['HTTP', 'TCP', 'UDP']);
-const LoadBalancerStrategySchema = z.enum(['ROUND_ROBIN', 'WEIGHTED', 'FAILOVER']);
+// Derived from the Prisma-generated enum — single source of truth, no drift.
+const LoadBalancerStrategySchema = z.nativeEnum(LoadBalancerStrategy);
 const HealthCheckMethodSchema = z.enum(['TCP', 'HEAD', 'GET', 'ICMP', 'NONE']);
 const EnvironmentSchema = z.enum(['', 'production', 'staging', 'development', 'testing']).optional();
 

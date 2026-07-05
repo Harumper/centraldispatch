@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
 import { PencilIcon } from '@heroicons/react/24/outline';
-import type { Service } from '../../types/models';
+import type { Service, LoadBalancerStrategy } from '../../types/models';
 import type { AxiosError } from 'axios';
 import LoadBalancerFields from './LoadBalancerFields';
 
@@ -19,7 +19,7 @@ interface InfoForm {
   environment: string; healthEndpoint: string; tags: string;
   healthCheckMethod: string; healthCheckInterval: string;
   loadBalancer: boolean;
-  lbStrategy: string;
+  lbStrategy: LoadBalancerStrategy;
   lbStickySessions: boolean;
   lbCookieName: string;
   lbHealthCheck: boolean;
@@ -50,7 +50,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
     type: 'HTTP',
     environment: '', healthEndpoint: '', tags: '',
     healthCheckMethod: 'TCP', healthCheckInterval: '60',
-    loadBalancer: false, lbStrategy: 'WRR', lbStickySessions: false,
+    loadBalancer: false, lbStrategy: 'ROUND_ROBIN', lbStickySessions: false,
     lbCookieName: '', lbHealthCheck: false, lbHealthPath: '',
     lbHealthInterval: '30s', lbHealthTimeout: '5s', lbPassHostHeader: true,
     insecureSkipVerify: false,
@@ -59,7 +59,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   useEffect(() => {
     const s = service as Service & {
       type?: string;
-      loadBalancer?: boolean; lbStrategy?: string; lbStickySessions?: boolean;
+      loadBalancer?: boolean; lbStrategy?: LoadBalancerStrategy; lbStickySessions?: boolean;
       lbCookieName?: string | null; lbHealthCheck?: boolean; lbHealthPath?: string | null;
       lbHealthInterval?: string; lbHealthTimeout?: string; lbPassHostHeader?: boolean;
       insecureSkipVerify?: boolean;
@@ -73,7 +73,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
       healthCheckMethod: s.healthCheckMethod || 'TCP',
       healthCheckInterval: String(s.healthCheckInterval || 60),
       loadBalancer: s.loadBalancer ?? false,
-      lbStrategy: s.lbStrategy || 'WRR',
+      lbStrategy: s.lbStrategy || 'ROUND_ROBIN',
       lbStickySessions: s.lbStickySessions ?? false,
       lbCookieName: s.lbCookieName || '',
       lbHealthCheck: s.lbHealthCheck ?? false,
@@ -119,7 +119,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
 
   const s = service as Service & {
     type?: string;
-    loadBalancer?: boolean; lbStrategy?: string;
+    loadBalancer?: boolean; lbStrategy?: LoadBalancerStrategy;
   };
 
   return (
@@ -232,7 +232,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
           <InfoCard label={t('services:general.healthEndpoint')} value={service.healthEndpoint || '-'} />
           <InfoCard label={t('services:general.checkInterval')} value={`${service.healthCheckInterval || 60}s`} />
           <InfoCard label={t('services:general.tags')} value={service.tags?.length ? service.tags.join(', ') : '-'} />
-          <InfoCard label={t('services:general.loadBalancer', 'Load balancer')} value={s.loadBalancer ? `${s.lbStrategy || 'WRR'}` : t('common:disabled')} />
+          <InfoCard label={t('services:general.loadBalancer', 'Load balancer')} value={s.loadBalancer ? `${s.lbStrategy || 'ROUND_ROBIN'}` : t('common:disabled')} />
         </div>
       )}
     </div>

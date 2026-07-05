@@ -2,10 +2,14 @@
  * Zod schemas for Traefik entry points and WAF config.
  */
 import { z } from 'zod';
+import { RoutingMode } from '@prisma/client';
 import { Port, Identifier, Description } from './common.js';
 
 const TransportSchema = z.enum(['TCP', 'UDP']);
-const RoutingModeSchema = z.enum(['HTTP', 'TCP', 'UDP']);
+// Derived from the Prisma-generated enum RoutingMode — cannot drift from the DB.
+// Previously a hand-written z.enum(['HTTP','TCP','UDP']) where 'TCP'/'UDP' were
+// not even valid DB values, so HTTPS / *_PASSTHROUGH 400'd.
+const RoutingModeSchema = z.nativeEnum(RoutingMode);
 const WafModeSchema = z.enum(['BLOCK', 'DETECT']);
 const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'PARANOID']);
 

@@ -11,7 +11,10 @@ export const CreateOvhCredentialSchema = z.object({
   appKey: z.string().min(1).max(256),
   appSecret: z.string().min(1).max(512),
   consumerKey: z.string().min(1).max(512),
-  endpoint: z.enum(['ovh-eu', 'ovh-us', 'ovh-ca', 'soyoustart-eu', 'kimsufi-eu', 'runabove-ca']).optional(),
+  // Must match the endpoints the frontend offers (OvhCredentialForm). Previously
+  // missing 'kimsufi-ca'/'soyoustart-ca' (both offered by the UI → 400) and
+  // carrying 'runabove-ca', which the UI never offers.
+  endpoint: z.enum(['ovh-eu', 'ovh-us', 'ovh-ca', 'kimsufi-eu', 'kimsufi-ca', 'soyoustart-eu', 'soyoustart-ca']).optional(),
 }).strict();
 
 export const UpdateOvhCredentialSchema = CreateOvhCredentialSchema.partial().extend({

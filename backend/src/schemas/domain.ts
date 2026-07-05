@@ -2,10 +2,14 @@
  * Zod schemas for Domain create/update.
  */
 import { z } from 'zod';
+import { CertificateType } from '@prisma/client';
 import { DomainName, Description } from './common.js';
 
 const ProviderSchema = z.enum(['MANUAL', 'OVH', 'CLOUDFLARE', 'LOCAL']);
-const CertTypeSchema = z.enum(['LETSENCRYPT', 'MKCERT', 'CUSTOM', 'SELF_SIGNED']);
+// Derived from the Prisma-generated enum: the accepted set IS the DB set, so it
+// can never drift again (a removed/renamed DB value breaks compilation here).
+// Previously a hand-written z.enum with phantom 'CUSTOM'/'SELF_SIGNED'.
+const CertTypeSchema = z.nativeEnum(CertificateType);
 const WwwRedirectSchema = z.enum(['NONE', 'APEX_TO_WWW', 'WWW_TO_APEX']);
 
 export const CreateDomainSchema = z.object({

@@ -14,7 +14,18 @@ export type DynHostProvider = 'OVH' | 'OVH_API' | 'NOIP' | 'DYNDNS' | 'CLOUDFLAR
 export type ServiceType = 'HTTP' | 'HTTPS' | 'TCP' | 'UDP';
 export type ServiceStatus = 'ONLINE' | 'OFFLINE' | 'UNKNOWN' | 'MAINTENANCE';
 export type HealthCheckMethod = 'TCP' | 'HEAD' | 'GET' | 'ICMP' | 'NONE';
-export type LoadBalancerStrategy = 'ROUND_ROBIN' | 'WEIGHTED' | 'FAILOVER';
+// Single front-side source of truth for LB strategies. The front can't import
+// Prisma's $Enums (server-only package), so this const mirrors the Prisma enum
+// LoadBalancerStrategy in ONE place; the type DERIVES from the const, so every
+// consumer (select options, labels, comparisons) is compiler-checked and a
+// stale value (e.g. 'WRR') fails to compile. Keep in sync with the Prisma enum.
+export const LOAD_BALANCER_STRATEGIES = ['ROUND_ROBIN', 'WEIGHTED', 'FAILOVER'] as const;
+export type LoadBalancerStrategy = typeof LOAD_BALANCER_STRATEGIES[number];
+export const LOAD_BALANCER_STRATEGY_LABELS: Record<LoadBalancerStrategy, string> = {
+  ROUND_ROBIN: 'Round-Robin',
+  WEIGHTED: 'Weighted',
+  FAILOVER: 'Failover',
+};
 export type RouteType = 'HTTP' | 'TCP' | 'UDP';
 export type WafMode = 'BLOCK' | 'DETECT';
 export type WafLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'PARANOID';
