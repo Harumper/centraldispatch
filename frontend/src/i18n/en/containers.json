@@ -83,8 +83,17 @@
     "save": "Save",
     "saving": "Saving…",
     "saved": "Custom configuration saved",
+    "savedWithOverrides": "Saved — {{count}} override(s) of the generated configuration",
     "saveFailed": "Save failed",
-    "invalid": "Invalid configuration"
+    "invalid": "Invalid configuration",
+    "overrideTitle": "These entries override the generated configuration",
+    "overrideLine": "custom.yml redefines the {{type}} “{{name}}” (overrides the generated one)",
+    "overrideHint": "Intentional override? Make sure this is expected.",
+    "entryType": {
+      "router": "router",
+      "service": "service",
+      "middleware": "middleware"
+    }
   },
   "config": {
     "instanceConfiguration": "Instance Configuration",

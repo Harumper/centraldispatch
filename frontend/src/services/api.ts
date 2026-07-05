@@ -31,6 +31,8 @@ export const traefikApi = {
   updateInstance: (id: string, data: Record<string, unknown>) => api.put(`/traefik/instances/${id}`, data),
   // FEAT-CUSTOMCFG-UI: raw dynamic-config escape hatch (Master, admin-only).
   updateCustomConfig: (id: string, customConfig: string | null) => api.patch(`/traefik/instances/${id}/custom-config`, { customConfig }),
+  // Dry-run: validate shape + report (non-blocking) overrides of the generated config, without persisting.
+  validateCustomConfig: (id: string, customConfig: string | null) => api.post(`/traefik/instances/${id}/custom-config/validate`, { customConfig }),
   updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/traefik/instances/${id}/position`, position),
   setParent: (id: string, parentId: string | null) => api.patch(`/traefik/instances/${id}/parent`, { parentId }),
   deleteInstance: (id: string) => api.delete(`/traefik/instances/${id}`),

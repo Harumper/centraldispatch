@@ -83,8 +83,17 @@
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "saved": "Configuration personnalisée enregistrée",
+    "savedWithOverrides": "Enregistré — {{count}} surcharge(s) de la configuration générée",
     "saveFailed": "Échec de l'enregistrement",
-    "invalid": "Configuration invalide"
+    "invalid": "Configuration invalide",
+    "overrideTitle": "Ces entrées surchargent la configuration générée",
+    "overrideLine": "custom.yml redéfinit le {{type}} « {{name}} » (surcharge le généré)",
+    "overrideHint": "Surcharge intentionnelle ? Vérifiez que c'est bien voulu.",
+    "entryType": {
+      "router": "routeur",
+      "service": "service",
+      "middleware": "middleware"
+    }
   },
   "config": {
     "instanceConfiguration": "Configuration de l'instance",

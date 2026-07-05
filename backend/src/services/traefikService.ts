@@ -14,6 +14,7 @@ import { CONFIG_BASE_PATH } from './traefik/dockerClient.js';
 import { generateStaticConfig } from './traefik/staticConfigGenerator.js';
 import { generateDynamicConfig, normalizeCertPath, parseServiceAddress } from './traefik/dynamicConfigGenerator.js';
 import { validateCustomDynamicConfig } from '../utils/customConfigValidator.js';
+import { detectCustomConfigCollisions } from '../utils/customConfigCollisions.js';
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
 import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/networkLifecycle.js';
@@ -123,6 +124,12 @@ class TraefikService {
           // A broken/out-of-shape YAML must NEVER be written — the Master would
           // fall on reload. Abort generation with a clear error instead.
           if (!check.ok) throw new Error(`Invalid customConfig: ${check.error}`);
+          // Defense-in-depth observability: an override is legitimate but must be
+          // visible. Log (never block) which generated entries custom.yml shadows.
+          const overrides = detectCustomConfigCollisions(check.doc, dynamicConfig as unknown as Record<string, unknown>);
+          if (overrides.length > 0) {
+            console.warn(`[CustomConfig] ${instance.name}: custom.yml overrides ${overrides.length} generated ${overrides.length > 1 ? 'entries' : 'entry'}: ${overrides.map(o => `${o.type} ${o.name}`).join(', ')}`);
+          }
           await fs.writeFile(customPath, raw);
         } else {
           await fs.rm(customPath, { force: true }); // empty → drop any stale custom.yml
