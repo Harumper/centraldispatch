@@ -14,7 +14,7 @@ import rateLimit from 'express-rate-limit';
 import { validateSecrets } from './config/secrets.js';
 
 // Middleware
-import { devModeAuth } from './middleware/auth.js';
+import { devModeAuth, isDevAutoLoginActive } from './middleware/auth.js';
 
 // Routes
 import authRoutes from './routes/auth.js';
@@ -232,7 +232,9 @@ app.use((err: Error & { status?: number }, req: express.Request, res: express.Re
 // ===========================================
 
 app.listen(Number(PORT), '0.0.0.0', async () => {
-  const authMode = process.env.KEYCLOAK_ENABLED === 'true' ? 'Keycloak SSO' : 'Dev Mode (auto-login)';
+  const authMode = process.env.KEYCLOAK_ENABLED === 'true'
+    ? 'Keycloak SSO'
+    : (isDevAutoLoginActive() ? 'Dev Mode (auto-login)' : 'Session (login required)');
 
   console.log(`
 ╔═══════════════════════════════════════════╗
@@ -241,6 +243,10 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
 ║     Auth: ${authMode.padEnd(29)}║
 ╚═══════════════════════════════════════════╝
   `);
+
+  if (isDevAutoLoginActive()) {
+    console.warn('⚠️  DEV AUTO-LOGIN ACTIVE (ALLOW_DEV_AUTOLOGIN=true) — every request receives an ADMIN session with NO authentication. Local development only. NEVER enable on a production or internet-exposed instance.');
+  }
 
   // Push current DNS forwarders to Technitium and keep them in sync with
   // any future AppSettings change.

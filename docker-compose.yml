@@ -53,6 +53,10 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-tr43f1k_3ncrypt10n_k3y_32ch4rs}
       SESSION_SECRET: ${SESSION_SECRET:-traefik-manager-session-secret}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      # Fail-closed by default: a fresh `docker compose up` requires a real
+      # login. Set ALLOW_DEV_AUTOLOGIN=true in your .env for local dev to get
+      # the unauthenticated ADMIN auto-login. NEVER true on an exposed host.
+      ALLOW_DEV_AUTOLOGIN: ${ALLOW_DEV_AUTOLOGIN:-false}
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}

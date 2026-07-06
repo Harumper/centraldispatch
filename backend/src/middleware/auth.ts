@@ -32,24 +32,41 @@ export function optionalAuth(req: Request, res: Response, next: NextFunction): v
 }
 
 /**
- * Check if Keycloak is enabled
- * In dev mode (Keycloak disabled), auto-create session on first request
+ * Whether the dev auto-login backdoor is active. FAIL-CLOSED: it grants an
+ * ADMIN session with no authentication, so it is OFF unless ALL of the
+ * following hold — the opt-in is explicit, dedicated, and independent of any
+ * other flag:
+ *   - ALLOW_DEV_AUTOLOGIN === 'true'  (explicit, dedicated opt-in)
+ *   - KEYCLOAK_ENABLED   !== 'true'   (real auth backend takes priority)
+ *   - NODE_ENV           !== 'production' (never in production, even if opted in)
+ * With no env set (a fresh clone), this returns false → requireAuth (401).
+ */
+export function isDevAutoLoginActive(): boolean {
+  return process.env.ALLOW_DEV_AUTOLOGIN === 'true'
+    && process.env.KEYCLOAK_ENABLED !== 'true'
+    && process.env.NODE_ENV !== 'production';
+}
+
+/**
+ * Auth gate for protected routes. Requires a real session UNLESS the dev
+ * auto-login backdoor is explicitly enabled (see isDevAutoLoginActive), in
+ * which case an ADMIN session is auto-created for local development.
  */
 export async function devModeAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const keycloakEnabled = process.env.KEYCLOAK_ENABLED === 'true';
-
-  // If Keycloak is enabled, require proper auth
-  if (keycloakEnabled) {
+  // Keycloak always takes priority: real auth required.
+  if (process.env.KEYCLOAK_ENABLED === 'true') {
     return requireAuth(req, res, next);
   }
 
-  // Block dev-mode auto-login in production
-  if (process.env.NODE_ENV === 'production') {
+  // FAIL-CLOSED: without the explicit, non-production dev opt-in, deny by
+  // default. Absence of config = secure (401), never an open ADMIN session.
+  if (!isDevAutoLoginActive()) {
     return requireAuth(req, res, next);
   }
 
-  // Dev mode: auto-create session if not exists
+  // Dev auto-login (explicitly enabled): auto-create an ADMIN session if none.
   if (!req.session?.user) {
+    console.warn('[DevModeAuth] ⚠️  DEV AUTO-LOGIN ACTIVE — granting an ADMIN session WITHOUT authentication. NEVER enable ALLOW_DEV_AUTOLOGIN on a production or internet-exposed instance.');
     try {
       // Ensure dev user exists in database
       let devUser = await prisma.user.findUnique({

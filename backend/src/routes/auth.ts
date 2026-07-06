@@ -16,6 +16,7 @@ import {
   revokeToken,
 } from './auth/keycloak.js';
 import { attemptEmergencyLogin } from '../services/emergencyAccess.js';
+import { isDevAutoLoginActive } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { EmergencyLoginSchema } from '../schemas/auth.js';
 
@@ -38,8 +39,16 @@ router.get('/login', async (req, res) => {
     const config = await getKeycloakConfig();
 
     if (!config) {
+      // No Keycloak configured. FAIL-CLOSED: only auto-login when the dedicated
+      // dev backdoor is explicitly enabled — otherwise refuse rather than hand
+      // out an unauthenticated ADMIN session (mirrors devModeAuth).
+      if (!isDevAutoLoginActive()) {
+        console.warn('[Auth Login] No Keycloak config and dev auto-login disabled — refusing to auto-login.');
+        return res.redirect(`${getFrontendUrl()}/login?error=auth_not_configured`);
+      }
+
       // Dev mode - auto login and sync dev user
-      console.log('[Auth Login] No Keycloak config, using dev mode');
+      console.warn('[Auth Login] ⚠️  DEV AUTO-LOGIN ACTIVE — creating an ADMIN session WITHOUT authentication. NEVER enable ALLOW_DEV_AUTOLOGIN on a production or exposed instance.');
 
       let devUser = await prisma.user.findUnique({
         where: { email: 'dev@local' }
