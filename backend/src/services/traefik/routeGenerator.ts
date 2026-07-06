@@ -12,6 +12,24 @@ import type { EntryPointSets, DynamicConfigMutable } from './dynamicConfigGenera
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
 
+/**
+ * Defense-in-depth for Traefik rule construction. Every dynamic value spliced
+ * into a rule sits inside a backtick-quoted matcher, e.g. PathPrefix(`…`). A
+ * backtick in the value would close that quote and let the remainder inject
+ * arbitrary matchers (routing hijack). Schema validation (schemas/common.ts) is
+ * the first line of defense; this is the last: if a backtick ever reaches here
+ * (e.g. a future validation regression), refuse to emit the rule rather than
+ * produce an injectable config.
+ */
+function assertRuleSafe(value: string, field: string): string {
+  if (value.includes('`')) {
+    throw new Error(
+      `[routeGenerator] refusing to build Traefik rule: ${field} contains a backtick (possible rule injection)`
+    );
+  }
+  return value;
+}
+
 /** Route with full relations from Prisma (including optional linked service) */
 interface RouteWithService {
   id: string;
@@ -117,18 +135,19 @@ function generateHttpRoute(
 ): void {
   const { httpEntryPoints, httpsEntryPoints } = entryPointSets;
 
+  const safeDomain: string = assertRuleSafe(domain.name, 'domain.name');
   let rule: string = '';
   if (route.subdomain === '@') {
-    rule = `Host(\`${domain.name}\`)`;
+    rule = `Host(\`${safeDomain}\`)`;
   } else if (route.subdomain === '*') {
-    const escapedDomainName: string = domain.name.replace(/\./g, '[.]');
+    const escapedDomainName: string = safeDomain.replace(/\./g, '[.]');
     rule = `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomainName}\`)`;
   } else {
-    rule = `Host(\`${route.subdomain}.${domain.name}\`)`;
+    rule = `Host(\`${assertRuleSafe(route.subdomain, 'subdomain')}.${safeDomain}\`)`;
   }
 
   if (route.pathPrefix) {
-    rule += ` && PathPrefix(\`${route.pathPrefix}\`)`;
+    rule += ` && PathPrefix(\`${assertRuleSafe(route.pathPrefix, 'pathPrefix')}\`)`;
   }
 
   // Internal dispatchers receive HTTP from Master (TLS already terminated)

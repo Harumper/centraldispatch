@@ -33,10 +33,15 @@ export const Subdomain = z.string().min(1).max(253).regex(
   'invalid subdomain'
 );
 
-/** Path prefix like `/api` — must start with `/`, no `..`. */
+/** Path prefix like `/api` — must start with `/`. Allowlisted URL path
+ *  characters only (letters, digits, `/ _ - . ~` and `%XX` encoding). A
+ *  backtick, parens, pipe, ampersand, whitespace, `?` or `#` are refused:
+ *  some of these would break out of the backtick-quoted `PathPrefix(`…`)`
+ *  matcher and inject arbitrary rule syntax into the generated Traefik config
+ *  (rule injection). An allowlist can't accidentally miss a dangerous char. */
 export const PathPrefix = z.string().min(1).max(512).regex(
-  /^\/[^\s?#]*$/,
-  'path must start with / and not contain whitespace, ? or #'
+  /^\/[A-Za-z0-9\/_\-.~%]*$/,
+  'path must start with / and contain only URL path characters (A-Za-z 0-9 / _ - . ~ %)'
 ).refine(v => !v.includes('..'), 'path must not contain ".."');
 
 /** Traefik duration like `10s`, `500ms`, `2m`. */
