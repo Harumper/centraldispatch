@@ -31,6 +31,16 @@ export function wafExclusionsHostPath(containerName: string): string {
 // Default WAF image
 const WAF_IMAGE: string = process.env.WAF_IMAGE || 'registry.example.com/your-org/centraldispatch/waf:latest';
 
+// A3/NONROOT: the WAF is the most attacker-adjacent container (it parses hostile
+// HTTP by design), so it must be at least as confined as the Traefik dispatchers.
+// The owasp/modsecurity-crs:nginx-alpine base already runs as the `nginx` user
+// (uid/gid 101) and listens on a high port (8080, no privileged bind), so we can
+// pin non-root, drop ALL capabilities with NO additions, and forbid privilege
+// escalation. Verified: nginx starts, the OWASP CRS loads, and attacks are still
+// blocked under this posture.
+const WAF_RUN_UID = 101;
+const WAF_RUN_GID = 101;
+
 // Allowed request content-types (CRS rule 920420, tx.allowed_request_content_type).
 // The CRS 4.x default omits text/plain, so socket.io long-polling
 // (Content-Type: text/plain;charset=UTF-8) trips 920420 — a false positive.
@@ -247,6 +257,9 @@ export async function createContainer(
     Image: imageName,
     name: containerName,
     Hostname: containerName,
+    // A3/NONROOT: run non-root (matches the image's own nginx user). Pinned
+    // explicitly so a future image change can't silently drop back to root.
+    User: `${WAF_RUN_UID}:${WAF_RUN_GID}`,
     Labels: {
       'traefik-manager': 'waf',
       'traefik-manager.type': 'nginx-modsecurity',
@@ -271,7 +284,11 @@ export async function createContainer(
     HostConfig: {
       NetworkMode: networkName,
       RestartPolicy: { Name: 'unless-stopped' },
-      Binds: binds
+      Binds: binds,
+      // A3/NONROOT: drop every capability (nginx on 8080 as uid 101 needs none —
+      // no privileged bind, no runtime setuid) and forbid privilege escalation.
+      CapDrop: ['ALL'],
+      SecurityOpt: ['no-new-privileges']
     }
   });
 
