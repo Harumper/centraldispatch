@@ -7,6 +7,7 @@ import {
 import { checkContainerUpdate } from './imageDigestService.js';
 import { updateInstance } from './updateOperations.js';
 import { TRAEFIK_IMAGE, findContainerByName } from '../traefik/dockerClient.js';
+import type { TraefikInstance } from '@prisma/client';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 interface UpdateConfig {
@@ -58,6 +59,86 @@ function isInMaintenanceWindow(config: UpdateConfig): boolean {
  * Check all running instances for available updates.
  * Optionally auto-updates if configured and within maintenance window.
  */
+type CheckOutcome =
+  | { status: 'available'; instanceId: string; instanceName: string; imageName: string; checkResult: Awaited<ReturnType<typeof checkContainerUpdate>> }
+  | { status: 'uptodate' }
+  | { status: 'notfound' }
+  | { status: 'error' };
+
+/**
+ * Run `fn` over `items` with bounded concurrency, preserving INPUT ORDER in the
+ * returned array. `fn` handles its own errors; a thrown value is mapped via
+ * `onThrow` so one item never rejects the whole batch (allSettled semantics).
+ */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+  onThrow: (item: T, error: unknown) => R
+): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        out[i] = await fn(items[i]);
+      } catch (error) {
+        out[i] = onThrow(items[i], error);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Resolve a single instance's digest and log the check. Handles its own errors
+ * exactly as the previous inline loop did (console.error + skip), returning a
+ * discriminated outcome. Side-effects (notify / auto-update) are deferred to a
+ * sequential phase so they keep a stable order and never run recreates in parallel.
+ */
+async function checkOneInstance(instance: TraefikInstance): Promise<CheckOutcome> {
+  try {
+    const containerInfo = await findContainerByName(instance.containerName, { client: docker });
+
+    if (!containerInfo) {
+      console.log(`[ContainerUpdate] Container not found for ${instance.name}`);
+      return { status: 'notfound' };
+    }
+
+    // containerInfo.Image can be a sha256 digest — inspect to get the real image name
+    const containerDetails = await docker.getContainer(containerInfo.Id).inspect();
+    const imageName = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;
+
+    const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
+
+    // Log the check
+    await prisma.containerUpdateLog.create({
+      data: {
+        instanceId: instance.id,
+        instanceName: instance.name,
+        currentImage: imageName,
+        currentDigest: checkResult.localDigest,
+        newDigest: checkResult.remoteDigest,
+        updateAvailable: checkResult.updateAvailable,
+        updateApplied: false
+      }
+    });
+
+    if (checkResult.updateAvailable) {
+      console.log(`[ContainerUpdate] Update available for ${instance.name}`);
+      return { status: 'available', instanceId: instance.id, instanceName: instance.name, imageName, checkResult };
+    }
+
+    console.log(`[ContainerUpdate] ${instance.name} is up to date`);
+    return { status: 'uptodate' };
+  } catch (error: unknown) {
+    console.error(`[ContainerUpdate] Error checking ${instance.name}:`, error);
+    return { status: 'error' };
+  }
+}
+
 async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
   if (!config.enabled) {
     console.log('[ContainerUpdate] Update checking is disabled');
@@ -75,70 +156,50 @@ async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
     }
   });
 
-  const results: CheckAllResult['updates'] = [];
-
-  for (const instance of instances) {
-    try {
-      const containerInfo = await findContainerByName(instance.containerName, { client: docker });
-
-      if (!containerInfo) {
-        console.log(`[ContainerUpdate] Container not found for ${instance.name}`);
-        continue;
-      }
-
-      // containerInfo.Image can be a sha256 digest — inspect to get the real image name
-      const containerDetails = await docker.getContainer(containerInfo.Id).inspect();
-      const imageName = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;
-
-      const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
-
-      // Log the check
-      await prisma.containerUpdateLog.create({
-        data: {
-          instanceId: instance.id,
-          instanceName: instance.name,
-          currentImage: imageName,
-          currentDigest: checkResult.localDigest,
-          newDigest: checkResult.remoteDigest,
-          updateAvailable: checkResult.updateAvailable,
-          updateApplied: false
-        }
-      });
-
-      if (checkResult.updateAvailable) {
-        console.log(`[ContainerUpdate] Update available for ${instance.name}`);
-        results.push({
-          instanceId: instance.id,
-          instanceName: instance.name,
-          imageName,
-          ...checkResult
-        });
-
-        if (config.notifyOnAvailable) {
-          await notifyContainerUpdateAvailable(instance.name, imageName, checkResult.remoteDigest);
-        }
-
-        // Auto-update if enabled and within maintenance window
-        if (config.autoUpdate && isInMaintenanceWindow(config)) {
-          console.log(`[ContainerUpdate] Auto-updating ${instance.name}`);
-          try {
-            await updateInstance(instance.id);
-            if (config.notifyOnUpdate) {
-              await notifyContainerUpdated(instance.name, true);
-            }
-          } catch (updateError: unknown) {
-            console.error(`[ContainerUpdate] Auto-update failed for ${instance.name}:`, updateError);
-            if (config.notifyOnFailure) {
-              await notifyContainerUpdated(instance.name, false, updateError instanceof Error ? updateError.message : String(updateError));
-            }
-          }
-        }
-      } else {
-        console.log(`[ContainerUpdate] ${instance.name} is up to date`);
-      }
-
-    } catch (error: unknown) {
+  // Phase 1: resolve every instance's digest in parallel (bounded concurrency),
+  // preserving input order. The expensive part (2 Docker Hub calls per instance)
+  // previously ran strictly sequentially and could exceed nginx's 60s timeout.
+  const outcomes = await mapWithConcurrency(
+    instances,
+    4,
+    checkOneInstance,
+    (instance, error): CheckOutcome => {
       console.error(`[ContainerUpdate] Error checking ${instance.name}:`, error);
+      return { status: 'error' };
+    }
+  );
+
+  // Phase 2: notifications and auto-updates, SEQUENTIAL and in the original
+  // instance order (stable Discord ordering; never recreate dispatchers in parallel).
+  const results: CheckAllResult['updates'] = [];
+  for (const outcome of outcomes) {
+    if (outcome.status !== 'available') continue;
+
+    results.push({
+      instanceId: outcome.instanceId,
+      instanceName: outcome.instanceName,
+      imageName: outcome.imageName,
+      ...outcome.checkResult
+    });
+
+    if (config.notifyOnAvailable) {
+      await notifyContainerUpdateAvailable(outcome.instanceName, outcome.imageName, outcome.checkResult.remoteDigest);
+    }
+
+    // Auto-update if enabled and within maintenance window
+    if (config.autoUpdate && isInMaintenanceWindow(config)) {
+      console.log(`[ContainerUpdate] Auto-updating ${outcome.instanceName}`);
+      try {
+        await updateInstance(outcome.instanceId);
+        if (config.notifyOnUpdate) {
+          await notifyContainerUpdated(outcome.instanceName, true);
+        }
+      } catch (updateError: unknown) {
+        console.error(`[ContainerUpdate] Auto-update failed for ${outcome.instanceName}:`, updateError);
+        if (config.notifyOnFailure) {
+          await notifyContainerUpdated(outcome.instanceName, false, updateError instanceof Error ? updateError.message : String(updateError));
+        }
+      }
     }
   }
 
