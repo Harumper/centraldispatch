@@ -3,6 +3,7 @@
 # ===========================================
 
 stages:
+  - test
   - build
   - deploy
 
@@ -13,6 +14,50 @@ variables:
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
+
+# ===========================================
+# Dependency Audit Gate (blocking, high+)
+# ===========================================
+# Frozen install (npm ci fails if the lockfile is out of sync) + strict audit at
+# the "high" level for both projects. The backend absorbs its dated, dev-only
+# allow-list via backend/.nsprc (see SECURITY.md); any new high+ advisory fails
+# the pipeline. Runs before `build`, so a failure blocks image build and deploy.
+audit:
+  stage: test
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - echo "Auditing backend dependencies (frozen install + high-level gate)..."
+    - cd backend && npm ci && npm run audit:ci
+    - echo "Auditing frontend dependencies (frozen install + high-level gate)..."
+    - cd ../frontend && npm ci && npm run audit:ci
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+# ===========================================
+# Renovate — automated dependency-update MRs (GitLab has no hosted Dependabot)
+# ===========================================
+# Runs ONLY on a scheduled pipeline (created in the GitLab UI: CI/CD > Schedules).
+# Requires a masked+protected CI variable RENOVATE_TOKEN = a GitLab PAT with `api`
+# scope. Config lives in renovate.json (backend + frontend auto-detected).
+# build-images / deploy_dev / deploy_prod carry a `schedule -> never` guard, so a
+# scheduled pipeline runs ONLY this job (no image rebuild / deploy on cron).
+renovate:
+  stage: test
+  image: renovate/renovate:latest
+  variables:
+    RENOVATE_PLATFORM: "gitlab"
+    RENOVATE_ENDPOINT: "${CI_API_V4_URL}"
+    RENOVATE_TOKEN: "${RENOVATE_TOKEN}"
+    RENOVATE_AUTODISCOVER: "false"
+    RENOVATE_REPOSITORIES: "${CI_PROJECT_PATH}"
+    LOG_LEVEL: "info"
+  script:
+    - renovate
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
 
 # ===========================================
 # Build Docker Images
@@ -65,6 +110,8 @@ build-images:
 
     - echo "All images built successfully!"
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
@@ -130,6 +177,8 @@ deploy_dev:
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose up -d"
     - echo "Deployment complete!"
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "develop"'
   needs:
     - build-images
@@ -189,6 +238,8 @@ deploy_prod:
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker ps -q --filter 'label=traefik-manager=waf' | xargs -r docker restart || true"
     - echo "Production deployment complete!"
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
   needs:
