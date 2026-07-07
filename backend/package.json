@@ -16,13 +16,14 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx src/prisma/seed.ts",
     "lint": "eslint src/",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "audit:ci": "better-npm-audit audit -l high"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
-    "acme-client": "^5.4.0",
     "@types/tar": "^6.1.13",
+    "acme-client": "^5.4.0",
     "axios": "^1.18.1",
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
@@ -81,6 +82,7 @@
     "@types/uuid": "^10.0.0",
     "@typescript-eslint/eslint-plugin": "^8.58.1",
     "@typescript-eslint/parser": "^8.58.1",
+    "better-npm-audit": "^3.11.0",
     "eslint": "^9.39.4",
     "globals": "^17.5.0",
     "jest": "^30.3.0",

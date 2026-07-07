@@ -60,9 +60,34 @@ CentralDispatch requires access to the Docker socket (`/var/run/docker.sock`) to
 
 ### Dependencies
 
-- Dependencies are kept up to date (last audit: April 2026)
-- `npm audit` is run as part of the CI pipeline
-- Prisma 7 client engine mode uses `@prisma/adapter-pg` (no binary downloads)
+Production-runtime dependency vulnerabilities are fixed promptly via patched
+versions or `overrides` (see the `fix(deps)` git history). Prisma 7 client
+engine mode uses `@prisma/adapter-pg` (no binary downloads).
+
+CI runs a strict dependency audit on the backend at the **high** level:
+
+```bash
+cd backend && npm run audit:ci   # better-npm-audit audit -l high
+```
+
+Any new advisory at `high` or above fails the build. A narrow set of advisories
+is explicitly accepted in [`backend/.nsprc`](backend/.nsprc), each with an
+**expiry date** (not a lowered threshold): once the expiry passes, the advisory
+stops being ignored and the build fails until it is re-triaged or fixed upstream.
+
+#### Accepted advisories (dev-only, never in production runtime)
+
+All entries below are pulled **only** by development / test / build tooling and
+are never loaded by the production server. Re-reviewed on **2026-10-06** (~90 days).
+
+| Package | Sev | Advisory | Why accepted | Lift condition |
+|---|---|---|---|---|
+| `hono` | high | GHSA-qp7p-654g-cw7p (+13) | Bundled by **Prisma 7's dev server** (`@prisma/dev`), started only by `prisma dev` / `prisma studio`. Production uses the generated `@prisma/client`, never Hono. | Upstream Prisma patches its dev-server dependency. |
+| `@hono/node-server` | moderate | GHSA-92pp-h63x-v22m | Same Prisma dev-server chain. | Upstream Prisma patch. |
+| `@prisma/dev` | moderate | (derived from `@hono/node-server`) | Prisma 7 dev tooling; not in production runtime. | Upstream Prisma patch. |
+| `prisma` | moderate | (derived from `@prisma/dev`) | The `prisma` **CLI** (`db push` / `generate`). The only npm-proposed fix is a **downgrade to prisma 6**, rejected as a functional regression (the project runs on Prisma 7). | Upstream Prisma 7 patch. |
+| `js-yaml` (3.14.2) | moderate | GHSA-h67p-54hq-rp68 | Pulled **only** by the jest coverage toolchain (`ts-jest` → `@jest/transform` → `babel-plugin-istanbul` → `@istanbuljs/load-nyc-config`), which calls `yaml.safeLoad` (removed in js-yaml 4+), so it cannot be bumped. The production js-yaml (config generation, snapshots) is **4.3.0** and unaffected. | `load-nyc-config` migrates off js-yaml 3, or a ts-jest bump drops the path. |
+| `esbuild` | low | GHSA-g7r4-m6w7-qqqr | Dev-server arbitrary file read **on Windows only**; part of the Vite/tsx/vitest toolchain, never shipped. | Bumped in the post-v1 tooling pass. |
 
 ## Security Headers
 
