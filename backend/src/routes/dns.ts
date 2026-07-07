@@ -148,7 +148,7 @@ router.delete('/zones/:zone/records', requirePermission('dns:delete'), async (re
 
 // Setup a local domain (create zone + A record + wildcard).
 // Accepts ANY domain — split-DNS scenarios commonly use public domains
-// (e.g. lab.example.test) resolved internally to LAN IPs.
+// (e.g. lab.example.com) resolved internally to LAN IPs.
 router.post('/local/setup', requirePermission('dns:write'), async (req, res) => {
   try {
     const { domain, serverIp } = req.body;

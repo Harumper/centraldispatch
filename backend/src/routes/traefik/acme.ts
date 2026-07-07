@@ -1,7 +1,7 @@
 /**
  * EXP02-ACME — B2 manual, admin-only STAGING run of the wildcard issuer.
  *
- * Obtains a Let's Encrypt STAGING certificate for `*.example.test` + apex to prove
+ * Obtains a Let's Encrypt STAGING certificate for `*.example.com` + apex to prove
  * the DNS-01 pipeline end-to-end. Deliberately stops there: returns the cert
  * metadata (issuer / SAN / validity) so the operator can confirm it, WITHOUT the
  * private key, WITHOUT writing /certs, WITHOUT touching any certResolver. Depositing

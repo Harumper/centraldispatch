@@ -72,7 +72,7 @@ export interface ImportResults {
 
 /**
  * Parse domain from full hostname
- * e.g., "dev-admin.app-demo.lan" -> { subdomain: "dev-admin", domain: "app-demo.lan" }
+ * e.g., "dev-admin.demo.lan" -> { subdomain: "dev-admin", domain: "demo.lan" }
  */
 export function parseDomainParts(hostname: string): DomainParts {
   const parts = hostname.split('.');

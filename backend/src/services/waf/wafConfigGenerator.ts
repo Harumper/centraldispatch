@@ -29,7 +29,7 @@ export function wafExclusionsHostPath(containerName: string): string {
 }
 
 // Default WAF image
-const WAF_IMAGE: string = process.env.WAF_IMAGE || 'registry.example.com/your-org/centraldispatch/waf:latest';
+const WAF_IMAGE: string = process.env.WAF_IMAGE || 'registry.example.com/traefik-manager/waf:latest';
 
 // A3/NONROOT: the WAF is the most attacker-adjacent container (it parses hostile
 // HTTP by design), so it must be at least as confined as the Traefik dispatchers.

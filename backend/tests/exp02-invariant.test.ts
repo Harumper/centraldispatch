@@ -34,7 +34,7 @@ beforeAll(async () => {
 // Globals that make emission == isAcmeEmitter (acmeEmail present) and
 // injection == isAcmeEmitter (DNS challenge + OVH credential present).
 const globalSettings = {
-  acmeEmail: 'ops@example.test',
+  acmeEmail: 'ops@example.com',
   acmeServer: 'https://acme-staging-v02.api.letsencrypt.org/directory',
   acmeChallengeType: 'DNS',
   dnsProvider: 'OVH',

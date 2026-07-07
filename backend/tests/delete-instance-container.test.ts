@@ -54,8 +54,8 @@ beforeEach(() => {
 
 describe('removeInstanceContainer', () => {
   it('conteneur présent et running → stop gracieux puis remove SANS force', async () => {
-    containers = [{ Id: 'C1', Names: ['/traefik-app-demo'], State: 'running' }];
-    const res = await removeInstanceContainer('traefik-app-demo');
+    containers = [{ Id: 'C1', Names: ['/traefik-demo'], State: 'running' }];
+    const res = await removeInstanceContainer('traefik-demo');
     expect(res).toEqual({ removed: true });
     expect(stop).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledTimes(1);
@@ -64,8 +64,8 @@ describe('removeInstanceContainer', () => {
   });
 
   it('conteneur présent mais arrêté → pas de stop, remove SANS force', async () => {
-    containers = [{ Id: 'C1', Names: ['/traefik-app-demo'], State: 'exited' }];
-    const res = await removeInstanceContainer('traefik-app-demo');
+    containers = [{ Id: 'C1', Names: ['/traefik-demo'], State: 'exited' }];
+    const res = await removeInstanceContainer('traefik-demo');
     expect(res).toEqual({ removed: true });
     expect(stop).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledTimes(1);
@@ -73,10 +73,10 @@ describe('removeInstanceContainer', () => {
 
   it('ne vise jamais un sibling substring (-rollback / -dynamic)', async () => {
     containers = [
-      { Id: 'ROLL', Names: ['/traefik-app-demo-rollback'], State: 'exited' },
-      { Id: 'DYN', Names: ['/traefik-app-demo-dynamic'], State: 'running' },
+      { Id: 'ROLL', Names: ['/traefik-demo-rollback'], State: 'exited' },
+      { Id: 'DYN', Names: ['/traefik-demo-dynamic'], State: 'running' },
     ];
-    const res = await removeInstanceContainer('traefik-app-demo');
+    const res = await removeInstanceContainer('traefik-demo');
     // Aucun exact-match → no-op, ni stop ni remove sur les siblings.
     expect(res).toEqual({ removed: false });
     expect(stop).not.toHaveBeenCalled();
@@ -91,10 +91,10 @@ describe('removeInstanceContainer', () => {
   });
 
   it('remove gracieux échoue → fallback remove({ force: true })', async () => {
-    containers = [{ Id: 'C1', Names: ['/traefik-app-demo'], State: 'running' }];
+    containers = [{ Id: 'C1', Names: ['/traefik-demo'], State: 'running' }];
     remove.mockRejectedValueOnce(new Error('container still terminating'));
     remove.mockResolvedValueOnce(undefined);
-    const res = await removeInstanceContainer('traefik-app-demo');
+    const res = await removeInstanceContainer('traefik-demo');
     expect(res).toEqual({ removed: true });
     expect(remove).toHaveBeenCalledTimes(2);
     expect(remove.mock.calls[0][0]).toBeUndefined();        // 1er essai: gracieux
@@ -102,17 +102,17 @@ describe('removeInstanceContainer', () => {
   });
 
   it('erreur Docker réelle (stop throw) → propagée (la route abandonnera avant la DB)', async () => {
-    containers = [{ Id: 'C1', Names: ['/traefik-app-demo'], State: 'running' }];
+    containers = [{ Id: 'C1', Names: ['/traefik-demo'], State: 'running' }];
     stop.mockRejectedValueOnce(new Error('daemon error'));
-    await expect(removeInstanceContainer('traefik-app-demo')).rejects.toThrow('daemon error');
+    await expect(removeInstanceContainer('traefik-demo')).rejects.toThrow('daemon error');
     expect(remove).not.toHaveBeenCalled(); // on n'a pas atteint le remove
   });
 
   it('fallback force échoue aussi → erreur propagée', async () => {
-    containers = [{ Id: 'C1', Names: ['/traefik-app-demo'], State: 'running' }];
+    containers = [{ Id: 'C1', Names: ['/traefik-demo'], State: 'running' }];
     remove.mockRejectedValueOnce(new Error('clean remove failed'));
     remove.mockRejectedValueOnce(new Error('force remove failed'));
-    await expect(removeInstanceContainer('traefik-app-demo')).rejects.toThrow('force remove failed');
+    await expect(removeInstanceContainer('traefik-demo')).rejects.toThrow('force remove failed');
     expect(remove).toHaveBeenCalledTimes(2);
   });
 });

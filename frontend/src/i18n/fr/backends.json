@@ -18,7 +18,7 @@
   "form": {
     "name": "Nom",
     "nameHelp": "Un identifiant lisible pour ce serveur.",
-    "namePlaceholder": "nuc-prod-01",
+    "namePlaceholder": "server-01",
     "host": "Hôte (IP ou nom d'hôte)",
     "hostHelp": "Juste l'hôte — pas de port, pas de protocole. Ils sont définis par service lors de l'attachement.",
     "hostPlaceholder": "10.0.20.5 ou server.local",

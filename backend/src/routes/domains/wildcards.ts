@@ -12,8 +12,8 @@ const router = Router();
 
 /**
  * Extract required wildcard SANs from subdomain
- * Example: api.phd.example.test on domain example.test
- * Returns: ['*.phd.example.test'] (for sub-subdomain)
+ * Example: api.phd.example.com on domain example.com
+ * Returns: ['*.phd.example.com'] (for sub-subdomain)
  */
 function extractRequiredWildcards(subdomain: string, domainName: string) {
   const wildcards: string[] = [];

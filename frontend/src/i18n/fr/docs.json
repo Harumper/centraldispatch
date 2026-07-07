@@ -172,7 +172,7 @@
     "concept": "Qu'est-ce qu'un Backend ?",
     "conceptDesc": "Voyez un Backend comme la représentation d'une machine physique ou virtuelle. Il ne porte que l'hôte — les ports et protocoles vivent sur la jonction entre un Service et ses Backends, car une même machine héberge souvent plusieurs services sur des ports différents.",
     "example": "Exemple",
-    "exampleDesc": "Un seul serveur nuc-prod-01 à 10.0.20.5 peut alimenter trois services :",
+    "exampleDesc": "Un seul serveur server-01 à 10.0.20.5 peut alimenter trois services :",
     "exampleNextcloud": "Nextcloud → 10.0.20.5:8080 (http)",
     "exampleGrafana": "Grafana → 10.0.20.5:3000 (http)",
     "examplePostgres": "Postgres → 10.0.20.5:5432 (tcp)",

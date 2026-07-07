@@ -1,8 +1,8 @@
 /**
  * Bloc A — Étape 1 : invariant A4 (résolution de conteneur par nom EXACT).
  *
- * Le filtre `name` de Docker est un SUBSTRING match : `traefik-inst` ramène
- * aussi `traefik-inst-dynamic`, `traefik-demo-user-fr`, `…-rollback`.
+ * Le filtre `name` de Docker est un SUBSTRING match : `traefik-demo` ramène
+ * aussi `traefik-demo-dynamic`, `traefik-democorp-fr`, `…-rollback`.
  * Invariant : `findContainerByName` ne retourne un conteneur que si l'un de ses
  * Names vaut EXACTEMENT `/<name>` — jamais un sibling, jamais `containers[0]`.
  */
@@ -21,30 +21,30 @@ function fakeClient(all: Array<{ Id: string; Names: string[]; State?: string }>)
 }
 
 describe('A4 — findContainerByName (exact match)', () => {
-  it('ne matche jamais un sibling substring (inst vs inst-dynamic)', async () => {
+  it('ne matche jamais un sibling substring (demo vs demo-dynamic)', async () => {
     const client = fakeClient([
-      { Id: 'A', Names: ['/traefik-inst'], State: 'running' },
-      { Id: 'B', Names: ['/traefik-inst-dynamic'], State: 'running' },
-      { Id: 'C', Names: ['/traefik-demo-user-fr'], State: 'running' },
+      { Id: 'A', Names: ['/traefik-demo'], State: 'running' },
+      { Id: 'B', Names: ['/traefik-demo-dynamic'], State: 'running' },
+      { Id: 'C', Names: ['/traefik-democorp-fr'], State: 'running' },
     ]);
-    const info = await findContainerByName('traefik-inst', { client });
+    const info = await findContainerByName('traefik-demo', { client });
     expect(info?.Id).toBe('A');
   });
 
   it('retourne null si aucun exact, même si un -rollback existe', async () => {
     const client = fakeClient([
-      { Id: 'R', Names: ['/traefik-app-demo-rollback'], State: 'created' },
+      { Id: 'R', Names: ['/traefik-demo-rollback'], State: 'created' },
     ]);
-    expect(await findContainerByName('traefik-app-demo', { client })).toBeNull();
+    expect(await findContainerByName('traefik-demo', { client })).toBeNull();
   });
 
   it('matche le bon conteneur même quand un -rollback coexiste', async () => {
     // Scénario faux-négatif update : le nouveau conteneur ET son rollback coexistent.
     const client = fakeClient([
-      { Id: 'NEW', Names: ['/traefik-app-demo'], State: 'running' },
-      { Id: 'OLD', Names: ['/traefik-app-demo-rollback'], State: 'exited' },
+      { Id: 'NEW', Names: ['/traefik-demo'], State: 'running' },
+      { Id: 'OLD', Names: ['/traefik-demo-rollback'], State: 'exited' },
     ]);
-    const info = await findContainerByName('traefik-app-demo', { client });
+    const info = await findContainerByName('traefik-demo', { client });
     expect(info?.Id).toBe('NEW');
     expect(info?.State).toBe('running');
   });
@@ -60,10 +60,10 @@ describe('A4 — findContainerByName (exact match)', () => {
 
   it('honore all:false sans changer la sémantique de match exact', async () => {
     const client = fakeClient([
-      { Id: 'A', Names: ['/traefik-inst'], State: 'running' },
-      { Id: 'B', Names: ['/traefik-inst-dynamic'], State: 'running' },
+      { Id: 'A', Names: ['/traefik-demo'], State: 'running' },
+      { Id: 'B', Names: ['/traefik-demo-dynamic'], State: 'running' },
     ]);
-    const info = await findContainerByName('traefik-inst', { client, all: false });
+    const info = await findContainerByName('traefik-demo', { client, all: false });
     expect(info?.Id).toBe('A');
   });
 });

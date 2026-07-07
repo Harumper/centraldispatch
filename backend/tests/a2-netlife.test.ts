@@ -15,7 +15,7 @@ describe('nonMasterMembers — teardown safety', () => {
   });
 
   it('a WAF/other container still on it → non-empty → DO NOT remove, warn', () => {
-    expect(nonMasterMembers(['traefik-main', 'waf-app-demo'], 'traefik-main')).toEqual(['waf-app-demo']);
+    expect(nonMasterMembers(['traefik-main', 'waf-demo'], 'traefik-main')).toEqual(['waf-demo']);
   });
 
   it('empty network (already drained) → empty', () => {

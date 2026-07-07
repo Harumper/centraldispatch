@@ -83,7 +83,7 @@ services:
   # Backend API (from Registry)
   # ===========================================
   api:
-    image: ${CI_REGISTRY_IMAGE:-registry.example.com/your-org/centraldispatch}/api:${IMAGE_TAG:-latest}
+    image: ${CI_REGISTRY_IMAGE:-registry.example.com/traefik-manager}/api:${IMAGE_TAG:-latest}
     container_name: traefik-manager-api
     restart: unless-stopped
     environment:
@@ -113,7 +113,7 @@ services:
       # DNS Server Configuration
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:?DNS_ADMIN_PASSWORD must be set in .env}
-      DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.40}
+      DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.53}
     volumes:
       - traefik_instances:/app/traefik-instances
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
@@ -138,7 +138,7 @@ services:
   # Frontend UI (from Registry)
   # ===========================================
   ui:
-    image: ${CI_REGISTRY_IMAGE:-registry.example.com/your-org/centraldispatch}/ui:${IMAGE_TAG:-latest}
+    image: ${CI_REGISTRY_IMAGE:-registry.example.com/traefik-manager}/ui:${IMAGE_TAG:-latest}
     container_name: traefik-manager-ui
     restart: unless-stopped
     ports:

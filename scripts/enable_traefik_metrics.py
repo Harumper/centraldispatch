@@ -27,7 +27,7 @@ Exemples :
   python3 enable_traefik_metrics.py apply --base 28082
 
   # Cibler certaines instances
-  python3 enable_traefik_metrics.py apply --base 28082 --only traefik-main,traefik-demo-site-net
+  python3 enable_traefik_metrics.py apply --base 28082 --only traefik-main,traefik-example-com
 """
 import argparse
 import json

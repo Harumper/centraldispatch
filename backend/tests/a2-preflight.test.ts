@@ -14,13 +14,13 @@ function netLookup(map: Record<string, NetState>) {
 }
 
 const baseDispatcher: EvalInput = {
-  role: 'DISPATCHER', containerName: 'traefik-app-demo', externalNetworks: [],
+  role: 'DISPATCHER', containerName: 'traefik-demo', externalNetworks: [],
   childContainerNames: [], parentContainerName: 'traefik-main',
   net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true,
 };
 const baseMaster: EvalInput = {
   role: 'MASTER', containerName: 'traefik-main', externalNetworks: [],
-  childContainerNames: ['traefik-app-demo'], parentContainerName: null,
+  childContainerNames: ['traefik-demo'], parentContainerName: null,
   net: () => absent, masterOnSelfNetwork: false, flatHasManagedMembers: true,
 };
 
@@ -28,30 +28,30 @@ describe('evaluateTopology — DISPATCHER (cd-ctrl app-managed, A2-NETLIFE)', ()
   it('cd-ctrl absent → NOTE (auto-created), applied=[cd-ctrl-self], NO blocker', () => {
     const p = evaluateTopology({ ...baseDispatcher, net: netLookup({}) });
     expect(p.ok).toBe(true);
-    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
+    expect(p.applied).toEqual(['cd-ctrl-demo']);
     expect(p.blockers).toHaveLength(0);
     expect(p.notes.join(' ')).toMatch(/auto-created/);
   });
 
   it('EGRESS: cd-ctrl is --internal → blocker NETWORK_INTERNAL (irrecoverable)', () => {
-    const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-app-demo': present(true) }) });
+    const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-demo': present(true) }) });
     expect(p.ok).toBe(false);
     expect(p.blockers.map(b => b.code)).toContain('NETWORK_INTERNAL');
-    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
+    expect(p.applied).toEqual(['cd-ctrl-demo']);
   });
 
   it('Master not attached yet → NOTE (auto-attached on deploy), NOT a blocker', () => {
-    const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-app-demo': present() }), masterOnSelfNetwork: false });
+    const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-demo': present() }), masterOnSelfNetwork: false });
     expect(p.ok).toBe(true);
     expect(p.blockers).toHaveLength(0);
     expect(p.notes.join(' ')).toMatch(/auto-attached/);
-    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
+    expect(p.applied).toEqual(['cd-ctrl-demo']);
   });
 
   it('validated: cd-ctrl exists non-internal, Master attached → applied=[cd-ctrl-self]', () => {
-    const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-app-demo': present() }), masterOnSelfNetwork: true });
+    const p = evaluateTopology({ ...baseDispatcher, net: netLookup({ 'cd-ctrl-demo': present() }), masterOnSelfNetwork: true });
     expect(p.ok).toBe(true);
-    expect(p.applied).toEqual(['cd-ctrl-app-demo']);
+    expect(p.applied).toEqual(['cd-ctrl-demo']);
     expect(p.blockers).toHaveLength(0);
   });
 });
@@ -61,7 +61,7 @@ describe('evaluateTopology — MASTER', () => {
     const p = evaluateTopology({ ...baseMaster, net: netLookup({}) });
     expect(p.ok).toBe(true);
     expect(p.blockers).toHaveLength(0);
-    expect(p.applied).toContain('cd-ctrl-app-demo');
+    expect(p.applied).toContain('cd-ctrl-demo');
     expect(p.applied).toContain('traefik_network'); // baseMaster.flatHasManagedMembers=true
     expect(p.notes.join(' ')).toMatch(/auto-created/);
   });
@@ -69,7 +69,7 @@ describe('evaluateTopology — MASTER', () => {
   it('external network absent → EXTERNAL_NETWORK_MISSING with "provide" fix', () => {
     const p = evaluateTopology({
       ...baseMaster, externalNetworks: ['cd-ext-netbird'],
-      net: netLookup({ 'cd-ctrl-app-demo': present() }),
+      net: netLookup({ 'cd-ctrl-demo': present() }),
     });
     expect(p.blockers.map(b => b.code)).toContain('EXTERNAL_NETWORK_MISSING');
     expect(p.blockers.find(b => b.code === 'EXTERNAL_NETWORK_MISSING')?.fix).toMatch(/never creates cd-ext/);
@@ -78,20 +78,20 @@ describe('evaluateTopology — MASTER', () => {
   it('validated, flat still has members → applied = [flat, cd-ctrl, ext] (transition keeps flat)', () => {
     const p = evaluateTopology({
       ...baseMaster, externalNetworks: ['cd-ext-netbird'], flatHasManagedMembers: true,
-      net: netLookup({ 'cd-ctrl-app-demo': present(), 'cd-ext-netbird': present() }),
+      net: netLookup({ 'cd-ctrl-demo': present(), 'cd-ext-netbird': present() }),
     });
     expect(p.ok).toBe(true);
     expect(p.applied[0]).toBe('traefik_network');
-    expect(p.applied).toEqual(['traefik_network', 'cd-ctrl-app-demo', 'cd-ext-netbird']);
+    expect(p.applied).toEqual(['traefik_network', 'cd-ctrl-demo', 'cd-ext-netbird']);
   });
 
   it('validated, flat empty → drops traefik_network, fully isolated', () => {
     const p = evaluateTopology({
       ...baseMaster, externalNetworks: ['cd-ext-netbird'], flatHasManagedMembers: false,
-      net: netLookup({ 'cd-ctrl-app-demo': present(), 'cd-ext-netbird': present() }),
+      net: netLookup({ 'cd-ctrl-demo': present(), 'cd-ext-netbird': present() }),
     });
     expect(p.ok).toBe(true);
-    expect(p.applied).toEqual(['cd-ctrl-app-demo', 'cd-ext-netbird']);
+    expect(p.applied).toEqual(['cd-ctrl-demo', 'cd-ext-netbird']);
     expect(p.applied).not.toContain('traefik_network');
   });
 });
@@ -101,7 +101,7 @@ describe('hasOtherFlatMembers — A2-FLATDROP (Master must not self-count)', () 
     expect(hasOtherFlatMembers(['traefik-main'], 'traefik-main')).toBe(false);
   });
   it('Master + a non-migrated dispatcher still on flat → true → keep traefik_network', () => {
-    expect(hasOtherFlatMembers(['traefik-main', 'traefik-app-demo'], 'traefik-main')).toBe(true);
+    expect(hasOtherFlatMembers(['traefik-main', 'traefik-demo'], 'traefik-main')).toBe(true);
   });
   it('flat empty → false', () => {
     expect(hasOtherFlatMembers([], 'traefik-main')).toBe(false);
@@ -111,22 +111,22 @@ describe('hasOtherFlatMembers — A2-FLATDROP (Master must not self-count)', () 
 describe('end-to-end: Master alone drops flat, Master + non-migrated keeps it', () => {
   const validatedMaster = (flatHasManagedMembers: boolean): EvalInput => ({
     role: 'MASTER', containerName: 'traefik-main', externalNetworks: ['cd-ext-netbird'],
-    childContainerNames: ['traefik-app-demo'], parentContainerName: null,
-    net: netLookup({ 'cd-ctrl-app-demo': present(), 'cd-ext-netbird': present() }),
+    childContainerNames: ['traefik-demo'], parentContainerName: null,
+    net: netLookup({ 'cd-ctrl-demo': present(), 'cd-ext-netbird': present() }),
     masterOnSelfNetwork: false, flatHasManagedMembers,
   });
 
   it('Master is the ONLY managed container on flat → hasOtherFlatMembers=false → applied WITHOUT traefik_network', () => {
     // hasOtherFlatMembers(['traefik-main'], 'traefik-main') === false
     const p = evaluateTopology(validatedMaster(false));
-    expect(p.applied).toEqual(['cd-ctrl-app-demo', 'cd-ext-netbird']);
+    expect(p.applied).toEqual(['cd-ctrl-demo', 'cd-ext-netbird']);
     expect(p.applied).not.toContain('traefik_network');
   });
 
   it('a non-migrated dispatcher is still on flat → hasOtherFlatMembers=true → applied KEEPS traefik_network', () => {
     const p = evaluateTopology(validatedMaster(true));
     expect(p.applied[0]).toBe('traefik_network');
-    expect(p.applied).toContain('cd-ctrl-app-demo');
+    expect(p.applied).toContain('cd-ctrl-demo');
   });
 });
 

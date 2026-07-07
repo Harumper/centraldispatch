@@ -18,7 +18,7 @@
   "form": {
     "name": "Name",
     "nameHelp": "A friendly identifier for this server.",
-    "namePlaceholder": "nuc-prod-01",
+    "namePlaceholder": "server-01",
     "host": "Host (IP or hostname)",
     "hostHelp": "Just the host — no port, no protocol. Those are set per service when you attach this backend.",
     "hostPlaceholder": "10.0.20.5 or server.local",

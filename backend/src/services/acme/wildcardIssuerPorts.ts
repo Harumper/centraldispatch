@@ -27,7 +27,7 @@ import {
   type PropagationProbe,
 } from './wildcardIssuer.js';
 
-const ZONE = process.env.EXP02_WILDCARD_ZONE || 'example.test';
+const ZONE = process.env.EXP02_WILDCARD_ZONE || 'example.com';
 const WILDCARD = `*.${ZONE}`;
 const CHALLENGE_SUB = '_acme-challenge';
 const PUBLIC_RESOLVERS = ['1.1.1.1', '8.8.8.8'];
@@ -105,7 +105,7 @@ export function buildPropagationProbe(): PropagationProbe {
 /** ACME port over acme-client (real protocol). Exercised at B2 staging, not B1 tests. */
 export async function buildAcmePort(directoryUrl: string): Promise<AcmePort> {
   const acme = await import('acme-client');
-  const email = process.env.EXP02_ACME_ACCOUNT_EMAIL || 'admin@example.com';
+  const email = process.env.EXP02_ACME_ACCOUNT_EMAIL || 'acme@example.com';
 
   // EXP02-ACME: lazy-register (or reuse) an account for THIS directory. Persisted +
   // encrypted, keyed by directoryUrl → staging and prod accounts never mix.
@@ -120,9 +120,9 @@ export async function buildAcmePort(directoryUrl: string): Promise<AcmePort> {
   const { accountKeyPem, accountUrl } = await ensureAccount(prismaAcmeAccountStore(), registrar, directoryUrl);
 
   const client = new acme.Client({ directoryUrl, accountKey: accountKeyPem, accountUrl });
-  // EXP02-ACME — APEX (B2): wildcard + bare apex. `*.example.test` does NOT match
-  // `example.test`, so the apex is a separate SAN + a separate DNS-01 authorization.
-  // Both authorizations resolve to the SAME record name `_acme-challenge.example.test`
+  // EXP02-ACME — APEX (B2): wildcard + bare apex. `*.example.com` does NOT match
+  // `example.com`, so the apex is a separate SAN + a separate DNS-01 authorization.
+  // Both authorizations resolve to the SAME record name `_acme-challenge.example.com`
   // → two distinct TXT values published simultaneously (handled by the OVH port).
   const [privateKey, csr] = await acme.crypto.createCsr({ commonName: WILDCARD, altNames: [WILDCARD, ZONE] });
 

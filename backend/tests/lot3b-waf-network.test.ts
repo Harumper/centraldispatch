@@ -9,9 +9,9 @@ import { controlNetworkName } from '../src/services/traefik/dockerClient.js';
 
 describe('resolveWafNetwork (site 3)', () => {
   it('dérive cd-ctrl-<slug> — identique à controlNetworkName (source du deploy réel)', () => {
-    expect(resolveWafNetwork({ containerName: 'traefik-app-demo' })).toBe('cd-ctrl-app-demo');
-    expect(resolveWafNetwork({ containerName: 'traefik-app-demo' }))
-      .toBe(controlNetworkName('traefik-app-demo'));
+    expect(resolveWafNetwork({ containerName: 'traefik-demo' })).toBe('cd-ctrl-demo');
+    expect(resolveWafNetwork({ containerName: 'traefik-demo' }))
+      .toBe(controlNetworkName('traefik-demo'));
   });
 
   it('ne retombe JAMAIS sur traefik_network', () => {

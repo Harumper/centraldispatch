@@ -13,9 +13,9 @@ const DNS_SERVER_IP: string = process.env.DNS_SERVER_IP || '127.0.0.1';
  *
  * The input is always treated as the zone itself, with apex (@) and wildcard
  * (*) A records pointing to `serverIp`. This is what split-DNS workflows
- * expect: creating `lab.example.test` produces a Technitium zone of that
- * exact name (not a record under `example.test`), so subsequent records
- * like `nas.lab.example.test` can be added under it.
+ * expect: creating `lab.example.com` produces a Technitium zone of that
+ * exact name (not a record under `example.com`), so subsequent records
+ * like `nas.lab.example.com` can be added under it.
  */
 async function setupLocalDomain(
   client: DnsApiClient,

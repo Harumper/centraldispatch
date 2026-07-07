@@ -31,7 +31,7 @@ export const LETSENCRYPT_STAGING_DIRECTORY = 'https://acme-staging-v02.api.letse
 /**
  * OVH TXT record port. Implementations MUST refresh the zone (ovhService bundles it).
  * N.B. an order can require MULTIPLE key-authorizations under the SAME record name
- * `_acme-challenge.<zone>` — e.g. wildcard `*.example.test` + apex `example.test`
+ * `_acme-challenge.<zone>` — e.g. wildcard `*.example.com` + apex `example.com`
  * → 2 distinct TXT values published simultaneously (must NOT overwrite each other).
  */
 export interface OvhTxtPort {

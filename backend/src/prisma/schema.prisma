@@ -361,7 +361,7 @@ model Service {
 // Reusable backend server — a physical/logical host that can be attached to N services
 model Backend {
   id              String           @id @default(uuid())
-  name            String           @unique                    // ex. "nuc-prod-01"
+  name            String           @unique                    // ex. "server-01"
   host            String           @unique                    // ex. "10.0.20.5" or "server.local"
   description     String?
   tags            String[]         @default([])

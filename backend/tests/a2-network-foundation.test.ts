@@ -10,7 +10,7 @@ import { UpdateExternalNetworksSchema } from '../src/schemas/traefikInstance.js'
 
 describe('controlNetworkName', () => {
   it('derives cd-ctrl-<slug> by stripping the traefik- prefix', () => {
-    expect(controlNetworkName('traefik-app-demo')).toBe('cd-ctrl-app-demo');
+    expect(controlNetworkName('traefik-demo')).toBe('cd-ctrl-demo');
     expect(controlNetworkName('traefik-main')).toBe('cd-ctrl-main');
   });
 });
@@ -18,7 +18,7 @@ describe('controlNetworkName', () => {
 describe('isExternal', () => {
   it('is true only for the cd-ext-* convention', () => {
     expect(isExternal('cd-ext-netbird')).toBe(true);
-    expect(isExternal('cd-ctrl-app-demo')).toBe(false);
+    expect(isExternal('cd-ctrl-demo')).toBe(false);
     expect(isExternal('traefik_network')).toBe(false);
   });
 });
@@ -37,7 +37,7 @@ describe('UpdateExternalNetworksSchema', () => {
   });
 
   it('rejects an app-managed cd-ctrl-* name (cannot be requested as external)', () => {
-    expect(UpdateExternalNetworksSchema.safeParse({ externalNetworks: ['cd-ctrl-app-demo'] }).success).toBe(false);
+    expect(UpdateExternalNetworksSchema.safeParse({ externalNetworks: ['cd-ctrl-demo'] }).success).toBe(false);
   });
 
   it('rejects an arbitrary network name', () => {

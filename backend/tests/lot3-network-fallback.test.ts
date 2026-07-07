@@ -28,8 +28,8 @@ beforeAll(async () => {
 });
 
 const dispatcher = {
-  id: 'd1', name: 'app-demo', role: 'DISPATCHER', parentId: 'm1',
-  containerName: 'traefik-app-demo', httpPort: 80, httpsPort: 443,
+  id: 'd1', name: 'demo', role: 'DISPATCHER', parentId: 'm1',
+  containerName: 'traefik-demo', httpPort: 80, httpsPort: 443,
   dashboardPort: null, metricsPort: null, dockerEnabled: false, dockerNetwork: null,
   dockerExposedByDefault: false, config: null, entryPoints: [],
 };
@@ -37,13 +37,13 @@ const dispatcher = {
 describe('Site 1 — compose documentaire (generateDockerCompose)', () => {
   it('sans plan (preview) → dérive cd-ctrl-<slug>, PAS traefik_network', async () => {
     const c = await generateDockerCompose(dispatcher as never, '/cfg', {});
-    expect(c.services['traefik-app-demo'].networks).toEqual(['cd-ctrl-app-demo']);
-    expect(c.services['traefik-app-demo'].networks).not.toContain('traefik_network');
+    expect(c.services['traefik-demo'].networks).toEqual(['cd-ctrl-demo']);
+    expect(c.services['traefik-demo'].networks).not.toContain('traefik_network');
   });
 
   it('avec un plan → utilise les réseaux fournis verbatim', async () => {
-    const c = await generateDockerCompose(dispatcher as never, '/cfg', {}, ['cd-ctrl-app-demo', 'cd-ext-netbird']);
-    expect(c.services['traefik-app-demo'].networks).toEqual(['cd-ctrl-app-demo', 'cd-ext-netbird']);
+    const c = await generateDockerCompose(dispatcher as never, '/cfg', {}, ['cd-ctrl-demo', 'cd-ext-netbird']);
+    expect(c.services['traefik-demo'].networks).toEqual(['cd-ctrl-demo', 'cd-ext-netbird']);
   });
 });
 
@@ -53,6 +53,6 @@ describe('Site 2 — NetworkMode réel (createContainer)', () => {
   });
 
   it('networks omis (défaut []) → throw aussi', async () => {
-    await expect(createContainer(dispatcher as never, '/cfg', {})).rejects.toThrow(/traefik-app-demo/);
+    await expect(createContainer(dispatcher as never, '/cfg', {})).rejects.toThrow(/traefik-demo/);
   });
 });
