@@ -19,6 +19,13 @@ import { mkdtemp, mkdir, writeFile, chmod, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// The MASTER "non-conforming acme.json → throws" guard can only be exercised as
+// a NON-root user: as root, chown(acme.json, 2000) succeeds, so the file becomes
+// conforming and the guard legitimately does not fire. Skip (not fail) when the
+// test runner is root (e.g. inside the CI container), with a visible reason.
+const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
+const itIfNonRoot = isRoot ? it.skip : it;
+
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({
   resolveTraefikImage: async () => 'traefik:test',
 }));
@@ -82,7 +89,7 @@ describe('A3 — ensureLetsencryptOwnership, régime MASTER (vérif autoritaire)
     await expect(ensureLetsencryptOwnership(dir, 'MASTER')).resolves.toBeUndefined();
   });
 
-  it('MASTER avec acme.json non conforme (uid ≠ 2000) → LÈVE (garde-fou réémission)', async () => {
+  itIfNonRoot('MASTER avec acme.json non conforme (uid ≠ 2000) → LÈVE (garde-fou réémission)', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'a3-master-bad-'));
     const le = join(dir, 'letsencrypt');
     await mkdir(le, { recursive: true });
