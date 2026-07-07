@@ -264,6 +264,8 @@ notify-success:
         echo "SLACK_WEBHOOK_URL not configured, skipping notification"
       fi
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
@@ -284,6 +286,8 @@ notify-failure:
         echo "SLACK_WEBHOOK_URL not configured, skipping notification"
       fi
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
