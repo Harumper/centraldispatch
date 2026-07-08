@@ -136,6 +136,34 @@ Configure via the web UI at **Notifications > Add Channel**:
 - **Discord** -- Webhook URL
 - **Signal** -- Signal CLI REST API
 
+### Security-related variables
+
+`.env.example` is the source of truth for variable names. The security-relevant ones:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ALLOW_DEV_AUTOLOGIN` | `false` | **Local development only.** When `true` (and Keycloak is off and `NODE_ENV` is not `production`), grants an admin session with no login. A fresh clone is fail-closed (requires a real login). **Never set this on a production or exposed instance** — it is an unauthenticated admin bypass. |
+| `HEALTHCHECK_BLOCK_PRIVATE_IPS` | `false` | When `true`, the backend health-check refuses targets on private/ULA ranges in addition to loopback / link-local / cloud-metadata (always blocked). Leave `false` if your backends are on a private network (the common case for a reverse proxy). |
+| `KEYCLOAK_ENABLED` | `false` | Set `true` to use Keycloak SSO as the real auth backend in production. |
+
+> **Startup secret guard:** in production the app **refuses to boot** if `ENCRYPTION_KEY`,
+> `SESSION_SECRET`, `JWT_SECRET`, the Keycloak client secret, or the database password is
+> missing, too short, or still a placeholder from `.env.example`. Generate real values
+> (`openssl rand -base64 48`) — do not ship the examples. In development it warns instead.
+
+## Security
+
+**CentralDispatch is single-tenant: there is no per-user isolation.** Every
+authenticated user acts on **all** managed instances, domains and containers. RBAC
+(`viewer` / `operator` / `admin`) gates the *level* of action, not the *scope* — it does
+not restrict *which* resources a user can see or touch. Only grant accounts to people you
+trust with the whole managed infrastructure, and do not expose the app as a partitioned
+multi-user service.
+
+Do **not** enable `ALLOW_DEV_AUTOLOGIN` in production. See [SECURITY.md](SECURITY.md) for
+the full security model, threat scope, known single-tenant limitations, and the reporting
+policy.
+
 ## Development
 
 ```bash

@@ -23,11 +23,55 @@ Include:
 
 We will acknowledge your report within 48 hours and aim to provide a fix within 7 days for critical issues.
 
+## Security model and scope
+
+**CentralDispatch is single-tenant. There is no per-user isolation.**
+
+Every authenticated user acts on the **entire** set of managed Traefik instances,
+domains, services and containers. There is no multi-tenancy and no resource
+partitioning between accounts — one user cannot be scoped to "their own" subset.
+
+- **RBAC gates the *level* of action, not the *scope*.** The `viewer` / `operator`
+  / `admin` roles decide *what kind* of operation a user may perform (read, write,
+  deploy, delete), but every role that can read sees **all** resources, and every
+  role that can write acts on **all** of them. There is no "who can see/touch which
+  instance" boundary.
+- **Deployer implication:** only grant accounts to people you trust with the whole
+  managed infrastructure. Do **not** expose CentralDispatch as a partitioned
+  multi-user service where different users are meant to be isolated from each other.
+
+Known limitations that follow from this single-tenant model (by design, not bugs):
+
+- **Route priority is freely settable.** A user with `routes:write` can set a route's
+  priority arbitrarily, which can shadow another route's matching rule. There is no
+  cross-user protection because there is no cross-user boundary.
+- **No domain-ownership proof.** Declaring a domain/route does not require proving
+  control of that domain. This is acceptable for a trusted single-tenant operator set,
+  but would be unsafe if the app were exposed as a multi-tenant service.
+
+Treat the whole application as a privileged infrastructure-management tool for a
+trusted team, behind your own network controls (see the deployment checklist in the
+README).
+
 ## Security Considerations
 
 ### Authentication
 
-- **Production**: Enable Keycloak SSO (`KEYCLOAK_ENABLED=true`). Without it, dev-mode auto-login is blocked in production (`NODE_ENV=production`).
+- **Production**: Enable Keycloak SSO (`KEYCLOAK_ENABLED=true`) as the real auth backend.
+- **Dev auto-login is fail-closed.** For local development the app can auto-create an
+  admin session with no credentials, but this backdoor is **off by default** and is
+  granted **only** when `ALLOW_DEV_AUTOLOGIN=true` **and** `KEYCLOAK_ENABLED` is not
+  `true` **and** `NODE_ENV` is not `production`. With no configuration set (a fresh
+  clone) the app requires a real login. Keycloak always takes priority, and production
+  refuses the backdoor even if the flag is set. **Never set `ALLOW_DEV_AUTOLOGIN=true`
+  on a production or internet-exposed instance** — it is a full unauthenticated admin
+  bypass. It is meant for local development only.
+- **Startup secret guard.** In production the app **refuses to boot** (non-zero exit)
+  if a critical secret (`ENCRYPTION_KEY`, `SESSION_SECRET`, `JWT_SECRET`, the Keycloak
+  client secret, or the database password) is missing, too short, or still set to a
+  known example/default value from `.env.example`. In development it warns instead of
+  aborting. Secret values are never logged — only the offending variable name.
+  Generate real values (e.g. `openssl rand -base64 48`) before deploying.
 - **Emergency Access**: A break-glass admin login is available for when SSO is down. It is rate-limited (3 attempts / 15 min), time-limited (4 hours), and triggers notifications on all channels.
 
 ### Encryption
