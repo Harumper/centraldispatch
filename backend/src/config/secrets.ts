@@ -8,11 +8,22 @@
  */
 
 const KNOWN_WEAK_SECRETS = new Set([
+  // docker-compose dev defaults
   'tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024',
   'tr43f1k_3ncrypt10n_k3y_32ch4rs',
   'traefik-manager-session-secret',
   'TrM@n4g3r2024!Secure',
   'TrM@n4g3r_DNS_2024!',
+  // .env.example placeholder values (both root and backend/ examples). These are
+  // >32 chars, so without an exact/prefix match they slip past the length check
+  // and a copy-paste-.env.example deploy would run with publicly-known secrets.
+  'change-me-to-a-random-string-at-least-32-chars',
+  'CHANGE_ME_generate_with_openssl_rand_base64_48',
+  'CHANGE_ME_generate_with_openssl_rand_base64_32',
+  'CHANGE_ME_STRONG_PASSWORD',
+  'CHANGE_ME_CLIENT_SECRET',
+  // trivial defaults
+  'admin',
   'change-me',
   'changeme',
   'secret',
@@ -36,7 +47,28 @@ function looksWeak(value: string): boolean {
   const v = value.trim();
   if (KNOWN_WEAK_SECRETS.has(v)) return true;
   if (/^(password|secret|changeme|default)$/i.test(v)) return true;
+  // Explicit placeholder marker: every `.env.example` secret is prefixed with
+  // some "change-me" / "CHANGE_ME_" form. No real secret starts with it, so a
+  // prefix match catches present and future placeholder variants without being
+  // a fuzzy heuristic.
+  if (/^change[-_ ]?me/i.test(v)) return true;
   return false;
+}
+
+/**
+ * Extract the password component of a DATABASE_URL safely. Uses the URL parser
+ * (not a regex) so a password with @ / ! / % survives when properly encoded.
+ * Returns null on a malformed URL (left for the pg driver to surface) or when
+ * there is no password.
+ */
+function dbPasswordFromUrl(url: string): string | null {
+  try {
+    const pw = new URL(url).password;
+    if (!pw) return null;
+    try { return decodeURIComponent(pw); } catch { return pw; }
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -70,6 +102,26 @@ export function validateSecrets(): void {
       if (isProd) errors.push(msg);
       else warnings.push(msg);
     }
+  }
+
+  // KEYCLOAK_CLIENT_SECRET only matters when Keycloak is the active auth backend
+  // (KEYCLOAK_ENABLED === 'true' is the canonical flag — see getKeycloakConfig).
+  if (process.env.KEYCLOAK_ENABLED === 'true') {
+    const ks = process.env.KEYCLOAK_CLIENT_SECRET;
+    if (!ks) {
+      const msg = 'KEYCLOAK_CLIENT_SECRET is not set but KEYCLOAK_ENABLED=true';
+      if (isProd) errors.push(msg); else warnings.push(msg);
+    } else if (looksWeak(ks)) {
+      const msg = 'KEYCLOAK_CLIENT_SECRET matches a known weak/default value — rotate it before running';
+      if (isProd) errors.push(msg); else warnings.push(msg);
+    }
+  }
+
+  // Database credentials: catch the example/default password embedded in DATABASE_URL.
+  const dbPass = process.env.DATABASE_URL ? dbPasswordFromUrl(process.env.DATABASE_URL) : null;
+  if (dbPass && looksWeak(dbPass)) {
+    const msg = 'DATABASE_URL password matches a known weak/default value — rotate it before running';
+    if (isProd) errors.push(msg); else warnings.push(msg);
   }
 
   for (const w of warnings) console.warn(`[secrets] WARNING: ${w}`);
