@@ -1,144 +1,142 @@
 // ===========================================
 // Image Digest Service
-// Handles checking local and remote Docker image digests
+// Compares a container's local image digest against the registry in the SAME
+// digest namespace (see registryDigest.ts). The previous version compared a
+// local config digest against a remote INDEX manifest digest — two different
+// SHA-256 spaces that can never be equal, i.e. a permanent false "update
+// available". This module fixes that comparison; it does NOT change scan or
+// auto-update behaviour (that is Lot A/B).
 // ===========================================
 
 import Docker from 'dockerode';
-import axios, { type AxiosResponse } from 'axios';
+import {
+  resolveRemoteIndexDigest,
+  resolveRemoteConfigDigest,
+  type Platform
+} from './registryDigest.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
-// ===========================================
-// Image Digest Checking
-// ===========================================
+type UpdateStatus = 'update-available' | 'up-to-date' | 'indeterminate';
 
 interface UpdateCheckResult {
-  updateAvailable: boolean;
+  updateAvailable: boolean;               // = (status === 'update-available'); kept for back-compat
+  status: UpdateStatus;
+  reason: string | null;                  // why indeterminate, or extra context
   localDigest: string | null;
   remoteDigest: string | null;
-  error: string | null;
+  comparison: 'index' | 'config' | null;  // which namespace was compared
+  error: string | null;                   // kept for back-compat; set on indeterminate
 }
 
-interface DockerAuthResponse {
-  token: string;
+interface LocalImageIdentity {
+  repoDigest: string | null;   // registry manifest digest from RepoDigests (index namespace)
+  configDigest: string;        // docker image `.Id` (config namespace) — always present
+  architecture: string;
+  os: string;
+  imageRef: string;            // tag the container was created from, e.g. "traefik:v3.7.5"
 }
 
-/**
- * Get the local digest of a container's image
- */
-async function getLocalImageDigest(containerId: string): Promise<string | null> {
-  try {
-    const container = docker.getContainer(containerId);
-    const info = await container.inspect();
-    const imageId: string = info.Image;
-
-    const image = docker.getImage(imageId);
-    const imageInfo = await image.inspect();
-
-    // RepoDigests contains the registry digest
-    const repoDigests: string[] = imageInfo.RepoDigests || [];
-    if (repoDigests.length > 0) {
-      // Format: "traefik:latest@sha256:abc123..."
-      const digest: string | undefined = repoDigests[0].split('@')[1];
-      return digest ?? null;
-    }
-
-    // Fallback to image ID
-    return imageInfo.Id;
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error(`[ContainerUpdate] Error getting local digest:`, errorMessage);
-    return null;
+function makeResult(
+  status: UpdateStatus,
+  fields: {
+    localDigest?: string | null;
+    remoteDigest?: string | null;
+    comparison?: 'index' | 'config' | null;
+    reason?: string | null;
   }
-}
-
-/**
- * Get the remote digest from Docker Hub or registry
- */
-async function getRemoteImageDigest(imageName: string): Promise<string | null> {
-  try {
-    // Parse image name
-    let registry: string = 'registry-1.docker.io';
-    let repository: string = imageName;
-    let tag: string = 'latest';
-
-    // Handle tag
-    if (repository.includes(':')) {
-      const parts: string[] = repository.split(':');
-      repository = parts[0];
-      tag = parts[1];
-    }
-
-    // Handle registry prefix
-    if (repository.includes('/') && repository.split('/')[0].includes('.')) {
-      const parts: string[] = repository.split('/');
-      registry = parts[0];
-      repository = parts.slice(1).join('/');
-    }
-
-    // Add library/ prefix for official images
-    if (!repository.includes('/')) {
-      repository = `library/${repository}`;
-    }
-
-    // Get auth token for Docker Hub
-    let token: string | null = null;
-    if (registry === 'registry-1.docker.io') {
-      const authResponse: AxiosResponse<DockerAuthResponse> = await axios.get(
-        `https://auth.docker.io/token?service=registry.docker.io&scope=repository:${repository}:pull`
-      );
-      token = authResponse.data.token;
-    }
-
-    // Get manifest
-    const manifestUrl: string = `https://${registry}/v2/${repository}/manifests/${tag}`;
-    const headers: Record<string, string> = {
-      'Accept': 'application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
-    };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response: AxiosResponse = await axios.head(manifestUrl, { headers });
-
-    // The digest is in the Docker-Content-Digest header
-    return response.headers['docker-content-digest'] as string | undefined ?? null;
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error(`[ContainerUpdate] Error getting remote digest for ${imageName}:`, errorMessage);
-    return null;
-  }
-}
-
-/**
- * Check if an update is available for a container
- */
-async function checkContainerUpdate(containerId: string, imageName: string): Promise<UpdateCheckResult> {
-  const localDigest: string | null = await getLocalImageDigest(containerId);
-  const remoteDigest: string | null = await getRemoteImageDigest(imageName);
-
-  if (!localDigest || !remoteDigest) {
-    return {
-      updateAvailable: false,
-      error: 'Could not determine image digests',
-      localDigest,
-      remoteDigest
-    };
-  }
-
-  const updateAvailable: boolean = localDigest !== remoteDigest;
-
+): UpdateCheckResult {
+  const reason = fields.reason ?? null;
   return {
-    updateAvailable,
-    localDigest,
-    remoteDigest,
-    error: null
+    updateAvailable: status === 'update-available',
+    status,
+    reason,
+    localDigest: fields.localDigest ?? null,
+    remoteDigest: fields.remoteDigest ?? null,
+    comparison: fields.comparison ?? null,
+    error: status === 'indeterminate' ? reason : null
   };
 }
 
-export {
-  getLocalImageDigest,
-  getRemoteImageDigest,
-  checkContainerUpdate
-};
+/** Pick the RepoDigest whose repository matches the running image, if any. */
+function pickRepoDigest(repoDigests: string[], imageRef: string): string | null {
+  if (repoDigests.length === 0) return null;
+  const repo = imageRef.split('@')[0].split(':')[0];
+  const match = repoDigests.find((rd) => rd.split('@')[0].endsWith(repo)) ?? repoDigests[0];
+  return match.split('@')[1] ?? null;
+}
+
+/** A tag ref we can resolve at the registry (not a bare sha256 pin). */
+function looksLikeTag(ref: string): boolean {
+  return !!ref && !ref.startsWith('sha256:') && !ref.includes('@sha256:');
+}
+
+/**
+ * Read the running container's image identity: its RepoDigest (if any), its
+ * config digest (always), and its platform — everything needed to compare
+ * like-for-like against the registry.
+ */
+async function getLocalImageIdentity(containerId: string): Promise<LocalImageIdentity | null> {
+  try {
+    const info = await docker.getContainer(containerId).inspect();
+    const imageRef = info.Config?.Image || info.Image;
+
+    const imageInfo = await docker.getImage(info.Image).inspect();
+    const repoDigests: string[] = imageInfo.RepoDigests || [];
+
+    return {
+      repoDigest: pickRepoDigest(repoDigests, imageRef),
+      configDigest: imageInfo.Id,
+      architecture: imageInfo.Architecture,
+      os: imageInfo.Os,
+      imageRef
+    };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error('[ContainerUpdate] Error reading local image identity:', msg);
+    return null;
+  }
+}
+
+/**
+ * Check whether a newer image is available, comparing digests in a single namespace:
+ *  - RepoDigest present  → compare it to the remote INDEX digest;
+ *  - RepoDigest absent   → compare the container's CONFIG digest to the platform
+ *                          sub-manifest's config.digest resolved from the running tag.
+ * Anything unresolvable yields an explicit `indeterminate` (never a silent false,
+ * never the old config-vs-index false positive).
+ */
+async function checkContainerUpdate(containerId: string, imageName: string): Promise<UpdateCheckResult> {
+  const local = await getLocalImageIdentity(containerId);
+  if (!local) {
+    return makeResult('indeterminate', { reason: 'could not inspect local image' });
+  }
+
+  const tagRef = looksLikeTag(imageName) ? imageName : local.imageRef;
+
+  try {
+    if (local.repoDigest) {
+      const remoteDigest = await resolveRemoteIndexDigest(tagRef);
+      if (!remoteDigest) {
+        return makeResult('indeterminate', { localDigest: local.repoDigest, reason: 'could not resolve remote index digest' });
+      }
+      const status: UpdateStatus = local.repoDigest !== remoteDigest ? 'update-available' : 'up-to-date';
+      return makeResult(status, { localDigest: local.repoDigest, remoteDigest, comparison: 'index' });
+    }
+
+    const platform: Platform = { architecture: local.architecture, os: local.os };
+    const { configDigest: remoteDigest, reason } = await resolveRemoteConfigDigest(tagRef, platform);
+    if (!remoteDigest) {
+      return makeResult('indeterminate', { localDigest: local.configDigest, reason: reason ?? 'could not resolve remote config digest' });
+    }
+    const status: UpdateStatus = local.configDigest !== remoteDigest ? 'update-available' : 'up-to-date';
+    return makeResult(status, { localDigest: local.configDigest, remoteDigest, comparison: 'config' });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error(`[ContainerUpdate] Digest check failed for ${tagRef}:`, msg);
+    return makeResult('indeterminate', { reason: msg });
+  }
+}
+
+export { getLocalImageIdentity, checkContainerUpdate };
+export type { UpdateCheckResult, UpdateStatus, LocalImageIdentity };
