@@ -3,13 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ServerStackIcon } from '@heroicons/react/24/outline';
-import { traefikApi } from '../services/api';
+import { traefikApi, containerUpdatesApi } from '../services/api';
 import LogsModal from '../components/LogsModal';
 import type { TraefikInstance } from '../types/models';
 import { DataView } from '../components/DataView';
 import InstanceListItem from './containers/InstanceListItem';
 import InstanceGridItem from './containers/InstanceGridItem';
 import PendingUpdatesSection from './containers/PendingUpdatesSection';
+import UpdateProgressModal from '../components/updateProgressModal';
 
 export default function Containers() {
   const { t } = useTranslation(['containers', 'common']);
@@ -18,6 +19,21 @@ export default function Containers() {
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [logsInstance, setLogsInstance] = useState<TraefikInstance | null>(null);
+  const [updateJob, setUpdateJob] = useState<{ jobId: string; instanceId: string; instanceName: string } | null>(null);
+
+  // Reuses the proven flow from InstanceDetail.handleUpdate. The confirm() is
+  // already done in PendingUpdatesSection before it calls onStartUpdate, so we
+  // do not re-confirm here.
+  const handleStartUpdate = async (instanceId: string, instanceName: string) => {
+    try {
+      const res = await containerUpdatesApi.updateInstance(instanceId);
+      const { jobId } = res.data as { jobId: string };
+      setUpdateJob({ jobId, instanceId, instanceName });
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(message || 'Failed to start update');
+    }
+  };
 
   const deployMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deploy(id),
@@ -77,11 +93,20 @@ export default function Containers() {
       />
 
       <div className="px-8 pb-8">
-        <PendingUpdatesSection onStartUpdate={() => {}} />
+        <PendingUpdatesSection onStartUpdate={handleStartUpdate} />
       </div>
 
       {logsInstance && (
         <LogsModal instance={logsInstance} onClose={() => setLogsInstance(null)} />
+      )}
+
+      {updateJob && (
+        <UpdateProgressModal
+          instanceId={updateJob.instanceId}
+          instanceName={updateJob.instanceName}
+          jobId={updateJob.jobId}
+          onClose={() => setUpdateJob(null)}
+        />
       )}
     </>
   );
