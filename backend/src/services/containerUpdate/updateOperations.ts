@@ -54,12 +54,89 @@ async function removeContainerByName(name: string): Promise<void> {
   } catch { /* best-effort */ }
 }
 
-/** Poll up to ~10s for a container to be running. */
-async function waitForRunning(name: string): Promise<boolean> {
-  for (let i = 0; i < 2; i++) {
-    await new Promise(r => setTimeout(r, 5000));
-    const info = await findContainerByName(name);
-    if (info && info.State === 'running') return true;
+/** Verification window for a recreated container. Override via env for slow hosts. */
+const UPDATE_VERIFY_TIMEOUT_MS = Number(process.env.UPDATE_VERIFY_TIMEOUT_MS) || 60000;
+const VERIFY_POLL_MS = 2000;
+/** Consecutive stable polls (running + unchanged RestartCount) required for success. */
+const STABLE_POLLS_REQUIRED = 3;
+
+interface ContainerRuntimeState { id: string; status: string; restartCount: number; }
+
+/** Inspect a container by exact name → its runtime state, or null if absent. */
+async function inspectState(name: string): Promise<ContainerRuntimeState | null> {
+  const info = await findContainerByName(name);
+  if (!info) return null;
+  try {
+    const d = await docker.getContainer(info.Id).inspect();
+    // Docker inspect exposes RestartCount at the TOP level (not under State).
+    return { id: info.Id, status: d.State?.Status ?? 'unknown', restartCount: d.RestartCount ?? 0 };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Internal dispatchers expose Traefik's /ping (staticConfigGenerator). Ask Traefik
+ * itself whether it is serving, from inside the container via `traefik healthcheck`
+ * — no published port or shared network needed. True only on a clean exit 0.
+ */
+async function pingHealthy(containerId: string): Promise<boolean> {
+  try {
+    const exec = await docker.getContainer(containerId).exec({
+      Cmd: ['traefik', 'healthcheck', '--ping'],
+      AttachStdout: false,
+      AttachStderr: false
+    });
+    await exec.start({});
+    for (let i = 0; i < 10; i++) {
+      const info = await exec.inspect();
+      if (!info.Running) return info.ExitCode === 0;
+      await new Promise(r => setTimeout(r, 300));
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Wait for a recreated container to be genuinely HEALTHY, not merely "running".
+ *
+ * RestartPolicy is `unless-stopped`, so a crashing Traefik AUTO-RESTARTS: an
+ * instantaneous "running" proves nothing. Success therefore requires the container
+ * to stay `running` with a STABLE RestartCount (no crash-loop) across several
+ * consecutive polls. A RestartCount that RISES during the window is a crash-loop →
+ * failure, even while the instantaneous state is "running". For internal dispatchers
+ * we additionally confirm Traefik is actually serving via /ping (running alone is
+ * not enough). Returns true only on genuine health; false on timeout or crash-loop.
+ */
+async function waitForHealthy(
+  name: string,
+  opts: { expectPing: boolean; timeoutMs?: number; pollMs?: number }
+): Promise<boolean> {
+  const timeoutMs = opts.timeoutMs ?? UPDATE_VERIFY_TIMEOUT_MS;
+  const pollMs = opts.pollMs ?? VERIFY_POLL_MS;
+  const deadline = Date.now() + timeoutMs;
+
+  let baselineRestarts: number | null = null;
+  let stable = 0;
+
+  while (Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, pollMs));
+    const state = await inspectState(name);
+    if (!state) { stable = 0; continue; }
+
+    // Capture the reference RestartCount on first sighting; a later increase means
+    // the container crashed and was auto-restarted → crash-loop → fail immediately.
+    if (baselineRestarts === null) baselineRestarts = state.restartCount;
+    if (state.restartCount > baselineRestarts) return false;
+
+    if (state.status !== 'running') { stable = 0; continue; }
+
+    // For internal dispatchers, "running" is not enough — confirm it serves.
+    if (opts.expectPing && !(await pingHealthy(state.id))) { stable = 0; continue; }
+
+    if (++stable >= STABLE_POLLS_REQUIRED) return true;
   }
   return false;
 }
@@ -79,6 +156,9 @@ async function updateInstanceWithProgress(
   if (!instance) throw new Error(`Instance ${instanceId} not found`);
 
   const emit = onProgress || (() => {});
+  // Internal dispatchers expose /ping (staticConfigGenerator) → verify serving, not
+  // just running. Masters/standalone have no ping → running + stability is the check.
+  const isInternalDispatcher = instance.role === 'DISPATCHER' && !!instance.parentId;
   console.log(`[ContainerUpdate] Updating instance: ${instance.name}`);
 
   try {
@@ -146,11 +226,11 @@ async function updateInstanceWithProgress(
       await traefikService.deployInstance(instanceId);
       emit('deploying', 'done', 'Instance redeployed');
 
-      emit('verifying', 'in_progress', 'Waiting for container to start...');
-      if (!(await waitForRunning(instance.containerName))) {
-        throw new Error('Verification failed: container is not running after deploy');
+      emit('verifying', 'in_progress', 'Verifying container health...');
+      if (!(await waitForHealthy(instance.containerName, { expectPing: isInternalDispatcher }))) {
+        throw new Error('Verification failed: container did not become healthy after deploy');
       }
-      emit('verifying', 'done', 'Container is running');
+      emit('verifying', 'done', 'Container is healthy');
     } catch (deployError) {
       emit('rollback', 'in_progress', 'Deploy failed — restoring previous container…');
       await removeContainerByName(instance.containerName);
@@ -158,9 +238,27 @@ async function updateInstanceWithProgress(
         const old = docker.getContainer(rollbackName);
         await old.rename({ name: instance.containerName });
         await old.start();
+        // Confirm the restored container actually comes back (a resolved start()
+        // is not proof it stays up). Lighter than the deploy check: running +
+        // stability, no /ping — the old image was known-good.
+        if (!(await waitForHealthy(instance.containerName, { expectPing: false, timeoutMs: 30000 }))) {
+          throw new Error('restored container did not become healthy');
+        }
         emit('rollback', 'done', 'Previous container restored — service preserved');
       } catch (rbErr) {
-        emit('rollback', 'error', `Restore failed: ${(rbErr as Error).message}`);
+        // Restore failed → the instance may be DOWN. Persist a CRITICAL error (not
+        // just a transient SSE event) so the breakage is never silent.
+        const rbMsg = (rbErr as Error).message || String(rbErr);
+        emit('rollback', 'error', `Restore failed: ${rbMsg}`);
+        await logError({
+          service: 'containerUpdate',
+          operation: 'rollback',
+          error: rbErr,
+          severity: 'CRITICAL',
+          instanceId: instance.id,
+          instanceName: instance.name,
+          metadata: { containerName: instance.containerName, phase: 'restore-after-failed-deploy' }
+        });
       }
       throw new Error(`Deploy failed: ${(deployError as Error).message}`);
     }
@@ -251,4 +349,4 @@ async function logUpdateFailure(
   });
 }
 
-export { pullLatestImage, updateInstance, updateInstanceWithProgress };
+export { pullLatestImage, updateInstance, updateInstanceWithProgress, waitForHealthy };
