@@ -102,7 +102,8 @@ router.get('/status', requirePermission('containers:read'), async (req, res) => 
       select: {
         id: true,
         name: true,
-        status: true
+        status: true,
+        autoUpdate: true
       }
     });
 
@@ -123,7 +124,7 @@ router.get('/status', requirePermission('containers:read'), async (req, res) => 
       instances: {
         total: instances.length,
         running: instances.filter(i => i.status === 'RUNNING').length,
-        excluded: config.excludeInstances.length
+        optIn: instances.filter(i => i.autoUpdate).length
       },
       pendingUpdates: pendingUpdates.length,
       pendingInstances: pendingUpdates.map(p => ({

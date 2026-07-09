@@ -18,7 +18,6 @@ export const UpdateContainerConfigSchema = z.object({
   maintenanceWindowEnabled: z.boolean().optional(),
   maintenanceWindowStart: Hour.optional(),
   maintenanceWindowEnd: Hour.optional(),
-  excludeInstances: z.array(z.string().uuid()).max(128).optional(),
   notifyOnAvailable: z.boolean().optional(),
   notifyOnUpdate: z.boolean().optional(),
   notifyOnFailure: z.boolean().optional(),

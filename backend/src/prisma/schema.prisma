@@ -48,6 +48,12 @@ model TraefikInstance {
   role        TraefikRole   @default(DISPATCHER)
   status      TraefikStatus @default(PENDING)
 
+  // Container-update opt-in: when true, this instance is eligible for the manual
+  // "run auto-updates" action, AND-gated by the global master switch
+  // (ContainerUpdateConfig.autoUpdate). Default false — nothing auto-updates
+  // unless explicitly enabled per instance.
+  autoUpdate  Boolean       @default(false)
+
   containerName   String    @unique
 
   // Legacy ports - kept for backwards compatibility
@@ -949,9 +955,6 @@ model ContainerUpdateConfig {
   maintenanceWindowEnabled  Boolean   @default(false)
   maintenanceWindowStart    Int       @default(2)       // Hour (0-23)
   maintenanceWindowEnd      Int       @default(5)       // Hour (0-23)
-
-  // Instances to exclude from auto-updates
-  excludeInstances    String[]  @default([])            // Instance IDs
 
   // Notification preferences
   notifyOnAvailable   Boolean   @default(true)

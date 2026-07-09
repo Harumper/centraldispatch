@@ -51,6 +51,7 @@ export interface TraefikInstance {
   description?: string | null;
   role: TraefikRole;
   status: TraefikStatus;
+  autoUpdate: boolean;
   containerName: string;
   httpPort: number;
   httpsPort: number;
@@ -386,7 +387,6 @@ export interface ContainerUpdateConfig {
   maintenanceWindowEnabled: boolean;
   maintenanceWindowStart: number;
   maintenanceWindowEnd: number;
-  excludeInstances: string[];
   notifyOnAvailable: boolean;
   notifyOnUpdate: boolean;
   notifyOnFailure: boolean;

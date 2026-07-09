@@ -8,7 +8,7 @@ import {
   UpdateInstanceAcmeEmailSchema,
   UpdateInstanceParentSchema,
 } from '../../schemas/misc.js';
-import { UpdateCustomConfigSchema, UpdateExternalNetworksSchema } from '../../schemas/traefikInstance.js';
+import { UpdateCustomConfigSchema, UpdateExternalNetworksSchema, UpdateInstanceAutoUpdateSchema } from '../../schemas/traefikInstance.js';
 import { validateCustomDynamicConfig } from '../../utils/customConfigValidator.js';
 import { detectCustomConfigCollisions } from '../../utils/customConfigCollisions.js';
 import { preflightInstanceTopology, preflightRemoveFlatNetwork } from '../../services/traefik/networkPreflight.js';
@@ -64,6 +64,25 @@ router.patch('/instances/:id/acme-email', requirePermission('traefik:write'), va
   } catch (error) {
     console.error('Error updating ACME email:', error);
     res.status(500).json({ error: 'Failed to update ACME email' });
+  }
+});
+
+// Toggle per-instance auto-update opt-in
+router.patch('/instances/:id/auto-update', requirePermission('traefik:write'), validateBody(UpdateInstanceAutoUpdateSchema), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { autoUpdate } = req.body;
+
+    const instance = await prisma.traefikInstance.update({
+      where: { id },
+      data: { autoUpdate },
+      select: { id: true, name: true, autoUpdate: true }
+    });
+
+    res.json(instance);
+  } catch (error) {
+    console.error('Error updating auto-update flag:', error);
+    res.status(500).json({ error: 'Failed to update auto-update flag' });
   }
 });
 

@@ -19,7 +19,7 @@ import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
 import { useAuthStore } from '../../stores/authStore';
 import {
-  ArrowLeftIcon, ServerStackIcon, TrashIcon,
+  ArrowLeftIcon, ServerStackIcon, TrashIcon, ArrowPathIcon,
   PlayIcon, StopIcon, CogIcon, ArrowUpCircleIcon,
   DocumentTextIcon, AdjustmentsHorizontalIcon,
   ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon, CodeBracketIcon,
@@ -65,6 +65,16 @@ export default function InstanceDetail() {
       queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
+  });
+
+  const autoUpdateMutation = useMutation({
+    mutationFn: (autoUpdate: boolean) => traefikApi.setAutoUpdate(id!, autoUpdate),
+    onSuccess: (_res, autoUpdate) => {
+      toast.success(autoUpdate ? 'Auto-update enabled for this instance' : 'Auto-update disabled');
+      queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
+      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+    },
+    onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || 'Failed to update auto-update'),
   });
 
   const startEditing = () => {
@@ -203,6 +213,11 @@ export default function InstanceDetail() {
           <button onClick={handleUpdate} disabled={instance.status === 'PENDING'}
             className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 text-cyan-400 rounded-lg hover:bg-cyan-500/30 disabled:opacity-50 transition-colors">
             <ArrowUpCircleIcon className="h-4 w-4" /> {t('containers:update')}
+          </button>
+          <button onClick={() => autoUpdateMutation.mutate(!instance.autoUpdate)} disabled={autoUpdateMutation.isPending}
+            title="Opt this instance in to the manual 'run auto-updates' action (master switch in Settings must also be on)"
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg disabled:opacity-50 transition-colors ${instance.autoUpdate ? 'bg-primary-500/20 text-primary-300 hover:bg-primary-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/70'}`}>
+            <ArrowPathIcon className="h-4 w-4" /> Auto-update: {instance.autoUpdate ? 'On' : 'Off'}
           </button>
         </div>
       </div>

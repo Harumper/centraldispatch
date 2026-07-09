@@ -27,6 +27,16 @@ interface CheckAllResponse {
   updates: unknown[];
 }
 
+interface AutoUpdateJob {
+  jobId: string;
+  status: 'running' | 'done' | 'error';
+  processed: number;
+  total: number;
+  updated: number;
+  current: string | null;
+  error: string | null;
+}
+
 export default function ContainerUpdatesSection() {
   const queryClient = useQueryClient();
 
@@ -67,6 +77,28 @@ export default function ContainerUpdatesSection() {
       queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
     },
     onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || 'Check failed'),
+  });
+
+  const runAutoUpdatesMutation = useMutation({
+    mutationFn: async (): Promise<AutoUpdateJob | null> => {
+      const { data } = await containerUpdatesApi.runAutoUpdates();
+      // Poll the background job until it finishes (up to ~20 min at 2s intervals).
+      let job: AutoUpdateJob | null = null;
+      for (let i = 0; i < 600; i++) {
+        const r: AxiosResponse<AutoUpdateJob> = await containerUpdatesApi.getAutoUpdatesJob(data.jobId);
+        job = r.data;
+        if (job.status !== 'running') break;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      return job;
+    },
+    onSuccess: (job: AutoUpdateJob | null) => {
+      if (job?.status === 'error') toast.error(`Auto-update run failed: ${job.error}`);
+      else toast.success(`Auto-updates done: ${job?.updated ?? 0}/${job?.total ?? 0} instance(s) updated`);
+      queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
+      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+    },
+    onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || 'Failed to run auto-updates'),
   });
 
 
@@ -121,7 +153,7 @@ export default function ContainerUpdatesSection() {
         </div>
 
         <div className="flex items-center justify-between py-2 border-t border-border pt-4">
-          <div><p className="text-content-primary">Auto-Apply Updates</p><p className="text-content-secondary text-sm">Automatically update containers when new images are found</p></div>
+          <div className="pr-4"><p className="text-content-primary">Enable auto-updates (master switch)</p><p className="text-content-secondary text-sm">Master switch — auto-update only runs on instances individually enabled, and only when you click Run (no automatic schedule).</p></div>
           <button onClick={() => updateConfigMutation.mutate({ autoUpdate: !config?.autoUpdate })} disabled={updateConfigMutation.isPending}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${config?.autoUpdate ? 'bg-primary-600' : 'bg-gray-600'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${config?.autoUpdate ? 'translate-x-6' : 'translate-x-1'}`} />
@@ -159,6 +191,14 @@ export default function ContainerUpdatesSection() {
                 </div>
               </div>
             )}
+
+            <div className="flex items-center justify-between border-t border-border-secondary pt-3">
+              <div className="pr-4"><p className="text-content-primary text-sm">Run auto-updates now</p><p className="text-content-secondary text-xs">Applies updates to opt-in instances only (respects the maintenance window). No automatic schedule.</p></div>
+              <button onClick={() => runAutoUpdatesMutation.mutate()} disabled={runAutoUpdatesMutation.isPending}
+                className="flex items-center gap-1 px-3 py-1.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white text-sm disabled:opacity-50">
+                <PlayIcon className="h-4 w-4" />{runAutoUpdatesMutation.isPending ? 'Running…' : 'Run'}
+              </button>
+            </div>
           </div>
         )}
 

@@ -18,7 +18,6 @@ export interface ContainerUpdateConfigDTO {
   maintenanceWindowEnabled?: boolean;
   maintenanceWindowStart?: number;
   maintenanceWindowEnd?: number;
-  excludeInstances?: string[];
   notifyOnAvailable?: boolean;
   notifyOnUpdate?: boolean;
   notifyOnFailure?: boolean;

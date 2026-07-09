@@ -55,5 +55,11 @@ export const UpdateExternalNetworksSchema = z.object({
   externalNetworks: z.array(ExternalNetworkName).max(16),
 }).strict();
 
+// Per-instance auto-update opt-in (traefik:write). Selects the instance for the
+// manual "run auto-updates" action, AND-gated by the global master switch.
+export const UpdateInstanceAutoUpdateSchema = z.object({
+  autoUpdate: z.boolean(),
+}).strict();
+
 export type CreateTraefikInstanceInput = z.infer<typeof CreateTraefikInstanceSchema>;
 export type UpdateTraefikInstanceInput = z.infer<typeof UpdateTraefikInstanceSchema>;

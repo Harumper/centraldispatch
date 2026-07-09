@@ -29,6 +29,7 @@ export const traefikApi = {
   getInstance: (id: string) => api.get(`/traefik/instances/${id}`),
   createInstance: (data: Record<string, unknown>) => api.post('/traefik/instances', data),
   updateInstance: (id: string, data: Record<string, unknown>) => api.put(`/traefik/instances/${id}`, data),
+  setAutoUpdate: (id: string, autoUpdate: boolean) => api.patch(`/traefik/instances/${id}/auto-update`, { autoUpdate }),
   // FEAT-CUSTOMCFG-UI: raw dynamic-config escape hatch (Master, admin-only).
   updateCustomConfig: (id: string, customConfig: string | null) => api.patch(`/traefik/instances/${id}/custom-config`, { customConfig }),
   // Dry-run: validate shape + report (non-blocking) overrides of the generated config, without persisting.
@@ -280,6 +281,8 @@ export const containerUpdatesApi = {
   checkAll: () => api.post('/container-updates/check'),
   checkInstance: (instanceId: string) => api.post(`/container-updates/check/${instanceId}`),
   updateInstance: (instanceId: string): Promise<AxiosResponse<{ jobId: string; message: string }>> => api.post(`/container-updates/update/${instanceId}`),
+  runAutoUpdates: (): Promise<AxiosResponse<{ jobId: string; alreadyRunning: boolean }>> => api.post('/container-updates/run-auto-updates'),
+  getAutoUpdatesJob: (jobId: string) => api.get(`/container-updates/run-auto-updates/${jobId}`),
   getLogs: (params?: Record<string, unknown>) => api.get('/container-updates/logs', { params }),
   getPending: () => api.get('/container-updates/pending'),
   getStatus: () => api.get('/container-updates/status'),

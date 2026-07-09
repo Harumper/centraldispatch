@@ -13,7 +13,6 @@ const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 interface UpdateConfig {
   enabled: boolean;
   autoUpdate: boolean;
-  excludeInstances: string[];
   notifyOnAvailable?: boolean;
   notifyOnUpdate?: boolean;
   notifyOnFailure?: boolean;
@@ -149,10 +148,7 @@ async function scanForUpdates(config: UpdateConfig): Promise<CheckAllResult> {
 
   const instances = await prisma.traefikInstance.findMany({
     where: {
-      status: 'RUNNING',
-      id: {
-        notIn: config.excludeInstances
-      }
+      status: 'RUNNING'
     }
   });
 
@@ -202,21 +198,44 @@ async function scanForUpdates(config: UpdateConfig): Promise<CheckAllResult> {
   };
 }
 
+type AutoUpdateProgress = (processed: number, total: number, currentName: string) => void;
+
 /**
- * Apply available updates. This is the ONLY path that mutates containers and it
- * is never invoked by a scan (the scheduled cron and the manual /check route call
- * scanForUpdates). Behaviour is unchanged from the previous in-scan block: global
- * config.autoUpdate + excludeInstances (honoured by scanForUpdates) + maintenance
- * window, SEQUENTIAL in scan order (never recreate dispatchers in parallel).
- * Replacing the global toggle with a per-instance opt-in is a later change (Lot B);
- * this refactor only moves the action out of the scan, it does not change it.
+ * Apply available updates. The ONLY container-mutating path, and never invoked by
+ * a scan (the scheduled cron and the manual /check route call scanForUpdates).
+ *
+ * Selection is a STRICT AND-gate — an instance is updated only if ALL hold:
+ *   (a) the global master switch is on (config.autoUpdate);
+ *   (b) the instance opted in (TraefikInstance.autoUpdate === true);
+ *   (c) we are inside the maintenance window.
+ * Neither switch acts alone: master-off does nothing even for opted-in instances,
+ * and an opted-in instance does nothing while the master is off. Sequential in
+ * scan order (never recreate dispatchers in parallel).
  */
-async function runAutoUpdates(config: UpdateConfig): Promise<{ updated: number }> {
+async function runAutoUpdates(config: UpdateConfig, onProgress?: AutoUpdateProgress): Promise<{ updated: number; total: number }> {
+  // (a) Global master switch. Off → nothing runs, whatever instances opted in.
+  if (!config.autoUpdate) return { updated: 0, total: 0 };
+
   const { updates } = await scanForUpdates(config);
 
+  // (b) Per-instance opt-in: only instances explicitly flagged autoUpdate:true.
+  const optIn = new Set(
+    (await prisma.traefikInstance.findMany({
+      where: { status: 'RUNNING', autoUpdate: true },
+      select: { id: true }
+    })).map((i) => i.id)
+  );
+  const targets = updates.filter((u) => optIn.has(u.instanceId));
+  const total = targets.length;
+
   let updated = 0;
-  for (const update of updates) {
-    if (!(config.autoUpdate && isInMaintenanceWindow(config))) continue;
+  let processed = 0;
+  for (const update of targets) {
+    processed++;
+    onProgress?.(processed, total, update.instanceName);
+
+    // (c) Maintenance window.
+    if (!isInMaintenanceWindow(config)) continue;
 
     console.log(`[ContainerUpdate] Auto-updating ${update.instanceName}`);
     try {
@@ -233,8 +252,9 @@ async function runAutoUpdates(config: UpdateConfig): Promise<{ updated: number }
     }
   }
 
-  return { updated };
+  return { updated, total };
 }
 
 export { scanForUpdates, runAutoUpdates, isInMaintenanceWindow };
+export type { AutoUpdateProgress };
 export type { CheckAllResult, UpdateConfig };

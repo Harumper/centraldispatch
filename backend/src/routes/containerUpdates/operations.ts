@@ -13,6 +13,7 @@ import {
   checkContainerUpdate,
   startUpdateJob
 } from '../../services/containerUpdateService.js';
+import { startAutoUpdatesJob, getAutoUpdatesJob } from '../../services/containerUpdate/autoUpdateJob.js';
 import type { ContainerUpdateConfigDTO } from '../../types/settings.js';
 import Docker from 'dockerode';
 import updateStreamRouter from './updateStream.js';
@@ -54,7 +55,6 @@ router.patch('/config', requirePermission('containers:update'), validateBody(Upd
       maintenanceWindowEnabled,
       maintenanceWindowStart,
       maintenanceWindowEnd,
-      excludeInstances,
       notifyOnAvailable,
       notifyOnUpdate,
       notifyOnFailure
@@ -85,7 +85,6 @@ router.patch('/config', requirePermission('containers:update'), validateBody(Upd
     if (maintenanceWindowEnabled !== undefined) updateData.maintenanceWindowEnabled = maintenanceWindowEnabled;
     if (maintenanceWindowStart !== undefined) updateData.maintenanceWindowStart = maintenanceWindowStart;
     if (maintenanceWindowEnd !== undefined) updateData.maintenanceWindowEnd = maintenanceWindowEnd;
-    if (excludeInstances !== undefined) updateData.excludeInstances = excludeInstances;
     if (notifyOnAvailable !== undefined) updateData.notifyOnAvailable = notifyOnAvailable;
     if (notifyOnUpdate !== undefined) updateData.notifyOnUpdate = notifyOnUpdate;
     if (notifyOnFailure !== undefined) updateData.notifyOnFailure = notifyOnFailure;
@@ -119,6 +118,36 @@ router.post('/check', requirePermission('containers:update'), async (req, res) =
     console.error('[ContainerUpdates] Error during manual check:', error);
     res.status(500).json({ error: 'Failed to check for updates' });
   }
+});
+
+/**
+ * POST /api/container-updates/run-auto-updates
+ * Manually trigger auto-updates on opt-in instances (async). This can recreate
+ * several containers, so it runs as a background job — returns 202 + jobId; poll
+ * the status endpoint below. Gated by the global master switch + per-instance
+ * opt-in + maintenance window (see runAutoUpdates).
+ */
+router.post('/run-auto-updates', requirePermission('containers:update'), async (req, res) => {
+  try {
+    console.log('[ContainerUpdates] Manual auto-update run triggered');
+    const { jobId, alreadyRunning } = startAutoUpdatesJob();
+    res.status(202).json({ jobId, alreadyRunning });
+  } catch (error) {
+    console.error('[ContainerUpdates] Error starting auto-update run:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to start auto-updates' });
+  }
+});
+
+/**
+ * GET /api/container-updates/run-auto-updates/:jobId
+ * Poll the status of a background auto-update run.
+ */
+router.get('/run-auto-updates/:jobId', requirePermission('containers:update'), async (req, res) => {
+  const job = getAutoUpdatesJob(req.params.jobId);
+  if (!job) {
+    return res.status(404).json({ error: 'Job not found' });
+  }
+  res.json(job);
 });
 
 /**
