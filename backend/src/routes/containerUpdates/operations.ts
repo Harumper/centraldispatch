@@ -9,7 +9,7 @@ import { TRAEFIK_IMAGE, findContainerByName } from '../../services/traefik/docke
 import {
   getUpdateConfig,
   updateConfig,
-  checkAllUpdates,
+  scanForUpdates,
   checkContainerUpdate,
   startUpdateJob
 } from '../../services/containerUpdateService.js';
@@ -113,7 +113,7 @@ router.patch('/config', requirePermission('containers:update'), validateBody(Upd
 router.post('/check', requirePermission('containers:update'), async (req, res) => {
   try {
     console.log('[ContainerUpdates] Manual update check triggered');
-    const result = await checkAllUpdates();
+    const result = await scanForUpdates();
     res.json(result);
   } catch (error) {
     console.error('[ContainerUpdates] Error during manual check:', error);

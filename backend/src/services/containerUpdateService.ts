@@ -10,7 +10,8 @@ import { pullLatestImage, updateInstance, updateInstanceWithProgress } from './c
 import { startUpdateJob } from './containerUpdate/updateWorker.js';
 import { updateProgressEmitter } from './containerUpdate/updateProgressEmitter.js';
 import {
-  checkAllUpdates as checkAllUpdatesImpl,
+  scanForUpdates as scanForUpdatesImpl,
+  runAutoUpdates as runAutoUpdatesImpl,
   isInMaintenanceWindow
 } from './containerUpdate/scheduledCheck.js';
 import type { ContainerUpdateConfigDTO } from '../types/index.js';
@@ -69,18 +70,29 @@ async function updateConfig(data: Partial<ContainerUpdateConfigDTO>): Promise<Co
 }
 
 /**
- * Check all instances for available updates (delegates to scheduledCheck module).
+ * Scan all instances for available updates (read-only: detect + notify + log).
+ * Never mutates a container. Used by the scheduled cron and the manual /check route.
  */
-async function checkAllUpdates(): Promise<CheckAllResult> {
+async function scanForUpdates(): Promise<CheckAllResult> {
   const config = await getUpdateConfig();
-  return checkAllUpdatesImpl(config);
+  return scanForUpdatesImpl(config);
+}
+
+/**
+ * Apply available updates (the only container-mutating path). Not wired to any
+ * scan; its per-instance opt-in trigger is a later change (Lot B).
+ */
+async function runAutoUpdates(): Promise<{ updated: number }> {
+  const config = await getUpdateConfig();
+  return runAutoUpdatesImpl(config);
 }
 
 export {
   getUpdateConfig,
   updateConfig,
   checkContainerUpdate,
-  checkAllUpdates,
+  scanForUpdates,
+  runAutoUpdates,
   updateInstance,
   updateInstanceWithProgress,
   startUpdateJob,

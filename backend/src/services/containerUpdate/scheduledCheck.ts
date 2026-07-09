@@ -139,7 +139,7 @@ async function checkOneInstance(instance: TraefikInstance): Promise<CheckOutcome
   }
 }
 
-async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
+async function scanForUpdates(config: UpdateConfig): Promise<CheckAllResult> {
   if (!config.enabled) {
     console.log('[ContainerUpdate] Update checking is disabled');
     return { checked: 0, updates: [] };
@@ -169,8 +169,9 @@ async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
     }
   );
 
-  // Phase 2: notifications and auto-updates, SEQUENTIAL and in the original
-  // instance order (stable Discord ordering; never recreate dispatchers in parallel).
+  // Collect available updates and notify. This function is STRICTLY read-only:
+  // it never mutates a container. Applying updates lives in runAutoUpdates, which
+  // no scan path ever calls — so a scan can never recreate a container.
   const results: CheckAllResult['updates'] = [];
   for (const outcome of outcomes) {
     if (outcome.status !== 'available') continue;
@@ -184,22 +185,6 @@ async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
 
     if (config.notifyOnAvailable) {
       await notifyContainerUpdateAvailable(outcome.instanceName, outcome.imageName, outcome.checkResult.remoteDigest);
-    }
-
-    // Auto-update if enabled and within maintenance window
-    if (config.autoUpdate && isInMaintenanceWindow(config)) {
-      console.log(`[ContainerUpdate] Auto-updating ${outcome.instanceName}`);
-      try {
-        await updateInstance(outcome.instanceId);
-        if (config.notifyOnUpdate) {
-          await notifyContainerUpdated(outcome.instanceName, true);
-        }
-      } catch (updateError: unknown) {
-        console.error(`[ContainerUpdate] Auto-update failed for ${outcome.instanceName}:`, updateError);
-        if (config.notifyOnFailure) {
-          await notifyContainerUpdated(outcome.instanceName, false, updateError instanceof Error ? updateError.message : String(updateError));
-        }
-      }
     }
   }
 
@@ -217,5 +202,39 @@ async function checkAllUpdates(config: UpdateConfig): Promise<CheckAllResult> {
   };
 }
 
-export { checkAllUpdates, isInMaintenanceWindow };
+/**
+ * Apply available updates. This is the ONLY path that mutates containers and it
+ * is never invoked by a scan (the scheduled cron and the manual /check route call
+ * scanForUpdates). Behaviour is unchanged from the previous in-scan block: global
+ * config.autoUpdate + excludeInstances (honoured by scanForUpdates) + maintenance
+ * window, SEQUENTIAL in scan order (never recreate dispatchers in parallel).
+ * Replacing the global toggle with a per-instance opt-in is a later change (Lot B);
+ * this refactor only moves the action out of the scan, it does not change it.
+ */
+async function runAutoUpdates(config: UpdateConfig): Promise<{ updated: number }> {
+  const { updates } = await scanForUpdates(config);
+
+  let updated = 0;
+  for (const update of updates) {
+    if (!(config.autoUpdate && isInMaintenanceWindow(config))) continue;
+
+    console.log(`[ContainerUpdate] Auto-updating ${update.instanceName}`);
+    try {
+      await updateInstance(update.instanceId);
+      updated++;
+      if (config.notifyOnUpdate) {
+        await notifyContainerUpdated(update.instanceName, true);
+      }
+    } catch (updateError: unknown) {
+      console.error(`[ContainerUpdate] Auto-update failed for ${update.instanceName}:`, updateError);
+      if (config.notifyOnFailure) {
+        await notifyContainerUpdated(update.instanceName, false, updateError instanceof Error ? updateError.message : String(updateError));
+      }
+    }
+  }
+
+  return { updated };
+}
+
+export { scanForUpdates, runAutoUpdates, isInMaintenanceWindow };
 export type { CheckAllResult, UpdateConfig };

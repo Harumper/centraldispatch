@@ -2,7 +2,7 @@ import cron from 'node-cron';
 import { checkAllDynHosts } from './dynhostService.js';
 import snapshotService from './snapshotService.js';
 import {
-  checkAllUpdates,
+  scanForUpdates,
   getUpdateConfig,
   cleanupOldLogs as cleanupContainerUpdateLogs
 } from './containerUpdateService.js';
@@ -159,7 +159,7 @@ async function initContainerUpdateTask(): Promise<void> {
     containerUpdateTask = cron.schedule(schedule, async () => {
       try {
         console.log('[Scheduler] Starting container update check...');
-        const result = await checkAllUpdates();
+        const result = await scanForUpdates();
         console.log(`[Scheduler] Container update check completed: ${result.checked} checked, ${result.updates.length} update(s) available`);
 
         // Cleanup old logs periodically
