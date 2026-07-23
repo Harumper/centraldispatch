@@ -27,7 +27,7 @@ const RouteName = z.string().min(1).max(200).refine(
 );
 
 const CustomHeaderSchema = z.record(
-  z.string().min(1).max(64).regex(/^[A-Za-z0-9-]+$/),
+  z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
   z.string().max(1024)
 );
 

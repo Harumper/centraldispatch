@@ -27,10 +27,15 @@ export const DomainName = z.string().min(1).max(253).regex(
   'invalid domain name'
 );
 
-/** Subdomain labels: `@`, `www`, `api.dev`, … */
-export const Subdomain = z.string().min(1).max(253).regex(
-  /^(@|[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/,
-  'invalid subdomain'
+/** Subdomain labels: `@` (root), `*` / `*.api` (wildcard — routeGenerator has an
+ *  explicit `subdomain === '*'` branch), `www`, `api.dev`, `_dmarc` (underscore
+ *  labels are valid DNS). A cleared form input arrives as `''` and means root. */
+export const Subdomain = z.preprocess(
+  v => (v === '' ? '@' : v),
+  z.string().min(1).max(253).regex(
+    /^(@|\*|(\*\.)?[a-zA-Z0-9_]([a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?(\.[a-zA-Z0-9_]([a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?)*)$/,
+    'invalid subdomain'
+  )
 );
 
 /** Path prefix like `/api` — must start with `/`. Allowlisted URL path

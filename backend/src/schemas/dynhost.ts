@@ -5,7 +5,8 @@
 import { z } from 'zod';
 import { DomainName } from './common.js';
 
-export const DynHostProviderSchema = z.enum(['OVH']);
+// Must mirror the Prisma DynHostProvider enum — the form offers all of them.
+export const DynHostProviderSchema = z.enum(['OVH', 'OVH_API', 'NOIP', 'DYNDNS', 'CLOUDFLARE']);
 
 export const UpsertDynHostSchema = z.object({
   provider: DynHostProviderSchema,
