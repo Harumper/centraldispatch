@@ -1,22 +1,3 @@
 {
-  "GHSA-qp7p-654g-cw7p": { "active": true, "notes": "hono — Prisma 7 dev-server chain (prisma dev/studio only), never in prod runtime. Fix = prisma 7->6 downgrade, rejected. Re-review 2026-10-06.", "expiry": 1791244800000 },
-  "GHSA-hm8q-7f3q-5f36": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-p77w-8qqv-26rm": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-9vqf-7f2p-gf9v": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-69xw-7hcm-h432": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-xrhx-7g5j-rcj5": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-3hrh-pfw6-9m5x": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-f577-qrjj-4474": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-2gcr-mfcq-wcc3": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-wwfh-h76j-fc44": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-j6c9-x7qj-28xf": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-88fw-hqm2-52qc": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-rv63-4mwf-qqc2": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-  "GHSA-wgpf-jwqj-8h8p": { "active": true, "notes": "hono — dev-only Prisma dev-server chain.", "expiry": 1791244800000 },
-
-  "GHSA-92pp-h63x-v22m": { "active": true, "notes": "@hono/node-server — pulled by @prisma/dev; dev-only Prisma dev-server chain. Also clears the derived @prisma/dev + prisma advisories.", "expiry": 1791244800000 },
-
-  "GHSA-h67p-54hq-rp68": { "active": true, "notes": "js-yaml@3.14.2 — pulled ONLY by jest coverage tooling (ts-jest -> @jest/transform -> babel-plugin-istanbul -> @istanbuljs/load-nyc-config, which calls yaml.safeLoad removed in js-yaml 4+, so it can't be bumped). Test-only, never in prod. Production js-yaml is 4.3.0 (fixed).", "expiry": 1791244800000 },
-
   "GHSA-g7r4-m6w7-qqqr": { "active": true, "notes": "esbuild — dev server arbitrary file read on Windows only, dev/build tooling. Deferred to the post-v1 tooling pass; re-review 2026-10-06.", "expiry": 1791244800000 }
 }
