@@ -99,6 +99,9 @@ export interface EntryPoint {
   certResolver?: string | null;
   proxyProtocol: boolean;
   forwardedHeaders: boolean;
+  readTimeoutSec: number;
+  writeTimeoutSec: number;
+  idleTimeoutSec: number;
   description?: string | null;
   createdAt: string;
   updatedAt: string;

@@ -13,6 +13,9 @@ const RoutingModeSchema = z.nativeEnum(RoutingMode);
 const WafModeSchema = z.enum(['BLOCK', 'DETECT']);
 const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'PARANOID']);
 
+// respondingTimeouts in seconds, 0 = unlimited (Traefik semantics), capped at 24h.
+const TimeoutSeconds = z.number().int().min(0).max(86400);
+
 export const CreateEntryPointSchema = z.object({
   name: Identifier,
   port: Port.or(z.string().regex(/^\d+$/).transform(v => parseInt(v, 10))),
@@ -22,6 +25,9 @@ export const CreateEntryPointSchema = z.object({
   certResolver: z.string().max(64).nullable().optional(),
   proxyProtocol: z.boolean().optional(),
   forwardedHeaders: z.boolean().optional(),
+  readTimeoutSec: TimeoutSeconds.optional(),
+  writeTimeoutSec: TimeoutSeconds.optional(),
+  idleTimeoutSec: TimeoutSeconds.optional(),
   description: Description,
 }).strict();
 

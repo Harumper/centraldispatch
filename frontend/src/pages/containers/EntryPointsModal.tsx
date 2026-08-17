@@ -41,7 +41,9 @@ const getRoutingColor = (mode: RoutingMode): string => {
 const defaultEpFormData: EntryPointFormData = {
   name: '', port: '', transport: 'TCP', routingMode: 'HTTP',
   tlsEnabled: false, certResolver: '', proxyProtocol: false,
-  forwardedHeaders: true, description: '',
+  forwardedHeaders: true,
+  readTimeoutSec: 600, writeTimeoutSec: 0, idleTimeoutSec: 180,
+  description: '',
 };
 
 export default function EntryPointsModal({ selectedInstance, onClose, inline }: EntryPointsModalProps) {
@@ -108,7 +110,11 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
       name: ep.name, port: ep.port, transport: ep.transport,
       routingMode: ep.routingMode, tlsEnabled: ep.tlsEnabled,
       certResolver: ep.certResolver || '', proxyProtocol: ep.proxyProtocol,
-      forwardedHeaders: ep.forwardedHeaders, description: ep.description || '',
+      forwardedHeaders: ep.forwardedHeaders,
+      readTimeoutSec: ep.readTimeoutSec ?? 600,
+      writeTimeoutSec: ep.writeTimeoutSec ?? 0,
+      idleTimeoutSec: ep.idleTimeoutSec ?? 180,
+      description: ep.description || '',
     });
     setShowEntryPointForm(true);
   };
@@ -118,6 +124,9 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
     const data: Record<string, unknown> = {
       ...epFormData, port: parseInt(String(epFormData.port)),
       certResolver: epFormData.certResolver || null, description: epFormData.description || null,
+      readTimeoutSec: epFormData.readTimeoutSec === '' ? 600 : epFormData.readTimeoutSec,
+      writeTimeoutSec: epFormData.writeTimeoutSec === '' ? 0 : epFormData.writeTimeoutSec,
+      idleTimeoutSec: epFormData.idleTimeoutSec === '' ? 180 : epFormData.idleTimeoutSec,
     };
     if (editingEntryPoint) {
       updateEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: editingEntryPoint.id, data });
@@ -226,6 +235,26 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
                     className="rounded bg-surface-tertiary border-border-secondary" /><span className="text-sm text-content-secondary">Proxy Protocol</span>
                 </label>
               </div>
+              {(epFormData.routingMode === 'HTTP' || epFormData.routingMode === 'HTTPS') && (
+                <div>
+                  <label className="block text-sm text-content-secondary mb-1">Responding timeouts (seconds, 0 = unlimited)</label>
+                  <div className="grid grid-cols-3 gap-4">
+                    {([
+                      ['readTimeoutSec', 'Read (uploads)'],
+                      ['writeTimeoutSec', 'Write (responses)'],
+                      ['idleTimeoutSec', 'Idle (keep-alive)'],
+                    ] as const).map(([key, label]) => (
+                      <div key={key}>
+                        <label className="block text-xs text-content-muted mb-1">{label}</label>
+                        <input type="number" min={0} max={86400} value={epFormData[key]}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, [key]: e.target.value === '' ? '' : parseInt(e.target.value) })}
+                          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary" />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-content-muted mt-1">Read timeout must exceed your longest upload (e.g. docker push of a large layer). Traefik defaults: 60 / 0 / 180.</p>
+                </div>
+              )}
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={() => { setShowEntryPointForm(false); resetEpForm(); }}
                   className="px-4 py-2 text-content-secondary hover:text-content-primary">Cancel</button>

@@ -39,6 +39,9 @@ export interface EntryPointFormData {
   certResolver: string;
   proxyProtocol: boolean;
   forwardedHeaders: boolean;
+  readTimeoutSec: number | '';
+  writeTimeoutSec: number | '';
+  idleTimeoutSec: number | '';
   description: string;
 }
 

@@ -139,6 +139,15 @@ model EntryPoint {
   proxyProtocol   Boolean             @default(false)  // Enable PROXY protocol (L4)
   forwardedHeaders Boolean            @default(true)   // Trust forwarded headers (L7)
 
+  // transport.respondingTimeouts (seconds, 0 = unlimited). Traefik v3 defaults
+  // are read=60s / write=0 / idle=180s; the 60s readTimeout kills any upload
+  // longer than a minute (docker push of a ~300MB layer is ONE >60s PATCH).
+  // Defaults here: readTimeout raised to 600s (the fix), write/idle kept at
+  // Traefik's own defaults so nothing else changes behaviour.
+  readTimeoutSec  Int                 @default(600)
+  writeTimeoutSec Int                 @default(0)
+  idleTimeoutSec  Int                 @default(180)
+
   // Description for UI
   description     String?
 

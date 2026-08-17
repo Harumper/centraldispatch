@@ -35,6 +35,9 @@ router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), va
       certResolver,
       proxyProtocol,
       forwardedHeaders,
+      readTimeoutSec,
+      writeTimeoutSec,
+      idleTimeoutSec,
       description
     } = req.body;
 
@@ -78,6 +81,9 @@ router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), va
         certResolver,
         proxyProtocol: proxyProtocol || false,
         forwardedHeaders: forwardedHeaders !== false,
+        readTimeoutSec,
+        writeTimeoutSec,
+        idleTimeoutSec,
         description
       }
     });
@@ -131,6 +137,9 @@ router.put('/instances/:id/entrypoints/:epId', requirePermission('traefik:write'
         certResolver: updates.certResolver,
         proxyProtocol: updates.proxyProtocol,
         forwardedHeaders: updates.forwardedHeaders,
+        readTimeoutSec: updates.readTimeoutSec,
+        writeTimeoutSec: updates.writeTimeoutSec,
+        idleTimeoutSec: updates.idleTimeoutSec,
         description: updates.description
       }
     });
