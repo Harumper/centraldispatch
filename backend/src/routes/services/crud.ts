@@ -52,7 +52,6 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
       name,
       description,
       type,
-      protocol,
       healthEndpoint,
       healthCheckMethod,
       healthCheckInterval,
@@ -92,7 +91,6 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
         name,
         description,
         type: type || 'HTTP',
-        protocol: protocol || 'http',
         healthEndpoint,
         healthCheckMethod: healthCheckMethod || 'TCP',
         healthCheckInterval: healthCheckInterval || 60,
@@ -183,7 +181,6 @@ router.put('/:id', requirePermission('services:write'), validateBody(UpdateServi
         name: updates.name,
         description: updates.description,
         type: updates.type,
-        protocol: updates.protocol,
         healthEndpoint: updates.healthEndpoint,
         healthCheckMethod: updates.healthCheckMethod,
         healthCheckInterval: updates.healthCheckInterval,
@@ -250,7 +247,6 @@ router.post('/migrate-orphans', requirePermission('services:write'), async (req,
       const service = await prisma.service.create({
         data: {
           name: route.serviceName || route.name,
-          protocol: route.type === 'HTTP' ? 'http' : route.type.toLowerCase(),
           type: route.type,
           backends: normalized.length > 0 ? {
             create: normalized.map((b) => ({

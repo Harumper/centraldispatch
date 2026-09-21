@@ -147,7 +147,8 @@ export async function restoreService(raw: Record<string, unknown>, ctx: Context)
       name,
       description: (raw.description as string) || null,
       type: (raw.type as ServiceType) || 'HTTP',
-      protocol: (raw.protocol as string) || 'http',
+      // Legacy snapshots carry a service-level `protocol`; the scheme now lives
+      // on each backend junction only, so that field is read-tolerantly ignored.
       loadBalancer: (raw.loadBalancer as boolean) ?? false,
       backends: junctions.length > 0 ? { create: junctions } : undefined,
     },

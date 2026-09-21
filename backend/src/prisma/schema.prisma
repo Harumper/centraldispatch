@@ -327,7 +327,6 @@ model Service {
   description     String?
 
   type            ServiceType   @default(HTTP)
-  protocol        String        @default("http")
 
   // Load Balancer settings
   loadBalancer        Boolean               @default(false)

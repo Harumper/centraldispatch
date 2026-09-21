@@ -114,6 +114,7 @@ export default function BackendsSection({ service, isOpen, onRefresh }: Backends
                     className="px-2 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500">
                     <option value="http">http</option>
                     <option value="https">https</option>
+                    <option value="h2c">h2c</option>
                     <option value="tcp">tcp</option>
                     <option value="udp">udp</option>
                   </select>

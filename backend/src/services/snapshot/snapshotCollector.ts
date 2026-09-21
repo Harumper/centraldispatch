@@ -47,7 +47,6 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       name: s.name,
       description: s.description,
       type: s.type,
-      protocol: s.protocol,
       loadBalancer: s.loadBalancer,
       lbStrategy: s.lbStrategy,
       backends: s.backends.map(j => ({

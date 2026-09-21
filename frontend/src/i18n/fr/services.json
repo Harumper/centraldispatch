@@ -38,7 +38,6 @@
   "general": {
     "serviceInfo": "Informations du service",
     "name": "Nom",
-    "protocol": "Protocole",
     "environment": "Environnement",
     "healthEndpoint": "Endpoint de santé",
     "healthCheckMethod": "Méthode de vérification",
@@ -121,8 +120,7 @@
     "backendServers": "Serveurs backend",
     "stickySessions": "Sessions persistantes",
     "healthCheck": "Vérification de santé",
-    "passHostHeader": "Transmettre l'en-tête Host",
-    "backendProtocol": "Protocole backend"
+    "passHostHeader": "Transmettre l'en-tête Host"
   },
   "wizardDomain": {
     "associateDescription": "Associez ce service à un domaine pour créer une route.",

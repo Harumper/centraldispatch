@@ -136,7 +136,7 @@ export default function ServiceNew() {
       const domainId = formData.domainId;
       const svcData: Record<string, unknown> = {
         name: formData.name, description: formData.description,
-        type: formData.routeType, protocol: formData.protocol,
+        type: formData.routeType,
         healthEndpoint: formData.healthEndpoint,
         healthCheckMethod: formData.healthCheckMethod,
         healthCheckInterval: formData.healthCheckInterval,

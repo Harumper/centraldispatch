@@ -73,7 +73,6 @@ export interface ServiceFormData {
   host: string;
   port: number | '';
   type: ServiceType;
-  protocol: string;
   loadBalancer: boolean;
   lbStrategy: LoadBalancerStrategy;
   lbStickySessions: boolean;

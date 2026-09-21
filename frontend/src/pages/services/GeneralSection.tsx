@@ -14,7 +14,7 @@ interface GeneralSectionProps {
 }
 
 interface InfoForm {
-  name: string; description: string; protocol: string;
+  name: string; description: string;
   type: string;
   environment: string; healthEndpoint: string; tags: string;
   healthCheckMethod: string; healthCheckInterval: string;
@@ -46,7 +46,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<InfoForm>({
-    name: '', description: '', protocol: 'http',
+    name: '', description: '',
     type: 'HTTP',
     environment: '', healthEndpoint: '', tags: '',
     healthCheckMethod: 'TCP', healthCheckInterval: '60',
@@ -66,7 +66,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
     };
     setForm({
       name: s.name || '', description: s.description || '',
-      protocol: s.protocol || 'http',
       type: s.type || 'HTTP',
       environment: s.environment || '',
       healthEndpoint: s.healthEndpoint || '', tags: s.tags?.join(', ') || '',
@@ -99,7 +98,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
 
   const handleSave = () => {
     updateMut.mutate({
-      name: form.name, description: form.description, protocol: form.protocol,
+      name: form.name, description: form.description,
       type: form.type,
       environment: form.environment, healthEndpoint: form.healthEndpoint,
       healthCheckMethod: form.healthCheckMethod, healthCheckInterval: parseInt(form.healthCheckInterval) || 60,
@@ -149,13 +148,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
                   <option value="HTTP">HTTP</option>
                   <option value="TCP">TCP</option>
                   <option value="UDP">UDP</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm text-content-secondary mb-1 block">{t('services:general.protocol')}</label>
-                <select value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })} className={inputClass}>
-                  <option value="http">HTTP</option><option value="https">HTTPS</option>
-                  <option value="h2c">H2C</option><option value="tcp">TCP</option><option value="udp">UDP</option>
                 </select>
               </div>
               <div>
@@ -225,7 +217,6 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
         <div className="grid grid-cols-2 gap-6">
           <InfoCard label={t('services:general.name')} value={service.name} />
           <InfoCard label={t('services:general.type', 'Type')} value={s.type || 'HTTP'} />
-          <InfoCard label={t('services:general.protocol')} value={service.protocol?.toUpperCase()} />
           <InfoCard label={t('services:general.description')} value={service.description || '-'} />
           <InfoCard label={t('services:general.environment')} value={service.environment || '-'} />
           <InfoCard label={t('services:general.healthCheckMethod')} value={service.healthCheckMethod || 'TCP'} />

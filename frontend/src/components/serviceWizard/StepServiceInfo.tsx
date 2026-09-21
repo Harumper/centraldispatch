@@ -100,6 +100,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
             >
               <option value="http">http</option>
               <option value="https">https</option>
+              <option value="h2c">h2c</option>
               <option value="tcp">tcp</option>
               <option value="udp">udp</option>
             </select>
@@ -143,6 +144,7 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
                   >
                     <option value="http">http</option>
                     <option value="https">https</option>
+                    <option value="h2c">h2c</option>
                     <option value="tcp">tcp</option>
                     <option value="udp">udp</option>
                   </select>
@@ -211,22 +213,6 @@ export default function StepServiceInfo({ formData, setFormData }: StepServiceIn
           </div>
         </div>
       )}
-
-      {/* Protocol */}
-      <div>
-        <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.backendProtocol')}</label>
-        <select
-          value={formData.protocol}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, protocol: e.target.value })}
-          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
-        >
-          <option value="http">HTTP</option>
-          <option value="https">HTTPS</option>
-          <option value="h2c">H2C (HTTP/2 sans TLS)</option>
-          <option value="tcp">TCP</option>
-          <option value="udp">UDP</option>
-        </select>
-      </div>
 
       <label className="flex items-start gap-3 p-3 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
         <input

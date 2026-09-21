@@ -11,7 +11,7 @@ interface JsonRoute {
   serviceUrl: string;
   pathPrefix?: string | null;
   websocket?: boolean;
-  service?: { protocol?: string | null } | null;
+  service?: { protocol?: string | null; backends?: Array<{ protocol?: string | null }> } | null;
 }
 
 interface JsonDomain {
@@ -37,7 +37,10 @@ function jsonToFlat(data: JsonExport): Record<string, unknown> {
       };
       if (route.pathPrefix) entry.pathPrefix = route.pathPrefix;
       if (route.websocket) entry.websocket = true;
-      if (route.service?.protocol === 'https') entry.option = 'insecureTransport';
+      // Standard export carries the primary scheme as `protocol`; full export carries backends[].
+      const usesHttps = route.service?.protocol === 'https'
+        || !!route.service?.backends?.some(b => b.protocol === 'https');
+      if (usesHttps) entry.option = 'insecureTransport';
       out[key] = entry;
     }
   }

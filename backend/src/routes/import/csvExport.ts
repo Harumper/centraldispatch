@@ -55,7 +55,7 @@ router.get('/csv/export', async (req, res) => {
           serviceName: route.service?.name || '',
           serviceHost: route.service?.backends?.[0]?.backend?.host || '',
           servicePort: route.service?.backends?.[0]?.port ?? '',
-          serviceProtocol: route.service?.protocol || '',
+          serviceProtocol: route.service?.backends?.[0]?.protocol || '',
           serviceType: route.service?.type || '',
           environment: route.service?.environment || '',
           tags: route.service?.tags.join(';') || '',

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import yaml from 'js-yaml';
-import { parseFilters, filtersToText, fetchDomainsWithRoutes, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
+import { parseFilters, filtersToText, fetchDomainsWithRoutes, serviceUsesHttps, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
 
 const router = Router();
 
@@ -19,7 +19,7 @@ function buildDomainYaml(domainName: string, routes: RouteForExport[], detail: E
     if (detail === 'minimal') { entries[key] = entry; continue; }
 
     if (route.pathPrefix) entry.pathPrefix = route.pathPrefix;
-    if (route.service?.protocol === 'https') entry.option = 'insecureTransport';
+    if (serviceUsesHttps(route.service)) entry.option = 'insecureTransport';
     if (route.service?.environment) entry.environment = route.service.environment;
     if (route.service?.tags.length) entry.tags = route.service.tags;
     if (route.service?.healthEndpoint) entry.healthEndpoint = route.service.healthEndpoint;
@@ -39,7 +39,6 @@ function buildDomainYaml(domainName: string, routes: RouteForExport[], detail: E
         const svcEntry: Record<string, unknown> = {
           name: route.service.name,
           type: route.service.type,
-          protocol: route.service.protocol,
         };
         if (route.service.loadBalancer) {
           svcEntry.loadBalancer = true;
@@ -49,6 +48,7 @@ function buildDomainYaml(domainName: string, routes: RouteForExport[], detail: E
           const first = backends[0];
           svcEntry.host = first.host;
           svcEntry.port = first.port;
+          svcEntry.protocol = first.protocol;
         }
         entry.service = svcEntry;
       }

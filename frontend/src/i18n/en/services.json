@@ -38,7 +38,6 @@
   "general": {
     "serviceInfo": "Service Information",
     "name": "Name",
-    "protocol": "Protocol",
     "environment": "Environment",
     "healthEndpoint": "Health Endpoint",
     "healthCheckMethod": "Health Check Method",
@@ -121,8 +120,7 @@
     "backendServers": "Backend Servers",
     "stickySessions": "Sticky Sessions",
     "healthCheck": "Health Check",
-    "passHostHeader": "Pass Host Header",
-    "backendProtocol": "Backend Protocol"
+    "passHostHeader": "Pass Host Header"
   },
   "wizardDomain": {
     "associateDescription": "Associate this service with a domain to create a route.",

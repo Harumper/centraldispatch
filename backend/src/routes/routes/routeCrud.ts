@@ -106,7 +106,6 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
       const autoService = await prisma.service.create({
         data: {
           name: serviceName || routeName,
-          protocol: routeType === 'HTTP' ? 'http' : routeType.toLowerCase(),
           type: routeType,
           backends: normalized.length > 0 ? {
             create: normalized.map((b) => ({

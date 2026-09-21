@@ -13,7 +13,6 @@ import { formatDateTime } from '../../utils/formatDate';
 interface ServiceInfoForm {
   name: string;
   description: string;
-  protocol: string;
   healthEndpoint: string;
   environment: string;
   tags: string;
@@ -38,14 +37,14 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
 
   const [serviceForm, setServiceForm] = useState<ServiceInfoForm>({
     name: '', description: '',
-    protocol: 'http', healthEndpoint: '', environment: '', tags: '',
+    healthEndpoint: '', environment: '', tags: '',
   });
 
   useEffect(() => {
     if (service) {
       setServiceForm({
         name: service.name || '', description: service.description || '',
-        protocol: service.protocol || 'http', healthEndpoint: service.healthEndpoint || '',
+        healthEndpoint: service.healthEndpoint || '',
         environment: service.environment || '', tags: service.tags?.join(', ') || '',
       });
     }
@@ -67,7 +66,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
   const handleSaveService = () => {
     const data: Record<string, unknown> = {
       name: serviceForm.name, description: serviceForm.description,
-      protocol: serviceForm.protocol, healthEndpoint: serviceForm.healthEndpoint,
+      healthEndpoint: serviceForm.healthEndpoint,
       environment: serviceForm.environment,
       tags: serviceForm.tags ? serviceForm.tags.split(/[\s,]+/).map((t) => t.trim()).filter(Boolean) : [],
     };
@@ -78,7 +77,7 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
     setIsEditing(false);
     setServiceForm({
       name: service.name || '', description: service.description || '',
-      protocol: service.protocol || 'http', healthEndpoint: service.healthEndpoint || '',
+      healthEndpoint: service.healthEndpoint || '',
       environment: service.environment || '', tags: service.tags?.join(', ') || '',
     });
   };
@@ -119,18 +118,6 @@ export default function ServiceInfoSection({ service, isOpen, onToggle, onRefres
                 <input type="text" value={serviceForm.description}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setServiceForm({ ...serviceForm, description: e.target.value })}
                   className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm text-content-secondary mb-1">{t('services:general.protocol')}</label>
-                <select value={serviceForm.protocol}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setServiceForm({ ...serviceForm, protocol: e.target.value })}
-                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm">
-                  <option value="http">HTTP</option>
-                  <option value="https">HTTPS</option>
-                  <option value="h2c">H2C</option>
-                  <option value="tcp">TCP</option>
-                  <option value="udp">UDP</option>
-                </select>
               </div>
               <div>
                 <label className="block text-sm text-content-secondary mb-1">{t('services:general.healthEndpoint')}</label>

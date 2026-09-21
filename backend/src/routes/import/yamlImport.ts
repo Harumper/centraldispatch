@@ -112,7 +112,6 @@ async function processEntry(
       data: {
         name: entry.name,
         description: `Backend for ${entry.fullDomain}`,
-        protocol: entry.targetInfo.protocol,
         type: entry.targetInfo.protocol.toUpperCase() as ServiceType,
         backends: {
           create: [{

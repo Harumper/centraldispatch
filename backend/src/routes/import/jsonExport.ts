@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { parseFilters, fetchDomainsWithRoutes, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
+import { parseFilters, fetchDomainsWithRoutes, primaryScheme, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
 
 const router = Router();
 
@@ -34,7 +34,7 @@ function projectRoute(r: DomainWithRoutes['routes'][number], detail: ExportDetai
       websocket: r.websocket,
       service: r.service ? {
         name: r.service.name,
-        protocol: r.service.protocol,
+        protocol: primaryScheme(r.service),
         environment: r.service.environment,
         tags: r.service.tags,
         healthEndpoint: r.service.healthEndpoint,

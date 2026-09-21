@@ -37,7 +37,6 @@ export interface DomainWithRoutes {
     service: {
       id: string;
       name: string;
-      protocol: string | null;
       environment: string | null;
       tags: string[];
       healthEndpoint: string | null;
@@ -55,6 +54,16 @@ export interface DomainWithRoutes {
 }
 
 const VALID_DETAILS: readonly ExportDetail[] = ['minimal', 'standard', 'full'] as const;
+
+/** Scheme of the primary (first) backend junction — the only place a scheme lives. */
+export function primaryScheme(service: { backends: Array<{ protocol: string }> } | null | undefined): string {
+  return service?.backends?.[0]?.protocol || '';
+}
+
+/** True when at least one backend junction talks https (legacy `insecureTransport` export flag). */
+export function serviceUsesHttps(service: { backends: Array<{ protocol: string }> } | null | undefined): boolean {
+  return !!service?.backends?.some(j => j.protocol === 'https');
+}
 
 /** Parse filters from query parameters. */
 export function parseFilters(req: Request): ExportFilters {
@@ -95,7 +104,7 @@ export async function fetchDomainsWithRoutes(filters: ExportFilters): Promise<Do
         include: {
           service: {
             select: {
-              id: true, name: true, protocol: true, environment: true,
+              id: true, name: true, environment: true,
               tags: true, healthEndpoint: true, type: true,
               loadBalancer: true, lbStrategy: true,
               backends: {

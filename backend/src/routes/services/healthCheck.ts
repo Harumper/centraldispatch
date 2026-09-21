@@ -140,7 +140,7 @@ export async function performHealthCheck(
   service: Service,
   preloadedBackends?: JunctionWithBackend[]
 ): Promise<{ status: string; responseTime: number | null }> {
-  const { protocol, healthEndpoint, healthCheckMethod } = service;
+  const { healthEndpoint, healthCheckMethod } = service;
 
   if (healthCheckMethod === 'NONE') {
     return { status: 'UNKNOWN', responseTime: null };
@@ -187,7 +187,7 @@ export async function performHealthCheck(
   // HTTP HEAD or GET check. Keep the hostname in the URL (Host header / TLS SNI
   // correctness); the resolved IP was already validated above. redirect:'manual'
   // so a 3xx is treated as a result, never followed to an internal target.
-  const baseUrl = backends.length > 0 ? junctionUrl(backends[0]) : `${protocol}://${targetHost}:${targetPort}`;
+  const baseUrl = junctionUrl(backends[0]);
   const url = `${baseUrl}${healthEndpoint || '/'}`;
   const method = healthCheckMethod === 'HEAD' ? 'HEAD' : 'GET';
 

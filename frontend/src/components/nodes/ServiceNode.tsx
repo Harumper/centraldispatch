@@ -36,7 +36,6 @@ interface ServiceNodeData {
   status: ServiceStatus;
   host?: string | null;
   port?: number | null;
-  protocol?: string;
   environment?: string | null;
   loadBalancer?: boolean;
   lbStrategy?: LoadBalancerStrategy | null;
@@ -167,7 +166,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
               ) : (
                 <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
               )}
-              <span className="font-mono">{data.protocol}://{data.host}:{data.port}</span>
+              <span className="font-mono">{data.backends?.[0]?.protocol || 'http'}://{data.host}:{data.port}</span>
             </div>
           )}
         </div>

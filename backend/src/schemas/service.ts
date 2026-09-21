@@ -42,7 +42,6 @@ export const CreateServiceSchema = z.object({
   name: Identifier,
   description: Description,
   type: ServiceTypeSchema.optional(),
-  protocol: ProtocolSchema.optional(),
   healthEndpoint: z.string().max(256).nullable().optional(),
   healthCheckMethod: HealthCheckMethodSchema.optional(),
   healthCheckInterval: z.number().int().min(10).max(3600).optional(),

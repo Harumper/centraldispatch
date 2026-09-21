@@ -180,7 +180,6 @@ export interface Service {
   host?: string | null;
   port?: number | null;
   type: ServiceType;
-  protocol: string;
   loadBalancer: boolean;
   lbStrategy: LoadBalancerStrategy;
   lbStickySessions: boolean;
