@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
         },
         routes: true,
         dynHost: {
-          select: { id: true, enabled: true, lastIp: true, lastUpdate: true, provider: true }
+          select: { id: true, enabled: true, lastIp: true, lastUpdate: true, lastError: true, provider: true }
         },
         localCertificate: {
           select: { id: true, generatedAt: true, expiresAt: true }

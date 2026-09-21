@@ -2,7 +2,7 @@
  * Shared wrapper for every list-view row. Guarantees identical padding,
  * border radius, icon size, gap, font sizes across all pages.
  */
-import DataViewIcon from './DataViewIcon';
+import DataViewIcon, { type StatusDotColor } from './DataViewIcon';
 import DataViewActions from './DataViewActions';
 
 interface Badge {
@@ -27,10 +27,12 @@ interface DataViewListItemProps {
   icon: React.ComponentType<{ className?: string }>;
   iconColor?: string;
   iconBg?: string;
-  statusDot?: 'green' | 'red' | null;
+  statusDot?: StatusDotColor | null;
 
   /** Left border accent color (e.g. 'border-green-500/30') */
   borderColor?: string;
+  /** Native tooltip on the row (e.g. health reasons) */
+  tooltip?: string;
 
   /** Title line */
   title: string;
@@ -49,13 +51,14 @@ interface DataViewListItemProps {
 }
 
 export default function DataViewListItem({
-  onClick, icon, iconColor, iconBg, statusDot, borderColor,
+  onClick, icon, iconColor, iconBg, statusDot, borderColor, tooltip,
   title, badges, meta, tags,
   detailTo, primaryAction, menuActions,
 }: DataViewListItemProps) {
   return (
     <div
       onClick={onClick}
+      title={tooltip}
       className={`bg-surface-secondary rounded-xl p-5 border transition-colors cursor-pointer hover:border-border-secondary flex items-center gap-4 ${borderColor ?? 'border-border'}`}
     >
       <DataViewIcon icon={icon} color={iconColor} bg={iconBg} statusDot={statusDot} />

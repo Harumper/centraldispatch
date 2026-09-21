@@ -27,7 +27,9 @@ const statusConfig: Record<string, {
   label: string;
 }> = {
   RUNNING: { icon: CheckCircleIcon, bg: 'bg-green-500/20', text: 'text-green-400', dot: 'bg-green-400', label: 'Running' },
-  STOPPED: { icon: XCircleIcon, bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400', label: 'Stopped' },
+  ERROR: { icon: XCircleIcon, bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400', label: 'Error' },
+  // STOPPED and PENDING are intended states, not failures → grey, never red.
+  STOPPED: { icon: XCircleIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'Stopped' },
   PENDING: { icon: ClockIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'Not deployed' },
 };
 

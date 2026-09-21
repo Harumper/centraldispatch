@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, ArrowPathIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
+import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
 import type { DomainWithCounts } from './types';
 
 const providerColors: Record<string, string> = {
@@ -15,6 +16,9 @@ export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const hasSyncError = d.syncStatus === 'SYNC_FAILED';
+  const health = domainCardHealth(d);
+  const hc = healthClasses(health.level);
+  const tooltip = health.reasons.map(r => t(`common:health.${r}`, HEALTH_REASON_LABELS[r])).join(' · ') || undefined;
 
   const badges = [
     { label: d.provider, className: providerColors[d.provider] ?? '' },
@@ -35,9 +39,11 @@ export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props
     <DataViewListItem
       onClick={() => navigate(`/domains/${d.id}`)}
       icon={GlobeAltIcon}
-      iconColor={hasSyncError ? 'text-red-400' : 'text-content-secondary'}
-      iconBg={hasSyncError ? 'bg-red-500/20' : 'bg-surface-tertiary'}
-      borderColor={hasSyncError ? 'border-red-500/30' : 'border-border'}
+      iconColor={hc.iconColor ?? 'text-content-secondary'}
+      iconBg={hc.iconBg ?? 'bg-surface-tertiary'}
+      statusDot={hc.statusDot}
+      borderColor={hc.borderColor}
+      tooltip={tooltip}
       title={d.name}
       badges={badges}
       meta={meta}

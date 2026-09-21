@@ -7,12 +7,16 @@ interface DataViewIconProps {
   icon: React.ComponentType<{ className?: string }>;
   color?: string;        // e.g. 'text-green-400'
   bg?: string;           // e.g. 'bg-green-500/20'
-  statusDot?: 'green' | 'red' | null;
+  statusDot?: StatusDotColor | null;
 }
 
-const dotColors = {
+export type StatusDotColor = 'green' | 'red' | 'yellow' | 'gray';
+
+const dotColors: Record<StatusDotColor, string> = {
   green: 'bg-green-400',
   red: 'bg-red-400',
+  yellow: 'bg-yellow-400',
+  gray: 'bg-gray-400',
 };
 
 export default function DataViewIcon({ icon: Icon, color = 'text-content-secondary', bg = 'bg-surface-tertiary', statusDot }: DataViewIconProps) {

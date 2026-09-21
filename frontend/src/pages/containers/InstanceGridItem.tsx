@@ -1,11 +1,16 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ServerStackIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
+import { instanceCardHealth, healthClasses, instanceStatusBadgeClass, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
 import type { TraefikInstance } from '../../types/models';
 
 export default function InstanceGridItem({ instance: i }: { instance: TraefikInstance }) {
+  const { t } = useTranslation(['common']);
   const navigate = useNavigate();
-  const isRunning = i.status === 'RUNNING';
+  const health = instanceCardHealth(i);
+  const hc = healthClasses(health.level);
+  const tooltip = health.reasons.map(r => t(`common:health.${r}`, HEALTH_REASON_LABELS[r])).join(' · ') || undefined;
 
   const badges = [
     {
@@ -14,7 +19,7 @@ export default function InstanceGridItem({ instance: i }: { instance: TraefikIns
     },
     {
       label: i.status,
-      className: isRunning ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300',
+      className: instanceStatusBadgeClass(i.status),
     },
   ];
 
@@ -22,9 +27,11 @@ export default function InstanceGridItem({ instance: i }: { instance: TraefikIns
     <DataViewGridItem
       onClick={() => navigate(`/containers/${i.id}`)}
       icon={ServerStackIcon}
-      iconColor={i.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400'}
-      iconBg={i.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20'}
-      borderColor={isRunning ? 'border-green-500/30' : undefined}
+      iconColor={hc.iconColor ?? (i.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400')}
+      iconBg={hc.iconBg ?? (i.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20')}
+      statusDot={hc.statusDot}
+      borderColor={hc.borderColor}
+      tooltip={tooltip}
       title={i.name}
       badges={badges}
       footerLeft={`${i.domains?.length || 0} domains`}

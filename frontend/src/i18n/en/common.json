@@ -85,6 +85,16 @@
     "cameFromServiceSettings": "service settings",
     "cameFromPrevious": "the previous page"
   },
+  "health": {
+    "sync_failed": "DNS sync failed",
+    "unassigned": "Routes defined but no Traefik instance assigned",
+    "dynhost_error": "DynHost update failed",
+    "no_routes": "No routes — nothing to monitor",
+    "instance_error": "Container is down",
+    "config_dirty": "Configuration not applied yet",
+    "not_deployed": "Not deployed",
+    "stopped": "Stopped"
+  },
   "skipToContent": "Skip to content",
   "sidebarLabel": "Main navigation",
   "closeDialog": "Close dialog"

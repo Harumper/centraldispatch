@@ -2,7 +2,7 @@
  * Shared wrapper for every grid-view card. Guarantees identical padding,
  * border radius, icon size, gap across all pages.
  */
-import DataViewIcon from './DataViewIcon';
+import DataViewIcon, { type StatusDotColor } from './DataViewIcon';
 
 interface Badge {
   label: string;
@@ -16,8 +16,10 @@ interface DataViewGridItemProps {
   icon: React.ComponentType<{ className?: string }>;
   iconColor?: string;
   iconBg?: string;
-  statusDot?: 'green' | 'red' | null;
+  statusDot?: StatusDotColor | null;
   borderColor?: string;
+  /** Native tooltip on the card (e.g. health reasons) */
+  tooltip?: string;
 
   title: string;
   subtitle?: string;
@@ -31,12 +33,13 @@ interface DataViewGridItemProps {
 }
 
 export default function DataViewGridItem({
-  onClick, icon, iconColor, iconBg, statusDot, borderColor,
+  onClick, icon, iconColor, iconBg, statusDot, borderColor, tooltip,
   title, subtitle, badges, tags, footerLeft, footerRight,
 }: DataViewGridItemProps) {
   return (
     <div
       onClick={onClick}
+      title={tooltip}
       className={`bg-surface-secondary rounded-xl p-5 border transition-colors cursor-pointer hover:border-border-secondary ${borderColor ?? 'border-border'}`}
     >
       {/* Header: icon + title */}

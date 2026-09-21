@@ -85,6 +85,16 @@
     "cameFromServiceSettings": "les paramètres d'un service",
     "cameFromPrevious": "la page précédente"
   },
+  "health": {
+    "sync_failed": "Synchronisation DNS en échec",
+    "unassigned": "Routes définies mais aucune instance Traefik affectée",
+    "dynhost_error": "Mise à jour DynHost en échec",
+    "no_routes": "Aucune route — rien à surveiller",
+    "instance_error": "Conteneur arrêté de manière inattendue",
+    "config_dirty": "Configuration non appliquée",
+    "not_deployed": "Non déployée",
+    "stopped": "Arrêtée"
+  },
   "skipToContent": "Aller au contenu",
   "sidebarLabel": "Navigation principale",
   "closeDialog": "Fermer le dialogue"

@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
+import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
 import type { DomainWithCounts } from './types';
 
 interface DomainGridItemProps {
@@ -10,9 +11,12 @@ interface DomainGridItemProps {
 }
 
 export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridItemProps) {
-  const { t } = useTranslation(['domains']);
+  const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const hasSyncError = d.syncStatus === 'SYNC_FAILED';
+  const health = domainCardHealth(d);
+  const hc = healthClasses(health.level);
+  const tooltip = health.reasons.map(r => t(`common:health.${r}`, HEALTH_REASON_LABELS[r])).join(' · ') || undefined;
 
   const badges = [
     ...(hasSyncError
@@ -33,9 +37,11 @@ export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridIte
     <DataViewGridItem
       onClick={() => navigate(`/domains/${d.id}`)}
       icon={GlobeAltIcon}
-      iconColor={hasSyncError ? 'text-red-400' : 'text-content-secondary'}
-      iconBg={hasSyncError ? 'bg-red-500/20' : 'bg-surface-tertiary'}
-      borderColor={hasSyncError ? 'border-red-500/30' : undefined}
+      iconColor={hc.iconColor ?? 'text-content-secondary'}
+      iconBg={hc.iconBg ?? 'bg-surface-tertiary'}
+      statusDot={hc.statusDot}
+      borderColor={hc.borderColor}
+      tooltip={tooltip}
       title={d.name}
       subtitle={d.provider}
       badges={badges}
