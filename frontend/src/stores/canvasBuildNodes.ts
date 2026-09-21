@@ -1,13 +1,21 @@
 import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
-const NODE_W = 240;
-const NODE_H = 120;
+export const NODE_W = 240;
+export const NODE_H = 120;
 
 // Y position of each layer — not uniform so we can breathe around internet
 // and give domains more room below their dispatcher.
 // Index matches nodeLayer(): 0=internet, 1=master, 2=waf, 3=dispatcher, 4=domain, 5=service
-const LAYER_Y = [0, 280, 440, 600, 880, 1080];
+export const LAYER_Y = [0, 280, 440, 600, 880, 1080];
+
+/**
+ * Free vertical corridor between the bottom of the master row and the top of
+ * the WAF row. Master → dispatcher edges run their horizontal segment this far
+ * below the master's bottom handle (mid-corridor), so it never crosses a WAF
+ * card. Derived from the rows above: move LAYER_Y and the bus follows.
+ */
+export const MASTER_BUS_OFFSET = Math.floor((LAYER_Y[2] - (LAYER_Y[1] + NODE_H)) / 2);
 
 /**
  * Horizontal gap between sibling subtrees, depending on the PARENT's layer.
@@ -144,11 +152,13 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
   }
 }
 
-function makeEdge(id: string, source: string, target: string, color: string, label?: string): Edge {
+type CanvasEdgeType = 'smoothstep' | 'masterBusEdge';
+
+function makeEdge(id: string, source: string, target: string, color: string, label?: string, type: CanvasEdgeType = 'smoothstep'): Edge {
   const edge: Edge = {
     id, source, target,
     sourceHandle: 'bottom', targetHandle: 'top',
-    type: 'smoothstep', animated: true,
+    type, animated: true,
     style: { stroke: color, ...EDGE_STYLE },
   };
   if (label !== undefined) {
@@ -170,8 +180,8 @@ function getServicesForDomain(services: Service[], domainId: string): Service[] 
 }
 
 /**
- * Build canvas nodes and edges with ELK.js auto-layout.
- * Returns a Promise — ELK layout is async.
+ * Build canvas nodes and edges with the home-grown centered tree layout
+ * (applyCenteredLayout). Async signature kept for the call sites that await it.
  */
 export async function buildCanvasFromApi(
   traefikInstances: TraefikInstance[],
@@ -227,7 +237,8 @@ function buildGlobalView(
       edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf));
       edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
     } else {
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik));
+      // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
+      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge'));
     }
   });
 
@@ -301,7 +312,8 @@ function buildDomainDetailView(
       edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf));
       edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
     } else {
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik));
+      // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
+      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge'));
     }
   });
 

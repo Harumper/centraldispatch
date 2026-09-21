@@ -5,7 +5,7 @@ import Layout from './components/Layout';
 import { ConfirmProvider } from './components/ConfirmModal';
 import Dashboard from './pages/Dashboard';
 
-// Lazy-load Canvas (pulls in reactflow + elkjs, ~200KB)
+// Lazy-load Canvas (pulls in reactflow, ~200KB)
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';

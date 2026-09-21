@@ -19,6 +19,7 @@ import ServiceContainerNode from '../components/nodes/ServiceContainerNode';
 import InternetNode from '../components/nodes/InternetNode';
 import WafNode from '../components/nodes/WafNode';
 import SwitchEdge from '../components/edges/SwitchEdge';
+import MasterBusEdge from '../components/edges/MasterBusEdge';
 import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasControls from './canvas/CanvasControls';
 import { useCanvasData } from './canvas/useCanvasData';
@@ -36,6 +37,7 @@ const nodeTypes = {
 
 const edgeTypes = {
   switchEdge: SwitchEdge,
+  masterBusEdge: MasterBusEdge,
 };
 
 /** MiniMap node color resolver. */

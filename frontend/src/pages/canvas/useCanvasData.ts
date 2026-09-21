@@ -116,10 +116,11 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   // --- Event handlers ---
 
-  // Dagre handles all positioning — drag is for temporary adjustments only
+  // The centered tree layout (canvasBuildNodes) owns all positioning — drag is
+  // for temporary adjustments only.
   const onNodeDragStop = useCallback(
     (_event: React.MouseEvent, _node: Node) => {
-      // No persistence needed — dagre recalculates on next load
+      // No persistence needed — the layout recalculates on next load
     },
     []
   );
