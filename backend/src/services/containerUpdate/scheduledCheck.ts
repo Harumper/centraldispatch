@@ -59,7 +59,15 @@ function isInMaintenanceWindow(config: UpdateConfig): boolean {
  * Optionally auto-updates if configured and within maintenance window.
  */
 type CheckOutcome =
-  | { status: 'available'; instanceId: string; instanceName: string; imageName: string; checkResult: Awaited<ReturnType<typeof checkContainerUpdate>> }
+  | {
+      status: 'available';
+      instanceId: string;
+      instanceName: string;
+      imageName: string;
+      checkResult: Awaited<ReturnType<typeof checkContainerUpdate>>;
+      /** Lot E: this (instance, remote digest) pair was already logged by an earlier scan. */
+      alreadyNotified: boolean;
+    }
   | { status: 'uptodate' }
   | { status: 'notfound' }
   | { status: 'error' };
@@ -112,6 +120,18 @@ async function checkOneInstance(instance: TraefikInstance): Promise<CheckOutcome
 
     const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
 
+    // Lot E — notification dedup key = (instance, remote digest). A digest already
+    // logged as available by an EARLIER scan was announced then; re-announcing it on
+    // every scan is the daily-alert noise. Read BEFORE this scan's own log row is
+    // written so the current check never counts as "seen before". A different
+    // digest (a second re-push) has no prior row → it is announced as new.
+    const alreadyNotified = checkResult.updateAvailable && !!checkResult.remoteDigest
+      ? !!(await prisma.containerUpdateLog.findFirst({
+          where: { instanceId: instance.id, newDigest: checkResult.remoteDigest, updateAvailable: true },
+          select: { id: true }
+        }))
+      : false;
+
     // Log the check
     await prisma.containerUpdateLog.create({
       data: {
@@ -127,7 +147,7 @@ async function checkOneInstance(instance: TraefikInstance): Promise<CheckOutcome
 
     if (checkResult.updateAvailable) {
       console.log(`[ContainerUpdate] Update available for ${instance.name}`);
-      return { status: 'available', instanceId: instance.id, instanceName: instance.name, imageName, checkResult };
+      return { status: 'available', instanceId: instance.id, instanceName: instance.name, imageName, checkResult, alreadyNotified };
     }
 
     console.log(`[ContainerUpdate] ${instance.name} is up to date`);
@@ -179,7 +199,9 @@ async function scanForUpdates(config: UpdateConfig): Promise<CheckAllResult> {
       ...outcome.checkResult
     });
 
-    if (config.notifyOnAvailable) {
+    // Lot E: announce a digest once per instance. The `updates` list above stays
+    // complete (UI pending list, runAutoUpdates targets); only the repeat alert is cut.
+    if (config.notifyOnAvailable && !outcome.alreadyNotified) {
       await notifyContainerUpdateAvailable(outcome.instanceName, outcome.imageName, outcome.checkResult.remoteDigest);
     }
   }

@@ -24,7 +24,7 @@ const findMany = jest.fn(async (args?: { where?: { autoUpdate?: boolean } }) => 
 jest.unstable_mockModule('../src/config/database.js', () => ({
   default: {
     traefikInstance: { findMany },
-    containerUpdateLog: { create: async () => ({}) },
+    containerUpdateLog: { create: async () => ({}), findFirst: async () => null },
     containerUpdateConfig: { update: async () => ({}) }
   }
 }));

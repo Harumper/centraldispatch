@@ -25,7 +25,7 @@ const configUpdate = jest.fn(async () => ({}));
 jest.unstable_mockModule('../src/config/database.js', () => ({
   default: {
     traefikInstance: { findMany },
-    containerUpdateLog: { create: logCreate },
+    containerUpdateLog: { create: logCreate, findFirst: async () => null },
     containerUpdateConfig: { update: configUpdate }
   }
 }));
