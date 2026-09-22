@@ -1,8 +1,8 @@
 /**
- * Lot 1b — the creation page wired on the shared model must POST exactly what
- * it posted before. The form is driven through the DOM (real steps, real
- * BackendInput), the API client is mocked, and the captured payloads are
- * compared with the verbatim legacy builders in src/test/legacyServicePayloads.
+ * Creation wizard on the shared model. Driven through the DOM (real steps,
+ * real BackendInput), API client mocked. The final POST /services (+ /routes)
+ * is compared with the verbatim legacy builders in src/test/legacyServicePayloads:
+ * the wizard shell must not change what is sent.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
@@ -32,7 +32,6 @@ vi.mock('../../services/api', () => ({
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    // Fallback text with {{var}} interpolation, like the real t() for keys without a bundle.
     t: (k: string, d?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
       const text = typeof d === 'string' ? d : k;
       const vars = (typeof d === 'object' ? d : opts) ?? {};
@@ -63,15 +62,20 @@ const legacy = (over: Partial<LegacyWizardFormData>): LegacyWizardFormData => {
 };
 const nameInput = () => screen.getByPlaceholderText('services:wizardInfo.namePlaceholder') as HTMLInputElement;
 const domainSelect = () => screen.getByDisplayValue('services:wizardDomain.noDomainOption') as HTMLSelectElement;
-const submit = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.createService' }));
-/** Controlled number inputs coerce '' to a fallback on change, so set them in one event like a paste. */
+const next = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.next' }));
+const previous = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.previous' }));
+const create = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.createService' }));
+const onStep = (n: number) => screen.getByRole('button', { current: 'step' }).textContent?.startsWith(String(n));
 const setNumber = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
 
-/** Type a free host into the n-th BackendInput and pick the one-off option. */
 async function typeHost(rowButton: HTMLElement, host: string) {
   await userEvent.click(rowButton);
   await userEvent.type(screen.getByPlaceholderText('Nom d’un backend, ou IP / hôte (ex. 10.0.20.5)'), host);
   await userEvent.click(screen.getByRole('button', { name: new RegExp(`Utiliser « ${host} »`) }));
+}
+async function pickDomain() {
+  await waitFor(() => expect(domainSelect().options.length).toBe(2));
+  await userEvent.selectOptions(domainSelect(), DOM.id);
 }
 
 beforeEach(() => {
@@ -80,15 +84,18 @@ beforeEach(() => {
   api.createRoute.mockClear();
 });
 
-describe('ServiceNew on the shared model — payload equality with the legacy page', () => {
+describe('wizard walk-through — payload equality with the legacy page', () => {
   it('simple service (managed backend claimed from /backends/new) with an apex TLS route', async () => {
     sessionStorage.setItem('pendingBackendId', BE.id);
     renderPage();
+    expect(onStep(1)).toBe(true);
     await userEvent.type(nameInput(), 'app-demo');
     setNumber(screen.getByPlaceholderText('Port'), '3000');
-    await waitFor(() => expect(domainSelect().options.length).toBe(2));
-    await userEvent.selectOptions(domainSelect(), DOM.id);
-    await submit();
+    await next();
+    await pickDomain();
+    await next();
+    expect(onStep(3)).toBe(true);
+    await create();
 
     await waitFor(() => expect(api.createRoute).toHaveBeenCalledTimes(1));
     const form = legacy({ name: 'app-demo', domainId: DOM.id, backends: [{ backendId: BE.id, host: '', port: 3000, protocol: 'http', weight: 1, ephemeral: false }] });
@@ -112,14 +119,15 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
     setNumber(r0.getByTitle('services:backends.weight'), '3');
     await typeHost(rows[1].querySelector('button')!, '10.0.0.7');
     setNumber(r1.getByPlaceholderText('Port'), '8080');
-    await waitFor(() => expect(domainSelect().options.length).toBe(2));
-    await userEvent.selectOptions(domainSelect(), DOM.id);
+    await next();
+    await pickDomain();
     const sub = screen.getByPlaceholderText('@ for root, or api, www, etc.');
     await userEvent.clear(sub); await userEvent.type(sub, 'api');
     await userEvent.type(screen.getByPlaceholderText('/api, /v1, etc.'), '/v1');
+    await next();
     await userEvent.click(screen.getByLabelText('services:routes.stripPrefix'));
     await userEvent.click(screen.getByLabelText(/services:wizardOptions.enableTls/));
-    await submit();
+    await create();
 
     await waitFor(() => expect(api.createRoute).toHaveBeenCalledTimes(1));
     const form = legacy({
@@ -131,20 +139,21 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
       ],
     });
     expect(api.createService).toHaveBeenCalledWith(legacyCreateService(form));
-    expect((api.createService.mock.calls[0][0].backends as unknown[]).length).toBe(2);
     expect(api.createRoute).toHaveBeenCalledWith(legacyCreateRoute(form, DOMAINS, 'svc-1', BACKENDS));
   });
 
-  it('Quick IP one-off, https + skip TLS verify, GET monitoring, no domain → no route', async () => {
+  it('Quick IP one-off, https + skip TLS verify, GET monitoring, no domain → step 2 is free, no route', async () => {
     const { container } = renderPage();
     await userEvent.type(nameInput(), 'idrac');
     await typeHost(container.querySelector('.grid.grid-cols-\\[1fr_100px_120px\\] button')!, '10.0.0.9');
     setNumber(screen.getByPlaceholderText('Port'), '443');
     await userEvent.selectOptions(screen.getByDisplayValue('http'), 'https');
     await userEvent.click(screen.getByRole('checkbox', { name: /services:general.skipTlsVerify/ }));
+    await next();
+    await next(); // no domain picked → nothing to validate
     await userEvent.selectOptions(screen.getByDisplayValue('services:monitoring.methodTcp'), 'GET');
     await userEvent.type(screen.getByPlaceholderText('services:monitoring.endpointPlaceholder'), '/status');
-    await submit();
+    await create();
 
     await waitFor(() => expect(api.createService).toHaveBeenCalledTimes(1));
     const form = legacy({
@@ -155,7 +164,7 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
     expect(api.createRoute).not.toHaveBeenCalled();
   });
 
-  it('toggling the load balancer off keeps every backend row (lot 1c decision 6: display-only flag)', async () => {
+  it('toggling the load balancer off keeps every backend row (display-only flag)', async () => {
     sessionStorage.setItem('pendingBackendId', BE.id);
     const { container } = renderPage();
     await userEvent.type(nameInput(), 'keep');
@@ -164,8 +173,8 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
     await userEvent.click(screen.getByRole('button', { name: 'services:backends.addBackend' }));
     const rows = container.querySelectorAll('.grid.grid-cols-\\[1fr_80px_100px_60px_40px\\]');
     await typeHost(rows[1].querySelector('button')!, '10.0.0.7');
-    await userEvent.click(lb); // back to single-backend display
-    await submit();
+    await userEvent.click(lb);
+    await next(); await next(); await create();
 
     await waitFor(() => expect(api.createService).toHaveBeenCalledTimes(1));
     const sent = api.createService.mock.calls[0][0];
@@ -175,42 +184,74 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
       { host: '10.0.0.7', port: 80, protocol: 'http', weight: 1, ephemeral: true },
     ]);
   });
+});
 
-  it('refuses to submit without a name, then without a usable backend (same two gates as before)', async () => {
+describe('wizard navigation and validation', () => {
+  it('step 1 blocks Next without a name, then without a usable backend', async () => {
     renderPage();
-    await submit();
-    expect(api.createService).not.toHaveBeenCalled();
+    await next();
+    expect(onStep(1)).toBe(true);
     await userEvent.type(nameInput(), 'x');
-    await submit();
+    await next();
+    expect(onStep(1)).toBe(true);
     expect(api.createService).not.toHaveBeenCalled();
+  });
+
+  it('step 2 validates the route only when a domain is chosen', async () => {
+    sessionStorage.setItem('pendingBackendId', BE.id);
+    renderPage();
+    await userEvent.type(nameInput(), 'x');
+    await next();
+    await pickDomain();
+    const sub = screen.getByPlaceholderText('@ for root, or api, www, etc.');
+    await userEvent.clear(sub); await userEvent.type(sub, 'bad label!');
+    await next();
+    expect(onStep(2)).toBe(true);
+    await userEvent.clear(sub); await userEvent.type(sub, 'api');
+    await next();
+    expect(onStep(3)).toBe(true);
+  });
+
+  it('Previous keeps what was typed, and completed steps are reachable from the stepper', async () => {
+    sessionStorage.setItem('pendingBackendId', BE.id);
+    renderPage();
+    await userEvent.type(nameInput(), 'remember-me');
+    await next();
+    await previous();
+    expect(nameInput().value).toBe('remember-me');
+    await next(); await next();
+    await userEvent.click(screen.getByRole('button', { name: 'services:wizard.stepService' })); // completed step shows a check, not "1"
+    expect(nameInput().value).toBe('remember-me');
   });
 });
 
-describe('ServiceNew — draft and return flows', () => {
-  it('coming back from /domains/new preselects the pending domain', async () => {
+describe('draft and return flows', () => {
+  it('coming back from /domains/new lands on step 2 with the pending domain selected', async () => {
     sessionStorage.setItem('pendingDomainId', DOM.id);
     renderPage();
-    await waitFor(() => expect(screen.getByPlaceholderText('@ for root, or api, www, etc.')).toBeInTheDocument());
-    // 2nd combobox in DOM order: protocol (step 1), then the domain select (step 2).
-    await waitFor(() => expect((screen.getAllByRole('combobox')[1] as HTMLSelectElement).value).toBe(DOM.id));
+    expect(onStep(2)).toBe(true);
+    await waitFor(() => expect((screen.getAllByRole('combobox')[0] as HTMLSelectElement).value).toBe(DOM.id));
     expect(sessionStorage.getItem('pendingDomainId')).toBeNull();
   });
 
-  it('persists a draft via useFormDraft, offers it back in the banner, and resumes it', async () => {
+  it('resuming a draft restores the values AND the step', async () => {
+    sessionStorage.setItem('pendingBackendId', BE.id);
     const first = renderPage();
     await userEvent.type(nameInput(), 'draft-me');
-    await waitFor(() => expect(JSON.parse(sessionStorage.getItem('serviceNew.draft')!).service.name).toBe('draft-me'));
+    await next();
+    await waitFor(() => expect(sessionStorage.getItem('serviceNew.step')).toBe('1'));
     first.unmount();
 
     renderPage();
     expect(screen.getByText('services:newPage.draftBanner')).toBeInTheDocument();
-    expect(nameInput().value).toBe('');
+    expect(onStep(1)).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'services:newPage.resumeDraft' }));
+    expect(onStep(2)).toBe(true);
+    await previous();
     expect(nameInput().value).toBe('draft-me');
-    expect(screen.queryByText('services:newPage.draftBanner')).toBeNull();
   });
 
-  it('resumes silently (no banner) when a pending backend is being claimed', async () => {
+  it('resumes silently at the saved step when a pending backend is being claimed', async () => {
     const first = renderPage();
     await userEvent.type(nameInput(), 'silent');
     first.unmount();
@@ -220,12 +261,13 @@ describe('ServiceNew — draft and return flows', () => {
     expect(nameInput().value).toBe('silent');
   });
 
-  it('clears the draft on successful submit', async () => {
+  it('clears the draft and the step on successful submit', async () => {
     sessionStorage.setItem('pendingBackendId', BE.id);
     renderPage();
     await userEvent.type(nameInput(), 'done');
-    await submit();
+    await next(); await next(); await create();
     await waitFor(() => expect(api.createService).toHaveBeenCalled());
     await waitFor(() => expect(sessionStorage.getItem('serviceNew.draft')).toBeNull());
+    expect(sessionStorage.getItem('serviceNew.step')).toBeNull();
   });
 });
