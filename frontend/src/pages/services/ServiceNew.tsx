@@ -40,7 +40,7 @@ export default function ServiceNew() {
 
   // On first mount, decide whether to resume a saved draft.
   // Auto-resume silently when we're coming back from /backends/new
-  // (the BackendSelector placed a pendingBackendId). Otherwise show a banner.
+  // (/backends/new stored a pendingBackendId). Otherwise show a banner.
   const [formData, setFormData] = useState<WizardFormData>(() => {
     const draft = loadDraft();
     const hasPendingBackend = !!sessionStorage.getItem(SS_PENDING_BACKEND);

@@ -6,10 +6,6 @@ import type {
   CertificateType,
   WwwRedirect,
   DynHostProvider,
-  ServiceType,
-  HealthCheckMethod,
-  LoadBalancerStrategy,
-  RouteType,
   NotificationChannelType,
   NotificationEvent,
   AcmeChallengeType,
@@ -65,46 +61,6 @@ export interface DynHostFormData {
   password: string;
   enabled: boolean;
   checkInterval: number;
-}
-
-export interface ServiceFormData {
-  name: string;
-  description: string;
-  host: string;
-  port: number | '';
-  type: ServiceType;
-  loadBalancer: boolean;
-  lbStrategy: LoadBalancerStrategy;
-  lbStickySessions: boolean;
-  lbCookieName: string;
-  lbHealthCheck: boolean;
-  lbHealthPath: string;
-  lbHealthInterval: string;
-  lbHealthTimeout: string;
-  lbPassHostHeader: boolean;
-  healthEndpoint: string;
-  healthCheckMethod: HealthCheckMethod;
-  healthCheckInterval: number;
-  tags: string;
-  environment: string;
-}
-
-export interface RouteFormData {
-  name: string;
-  domainId: string;
-  serviceId: string;
-  type: RouteType;
-  subdomain: string;
-  pathPrefix: string;
-  serviceUrl: string;
-  serviceName: string;
-  tlsEnabled: boolean;
-  certResolver: string;
-  priority: number;
-  enabled: boolean;
-  stripPrefix: boolean;
-  passHostHeader: boolean;
-  websocket: boolean;
 }
 
 export interface NotificationChannelFormData {

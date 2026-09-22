@@ -1,4 +1,4 @@
-import type { Service, RouteType, LoadBalancerStrategy } from '../../types';
+import type { RouteType, LoadBalancerStrategy } from '../../types';
 
 /**
  * A backend slot in the wizard. Either `backendId` is set (referencing a
@@ -75,43 +75,3 @@ export const DEFAULT_FORM_DATA: WizardFormData = {
   environment: '',
   tags: '',
 };
-
-export function buildFormFromService(svc: Service): WizardFormData {
-  const route = svc.routes?.[0];
-  return {
-    name: svc.name || '',
-    description: svc.description || '',
-    loadBalancer: svc.loadBalancer || false,
-    lbStrategy: svc.lbStrategy || 'ROUND_ROBIN',
-    backends: svc.backends && svc.backends.length > 0
-      ? svc.backends.map(j => ({
-          backendId: j.backendId,
-          host: '',
-          port: j.port,
-          protocol: j.protocol || 'http',
-          weight: j.weight || 1
-        }))
-      : [{ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 }],
-    lbStickySessions: svc.lbStickySessions || false,
-    lbCookieName: svc.lbCookieName || '',
-    lbHealthCheck: svc.lbHealthCheck !== false,
-    lbHealthPath: svc.lbHealthPath || '/health',
-    lbHealthInterval: svc.lbHealthInterval || '10s',
-    lbHealthTimeout: svc.lbHealthTimeout || '3s',
-    lbPassHostHeader: svc.lbPassHostHeader !== false,
-    insecureSkipVerify: (svc as { insecureSkipVerify?: boolean }).insecureSkipVerify === true,
-    healthCheckMethod: svc.healthCheckMethod || 'TCP',
-    healthCheckInterval: svc.healthCheckInterval || 60,
-    healthEndpoint: svc.healthEndpoint || '',
-    domainId: route?.domainId || '',
-    subdomain: route?.subdomain || '@',
-    pathPrefix: route?.pathPrefix || '',
-    routeType: (route?.type as RouteType) || 'HTTP',
-    tlsEnabled: route?.tlsEnabled !== false,
-    websocket: route?.websocket || false,
-    stripPrefix: route?.stripPrefix || false,
-    passHostHeader: route?.passHostHeader !== false,
-    environment: svc.environment || '',
-    tags: svc.tags?.join(', ') || '',
-  };
-}
