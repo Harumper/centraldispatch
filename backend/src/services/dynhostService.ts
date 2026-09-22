@@ -87,6 +87,17 @@ export async function checkAndUpdateConfig(configId: string): Promise<DynHostChe
 
     // Check if IP changed
     if (config.lastIp === currentIp) {
+      // A recorded failure must not outlive the next successful check. Before,
+      // lastError was only cleared on the "IP changed" path, so one transient
+      // outage (e.g. the public-IP lookup failing for every config in a single
+      // cron cycle) stuck as an error until the public IP happened to move.
+      // Write only when there is something to clear — this runs every minute.
+      if (config.lastError) {
+        await prisma.dynHostConfig.update({
+          where: { id: configId },
+          data: { lastError: null }
+        });
+      }
       return {
         success: true,
         changed: false,

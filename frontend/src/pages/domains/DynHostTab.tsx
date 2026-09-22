@@ -157,8 +157,10 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
             <span className="text-gray-300">{formatDateTime(dynhostConfig.lastUpdate)}</span>
           </div>
         )}
-        {dynhostConfig?.lastError && !publicIp && (
-          <div className="mt-2 p-2 bg-red-500/20 rounded text-red-300 text-sm">{dynhostConfig.lastError}</div>
+        {dynhostConfig?.lastError && (
+          <div className="mt-2 p-2 bg-yellow-500/20 rounded text-yellow-300 text-sm">
+            <span className="font-medium">Last DynHost check failed:</span> {dynhostConfig.lastError}
+          </div>
         )}
       </div>
 
