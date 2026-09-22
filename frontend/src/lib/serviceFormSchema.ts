@@ -1,5 +1,5 @@
 /**
- * Shared service form validation — lot 1a, NOT WIRED yet.
+ * Shared service form validation (creation page and detail-page sections).
  *
  * Front-side Zod mirror of the backend contracts (backend/src/schemas/common.ts,
  * service.ts, route.ts), split into GROUPS so a wizard can validate one step at
@@ -62,12 +62,15 @@ export const backendsSchema = z.object({
 export const loadBalancerSchema = z.object({
   lbStickySessions: z.boolean(),
   lbCookieName: z.string().max(64),
-  lbHealthCheck: z.boolean(),
+  lbPassHostHeader: z.boolean(),
+  insecureSkipVerify: z.boolean(),
+});
+
+/** Traefik health check — enabled iff the path is non-empty (no separate flag). */
+export const healthCheckSchema = z.object({
   lbHealthPath: emptyOr(PathPrefix.pipe(z.string().max(256))),
   lbHealthInterval: Duration,
   lbHealthTimeout: Duration,
-  lbPassHostHeader: z.boolean(),
-  insecureSkipVerify: z.boolean(),
 });
 
 export const monitoringSchema = z.object({
@@ -88,15 +91,16 @@ export const routeOptionsSchema = z.object({
   enabled: z.boolean(), tlsEnabled: z.boolean(), websocket: z.boolean(), stripPrefix: z.boolean(), passHostHeader: z.boolean(),
 });
 
-export const serviceValuesSchema = identitySchema.merge(backendsSchema).merge(loadBalancerSchema).merge(monitoringSchema);
+export const serviceValuesSchema = identitySchema.merge(backendsSchema).merge(loadBalancerSchema).merge(healthCheckSchema).merge(monitoringSchema);
 export const routeValuesSchema = routeSchema.merge(routeOptionsSchema);
 
-export type FormGroup = 'identity' | 'backends' | 'loadBalancer' | 'monitoring' | 'route' | 'routeOptions';
+export type FormGroup = 'identity' | 'backends' | 'loadBalancer' | 'healthCheck' | 'monitoring' | 'route' | 'routeOptions';
 
 const GROUP_SCHEMAS: Record<FormGroup, { schema: z.ZodTypeAny; part: 'service' | 'route' }> = {
   identity: { schema: identitySchema, part: 'service' },
   backends: { schema: backendsSchema, part: 'service' },
   loadBalancer: { schema: loadBalancerSchema, part: 'service' },
+  healthCheck: { schema: healthCheckSchema, part: 'service' },
   monitoring: { schema: monitoringSchema, part: 'service' },
   route: { schema: routeSchema, part: 'route' },
   routeOptions: { schema: routeOptionsSchema, part: 'route' },

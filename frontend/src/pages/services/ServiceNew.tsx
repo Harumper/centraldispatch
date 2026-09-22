@@ -21,7 +21,7 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 
 const DRAFT_KEY = 'serviceNew.draft';
 const SS_PENDING_BACKEND = 'pendingBackendId';
-const ALL_GROUPS: FormGroup[] = ['identity', 'backends', 'loadBalancer', 'monitoring', 'route', 'routeOptions'];
+const ALL_GROUPS: FormGroup[] = ['identity', 'backends', 'loadBalancer', 'healthCheck', 'monitoring', 'route', 'routeOptions'];
 
 function readDraft(): ServiceFormValues | null {
   try {

@@ -13,7 +13,7 @@ function valid() {
 
 describe('validateGroups — happy path', () => {
   it('a filled creation form passes every group', () => {
-    const res = validateGroups(valid(), ['identity', 'backends', 'loadBalancer', 'monitoring', 'route', 'routeOptions']);
+    const res = validateGroups(valid(), ['identity', 'backends', 'loadBalancer', 'healthCheck', 'monitoring', 'route', 'routeOptions']);
     expect(res).toEqual({ ok: true, errors: {} });
   });
 
@@ -43,13 +43,13 @@ describe('validateGroups — one group at a time (wizard steps)', () => {
     expect(validateGroups(v, ['backends']).errors['service.backends.0.port']).toBeDefined();
   });
 
-  it('loadBalancer: durations must look like 10s / 500ms, health path must start with /', () => {
+  it('healthCheck: durations must look like 10s / 500ms, health path must start with /', () => {
     const v = valid(); v.service.lbHealthInterval = 'ten'; v.service.lbHealthPath = 'health';
-    const r = validateGroups(v, ['loadBalancer']);
+    const r = validateGroups(v, ['healthCheck']);
     expect(r.errors['service.lbHealthInterval']).toMatch(/10s/);
     expect(r.errors['service.lbHealthPath']).toBeDefined();
     v.service.lbHealthInterval = '10s'; v.service.lbHealthPath = '';
-    expect(validateGroups(v, ['loadBalancer']).ok).toBe(true);
+    expect(validateGroups(v, ['healthCheck']).ok).toBe(true);
   });
 
   it('monitoring: interval bounded 10..3600 like the backend', () => {

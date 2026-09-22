@@ -17,7 +17,8 @@ interface UseFormDraftOptions {
 
 /**
  * Persists form state to sessionStorage under `key` on every change, and
- * rehydrates it on mount. Returns the usual [state, setState] tuple plus a
+ * rehydrates it on mount. Pass `null` as key for plain, non-persisted state
+ * (edit-in-place forms) with the same API. Returns the usual [state, setState] tuple plus a
  * `clearDraft` helper to wipe the entry (use it on successful submit or
  * explicit discard).
  *
@@ -39,11 +40,12 @@ function stripSensitive(
 }
 
 export function useFormDraft<T>(
-  key: string,
+  key: string | null,
   initial: T,
   options: UseFormDraftOptions = {}
 ): [T, React.Dispatch<React.SetStateAction<T>>, () => void] {
   const [state, setState] = useState<T>(() => {
+    if (key === null) return initial; // no persistence requested (e.g. edit-in-place forms)
     const shouldResume = options.resumeWhen ? options.resumeWhen() : true;
     if (!shouldResume) {
       sessionStorage.removeItem(key);
@@ -59,6 +61,7 @@ export function useFormDraft<T>(
   });
 
   useEffect(() => {
+    if (key === null) return;
     try {
       const toStore = options.sensitiveFields?.length
         ? stripSensitive(state as Record<string, unknown>, initial as Record<string, unknown>, options.sensitiveFields)
@@ -70,7 +73,7 @@ export function useFormDraft<T>(
   }, [key, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearDraft = (): void => {
-    sessionStorage.removeItem(key);
+    if (key !== null) sessionStorage.removeItem(key);
   };
 
   return [state, setState, clearDraft];

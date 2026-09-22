@@ -12,13 +12,13 @@ export interface UseServiceFormOptions {
 }
 
 /**
- * State for the shared service form: draft-persisted values, per-part patch
- * setters and group validation. Presentation-agnostic — the creation page uses
- * it today; the wizard and the detail sections can reuse it as is.
+ * State for the shared service form: values, per-part patch setters and group
+ * validation. Presentation-agnostic — the creation page persists a draft under
+ * `persistKey`; the detail-page sections pass `null` for plain edit-in-place state.
  */
-export function useServiceForm(draftKey: string, options: UseServiceFormOptions = {}) {
+export function useServiceForm(persistKey: string | null, options: UseServiceFormOptions = {}) {
   const [values, setValues, clearDraft] = useFormDraft<ServiceFormValues>(
-    draftKey, options.initial ?? defaultValues(), { resumeWhen: options.resumeWhen }
+    persistKey, options.initial ?? defaultValues(), { resumeWhen: options.resumeWhen }
   );
 
   const setService = useCallback(

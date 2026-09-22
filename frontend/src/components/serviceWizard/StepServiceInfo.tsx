@@ -19,6 +19,8 @@ function ensureAtLeastOne(backends: BackendRow[]): BackendRow[] {
   return [emptyBackendRow()];
 }
 
+const rowInput = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500';
+
 export default function StepServiceInfo({ service, setService }: StepServiceInfoProps) {
   const { t } = useTranslation(['services', 'common']);
 
@@ -28,12 +30,6 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
     const next = [...backends];
     next[index] = { ...next[index], ...patch };
     setService({ backends: next });
-  };
-
-  const toggleLoadBalancer = (enabled: boolean) => {
-    // Keep the first backend when switching; drop the rest when disabling LB.
-    const next = enabled ? backends : backends.slice(0, 1);
-    setService({ loadBalancer: enabled, backends: ensureAtLeastOne(next) });
   };
 
   return (
@@ -60,13 +56,13 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
         />
       </div>
 
-      {/* Load Balancer Toggle */}
+      {/* Load Balancer Toggle — display-only flag: it never drops backends. */}
       <div className="p-4 bg-surface-tertiary rounded-lg border border-border">
         <label className="flex items-center gap-3 cursor-pointer">
           <input
             type="checkbox"
             checked={service.loadBalancer}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => toggleLoadBalancer(e.target.checked)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ loadBalancer: e.target.checked })}
             className="rounded bg-surface-tertiary border-border-secondary text-purple-500 focus:ring-purple-500"
           />
           <div className="flex items-center gap-2">
@@ -92,12 +88,12 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
               type="number" min={1} max={65535} value={backends[0].port}
               onChange={(e) => updateBackend(0, { port: parseInt(e.target.value) || 0 })}
               placeholder="Port"
-              className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500"
+              className={rowInput.replace('purple', 'primary')}
             />
             <select
               value={backends[0].protocol}
               onChange={(e) => updateBackend(0, { protocol: e.target.value })}
-              className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500"
+              className={rowInput.replace('purple', 'primary')}
             >
               <option value="http">http</option>
               <option value="https">https</option>
@@ -136,12 +132,12 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
                     type="number" min={1} max={65535} value={backend.port}
                     onChange={(e) => updateBackend(index, { port: parseInt(e.target.value) || 0 })}
                     placeholder="Port"
-                    className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
+                    className={rowInput}
                   />
                   <select
                     value={backend.protocol}
                     onChange={(e) => updateBackend(index, { protocol: e.target.value })}
-                    className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
+                    className={rowInput}
                   >
                     <option value="http">http</option>
                     <option value="https">https</option>
@@ -153,7 +149,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
                     <input
                       type="number" min={1} max={100} value={backend.weight}
                       onChange={(e) => updateBackend(index, { weight: parseInt(e.target.value, 10) || 1 })}
-                      className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-purple-500"
+                      className={rowInput}
                       title={t('services:backends.weight')}
                     />
                   ) : <div />}
@@ -178,6 +174,19 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
             </button>
           </div>
 
+          {/* Traefik health check: enabled iff the path is set (no checkbox). */}
+          <div>
+            <label className="block text-sm text-content-secondary mb-1">{t('services:backends.healthPath')}</label>
+            <input
+              type="text"
+              value={service.lbHealthPath}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ lbHealthPath: e.target.value })}
+              placeholder={t('services:backends.healthPathPlaceholder')}
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-purple-500"
+            />
+            <p className="text-xs text-content-muted mt-1">{t('services:backends.healthMethodHint')}</p>
+          </div>
+
           <div className="flex flex-wrap gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -187,15 +196,6 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
                 className="rounded bg-surface-tertiary border-border-secondary text-purple-500 focus:ring-purple-500"
               />
               <span className="text-sm text-content-secondary">{t('services:wizardInfo.stickySessions')}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={service.lbHealthCheck}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ lbHealthCheck: e.target.checked })}
-                className="rounded bg-surface-tertiary border-border-secondary text-purple-500 focus:ring-purple-500"
-              />
-              <span className="text-sm text-content-secondary">{t('services:wizardInfo.healthCheck')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -218,10 +218,8 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
           className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500"
         />
         <div className="flex-1">
-          <span className="text-sm text-content-primary font-medium">Skip TLS verification</span>
-          <p className="text-xs text-content-muted mt-0.5">
-            Accept self-signed or mismatched certificates on the backend (Proxmox, iDRAC, IPMI, …). Only enable when you know the backend is trustworthy on the LAN.
-          </p>
+          <span className="text-sm text-content-primary font-medium">{t('services:general.skipTlsVerify')}</span>
+          <p className="text-xs text-content-muted mt-0.5">{t('services:general.skipTlsVerifyHelp')}</p>
         </div>
       </label>
     </div>

@@ -1,16 +1,18 @@
 /**
- * Shared service form model — lot 1a: PURE and NOT WIRED to any surface yet.
+ * Shared service form model — pure functions, consumed by the creation page
+ * (lot 1b) and the detail-page edit sections (lot 1c).
  *
- * One value shape for the service form (creation wizard and detail-page
- * edition), plus the mappings both surfaces need: raw Service → values,
- * values → API payloads, and the small derivations (backend URL, route name,
- * tags) that are currently copy-pasted per surface.
+ * One value shape for the service form, plus the mappings both surfaces need:
+ * raw Service/Route → values, values → API payloads, and the small derivations
+ * (backend URL, route name, tags) that used to be copy-pasted per surface.
  *
- * Fidelity rule for this lot: every payload builder reproduces EXACTLY what the
- * corresponding surface sends today (see the payload-equality tests). Where the
- * surfaces disagree (defaults, fields sent), the disagreement is exposed as an
- * explicit option or constant and flagged `DIVERGENCE` — it is reconciled in
- * lot 1c, not silently here.
+ * Reconciled rules (lot 1c decisions):
+ *  - the Traefik health check has ONE fallback set (path empty, 10s, 3s) and
+ *    `lbHealthCheck` is DERIVED from a non-empty path — no checkbox anywhere;
+ *  - the service `type` is derived from its first route (as at creation) and is
+ *    read-only on edit;
+ *  - the `loadBalancer` flag is display-only: toggling it never drops backends;
+ *  - detail-page route payloads carry `stripPrefix` and `passHostHeader`.
  */
 import type { LoadBalancerStrategy, Route, RouteType, Service, ServiceBackend } from '../types/models';
 import { primaryBackendUrl } from './backendDisplay';
@@ -39,7 +41,7 @@ export interface ServiceValues {
   backends: BackendRow[];
   lbStickySessions: boolean;
   lbCookieName: string;
-  lbHealthCheck: boolean;
+  /** Traefik health check: empty path = disabled (see `healthCheckPayload`). */
   lbHealthPath: string;
   lbHealthInterval: string;
   lbHealthTimeout: string;
@@ -69,14 +71,17 @@ export interface ServiceFormValues {
 
 export const emptyBackendRow = (): BackendRow => ({ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 });
 
-/** Creation defaults — identical to today's wizard DEFAULT_FORM_DATA (wizardTypes.ts). */
+/** Single Traefik health-check fallback set, aligned with the generator's own defaults (httpRouteHelpers). */
+export const HEALTH_CHECK_FALLBACKS = { lbHealthPath: '', lbHealthInterval: '10s', lbHealthTimeout: '3s' } as const;
+
+/** Creation defaults. */
 export function defaultValues(): ServiceFormValues {
   return {
     service: {
       name: '', description: '', type: 'HTTP', environment: '', tags: '',
       loadBalancer: false, lbStrategy: 'ROUND_ROBIN', backends: [emptyBackendRow()],
       lbStickySessions: false, lbCookieName: '',
-      lbHealthCheck: true, lbHealthPath: '/health', lbHealthInterval: '10s', lbHealthTimeout: '3s',
+      lbHealthPath: '/health', lbHealthInterval: '10s', lbHealthTimeout: '3s',
       lbPassHostHeader: true, insecureSkipVerify: false,
       healthCheckMethod: 'TCP', healthCheckInterval: 60, healthEndpoint: '',
     },
@@ -89,18 +94,6 @@ export function defaultValues(): ServiceFormValues {
 
 export type EditSection = 'general' | 'backends';
 
-/**
- * DIVERGENCE (to reconcile in lot 1c): the two detail-page sections fall back
- * to different Traefik health-check defaults when the service has none stored.
- *  - General  (GeneralSection.tsx:78-81):  lbHealthCheck false, '', 30s, 5s
- *  - Backends (BackendsSection.tsx:68-70): '', 10s, 3s  (lbHealthCheck is re-derived from the path on save)
- * The creation wizard uses true, '/health', 10s, 3s (see defaultValues).
- */
-export const EDIT_FALLBACKS: Record<EditSection, Pick<ServiceValues, 'lbHealthCheck' | 'lbHealthPath' | 'lbHealthInterval' | 'lbHealthTimeout'>> = {
-  general: { lbHealthCheck: false, lbHealthPath: '', lbHealthInterval: '30s', lbHealthTimeout: '5s' },
-  backends: { lbHealthCheck: false, lbHealthPath: '', lbHealthInterval: '10s', lbHealthTimeout: '3s' },
-};
-
 export function rowsFromJunctions(junctions: ServiceBackend[] | undefined): BackendRow[] {
   return (junctions || []).map(j => ({
     backendId: (j.backendId as string | null) ?? null,
@@ -111,13 +104,18 @@ export function rowsFromJunctions(junctions: ServiceBackend[] | undefined): Back
   }));
 }
 
-/** Raw Service → editable service values, with the fallbacks of the section that will edit them. */
-export function fromService(svc: Service, section: EditSection = 'general'): ServiceValues {
-  const fb = EDIT_FALLBACKS[section];
+/** Service type as the UI shows it: the first route's type when there is one, else the stored value. */
+export function deriveServiceType(svc: Pick<Service, 'type' | 'routes'>): ServiceKind {
+  const fromRoute = svc.routes?.[0]?.type as ServiceKind | undefined;
+  return fromRoute ?? (((svc.type as string) || 'HTTP') as ServiceKind);
+}
+
+/** Raw Service → editable service values (one fallback set for every section). */
+export function fromService(svc: Service): ServiceValues {
   return {
     name: svc.name || '',
     description: svc.description || '',
-    type: ((svc.type as string) || 'HTTP') as ServiceKind,
+    type: deriveServiceType(svc),
     environment: svc.environment || '',
     tags: formatTags(svc.tags),
     loadBalancer: svc.loadBalancer ?? false,
@@ -125,10 +123,9 @@ export function fromService(svc: Service, section: EditSection = 'general'): Ser
     backends: rowsFromJunctions(svc.backends),
     lbStickySessions: svc.lbStickySessions ?? false,
     lbCookieName: svc.lbCookieName || '',
-    lbHealthCheck: svc.lbHealthCheck ?? fb.lbHealthCheck,
-    lbHealthPath: svc.lbHealthPath || fb.lbHealthPath,
-    lbHealthInterval: svc.lbHealthInterval || fb.lbHealthInterval,
-    lbHealthTimeout: svc.lbHealthTimeout || fb.lbHealthTimeout,
+    lbHealthPath: svc.lbHealthPath || HEALTH_CHECK_FALLBACKS.lbHealthPath,
+    lbHealthInterval: svc.lbHealthInterval || HEALTH_CHECK_FALLBACKS.lbHealthInterval,
+    lbHealthTimeout: svc.lbHealthTimeout || HEALTH_CHECK_FALLBACKS.lbHealthTimeout,
     lbPassHostHeader: svc.lbPassHostHeader ?? true,
     insecureSkipVerify: svc.insecureSkipVerify ?? false,
     healthCheckMethod: svc.healthCheckMethod || 'TCP',
@@ -137,7 +134,7 @@ export function fromService(svc: Service, section: EditSection = 'general'): Ser
   };
 }
 
-/** Raw Route → editable route values (detail page, ServiceRoutes.tsx:96-101). */
+/** Raw Route → editable route values (detail page). */
 export function fromRoute(route: Route): RouteValues {
   return {
     domainId: route.domainId, subdomain: route.subdomain || '@', pathPrefix: route.pathPrefix || '',
@@ -168,7 +165,12 @@ export function toBackendEntries(rows: BackendRow[]): Array<Record<string, unkno
     : { host: b.host.trim(), port: b.port, protocol: b.protocol, weight: b.weight, ephemeral: b.ephemeral === true });
 }
 
-/** Legacy `serviceUrl` for a NEW service: first valid row; managed hosts resolved via `backendHosts`. */
+/** The ONE rule: a health check exists iff its path is non-empty. */
+export function isHealthCheckEnabled(lbHealthPath: string): boolean {
+  return lbHealthPath.trim() !== '';
+}
+
+/** `serviceUrl` for a NEW service: first valid row; managed hosts resolved via `backendHosts`. */
 export function deriveServiceUrl(rows: BackendRow[], backendHosts: Record<string, string>): string {
   const first = rows.find(isValidBackendRow);
   if (!first) return '';
@@ -176,7 +178,7 @@ export function deriveServiceUrl(rows: BackendRow[], backendHosts: Record<string
   return `${first.protocol}://${host}:${first.port}`;
 }
 
-/** Legacy `serviceUrl` for an EXISTING service (ServiceRoutes.tsx:45-48). */
+/** `serviceUrl` for an EXISTING service. */
 export function deriveDetailServiceUrl(service: Service): string {
   if (service.loadBalancer && (!service.backends || service.backends.length === 0)) return '';
   return primaryBackendUrl(service);
@@ -188,7 +190,7 @@ export function deriveRouteName(subdomain: string, domainName: string, serviceNa
 
 // ---------------------------------------------------------------- payloads
 
-/** POST /services body, as the wizard sends it (ServiceNew.tsx:137-156). `type` follows the route type. */
+/** POST /services body. `type` follows the route type; `lbHealthCheck` follows the path. */
 export function toCreateServicePayload(v: ServiceFormValues): Record<string, unknown> {
   const s = v.service;
   return {
@@ -198,7 +200,7 @@ export function toCreateServicePayload(v: ServiceFormValues): Record<string, unk
     environment: s.environment, tags: parseTags(s.tags),
     loadBalancer: s.loadBalancer, lbStrategy: s.lbStrategy,
     lbStickySessions: s.lbStickySessions, lbCookieName: s.lbCookieName || null,
-    lbHealthCheck: s.lbHealthCheck, lbHealthPath: s.lbHealthPath || null,
+    lbHealthCheck: isHealthCheckEnabled(s.lbHealthPath), lbHealthPath: s.lbHealthPath || null,
     lbHealthInterval: s.lbHealthInterval, lbHealthTimeout: s.lbHealthTimeout,
     lbPassHostHeader: s.lbPassHostHeader, insecureSkipVerify: s.insecureSkipVerify,
     backends: toBackendEntries(s.backends),
@@ -207,7 +209,7 @@ export function toCreateServicePayload(v: ServiceFormValues): Record<string, unk
 
 export interface CreateRouteContext { serviceId: string; domainName: string; backendHosts: Record<string, string> }
 
-/** POST /routes body right after creation (ServiceNew.tsx:162-170); null when no domain was picked. */
+/** POST /routes body right after creation; null when no domain was picked. */
 export function toCreateRoutePayload(v: ServiceFormValues, ctx: CreateRouteContext): Record<string, unknown> | null {
   const r = v.route;
   if (!r.domainId) return null;
@@ -221,16 +223,21 @@ export function toCreateRoutePayload(v: ServiceFormValues, ctx: CreateRouteConte
   };
 }
 
-/** PUT /services/:id body per detail-page section (GeneralSection.tsx:100-116, BackendsSection.tsx:74-86). */
+/**
+ * PUT /services/:id body per detail-page section.
+ *  - general:  identity, monitoring, load-balancer settings, and the derived `type`
+ *              (never the health check — it lives in the Backends tab);
+ *  - backends: the junction rows and the Traefik health check (flag derived from the path).
+ */
 export function toUpdatePayload(section: EditSection, s: ServiceValues): Record<string, unknown> {
   if (section === 'backends') {
-    // DIVERGENCE: this section re-derives lbHealthCheck from the path and ignores the checkbox.
+    const path = s.lbHealthPath.trim();
     return {
       backends: toBackendEntries(s.backends),
-      lbHealthCheck: s.lbHealthPath.trim() !== '',
-      lbHealthPath: s.lbHealthPath.trim() || null,
-      lbHealthInterval: s.lbHealthInterval || '10s',
-      lbHealthTimeout: s.lbHealthTimeout || '3s',
+      lbHealthCheck: isHealthCheckEnabled(path),
+      lbHealthPath: path || null,
+      lbHealthInterval: s.lbHealthInterval || HEALTH_CHECK_FALLBACKS.lbHealthInterval,
+      lbHealthTimeout: s.lbHealthTimeout || HEALTH_CHECK_FALLBACKS.lbHealthTimeout,
     };
   }
   return {
@@ -239,23 +246,19 @@ export function toUpdatePayload(section: EditSection, s: ServiceValues): Record<
     healthCheckMethod: s.healthCheckMethod, healthCheckInterval: s.healthCheckInterval || 60,
     tags: parseTags(s.tags),
     loadBalancer: s.loadBalancer, lbStrategy: s.lbStrategy, lbStickySessions: s.lbStickySessions,
-    lbCookieName: s.lbCookieName || null, lbHealthCheck: s.lbHealthCheck, lbHealthPath: s.lbHealthPath || null,
-    lbHealthInterval: s.lbHealthInterval, lbHealthTimeout: s.lbHealthTimeout,
+    lbCookieName: s.lbCookieName || null,
     lbPassHostHeader: s.lbPassHostHeader, insecureSkipVerify: s.insecureSkipVerify,
   };
 }
 
 export interface DetailRouteContext { service: Service; domainName?: string }
 
-/**
- * POST/PUT /routes body from the detail page (ServiceRoutes.tsx:106-117).
- * DIVERGENCE: unlike the wizard, this surface never sends `passHostHeader` nor `certResolver`,
- * and sends `pathPrefix` as-is (never null). Kept identical here.
- */
+/** POST/PUT /routes body from the detail page (route options included, as at creation). */
 export function toDetailRoutePayload(r: RouteValues, ctx: DetailRouteContext, mode: 'create' | 'update'): Record<string, unknown> {
   const data: Record<string, unknown> = {
     domainId: r.domainId, subdomain: r.subdomain, pathPrefix: r.pathPrefix, type: r.type,
-    enabled: r.enabled, tlsEnabled: r.tlsEnabled, websocket: r.websocket, stripPrefix: r.stripPrefix,
+    enabled: r.enabled, tlsEnabled: r.tlsEnabled, websocket: r.websocket,
+    stripPrefix: r.stripPrefix, passHostHeader: r.passHostHeader,
     serviceUrl: deriveDetailServiceUrl(ctx.service), serviceName: ctx.service.name, serviceId: ctx.service.id,
   };
   if (mode === 'create') data.name = deriveRouteName(r.subdomain, ctx.domainName || '', ctx.service.name);

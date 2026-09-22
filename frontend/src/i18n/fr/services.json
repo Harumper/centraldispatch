@@ -43,7 +43,19 @@
     "healthCheckMethod": "Méthode de vérification",
     "checkInterval": "Intervalle de vérification",
     "description": "Description",
-    "tags": "Étiquettes"
+    "tags": "Étiquettes",
+    "basic": "Général",
+    "type": "Type",
+    "typeDerivedHelp": "Dérivé de la première route du service.",
+    "skipTlsVerify": "Ignorer la vérification TLS",
+    "skipTlsVerifyHelp": "Accepter les certificats auto-signés ou non concordants du backend (Proxmox, iDRAC, IPMI, …). À activer uniquement pour des backends de confiance sur le LAN.",
+    "loadBalancer": "Répartition de charge",
+    "lbStrategy": "Stratégie",
+    "lbCookieName": "Nom du cookie (sessions persistantes)",
+    "lbStickySessions": "Activer les sessions persistantes",
+    "healthCheckSummary": "Health check Traefik",
+    "healthCheckDisabled": "Désactivé",
+    "healthCheckEditHint": "Se modifie dans l'onglet Backends."
   },
   "backends": {
     "title": "Backends",
@@ -55,7 +67,17 @@
     "healthy": "Sain",
     "unhealthy": "Défaillant",
     "legacy": "Hérité",
-    "noBackends": "Aucun backend configuré"
+    "noBackends": "Aucun backend configuré",
+    "healthCheckTitle": "Health check Traefik",
+    "healthCheckHelp": "Quand un chemin de santé est défini, Traefik vérifie chaque backend et retire de la rotation ceux qui ne répondent pas. Laisser vide pour désactiver.",
+    "healthMethodHint": "Transmis à Traefik seulement si la méthode de monitoring est HTTP HEAD ou GET.",
+    "healthPath": "Chemin de santé",
+    "healthPathPlaceholder": "/health (vide = désactivé)",
+    "healthInterval": "Intervalle",
+    "healthTimeout": "Délai",
+    "path": "Chemin",
+    "interval": "Intervalle",
+    "timeout": "Délai"
   },
   "routes": {
     "title": "Routes",
@@ -82,7 +104,9 @@
     "routeCreated": "Route créée",
     "routeUpdated": "Route mise à jour",
     "routeDeleted": "Route supprimée",
-    "routeToggled": "Route basculée"
+    "routeToggled": "Route basculée",
+    "passHostHeader": "Transmettre l'en-tête Host",
+    "passHostHeaderHelp": "Transmet l'en-tête Host d'origine au backend (généralement activé)."
   },
   "advanced": {
     "archiveService": "Archiver le service",

@@ -16,36 +16,16 @@ import {
 } from '@heroicons/react/24/outline';
 import type { Service, Domain, Route, RouteType } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
+import { defaultValues, fromRoute, toDetailRoutePayload } from '../../lib/serviceFormModel';
+import type { RouteValues } from '../../lib/serviceFormModel';
+import { validateGroups } from '../../lib/serviceFormSchema';
 
 interface ServiceRoutesProps {
   service: Service;
   onRefresh: () => void;
 }
 
-interface RouteFormData {
-  domainId: string;
-  subdomain: string;
-  pathPrefix: string;
-  type: RouteType;
-  enabled: boolean;
-  tlsEnabled: boolean;
-  websocket: boolean;
-  stripPrefix: boolean;
-}
-
-const DEFAULT_FORM: RouteFormData = {
-  domainId: '', subdomain: '@', pathPrefix: '', type: 'HTTP',
-  enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false,
-};
-
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
-
-import { primaryBackendUrl } from '../../lib/backendDisplay';
-
-function getServiceUrl(service: Service): string {
-  if (service.loadBalancer && (!service.backends || service.backends.length === 0)) return '';
-  return primaryBackendUrl(service);
-}
 
 export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps) {
   const { t } = useTranslation(['services', 'common']);
@@ -53,7 +33,8 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
   const confirm = useConfirm();
   const [showForm, setShowForm] = useState(false);
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
-  const [form, setForm] = useState<RouteFormData>({ ...DEFAULT_FORM });
+  const [form, setForm] = useState<RouteValues>(() => defaultValues().route);
+  const patch = (p: Partial<RouteValues>) => setForm(f => ({ ...f, ...p }));
 
   const { data: domains } = useQuery<Domain[]>({
     queryKey: ['domains'],
@@ -91,28 +72,26 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
     onSuccess: () => { toast.success(t('services:routes.routeToggled')); invalidate(); },
   });
 
-  const closeForm = () => { setShowForm(false); setEditingRoute(null); setForm({ ...DEFAULT_FORM }); };
+  const closeForm = () => { setShowForm(false); setEditingRoute(null); setForm(defaultValues().route); };
 
   const handleEdit = (route: Route) => {
-    setForm({
-      domainId: route.domainId, subdomain: route.subdomain || '@', pathPrefix: route.pathPrefix || '',
-      type: route.type, enabled: route.enabled, tlsEnabled: route.tlsEnabled,
-      websocket: route.websocket, stripPrefix: route.stripPrefix,
-    });
+    setForm(fromRoute(route));
     setEditingRoute(route);
     setShowForm(false);
   };
 
   const handleSave = () => {
-    const data: Record<string, unknown> = {
-      ...form, serviceUrl: getServiceUrl(service), serviceName: service.name, serviceId: service.id,
-    };
+    const res = validateGroups({ ...defaultValues(), route: form }, ['route', 'routeOptions']);
+    if (!res.ok) {
+      const [field, message] = Object.entries(res.errors)[0];
+      toast.error(`${field}: ${message}`);
+      return;
+    }
+    const domainName = domains?.find(d => d.id === form.domainId)?.name || '';
     if (editingRoute) {
-      updateMut.mutate({ id: editingRoute.id, data });
+      updateMut.mutate({ id: editingRoute.id, data: toDetailRoutePayload(form, { service, domainName }, 'update') });
     } else {
-      const domainName = domains?.find(d => d.id === form.domainId)?.name || '';
-      data.name = `${form.subdomain === '@' ? '' : form.subdomain + '.'}${domainName} -> ${service.name}`;
-      createMut.mutate(data);
+      createMut.mutate(toDetailRoutePayload(form, { service, domainName }, 'create'));
     }
   };
 
@@ -124,6 +103,16 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
   };
 
   const isSaving = createMut.isPending || updateMut.isPending;
+  const isHttp = form.type === 'HTTP';
+  const toggles: Array<{ key: keyof RouteValues; label: string; color: string; help?: string }> = [
+    { key: 'tlsEnabled', label: t('services:routes.tls'), color: 'green' },
+    { key: 'enabled', label: t('common:enabled'), color: 'primary' },
+    ...(isHttp ? [
+      { key: 'websocket' as const, label: t('services:routes.websocket'), color: 'primary' },
+      { key: 'stripPrefix' as const, label: t('services:routes.stripPrefix'), color: 'primary' },
+      { key: 'passHostHeader' as const, label: t('services:routes.passHostHeader'), color: 'primary', help: t('services:routes.passHostHeaderHelp') },
+    ] : []),
+  ];
 
   return (
     <div>
@@ -132,7 +121,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('services:routes.title')}</h2>
           <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{service.routes?.length || 0}</span>
         </div>
-        <button onClick={() => { setEditingRoute(null); setForm({ ...DEFAULT_FORM }); setShowForm(true); }}
+        <button onClick={() => { setEditingRoute(null); setForm(defaultValues().route); setShowForm(true); }}
           className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors" title={t('services:routes.addRoute')}>
           <PlusIcon className="h-5 w-5" />
         </button>
@@ -143,8 +132,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           <h4 className="text-content-primary font-medium">{editingRoute ? t('services:routes.editRoute') : t('services:routes.newRoute')}</h4>
           <div>
             <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.domain')}</label>
-            <select value={form.domainId}
-              onChange={e => setForm({ ...form, domainId: e.target.value })} className={inputClass}>
+            <select value={form.domainId} onChange={e => patch({ domainId: e.target.value })} className={inputClass}>
               <option value="">{t('services:routes.selectDomain')}</option>
               {domains?.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
@@ -152,34 +140,28 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.subdomain')}</label>
-              <input type="text" value={form.subdomain} onChange={e => setForm({ ...form, subdomain: e.target.value })}
+              <input type="text" value={form.subdomain} onChange={e => patch({ subdomain: e.target.value })}
                 placeholder={t('services:routes.subdomainPlaceholder')} className={inputClass} />
             </div>
             <div>
               <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.routeType')}</label>
-              <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value as RouteType })} className={inputClass}>
+              <select value={form.type} onChange={e => patch({ type: e.target.value as RouteType })} className={inputClass}>
                 <option value="HTTP">HTTP</option><option value="TCP">TCP</option><option value="UDP">UDP</option>
               </select>
             </div>
-            {form.type === 'HTTP' && (
+            {isHttp && (
               <div>
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:routes.pathPrefix')}</label>
-                <input type="text" value={form.pathPrefix} onChange={e => setForm({ ...form, pathPrefix: e.target.value })}
+                <input type="text" value={form.pathPrefix} onChange={e => patch({ pathPrefix: e.target.value })}
                   placeholder="/api" className={inputClass} />
               </div>
             )}
           </div>
           <div className="flex flex-wrap gap-4">
-            {[
-              { key: 'tlsEnabled', label: t('services:routes.tls'), color: 'green' },
-              { key: 'enabled', label: t('common:enabled'), color: 'primary' },
-              ...(form.type === 'HTTP' ? [
-                { key: 'websocket', label: t('services:routes.websocket'), color: 'primary' },
-              ] : []),
-            ].map(({ key, label, color }) => (
-              <label key={key} className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form[key as keyof RouteFormData] as boolean}
-                  onChange={e => setForm({ ...form, [key]: e.target.checked })}
+            {toggles.map(({ key, label, color, help }) => (
+              <label key={key} className="flex items-center gap-2 cursor-pointer" title={help}>
+                <input type="checkbox" checked={form[key] as boolean}
+                  onChange={e => patch({ [key]: e.target.checked })}
                   className={`rounded bg-surface-tertiary border-border-secondary text-${color}-500`} />
                 <span className="text-sm text-content-secondary">{label}</span>
               </label>

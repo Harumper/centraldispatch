@@ -43,7 +43,19 @@
     "healthCheckMethod": "Health Check Method",
     "checkInterval": "Check Interval",
     "description": "Description",
-    "tags": "Tags"
+    "tags": "Tags",
+    "basic": "Basic",
+    "type": "Type",
+    "typeDerivedHelp": "Derived from the service's first route.",
+    "skipTlsVerify": "Skip TLS verification",
+    "skipTlsVerifyHelp": "Accept self-signed or mismatched certificates on the backend (Proxmox, iDRAC, IPMI, …). Only enable for trusted LAN backends.",
+    "loadBalancer": "Load balancer",
+    "lbStrategy": "Strategy",
+    "lbCookieName": "Cookie name (sticky)",
+    "lbStickySessions": "Enable sticky sessions",
+    "healthCheckSummary": "Traefik health check",
+    "healthCheckDisabled": "Disabled",
+    "healthCheckEditHint": "Edited in the Backends tab."
   },
   "backends": {
     "title": "Backends",
@@ -55,7 +67,17 @@
     "healthy": "Healthy",
     "unhealthy": "Unhealthy",
     "legacy": "Legacy",
-    "noBackends": "No backends configured"
+    "noBackends": "No backends configured",
+    "healthCheckTitle": "Traefik health check",
+    "healthCheckHelp": "When a health path is set, Traefik checks each backend and removes unhealthy ones from rotation. Leave empty to disable.",
+    "healthMethodHint": "Sent to Traefik only when the monitoring method is HTTP HEAD or GET.",
+    "healthPath": "Health path",
+    "healthPathPlaceholder": "/health (empty = disabled)",
+    "healthInterval": "Check interval",
+    "healthTimeout": "Timeout",
+    "path": "Path",
+    "interval": "Interval",
+    "timeout": "Timeout"
   },
   "routes": {
     "title": "Routes",
@@ -82,7 +104,9 @@
     "routeCreated": "Route created",
     "routeUpdated": "Route updated",
     "routeDeleted": "Route deleted",
-    "routeToggled": "Route toggled"
+    "routeToggled": "Route toggled",
+    "passHostHeader": "Pass host header",
+    "passHostHeaderHelp": "Forward the original Host header to the backend (usually on)."
   },
   "advanced": {
     "archiveService": "Archive Service",

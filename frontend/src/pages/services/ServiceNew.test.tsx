@@ -56,7 +56,11 @@ function renderPage() {
   );
 }
 
-const legacy = (over: Partial<LegacyWizardFormData>): LegacyWizardFormData => ({ ...LEGACY_DEFAULT_FORM_DATA, ...over });
+/** Legacy wizard form for a scenario; `lbHealthCheck` follows the path (lot 1c decision 5). */
+const legacy = (over: Partial<LegacyWizardFormData>): LegacyWizardFormData => {
+  const f = { ...LEGACY_DEFAULT_FORM_DATA, ...over };
+  return { ...f, lbHealthCheck: f.lbHealthPath.trim() !== '' };
+};
 const nameInput = () => screen.getByPlaceholderText('services:wizardInfo.namePlaceholder') as HTMLInputElement;
 const domainSelect = () => screen.getByDisplayValue('services:wizardDomain.noDomainOption') as HTMLSelectElement;
 const submit = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.createService' }));
@@ -137,7 +141,7 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
     await typeHost(container.querySelector('.grid.grid-cols-\\[1fr_100px_120px\\] button')!, '10.0.0.9');
     setNumber(screen.getByPlaceholderText('Port'), '443');
     await userEvent.selectOptions(screen.getByDisplayValue('http'), 'https');
-    await userEvent.click(screen.getByRole('checkbox', { name: /Skip TLS verification/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /services:general.skipTlsVerify/ }));
     await userEvent.selectOptions(screen.getByDisplayValue('services:monitoring.methodTcp'), 'GET');
     await userEvent.type(screen.getByPlaceholderText('services:monitoring.endpointPlaceholder'), '/status');
     await submit();
@@ -149,6 +153,27 @@ describe('ServiceNew on the shared model — payload equality with the legacy pa
     });
     expect(api.createService).toHaveBeenCalledWith(legacyCreateService(form));
     expect(api.createRoute).not.toHaveBeenCalled();
+  });
+
+  it('toggling the load balancer off keeps every backend row (lot 1c decision 6: display-only flag)', async () => {
+    sessionStorage.setItem('pendingBackendId', BE.id);
+    const { container } = renderPage();
+    await userEvent.type(nameInput(), 'keep');
+    const lb = screen.getByLabelText('services:wizardInfo.enableLoadBalancer');
+    await userEvent.click(lb);
+    await userEvent.click(screen.getByRole('button', { name: 'services:backends.addBackend' }));
+    const rows = container.querySelectorAll('.grid.grid-cols-\\[1fr_80px_100px_60px_40px\\]');
+    await typeHost(rows[1].querySelector('button')!, '10.0.0.7');
+    await userEvent.click(lb); // back to single-backend display
+    await submit();
+
+    await waitFor(() => expect(api.createService).toHaveBeenCalledTimes(1));
+    const sent = api.createService.mock.calls[0][0];
+    expect(sent.loadBalancer).toBe(false);
+    expect(sent.backends).toEqual([
+      { backendId: BE.id, port: 80, protocol: 'http', weight: 1 },
+      { host: '10.0.0.7', port: 80, protocol: 'http', weight: 1, ephemeral: true },
+    ]);
   });
 
   it('refuses to submit without a name, then without a usable backend (same two gates as before)', async () => {
