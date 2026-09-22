@@ -1,16 +1,18 @@
 import { useTranslation } from 'react-i18next';
-import type { WizardFormData } from './wizardTypes';
+import type { ServiceFormValues, ServiceValues, RouteValues } from '../../lib/serviceFormModel';
 
 interface StepOptionsProps {
-  formData: WizardFormData;
-  setFormData: (data: WizardFormData) => void;
+  values: ServiceFormValues;
+  setService: (patch: Partial<ServiceValues>) => void;
+  setRoute: (patch: Partial<RouteValues>) => void;
   getPreviewUrl: () => string;
   getServiceUrl: () => string;
 }
 
-export default function StepOptions({ formData, setFormData, getPreviewUrl, getServiceUrl }: StepOptionsProps) {
+export default function StepOptions({ values, setService, setRoute, getPreviewUrl, getServiceUrl }: StepOptionsProps) {
   const { t } = useTranslation(['services', 'common']);
-  const hasDomain = !!formData.domainId;
+  const { service, route } = values;
+  const hasDomain = !!route.domainId;
 
   return (
     <div className="space-y-4">
@@ -22,8 +24,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
           <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
-              checked={formData.tlsEnabled}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, tlsEnabled: e.target.checked })}
+              checked={route.tlsEnabled}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRoute({ tlsEnabled: e.target.checked })}
               className="rounded bg-surface-tertiary border-border-secondary text-green-500 focus:ring-green-500"
             />
             <div>
@@ -35,7 +37,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
       )}
 
       {/* Route Options */}
-      {hasDomain && formData.routeType === 'HTTP' && (
+      {hasDomain && route.type === 'HTTP' && (
         <div className="p-4 bg-surface-tertiary rounded-lg border border-border space-y-3">
           <h3 className="text-content-primary font-medium">{t('services:wizardOptions.routeOptions')}</h3>
 
@@ -43,8 +45,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={formData.websocket}
-                onChange={(e) => setFormData({ ...formData, websocket: e.target.checked })}
+                checked={route.websocket}
+                onChange={(e) => setRoute({ websocket: e.target.checked })}
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <span className="text-sm text-content-secondary">{t('services:routes.websocket')}</span>
@@ -53,8 +55,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={formData.stripPrefix}
-                onChange={(e) => setFormData({ ...formData, stripPrefix: e.target.checked })}
+                checked={route.stripPrefix}
+                onChange={(e) => setRoute({ stripPrefix: e.target.checked })}
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <span className="text-sm text-content-secondary">{t('services:routes.stripPrefix')}</span>
@@ -63,8 +65,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
             <label className="flex items-center gap-2 cursor-pointer col-span-2">
               <input
                 type="checkbox"
-                checked={formData.passHostHeader}
-                onChange={(e) => setFormData({ ...formData, passHostHeader: e.target.checked })}
+                checked={route.passHostHeader}
+                onChange={(e) => setRoute({ passHostHeader: e.target.checked })}
                 className="rounded bg-surface-tertiary border-border-secondary text-primary-500"
               />
               <div>
@@ -89,8 +91,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('services:monitoring.checkMethod')}</label>
             <select
-              value={formData.healthCheckMethod}
-              onChange={(e) => setFormData({ ...formData, healthCheckMethod: e.target.value })}
+              value={service.healthCheckMethod}
+              onChange={(e) => setService({ healthCheckMethod: e.target.value })}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
             >
               <option value="TCP">{t('services:monitoring.methodTcp')}</option>
@@ -104,20 +106,20 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
             <label className="block text-sm text-content-secondary mb-1">{t('services:monitoring.interval')}</label>
             <input
               type="number" min={10}
-              value={formData.healthCheckInterval}
-              onChange={(e) => setFormData({ ...formData, healthCheckInterval: parseInt(e.target.value) || 60 })}
+              value={service.healthCheckInterval}
+              onChange={(e) => setService({ healthCheckInterval: parseInt(e.target.value) || 60 })}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
             />
           </div>
         </div>
 
-        {(formData.healthCheckMethod === 'HEAD' || formData.healthCheckMethod === 'GET') && (
+        {(service.healthCheckMethod === 'HEAD' || service.healthCheckMethod === 'GET') && (
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('services:monitoring.endpoint')}</label>
             <input
               type="text"
-              value={formData.healthEndpoint}
-              onChange={(e) => setFormData({ ...formData, healthEndpoint: e.target.value })}
+              value={service.healthEndpoint}
+              onChange={(e) => setService({ healthEndpoint: e.target.value })}
               placeholder={t('services:monitoring.endpointPlaceholder')}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
             />
@@ -133,8 +135,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         <div>
           <label className="block text-sm text-content-secondary mb-1">{t('services:general.environment')}</label>
           <select
-            value={formData.environment}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({ ...formData, environment: e.target.value })}
+            value={service.environment}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setService({ environment: e.target.value })}
             className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
           >
             <option value="">{t('common:notSpecified')}</option>
@@ -149,8 +151,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
           <label className="block text-sm text-content-secondary mb-1">{t('services:general.tags')} ({t('services:wizardOptions.tagsPlaceholder')})</label>
           <input
             type="text"
-            value={formData.tags}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, tags: e.target.value })}
+            value={service.tags}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ tags: e.target.value })}
             placeholder={t('services:wizardOptions.tagsPlaceholder')}
             className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
           />
@@ -164,7 +166,7 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-content-secondary">{t('services:wizardOptions.service')}:</span>
-            <span className="text-content-primary">{formData.name}</span>
+            <span className="text-content-primary">{service.name}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-content-secondary">{t('services:wizardOptions.backend')}:</span>
@@ -178,8 +180,8 @@ export default function StepOptions({ formData, setFormData, getPreviewUrl, getS
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{t('services:routes.tls')}:</span>
-                <span className={formData.tlsEnabled ? 'text-green-400' : 'text-content-muted'}>
-                  {formData.tlsEnabled ? t('common:enabled') : t('common:disabled')}
+                <span className={route.tlsEnabled ? 'text-green-400' : 'text-content-muted'}>
+                  {route.tlsEnabled ? t('common:enabled') : t('common:disabled')}
                 </span>
               </div>
             </>

@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useMemo, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,27 +9,28 @@ import { serviceApi, domainApi, routeApi, backendApi } from '../../services/api'
 import StepServiceInfo from '../../components/serviceWizard/StepServiceInfo';
 import StepDomainRoute from '../../components/serviceWizard/StepDomainRoute';
 import StepOptions from '../../components/serviceWizard/StepOptions';
-import { DEFAULT_FORM_DATA } from '../../components/serviceWizard/wizardTypes';
-import type { WizardFormData } from '../../components/serviceWizard/wizardTypes';
+import { useServiceForm } from '../../hooks/useServiceForm';
+import {
+  deriveServiceUrl, isValidBackendRow, toCreateServicePayload, toCreateRoutePayload,
+} from '../../lib/serviceFormModel';
+import type { ServiceFormValues } from '../../lib/serviceFormModel';
+import type { FormGroup } from '../../lib/serviceFormSchema';
 import type { Domain, Backend } from '../../types';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 
-const SS_FORM = 'serviceNew.formData';
+const DRAFT_KEY = 'serviceNew.draft';
 const SS_PENDING_BACKEND = 'pendingBackendId';
+const ALL_GROUPS: FormGroup[] = ['identity', 'backends', 'loadBalancer', 'monitoring', 'route', 'routeOptions'];
 
-function loadDraft(): WizardFormData | null {
+function readDraft(): ServiceFormValues | null {
   try {
-    const raw = sessionStorage.getItem(SS_FORM);
+    const raw = sessionStorage.getItem(DRAFT_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as WizardFormData;
+    const parsed = JSON.parse(raw) as ServiceFormValues;
+    return parsed && parsed.service && parsed.route ? parsed : null;
   } catch { return null; }
 }
-
-function clearDraft(): void {
-  sessionStorage.removeItem(SS_FORM);
-}
-
 
 export default function ServiceNew() {
   const { t } = useTranslation(['services', 'common']);
@@ -38,34 +39,29 @@ export default function ServiceNew() {
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
-  // On first mount, decide whether to resume a saved draft.
-  // Auto-resume silently when we're coming back from /backends/new
-  // (/backends/new stored a pendingBackendId). Otherwise show a banner.
-  const [formData, setFormData] = useState<WizardFormData>(() => {
-    const draft = loadDraft();
+  // Resume a saved draft silently when we come back from /backends/new (the
+  // BackendInput placed a pendingBackendId); otherwise offer it in a banner.
+  // The snapshot is taken BEFORE the draft hook mounts, since the hook drops the
+  // stored draft when it does not auto-resume.
+  const [draftSnapshot] = useState<ServiceFormValues | null>(() => {
     const hasPendingBackend = !!sessionStorage.getItem(SS_PENDING_BACKEND);
-    if (draft && hasPendingBackend) return draft;
-    return { ...DEFAULT_FORM_DATA };
+    const draft = readDraft();
+    return draft && !hasPendingBackend ? draft : null;
   });
+  const [showDraftBanner, setShowDraftBanner] = useState(() => draftSnapshot !== null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showDraftBanner, setShowDraftBanner] = useState(() => {
-    const draft = loadDraft();
-    const hasPendingBackend = !!sessionStorage.getItem(SS_PENDING_BACKEND);
-    return !!draft && !hasPendingBackend;
+
+  const { values, setValues, setService, setRoute, validate, clearDraft } = useServiceForm(DRAFT_KEY, {
+    resumeWhen: () => !!sessionStorage.getItem(SS_PENDING_BACKEND),
   });
 
-  const isDirty = formData.name.trim() !== '' || formData.backends.some(b => b.backendId);
+  const isDirty = values.service.name.trim() !== '' || values.service.backends.some(b => b.backendId);
   const { confirmLeave } = useUnsavedChanges(isDirty && !isSubmitting);
 
   const getReturnHint = (): { label: string; to: string } | null => {
     if (!returnTo) return null;
     return { label: t('common:newPage.cameFromPrevious'), to: returnTo };
   };
-
-  // Persist on every change so a round-trip to /backends/new restores state.
-  useEffect(() => {
-    sessionStorage.setItem(SS_FORM, JSON.stringify(formData));
-  }, [formData]);
 
   const { data: domains } = useQuery<Domain[]>({
     queryKey: ['domains'],
@@ -76,6 +72,10 @@ export default function ServiceNew() {
     queryKey: ['backends'],
     queryFn: () => backendApi.list().then((res: AxiosResponse) => res.data),
   });
+  const backendHosts = useMemo(
+    () => Object.fromEntries((backendsList ?? []).map(b => [b.id, b.host])) as Record<string, string>,
+    [backendsList]
+  );
 
   const createServiceMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => serviceApi.createService(data),
@@ -86,27 +86,28 @@ export default function ServiceNew() {
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:wizard.failedCreateRoute')),
   });
 
+  // Same outcome as before: a name and at least one usable backend row are
+  // required; incomplete rows are silently ignored (they are filtered out of
+  // the payload too). The remaining groups mirror the backend contract, so a
+  // value they reject would have been a 400 anyway — now it is caught here.
   const validateAll = (): boolean => {
-    if (!formData.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
-    const validBackends = formData.backends.filter(b => (b.backendId || b.host.trim()) && b.port > 0);
-    if (validBackends.length === 0) {
-      toast.error(t('services:wizard.backendUrlRequired')); return false;
-    }
-    return true;
+    const candidate: ServiceFormValues = {
+      ...values, service: { ...values.service, backends: values.service.backends.filter(isValidBackendRow) },
+    };
+    const res = validate(ALL_GROUPS, candidate);
+    if (res.ok) return true;
+    if (!values.service.name.trim()) { toast.error(t('services:wizard.nameRequired')); return false; }
+    if (res.errors['service.backends']) { toast.error(t('services:wizard.backendUrlRequired')); return false; }
+    const [field, message] = Object.entries(res.errors)[0];
+    toast.error(`${field}: ${message}`);
+    return false;
   };
 
-  const getServiceUrl = (): string => {
-    const first = formData.backends.find(b => (b.backendId || b.host.trim()) && b.port > 0);
-    if (!first) return '';
-    const host = first.backendId
-      ? (backendsList?.find(b => b.id === first.backendId)?.host || '<backend>')
-      : first.host;
-    return `${first.protocol}://${host}:${first.port}`;
-  };
+  const getServiceUrl = (): string => deriveServiceUrl(values.service.backends, backendHosts);
 
   const getPreviewUrl = (): string => {
-    const dn = domains?.find(d => d.id === formData.domainId)?.name || 'domain.com';
-    return `${formData.subdomain === '@' ? dn : `${formData.subdomain}.${dn}`}${formData.pathPrefix || ''}`;
+    const dn = domains?.find(d => d.id === values.route.domainId)?.name || 'domain.com';
+    return `${values.route.subdomain === '@' ? dn : `${values.route.subdomain}.${dn}`}${values.route.pathPrefix || ''}`;
   };
 
   const handleCancel = () => {
@@ -118,13 +119,11 @@ export default function ServiceNew() {
 
   const handleDiscardDraft = () => {
     clearDraft();
-    setFormData({ ...DEFAULT_FORM_DATA });
     setShowDraftBanner(false);
   };
 
   const handleResumeDraft = () => {
-    const draft = loadDraft();
-    if (draft) setFormData(draft);
+    if (draftSnapshot) setValues(draftSnapshot);
     setShowDraftBanner(false);
   };
 
@@ -133,43 +132,15 @@ export default function ServiceNew() {
     if (!validateAll()) return;
     setIsSubmitting(true);
     try {
-      const domainId = formData.domainId;
-      const svcData: Record<string, unknown> = {
-        name: formData.name, description: formData.description,
-        type: formData.routeType,
-        healthEndpoint: formData.healthEndpoint,
-        healthCheckMethod: formData.healthCheckMethod,
-        healthCheckInterval: formData.healthCheckInterval,
-        environment: formData.environment,
-        tags: formData.tags ? formData.tags.split(/[\s,]+/).map(x => x.trim()).filter(Boolean) : [],
-        loadBalancer: formData.loadBalancer, lbStrategy: formData.lbStrategy,
-        lbStickySessions: formData.lbStickySessions, lbCookieName: formData.lbCookieName || null,
-        lbHealthCheck: formData.lbHealthCheck, lbHealthPath: formData.lbHealthPath || null,
-        lbHealthInterval: formData.lbHealthInterval, lbHealthTimeout: formData.lbHealthTimeout,
-        lbPassHostHeader: formData.lbPassHostHeader,
-        insecureSkipVerify: formData.insecureSkipVerify,
-      };
-      svcData.backends = formData.backends
-        .filter(b => (b.backendId || b.host.trim()) && b.port > 0)
-        .map(b => b.backendId
-          ? { backendId: b.backendId, port: b.port, protocol: b.protocol, weight: b.weight }
-          : { host: b.host.trim(), port: b.port, protocol: b.protocol, weight: b.weight, ephemeral: b.ephemeral === true });
-
-      const r = await createServiceMut.mutateAsync(svcData);
+      const r = await createServiceMut.mutateAsync(toCreateServicePayload(values));
       const serviceId = (r as AxiosResponse<{ id: string }>).data.id;
 
-      if (domainId && serviceId) {
-        const rData: Record<string, unknown> = {
-          name: `${formData.subdomain === '@' ? '' : formData.subdomain + '.'}${domains?.find(d => d.id === domainId)?.name} -> ${formData.name}`,
-          domainId, serviceId, subdomain: formData.subdomain,
-          pathPrefix: formData.routeType === 'HTTP' ? (formData.pathPrefix || null) : null,
-          serviceUrl: getServiceUrl(), serviceName: formData.name, type: formData.routeType,
-          tlsEnabled: formData.tlsEnabled, certResolver: formData.tlsEnabled ? 'letsencrypt' : null,
-          websocket: formData.websocket, stripPrefix: formData.stripPrefix,
-          passHostHeader: formData.passHostHeader,
-        };
-        await createRouteMut.mutateAsync(rData);
-      }
+      const routePayload = toCreateRoutePayload(values, {
+        serviceId,
+        domainName: domains?.find(d => d.id === values.route.domainId)?.name ?? '',
+        backendHosts,
+      });
+      if (routePayload) await createRouteMut.mutateAsync(routePayload);
 
       toast.success(t('services:wizard.serviceCreated'));
       ['services', 'domains', 'routes', 'pending-changes', 'backends'].forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
@@ -224,7 +195,7 @@ export default function ServiceNew() {
                 {t('services:wizard.stepService')}
               </div>
             </div>
-            <StepServiceInfo formData={formData} setFormData={setFormData} />
+            <StepServiceInfo service={values.service} setService={setService} />
           </section>
 
           <section className="p-8 border-b border-border">
@@ -234,7 +205,7 @@ export default function ServiceNew() {
                 {t('services:wizard.stepDomainRoute')}
               </div>
             </div>
-            <StepDomainRoute formData={formData} setFormData={setFormData} domains={domains} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />
+            <StepDomainRoute route={values.route} setRoute={setRoute} domains={domains} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />
           </section>
 
           <section className="p-8 border-b border-border">
@@ -244,7 +215,7 @@ export default function ServiceNew() {
                 {t('services:wizard.stepOptions')}
               </div>
             </div>
-            <StepOptions formData={formData} setFormData={setFormData} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />
+            <StepOptions values={values} setService={setService} setRoute={setRoute} getPreviewUrl={getPreviewUrl} getServiceUrl={getServiceUrl} />
           </section>
 
           <div className="p-6 flex justify-end gap-3">

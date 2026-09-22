@@ -3,30 +3,30 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import type { Domain } from '../../types/models';
-import type { WizardFormData } from './wizardTypes';
+import type { RouteValues } from '../../lib/serviceFormModel';
 
 const SS_PENDING_DOMAIN = 'pendingDomainId';
 
 interface StepDomainRouteProps {
-  formData: WizardFormData;
-  setFormData: (data: WizardFormData) => void;
+  route: RouteValues;
+  setRoute: (patch: Partial<RouteValues>) => void;
   domains: Domain[] | undefined;
   getPreviewUrl: () => string;
   getServiceUrl: () => string;
 }
 
-export default function StepDomainRoute({ formData, setFormData, domains, getPreviewUrl, getServiceUrl }: StepDomainRouteProps) {
+export default function StepDomainRoute({ route, setRoute, domains, getPreviewUrl, getServiceUrl }: StepDomainRouteProps) {
   const { t } = useTranslation(['services', 'common', 'domains']);
   const navigate = useNavigate();
   const location = useLocation();
 
   // Claim a freshly-created domain coming back from /domains/new
   useEffect(() => {
-    if (formData.domainId) return;
+    if (route.domainId) return;
     const pending = sessionStorage.getItem(SS_PENDING_DOMAIN);
     if (pending) {
       sessionStorage.removeItem(SS_PENDING_DOMAIN);
-      setFormData({ ...formData, domainId: pending });
+      setRoute({ domainId: pending });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -48,8 +48,8 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
           <div className="flex-1">
             <label className="block text-sm text-content-secondary mb-1">{t('domains:title', 'Domain')}</label>
             <select
-              value={formData.domainId}
-              onChange={(e) => setFormData({ ...formData, domainId: e.target.value })}
+              value={route.domainId}
+              onChange={(e) => setRoute({ domainId: e.target.value })}
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             >
               <option value="">{t('services:wizardDomain.noDomainOption')}</option>
@@ -75,7 +75,7 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
       </div>
 
       {/* Route Configuration - only show if domain selected */}
-      {formData.domainId && (
+      {route.domainId && (
         <div className="space-y-4">
           <h3 className="text-content-primary font-medium">{t('services:wizardDomain.routeConfiguration')}</h3>
 
@@ -87,9 +87,9 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
                 <button
                   key={type}
                   type="button"
-                  onClick={() => setFormData({ ...formData, routeType: type })}
+                  onClick={() => setRoute({ type })}
                   className={`flex-1 px-4 py-2 rounded-lg border transition-colors ${
-                    formData.routeType === type
+                    route.type === type
                       ? 'bg-primary-600 border-primary-500 text-content-primary'
                       : 'bg-surface-tertiary border-border-secondary text-content-secondary hover:border-content-muted'
                   }`}
@@ -105,8 +105,8 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
             <label className="block text-sm text-content-secondary mb-1">{t('services:wizardDomain.subdomain')}</label>
             <input
               type="text"
-              value={formData.subdomain}
-              onChange={(e) => setFormData({ ...formData, subdomain: e.target.value })}
+              value={route.subdomain}
+              onChange={(e) => setRoute({ subdomain: e.target.value })}
               placeholder="@ for root, or api, www, etc."
               className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             />
@@ -116,13 +116,13 @@ export default function StepDomainRoute({ formData, setFormData, domains, getPre
           </div>
 
           {/* Path Prefix (HTTP only) */}
-          {formData.routeType === 'HTTP' && (
+          {route.type === 'HTTP' && (
             <div>
               <label className="block text-sm text-content-secondary mb-1">{t('services:wizardDomain.pathPrefixOptional')}</label>
               <input
                 type="text"
-                value={formData.pathPrefix}
-                onChange={(e) => setFormData({ ...formData, pathPrefix: e.target.value })}
+                value={route.pathPrefix}
+                onChange={(e) => setRoute({ pathPrefix: e.target.value })}
                 placeholder="/api, /v1, etc."
                 className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
               />
