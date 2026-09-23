@@ -37,10 +37,21 @@ export default function PrometheusSdSection() {
 
   const discovered = (instances || []).filter((i) => i.metricsPort).length;
   const sdUrl = `http://${host.trim() || '<host>'}:${API_PORT}/prometheus-sd`;
+  // The API's scrape endpoints are token-gated (METRICS_TOKEN on the API side):
+  // the same credentials block goes on this http_sd job and on the job that
+  // scrapes the API's own /metrics.
   const snippet = `  - job_name: "traefik"
     http_sd_configs:
       - url: "${sdUrl}"
-        refresh_interval: 30s`;
+        refresh_interval: 30s
+        authorization:
+          credentials: "<METRICS_TOKEN>"
+
+  - job_name: "centraldispatch"
+    static_configs:
+      - targets: ["${host.trim() || '<host>'}:${API_PORT}"]
+    authorization:
+      credentials: "<METRICS_TOKEN>"`;
 
   const copy = () => {
     navigator.clipboard.writeText(snippet);
@@ -89,6 +100,8 @@ export default function PrometheusSdSection() {
           <pre className="bg-surface-tertiary border border-border rounded-lg p-3 text-xs text-content-secondary overflow-x-auto whitespace-pre">{snippet}</pre>
           <p className="text-xs text-content-muted mt-1">
             Après ajout : recharge Prometheus (<code>POST /-/reload</code> ou redémarrage).
+            Remplace <code>&lt;METRICS_TOKEN&gt;</code> par la valeur de <code>METRICS_TOKEN</code> définie
+            côté API (sans token ni <code>METRICS_PUBLIC=true</code>, les endpoints répondent 403).
           </p>
         </div>
       </div>

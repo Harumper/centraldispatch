@@ -58,6 +58,9 @@ services:
       # the unauthenticated ADMIN auto-login. NEVER true on an exposed host.
       ALLOW_DEV_AUTOLOGIN: ${ALLOW_DEV_AUTOLOGIN:-false}
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
+      # Prometheus scrape endpoints: bearer token (recommended) or explicit public opt-in.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-false}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}

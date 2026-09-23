@@ -1,7 +1,7 @@
 /**
  * Prometheus Metrics Endpoint
  * GET /metrics — returns metrics in Prometheus text format.
- * No authentication required (Prometheus scraper can't send sessions).
+ * Access gated by middleware/metricsAuth (bearer token or explicit public opt-in).
  */
 
 import { Router } from 'express';

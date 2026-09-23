@@ -94,6 +94,9 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY must be set in .env (>=32 chars, random)}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env (>=32 chars, random)}
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
+      # Prometheus scrape endpoints: bearer token (recommended) or explicit public opt-in.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      METRICS_PUBLIC: ${METRICS_PUBLIC:-false}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}

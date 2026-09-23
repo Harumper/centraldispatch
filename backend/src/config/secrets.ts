@@ -117,6 +117,23 @@ export function validateSecrets(): void {
     }
   }
 
+  // Scrape endpoints: a token is the recommended mode; an explicit public
+  // opt-in is accepted; neither means /metrics and /prometheus-sd answer 403.
+  const metricsToken = process.env.METRICS_TOKEN;
+  if (metricsToken) {
+    if (metricsToken.length < 16) {
+      const msg = `METRICS_TOKEN is too short (${metricsToken.length} chars, min 16)`;
+      if (isProd) errors.push(msg); else warnings.push(msg);
+    } else if (looksWeak(metricsToken)) {
+      const msg = 'METRICS_TOKEN matches a known weak/default value — rotate it before running';
+      if (isProd) errors.push(msg); else warnings.push(msg);
+    }
+  } else if (process.env.METRICS_PUBLIC === 'true') {
+    warnings.push('METRICS_PUBLIC=true — /metrics and /prometheus-sd are anonymous (topology + DB load exposed to anyone reaching the API)');
+  } else {
+    warnings.push('neither METRICS_TOKEN nor METRICS_PUBLIC set — /metrics and /prometheus-sd answer 403 until configured');
+  }
+
   // Database credentials: catch the example/default password embedded in DATABASE_URL.
   const dbPass = process.env.DATABASE_URL ? dbPasswordFromUrl(process.env.DATABASE_URL) : null;
   if (dbPass && looksWeak(dbPass)) {

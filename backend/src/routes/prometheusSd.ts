@@ -1,7 +1,7 @@
 /**
  * Prometheus http_sd endpoint — GET /prometheus-sd
  * Returns the Traefik scrape targets in Prometheus http_sd JSON format.
- * No authentication (Prometheus scraper can't send sessions), like /metrics.
+ * Access gated by middleware/metricsAuth, like /metrics.
  */
 import { Router } from 'express';
 import { buildSdTargets } from '../services/prometheusSdService.js';

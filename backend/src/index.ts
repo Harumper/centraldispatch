@@ -15,6 +15,7 @@ import { validateSecrets } from './config/secrets.js';
 
 // Middleware
 import { devModeAuth, isDevAutoLoginActive } from './middleware/auth.js';
+import { metricsAuth } from './middleware/metricsAuth.js';
 
 // Routes
 import authRoutes from './routes/auth.js';
@@ -139,10 +140,11 @@ const authLimiter = rateLimit({
   message: { error: 'Too many authentication attempts, please try again later' }
 });
 
-// Prometheus metrics — before rate limiter and auth (no auth required for scraping)
-app.use('/metrics', metricsRoute);
-// Prometheus http_sd target list — also unauthenticated (scraper can't auth)
-app.use('/prometheus-sd', prometheusSdRoute);
+// Prometheus scrape endpoints — before the rate limiter (a scraper polls every
+// ~15 s and cannot log in), gated by metricsAuth: bearer token, explicit
+// METRICS_PUBLIC opt-in, or 403 (see middleware/metricsAuth.ts).
+app.use('/metrics', metricsAuth, metricsRoute);
+app.use('/prometheus-sd', metricsAuth, prometheusSdRoute);
 app.use(metricsMiddleware);
 
 app.use(globalLimiter);
