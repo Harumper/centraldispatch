@@ -122,7 +122,7 @@ Description : Homelab local DNS`}
   Backend     : 🔀 Quick IP → 10.0.10.20
   Port        : 8006
   Protocol    : https
-  ☑ Skip TLS verification        ← Proxmox uses a self-signed cert
+  ☑ Skip backend certificate verification   ← self-signed cert: encrypted, identity not verified
   Domain      : lab.example.com
   Subdomain   : proxmox
 

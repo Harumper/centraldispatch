@@ -269,7 +269,7 @@
     "addServiceTitle": "Ajouter un nouveau service après coup",
     "addServiceDesc": "Une fois la zone wildcard en place, exposer une nouvelle machine prend moins d'une minute. Aucune modification DNS, certificat ou firewall n'est nécessaire :",
     "addServiceCodeTitle": "Exemple : Proxmox sur 10.0.10.20",
-    "addServiceFooter": "Backends courants nécessitant <strong>Skip TLS verification</strong> : Proxmox, iDRAC / iLO / IPMI, ESXi, switches managés, Synology DSM sur 5001 — tout ce qui sert du HTTPS avec un cert auto-signé qui ne couvre pas l'IP LAN.",
+    "addServiceFooter": "Backends courants nécessitant <strong>Ignorer la vérification du certificat backend</strong> (trafic toujours chiffré, identité non vérifiée) : Proxmox, iDRAC / iLO / IPMI, ESXi, switches managés, Synology DSM sur 5001 — tout ce qui sert du HTTPS avec un cert auto-signé qui ne couvre pas l'IP LAN.",
     "checklistTitle": "Checklist de vérification",
     "pitfallsTitle": "Pièges courants",
     "pitfallAutoSyncTitle": "Auto-sync OVH laissé activé.",
@@ -280,7 +280,7 @@
     "pitfallDohDesc": "Chrome / Firefox / Edge ont DoH activé par défaut. Si un client « ne trouve pas » le hostname local malgré un nslookup qui fonctionne, désactive DoH dans les paramètres du navigateur.",
     "pitfallWildcardDepthTitle": "Profondeur du cert wildcard.",
     "pitfallWildcardDepthDesc": "<code>*.lab.example.com</code> couvre <code>nas.lab…</code> mais pas <code>a.b.lab…</code>. Pour une hiérarchie plus profonde, ajoute <code>*.deep.lab.example.com</code> dans les <em>Wildcard SANs</em> du domaine.",
-    "pitfallSelfSignedTitle": "Backend self-signed sans Skip TLS verification.",
-    "pitfallSelfSignedDesc": "Traefik retourne 500 avec <code>x509: certificate is valid for ..., not 10.0.X.Y</code>. Active <em>Skip TLS verification</em> sur le service."
+    "pitfallSelfSignedTitle": "Backend auto-signé avec la vérification du certificat encore activée.",
+    "pitfallSelfSignedDesc": "Traefik retourne 500 avec <code>x509: certificate is valid for ..., not 10.0.X.Y</code>. Cochez <em>Ignorer la vérification du certificat backend</em> sur le service (chiffré, identité non vérifiée)."
   }
 }

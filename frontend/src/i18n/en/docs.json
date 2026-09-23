@@ -269,7 +269,7 @@
     "addServiceTitle": "Adding a new service afterwards",
     "addServiceDesc": "Once the wildcard zone is in place, exposing a new machine takes <1 minute. No DNS, no certificate, no firewall change is required:",
     "addServiceCodeTitle": "Example: Proxmox at 10.0.10.20",
-    "addServiceFooter": "Common backends that need <strong>Skip TLS verification</strong>: Proxmox, iDRAC / iLO / IPMI, ESXi, managed switches, Synology DSM at 5001 — anything serving HTTPS with a self-signed certificate that doesn't cover the LAN IP.",
+    "addServiceFooter": "Common backends that need <strong>Skip backend certificate verification</strong> (traffic stays encrypted, identity not verified): Proxmox, iDRAC / iLO / IPMI, ESXi, managed switches, Synology DSM at 5001 — anything serving HTTPS with a self-signed certificate that doesn't cover the LAN IP.",
     "checklistTitle": "Verification checklist",
     "pitfallsTitle": "Common pitfalls",
     "pitfallAutoSyncTitle": "OVH auto-sync left enabled.",
@@ -280,7 +280,7 @@
     "pitfallDohDesc": "Chrome / Firefox / Edge all ship with DoH on by default. If a client \"can't find\" the local hostname despite a working nslookup, disable DoH in the browser settings.",
     "pitfallWildcardDepthTitle": "Wildcard cert depth limit.",
     "pitfallWildcardDepthDesc": "<code>*.lab.example.com</code> covers <code>nas.lab…</code> but not <code>a.b.lab…</code>. For deeper hierarchy add <code>*.deep.lab.example.com</code> to the domain's <em>Wildcard SANs</em>.",
-    "pitfallSelfSignedTitle": "Self-signed backend without Skip TLS verification.",
-    "pitfallSelfSignedDesc": "Traefik returns 500 with <code>x509: certificate is valid for ..., not 10.0.X.Y</code>. Toggle <em>Skip TLS verification</em> on the service."
+    "pitfallSelfSignedTitle": "Self-signed backend with certificate verification still enabled.",
+    "pitfallSelfSignedDesc": "Traefik returns 500 with <code>x509: certificate is valid for ..., not 10.0.X.Y</code>. Tick <em>Skip backend certificate verification</em> on the service (encrypted, identity not verified)."
   }
 }
