@@ -7,6 +7,16 @@
 
 import type { DynamicConfigMutable } from './dynamicConfigGenerator.js';
 
+/**
+ * Priority of the www redirect routers. Content routers use `route.priority || 0`
+ * and 0 means "rule length" for Traefik (≥ 19 for any Host()), so the former
+ * fixed value 10 always LOST to the content route off master and the redirect
+ * never fired. 10000 beats any generated rule length (< 1000 chars) and stays
+ * far below Traefik's reserved range (MaxInt32 − 1000). Master routing (1 / −10)
+ * is unaffected: it was already below the old value.
+ */
+export const WWW_REDIRECT_PRIORITY = 10000;
+
 /** Domain object relevant to WWW redirect generation */
 interface DomainForWwwRedirect {
   name: string;
@@ -98,7 +108,7 @@ export function generateWwwRedirect(
     middlewares: [middlewareName],
     service: redirectServiceName,
     tls: tlsConfig,
-    priority: 10
+    priority: WWW_REDIRECT_PRIORITY
   };
 
   // HTTP router for redirect (if HTTP entry points exist)
@@ -108,7 +118,7 @@ export function generateWwwRedirect(
       entryPoints: httpEntryPoints,
       middlewares: [middlewareName],
       service: redirectServiceName,
-      priority: 10
+      priority: WWW_REDIRECT_PRIORITY
     };
   }
 }

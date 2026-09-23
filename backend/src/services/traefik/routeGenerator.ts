@@ -72,6 +72,8 @@ interface RouteWithService {
 interface DomainWithRoutes {
   name: string;
   certificateType: string;
+  /** Default true (Prisma). Only master routing honoured it before. */
+  forceHttps?: boolean;
   localCertificate: { certPath: string; keyPath: string } | null;
   routes: RouteWithService[];
 }
@@ -194,4 +196,19 @@ function generateHttpRoute(
 
   // Build and attach service config
   config.http.services[serviceName] = buildServiceConfig(route);
+
+  // http → https redirect. Only master routing emitted one, so on a standalone
+  // dispatcher (or a master's own domain) http://<host> answered 404. Same rule
+  // and priority as the content router, on the HTTP entrypoints, with the ACME
+  // HTTP-01 challenge excluded (not needed for mkcert). Opt-out: forceHttps=false.
+  if (useTls && domain.forceHttps !== false && httpEntryPoints.length > 0) {
+    const acmeExclusion: string = domain.certificateType === 'MKCERT' ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+    config.http.routers[`redirect-${routerName}`] = {
+      rule: `${rule}${acmeExclusion}`,
+      service: serviceName,
+      entryPoints: httpEntryPoints,
+      middlewares: ['redirect-to-https'],
+      priority: route.priority || 0
+    };
+  }
 }
