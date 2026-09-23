@@ -109,3 +109,48 @@ describe('bug 3 — www redirect priority off master', () => {
     expect(http.routers['redirect-www-example-test-http'].priority).toBe(WWW_REDIRECT_PRIORITY);
   });
 });
+
+describe('www redirect on an internal dispatcher — no websecure / letsencrypt router', () => {
+  // Prod logged, on every dispatcher reload: "EntryPoint doesn't exist entryPointName=websecure
+  // routerName=redirect-www-<domain>-https" + "nonexistent certificate resolver letsencrypt".
+  // Internal dispatchers have neither (TLS terminates at the Master); the -https
+  // router was emitted through the blanket `websecure` fallback.
+  const internal = (domains: unknown[], entryPoints: unknown[] = [{ name: 'web', port: 80, transport: 'TCP', routingMode: 'HTTP' }]) =>
+    ({ role: 'DISPATCHER', parentId: 'master-id', children: [], entryPoints, domains });
+  const wwwDomain = () => domain('example.test', [route('12121212-8', 'site', '@')], { wwwRedirect: 'APEX_TO_WWW' });
+
+  it.each([
+    ['web entrypoint only (prod)', undefined],
+    ['no entrypoint rows (legacy fallback)', []],
+    ['a stray websecure row in DB', EPS],
+  ])('%s → only the -http redirect router, on web', (_label, eps) => {
+    const http = gen(eps === undefined ? internal([wwwDomain()]) : internal([wwwDomain()], eps));
+    expect(http.routers['redirect-www-example-test-https']).toBeUndefined();
+    expect(http.routers['redirect-www-example-test-http']).toMatchObject({
+      entryPoints: ['web'], middlewares: ['redirect-www-example-test'], priority: WWW_REDIRECT_PRIORITY,
+    });
+    expect(http.middlewares['redirect-www-example-test']).toBeDefined();
+    const yaml = JSON.stringify(http);
+    expect(yaml).not.toContain('websecure');
+    expect(yaml).not.toContain('letsencrypt');
+  });
+
+  it('a standalone dispatcher and a master keep both www routers, -https on websecure with the resolver', () => {
+    const standaloneHttp = gen(standalone([wwwDomain()]));
+    expect(standaloneHttp.routers['redirect-www-example-test-https']).toMatchObject({
+      entryPoints: ['websecure'], tls: { certResolver: 'letsencrypt' }, priority: WWW_REDIRECT_PRIORITY,
+    });
+    expect(standaloneHttp.routers['redirect-www-example-test-http'].entryPoints).toEqual(['web']);
+
+    const master = {
+      role: 'MASTER', parentId: null, entryPoints: EPS, domains: [],
+      children: [{
+        name: 'corp-demo', containerName: 'traefik-corp-demo', wafEnabled: false, wafContainerName: null, wafPort: 8080,
+        entryPoints: [{ routingMode: 'HTTP', port: 80 }], domains: [wwwDomain()],
+      }],
+    };
+    const masterHttp = gen(master);
+    expect(masterHttp.routers['redirect-www-example-test-https']).toMatchObject({ entryPoints: ['websecure'], tls: { certResolver: 'letsencrypt' } });
+    expect(masterHttp.routers['redirect-www-example-test-http'].entryPoints).toEqual(['web']);
+  });
+});

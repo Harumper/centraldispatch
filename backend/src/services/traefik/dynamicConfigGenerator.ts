@@ -240,10 +240,16 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     .map(ep => ep.name) || [];
   if (httpEntryPoints.length === 0) httpEntryPoints = ['web'];
 
-  let httpsEntryPoints: string[] = instance.entryPoints
-    ?.filter(ep => ep.routingMode === 'HTTPS')
-    .map(ep => ep.name) || [];
-  if (httpsEntryPoints.length === 0) httpsEntryPoints = ['websecure'];
+  // An internal dispatcher terminates no TLS: the Master decrypts and forwards
+  // plain HTTP, and its static config has no websecure entrypoint nor ACME
+  // resolver (see staticConfigGenerator / isAcmeEmitter). It therefore gets NO
+  // https entrypoints here (DB rows included) — the `websecure` fallback used to
+  // give every dispatcher a www-redirect router on a nonexistent entrypoint.
+  const isInternalDispatcher: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
+  let httpsEntryPoints: string[] = isInternalDispatcher
+    ? []
+    : instance.entryPoints?.filter(ep => ep.routingMode === 'HTTPS').map(ep => ep.name) || [];
+  if (httpsEntryPoints.length === 0 && !isInternalDispatcher) httpsEntryPoints = ['websecure'];
   const tcpEntryPoints: string[] = instance.entryPoints
     ?.filter(ep => ep.routingMode === 'TCP_PASSTHROUGH')
     .map(ep => ep.name) || [];

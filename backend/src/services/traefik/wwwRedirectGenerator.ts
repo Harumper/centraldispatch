@@ -32,7 +32,7 @@ interface DomainForWwwRedirect {
  * @param config - The dynamic config object to mutate
  * @param domain - The domain object
  * @param httpEntryPoints - HTTP entry point names
- * @param httpsEntryPoints - HTTPS entry point names
+ * @param httpsEntryPoints - HTTPS entry point names (empty on an internal dispatcher → no -https router)
  * @param serviceName - Existing service name to attach to redirect routers
  * @param isMkcert - Whether the domain uses mkcert certificate
  */
@@ -102,15 +102,19 @@ export function generateWwwRedirect(
         }]
       };
 
-  // HTTPS router for redirect
-  config.http.routers[`redirect-www-${domainSlug}-https`] = {
-    rule: `Host(\`${sourceHost}\`)${acmeExclusion}`,
-    entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
-    middlewares: [middlewareName],
-    service: redirectServiceName,
-    tls: tlsConfig,
-    priority: WWW_REDIRECT_PRIORITY
-  };
+  // HTTPS router for redirect — only where an HTTPS entrypoint exists (Master,
+  // standalone dispatcher). Internal dispatchers get none: the -http router is
+  // enough since TLS terminates at the Master.
+  if (httpsEntryPoints.length > 0) {
+    config.http.routers[`redirect-www-${domainSlug}-https`] = {
+      rule: `Host(\`${sourceHost}\`)${acmeExclusion}`,
+      entryPoints: httpsEntryPoints,
+      middlewares: [middlewareName],
+      service: redirectServiceName,
+      tls: tlsConfig,
+      priority: WWW_REDIRECT_PRIORITY
+    };
+  }
 
   // HTTP router for redirect (if HTTP entry points exist)
   if (httpEntryPoints.length > 0) {
