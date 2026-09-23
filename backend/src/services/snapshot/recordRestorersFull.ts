@@ -7,6 +7,7 @@ import path from 'path';
 import prisma from '../../config/database.js';
 import type { UserRole, UserStatus, DynHostProvider } from '@prisma/client';
 import type { RestoreCounter, RestoreOptions, Db, RestoreIdMaps } from './types.js';
+import { certFilesForDomain } from './certPaths.js';
 
 interface Ctx {
   options: RestoreOptions;
@@ -78,21 +79,28 @@ export async function restoreLocalCertificate(raw: Record<string, unknown>, ctx:
   if (!domainId) { ctx.counter.skipped++; return; }
   const existing = await db.localCertificate.findUnique({ where: { domainId } });
   if (existing) { ctx.counter.skipped++; return; }
+  // The archive's certPath/keyPath are IGNORED: a crafted snapshot could point
+  // anywhere (mkdir -p + write as root). Both the storage location and the
+  // canonical DB path derive from the validated domain name only.
+  const files = certFilesForDomain(domainName);
+  if (!files) {
+    console.warn(`[Restore] certificate for "${domainName}" refused: unsafe domain name`);
+    ctx.counter.skipped++;
+    return;
+  }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  const certPath = raw.certPath as string;
-  const keyPath = raw.keyPath as string;
   // File writes cannot be rolled back: inside a transaction they are deferred
   // until after the commit, so a failed restore leaves no orphan PEM on disk.
   const writeFiles = async () => {
-    await writeCertFile(certPath, raw.certPem as string | null);
-    await writeCertFile(keyPath, raw.keyPem as string | null);
+    await writeCertFile(files.certStorage, raw.certPem as string | null);
+    await writeCertFile(files.keyStorage, raw.keyPem as string | null);
   };
   if (ctx.deferred) ctx.deferred.push(writeFiles); else await writeFiles();
   await db.localCertificate.create({
     data: {
       domainId,
-      certPath,
-      keyPath,
+      certPath: files.certCanonical,
+      keyPath: files.keyCanonical,
       expiresAt: new Date(raw.expiresAt as string),
       generatedAt: raw.generatedAt ? new Date(raw.generatedAt as string) : new Date(),
     },

@@ -12,6 +12,7 @@
 import fs from 'fs/promises';
 import prisma from '../../config/database.js';
 import type { SnapshotPayload } from './types.js';
+import { certFilesForDomain } from './certPaths.js';
 
 async function safeRead(p: string): Promise<string | null> {
   try { return await fs.readFile(p, 'utf-8'); } catch { return null; }
@@ -26,16 +27,22 @@ export async function collectFullExtras(): Promise<Pick<SnapshotPayload,
     prisma.dynHostConfig.findMany({ include: { domain: { select: { name: true } } } }),
   ]);
 
+  // PEM are read from CERTS_DIR/<domain> (the API-side location), never from
+  // the row's /certs/... path, which only exists inside the Traefik container
+  // (that mismatch meant full snapshots never carried any PEM). The paths
+  // themselves are NOT exported: the restorer derives them from the domain too.
   const certBuckets = await Promise.all(
-    certs.map(async c => ({
-      domainName: c.domain.name,
-      certPath: c.certPath,
-      keyPath: c.keyPath,
-      expiresAt: c.expiresAt,
-      generatedAt: c.generatedAt,
-      certPem: await safeRead(c.certPath),
-      keyPem: await safeRead(c.keyPath),
-    }))
+    certs.map(async c => {
+      const files = certFilesForDomain(c.domain.name);
+      if (!files) console.warn(`[Snapshot] certificate for "${c.domain.name}" skipped: unsafe domain name`);
+      return {
+        domainName: c.domain.name,
+        expiresAt: c.expiresAt,
+        generatedAt: c.generatedAt,
+        certPem: files ? await safeRead(files.certStorage) : null,
+        keyPem: files ? await safeRead(files.keyStorage) : null,
+      };
+    })
   );
 
   return {
