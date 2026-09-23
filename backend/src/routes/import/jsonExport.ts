@@ -35,6 +35,7 @@ function projectRoute(r: DomainWithRoutes['routes'][number], detail: ExportDetai
       service: r.service ? {
         name: r.service.name,
         protocol: primaryScheme(r.service),
+        insecureSkipVerify: r.service.insecureSkipVerify,
         environment: r.service.environment,
         tags: r.service.tags,
         healthEndpoint: r.service.healthEndpoint,

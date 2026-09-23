@@ -113,6 +113,8 @@ async function processEntry(
         name: entry.name,
         description: `Backend for ${entry.fullDomain}`,
         type: entry.targetInfo.protocol.toUpperCase() as ServiceType,
+        // `option: insecureTransport` in the YAML → skip backend cert verification.
+        insecureSkipVerify: entry.insecure,
         backends: {
           create: [{
             backendId,

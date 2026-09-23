@@ -9,7 +9,7 @@
 import prisma from '../../config/database.js';
 import type {
   DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole,
-  WwwRedirect, WafMode, WafLevel,
+  WwwRedirect, WafMode, WafLevel, LoadBalancerStrategy,
 } from '@prisma/client';
 import {
   findInstanceByName, findDomainByName, findBackendByHost,
@@ -150,6 +150,18 @@ export async function restoreService(raw: Record<string, unknown>, ctx: Context)
       // Legacy snapshots carry a service-level `protocol`; the scheme now lives
       // on each backend junction only, so that field is read-tolerantly ignored.
       loadBalancer: (raw.loadBalancer as boolean) ?? false,
+      // lb* + insecureSkipVerify were silently dropped before (a restored https
+      // backend came back without skip-verify → x509). A field absent from an
+      // older snapshot stays undefined so Prisma applies its default.
+      lbStrategy: raw.lbStrategy as LoadBalancerStrategy | undefined,
+      lbStickySessions: raw.lbStickySessions as boolean | undefined,
+      lbCookieName: raw.lbCookieName as string | null | undefined,
+      lbHealthCheck: raw.lbHealthCheck as boolean | undefined,
+      lbHealthPath: raw.lbHealthPath as string | null | undefined,
+      lbHealthInterval: raw.lbHealthInterval as string | undefined,
+      lbHealthTimeout: raw.lbHealthTimeout as string | undefined,
+      lbPassHostHeader: raw.lbPassHostHeader as boolean | undefined,
+      insecureSkipVerify: raw.insecureSkipVerify as boolean | undefined,
       backends: junctions.length > 0 ? { create: junctions } : undefined,
     },
   });

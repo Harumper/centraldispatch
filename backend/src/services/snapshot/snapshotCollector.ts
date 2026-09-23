@@ -49,6 +49,15 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       type: s.type,
       loadBalancer: s.loadBalancer,
       lbStrategy: s.lbStrategy,
+      lbStickySessions: s.lbStickySessions,
+      lbCookieName: s.lbCookieName,
+      lbHealthCheck: s.lbHealthCheck,
+      lbHealthPath: s.lbHealthPath,
+      lbHealthInterval: s.lbHealthInterval,
+      lbHealthTimeout: s.lbHealthTimeout,
+      lbPassHostHeader: s.lbPassHostHeader,
+      // Level-1 backend encryption: without it a restored https backend breaks (x509).
+      insecureSkipVerify: s.insecureSkipVerify,
       backends: s.backends.map(j => ({
         host: j.backend.host,
         port: j.port,

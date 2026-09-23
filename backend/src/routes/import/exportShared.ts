@@ -43,6 +43,7 @@ export interface DomainWithRoutes {
       type: string;
       loadBalancer: boolean;
       lbStrategy: string | null;
+      insecureSkipVerify: boolean;
       backends: Array<{
         port: number;
         protocol: string;
@@ -60,9 +61,13 @@ export function primaryScheme(service: { backends: Array<{ protocol: string }> }
   return service?.backends?.[0]?.protocol || '';
 }
 
-/** True when at least one backend junction talks https (legacy `insecureTransport` export flag). */
-export function serviceUsesHttps(service: { backends: Array<{ protocol: string }> } | null | undefined): boolean {
-  return !!service?.backends?.some(j => j.protocol === 'https');
+/**
+ * The `insecureTransport` export option mirrors the service's REAL
+ * insecureSkipVerify flag (what the generator emits as serversTransport), not
+ * the backend scheme: an https backend with a valid cert is not "insecure".
+ */
+export function serviceSkipsVerify(service: { insecureSkipVerify?: boolean } | null | undefined): boolean {
+  return service?.insecureSkipVerify === true;
 }
 
 /** Parse filters from query parameters. */
@@ -106,7 +111,7 @@ export async function fetchDomainsWithRoutes(filters: ExportFilters): Promise<Do
             select: {
               id: true, name: true, environment: true,
               tags: true, healthEndpoint: true, type: true,
-              loadBalancer: true, lbStrategy: true,
+              loadBalancer: true, lbStrategy: true, insecureSkipVerify: true,
               backends: {
                 select: {
                   port: true, protocol: true, weight: true,

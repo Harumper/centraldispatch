@@ -24,9 +24,9 @@ type Backend = { port: number; protocol: string; weight: number | null; backend:
 const junction = (host: string, port: number, protocol: string): Backend =>
   ({ port, protocol, weight: 1, backend: { host, name: host } });
 
-const service = (name: string, backends: Backend[], loadBalancer = false) => ({
+const service = (name: string, backends: Backend[], loadBalancer = false, insecureSkipVerify = false) => ({
   id: `svc-${name}`, name, environment: null, tags: [], healthEndpoint: null,
-  type: 'HTTP', loadBalancer, lbStrategy: loadBalancer ? 'ROUND_ROBIN' : null, backends,
+  type: 'HTTP', loadBalancer, lbStrategy: loadBalancer ? 'ROUND_ROBIN' : null, insecureSkipVerify, backends,
 });
 
 const route = (subdomain: string, svc: ReturnType<typeof service> | null) => ({
@@ -39,8 +39,12 @@ const fixtureDomains = [{
   name: 'example.com', description: null, provider: 'MANUAL', certificateType: 'LETSENCRYPT',
   traefikId: null, traefik: null,
   routes: [
-    route('secure', service('secure', [junction('10.0.0.1', 8443, 'https')])),
+    route('secure', service('secure', [junction('10.0.0.1', 8443, 'https')], false, true)),
     route('mixed', service('mixed', [junction('10.0.0.2', 80, 'http'), junction('10.0.0.3', 8080, 'h2c')], true)),
+    // https backend with a VALID cert (flag off) and a plain-http backend with the flag on:
+    // the export must follow the flag, not the scheme.
+    route('validcert', service('validcert', [junction('10.0.0.4', 443, 'https')])),
+    route('plainskip', service('plainskip', [junction('10.0.0.5', 8080, 'http')], false, true)),
   ],
 }];
 
@@ -68,7 +72,7 @@ const runYamlImport = jest.fn(async (_yaml: string) => ({ status: 200, body: { o
 jest.unstable_mockModule('../src/routes/import/yamlImport.js', () => ({ runYamlImport }));
 
 const { restoreService } = await import('../src/services/snapshot/recordRestorers.js');
-const { serviceUsesHttps, primaryScheme } = await import('../src/routes/import/exportShared.js');
+const { serviceSkipsVerify, primaryScheme } = await import('../src/routes/import/exportShared.js');
 const yamlExport = (await import('../src/routes/import/yamlExport.js')).default;
 const jsonExport = (await import('../src/routes/import/jsonExport.js')).default;
 const csvExport = (await import('../src/routes/import/csvExport.js')).default;
@@ -93,10 +97,10 @@ beforeEach(() => {
 });
 
 describe('exportShared helpers', () => {
-  it('derive the scheme from junctions only', () => {
-    expect(serviceUsesHttps(service('a', [junction('h', 80, 'http'), junction('h2', 443, 'https')]))).toBe(true);
-    expect(serviceUsesHttps(service('b', [junction('h', 8080, 'h2c')]))).toBe(false);
-    expect(serviceUsesHttps(null)).toBe(false);
+  it('derive the scheme from junctions only, and insecureTransport from the real flag', () => {
+    expect(serviceSkipsVerify(service('a', [junction('h', 80, 'http')], false, true))).toBe(true);
+    expect(serviceSkipsVerify(service('b', [junction('h', 443, 'https')]))).toBe(false);
+    expect(serviceSkipsVerify(null)).toBe(false);
     expect(primaryScheme(service('c', [junction('h', 443, 'https'), junction('h', 80, 'http')]))).toBe('https');
     expect(primaryScheme(service('d', []))).toBe('');
   });
@@ -125,11 +129,19 @@ describe('legacy snapshot restore', () => {
 });
 
 describe('exports', () => {
-  it('YAML standard keeps insecureTransport only when a junction is https', async () => {
+  it('YAML standard sets insecureTransport from the real insecureSkipVerify flag, not the scheme', async () => {
     const res = await request(app).get('/yaml/export?detail=standard').expect(200);
     const entries = parseExportYaml(res.text);
-    expect(entries.secure.option).toBe('insecureTransport');
-    expect(entries.mixed.option).toBeUndefined();
+    expect(entries.secure.option).toBe('insecureTransport');     // https + flag
+    expect(entries.mixed.option).toBeUndefined();               // no flag
+    expect(entries.validcert.option).toBeUndefined();           // https, valid cert, no flag
+    expect(entries.plainskip.option).toBe('insecureTransport');  // http + flag (kept as-is)
+  });
+
+  it('JSON standard exposes the real flag so a round-trip can preserve it', async () => {
+    const res = await request(app).get('/json/export?detail=standard').expect(200);
+    const body = JSON.parse(res.text) as { domains: Array<{ routes: Array<{ service: { insecureSkipVerify: boolean } }> }> };
+    expect(body.domains[0].routes.map(r => r.service.insecureSkipVerify)).toEqual([true, false, false, true]);
   });
 
   it('YAML full exposes the junction scheme and no service-level protocol for LB services', async () => {
@@ -162,11 +174,15 @@ describe('exports', () => {
 });
 
 describe('JSON import', () => {
-  it('derives insecureTransport from service.protocol (standard) or backends[] (full)', async () => {
+  it('uses the real insecureSkipVerify flag when present, and the scheme heuristic only for legacy exports', async () => {
     const config = {
       domains: [{
         name: 'example.com',
         routes: [
+          // current exports: the flag wins over the scheme
+          { subdomain: 'flagon', serviceUrl: 'http://a:80', service: { protocol: 'http', insecureSkipVerify: true } },
+          { subdomain: 'flagoff', serviceUrl: 'https://b:443', service: { protocol: 'https', insecureSkipVerify: false } },
+          // legacy exports (no flag): scheme heuristic, unchanged behaviour
           { subdomain: 'std', serviceUrl: 'https://a:443', service: { protocol: 'https' } },
           { subdomain: 'full', serviceUrl: 'https://b:443', service: { backends: [{ protocol: 'http' }, { protocol: 'https' }] } },
           { subdomain: 'plain', serviceUrl: 'http://c:80', service: { protocol: 'http' } },
@@ -177,6 +193,8 @@ describe('JSON import', () => {
 
     expect(runYamlImport).toHaveBeenCalledTimes(1);
     const flat = yaml.load(runYamlImport.mock.calls[0][0]) as Record<string, { option?: string }>;
+    expect(flat.flagon_example_com.option).toBe('insecureTransport');
+    expect(flat.flagoff_example_com.option).toBeUndefined();
     expect(flat.std_example_com.option).toBe('insecureTransport');
     expect(flat.full_example_com.option).toBe('insecureTransport');
     expect(flat.plain_example_com.option).toBeUndefined();

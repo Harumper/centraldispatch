@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import yaml from 'js-yaml';
-import { parseFilters, filtersToText, fetchDomainsWithRoutes, serviceUsesHttps, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
+import { parseFilters, filtersToText, fetchDomainsWithRoutes, serviceSkipsVerify, type DomainWithRoutes, type ExportDetail } from './exportShared.js';
 
 const router = Router();
 
@@ -19,7 +19,7 @@ function buildDomainYaml(domainName: string, routes: RouteForExport[], detail: E
     if (detail === 'minimal') { entries[key] = entry; continue; }
 
     if (route.pathPrefix) entry.pathPrefix = route.pathPrefix;
-    if (serviceUsesHttps(route.service)) entry.option = 'insecureTransport';
+    if (serviceSkipsVerify(route.service)) entry.option = 'insecureTransport';
     if (route.service?.environment) entry.environment = route.service.environment;
     if (route.service?.tags.length) entry.tags = route.service.tags;
     if (route.service?.healthEndpoint) entry.healthEndpoint = route.service.healthEndpoint;
