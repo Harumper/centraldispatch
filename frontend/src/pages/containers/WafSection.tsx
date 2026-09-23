@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useConfirm } from '../../components/ConfirmModal';
-import { getWafModeColor } from './StatusBadge';
+import { useConfirm } from '../../hooks/useConfirm';
+import { getWafModeColor } from './wafModeColor';
 import { useWafStatus } from '../../hooks/useWafStatus';
 import { useWafActions } from '../../hooks/useWafActions';
 import WafStatusBadge from './WafStatusBadge';

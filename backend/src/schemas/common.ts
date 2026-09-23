@@ -45,7 +45,7 @@ export const Subdomain = z.preprocess(
  *  matcher and inject arbitrary rule syntax into the generated Traefik config
  *  (rule injection). An allowlist can't accidentally miss a dangerous char. */
 export const PathPrefix = z.string().min(1).max(512).regex(
-  /^\/[A-Za-z0-9\/_\-.~%]*$/,
+  /^\/[A-Za-z0-9/_.~%-]*$/,
   'path must start with / and contain only URL path characters (A-Za-z 0-9 / _ - . ~ %)'
 ).refine(v => !v.includes('..'), 'path must not contain ".."');
 

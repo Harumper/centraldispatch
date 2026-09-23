@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { UserIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
-import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
+import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
 import type { User } from '../../types/models';
 
 interface Props { user: User; currentUserEmail?: string }

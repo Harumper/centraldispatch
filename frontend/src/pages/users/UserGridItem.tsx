@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { UserIcon } from '@heroicons/react/24/outline';
-import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
+import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { User } from '../../types/models';
 

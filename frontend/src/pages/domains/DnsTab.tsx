@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { dnsApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import {
   GlobeAltIcon, PlusIcon, TrashIcon, ArrowTopRightOnSquareIcon,
   CheckCircleIcon, ExclamationCircleIcon, BoltIcon,

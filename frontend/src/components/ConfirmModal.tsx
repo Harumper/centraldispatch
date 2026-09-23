@@ -1,26 +1,7 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { ExclamationTriangleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useFocusTrap } from '../hooks/useFocusTrap';
-
-interface ConfirmOptions {
-  title?: string;
-  message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  variant?: 'danger' | 'warning' | 'info';
-}
-
-interface ConfirmContextType {
-  confirm: (options: ConfirmOptions) => Promise<boolean>;
-}
-
-const ConfirmContext = createContext<ConfirmContextType | null>(null);
-
-export function useConfirm(): (options: ConfirmOptions) => Promise<boolean> {
-  const ctx = useContext(ConfirmContext);
-  if (!ctx) throw new Error('useConfirm must be used within ConfirmProvider');
-  return ctx.confirm;
-}
+import { ConfirmContext, type ConfirmOptions } from '../hooks/useConfirm';
 
 const variantStyles = {
   danger: { bg: 'bg-red-500/20', text: 'text-red-400', btn: 'bg-red-600 hover:bg-red-700' },

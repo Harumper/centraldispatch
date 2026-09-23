@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TraefikInstance, TraefikStatus, TraefikRole, WafMode } from '../../types/models';
+import type { TraefikInstance, TraefikStatus, TraefikRole } from '../../types/models';
 import {
   CheckCircleIcon,
   XCircleIcon,
@@ -58,16 +58,6 @@ export function RoleBadge({ role }: RoleBadgeProps) {
       {isMaster ? 'Master' : 'Dispatcher'}
     </span>
   );
-}
-
-// --- WAF Mode Color Helper ---
-
-export function getWafModeColor(mode: WafMode | string): string {
-  switch (mode) {
-    case 'BLOCK': return 'bg-red-500/20 text-red-300';
-    case 'DETECT': return 'bg-yellow-500/20 text-yellow-300';
-    default: return 'bg-gray-500/20 text-gray-300';
-  }
 }
 
 // --- Action Dropdown Menu ---

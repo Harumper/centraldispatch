@@ -13,7 +13,6 @@ import type {
   DomainSyncStatus,
   DomainProvider,
   CertificateType,
-  Route,
 } from '../../types/models';
 
 interface DomainNodeRoute {
@@ -56,14 +55,6 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
   // Get routes from domain data
   const routes = data.routes || [];
   const routeCount = data._count?.routes || routes.length || 0;
-
-  // Group routes by subdomain prefix for better organization
-  const groupedRoutes = routes.reduce<Record<string, DomainNodeRoute[]>>((acc, route) => {
-    const prefix = route.subdomain?.split('.')[0] || '@';
-    if (!acc[prefix]) acc[prefix] = [];
-    acc[prefix].push(route);
-    return acc;
-  }, {});
 
   return (
     <div

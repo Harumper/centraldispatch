@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import {
   PlusIcon,
   XMarkIcon,

@@ -8,10 +8,10 @@ import {
   XCircleIcon, TrashIcon,
 } from '@heroicons/react/24/outline';
 import { usersApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import { useAuthStore } from '../../stores/authStore';
 import { formatDate } from '../../utils/formatDate';
-import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
+import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
 import type { User, UserRole, UserStatus } from '../../types/models';
 
 const INPUT_CLASS =

@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { traefikApi, containerUpdatesApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import useContainerMutations from './useContainerMutations';
 import useInstanceVersion from './useInstanceVersion';
 import { instanceToFormData, INITIAL_FORM_DATA } from './instanceFormTypes';
@@ -58,7 +58,7 @@ export default function InstanceDetail() {
   });
 
   const noop = () => {};
-  const { deployMutation, startMutation, stopMutation, generateConfigMutation, deleteMutation } = useContainerMutations(noop);
+  const { deployMutation, startMutation, stopMutation, deleteMutation } = useContainerMutations(noop);
 
   const updateMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => traefikApi.updateInstance(id!, data),
@@ -150,8 +150,8 @@ export default function InstanceDetail() {
         const res = await containerUpdatesApi.updateInstance(id!);
         const { jobId } = res.data as { jobId: string };
         setUpdateJobInfo({ jobId });
-      } catch (error: any) {
-        toast.error(error.response?.data?.error || 'Failed to start update');
+      } catch (error) {
+        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to start update');
       }
     }
   };

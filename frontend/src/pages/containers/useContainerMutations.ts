@@ -1,6 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
+import type { AxiosError } from 'axios';
+
+interface DeployValidation {
+  conflicts?: Array<{ host: string; path: string; routes: Array<{ name: string }> }>;
+  issues?: Array<{ severity: string; message: string }>;
+}
+type ApiError = AxiosError<{ error?: string; code?: string; validation?: DeployValidation }>;
 
 /**
  * Long-running container actions (deploy/start/stop) talk to dockerode
@@ -18,9 +25,9 @@ function resolveToast(handle: { id: string }, kind: 'success' | 'error', message
 export default function useContainerMutations(onCloseModal: () => void) {
   const queryClient = useQueryClient();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-  const onErr = (msg: string) => (error: any) => toast.error(error.response?.data?.error || msg);
+  const onErr = (msg: string) => (error: ApiError) => toast.error(error.response?.data?.error || msg);
 
-  const onDeployError = (msg: string) => (error: any) => {
+  const onDeployError = (msg: string) => (error: ApiError) => {
     const data = error.response?.data;
     if (data?.code === 'VALIDATION_FAILED' && data?.validation) {
       const { conflicts, issues } = data.validation;

@@ -1,34 +1,7 @@
-import {
-  UserIcon,
-  KeyIcon,
-  EyeIcon,
-  WrenchScrewdriverIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  ClockIcon,
-  ChevronRightIcon,
-} from '@heroicons/react/24/outline';
-import type { ComponentType } from 'react';
-import type { User, UserRole, UserStatus } from '../../types/models';
+import { UserIcon, ChevronRightIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import type { User } from '../../types/models';
+import { ROLE_BADGES, STATUS_BADGES, type BadgeConfig } from './userBadges';
 import { formatDate } from '../../utils/formatDate';
-
-interface BadgeConfig {
-  label: string;
-  color: string;
-  icon: ComponentType<{ className?: string }>;
-}
-
-export const ROLE_BADGES: Record<UserRole, BadgeConfig> = {
-  ADMIN: { label: 'Admin', color: 'bg-red-600 text-content-primary', icon: KeyIcon },
-  OPERATOR: { label: 'Operator', color: 'bg-yellow-600 text-content-primary', icon: WrenchScrewdriverIcon },
-  VIEWER: { label: 'Viewer', color: 'bg-blue-600 text-content-primary', icon: EyeIcon },
-};
-
-export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
-  ACTIVE: { label: 'Active', color: 'bg-green-600 text-content-primary', icon: CheckCircleIcon },
-  INACTIVE: { label: 'Inactive', color: 'bg-gray-600 text-content-primary', icon: XCircleIcon },
-  PENDING: { label: 'Pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
-};
 
 interface UserTableProps {
   users: User[];

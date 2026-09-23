@@ -1,5 +1,5 @@
 import { ArrowUpCircleIcon } from '@heroicons/react/24/outline';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import type { AutoUpdatesRun } from './useAutoUpdatesRun';
 
 interface PendingInstance { instanceId: string; instanceName: string }

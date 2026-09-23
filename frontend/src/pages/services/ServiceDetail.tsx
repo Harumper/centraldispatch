@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import GeneralSection from './GeneralSection';
 import BackendsSection from './BackendsSection';
 import ServiceRoutes from './ServiceRoutes';

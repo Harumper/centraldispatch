@@ -3,7 +3,6 @@
  * Uses openid-client v6 functional API
  */
 import * as client from 'openid-client';
-import crypto from 'crypto';
 import prisma from '../../config/database.js';
 
 let keycloakConfig: client.Configuration | null = null;

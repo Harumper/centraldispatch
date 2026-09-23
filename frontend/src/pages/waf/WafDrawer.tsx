@@ -6,7 +6,7 @@ import { XMarkIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outlin
 import WafSection from '../containers/WafSection';
 import WafEnableEmptyState from '../containers/WafEnableEmptyState';
 import WafEventsLog from './WafEventsLog';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import type { TraefikInstance } from '../../types';
 
 interface WafDrawerProps {

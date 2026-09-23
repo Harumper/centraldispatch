@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ovhApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import OvhGeneralTab from './OvhGeneralTab';
 import type { CredentialDetail } from './OvhGeneralTab';
 import {
@@ -33,7 +33,6 @@ export default function OvhCredentialDetail() {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [editEndpoint, setEditEndpoint] = useState('ovh-eu');
-  const [showSecrets, setShowSecrets] = useState(false);
   const [secrets, setSecrets] = useState({ appKey: '', appSecret: '', consumerKey: '' });
 
   const { data: credential, isLoading } = useQuery<CredentialDetail>({
@@ -89,7 +88,6 @@ export default function OvhCredentialDetail() {
       return;
     }
     updateMutation.mutate(secrets);
-    setShowSecrets(false);
     setSecrets({ appKey: '', appSecret: '', consumerKey: '' });
   };
 

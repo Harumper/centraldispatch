@@ -36,7 +36,7 @@ function decrypt(text: string | null | undefined): string | null {
     let decrypted: string = decipher.update(encryptedText, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
     return decrypted;
-  } catch (error: unknown) {
+  } catch {
     return text; // Return as-is if decryption fails
   }
 }

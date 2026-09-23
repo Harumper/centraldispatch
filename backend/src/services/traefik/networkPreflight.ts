@@ -22,7 +22,7 @@
  */
 import prisma from '../../config/database.js';
 import {
-  docker, controlNetworkName, isExternal, LEGACY_FLAT_NETWORK,
+  docker, controlNetworkName, LEGACY_FLAT_NETWORK,
 } from './dockerClient.js';
 
 export interface NetState { exists: boolean; internal: boolean }

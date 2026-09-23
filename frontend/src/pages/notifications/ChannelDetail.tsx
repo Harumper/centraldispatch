@@ -9,7 +9,7 @@ import ChannelGeneralTab from './ChannelGeneralTab';
 import ChannelConfigTab from './ChannelConfigTab';
 import ChannelEventsTab from './ChannelEventsTab';
 import ChannelLogsTab from './ChannelLogsTab';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import {
   ArrowLeftIcon,
   AdjustmentsHorizontalIcon,

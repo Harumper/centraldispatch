@@ -4,9 +4,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi, dnsApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import type { AxiosError } from 'axios';
+import { useConfirm } from '../../hooks/useConfirm';
 import GeneralTab from './GeneralTab';
-import { DOMAIN_FORM_INITIAL } from './GeneralTab';
+import { DOMAIN_FORM_INITIAL } from './domainFormDefaults';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
 import DnsTab from './DnsTab';
@@ -149,7 +150,7 @@ export default function DomainDetail() {
         toast.success('Wildcards already up to date');
       }
     },
-    onError: (error: any) => toast.error(error.response?.data?.error || 'Sync failed'),
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Sync failed'),
   });
 
   const handleSubmit = (e: FormEvent) => {
@@ -264,7 +265,7 @@ export default function DomainDetail() {
         {activeTab === 'dns' && <DnsTab domain={domain} />}
         {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
         {activeTab === 'advanced' && (
-          <DomainSettingsTab onDelete={handleDelete} hasRoutes={domainRoutes.length > 0} />
+          <DomainSettingsTab onDelete={handleDelete} />
         )}
       </div>
     </div>

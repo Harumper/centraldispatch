@@ -46,7 +46,7 @@ export async function checkTcpConnection(host: string, port: number, timeout = 3
   });
 }
 
-const VALID_HOST_REGEX = /^[a-zA-Z0-9.\-]+$/;
+const VALID_HOST_REGEX = /^[a-zA-Z0-9.-]+$/;
 
 /**
  * SSRF denylist for health-check targets, evaluated on the RESOLVED IP (not the

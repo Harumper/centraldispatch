@@ -3,7 +3,7 @@
  * corridor above the WAF row, never inside it — with or without a WAF present.
  */
 import { describe, it, expect } from 'vitest';
-import { masterBusPath } from './MasterBusEdge';
+import { masterBusPath } from './masterBusPath';
 import { LAYER_Y, NODE_H, MASTER_BUS_OFFSET } from '../../stores/canvasBuildNodes';
 
 const MASTER_BOTTOM = LAYER_Y[1] + NODE_H;   // bottom handle of a master card

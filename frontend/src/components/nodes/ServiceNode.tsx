@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { ServerIcon, SignalIcon, SignalSlashIcon, ChevronDownIcon, ChevronUpIcon, GlobeAltIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/solid';
-import { LockOpenIcon, ScaleIcon } from '@heroicons/react/24/outline';
+import { ScaleIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import type {
   ServiceStatus,

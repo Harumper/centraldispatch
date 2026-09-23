@@ -6,6 +6,7 @@ import ReactFlow, {
   ConnectionMode,
   ReactFlowProvider,
   useReactFlow,
+  BackgroundVariant,
 } from 'reactflow';
 import type { Node } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -116,7 +117,7 @@ export default function Canvas() {
         className="bg-surface-primary"
         defaultEdgeOptions={{ type: 'smoothstep', animated: true }}
       >
-        <Background color="#374151" gap={20} size={1} variant={"dots" as any} />
+        <Background color="#374151" gap={20} size={1} variant={BackgroundVariant.Dots} />
         <Controls className="bg-surface-secondary border-border" />
         <MiniMap nodeColor={minimapNodeColor} className="bg-surface-secondary border-border" />
 

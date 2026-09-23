@@ -8,7 +8,7 @@ import {
   DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import type { ContainerUpdateConfig, ContainerUpdateLog } from '../../types';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
 
 interface UpdateStatusData {

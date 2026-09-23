@@ -2,17 +2,16 @@ import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { routeApi } from '../services/api';
-import type { Domain, Service } from '../types/models';
+import type { Domain } from '../types/models';
 import type { FlatRoute, EditFormState } from './routesTable/types';
 import RouteRow from './routesTable/RouteRow';
 import EditRouteModal from './routesTable/EditRouteModal';
 
 interface RoutesTableProps {
   domains: Domain[] | undefined;
-  services: Service[] | undefined;
 }
 
-export default function RoutesTable({ domains, services }: RoutesTableProps) {
+export default function RoutesTable({ domains }: RoutesTableProps) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState<string>('');
   const [filterDomain, setFilterDomain] = useState<string>('');

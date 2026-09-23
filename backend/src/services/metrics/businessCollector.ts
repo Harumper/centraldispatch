@@ -20,7 +20,6 @@ export async function collectBusinessMetrics(): Promise<void> {
     const [
       instanceCount,
       instanceStatuses,
-      instanceRoles,
       dirtyCount,
       domainCount,
       serviceCount,
@@ -30,7 +29,6 @@ export async function collectBusinessMetrics(): Promise<void> {
     ] = await Promise.all([
       prisma.traefikInstance.count(),
       prisma.traefikInstance.groupBy({ by: ['status'], _count: true }),
-      prisma.traefikInstance.groupBy({ by: ['role'], _count: true }),
       prisma.traefikInstance.count({ where: { configDirty: true } }),
       prisma.domain.count(),
       prisma.service.count({ where: { archivedAt: null } }),

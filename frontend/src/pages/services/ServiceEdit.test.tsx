@@ -30,7 +30,7 @@ vi.mock('../../services/api', () => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('../../components/ConfirmModal', () => ({ useConfirm: () => async () => true }));
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => async () => true }));
 
 const route = {
   id: 'r1', domainId: DOM.id, domain: DOM, subdomain: 'api', pathPrefix: '/v1', type: 'HTTP',

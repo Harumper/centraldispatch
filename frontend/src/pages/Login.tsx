@@ -14,7 +14,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { checkAuth(); }, []);
+  useEffect(() => { checkAuth(); }, [checkAuth]); // store action: stable identity, runs once
   useEffect(() => { if (isAuthenticated) navigate('/'); }, [isAuthenticated, navigate]);
 
   const handleEmergencyLogin = async (e: React.FormEvent) => {

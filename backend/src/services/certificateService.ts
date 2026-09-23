@@ -12,7 +12,7 @@ import {
 } from './certificate/certUtils.js';
 
 const execFileAsync = promisify(execFile);
-const VALID_DOMAIN_REGEX = /^[a-zA-Z0-9.\-]+$/;
+const VALID_DOMAIN_REGEX = /^[a-zA-Z0-9.-]+$/;
 
 // Base directory for certificates
 const CERTS_BASE_DIR: string = process.env.CERTS_DIR || '/app/certs';

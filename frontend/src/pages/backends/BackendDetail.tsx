@@ -10,7 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import type { Backend } from '../../types/models';
 import BackendGeneralTab from './GeneralTab';
 import BackendUsageTab from './UsageTab';

@@ -5,7 +5,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import WafStatusBadge from '../containers/WafStatusBadge';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import { useWafActions } from '../../hooks/useWafActions';
-import { useConfirm } from '../../components/ConfirmModal';
+import { useConfirm } from '../../hooks/useConfirm';
 import type { WafStatusData } from '../../hooks/useWafStatus';
 import type { TraefikInstance, WafMode, WafLevel } from '../../types';
 

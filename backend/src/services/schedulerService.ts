@@ -214,7 +214,7 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
   let containerUpdateConfig: Awaited<ReturnType<typeof getUpdateConfig>> | null = null;
   try {
     containerUpdateConfig = await getUpdateConfig();
-  } catch (_e: unknown) {
+  } catch {
     // Config may not exist yet
   }
 

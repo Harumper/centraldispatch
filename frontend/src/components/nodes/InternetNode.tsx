@@ -7,7 +7,7 @@ interface InternetNodeData {
   label?: string;
 }
 
-function InternetNode({ data, selected }: NodeProps<InternetNodeData>) {
+function InternetNode({ selected }: NodeProps<InternetNodeData>) {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [latency, setLatency] = useState<number | null>(null);
   const [checking, setChecking] = useState<boolean>(false);
@@ -27,7 +27,7 @@ function InternetNode({ data, selected }: NodeProps<InternetNodeData>) {
         const end = Date.now();
         setLatency(end - start);
         setIsOnline(response.ok);
-      } catch (error) {
+      } catch {
         setIsOnline(false);
         setLatency(null);
       }

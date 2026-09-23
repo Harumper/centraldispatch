@@ -18,12 +18,6 @@ export interface DomainFormData {
   forceHttps: boolean;
 }
 
-export const DOMAIN_FORM_INITIAL: DomainFormData = {
-  name: '', description: '', provider: 'MANUAL', traefikId: '',
-  autoSync: false, certificateType: 'LETSENCRYPT', ovhCredentialId: '',
-  wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
-};
-
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 const sectionTitle = 'text-sm font-semibold text-content-secondary uppercase tracking-wider';
 
@@ -97,7 +91,7 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
             <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
               This domain is resolved by the internal DNS. OVH sync is disabled to prevent
               public exposure of LAN-only records. The OVH credential is still used for
-              the Let's Encrypt DNS-01 challenge (TXT record only).
+              the Let&apos;s Encrypt DNS-01 challenge (TXT record only).
             </div>
           )}
           <div>

@@ -54,7 +54,7 @@ export default function TraefikImageSection() {
         <p className="text-xs text-content-muted">
           Image utilisée pour les conteneurs Traefik gérés. Laisse vide pour le défaut
           (<code className="text-content-secondary">{DEFAULT_IMAGE}</code>). Le changement
-          s'applique au prochain redéploiement de chaque instance.
+          s&apos;applique au prochain redéploiement de chaque instance.
         </p>
 
         <div className="flex gap-2 items-end">

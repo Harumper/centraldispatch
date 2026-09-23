@@ -69,11 +69,14 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
     return () => clearInterval(interval);
   }, [finished]);
 
-  // Auto-close countdown after success
+  // Auto-close countdown after success. handleClose is read through a ref so
+  // the effect depends on the countdown only: listing the (unmemoised, prop-
+  // derived) callback would re-arm the 1 s timer on every parent render.
+  const handleCloseRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (autoCloseIn <= 0) return;
     const timeout = setTimeout(() => {
-      if (autoCloseIn === 1) { handleClose(); return; }
+      if (autoCloseIn === 1) { handleCloseRef.current(); return; }
       setAutoCloseIn(autoCloseIn - 1);
     }, 1000);
     return () => clearTimeout(timeout);
@@ -137,6 +140,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
     eventSourceRef.current?.close();
     onClose();
   };
+  handleCloseRef.current = handleClose;
 
   const handleRetryConnection = () => {
     eventSourceRef.current?.close();

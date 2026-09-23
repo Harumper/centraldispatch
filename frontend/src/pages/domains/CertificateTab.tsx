@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { certificateApi, domainApi } from '../../services/api';
-import { useConfirm } from '../../components/ConfirmModal';
+import { certificateApi } from '../../services/api';
+import { useConfirm } from '../../hooks/useConfirm';
 import {
   ArrowDownTrayIcon, ShieldCheckIcon, ExclamationTriangleIcon,
   ArrowPathIcon,

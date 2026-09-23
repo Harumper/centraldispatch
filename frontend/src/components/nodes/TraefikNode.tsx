@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { ServerStackIcon, PlayIcon, StopIcon } from '@heroicons/react/24/solid';
+import { ServerStackIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import type { TraefikRole, TraefikStatus } from '../../types/models';
 

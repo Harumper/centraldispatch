@@ -3,10 +3,9 @@ import { ExclamationTriangleIcon, TrashIcon } from '@heroicons/react/24/outline'
 
 interface DomainSettingsTabProps {
   onDelete: () => void;
-  hasRoutes: boolean;
 }
 
-export default function DomainSettingsTab({ onDelete, hasRoutes }: DomainSettingsTabProps) {
+export default function DomainSettingsTab({ onDelete }: DomainSettingsTabProps) {
   const { t } = useTranslation(['domains', 'common']);
 
   return (

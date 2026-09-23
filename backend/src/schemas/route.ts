@@ -22,6 +22,8 @@ const RouteTypeSchema = z.enum(['HTTP', 'TCP', 'UDP']);
  * the stricter Identifier regex used for user-facing names.
  */
 const RouteName = z.string().min(1).max(200).refine(
+  // Intentional: reject ASCII control characters (the rule flags them as a likely mistake).
+  // eslint-disable-next-line no-control-regex
   v => !/[\x00-\x1F\x7F]/.test(v),
   'name must not contain control characters'
 );

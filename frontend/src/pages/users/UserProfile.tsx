@@ -1,5 +1,5 @@
 import { UserIcon } from '@heroicons/react/24/outline';
-import { ROLE_BADGES, STATUS_BADGES } from './UserTable';
+import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
 import type { UserRole, UserStatus } from '../../types/models';
 
 interface ProfileInfo {

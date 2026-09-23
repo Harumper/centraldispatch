@@ -63,7 +63,7 @@ export default function PrometheusSdSection() {
         <div className="flex gap-2 items-end">
           <div className="flex-1">
             <label className="block text-xs text-content-secondary mb-1">
-              Host de scrape (IP de l'hôte Docker, joignable par Prometheus)
+              Host de scrape (IP de l&apos;hôte Docker, joignable par Prometheus)
             </label>
             <input
               type="text" value={host} onChange={(e) => setHost(e.target.value)}
