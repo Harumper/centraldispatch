@@ -7,6 +7,7 @@ import {
 import { checkContainerUpdate } from './imageDigestService.js';
 import { updateInstance } from './updateOperations.js';
 import { TRAEFIK_IMAGE, findContainerByName } from '../traefik/dockerClient.js';
+import { resolveTraefikImage } from '../appSettingsService.js';
 import type { TraefikInstance } from '@prisma/client';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -105,7 +106,21 @@ async function mapWithConcurrency<T, R>(
  * discriminated outcome. Side-effects (notify / auto-update) are deferred to a
  * sequential phase so they keep a stable order and never run recreates in parallel.
  */
-async function checkOneInstance(instance: TraefikInstance): Promise<CheckOutcome> {
+/**
+ * The image a recreate would actually deploy (AppSettings.traefikImage, else the
+ * env default). Null when settings cannot be read: callers then compare against
+ * the running tag (previous behaviour) instead of aborting the whole scan.
+ */
+async function resolveTargetImageOrNull(): Promise<string | null> {
+  try {
+    return await resolveTraefikImage();
+  } catch (error: unknown) {
+    console.warn('[ContainerUpdate] Could not resolve the target image, comparing against the running tag:', error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
+async function checkOneInstance(instance: TraefikInstance, targetImage: string | null): Promise<CheckOutcome> {
   try {
     const containerInfo = await findContainerByName(instance.containerName, { client: docker });
 
@@ -118,7 +133,10 @@ async function checkOneInstance(instance: TraefikInstance): Promise<CheckOutcome
     const containerDetails = await docker.getContainer(containerInfo.Id).inspect();
     const imageName = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;
 
-    const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
+    // Compare the running image against the TARGET tag (what a recreate would
+    // deploy), not against its own tag: after a global image change the old
+    // comparison answered "up to date" forever. Same Lot D comparator.
+    const checkResult = await checkContainerUpdate(containerInfo.Id, targetImage ?? imageName);
 
     // Lot E — notification dedup key = (instance, remote digest). A digest already
     // logged as available by an EARLIER scan was announced then; re-announcing it on
@@ -175,10 +193,11 @@ async function scanForUpdates(config: UpdateConfig): Promise<CheckAllResult> {
   // Phase 1: resolve every instance's digest in parallel (bounded concurrency),
   // preserving input order. The expensive part (2 Docker Hub calls per instance)
   // previously ran strictly sequentially and could exceed nginx's 60s timeout.
+  const targetImage = await resolveTargetImageOrNull();
   const outcomes = await mapWithConcurrency(
     instances,
     4,
-    checkOneInstance,
+    (instance) => checkOneInstance(instance, targetImage),
     (instance, error): CheckOutcome => {
       console.error(`[ContainerUpdate] Error checking ${instance.name}:`, error);
       return { status: 'error' };
@@ -305,7 +324,7 @@ async function keepOptIn<T extends { instanceId: string }>(updates: T[]): Promis
   return updates.filter((u) => optIn.has(u.instanceId));
 }
 
-export { scanForUpdates, runAutoUpdates, isInMaintenanceWindow };
+export { scanForUpdates, runAutoUpdates, isInMaintenanceWindow, resolveTargetImageOrNull };
 export type { RunTarget, RunAutoUpdatesOptions };
 export type { AutoUpdateProgress };
 export type { CheckAllResult, UpdateConfig };

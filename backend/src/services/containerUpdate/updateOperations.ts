@@ -3,7 +3,7 @@ import Docker from 'dockerode';
 import { logError } from '../errorLogService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
 import { TRAEFIK_IMAGE, findContainerByName as findExact } from '../traefik/dockerClient.js';
-import { resolveTraefikImage } from '../appSettingsService.js';
+import { resolveTargetImageOrNull } from './scheduledCheck.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 export interface PullProgressEvent {
@@ -173,12 +173,17 @@ async function updateInstanceWithProgress(
     const containerDetails = await container.inspect();
     const imageName = containerDetails.Config?.Image || containerInfo.Image || TRAEFIK_IMAGE;
 
-    // Pre-flight: check if update is needed
+    // The image the recreate will actually deploy (AppSettings.traefikImage).
+    // Resolved BEFORE the pre-flight: comparing the running tag against itself
+    // answered "up to date" forever after a global image change.
+    const targetImage = (await resolveTargetImageOrNull()) ?? imageName;
+
+    // Pre-flight: check if update is needed (running image vs TARGET tag, Lot D comparator)
     emit('pulling', 'in_progress', 'Checking for updates...');
     try {
-      const checkResult = await checkContainerUpdate(containerInfo.Id, imageName);
+      const checkResult = await checkContainerUpdate(containerInfo.Id, targetImage);
       if (checkResult && !checkResult.updateAvailable) {
-        emit('complete', 'done', `Already up to date — ${imageName} is the latest version`);
+        emit('complete', 'done', `Already up to date — ${targetImage} is the latest version`);
         return { success: true };
       }
     } catch {
@@ -186,10 +191,8 @@ async function updateInstanceWithProgress(
       console.log('[ContainerUpdate] Pre-flight check failed, proceeding with update');
     }
 
-    // Step 1: Pull the image the recreate will actually use (resolved target,
-    // which may differ from the running image), BEFORE removing the old
-    // container — so a pull failure aborts without taking the instance down.
-    const targetImage = await resolveTraefikImage();
+    // Step 1: Pull the image the recreate will actually use, BEFORE removing the
+    // old container — so a pull failure aborts without taking the instance down.
     emit('pulling', 'in_progress', `Pulling image: ${targetImage}`);
     await pullLatestImage(targetImage, (event) => {
       if (event.id && event.status) {
