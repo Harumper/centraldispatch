@@ -56,9 +56,6 @@ export const traefikApi = {
   getPendingChanges: () => api.get('/traefik/pending-changes'),
   applyInstance: (id: string) => api.post(`/traefik/instances/${id}/apply`),
   applyAll: () => api.post('/traefik/apply-all'),
-  // Docker routes
-  getDockerRoutes: (id: string) => api.get(`/traefik/instances/${id}/docker-routes`),
-  getAllDockerRoutes: () => api.get('/traefik/docker-routes'),
   // WAF management
   getWafStatus: (id: string) => api.get(`/traefik/instances/${id}/waf/status`),
   deployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/deploy`),

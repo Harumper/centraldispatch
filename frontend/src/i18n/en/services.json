@@ -139,11 +139,8 @@
     "descriptionPlaceholder": "Optional description",
     "enableLoadBalancer": "Enable Load Balancer",
     "lbDescription": "Distribute traffic across multiple backend servers",
-    "hostIp": "Host/IP",
-    "port": "Port",
     "backendServers": "Backend Servers",
     "stickySessions": "Sticky Sessions",
-    "healthCheck": "Health Check",
     "passHostHeader": "Pass Host Header"
   },
   "wizardDomain": {

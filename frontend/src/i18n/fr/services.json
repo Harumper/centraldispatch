@@ -139,11 +139,8 @@
     "descriptionPlaceholder": "Description optionnelle",
     "enableLoadBalancer": "Activer la répartition de charge",
     "lbDescription": "Distribuer le trafic sur plusieurs serveurs backend",
-    "hostIp": "Hôte/IP",
-    "port": "Port",
     "backendServers": "Serveurs backend",
     "stickySessions": "Sessions persistantes",
-    "healthCheck": "Vérification de santé",
     "passHostHeader": "Transmettre l'en-tête Host"
   },
   "wizardDomain": {
