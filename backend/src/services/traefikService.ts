@@ -12,7 +12,7 @@ import yaml from 'js-yaml';
 import prisma from '../config/database.js';
 import { CONFIG_BASE_PATH } from './traefik/dockerClient.js';
 import { generateStaticConfig } from './traefik/staticConfigGenerator.js';
-import { generateDynamicConfig, normalizeCertPath, parseServiceAddress } from './traefik/dynamicConfigGenerator.js';
+import { generateDynamicConfig } from './traefik/dynamicConfigGenerator.js';
 import { validateCustomDynamicConfig } from '../utils/customConfigValidator.js';
 import { detectCustomConfigCollisions } from '../utils/customConfigCollisions.js';
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
@@ -42,7 +42,7 @@ class TraefikService {
    */
   async buildConfigs(instanceId: string) {
     // Fetch instance and global settings in parallel
-    const [instance, globalSettings] = await Promise.all([
+    const [instance, globalSettings, presetRows] = await Promise.all([
       prisma.traefikInstance.findUnique({
         where: { id: instanceId },
         include: {
@@ -76,7 +76,8 @@ class TraefikService {
           entryPoints: true
         }
       }),
-      prisma.appSettings.findUnique({ where: { id: 'default' } })
+      prisma.appSettings.findUnique({ where: { id: 'default' } }),
+      prisma.middlewarePreset.findMany({ select: { name: true, config: true } })
     ]);
 
     // Store global settings for use in container operations
@@ -101,7 +102,8 @@ class TraefikService {
     const staticConfig = generateStaticConfig(instance, globalSettings);
 
     // Generate dynamic config
-    const dynamicConfig = generateDynamicConfig(instance, { globalSettings });
+    const middlewarePresets = Object.fromEntries(presetRows.map(r => [r.name, r.config as Record<string, unknown>]));
+    const dynamicConfig = generateDynamicConfig(instance, { globalSettings, middlewarePresets });
 
     return { instance, staticConfig, dynamicConfig };
   }
@@ -163,16 +165,6 @@ class TraefikService {
     });
 
     return { staticConfig: staticConfig as unknown as TraefikStaticConfig, dynamicConfig: dynamicConfig as unknown as TraefikDynamicConfig };
-  }
-
-  // --- Helper proxies (for backward compat if called directly) ---
-
-  normalizeCertPath(certPath: string): string | null | undefined {
-    return normalizeCertPath(certPath);
-  }
-
-  parseServiceAddress(serviceUrl: string, protocol?: string): ReturnType<typeof parseServiceAddress> {
-    return parseServiceAddress(serviceUrl, protocol);
   }
 
   /** Wrapper that generates config and discards the return value (for callbacks expecting Promise<void>) */

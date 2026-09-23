@@ -56,9 +56,23 @@ interface HttpConfig {
 export function buildRouteMiddlewares(
   httpConfig: HttpConfig,
   route: RouteWithService,
-  routerName: string
+  routerName: string,
+  middlewarePresets: Record<string, Record<string, unknown>> = {}
 ): string[] {
-  const routeMiddlewares: string[] = Array.isArray(route.middlewares) ? [...route.middlewares] : [];
+  // route.middlewares holds preset NAMES. A referenced preset is emitted once in
+  // http.middlewares (it was never emitted before → "middleware does not exist",
+  // dead router); an unknown name is dropped with a warning instead of breaking
+  // the whole router.
+  const routeMiddlewares: string[] = [];
+  for (const name of Array.isArray(route.middlewares) ? route.middlewares : []) {
+    const preset = middlewarePresets[name];
+    if (!preset) {
+      console.warn(`[Config] Route "${route.name}": unknown middleware preset "${name}" ignored`);
+      continue;
+    }
+    httpConfig.middlewares[name] = preset as TraefikMiddlewareConfig;
+    routeMiddlewares.push(name);
+  }
 
   // Strip prefix middleware
   if (route.stripPrefix && route.pathPrefix) {

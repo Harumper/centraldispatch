@@ -6,6 +6,7 @@
  */
 
 import type { DynamicConfigMutable } from './dynamicConfigGenerator.js';
+import { domainSlug as domainSlugOf } from './naming.js';
 
 /**
  * Priority of the www redirect routers. Content routers use `route.priority || 0`
@@ -47,7 +48,7 @@ export function generateWwwRedirect(
     return;
   }
 
-  const domainSlug: string = domain.name.replace(/\./g, '-');
+  const domainSlug: string = domainSlugOf(domain.name);
   let sourceHost: string;
   let targetHost: string;
 

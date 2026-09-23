@@ -126,6 +126,8 @@ interface ChildInstance {
 /** Context passed to dynamic config generation */
 interface DynamicConfigContext {
   globalSettings: Record<string, unknown> | null;
+  /** Middleware presets by name (MiddlewarePreset.config); referenced ones are emitted. */
+  middlewarePresets?: Record<string, Record<string, unknown>>;
 }
 
 /** Mutable dynamic config structure used internally */
@@ -168,45 +170,13 @@ export function normalizeCertPath(certPath: string | null | undefined): string |
   return certPath.replace(/^\/app\/certs\//, '/certs/');
 }
 
-/** Parsed service address */
-interface ParsedServiceAddress {
-  host: string;
-  port: number;
-  address: string;
-}
-
-/**
- * Parse TCP/UDP service URL and extract host:port
- * Returns { host, port, address } or null if invalid
- */
-export function parseServiceAddress(serviceUrl: string | null | undefined, _protocol: string = 'tcp'): ParsedServiceAddress | null {
-  if (!serviceUrl) return null;
-
-  // Try to match protocol://host:port or just host:port
-  const urlMatch = serviceUrl.match(/(?:(?:tcp|udp|http|https):\/\/)?([^:/\s]+):(\d+)/);
-  if (!urlMatch) {
-    console.warn(`[TraefikService] Invalid service URL format: ${serviceUrl}`);
-    return null;
-  }
-
-  const host: string = urlMatch[1];
-  const port: number = parseInt(urlMatch[2], 10);
-
-  if (isNaN(port) || port < 1 || port > 65535) {
-    console.warn(`[TraefikService] Invalid port in URL: ${serviceUrl}`);
-    return null;
-  }
-
-  return { host, port, address: `${host}:${port}` };
-}
-
 /**
  * Generate the dynamic Traefik configuration
  * @param instance - The Traefik instance with domains, routes, children, entryPoints, etc.
  * @param context - { globalSettings }
  * @returns The dynamic config object
  */
-export function generateDynamicConfig(instance: InstanceForDynamicConfig, _context: DynamicConfigContext): Record<string, unknown> {
+export function generateDynamicConfig(instance: InstanceForDynamicConfig, context: DynamicConfigContext): Record<string, unknown> {
   const config: DynamicConfigMutable = {
     http: {
       routers: {},
@@ -286,7 +256,7 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, _conte
 
   // Generate routes for domains
   const entryPointSets: EntryPointSets = { httpEntryPoints, httpsEntryPoints, tcpEntryPoints, udpEntryPoints };
-  generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets);
+  generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets, context.middlewarePresets ?? {});
 
   // Generate WWW redirects for direct domains (one per domain)
   for (const domain of instance.domains) {

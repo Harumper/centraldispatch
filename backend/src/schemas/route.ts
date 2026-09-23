@@ -49,7 +49,8 @@ export const CreateRouteSchema = z.object({
   tlsEnabled: z.boolean().optional(),
   // Nullable: the form sends `null` when TLS is disabled (Prisma Route.certResolver
   // is String?). Previously `.optional()` only, so `certResolver: null` 400'd.
-  certResolver: z.enum(['letsencrypt', 'mkcert', 'self-signed']).nullable().optional(),
+  // Only letsencrypt exists as a resolver in the static config (mkcert uses tls.certificates).
+  certResolver: z.enum(['letsencrypt']).nullable().optional(),
   priority: z.number().int().min(-1000).max(1000).optional(),
   enabled: z.boolean().optional(),
   stripPrefix: z.boolean().optional(),

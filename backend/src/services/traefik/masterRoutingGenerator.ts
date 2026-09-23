@@ -5,6 +5,7 @@
  */
 
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
+import { domainSlug as domainSlugOf } from './naming.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -103,7 +104,7 @@ export function generateMasterRouting(
         continue;
       }
 
-      const domainSlug: string = domain.name.replace(/\./g, '-');
+      const domainSlug: string = domainSlugOf(domain.name);
 
       // Determine TLS configuration based on domain's certificate type
       const isMkcert: boolean = domain.certificateType === 'MKCERT';

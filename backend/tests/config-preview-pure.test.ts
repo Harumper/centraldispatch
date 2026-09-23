@@ -23,6 +23,7 @@ const fakePrisma = {
   appSettings: { findUnique: async () => null },
   ovhCredential: { findUnique: async () => null },
   traefikConfig: { update: configUpdate },
+  middlewarePreset: { findMany: async () => [] },
 };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: fakePrisma, prisma: fakePrisma }));
 jest.unstable_mockModule('dockerode', () => ({ default: jest.fn(() => ({})) }));

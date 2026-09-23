@@ -61,12 +61,22 @@ export function generateTcpRoute(
     return false;
   }
 
+  // A TCP router needs a TCP_PASSTHROUGH entrypoint: falling back to the HTTP
+  // `websecure` entrypoint produced a router Traefik could never serve.
+  if (tcpEntryPoints.length === 0) {
+    console.warn(`[TraefikService] Skipping TCP route ${routerName}: the instance has no TCP_PASSTHROUGH entrypoint`);
+    return false;
+  }
+  const host: string = subdomain === '@' ? domainName : `${subdomain}.${domainName}`;
+  // Without TLS there is no SNI to match on: Traefik refuses a non-catchall
+  // HostSNI on a plain TCP router, so use the catch-all.
+  if (!tlsEnabled) {
+    console.warn(`[TraefikService] TCP route ${routerName}: no TLS, HostSNI(\`${host}\`) cannot match — using HostSNI(\`*\`)`);
+  }
   config.tcp.routers[routerName] = {
-    rule: subdomain === '@'
-      ? `HostSNI(\`${domainName}\`)`
-      : `HostSNI(\`${subdomain}.${domainName}\`)`,
+    rule: tlsEnabled ? `HostSNI(\`${host}\`)` : 'HostSNI(`*`)',
     service: serviceName,
-    entryPoints: tcpEntryPoints.length > 0 ? tcpEntryPoints : ['websecure']
+    entryPoints: tcpEntryPoints
   };
 
   if (tlsEnabled) {
@@ -92,17 +102,23 @@ export function generateUdpRoute(
   routerName: string,
   serviceName: string,
   serviceUrl: string,
-  udpEntryPoints: string[]
+  entryPoint: string | null
 ): boolean {
   const udpAddress = parseServiceAddress(serviceUrl, 'udp');
   if (!udpAddress) {
     console.error(`[TraefikService] Skipping UDP route ${routerName}: invalid serviceUrl "${serviceUrl}"`);
     return false;
   }
+  // UDP routers have no rule: binding every route to every UDP entrypoint made
+  // them fight for the same ports. The caller assigns one entrypoint per route.
+  if (!entryPoint) {
+    console.warn(`[TraefikService] Skipping UDP route ${routerName}: no free UDP entrypoint left on this instance`);
+    return false;
+  }
 
   config.udp.routers[routerName] = {
     service: serviceName,
-    entryPoints: udpEntryPoints
+    entryPoints: [entryPoint]
   };
 
   config.udp.services[serviceName] = {

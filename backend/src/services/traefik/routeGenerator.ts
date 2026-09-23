@@ -98,9 +98,12 @@ interface InstanceForRoutes {
 export function generateDomainRoutes(
   config: DynamicConfigMutable,
   instance: InstanceForRoutes,
-  entryPointSets: EntryPointSets
+  entryPointSets: EntryPointSets,
+  middlewarePresets: Record<string, Record<string, unknown>> = {}
 ): void {
   const { tcpEntryPoints, udpEntryPoints } = entryPointSets;
+  // A UDP router has no rule: one route per UDP entrypoint, in order.
+  let udpIndex = 0;
 
   for (const domain of instance.domains) {
     for (const route of domain.routes) {
@@ -115,9 +118,10 @@ export function generateDomainRoutes(
           route.subdomain, route.serviceUrl, route.tlsEnabled, tcpEntryPoints
         );
       } else if (route.type === 'UDP') {
-        generateUdpRoute(config, routerName, serviceName, route.serviceUrl, udpEntryPoints);
+        const entryPoint = udpEntryPoints[udpIndex++] ?? null;
+        generateUdpRoute(config, routerName, serviceName, route.serviceUrl, entryPoint);
       } else {
-        generateHttpRoute(config, route, domain, instance, routerName, serviceName, entryPointSets);
+        generateHttpRoute(config, route, domain, instance, routerName, serviceName, entryPointSets, middlewarePresets);
       }
     }
   }
@@ -133,7 +137,8 @@ function generateHttpRoute(
   instance: InstanceForRoutes,
   routerName: string,
   serviceName: string,
-  entryPointSets: EntryPointSets
+  entryPointSets: EntryPointSets,
+  middlewarePresets: Record<string, Record<string, unknown>> = {}
 ): void {
   const { httpEntryPoints, httpsEntryPoints } = entryPointSets;
 
@@ -144,6 +149,12 @@ function generateHttpRoute(
   } else if (route.subdomain === '*') {
     const escapedDomainName: string = safeDomain.replace(/\./g, '[.]');
     rule = `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomainName}$\`)`; // anchored: v3 does not anchor
+  } else if (route.subdomain.startsWith('*.')) {
+    // Dotted wildcard (`*.api`): one label under the given suffix. Was rendered
+    // as a literal Host(`*.api.…`) that never matched.
+    const suffix: string = assertRuleSafe(route.subdomain.slice(2), 'subdomain').replace(/\./g, '[.]');
+    const escapedDomainName: string = safeDomain.replace(/\./g, '[.]');
+    rule = `HostRegexp(\`^[a-z0-9-]+[.]${suffix}[.]${escapedDomainName}$\`)`;
   } else {
     rule = `Host(\`${assertRuleSafe(route.subdomain, 'subdomain')}.${safeDomain}\`)`;
   }
@@ -180,16 +191,19 @@ function generateHttpRoute(
     } else if (domain.certificateType === 'NONE') {
       // No TLS configured — skip
       console.warn(`[Config] Route "${route.name}": domain "${domain.name}" has no certificate type, TLS disabled`);
-    } else {
+    } else if (!route.certResolver || route.certResolver === 'letsencrypt') {
       // Let's Encrypt or Manual — use cert resolver
-      config.http.routers[routerName].tls = {
-        certResolver: route.certResolver || 'letsencrypt'
-      };
+      config.http.routers[routerName].tls = { certResolver: 'letsencrypt' };
+    } else {
+      // Only `letsencrypt` exists in the static config: an unknown resolver
+      // would fail TLS on the router. Emit TLS without resolver (default cert).
+      console.warn(`[Config] Route "${route.name}": unknown certResolver "${route.certResolver}" ignored (only letsencrypt is configured)`);
+      config.http.routers[routerName].tls = {};
     }
   }
 
   // Build and attach middlewares
-  const routeMiddlewares = buildRouteMiddlewares(config.http, route, routerName);
+  const routeMiddlewares = buildRouteMiddlewares(config.http, route, routerName, middlewarePresets);
   if (routeMiddlewares.length > 0) {
     config.http.routers[routerName].middlewares = routeMiddlewares;
   }
