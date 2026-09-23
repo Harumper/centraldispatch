@@ -37,6 +37,30 @@ audit:
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
 # ===========================================
+# Lint + Typecheck Gate (blocking)
+# ===========================================
+# ESLint with --max-warnings 0 and tsc --noEmit for both projects. Neither was
+# checked in CI before, which is how 38 lint problems accumulated unnoticed.
+# Blocking on purpose (no allow_failure): a lint or type regression fails the
+# pipeline in `test`, before any image is built or deployed. Purely additive —
+# the audit/build/deploy jobs are untouched.
+lint:
+  stage: test
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - echo "Linting + type-checking backend..."
+    # prisma generate first: a frozen install has no generated client, and the
+    # backend types import it (tsc fails on @prisma/client exports otherwise).
+    - cd backend && npm ci && npm run db:generate && npm run lint && npm run typecheck
+    - echo "Linting + type-checking frontend..."
+    - cd ../frontend && npm ci && npm run lint && npm run typecheck
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+# ===========================================
 # Renovate — automated dependency-update MRs (GitLab has no hosted Dependabot)
 # ===========================================
 # Runs ONLY on a scheduled pipeline (created in the GitLab UI: CI/CD > Schedules).
