@@ -311,6 +311,17 @@ export async function createContainer(
       `MAX_FILE_SIZE=10485760`
     ],
     ExposedPorts: { [`${wafPort}/tcp`]: {} },
+    // Overrides the image's HEALTHCHECK: probe 127.0.0.1 explicitly. `localhost`
+    // resolves to [::1] in the image while nginx listens on IPv4 only → permanent
+    // false "unhealthy". Set here so an already-pulled image is fixed at the next
+    // redeploy without rebuilding it. Durations are nanoseconds (Docker API).
+    Healthcheck: {
+      Test: ['CMD-SHELL', `wget --no-verbose --tries=1 --spider http://127.0.0.1:${wafPort}/healthz || exit 1`],
+      Interval: 30_000_000_000,
+      Timeout: 10_000_000_000,
+      StartPeriod: 10_000_000_000,
+      Retries: 3
+    },
     HostConfig: {
       NetworkMode: networkName,
       RestartPolicy: { Name: 'unless-stopped' },

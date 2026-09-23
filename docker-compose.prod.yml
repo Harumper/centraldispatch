@@ -74,7 +74,7 @@ services:
       - /run
       - /tmp
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:2375/_ping"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:2375/_ping"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -131,7 +131,8 @@ services:
       dockerproxy:
         condition: service_started
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      # 127.0.0.1: the API binds 0.0.0.0 (IPv4) and localhost resolves to [::1] in the image.
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -151,7 +152,7 @@ services:
     depends_on:
       - api
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -181,7 +182,8 @@ services:
     networks:
       - traefik_manager_net
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5380/"]
+      # The Technitium image ships no wget/curl — probe the DNS service itself with dig (same as dev).
+      test: ["CMD-SHELL", "dig @127.0.0.1 +time=3 +tries=1 . >/dev/null"]
       interval: 30s
       timeout: 10s
       retries: 3

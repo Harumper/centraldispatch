@@ -29,6 +29,8 @@ ENV MODSEC_RULE_ENGINE=DetectionOnly \
 # Expose WAF port
 EXPOSE 8080
 
-# Health check
+# Health check — 127.0.0.1, not localhost: in this image localhost resolves to
+# IPv6 [::1] while nginx listens on IPv4 only, so the probe was always refused
+# and every WAF showed as unhealthy while serving traffic fine.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:${PORT}/healthz || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${PORT}/healthz || exit 1
