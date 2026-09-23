@@ -21,6 +21,8 @@ interface InstanceStatus {
   containerId?: string;
   created?: number;
   ports?: Docker.Port[];
+  /** Networks the container is actually attached to (cd-ctrl-*, cd-ext-*…). */
+  networks?: string[];
   error?: string;
 }
 
@@ -37,6 +39,8 @@ interface TraefikVersionInfo {
   imageId?: string;
   created?: string;
   status?: string;
+  /** Networks the container is actually attached to (from inspect), not the vestigial dockerNetwork column. */
+  networks?: string[];
   error?: string;
 }
 
@@ -165,7 +169,8 @@ export async function getInstanceStatus(instanceId: string): Promise<InstanceSta
       status: container.State.toUpperCase(),
       containerId: container.Id,
       created: container.Created,
-      ports: container.Ports
+      ports: container.Ports,
+      networks: Object.keys(container.NetworkSettings?.Networks ?? {})
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -284,7 +289,7 @@ export async function getTraefikVersion(instanceId: string): Promise<TraefikVers
     const containerInfo = await findContainerByName(instance.containerName, { client: docker });
 
     if (!containerInfo) {
-      return { version: null, status: 'NOT_DEPLOYED' };
+      return { version: null, status: 'NOT_DEPLOYED', networks: [] };
     }
 
     const container: Docker.Container = docker.getContainer(containerInfo.Id);
@@ -305,7 +310,8 @@ export async function getTraefikVersion(instanceId: string): Promise<TraefikVers
       image: inspect.Config.Image,
       imageId: inspect.Image,
       created: inspect.Created,
-      status: containerInfo.State.toUpperCase()
+      status: containerInfo.State.toUpperCase(),
+      networks: Object.keys(inspect.NetworkSettings?.Networks ?? {})
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

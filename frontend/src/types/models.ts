@@ -45,6 +45,17 @@ export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
 
 // Models
 
+/** GET /traefik/instances/:id/version — what actually runs, read from the container. */
+export interface InstanceVersionInfo {
+  version: string | null;
+  image?: string;
+  imageId?: string;
+  created?: string;
+  status?: string;
+  networks?: string[];
+  error?: string;
+}
+
 export interface TraefikInstance {
   id: string;
   name: string;

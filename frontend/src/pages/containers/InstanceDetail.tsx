@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { traefikApi, containerUpdatesApi } from '../../services/api';
 import { useConfirm } from '../../components/ConfirmModal';
 import useContainerMutations from './useContainerMutations';
+import useInstanceVersion from './useInstanceVersion';
 import { instanceToFormData, INITIAL_FORM_DATA } from './instanceFormTypes';
 import type { InstanceFormData } from './instanceFormTypes';
 import ConfigSection from './ConfigSection';
@@ -48,6 +49,8 @@ export default function InstanceDetail() {
     queryFn: () => traefikApi.getInstance(id!).then((res: AxiosResponse) => res.data),
     enabled: !!id,
   });
+
+  const { versionInfo, updateAvailable } = useInstanceVersion(id);
 
   const { data: instances } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
@@ -98,7 +101,6 @@ export default function InstanceDetail() {
         httpsPort: parseInt(String(formData.httpsPort)),
         dashboardPort: formData.dashboardPort ? parseInt(String(formData.dashboardPort)) : null,
         parentId: formData.parentId || null,
-        dockerNetwork: formData.dockerNetwork || null,
       });
     } catch (error) {
       toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to update instance');
@@ -255,6 +257,7 @@ export default function InstanceDetail() {
           <ConfigSection instance={instance} formData={formData} setFormData={setFormData}
             isEditing={isEditing} onStartEdit={startEditing} onCancel={() => setIsEditing(false)}
             onSubmit={handleSubmit} masterInstances={masterInstances} isPending={updateMutation.isPending}
+            versionInfo={versionInfo} updateAvailable={updateAvailable}
             />
         )}
         {activeTab === 'entrypoints' && (

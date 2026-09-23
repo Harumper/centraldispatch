@@ -121,13 +121,6 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
         </div>
         {formData.dockerEnabled && (
           <div className="space-y-3">
-            <input
-              type="text"
-              value={formData.dockerNetwork}
-              onChange={(e) => setFormData({ ...formData, dockerNetwork: e.target.value })}
-              placeholder={t('form.dockerNetworkPlaceholder')}
-              className={INPUT_CLASS}
-            />
             <label className="flex items-start gap-2 cursor-pointer">
               <input
                 type="checkbox"

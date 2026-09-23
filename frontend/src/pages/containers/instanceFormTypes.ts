@@ -9,7 +9,6 @@ export interface InstanceFormData {
   httpsPort: number | string;
   dashboardPort: number | string;
   dockerEnabled: boolean;
-  dockerNetwork: string;
   dockerExposedByDefault: boolean;
   wafEnabled: boolean;
   wafMode: WafMode;
@@ -25,7 +24,6 @@ export const INITIAL_FORM_DATA: InstanceFormData = {
   httpsPort: 443,
   dashboardPort: '',
   dockerEnabled: false,
-  dockerNetwork: '',
   dockerExposedByDefault: false,
   wafEnabled: false,
   wafMode: 'BLOCK',
@@ -42,7 +40,6 @@ export function instanceToFormData(instance: TraefikInstance): InstanceFormData 
     httpsPort: instance.httpsPort,
     dashboardPort: instance.dashboardPort || '',
     dockerEnabled: instance.dockerEnabled || false,
-    dockerNetwork: instance.dockerNetwork || '',
     dockerExposedByDefault: instance.dockerExposedByDefault || false,
     wafEnabled: instance.wafEnabled || false,
     wafMode: instance.wafMode || 'BLOCK',

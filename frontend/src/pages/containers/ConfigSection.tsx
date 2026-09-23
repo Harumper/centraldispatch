@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TraefikInstance } from '../../types/models';
+import type { TraefikInstance, InstanceVersionInfo } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
 import WafFormFields from './WafFormFields';
 
@@ -14,22 +14,40 @@ interface ConfigSectionProps {
   onSubmit: (e: FormEvent) => void;
   masterInstances: TraefikInstance[];
   isPending: boolean;
+  /** Running image and real networks, from the container itself (GET …/version). */
+  versionInfo?: InstanceVersionInfo;
+  /** Derived from the container-update scan (pendingInstances), never recomputed here. */
+  updateAvailable?: boolean;
 }
 
 const inputCls = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/50';
 
-function InfoField({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function InfoField({ label, value, mono, title, badge }: { label: string; value: string; mono?: boolean; title?: string; badge?: { text: string; className: string } }) {
   return (
     <div className="p-4 bg-surface-tertiary rounded-lg">
       <p className="text-xs text-content-muted mb-1">{label}</p>
-      <p className={`text-content-primary text-base ${mono ? 'font-mono' : ''}`}>{value}</p>
+      <div className="flex items-center gap-2 flex-wrap">
+        <p className={`text-content-primary text-base ${mono ? 'font-mono' : ''}`} title={title}>{value}</p>
+        {badge && <span className={`text-xs px-2 py-0.5 rounded ${badge.className}`}>{badge.text}</span>}
+      </div>
     </div>
   );
 }
 
-export default function ConfigSection({ instance, formData, setFormData, isEditing, onStartEdit, onCancel, onSubmit, masterInstances, isPending }: ConfigSectionProps) {
+export default function ConfigSection({
+  instance, formData, setFormData, isEditing, onStartEdit, onCancel, onSubmit, masterInstances, isPending, versionInfo, updateAvailable,
+}: ConfigSectionProps) {
   const { t } = useTranslation(['containers', 'common']);
   const parentName = instance.parentId ? masterInstances.find(m => m.id === instance.parentId)?.name || 'Unknown' : 'Standalone';
+
+  const deployed = !!versionInfo?.image;
+  const imageBadge = !deployed
+    ? { text: t('containers:config.notDeployed'), className: 'bg-gray-500/20 text-gray-300' }
+    : updateAvailable
+      ? { text: t('containers:config.updateAvailable'), className: 'bg-yellow-500/20 text-yellow-300' }
+      : { text: t('containers:config.upToDate'), className: 'bg-green-500/20 text-green-300' };
+  const imageTitle = versionInfo?.imageId ? `${t('containers:config.imageDigest')}: ${versionInfo.imageId.replace('sha256:', '').slice(0, 12)}` : undefined;
+  const networks = versionInfo?.networks?.length ? versionInfo.networks.join(', ') : 'N/A';
 
   return (
     <div className="space-y-8">
@@ -44,6 +62,8 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
             <InfoField label={t('containers:config.role')} value={instance.role} />
             <InfoField label={t('containers:config.container')} value={instance.containerName} mono />
             <InfoField label={t('containers:config.status')} value={instance.status} />
+            <InfoField label={t('containers:config.image')} value={versionInfo?.image || '—'} mono title={imageTitle} badge={versionInfo ? imageBadge : undefined} />
+            <InfoField label={t('containers:config.networks')} value={networks} mono />
             {instance.role === 'DISPATCHER' && <InfoField label={t('containers:config.parentInstance')} value={parentName} />}
             {instance.role === 'MASTER' && (
               <>
@@ -52,7 +72,6 @@ export default function ConfigSection({ instance, formData, setFormData, isEditi
                 {instance.dashboardPort && <InfoField label={t('containers:config.dashboardPort')} value={String(instance.dashboardPort)} />}
               </>
             )}
-            <InfoField label={t('containers:config.dockerNetwork')} value={instance.dockerNetwork || 'N/A'} />
             <InfoField label={t('containers:config.domains')} value={String(instance.domains?.length || 0)} />
           </div>
         </div>

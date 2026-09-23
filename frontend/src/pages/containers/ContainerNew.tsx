@@ -70,7 +70,6 @@ export default function ContainerNew() {
       httpsPort: parseInt(String(formData.httpsPort)),
       dashboardPort: formData.dashboardPort ? parseInt(String(formData.dashboardPort)) : null,
       parentId: formData.parentId || null,
-      dockerNetwork: formData.dockerNetwork || null,
     });
   };
 

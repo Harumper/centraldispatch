@@ -29,7 +29,6 @@
     "dashboardOptional": "Optional",
     "dockerProvider": "Docker provider",
     "dockerProviderHelp": "Auto-discover containers via labels",
-    "dockerNetworkPlaceholder": "Docker network name",
     "exposeByDefault": "Expose by default",
     "exposeByDefaultHelp": "If enabled, every discovered container is exposed unless explicitly opted out with a Traefik label. Off means each container must opt in.",
     "wafProtection": "WAF protection",
@@ -105,8 +104,13 @@
     "httpPort": "HTTP Port",
     "httpsPort": "HTTPS Port",
     "dashboardPort": "Dashboard Port",
-    "dockerNetwork": "Docker Network",
-    "domains": "Domains"
+    "domains": "Domains",
+    "image": "Image",
+    "networks": "Networks",
+    "upToDate": "Up to date",
+    "updateAvailable": "Update available",
+    "notDeployed": "Not deployed",
+    "imageDigest": "Image ID"
   },
   "waf": {
     "mode": "Mode",
