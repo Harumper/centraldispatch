@@ -41,6 +41,9 @@ const RULES: SecretRule[] = [
   { env: 'JWT_SECRET',        minLength: 32 },
   { env: 'ENCRYPTION_KEY',    minLength: 32, requiredInDev: true },
   { env: 'SESSION_SECRET',    minLength: 32 },
+  // Technitium admin password: the code default was 'admin' (KNOWN_WEAK) — prod
+  // refuses to boot on it, dev warns.
+  { env: 'DNS_ADMIN_PASSWORD', minLength: 12 },
 ];
 
 function looksWeak(value: string): boolean {

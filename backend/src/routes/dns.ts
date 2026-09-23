@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
+import prisma from '../config/database.js';
 import dnsService from '../services/dnsService.js';
 import { logAudit, AuditAction } from '../utils/audit.js';
 import { requirePermission } from '../middleware/roleAuth.js';
+import { validateBody } from '../middleware/validateBody.js';
+import { refreshSettings } from '../services/appSettingsService.js';
+import {
+  CreateZoneSchema, AddDnsRecordSchema, DeleteDnsRecordSchema, SetupLocalDomainSchema, SetForwardersSchema,
+} from '../schemas/dns.js';
 
 const router = Router();
 
@@ -29,7 +35,7 @@ router.get('/zones', async (req, res) => {
 });
 
 // Create a new DNS zone
-router.post('/zones', requirePermission('dns:write'), async (req, res) => {
+router.post('/zones', requirePermission('dns:write'), validateBody(CreateZoneSchema), async (req, res) => {
   try {
     const { zone } = req.body;
     if (!zone) {
@@ -88,7 +94,7 @@ router.get('/zones/:zone/records', async (req, res) => {
 });
 
 // Add a DNS record
-router.post('/zones/:zone/records', requirePermission('dns:write'), async (req, res) => {
+router.post('/zones/:zone/records', requirePermission('dns:write'), validateBody(AddDnsRecordSchema), async (req, res) => {
   try {
     const { zone } = req.params;
     const { subdomain, type, value, ttl, priority } = req.body;
@@ -119,7 +125,7 @@ router.post('/zones/:zone/records', requirePermission('dns:write'), async (req, 
 });
 
 // Delete a DNS record
-router.delete('/zones/:zone/records', requirePermission('dns:delete'), async (req, res) => {
+router.delete('/zones/:zone/records', requirePermission('dns:delete'), validateBody(DeleteDnsRecordSchema), async (req, res) => {
   try {
     const { zone } = req.params;
     const { subdomain, type, value } = req.body;
@@ -149,7 +155,7 @@ router.delete('/zones/:zone/records', requirePermission('dns:delete'), async (re
 // Setup a local domain (create zone + A record + wildcard).
 // Accepts ANY domain — split-DNS scenarios commonly use public domains
 // (e.g. lab.example.com) resolved internally to LAN IPs.
-router.post('/local/setup', requirePermission('dns:write'), async (req, res) => {
+router.post('/local/setup', requirePermission('dns:write'), validateBody(SetupLocalDomainSchema), async (req, res) => {
   try {
     const { domain, serverIp } = req.body;
     if (!domain) {
@@ -220,15 +226,20 @@ router.get('/settings', async (req, res) => {
   }
 });
 
-// Update forwarders
-router.put('/settings/forwarders', requirePermission('dns:write'), async (req, res) => {
+// Update forwarders — AppSettings is the single source of truth: the row is
+// written here and forwardersSync pushes it to Technitium (boot + every change).
+// Pushing straight to Technitium, as before, was silently reverted by that
+// same sync on the next reboot or settings change.
+router.put('/settings/forwarders', requirePermission('dns:write'), validateBody(SetForwardersSchema), async (req, res) => {
   try {
-    const { forwarders } = req.body;
-    if (!Array.isArray(forwarders) || forwarders.length === 0) {
-      return res.status(400).json({ error: 'Forwarders array is required' });
-    }
-    const result = await dnsService.setForwarders(forwarders);
-    res.json(result);
+    const { forwarders } = req.body as { forwarders: string[] };
+    await prisma.appSettings.upsert({
+      where: { id: 'default' },
+      update: { dnsForwarders: forwarders },
+      create: { id: 'default', dnsForwarders: forwarders },
+    });
+    const settings = await refreshSettings(); // notifies forwardersSync → Technitium
+    res.json({ success: true, forwarders: settings.dnsForwarders });
   } catch (error) {
     console.error('Error updating forwarders:', error);
     res.status(500).json({ error: 'Failed to update forwarders' });
