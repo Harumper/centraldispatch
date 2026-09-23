@@ -3,7 +3,7 @@
  */
 import { z } from 'zod';
 import { RoutingMode } from '@prisma/client';
-import { Port, Identifier, Description } from './common.js';
+import { Port, Identifier, Description, PathPrefix } from './common.js';
 
 const TransportSchema = z.enum(['TCP', 'UDP']);
 // Derived from the Prisma-generated enum RoutingMode — cannot drift from the DB.
@@ -50,10 +50,26 @@ const WafTargetSchema = z.string()
   .regex(/^[A-Z_]+(:[A-Za-z0-9_.-]+)?$/, 'target must be COLLECTION or COLLECTION:name (e.g. ARGS:code)')
   .max(128);
 
+// Every field below is interpolated into a generated ModSecurity SecRule
+// directive (wafConfigGenerator). A quote, comma or newline would let an
+// OPERATOR inject arbitrary directives (e.g. SecRuleEngine Off), so each field
+// is constrained to its real format here — the generator re-checks as a last
+// barrier for values already stored before this validation existed.
+const WafRuleId = z.union([
+  z.string().regex(/^\d{1,9}$/, 'ruleId must be a numeric CRS rule id'),
+  z.number().int().min(1).max(999999999),
+]).transform(v => String(v));
+
 const WafExclusionSchema = z.object({
-  path: z.string().min(1).max(512),
-  ruleIds: z.array(z.union([z.string().max(16), z.number().int()])).min(1).max(64),
-  description: z.string().max(512).optional(),
+  // Same allowlist as Traefik PathPrefix rules: an URI prefix, nothing that can
+  // close the "@beginsWith …" operator string.
+  path: PathPrefix,
+  ruleIds: z.array(WafRuleId).min(1).max(64),
+  // Free text, but it is emitted as a `# comment` line: no line break or control
+  // character may end the comment and start a live directive.
+  description: z.string().max(512)
+    .refine(v => !/\p{Cc}/u.test(v), 'description must not contain line breaks or control characters')
+    .optional(),
   target: WafTargetSchema.optional(),
 }).strict();
 

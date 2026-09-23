@@ -147,6 +147,31 @@ export function getModSecRuleEngine(wafMode: string): string {
   return wafMode === 'BLOCK' ? 'On' : 'DetectionOnly';
 }
 
+// ---------------------------------------------------------------------------
+// Last barrier against ModSecurity directive injection. The Zod schema
+// (schemas/traefikEntryPoint.ts) is the first line of defense; exclusions stored
+// before it existed, or reaching this code by any other path, are re-checked
+// here. A value that could break out of the generated directive makes the whole
+// generation FAIL (no config written) rather than produce an injectable file.
+// ---------------------------------------------------------------------------
+const MODSEC_PATH_RE = /^\/[A-Za-z0-9/_.~%-]*$/;
+const MODSEC_RULE_ID_RE = /^\d{1,9}$/;
+const MODSEC_TARGET_RE = /^[A-Z_]+(:[A-Za-z0-9_.-]+)?$/;
+
+function assertModsecSafe(value: unknown, re: RegExp, field: string): string {
+  const s = String(value);
+  if (!re.test(s) || (field === 'path' && s.includes('..'))) {
+    throw new Error(`[WafService] refusing to generate exclusions: ${field} "${s.slice(0, 40)}" could inject a ModSecurity directive`);
+  }
+  return s;
+}
+
+/** A `# comment` line can only be escaped by a line break: strip every control character. */
+function safeComment(text: string | undefined, fallback: string): string {
+  const cleaned = (text ?? '').replace(/\p{Cc}+/gu, ' ').trim().slice(0, 512);
+  return cleaned || fallback;
+}
+
 /**
  * Generate exclusions config file for ModSecurity
  * This file is loaded BEFORE the CRS rules
@@ -176,15 +201,20 @@ export async function generateExclusionsConfig(dispatcher: DispatcherLike): Prom
   let exclusionId = 1000000;
 
   for (const exclusion of exclusions) {
-    const { path: urlPath, ruleIds, description, target } = exclusion;
+    const { ruleIds, description } = exclusion;
 
-    if (!urlPath || !ruleIds || ruleIds.length === 0) continue;
+    if (!exclusion.path || !ruleIds || ruleIds.length === 0) continue;
 
-    lines.push(`# ${description || 'Custom exclusion'}${target ? ` (target ${target})` : ''}`);
+    // Every interpolated value is re-validated; see assertModsecSafe above.
+    const urlPath = assertModsecSafe(exclusion.path, MODSEC_PATH_RE, 'path');
+    const target = exclusion.target ? assertModsecSafe(exclusion.target, MODSEC_TARGET_RE, 'target') : undefined;
+    const safeIds = ruleIds.map(id => assertModsecSafe(id, MODSEC_RULE_ID_RE, 'ruleId'));
+
+    lines.push(`# ${safeComment(description, 'Custom exclusion')}${target ? ` (target ${target})` : ''}`);
 
     // One path-scoped SecRule per rule ID. With a target → ruleRemoveTargetById
     // (surgical: only that parameter), else ruleRemoveById (the whole rule).
-    for (const ruleId of ruleIds) {
+    for (const ruleId of safeIds) {
       const ctl = target
         ? `ctl:ruleRemoveTargetById=${ruleId};${target}`
         : `ctl:ruleRemoveById=${ruleId}`;
