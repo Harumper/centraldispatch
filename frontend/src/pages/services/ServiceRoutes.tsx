@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { routeApi, domainApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import { getApiErrorMessage } from '../../lib/apiError';
 import {
   PlusIcon,
   TrashIcon,
@@ -70,6 +71,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
   const toggleMut = useMutation({
     mutationFn: (id: string) => routeApi.toggleRoute(id),
     onSuccess: () => { toast.success(t('services:routes.routeToggled')); invalidate(); },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('common:errors.saveFailed'))),
   });
 
   const closeForm = () => { setShowForm(false); setEditingRoute(null); setForm(defaultValues().route); };

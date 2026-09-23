@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi, dnsApi } from '../../services/api';
 import type { AxiosError } from 'axios';
 import { useConfirm } from '../../hooks/useConfirm';
+import { getApiErrorMessage } from '../../lib/apiError';
 import GeneralTab from './GeneralTab';
 import { DOMAIN_FORM_INITIAL } from './domainFormDefaults';
 import type { DomainFormData } from './GeneralTab';
@@ -134,6 +135,7 @@ export default function DomainDetail() {
       queryClient.invalidateQueries({ queryKey: ['domains'] });
       navigate('/domains');
     },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to delete domain')),
   });
 
   const syncWildcardsMutation = useMutation({

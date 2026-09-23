@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { traefikApi, containerUpdatesApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import { getApiErrorMessage } from '../../lib/apiError';
 import useContainerMutations from './useContainerMutations';
 import useInstanceVersion from './useInstanceVersion';
 import { instanceToFormData, INITIAL_FORM_DATA } from './instanceFormTypes';
@@ -68,6 +69,7 @@ export default function InstanceDetail() {
       queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to update instance')),
   });
 
   const autoUpdateMutation = useMutation({

@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import { createResponseErrorHandler } from './apiInterceptors';
 
 const api: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_URL
@@ -10,16 +11,9 @@ const api: AxiosInstance = axios.create({
   },
 });
 
-// Response interceptor for error handling
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  }
-);
+// Response interceptor: 401 and 403 ACCOUNT_INACTIVE go back to /login,
+// everything else is rejected to the caller (see apiInterceptors.ts).
+api.interceptors.response.use((response) => response, createResponseErrorHandler());
 
 export default api;
 

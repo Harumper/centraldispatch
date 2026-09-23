@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { certificateApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import { getApiErrorMessage } from '../../lib/apiError';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import WildcardSansSection from './WildcardSansSection';
 import AcmeLogsPanel from './AcmeLogsPanel';
@@ -94,6 +95,7 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
   const deleteCertMutation = useMutation({
     mutationFn: () => certificateApi.deleteCertificate(domain.id),
     onSuccess: () => { toast.success('Certificate deleted'); setCertInfo(null); },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to delete certificate')),
   });
 
   const downloadCaRoot = async () => {

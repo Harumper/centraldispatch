@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { dynhostApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import { getApiErrorMessage } from '../../lib/apiError';
 import type { Domain, DynHostProvider } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { formatDateTime } from '../../utils/formatDate';
@@ -97,6 +98,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
       setDynhostConfig(null);
       setDynhostForm(DYNHOST_FORM_INITIAL);
     },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to delete DynHost config')),
   });
 
   const testDynhostMutation = useMutation({

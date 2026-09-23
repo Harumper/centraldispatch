@@ -1,0 +1,62 @@
+import { describe, it, expect, vi } from 'vitest';
+import { loginRedirectFor, createResponseErrorHandler } from './apiInterceptors';
+
+const err = (status: number, data?: unknown) => ({ response: { status, data } });
+
+describe('loginRedirectFor', () => {
+  it('401 → /login (unchanged)', () => {
+    expect(loginRedirectFor(err(401, { error: 'Not authenticated' }))).toBe('/login');
+  });
+
+  it('403 ACCOUNT_INACTIVE → /login with a reason derived from the account status', () => {
+    expect(loginRedirectFor(err(403, { error: 'Account is inactive', code: 'ACCOUNT_INACTIVE', status: 'INACTIVE' })))
+      .toBe('/login?reason=inactive');
+    expect(loginRedirectFor(err(403, { error: 'Account pending approval', code: 'ACCOUNT_INACTIVE', status: 'PENDING' })))
+      .toBe('/login?reason=pending');
+  });
+
+  it('403 permission denied → no redirect (left to the caller)', () => {
+    expect(loginRedirectFor(err(403, { error: 'Insufficient permissions', code: 'FORBIDDEN' }))).toBeNull();
+    expect(loginRedirectFor(err(403, { error: 'Forbidden' }))).toBeNull();
+  });
+
+  it('other statuses and network errors → no redirect', () => {
+    expect(loginRedirectFor(err(400, { error: 'Invalid request body' }))).toBeNull();
+    expect(loginRedirectFor(err(500))).toBeNull();
+    expect(loginRedirectFor(new Error('Network Error'))).toBeNull();
+    expect(loginRedirectFor(undefined)).toBeNull();
+  });
+});
+
+describe('createResponseErrorHandler', () => {
+  const setup = (path = '/containers') => {
+    const purge = vi.fn(); const navigate = vi.fn();
+    return { purge, navigate, handler: createResponseErrorHandler({ purge, navigate, currentPath: () => path }) };
+  };
+
+  it('403 ACCOUNT_INACTIVE purges the local auth state, redirects with the reason and still rejects', async () => {
+    const { purge, navigate, handler } = setup();
+    const e = err(403, { code: 'ACCOUNT_INACTIVE', status: 'INACTIVE' });
+    await expect(handler(e)).rejects.toBe(e);
+    expect(purge).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/login?reason=inactive');
+  });
+
+  it('403 permission denied rejects without purge nor redirect', async () => {
+    const { purge, navigate, handler } = setup();
+    const e = err(403, { error: 'Insufficient permissions' });
+    await expect(handler(e)).rejects.toBe(e);
+    expect(purge).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('401 redirects to /login, except when already on the login page', async () => {
+    const a = setup();
+    await expect(a.handler(err(401))).rejects.toBeTruthy();
+    expect(a.navigate).toHaveBeenCalledWith('/login');
+    const b = setup('/login');
+    await expect(b.handler(err(401))).rejects.toBeTruthy();
+    expect(b.navigate).not.toHaveBeenCalled();
+    expect(b.purge).not.toHaveBeenCalled();
+  });
+});

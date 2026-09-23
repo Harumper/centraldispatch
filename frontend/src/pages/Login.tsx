@@ -1,14 +1,22 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 
 const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
 
+// Set by the axios interceptor when the API answered 403 ACCOUNT_INACTIVE.
+const REASON_MESSAGES: Record<string, string> = {
+  inactive: 'Your account has been deactivated. Contact an administrator to regain access.',
+  pending: 'Your account is pending approval. An administrator has to activate it before you can sign in.',
+};
+
 export default function Login() {
   const { isAuthenticated, login, checkAuth } = useAuthStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const reasonMessage = REASON_MESSAGES[searchParams.get('reason') ?? ''];
   const [showEmergency, setShowEmergency] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,6 +61,12 @@ export default function Login() {
           <p className="text-content-secondary">Multi-instance Traefik management</p>
         </div>
 
+        {reasonMessage && (
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+            <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
+            <span>{reasonMessage}</span>
+          </div>
+        )}
         <div className="bg-surface-secondary rounded-xl p-8 border border-border">
           {!showEmergency ? (
             <>

@@ -5,6 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import { getApiErrorMessage } from '../../lib/apiError';
 import GeneralSection from './GeneralSection';
 import BackendsSection from './BackendsSection';
 import ServiceRoutes from './ServiceRoutes';
@@ -78,6 +79,7 @@ export default function ServiceDetail() {
   const deleteMut = useMutation({
     mutationFn: () => serviceApi.deleteService(id!),
     onSuccess: () => { toast.success('Service archived'); refreshQueries(); navigate('/services'); },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to archive service')),
   });
 
   const handleArchive = async () => {

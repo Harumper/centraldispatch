@@ -55,6 +55,7 @@ export default function useContainerMutations(onCloseModal: () => void) {
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => traefikApi.updateInstance(id, data),
     onSuccess: () => { toast.success('Instance updated'); invalidate(); onCloseModal(); },
+    onError: onErr('Failed to update'),
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deleteInstance(id),

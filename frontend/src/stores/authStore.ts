@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '../services/api';
+import { registerAuthPurge } from '../services/apiInterceptors';
 
 interface User {
   id: string;
@@ -99,6 +100,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return user?.role === 'ADMIN' || user?.role === 'OPERATOR';
   },
 }));
+
+// The axios client calls this before redirecting an inactive account to /login.
+registerAuthPurge(() => useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false }));
 
 // Check auth on load
 useAuthStore.getState().checkAuth();
