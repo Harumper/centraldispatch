@@ -4,6 +4,7 @@
  */
 import { Router } from 'express';
 import prisma from '../../config/database.js';
+import { USER_PUBLIC_SELECT } from './userSelect.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateUserSchema } from '../../schemas/user.js';
@@ -51,7 +52,8 @@ router.put('/:id', requirePermission('users:write'), validateBody(UpdateUserSche
         ...(status !== undefined && { status }),
         ...(useKeycloakRole !== undefined && { useKeycloakRole }),
         ...(notes !== undefined && { notes })
-      }
+      },
+      select: USER_PUBLIC_SELECT
     });
 
     res.json(user);
@@ -136,7 +138,8 @@ router.post('/:id/approve', requirePermission('users:write'), async (req, res) =
         status: 'ACTIVE',
         role: role || 'VIEWER',
         createdBy: req.session!.user!.email
-      }
+      },
+      select: USER_PUBLIC_SELECT
     });
 
     res.json(updatedUser);
@@ -171,7 +174,8 @@ router.post('/:id/reject', requirePermission('users:write'), async (req, res) =>
       where: { id: req.params.id },
       data: {
         status: 'INACTIVE'
-      }
+      },
+      select: USER_PUBLIC_SELECT
     });
 
     res.json(updatedUser);

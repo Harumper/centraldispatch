@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../../config/database.js';
 import traefikService from '../../services/traefikService.js';
+import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
@@ -84,7 +85,8 @@ router.get('/instances/:id/docker-routes', async (req, res) => {
 });
 
 // Sync Docker-discovered backends into the Backend pool
-router.post('/instances/:id/docker-backends/sync', async (req, res) => {
+// Writes Backend rows → same permission as the other Backend-writing routes.
+router.post('/instances/:id/docker-backends/sync', requirePermission('backends:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const instance = await prisma.traefikInstance.findUnique({

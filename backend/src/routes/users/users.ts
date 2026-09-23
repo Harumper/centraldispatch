@@ -5,6 +5,7 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
+import { USER_PUBLIC_SELECT } from './userSelect.js';
 import {
   requirePermission,
   getEffectiveRole,
@@ -106,23 +107,7 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
     const users = await prisma.user.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        status: true,
-        keycloakId: true,
-        keycloakRoles: true,
-        useKeycloakRole: true,
-        lastLoginAt: true,
-        lastLoginIp: true,
-        loginCount: true,
-        createdBy: true,
-        notes: true,
-        createdAt: true,
-        updatedAt: true
-      }
+      select: USER_PUBLIC_SELECT
     });
 
     res.json(users);
@@ -140,23 +125,7 @@ router.get('/:id', requirePermission('users:read'), async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.params.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        status: true,
-        keycloakId: true,
-        keycloakRoles: true,
-        useKeycloakRole: true,
-        lastLoginAt: true,
-        lastLoginIp: true,
-        loginCount: true,
-        createdBy: true,
-        notes: true,
-        createdAt: true,
-        updatedAt: true
-      }
+      select: USER_PUBLIC_SELECT
     });
 
     if (!user) {
@@ -200,7 +169,8 @@ router.post('/', requirePermission('users:write'), validateBody(CreateUserSchema
         useKeycloakRole: useKeycloakRole ?? false,
         notes,
         createdBy: req.session!.user!.email
-      }
+      },
+      select: USER_PUBLIC_SELECT
     });
 
     res.status(201).json(user);

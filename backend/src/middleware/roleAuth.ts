@@ -13,6 +13,7 @@ import {
   getRoleInfo
 } from './permissions.js';
 import type { SessionUser } from '../types/api.js';
+import type { UserStatus } from '@prisma/client';
 import type { AuthenticatedRequest } from '../types/api.js';
 
 // Re-export everything from permissions.js for backward compatibility
@@ -25,12 +26,28 @@ export {
   getRoleInfo
 };
 
+/** Role + account status, resolved from the DB row loaded once per request. */
+export interface EffectiveAccess {
+  role: string | null;
+  /** Null when the session user has no DB row (dev fallback, pure-Keycloak user). */
+  status: UserStatus | null;
+}
+
 /**
  * Get the effective role for a user
  * Checks Keycloak roles first if enabled, then falls back to local role
  */
 export async function getEffectiveRole(user: SessionUser): Promise<string | null> {
-  if (!user) return null;
+  return (await getEffectiveAccess(user)).role;
+}
+
+/**
+ * Same lookup, but also exposes the account status so gates can refuse a
+ * deactivated account at request time instead of waiting for the cookie to
+ * expire. A user without a DB row is not blocked (status null).
+ */
+export async function getEffectiveAccess(user: SessionUser): Promise<EffectiveAccess> {
+  if (!user) return { role: null, status: null };
 
   // Try to find user in database
   const dbUser = await prisma.user.findFirst({
@@ -41,6 +58,11 @@ export async function getEffectiveRole(user: SessionUser): Promise<string | null
       ]
     }
   });
+  const status: UserStatus | null = dbUser?.status ?? null;
+  return { role: resolveRole(user, dbUser), status };
+}
+
+function resolveRole(user: SessionUser, dbUser: { role: string; useKeycloakRole: boolean } | null): string | null {
 
   // If user doesn't exist in DB or useKeycloakRole is true, derive from Keycloak
   if (!dbUser || dbUser.useKeycloakRole) {
@@ -73,6 +95,17 @@ export async function getEffectiveRole(user: SessionUser): Promise<string | null
   return dbUser.role;
 }
 
+/** 403 ACCOUNT_INACTIVE for a deactivated / not-yet-approved account. Returns true when a response was sent. */
+export function respondIfInactive(res: Response, status: UserStatus | null): boolean {
+  if (status === null || status === 'ACTIVE') return false;
+  res.status(403).json({
+    error: status === 'PENDING' ? 'Account pending approval' : 'Account is inactive',
+    code: 'ACCOUNT_INACTIVE',
+    status
+  });
+  return true;
+}
+
 /**
  * Middleware factory to require specific permission
  * Usage: requirePermission('traefik:write')
@@ -90,8 +123,9 @@ export function requirePermission(permission: string) {
         return;
       }
 
-      // Get effective role
-      const role = await getEffectiveRole(user);
+      // Get effective role + account status (one DB lookup)
+      const { role, status } = await getEffectiveAccess(user);
+      if (respondIfInactive(res, status)) return;
 
       if (!role) {
         res.status(403).json({
@@ -143,7 +177,8 @@ export function requireAnyPermission(permissions: string[]) {
         return;
       }
 
-      const role = await getEffectiveRole(user);
+      const { role, status } = await getEffectiveAccess(user);
+      if (respondIfInactive(res, status)) return;
 
       if (!role) {
         res.status(403).json({

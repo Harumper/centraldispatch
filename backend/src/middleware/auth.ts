@@ -4,12 +4,13 @@
  */
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../config/database.js';
+import { respondIfInactive } from './roleAuth.js';
 
 /**
  * Require authentication for a route
  * Returns 401 if user is not authenticated
  */
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   // Check if user session exists
   if (!req.session?.user) {
     res.status(401).json({
@@ -17,6 +18,20 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
       code: 'AUTH_REQUIRED'
     });
     return;
+  }
+  // Routes gated by requireAuth alone (no requirePermission) must still refuse
+  // a deactivated account at request time. A session without a DB row (dev
+  // fallback) is not blocked.
+  const dbUserId = req.session.user.dbUserId;
+  if (dbUserId) {
+    try {
+      const dbUser = await prisma.user.findUnique({ where: { id: dbUserId }, select: { status: true } });
+      if (dbUser && respondIfInactive(res, dbUser.status)) return;
+    } catch (error: unknown) {
+      console.error('[requireAuth] status check failed:', error);
+      res.status(500).json({ error: 'Authentication check failed', code: 'AUTH_CHECK_ERROR' });
+      return;
+    }
   }
   next();
 }

@@ -129,7 +129,9 @@ router.get('/callback', async (req, res) => {
     const userinfo = await fetchUserInfo(config, tokenResponse.access_token);
     console.log('[Auth Callback] User:', userinfo.email || userinfo.preferred_username);
 
-    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || 'unknown';
+    // req.ip only: the API is reached directly (no trust proxy), so a hand-read
+    // X-Forwarded-For would be attacker-controlled.
+    const clientIp = req.ip || 'unknown';
     const { user: dbUser, keycloakRoles } = await syncUserFromKeycloak(
       userinfo as Record<string, unknown> & { sub: string },
       {
