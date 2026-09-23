@@ -7,6 +7,7 @@ import { PencilIcon } from '@heroicons/react/24/outline';
 import type { Service } from '../../types/models';
 import type { AxiosError } from 'axios';
 import LoadBalancerFields from './LoadBalancerFields';
+import UnverifiedHttpsWarning from '../../components/UnverifiedHttpsWarning';
 import { useServiceForm } from '../../hooks/useServiceForm';
 import { defaultValues, deriveServiceType, fromService, isHealthCheckEnabled, toUpdatePayload } from '../../lib/serviceFormModel';
 
@@ -77,6 +78,8 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
           </button>
         )}
       </div>
+
+      <UnverifiedHttpsWarning service={form} className="mb-6" />
 
       {isEditing ? (
         <div className="space-y-6">

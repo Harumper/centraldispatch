@@ -5,6 +5,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { emptyBackendRow } from '../../lib/serviceFormModel';
+import UnverifiedHttpsWarning from '../UnverifiedHttpsWarning';
 import type { ServiceValues, BackendRow } from '../../lib/serviceFormModel';
 import { LOAD_BALANCER_STRATEGIES, LOAD_BALANCER_STRATEGY_LABELS, type LoadBalancerStrategy } from '../../types/models';
 import BackendInput from '../BackendInput';
@@ -222,6 +223,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
           <p className="text-xs text-content-muted mt-0.5">{t('services:general.skipTlsVerifyHelp')}</p>
         </div>
       </label>
+      <UnverifiedHttpsWarning service={service} />
     </div>
   );
 }

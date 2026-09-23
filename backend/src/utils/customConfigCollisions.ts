@@ -10,7 +10,7 @@
  * (API response) — single source of truth, no UI/backend divergence.
  */
 
-export type CollisionType = 'router' | 'service' | 'middleware';
+export type CollisionType = 'router' | 'service' | 'middleware' | 'serversTransport';
 export type CollisionProtocol = 'http' | 'tcp' | 'udp';
 
 export interface ConfigCollision {
@@ -23,9 +23,11 @@ export interface ConfigCollision {
 
 // The named-entry buckets that exist per protocol section of a Traefik dynamic
 // config. `tls.certificates` is an array (no named keys) and cannot collide, so
-// it is intentionally excluded.
+// it is intentionally excluded. `http.serversTransports` IS named: the generator
+// emits `insecure-skip-verify` there (level-1 backend encryption), so a custom
+// transport of the same name would silently override it.
 const SECTIONS: Array<{ protocol: CollisionProtocol; buckets: Array<[string, CollisionType]> }> = [
-  { protocol: 'http', buckets: [['routers', 'router'], ['services', 'service'], ['middlewares', 'middleware']] },
+  { protocol: 'http', buckets: [['routers', 'router'], ['services', 'service'], ['middlewares', 'middleware'], ['serversTransports', 'serversTransport']] },
   { protocol: 'tcp', buckets: [['routers', 'router'], ['services', 'service'], ['middlewares', 'middleware']] },
   { protocol: 'udp', buckets: [['routers', 'router'], ['services', 'service']] },
 ];

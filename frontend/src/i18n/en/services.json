@@ -47,15 +47,16 @@
     "basic": "Basic",
     "type": "Type",
     "typeDerivedHelp": "Derived from the service's first route.",
-    "skipTlsVerify": "Skip TLS verification",
-    "skipTlsVerifyHelp": "Accept self-signed or mismatched certificates on the backend (Proxmox, iDRAC, IPMI, …). Only enable for trusted LAN backends.",
+    "skipTlsVerify": "Skip backend certificate verification (encrypted, identity not verified)",
+    "skipTlsVerifyHelp": "Traffic to the backend stays ENCRYPTED (HTTPS), but the certificate identity is NOT verified. Use it for a self-signed backend or one addressed by IP on the LAN (Proxmox, iDRAC, IPMI, …).",
     "loadBalancer": "Load balancer",
     "lbStrategy": "Strategy",
     "lbCookieName": "Cookie name (sticky)",
     "lbStickySessions": "Enable sticky sessions",
     "healthCheckSummary": "Traefik health check",
     "healthCheckDisabled": "Disabled",
-    "healthCheckEditHint": "Edited in the Backends tab."
+    "healthCheckEditHint": "Edited in the Backends tab.",
+    "unverifiedHttpsWarning": "An HTTPS backend with certificate verification enabled will fail (x509) if its certificate is self-signed or if the backend is addressed by IP. Tick \"Skip backend certificate verification\" or provide a verifiable certificate for its hostname."
   },
   "backends": {
     "title": "Backends",

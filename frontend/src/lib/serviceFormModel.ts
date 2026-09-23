@@ -69,6 +69,15 @@ export interface ServiceFormValues {
   route: RouteValues;
 }
 
+/**
+ * Level-1 guard: an https backend row without insecureSkipVerify fails with x509
+ * when the backend is self-signed or addressed by IP (the CentralDispatch
+ * default). Warning only — a verifiable cert + hostname is legitimate.
+ * h2c is cleartext HTTP/2, so it is not concerned.
+ */
+export const hasUnverifiedHttpsBackend = (service: Pick<ServiceValues, 'backends' | 'insecureSkipVerify'>): boolean =>
+  !service.insecureSkipVerify && service.backends.some(b => b.protocol === 'https');
+
 export const emptyBackendRow = (): BackendRow => ({ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 });
 
 /** Single Traefik health-check fallback set, aligned with the generator's own defaults (httpRouteHelpers). */

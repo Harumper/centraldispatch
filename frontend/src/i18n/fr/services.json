@@ -47,15 +47,16 @@
     "basic": "Général",
     "type": "Type",
     "typeDerivedHelp": "Dérivé de la première route du service.",
-    "skipTlsVerify": "Ignorer la vérification TLS",
-    "skipTlsVerifyHelp": "Accepter les certificats auto-signés ou non concordants du backend (Proxmox, iDRAC, IPMI, …). À activer uniquement pour des backends de confiance sur le LAN.",
+    "skipTlsVerify": "Ignorer la vérification du certificat backend (chiffré, identité non vérifiée)",
+    "skipTlsVerifyHelp": "Le trafic vers le backend reste CHIFFRÉ (HTTPS), mais l'identité du certificat n'est PAS vérifiée. À utiliser pour un backend à certificat auto-signé ou adressé par IP sur le LAN (Proxmox, iDRAC, IPMI, …).",
     "loadBalancer": "Répartition de charge",
     "lbStrategy": "Stratégie",
     "lbCookieName": "Nom du cookie (sessions persistantes)",
     "lbStickySessions": "Activer les sessions persistantes",
     "healthCheckSummary": "Health check Traefik",
     "healthCheckDisabled": "Désactivé",
-    "healthCheckEditHint": "Se modifie dans l'onglet Backends."
+    "healthCheckEditHint": "Se modifie dans l'onglet Backends.",
+    "unverifiedHttpsWarning": "Un backend HTTPS avec vérification du certificat activée échouera (x509) si son certificat est auto-signé ou si le backend est adressé par IP. Cochez « Ignorer la vérification du certificat backend » ou fournissez un certificat vérifiable pour son nom d'hôte."
   },
   "backends": {
     "title": "Backends",
