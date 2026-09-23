@@ -9,7 +9,7 @@
 import prisma from '../../config/database.js';
 import type {
   DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole,
-  WwwRedirect, WafMode, WafLevel, LoadBalancerStrategy,
+  WwwRedirect, WafMode, WafLevel, LoadBalancerStrategy, HealthCheckMethod, Prisma,
 } from '@prisma/client';
 import {
   findInstanceByName, findDomainByName, findBackendByHost,
@@ -69,9 +69,19 @@ export async function restoreBackend(raw: Record<string, unknown>, ctx: Context)
       host,
       description: (raw.description as string) || null,
       tags: (raw.tags as string[]) || [],
+      ephemeral: raw.ephemeral as boolean | undefined,
     },
   });
   ctx.counter.created++;
+}
+
+/**
+ * A Json column value from a snapshot, re-injected untouched. `undefined`
+ * (legacy snapshot) keeps the Prisma default; a JSON null is left to the default
+ * too (nullable Json columns default to null).
+ */
+function jsonValue(v: unknown): Prisma.InputJsonValue | undefined {
+  return v === undefined || v === null ? undefined : (v as Prisma.InputJsonValue);
 }
 
 export async function restoreDomain(raw: Record<string, unknown>, ctx: Context): Promise<void> {
@@ -162,6 +172,15 @@ export async function restoreService(raw: Record<string, unknown>, ctx: Context)
       lbHealthTimeout: raw.lbHealthTimeout as string | undefined,
       lbPassHostHeader: raw.lbPassHostHeader as boolean | undefined,
       insecureSkipVerify: raw.insecureSkipVerify as boolean | undefined,
+      // Monitoring, classification, canvas position — same legacy rule (undefined
+      // → Prisma default). archivedAt is never restored: the service comes back active.
+      healthEndpoint: raw.healthEndpoint as string | null | undefined,
+      healthCheckMethod: raw.healthCheckMethod as HealthCheckMethod | undefined,
+      healthCheckInterval: raw.healthCheckInterval as number | undefined,
+      tags: raw.tags as string[] | undefined,
+      environment: raw.environment as string | null | undefined,
+      positionX: raw.positionX as number | undefined,
+      positionY: raw.positionY as number | undefined,
       backends: junctions.length > 0 ? { create: junctions } : undefined,
     },
   });
@@ -198,6 +217,16 @@ export async function restoreRoute(raw: Record<string, unknown>, ctx: Context): 
       stripPrefix: (raw.stripPrefix as boolean) ?? false,
       websocket: (raw.websocket as boolean) ?? false,
       certResolver: (raw.certResolver as string) || 'letsencrypt',
+      // Behaviour + security (were dropped: a restored route lost its middlewares,
+      // basic auth, IP whitelist, priority and timeouts). Json values re-injected as-is.
+      priority: raw.priority as number | undefined,
+      passHostHeader: raw.passHostHeader as boolean | undefined,
+      middlewares: jsonValue(raw.middlewares),
+      customHeaders: jsonValue(raw.customHeaders),
+      basicAuth: raw.basicAuth as string | null | undefined,
+      ipWhitelist: raw.ipWhitelist as string[] | undefined,
+      responseTimeout: raw.responseTimeout as number | undefined,
+      idleTimeout: raw.idleTimeout as number | undefined,
     },
   });
   ctx.counter.created++;

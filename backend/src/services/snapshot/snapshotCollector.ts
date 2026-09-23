@@ -42,6 +42,13 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       certificateType: d.certificateType,
       traefikId: d.traefikId,
       wildcardSans: d.wildcardSans,
+      // Aligned on what restoreDomain already accepts (was dropped on capture).
+      wwwRedirect: d.wwwRedirect,
+      forceHttps: d.forceHttps,
+      autoSync: d.autoSync,
+      positionX: d.positionX,
+      positionY: d.positionY,
+      ovhCredentialId: d.ovhCredentialId,
     })),
     services: services.map(s => ({
       name: s.name,
@@ -58,6 +65,16 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       lbPassHostHeader: s.lbPassHostHeader,
       // Level-1 backend encryption: without it a restored https backend breaks (x509).
       insecureSkipVerify: s.insecureSkipVerify,
+      // Monitoring + classification + canvas position. Runtime state (status,
+      // lastCheckedAt, failCount) and archivedAt are deliberately NOT captured:
+      // a restored service comes back active.
+      healthEndpoint: s.healthEndpoint,
+      healthCheckMethod: s.healthCheckMethod,
+      healthCheckInterval: s.healthCheckInterval,
+      tags: s.tags,
+      environment: s.environment,
+      positionX: s.positionX,
+      positionY: s.positionY,
       backends: s.backends.map(j => ({
         host: j.backend.host,
         port: j.port,
@@ -78,6 +95,15 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       stripPrefix: r.stripPrefix,
       websocket: r.websocket,
       certResolver: r.certResolver,
+      // Behaviour + security fields (Json values captured as-is, no re-encoding).
+      priority: r.priority,
+      passHostHeader: r.passHostHeader,
+      middlewares: r.middlewares,
+      customHeaders: r.customHeaders,
+      basicAuth: r.basicAuth,
+      ipWhitelist: r.ipWhitelist,
+      responseTimeout: r.responseTimeout,
+      idleTimeout: r.idleTimeout,
     })),
     middlewarePresets: presets.map(p => ({
       name: p.name,
@@ -118,6 +144,7 @@ async function collectConfigBuckets(): Promise<Partial<SnapshotPayload> & {
       host: b.host,
       description: b.description,
       tags: b.tags,
+      ephemeral: b.ephemeral,
     })),
     rawInstances: instances.map(i => ({ containerName: i.containerName, config: i.config })),
   };
