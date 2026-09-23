@@ -19,7 +19,8 @@ import Docker from 'dockerode';
 import updateStreamRouter from './updateStream.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
-import { UpdateContainerConfigSchema } from '../../schemas/containerUpdates.js';
+import { UpdateContainerConfigSchema, RunAutoUpdatesSchema } from '../../schemas/containerUpdates.js';
+import type { RunAutoUpdatesInput } from '../../schemas/containerUpdates.js';
 
 const router = Router();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -121,16 +122,20 @@ router.post('/check', requirePermission('containers:update'), async (req, res) =
 });
 
 /**
- * POST /api/container-updates/run-auto-updates
- * Manually trigger auto-updates on opt-in instances (async). This can recreate
- * several containers, so it runs as a background job — returns 202 + jobId; poll
- * the status endpoint below. Gated by the global master switch + per-instance
- * opt-in + maintenance window (see runAutoUpdates).
+ * POST /api/container-updates/run-auto-updates  { target?: 'opt-in' | 'all-available' }
+ * Manually trigger an update run (async). This can recreate several containers,
+ * so it runs as a background job — returns 202 + jobId; poll the status endpoint
+ * below.
+ *  - 'opt-in' (default): gated by the global master switch + per-instance opt-in
+ *    + maintenance window (see runAutoUpdates).
+ *  - 'all-available': manual "update all" — every instance with an update
+ *    available, those three guards lifted, audit-logged (CONTAINER_UPDATE_ALL).
  */
-router.post('/run-auto-updates', requirePermission('containers:update'), async (req, res) => {
+router.post('/run-auto-updates', requirePermission('containers:update'), validateBody(RunAutoUpdatesSchema), async (req, res) => {
   try {
-    console.log('[ContainerUpdates] Manual auto-update run triggered');
-    const { jobId, alreadyRunning } = startAutoUpdatesJob();
+    const { target } = req.body as RunAutoUpdatesInput;
+    console.log(`[ContainerUpdates] Manual update run triggered (target=${target})`);
+    const { jobId, alreadyRunning } = startAutoUpdatesJob({ target, userId: req.session?.user?.id ?? null });
     res.status(202).json({ jobId, alreadyRunning });
   } catch (error) {
     console.error('[ContainerUpdates] Error starting auto-update run:', error);

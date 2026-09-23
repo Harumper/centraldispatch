@@ -223,10 +223,27 @@ async function scanForUpdates(config: UpdateConfig): Promise<CheckAllResult> {
 type AutoUpdateProgress = (processed: number, total: number, currentName: string) => void;
 
 /**
+ * Who a run may touch.
+ *  - 'opt-in' (default): the Lot B AND-gate below — unchanged behaviour.
+ *  - 'all-available': the manual "update all" — every instance the scan reports
+ *    as update-available, ignoring master switch, opt-in and maintenance window.
+ *    The ONLY guards lifted; still scan-driven (never recreates an up-to-date
+ *    instance), still sequential, same engine (updateInstance → waitForHealthy →
+ *    rollback). Callers audit-log it (see autoUpdateJob).
+ */
+type RunTarget = 'opt-in' | 'all-available';
+interface RunAutoUpdatesOptions {
+  target?: RunTarget;
+  /** Called once with the selected instances, BEFORE any container is touched. */
+  onTargets?: (targets: Array<{ instanceId: string; instanceName: string }>) => void | Promise<void>;
+}
+
+/**
  * Apply available updates. The ONLY container-mutating path, and never invoked by
  * a scan (the scheduled cron and the manual /check route call scanForUpdates).
  *
- * Selection is a STRICT AND-gate — an instance is updated only if ALL hold:
+ * With target 'opt-in', selection is a STRICT AND-gate — an instance is updated
+ * only if ALL hold:
  *   (a) the global master switch is on (config.autoUpdate);
  *   (b) the instance opted in (TraefikInstance.autoUpdate === true);
  *   (c) we are inside the maintenance window.
@@ -234,21 +251,22 @@ type AutoUpdateProgress = (processed: number, total: number, currentName: string
  * and an opted-in instance does nothing while the master is off. Sequential in
  * scan order (never recreate dispatchers in parallel).
  */
-async function runAutoUpdates(config: UpdateConfig, onProgress?: AutoUpdateProgress): Promise<{ updated: number; total: number }> {
-  // (a) Global master switch. Off → nothing runs, whatever instances opted in.
-  if (!config.autoUpdate) return { updated: 0, total: 0 };
+async function runAutoUpdates(
+  config: UpdateConfig, onProgress?: AutoUpdateProgress, options: RunAutoUpdatesOptions = {}
+): Promise<{ updated: number; total: number }> {
+  const manualAll = options.target === 'all-available';
 
+  // (a) Global master switch. Off → nothing runs, whatever instances opted in.
+  // Lifted for the explicit manual "update all" (audit-logged by the caller).
+  if (!manualAll && !config.autoUpdate) return { updated: 0, total: 0 };
+
+  // Both targets are scan-driven: only instances with an update available.
   const { updates } = await scanForUpdates(config);
 
   // (b) Per-instance opt-in: only instances explicitly flagged autoUpdate:true.
-  const optIn = new Set(
-    (await prisma.traefikInstance.findMany({
-      where: { status: 'RUNNING', autoUpdate: true },
-      select: { id: true }
-    })).map((i) => i.id)
-  );
-  const targets = updates.filter((u) => optIn.has(u.instanceId));
+  const targets = manualAll ? updates : await keepOptIn(updates);
   const total = targets.length;
+  await options.onTargets?.(targets.map((u) => ({ instanceId: u.instanceId, instanceName: u.instanceName })));
 
   let updated = 0;
   let processed = 0;
@@ -256,8 +274,8 @@ async function runAutoUpdates(config: UpdateConfig, onProgress?: AutoUpdateProgr
     processed++;
     onProgress?.(processed, total, update.instanceName);
 
-    // (c) Maintenance window.
-    if (!isInMaintenanceWindow(config)) continue;
+    // (c) Maintenance window (not for the manual "update all").
+    if (!manualAll && !isInMaintenanceWindow(config)) continue;
 
     console.log(`[ContainerUpdate] Auto-updating ${update.instanceName}`);
     try {
@@ -277,6 +295,17 @@ async function runAutoUpdates(config: UpdateConfig, onProgress?: AutoUpdateProgr
   return { updated, total };
 }
 
+async function keepOptIn<T extends { instanceId: string }>(updates: T[]): Promise<T[]> {
+  const optIn = new Set(
+    (await prisma.traefikInstance.findMany({
+      where: { status: 'RUNNING', autoUpdate: true },
+      select: { id: true }
+    })).map((i) => i.id)
+  );
+  return updates.filter((u) => optIn.has(u.instanceId));
+}
+
 export { scanForUpdates, runAutoUpdates, isInMaintenanceWindow };
+export type { RunTarget, RunAutoUpdatesOptions };
 export type { AutoUpdateProgress };
 export type { CheckAllResult, UpdateConfig };

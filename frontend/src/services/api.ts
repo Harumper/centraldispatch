@@ -281,7 +281,8 @@ export const containerUpdatesApi = {
   checkAll: () => api.post('/container-updates/check'),
   checkInstance: (instanceId: string) => api.post(`/container-updates/check/${instanceId}`),
   updateInstance: (instanceId: string): Promise<AxiosResponse<{ jobId: string; message: string }>> => api.post(`/container-updates/update/${instanceId}`),
-  runAutoUpdates: (): Promise<AxiosResponse<{ jobId: string; alreadyRunning: boolean }>> => api.post('/container-updates/run-auto-updates'),
+  runAutoUpdates: (target: 'opt-in' | 'all-available' = 'opt-in'): Promise<AxiosResponse<{ jobId: string; alreadyRunning: boolean }>> =>
+    api.post('/container-updates/run-auto-updates', { target }),
   getAutoUpdatesJob: (jobId: string) => api.get(`/container-updates/run-auto-updates/${jobId}`),
   getLogs: (params?: Record<string, unknown>) => api.get('/container-updates/logs', { params }),
   getPending: () => api.get('/container-updates/pending'),

@@ -407,6 +407,20 @@ export interface ContainerUpdateConfig {
   lastUpdateAt?: string | null;
 }
 
+/** Background bulk-update run (POST /container-updates/run-auto-updates, polled by jobId). */
+export type AutoUpdateTarget = 'opt-in' | 'all-available';
+export interface AutoUpdateJob {
+  jobId: string;
+  target: AutoUpdateTarget;
+  status: 'running' | 'done' | 'error';
+  processed: number;
+  total: number;
+  updated: number;
+  current: string | null;
+  targets: string[];
+  error: string | null;
+}
+
 export interface ContainerUpdateLog {
   id: string;
   instanceId: string;

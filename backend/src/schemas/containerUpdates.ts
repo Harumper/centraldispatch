@@ -24,3 +24,14 @@ export const UpdateContainerConfigSchema = z.object({
 }).strict();
 
 export type UpdateContainerConfigInput = z.infer<typeof UpdateContainerConfigSchema>;
+
+/**
+ * POST /run-auto-updates body. `target` defaults to 'opt-in' so the historical
+ * empty-body call keeps its exact behaviour; 'all-available' is the manual
+ * "update all" (see autoUpdateJob / runAutoUpdates).
+ */
+export const RunAutoUpdatesSchema = z.object({
+  target: z.enum(['opt-in', 'all-available']).default('opt-in'),
+}).strict();
+
+export type RunAutoUpdatesInput = z.infer<typeof RunAutoUpdatesSchema>;

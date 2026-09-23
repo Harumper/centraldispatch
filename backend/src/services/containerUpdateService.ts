@@ -13,7 +13,8 @@ import {
   scanForUpdates as scanForUpdatesImpl,
   runAutoUpdates as runAutoUpdatesImpl,
   isInMaintenanceWindow,
-  type AutoUpdateProgress
+  type AutoUpdateProgress,
+  type RunAutoUpdatesOptions
 } from './containerUpdate/scheduledCheck.js';
 import type { ContainerUpdateConfigDTO } from '../types/index.js';
 import type { CheckAllResult } from './containerUpdate/scheduledCheck.js';
@@ -84,9 +85,11 @@ async function scanForUpdates(): Promise<CheckAllResult> {
  * Triggered manually only (never by a scan). `onProgress` streams per-instance
  * advancement to the caller (used by the async run-auto-updates job).
  */
-async function runAutoUpdates(onProgress?: AutoUpdateProgress): Promise<{ updated: number; total: number }> {
+async function runAutoUpdates(
+  onProgress?: AutoUpdateProgress, options?: RunAutoUpdatesOptions
+): Promise<{ updated: number; total: number }> {
   const config = await getUpdateConfig();
-  return runAutoUpdatesImpl(config, onProgress);
+  return runAutoUpdatesImpl(config, onProgress, options);
 }
 
 export {
