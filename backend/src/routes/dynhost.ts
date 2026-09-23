@@ -82,9 +82,8 @@ router.post('/domain/:domainId', requirePermission('domains:write'), validateBod
       checkInterval
     } = req.body;
 
-    console.log('[DynHost POST] domainId:', domainId);
-    console.log('[DynHost POST] body:', JSON.stringify(req.body, null, 2));
-    console.log('[DynHost POST] provider:', provider, 'hostname:', hostname);
+    // Never log the body: it carries the provider username/password (or API token).
+    console.log(`[DynHost POST] domainId=${domainId} provider=${provider} hostname=${hostname} credentials=${username && password ? 'provided' : 'omitted'}`);
 
     // Validate domain exists
     const domain = await prisma.domain.findUnique({
