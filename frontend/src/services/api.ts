@@ -170,7 +170,7 @@ export const snapshotApi = {
   create: (level: 'metadata' | 'config' | 'full') =>
     api.post('/snapshots', { level }),
   get: (name: string) => api.get(`/snapshots/${encodeURIComponent(name)}`),
-  restore: (name: string, opts: { dryRun?: boolean; strategy?: 'merge' | 'replace' } = {}) =>
+  restore: (name: string, opts: { dryRun?: boolean; strategy?: 'merge' | 'replace'; confirmed?: boolean } = {}) =>
     api.post(`/snapshots/${encodeURIComponent(name)}/restore`, opts),
   delete: (name: string) => api.delete(`/snapshots/${encodeURIComponent(name)}`),
   downloadUrl: (name: string) => `/api/snapshots/${encodeURIComponent(name)}/download`,

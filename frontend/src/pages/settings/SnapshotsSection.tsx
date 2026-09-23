@@ -34,6 +34,12 @@ interface RestoreStats {
   routes: { created: number; skipped: number };
 }
 
+interface RestoreErrorBody {
+  error?: string;
+  requiresConfirmation?: boolean;
+  existing?: { instances: number; domains: number; services: number; routes: number };
+}
+
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
@@ -72,16 +78,31 @@ export default function SnapshotsSection() {
   });
 
   const restoreMut = useMutation({
-    mutationFn: (name: string) => snapshotApi.restore(name),
+    mutationFn: ({ name, confirmed }: { name: string; confirmed?: boolean }) => snapshotApi.restore(name, { confirmed }),
     onSuccess: (r: AxiosResponse<{ stats: RestoreStats }>) => {
       const s = r.data.stats;
       toast.success(`Restored: ${s.domains.created} domains, ${s.services.created} services, ${s.routes.created} routes`);
       qc.invalidateQueries({ queryKey: ['domains'] });
       qc.invalidateQueries({ queryKey: ['services'] });
       qc.invalidateQueries({ queryKey: ['routes'] });
+      qc.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
-    onError: (e: AxiosError<{ error?: string }>) =>
-      toast.error(e.response?.data?.error || 'Restore failed'),
+    onError: async (e: AxiosError<RestoreErrorBody>, vars) => {
+      const body = e.response?.data;
+      // 409: the target database is not empty. A restore is designed for an
+      // empty database — warn with the real counts and ask before proceeding.
+      if (e.response?.status === 409 && body?.requiresConfirmation && body.existing) {
+        const x = body.existing;
+        if (await confirm({
+          title: 'Database is not empty',
+          message: `The database already contains ${x.instances} instance(s), ${x.domains} domain(s), ${x.services} service(s) and ${x.routes} route(s).\n\nA restore is designed for an EMPTY database (disaster recovery / migration). Continuing merges "${vars.name}" into the existing data: missing records are created, existing ones are kept, which can leave an inconsistent state.\n\nContinue anyway?`,
+          confirmLabel: 'Restore anyway',
+          variant: 'danger',
+        })) restoreMut.mutate({ name: vars.name, confirmed: true });
+        return;
+      }
+      toast.error(body?.error || 'Restore failed');
+    },
   });
 
   const deleteMut = useMutation({
@@ -115,7 +136,7 @@ export default function SnapshotsSection() {
       title: 'Restore snapshot',
       message: messagePieces.join(' '),
       confirmLabel: 'Restore',
-    })) restoreMut.mutate(item.name);
+    })) restoreMut.mutate({ name: item.name });
   };
 
   const handleDelete = async (name: string) => {

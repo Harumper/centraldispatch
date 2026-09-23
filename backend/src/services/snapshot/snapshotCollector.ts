@@ -29,7 +29,7 @@ export interface SnapshotCollectionResult {
 
 async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
   const [domains, routes, services, presets] = await Promise.all([
-    prisma.domain.findMany(),
+    prisma.domain.findMany({ include: { traefik: { select: { name: true } }, ovhCredential: { select: { name: true } } } }),
     prisma.route.findMany({ include: { domain: { select: { name: true } } } }),
     prisma.service.findMany({ include: { backends: { include: { backend: true } } } }),
     prisma.middlewarePreset.findMany(),
@@ -40,7 +40,10 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       description: d.description,
       provider: d.provider,
       certificateType: d.certificateType,
+      // FKs are restored BY NAME (a fresh database has new ids); the raw ids stay
+      // for restores onto the same database.
       traefikId: d.traefikId,
+      traefikName: d.traefik?.name ?? null,
       wildcardSans: d.wildcardSans,
       // Aligned on what restoreDomain already accepts (was dropped on capture).
       wwwRedirect: d.wwwRedirect,
@@ -49,6 +52,7 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       positionX: d.positionX,
       positionY: d.positionY,
       ovhCredentialId: d.ovhCredentialId,
+      ovhCredentialName: d.ovhCredential?.name ?? null,
     })),
     services: services.map(s => ({
       name: s.name,
@@ -118,7 +122,7 @@ async function collectConfigBuckets(): Promise<Partial<SnapshotPayload> & {
   rawInstances: Array<{ containerName: string; config: { staticConfig?: unknown; dynamicConfig?: unknown } | null }>;
 }> {
   const [instances, backends] = await Promise.all([
-    prisma.traefikInstance.findMany({ include: { entryPoints: true, config: true } }),
+    prisma.traefikInstance.findMany({ include: { entryPoints: true, config: true, parent: { select: { name: true } } } }),
     prisma.backend.findMany(),
   ]);
   return {
@@ -132,6 +136,7 @@ async function collectConfigBuckets(): Promise<Partial<SnapshotPayload> & {
       dockerNetwork: i.dockerNetwork,
       wafEnabled: i.wafEnabled,
       parentId: i.parentId,
+      parentName: i.parent?.name ?? null,
       entryPoints: i.entryPoints.map(ep => ({
         name: ep.name,
         port: ep.port,

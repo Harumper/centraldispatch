@@ -14,6 +14,8 @@ export const CreateSnapshotSchema = z.object({
 export const RestoreSnapshotSchema = z.object({
   dryRun: z.boolean().optional(),
   strategy: RestoreStrategySchema.optional(),
+  /** Required to restore onto a NON-empty database (the API answers 409 otherwise). */
+  confirmed: z.boolean().optional(),
 }).strict();
 
 export type CreateSnapshotInput = z.infer<typeof CreateSnapshotSchema>;

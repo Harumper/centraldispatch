@@ -4,6 +4,7 @@
  * operation ultimately routes through this service now.
  */
 import { Router, raw } from 'express';
+import { RestoreConfirmationRequiredError } from '../services/snapshot/snapshotRestorer.js';
 import snapshotService from '../services/snapshotService.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
@@ -76,15 +77,19 @@ router.post('/:name/restore', requirePermission('backup:write'), validateBody(Re
   try {
     const { name } = req.params;
     if (!isValidName(name)) return res.status(400).json({ error: 'Invalid snapshot name' });
-    const body = req.body as { dryRun?: boolean; strategy?: 'merge' | 'replace' };
+    const body = req.body as { dryRun?: boolean; strategy?: 'merge' | 'replace'; confirmed?: boolean };
     const userId = req.session?.user?.id || null;
     const result = await snapshotService.restore(
       name,
-      { dryRun: body.dryRun === true, strategy: body.strategy || 'merge' },
+      { dryRun: body.dryRun === true, strategy: body.strategy || 'merge', confirmed: body.confirmed === true },
       userId
     );
     res.json(result);
   } catch (error) {
+    if (error instanceof RestoreConfirmationRequiredError) {
+      // Not a failure: the target DB is not empty and the caller must confirm.
+      return res.status(409).json({ error: error.message, requiresConfirmation: true, existing: error.existing });
+    }
     console.error('[snapshots] restore failed:', error);
     res.status(500).json({ error: 'Failed to restore: ' + (error as Error).message });
   }

@@ -6,20 +6,21 @@
  */
 import prisma from '../../config/database.js';
 import type { Backend, Domain, Route, Service, TraefikInstance, MiddlewarePreset } from '@prisma/client';
+import type { Db } from './types.js';
 
-export async function findInstanceByName(name: string): Promise<TraefikInstance | null> {
+export async function findInstanceByName(name: string, db: Db = prisma): Promise<TraefikInstance | null> {
   if (!name) return null;
-  return prisma.traefikInstance.findFirst({ where: { name } });
+  return db.traefikInstance.findFirst({ where: { name } });
 }
 
-export async function findDomainByName(name: string): Promise<Domain | null> {
+export async function findDomainByName(name: string, db: Db = prisma): Promise<Domain | null> {
   if (!name) return null;
-  return prisma.domain.findUnique({ where: { name } });
+  return db.domain.findUnique({ where: { name } });
 }
 
-export async function findBackendByHost(host: string): Promise<Backend | null> {
+export async function findBackendByHost(host: string, db: Db = prisma): Promise<Backend | null> {
   if (!host) return null;
-  return prisma.backend.findUnique({ where: { host } });
+  return db.backend.findUnique({ where: { host } });
 }
 
 /**
@@ -29,14 +30,15 @@ export async function findBackendByHost(host: string): Promise<Backend | null> {
  */
 export async function findServiceByIdentity(
   name: string,
-  primaryBackend?: { host?: string; port?: number }
+  primaryBackend?: { host?: string; port?: number },
+  db: Db = prisma
 ): Promise<Service | null> {
   if (name) {
-    const byName = await prisma.service.findFirst({ where: { name } });
+    const byName = await db.service.findFirst({ where: { name } });
     if (byName) return byName;
   }
   if (primaryBackend?.host && primaryBackend.port) {
-    const svc = await prisma.service.findFirst({
+    const svc = await db.service.findFirst({
       where: {
         backends: {
           some: {
@@ -55,9 +57,10 @@ export async function findServiceByIdentity(
 export async function findRouteByIdentity(
   domainId: string,
   subdomain: string,
-  pathPrefix: string | null
+  pathPrefix: string | null,
+  db: Db = prisma
 ): Promise<Route | null> {
-  return prisma.route.findFirst({
+  return db.route.findFirst({
     where: {
       domainId,
       subdomain,
@@ -66,9 +69,9 @@ export async function findRouteByIdentity(
   });
 }
 
-export async function findMiddlewarePresetByName(name: string): Promise<MiddlewarePreset | null> {
+export async function findMiddlewarePresetByName(name: string, db: Db = prisma): Promise<MiddlewarePreset | null> {
   if (!name) return null;
-  return prisma.middlewarePreset.findUnique({ where: { name } });
+  return db.middlewarePreset.findUnique({ where: { name } });
 }
 
 /** Sanitize an auto-generated backend name from a host string. */

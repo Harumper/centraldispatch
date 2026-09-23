@@ -16,24 +16,51 @@ import {
   findServiceByIdentity, findRouteByIdentity, findMiddlewarePresetByName,
   sanitizeBackendName,
 } from './matching.js';
-import type { RestoreOptions, RestoreCounter, SnapshotServiceBackendEntry } from './types.js';
+import type { RestoreOptions, RestoreCounter, SnapshotServiceBackendEntry, Db, RestoreIdMaps } from './types.js';
 
 interface Context {
   options: RestoreOptions;
   counter: RestoreCounter;
-  /** Maps a snapshot-local id (or name) to the real DB id after upsert. */
-  ids: { domains: Map<string, string>; services: Map<string, string> };
+  /** Maps a record's natural name to its real DB id (existing or just created). */
+  ids: RestoreIdMaps;
+  /** Transaction client when restoring atomically; falls back to the global client. */
+  db?: Db;
+  /** Children created before their parent: fixed up by the orchestrator after the loop. */
+  pendingParents?: Array<{ childId: string; parentName: string | null; parentId: string | null }>;
+}
+
+/**
+ * Resolve an inter-entity FK. Never reinjects a snapshot id blindly:
+ *   1. by name through the id map (the record was restored or matched in this run);
+ *   2. by the snapshot id, ONLY if that row exists (restore onto the same database);
+ *   3. otherwise null + warning (fresh database + legacy snapshot without names).
+ */
+async function resolveRef(
+  ctx: Context, kind: keyof RestoreIdMaps, name: string | null | undefined, rawId: string | null | undefined,
+  exists: (id: string) => Promise<boolean>, what: string
+): Promise<string | null> {
+  if (name && ctx.ids[kind]?.has(name)) return ctx.ids[kind].get(name)!;
+  if (rawId && await exists(rawId)) return rawId;
+  if (name || rawId) console.warn(`[Restore] ${what}: cannot resolve ${kind} reference (${name ?? rawId}) — left unlinked`);
+  return null;
 }
 
 export async function restoreInstance(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
   const name = raw.name as string;
-  const existing = await findInstanceByName(name);
-  if (existing) { ctx.counter.skipped++; return; }
+  const existing = await findInstanceByName(name, db);
+  if (existing) { ctx.ids.instances.set(name, existing.id); ctx.counter.skipped++; return; }
   // Instances are fairly complex (entry points + configs). Phase 1 restores
   // the top-level shape only. Nested data (entryPoints, configs) is handled
   // separately in follow-up phases.
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await prisma.traefikInstance.create({
+  if (ctx.options.dryRun) { ctx.ids.instances.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
+  // Parent resolved by name; a parent not restored yet (child listed first) is
+  // linked afterwards by the orchestrator's fixup pass — never by the old UUID.
+  const parentName = (raw.parentName as string | null) ?? null;
+  const rawParentId = (raw.parentId as string | null) ?? null;
+  const parentId = await resolveRef(ctx, 'instances', parentName, rawParentId,
+    async id => !!(await db.traefikInstance.findUnique({ where: { id }, select: { id: true } })), `instance ${name}`);
+  const created = await db.traefikInstance.create({
     data: {
       name,
       description: (raw.description as string) || null,
@@ -51,19 +78,34 @@ export async function restoreInstance(raw: Record<string, unknown>, ctx: Context
       wafLevel: (raw.wafLevel as WafLevel) || 'MEDIUM',
       positionX: (raw.positionX as number) ?? 0,
       positionY: (raw.positionY as number) ?? 0,
-      parentId: (raw.parentId as string) || null,
+      parentId,
     },
   });
+  ctx.ids.instances.set(name, created.id);
+  if (!parentId && (parentName || rawParentId)) {
+    ctx.pendingParents?.push({ childId: created.id, parentName, parentId: rawParentId });
+  }
   ctx.counter.created++;
 }
 
+/** Second pass: link children whose parent was created after them (or matched later). */
+export async function fixupParents(ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
+  for (const p of ctx.pendingParents ?? []) {
+    const parentId = p.parentName ? ctx.ids.instances.get(p.parentName) ?? null : null;
+    if (!parentId) continue; // already warned by resolveRef
+    await db.traefikInstance.update({ where: { id: p.childId }, data: { parentId } });
+  }
+}
+
 export async function restoreBackend(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
   const host = raw.host as string;
   if (!host) { ctx.counter.skipped++; return; }
-  const existing = await findBackendByHost(host);
+  const existing = await findBackendByHost(host, db);
   if (existing) { ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await prisma.backend.create({
+  await db.backend.create({
     data: {
       name: (raw.name as string) || sanitizeBackendName(host),
       host,
@@ -85,22 +127,27 @@ function jsonValue(v: unknown): Prisma.InputJsonValue | undefined {
 }
 
 export async function restoreDomain(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
   const name = raw.name as string;
-  const existing = await findDomainByName(name);
+  const existing = await findDomainByName(name, db);
   if (existing) { ctx.ids.domains.set(name, existing.id); ctx.counter.skipped++; return; }
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  // Only restore the OVH credential link if that credential still exists,
-  // otherwise the foreign key would reject the whole create.
-  const ovhId = raw.ovhCredentialId as string | undefined;
-  const ovhCredentialId = ovhId && await prisma.ovhCredential.findUnique({ where: { id: ovhId } })
-    ? ovhId : null;
-  const created = await prisma.domain.create({
+  if (ctx.options.dryRun) { ctx.ids.domains.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
+  // Both FKs resolved by name (instance / credential restored or matched in this
+  // run), else by the snapshot id only if it still exists — never blindly.
+  const ovhCredentialId = await resolveRef(ctx, 'ovhCredentials',
+    (raw.ovhCredentialName as string | null) ?? null, (raw.ovhCredentialId as string | null) ?? null,
+    async id => !!(await db.ovhCredential.findUnique({ where: { id }, select: { id: true } })), `domain ${name}`);
+  const traefikId = await resolveRef(ctx, 'instances',
+    (raw.traefikName as string | null) ?? null, (raw.traefikId as string | null) ?? null,
+    async id => !!(await db.traefikInstance.findUnique({ where: { id }, select: { id: true } })), `domain ${name}`)
+    ?? ctx.options.defaultTraefikId ?? null;
+  const created = await db.domain.create({
     data: {
       name,
       description: (raw.description as string) || null,
       provider: (raw.provider as DomainProvider) || 'MANUAL',
       certificateType: (raw.certificateType as CertificateType) || 'LETSENCRYPT',
-      traefikId: (raw.traefikId as string) || ctx.options.defaultTraefikId || null,
+      traefikId,
       wildcardSans: (raw.wildcardSans as string[]) || [],
       wwwRedirect: (raw.wwwRedirect as WwwRedirect) || 'NONE',
       forceHttps: (raw.forceHttps as boolean) ?? true,
@@ -115,24 +162,24 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
 }
 
 /** Upsert a Backend from a raw host and return its id. */
-export async function upsertBackendForHost(host: string): Promise<string> {
-  const existing = await findBackendByHost(host);
+export async function upsertBackendForHost(host: string, db: Db = prisma): Promise<string> {
+  const existing = await findBackendByHost(host, db);
   if (existing) return existing.id;
-  const created = await prisma.backend.create({
+  const created = await db.backend.create({
     data: { name: sanitizeBackendName(host), host },
   });
   return created.id;
 }
 
 async function buildServiceJunctions(
-  entries: SnapshotServiceBackendEntry[]
+  entries: SnapshotServiceBackendEntry[], db: Db
 ): Promise<{ backendId: string; port: number; protocol: string; weight: number }[]> {
   const junctions = [];
   for (const entry of entries) {
     const host = entry.host;
     const port = entry.port;
     if (!host || !port) continue;
-    const backendId = entry.backendId || await upsertBackendForHost(host);
+    const backendId = entry.backendId || await upsertBackendForHost(host, db);
     junctions.push({
       backendId,
       port,
@@ -144,15 +191,16 @@ async function buildServiceJunctions(
 }
 
 export async function restoreService(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
   const name = raw.name as string;
   const backends = (raw.backends as SnapshotServiceBackendEntry[]) || [];
   const primary = backends[0];
-  const existing = await findServiceByIdentity(name, { host: primary?.host, port: primary?.port });
+  const existing = await findServiceByIdentity(name, { host: primary?.host, port: primary?.port }, db);
   if (existing) { ctx.ids.services.set(name, existing.id); ctx.counter.skipped++; return; }
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
+  if (ctx.options.dryRun) { ctx.ids.services.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
 
-  const junctions = await buildServiceJunctions(backends);
-  const created = await prisma.service.create({
+  const junctions = await buildServiceJunctions(backends, db);
+  const created = await db.service.create({
     data: {
       name,
       description: (raw.description as string) || null,
@@ -189,20 +237,21 @@ export async function restoreService(raw: Record<string, unknown>, ctx: Context)
 }
 
 export async function restoreRoute(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
   const domainName = (raw.domainName as string) || (raw.domain as string);
   const domainId = ctx.ids.domains.get(domainName);
   if (!domainId) { ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.counter.created++; return; } // ids are placeholders in a dry run
 
   const subdomain = (raw.subdomain as string) || '@';
   const pathPrefix = (raw.pathPrefix as string) || null;
-  const existing = await findRouteByIdentity(domainId, subdomain, pathPrefix);
+  const existing = await findRouteByIdentity(domainId, subdomain, pathPrefix, db);
   if (existing) { ctx.counter.skipped++; return; }
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
 
   const serviceName = raw.serviceName as string | undefined;
   const serviceId = serviceName ? ctx.ids.services.get(serviceName) : undefined;
 
-  await prisma.route.create({
+  await db.route.create({
     data: {
       name: (raw.name as string) || `${subdomain}.${domainName}`,
       domainId,
@@ -233,12 +282,13 @@ export async function restoreRoute(raw: Record<string, unknown>, ctx: Context): 
 }
 
 export async function restoreMiddlewarePreset(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+  const db = ctx.db ?? prisma;
   const name = raw.name as string;
   if (!name) { ctx.counter.skipped++; return; }
-  const existing = await findMiddlewarePresetByName(name);
+  const existing = await findMiddlewarePresetByName(name, db);
   if (existing) { ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await prisma.middlewarePreset.create({
+  await db.middlewarePreset.create({
     data: {
       name,
       description: (raw.description as string) || null,

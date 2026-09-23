@@ -1,3 +1,4 @@
+import type { Prisma, PrismaClient } from '@prisma/client';
 /**
  * Unified snapshot payload format.
  *
@@ -88,8 +89,21 @@ export type RestoreStrategy = 'merge' | 'replace';
 export interface RestoreOptions {
   strategy?: RestoreStrategy;
   dryRun?: boolean;
+  /** Restore targets an EMPTY database; a non-empty one needs an explicit confirmation. */
+  confirmed?: boolean;
   /** Default Traefik instance for records that don't specify one. */
   defaultTraefikId?: string | null;
+}
+
+/** Prisma client or interactive-transaction client: every restorer/matcher runs on it. */
+export type Db = PrismaClient | Prisma.TransactionClient;
+
+/** Cross-record id maps, keyed by natural name — the ONLY way FKs are resolved. */
+export interface RestoreIdMaps {
+  domains: Map<string, string>;
+  services: Map<string, string>;
+  instances: Map<string, string>;
+  ovhCredentials: Map<string, string>;
 }
 
 export interface RestoreCounter {

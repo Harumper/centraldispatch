@@ -6,20 +6,25 @@ import fs from 'fs/promises';
 import path from 'path';
 import prisma from '../../config/database.js';
 import type { UserRole, UserStatus, DynHostProvider } from '@prisma/client';
-import type { RestoreCounter, RestoreOptions } from './types.js';
+import type { RestoreCounter, RestoreOptions, Db, RestoreIdMaps } from './types.js';
 
 interface Ctx {
   options: RestoreOptions;
   counter: RestoreCounter;
+  db?: Db;
+  ids?: RestoreIdMaps;
+  /** Side effects a transaction cannot roll back (cert files): run after commit. */
+  deferred?: Array<() => Promise<void>>;
 }
 
 export async function restoreUser(raw: Record<string, unknown>, ctx: Ctx): Promise<void> {
   const email = raw.email as string;
   if (!email) { ctx.counter.skipped++; return; }
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const db = ctx.db ?? prisma;
+  const existing = await db.user.findUnique({ where: { email } });
   if (existing) { ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await prisma.user.create({
+  await db.user.create({
     data: {
       email,
       name: (raw.name as string) || null,
@@ -36,10 +41,11 @@ export async function restoreUser(raw: Record<string, unknown>, ctx: Ctx): Promi
 export async function restoreOvhCredential(raw: Record<string, unknown>, ctx: Ctx): Promise<void> {
   const name = raw.name as string;
   if (!name) { ctx.counter.skipped++; return; }
-  const existing = await prisma.ovhCredential.findUnique({ where: { name } });
-  if (existing) { ctx.counter.skipped++; return; }
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await prisma.ovhCredential.create({
+  const db = ctx.db ?? prisma;
+  const existing = await db.ovhCredential.findUnique({ where: { name } });
+  if (existing) { ctx.ids?.ovhCredentials.set(name, existing.id); ctx.counter.skipped++; return; }
+  if (ctx.options.dryRun) { ctx.ids?.ovhCredentials.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
+  const created = await db.ovhCredential.create({
     data: {
       name,
       appKey: raw.appKey as string,
@@ -49,12 +55,13 @@ export async function restoreOvhCredential(raw: Record<string, unknown>, ctx: Ct
       isActive: (raw.isActive as boolean) ?? true,
     },
   });
+  ctx.ids?.ovhCredentials.set(name, created.id);
   ctx.counter.created++;
 }
 
-async function findDomainIdByName(name: string): Promise<string | null> {
+async function findDomainIdByName(name: string, db: Db): Promise<string | null> {
   if (!name) return null;
-  const d = await prisma.domain.findUnique({ where: { name } });
+  const d = await db.domain.findUnique({ where: { name } });
   return d?.id ?? null;
 }
 
@@ -65,17 +72,23 @@ async function writeCertFile(filePath: string, content: string | null): Promise<
 }
 
 export async function restoreLocalCertificate(raw: Record<string, unknown>, ctx: Ctx): Promise<void> {
+  const db = ctx.db ?? prisma;
   const domainName = raw.domainName as string;
-  const domainId = await findDomainIdByName(domainName);
+  const domainId = await findDomainIdByName(domainName, db);
   if (!domainId) { ctx.counter.skipped++; return; }
-  const existing = await prisma.localCertificate.findUnique({ where: { domainId } });
+  const existing = await db.localCertificate.findUnique({ where: { domainId } });
   if (existing) { ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
   const certPath = raw.certPath as string;
   const keyPath = raw.keyPath as string;
-  await writeCertFile(certPath, raw.certPem as string | null);
-  await writeCertFile(keyPath, raw.keyPem as string | null);
-  await prisma.localCertificate.create({
+  // File writes cannot be rolled back: inside a transaction they are deferred
+  // until after the commit, so a failed restore leaves no orphan PEM on disk.
+  const writeFiles = async () => {
+    await writeCertFile(certPath, raw.certPem as string | null);
+    await writeCertFile(keyPath, raw.keyPem as string | null);
+  };
+  if (ctx.deferred) ctx.deferred.push(writeFiles); else await writeFiles();
+  await db.localCertificate.create({
     data: {
       domainId,
       certPath,
@@ -88,13 +101,14 @@ export async function restoreLocalCertificate(raw: Record<string, unknown>, ctx:
 }
 
 export async function restoreDynHostConfig(raw: Record<string, unknown>, ctx: Ctx): Promise<void> {
+  const db = ctx.db ?? prisma;
   const domainName = raw.domainName as string;
-  const domainId = await findDomainIdByName(domainName);
+  const domainId = await findDomainIdByName(domainName, db);
   if (!domainId) { ctx.counter.skipped++; return; }
-  const existing = await prisma.dynHostConfig.findUnique({ where: { domainId } });
+  const existing = await db.dynHostConfig.findUnique({ where: { domainId } });
   if (existing) { ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await prisma.dynHostConfig.create({
+  await db.dynHostConfig.create({
     data: {
       domainId,
       provider: (raw.provider as DynHostProvider) || 'OVH',
