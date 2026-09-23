@@ -34,96 +34,71 @@ interface CloudflareUpdateResponse {
   errors?: Array<{ message: string }>;
 }
 
+/** Provider pushes hang the whole (sequential) cycle if they never answer: bounded like getPublicIp. */
+function providerTimeoutMs(): number {
+  return Number(process.env.DYNHOST_PROVIDER_TIMEOUT_MS) || 15000;
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), providerTimeoutMs());
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error: unknown) {
+    if (controller.signal.aborted) throw new Error(`Provider request timed out after ${providerTimeoutMs()}ms: ${url.split('?')[0]}`);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Update DynHost for OVH
- * OVH uses standard DynDNS protocol
+ * DynDNS2 protocol, shared by OVH DynHost, No-IP and DynDNS (they only differ by
+ * endpoint): GET <endpoint>?hostname=&myip= with Basic auth; the body starts
+ * with `good` or `nochg` on success, else an error code.
  */
+async function updateDynDns2(config: DynHostConfig, ip: string, endpoint: string, label: string): Promise<DynHostResult> {
+  const sep = endpoint.includes('?') ? '' : '?';
+  const url: string = `${endpoint}${sep}hostname=${encodeURIComponent(config.hostname)}&myip=${encodeURIComponent(ip)}`;
+
+  const username: string | null = decrypt(config.username);
+  const password: string | null = decrypt(config.password);
+  if (!username || !password) {
+    throw new Error(`Failed to decrypt ${label} DynHost credentials — check ENCRYPTION_KEY`);
+  }
+  const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
+
+  const response: Response = await fetchWithTimeout(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Basic ${auth}`,
+      'User-Agent': 'Traefik-Manager/1.0'
+    }
+  });
+
+  const text: string = await response.text();
+
+  // DynDNS2 returns: good <IP>, nochg <IP>, or error codes (badauth, nohost, abuse…)
+  if (text.startsWith('good') || text.startsWith('nochg')) {
+    return { success: true, message: text.trim() };
+  }
+
+  throw new Error(`${label} error: ${text.trim()}`);
+}
+
+/** Update DynHost for OVH (DynDNS2 protocol) */
 export async function updateOvhDynHost(config: DynHostConfig, ip: string): Promise<DynHostResult> {
-  const url: string = `https://www.ovh.com/nic/update?system=dyndns&hostname=${encodeURIComponent(config.hostname)}&myip=${ip}`;
-
-  const username: string | null = decrypt(config.username);
-  const password: string | null = decrypt(config.password);
-  if (!username || !password) {
-    throw new Error('Failed to decrypt OVH DynHost credentials — check ENCRYPTION_KEY');
-  }
-  const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
-
-  const response: Response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Basic ${auth}`,
-      'User-Agent': 'Traefik-Manager/1.0'
-    }
-  });
-
-  const text: string = await response.text();
-
-  // OVH returns: good <IP>, nochg <IP>, or error codes
-  if (text.startsWith('good') || text.startsWith('nochg')) {
-    return { success: true, message: text.trim() };
-  }
-
-  throw new Error(`OVH DynHost error: ${text.trim()}`);
+  return updateDynDns2(config, ip, 'https://www.ovh.com/nic/update?system=dyndns&', 'OVH DynHost');
 }
 
-/**
- * Update DynHost for No-IP
- */
+/** Update DynHost for No-IP (DynDNS2 protocol) */
 export async function updateNoIpDynHost(config: DynHostConfig, ip: string): Promise<DynHostResult> {
-  const url: string = `https://dynupdate.no-ip.com/nic/update?hostname=${encodeURIComponent(config.hostname)}&myip=${ip}`;
-
-  const username: string | null = decrypt(config.username);
-  const password: string | null = decrypt(config.password);
-  if (!username || !password) {
-    throw new Error('Failed to decrypt No-IP DynHost credentials — check ENCRYPTION_KEY');
-  }
-  const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
-
-  const response: Response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Basic ${auth}`,
-      'User-Agent': 'Traefik-Manager/1.0'
-    }
-  });
-
-  const text: string = await response.text();
-
-  if (text.startsWith('good') || text.startsWith('nochg')) {
-    return { success: true, message: text.trim() };
-  }
-
-  throw new Error(`No-IP error: ${text.trim()}`);
+  return updateDynDns2(config, ip, 'https://dynupdate.no-ip.com/nic/update', 'No-IP');
 }
 
-/**
- * Update DynHost for DynDNS (standard protocol)
- */
+/** Update DynHost for DynDNS (DynDNS2 protocol) */
 export async function updateDynDns(config: DynHostConfig, ip: string): Promise<DynHostResult> {
-  const url: string = `https://members.dyndns.org/v3/update?hostname=${encodeURIComponent(config.hostname)}&myip=${ip}`;
-
-  const username: string | null = decrypt(config.username);
-  const password: string | null = decrypt(config.password);
-  if (!username || !password) {
-    throw new Error('Failed to decrypt DynDNS credentials — check ENCRYPTION_KEY');
-  }
-  const auth: string = Buffer.from(`${username}:${password}`).toString('base64');
-
-  const response: Response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Basic ${auth}`,
-      'User-Agent': 'Traefik-Manager/1.0'
-    }
-  });
-
-  const text: string = await response.text();
-
-  if (text.startsWith('good') || text.startsWith('nochg')) {
-    return { success: true, message: text.trim() };
-  }
-
-  throw new Error(`DynDNS error: ${text.trim()}`);
+  return updateDynDns2(config, ip, 'https://members.dyndns.org/v3/update', 'DynDNS');
 }
 
 /**
@@ -142,7 +117,7 @@ export async function updateCloudflare(config: DynHostConfig, ip: string): Promi
   // First, find the record ID
   const listUrl: string = `https://api.cloudflare.com/client/v4/zones/${zoneId}/dns_records?type=A&name=${hostname}`;
 
-  const listResponse: Response = await fetch(listUrl, {
+  const listResponse: Response = await fetchWithTimeout(listUrl, {
     headers: {
       'Authorization': `Bearer ${apiToken}`,
       'Content-Type': 'application/json'
@@ -160,7 +135,7 @@ export async function updateCloudflare(config: DynHostConfig, ip: string): Promi
   // Update the record
   const updateUrl: string = `https://api.cloudflare.com/client/v4/zones/${zoneId}/dns_records/${recordId}`;
 
-  const updateResponse: Response = await fetch(updateUrl, {
+  const updateResponse: Response = await fetchWithTimeout(updateUrl, {
     method: 'PATCH',
     headers: {
       'Authorization': `Bearer ${apiToken}`,
@@ -201,7 +176,13 @@ export async function updateOvhApi(config: DynHostConfig, ip: string, ovhCredent
 
   // Find the domain name (last 2 parts for most TLDs, or handle special cases)
   const domainName: string = config.domain?.name || parts.slice(-2).join('.');
-  const subdomain: string = hostname.replace(`.${domainName}`, '') || '@';
+  // Apex: hostname === zone → '@'. `replace('.zone', '')` matched nothing on the
+  // apex and produced subDomain = the whole zone (record "zone.zone"). A hostname
+  // outside the zone is an error, not a guess.
+  let subdomain: string;
+  if (hostname === domainName) subdomain = '@';
+  else if (hostname.endsWith(`.${domainName}`)) subdomain = hostname.slice(0, -(domainName.length + 1));
+  else throw new Error(`OVH API: hostname ${hostname} is not inside zone ${domainName}`);
 
   try {
     // Get existing A record for this subdomain

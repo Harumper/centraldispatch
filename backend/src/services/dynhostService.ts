@@ -1,3 +1,4 @@
+import net from 'net';
 import { encrypt } from '../utils/encryption.js';
 import prisma from '../config/database.js';
 import { updateDynHost } from './dynhost/providers.js';
@@ -49,12 +50,17 @@ export async function getPublicIp(): Promise<string> {
       const text = await response.text();
 
       // Parse JSON if needed (ipify returns JSON)
-      if (service.includes('ipify')) {
-        const data = JSON.parse(text);
-        return data.ip.trim();
-      }
+      const candidate: string = service.includes('ipify')
+        ? String((JSON.parse(text) as { ip?: unknown }).ip ?? '').trim()
+        : text.trim();
 
-      return text.trim();
+      // Fail-safe: a captive portal / proxy answering 200 with an HTML page (or an
+      // empty body) must never become lastIp nor be pushed to a provider.
+      if (net.isIP(candidate) === 0) {
+        console.warn(`IP service ${service} returned a non-IP value (${JSON.stringify(candidate.slice(0, 40))}), trying next`);
+        continue;
+      }
+      return candidate;
     } catch (error: unknown) {
       console.warn(`IP service ${service} failed:`, error instanceof Error ? error.message : String(error));
       continue;
@@ -63,10 +69,15 @@ export async function getPublicIp(): Promise<string> {
   throw new Error('Failed to get public IP from all services');
 }
 
+/** Public IP resolved once per cycle (or its failure), shared by every config of that cycle. */
+export type ResolvedPublicIp = { ip: string } | { error: Error };
+
 /**
- * Check and update a single DynHost config if IP changed
+ * Check and update a single DynHost config if IP changed.
+ * `resolved` lets checkAllDynHosts share ONE public-IP lookup across configs;
+ * without it (manual check route) the IP is looked up here.
  */
-export async function checkAndUpdateConfig(configId: string): Promise<DynHostCheckResult> {
+export async function checkAndUpdateConfig(configId: string, resolved?: ResolvedPublicIp): Promise<DynHostCheckResult> {
   const config = await prisma.dynHostConfig.findUnique({
     where: { id: configId },
     include: {
@@ -83,7 +94,8 @@ export async function checkAndUpdateConfig(configId: string): Promise<DynHostChe
   }
 
   try {
-    const currentIp = await getPublicIp();
+    if (resolved && 'error' in resolved) throw resolved.error;
+    const currentIp = resolved ? resolved.ip : await getPublicIp();
 
     // Check if IP changed
     if (config.lastIp === currentIp) {
@@ -152,10 +164,24 @@ export async function checkAndUpdateConfig(configId: string): Promise<DynHostChe
 }
 
 /**
- * Check all enabled DynHost configs that need updating
+ * Last time each config was CHECKED (not updated). `lastUpdate` in the DB is only
+ * written when the IP changes or on error, so gating on it made every config
+ * re-check every minute once its interval had elapsed. In-memory on purpose: a
+ * restart simply checks everything once.
+ */
+const lastCheckedAt = new Map<string, number>();
+
+/** Test hook: forget every check timestamp. */
+export function resetDynHostCheckClock(): void {
+  lastCheckedAt.clear();
+}
+
+/**
+ * Check all enabled DynHost configs whose checkInterval has elapsed. The public
+ * IP is resolved ONCE per cycle (lazily, only if a config is due) and shared.
  */
 export async function checkAllDynHosts(): Promise<DynHostCheckAllResult[]> {
-  const now = new Date();
+  const now = Date.now();
 
   // Get all enabled configs
   const configs = await prisma.dynHostConfig.findMany({
@@ -163,12 +189,10 @@ export async function checkAllDynHosts(): Promise<DynHostCheckAllResult[]> {
   });
 
   const results: DynHostCheckAllResult[] = [];
+  let resolved: ResolvedPublicIp | null = null;
 
   for (const config of configs) {
-    // Check if interval has passed
-    const lastCheck = config.lastUpdate || new Date(0);
-    const secondsSinceLastCheck = (now.getTime() - lastCheck.getTime()) / 1000;
-
+    const secondsSinceLastCheck = (now - (lastCheckedAt.get(config.id) ?? 0)) / 1000;
     if (secondsSinceLastCheck < config.checkInterval) {
       results.push({
         id: config.id,
@@ -179,7 +203,11 @@ export async function checkAllDynHosts(): Promise<DynHostCheckAllResult[]> {
       continue;
     }
 
-    const result = await checkAndUpdateConfig(config.id);
+    if (!resolved) {
+      try { resolved = { ip: await getPublicIp() }; } catch (e: unknown) { resolved = { error: e instanceof Error ? e : new Error(String(e)) }; }
+    }
+    lastCheckedAt.set(config.id, now);
+    const result = await checkAndUpdateConfig(config.id, resolved);
     results.push({
       id: config.id,
       hostname: config.hostname,
@@ -205,5 +233,6 @@ export default {
   updateDynHost,
   checkAndUpdateConfig,
   checkAllDynHosts,
+  resetDynHostCheckClock,
   encryptCredentials
 };
