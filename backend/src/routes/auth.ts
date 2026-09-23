@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import prisma from '../config/database.js';
 import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.js';
@@ -21,6 +21,19 @@ import { validateBody } from '../middleware/validateBody.js';
 import { EmergencyLoginSchema } from '../schemas/auth.js';
 
 const router = Router();
+
+/**
+ * Anti session-fixation: after a successful authentication the pre-login
+ * session (whose id an attacker may have planted) is discarded and a NEW id is
+ * issued BEFORE the user is written. The explicit save() then guarantees the
+ * PG store holds the new session before the browser follows the redirect —
+ * without it the next request can race the store write and land unauthenticated.
+ */
+async function establishSession(req: express.Request, apply: () => void): Promise<void> {
+  await new Promise<void>((resolve, reject) => req.session.regenerate(err => (err ? reject(err) : resolve())));
+  apply();
+  await new Promise<void>((resolve, reject) => req.session.save(err => (err ? reject(err) : resolve())));
+}
 
 // Strict rate limit for emergency login: 3 attempts per 15 minutes per IP
 const emergencyLimiter = rateLimit({
@@ -149,19 +162,22 @@ router.get('/callback', async (req, res) => {
       return res.redirect(`${getFrontendUrl()}/login?error=pending_approval`);
     }
 
-    req.session.user = {
-      id: (userinfo as { sub: string }).sub,
-      email: userinfo.email as string,
-      name: (userinfo.name || userinfo.preferred_username) as string | undefined,
-      roles: keycloakRoles,
-      dbUserId: dbUser?.id
-    };
-
-    req.session.tokens = {
-      access_token: tokenResponse.access_token,
-      refresh_token: tokenResponse.refresh_token as string | undefined,
-      expires_at: tokenResponse.expires_in ? Math.floor(Date.now() / 1000) + tokenResponse.expires_in : undefined,
-    };
+    // codeVerifier was consumed above; nothing else from the pre-login session
+    // is needed, so it is dropped with the old id.
+    await establishSession(req, () => {
+      req.session.user = {
+        id: (userinfo as { sub: string }).sub,
+        email: userinfo.email as string,
+        name: (userinfo.name || userinfo.preferred_username) as string | undefined,
+        roles: keycloakRoles,
+        dbUserId: dbUser?.id
+      };
+      req.session.tokens = {
+        access_token: tokenResponse.access_token,
+        refresh_token: tokenResponse.refresh_token as string | undefined,
+        expires_at: tokenResponse.expires_in ? Math.floor(Date.now() / 1000) + tokenResponse.expires_in : undefined,
+      };
+    });
 
     res.redirect(getFrontendUrl());
   } catch (error: unknown) {
@@ -227,11 +243,13 @@ router.post('/emergency-login', emergencyLimiter, validateBody(EmergencyLoginSch
       return res.status(401).json({ error: result.error || 'Invalid credentials' });
     }
 
-    req.session.user = {
-      id: result.user.id, email: result.user.email,
-      name: result.user.name ?? undefined, dbUserId: result.user.id,
-      emergencyAccess: true,
-    };
+    await establishSession(req, () => {
+      req.session.user = {
+        id: result.user!.id, email: result.user!.email,
+        name: result.user!.name ?? undefined, dbUserId: result.user!.id,
+        emergencyAccess: true,
+      };
+    });
 
     await logAudit({
       action: AuditAction.CREATE, category: AuditCategory.AUTH,
@@ -241,9 +259,11 @@ router.post('/emergency-login', emergencyLimiter, validateBody(EmergencyLoginSch
       userId: result.user.id,
     });
 
-    import('../services/notification/eventNotifiers.js').then(({ notifySystemError }) => {
-      notifySystemError('Emergency Access', `BREAK GLASS: Emergency admin login activated from IP ${req.ip}`);
-    }).catch(() => {});
+    // Fire-and-forget, but RETURN the promise so a notifier failure is caught
+    // instead of surfacing as an unhandled rejection.
+    import('../services/notification/eventNotifiers.js')
+      .then(({ notifySystemError }) => notifySystemError('Emergency Access', `BREAK GLASS: Emergency admin login activated from IP ${req.ip}`))
+      .catch(() => {});
 
     console.warn(`[EMERGENCY] Break glass login activated from ${req.ip}`);
     res.json({ success: true, user: { email: result.user.email, name: result.user.name } });
