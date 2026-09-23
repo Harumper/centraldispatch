@@ -140,7 +140,7 @@ export function generateMasterRouting(
       const subRouterName: string = `router-${domainSlug}-wildcard`;
       const escapedDomain: string = domain.name.replace(/\./g, '[.]');
       config.http.routers[subRouterName] = {
-        rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)`,
+        rule: `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomain}$\`)`, // anchored
         service: childServiceName,
         entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
         priority: -10
@@ -166,7 +166,7 @@ export function generateMasterRouting(
         // Redirect subdomains (Traefik v3 regex syntax)
         // Priority -10 so Docker provider routes (auto-discovered) take precedence
         config.http.routers[`redirect-${domainSlug}-wildcard`] = {
-          rule: `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomain}\`)${acmeExclusion}`,
+          rule: `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomain}$\`)${acmeExclusion}`, // anchored
           entryPoints: httpEntryPoints,
           middlewares: ['redirect-to-https'],
           service: childServiceName,

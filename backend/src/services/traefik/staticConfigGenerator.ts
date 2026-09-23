@@ -110,6 +110,9 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
   const config: TraefikStaticConfig = {
     api: {
       dashboard: true,
+      // insecure serves the API/dashboard on :8080 with NO auth. Only when a
+      // dashboardPort is requested, and that port is published on 127.0.0.1
+      // only (composeGenerator) — without insecure nothing listens on 8080.
       insecure: instance.dashboardPort ? true : false
     },
     // Enable ping endpoint for health checks (especially for internal dispatchers)

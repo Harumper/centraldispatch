@@ -71,3 +71,79 @@ http:
     if (!r.ok) expect(r.error).toMatch(/too large/);
   });
 });
+
+describe('validateCustomDynamicConfig — structural checks (a malformed file freezes the whole dynamic directory)', () => {
+  const bad = (y: string) => validateCustomDynamicConfig(y);
+  it('router with a non-string rule is refused before being written', () => {
+    const r = bad('http:\n  routers:\n    x:\n      rule: 1\n      service: s\n');
+    expect(r.ok).toBe(false);
+    expect(r.ok ? '' : r.error).toMatch(/http\.routers\.x: rule must be a string/);
+  });
+  it('router without service / entryPoints not a list / middlewares not a list', () => {
+    expect(bad('http:\n  routers:\n    x:\n      rule: "Host(`a`)"\n').ok).toBe(false);
+    expect(bad('http:\n  routers:\n    x:\n      rule: "Host(`a`)"\n      service: s\n      entryPoints: websecure\n').ok).toBe(false);
+    expect(bad('http:\n  routers:\n    x:\n      rule: "Host(`a`)"\n      service: s\n      middlewares: auth\n').ok).toBe(false);
+  });
+  it('service without servers / http server without url / tcp server without address', () => {
+    expect(bad('http:\n  services:\n    s:\n      loadBalancer: {}\n').ok).toBe(false);
+    expect(bad('http:\n  services:\n    s:\n      loadBalancer:\n        servers:\n          - address: 1.2.3.4:80\n').ok).toBe(false);
+    expect(bad('tcp:\n  services:\n    s:\n      loadBalancer:\n        servers:\n          - url: http://x\n').ok).toBe(false);
+    expect(bad('http:\n  services:\n    s:\n      foo: bar\n').ok).toBe(false);
+  });
+  it('middleware must have exactly one type key with a mapping value', () => {
+    expect(bad('http:\n  middlewares:\n    m:\n      headers: {}\n      compress: {}\n').ok).toBe(false);
+    expect(bad('http:\n  middlewares:\n    m: compress\n').ok).toBe(false);
+  });
+  it('still accepts a valid, complete config (routers + services + middlewares + serversTransports + tcp + tls)', () => {
+    const r = validateCustomDynamicConfig(`
+http:
+  routers:
+    api:
+      rule: "Host(\`api.example.test\`)"
+      service: api
+      entryPoints: [websecure]
+      middlewares: [secure]
+      priority: 5
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: "https://10.0.0.9:8443"
+        serversTransport: my-ca
+    mirror:
+      mirroring:
+        service: api
+  middlewares:
+    secure:
+      headers:
+        frameDeny: true
+  serversTransports:
+    my-ca:
+      rootCAs: ["/certs/ca.pem"]
+tcp:
+  routers:
+    ssh:
+      rule: "HostSNI(\`*\`)"
+      service: ssh
+      entryPoints: [ssh]
+  services:
+    ssh:
+      loadBalancer:
+        servers:
+          - address: "10.0.0.2:22"
+udp:
+  routers:
+    dns:
+      service: dns
+      entryPoints: [dns]
+  services:
+    dns:
+      loadBalancer:
+        servers:
+          - address: "10.0.0.53:53"
+tls:
+  options: {}
+`);
+    expect(r.ok).toBe(true);
+  });
+});

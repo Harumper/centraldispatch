@@ -167,7 +167,9 @@ export async function generateDockerCompose(
     }
 
     if (instance.dashboardPort) {
-      ports.push(`${instance.dashboardPort}:8080`);
+      // Dashboard/API (api.insecure) is bound to the host loopback only: reach it
+      // through an SSH tunnel, never from the LAN/Internet (it has no auth).
+      ports.push(`127.0.0.1:${instance.dashboardPort}:8080`);
     }
   }
 
@@ -258,7 +260,7 @@ export async function createContainer(
 
   // Build exposed ports and port bindings
   const ExposedPorts: Record<string, Record<string, never>> = {};
-  const PortBindings: Record<string, Array<{ HostPort: string }>> = {};
+  const PortBindings: Record<string, Array<{ HostIp?: string; HostPort: string }>> = {};
 
   if (isInternalOnly) {
     ExposedPorts['80/tcp'] = {};
@@ -278,7 +280,8 @@ export async function createContainer(
 
   if (instance.dashboardPort && !isInternalOnly) {
     ExposedPorts['8080/tcp'] = {};
-    PortBindings['8080/tcp'] = [{ HostPort: instance.dashboardPort.toString() }];
+    // Loopback only (no auth on the dashboard) — SSH tunnel to reach it.
+    PortBindings['8080/tcp'] = [{ HostIp: '127.0.0.1', HostPort: instance.dashboardPort.toString() }];
   }
 
   // Prometheus metrics port (also for internal dispatchers).

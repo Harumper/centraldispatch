@@ -143,7 +143,7 @@ function generateHttpRoute(
     rule = `Host(\`${safeDomain}\`)`;
   } else if (route.subdomain === '*') {
     const escapedDomainName: string = safeDomain.replace(/\./g, '[.]');
-    rule = `HostRegexp(\`[a-z0-9.-]+[.]${escapedDomainName}\`)`;
+    rule = `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomainName}$\`)`; // anchored: v3 does not anchor
   } else {
     rule = `Host(\`${assertRuleSafe(route.subdomain, 'subdomain')}.${safeDomain}\`)`;
   }

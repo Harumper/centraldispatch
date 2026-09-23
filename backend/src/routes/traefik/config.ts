@@ -7,8 +7,9 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 
 const router = Router();
 
-// Get generated config preview (without saving) - returns YAML strings
-router.get('/instances/:id/config-preview', async (req, res) => {
+// Config preview — PURE (buildConfigs): nothing written, no version bump, no
+// reload. It used to call generateConfig, so a VIEWER mutated the instance.
+router.get('/instances/:id/config-preview', requirePermission('traefik:read'), async (req, res) => {
   try {
     const { id } = req.params;
     const instance = await prisma.traefikInstance.findUnique({
@@ -20,7 +21,7 @@ router.get('/instances/:id/config-preview', async (req, res) => {
       return res.status(404).json({ error: 'Instance not found' });
     }
 
-    const config = await traefikService.generateConfig(id);
+    const config = await traefikService.buildConfigs(id);
 
     // Generate docker-compose preview
     const path = await import('path');

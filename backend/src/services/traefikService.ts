@@ -36,7 +36,11 @@ class TraefikService {
     this._ovhCredential = null;
   }
 
-  async generateConfig(instanceId: string): Promise<{ staticConfig: TraefikStaticConfig; dynamicConfig: TraefikDynamicConfig }> {
+  /**
+   * PURE: load the instance and build both configs. Touches neither the disk nor
+   * TraefikConfig.version — this is what the config preview must call.
+   */
+  async buildConfigs(instanceId: string) {
     // Fetch instance and global settings in parallel
     const [instance, globalSettings] = await Promise.all([
       prisma.traefikInstance.findUnique({
@@ -98,6 +102,13 @@ class TraefikService {
 
     // Generate dynamic config
     const dynamicConfig = generateDynamicConfig(instance, { globalSettings });
+
+    return { instance, staticConfig, dynamicConfig };
+  }
+
+  /** Build AND persist: writes traefik.yml + dynamic files, bumps TraefikConfig.version (Traefik hot-reloads). */
+  async generateConfig(instanceId: string): Promise<{ staticConfig: TraefikStaticConfig; dynamicConfig: TraefikDynamicConfig }> {
+    const { instance, staticConfig, dynamicConfig } = await this.buildConfigs(instanceId);
 
     // Save configs
     const configPath = path.join(this.configBasePath, instance.containerName);
