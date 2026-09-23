@@ -1,0 +1,104 @@
+import { ShieldCheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { formatDateTime } from '../../utils/formatDate';
+
+export interface LiveCertInfo {
+  ok: boolean;
+  hostname: string;
+  subject?: string;
+  issuer?: string;
+  validFrom?: string;
+  validTo?: string;
+  daysRemaining?: number;
+  sans?: string[];
+  serialNumber?: string;
+  error?: string;
+}
+
+interface LiveCertPanelProps {
+  data: LiveCertInfo | undefined;
+  isLoading: boolean;
+  onRefresh: () => void;
+}
+
+/** Certificate actually served by Traefik, probed live (moved verbatim out of CertificateTab). */
+export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPanelProps) {
+  if (isLoading) {
+    return (
+      <div className="bg-gray-700/30 border border-gray-600 rounded-lg p-4">
+        <p className="text-sm text-gray-400">Probing the certificate served by Traefik…</p>
+      </div>
+    );
+  }
+
+  if (!data || !data.ok) {
+    return (
+      <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 space-y-3">
+        <div className="flex items-start gap-2">
+          <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm text-red-200 font-medium">Certificate not reachable</p>
+            <p className="text-xs text-gray-400 mt-1">
+              Traefik did not present a certificate when we connected to{' '}
+              <code className="text-red-200">{data?.hostname || '(unknown)'}</code>.
+              {' '}Common causes: route not deployed yet, ACME challenge failed, OVH credentials missing,
+              or no public DNS / split-DNS configured for the domain.
+            </p>
+            {data?.error && (
+              <p className="text-xs text-red-300 mt-2 font-mono">{data.error}</p>
+            )}
+          </div>
+          <button onClick={onRefresh}
+            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
+            title="Re-check now">
+            <ArrowPathIcon className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const days = data.daysRemaining ?? 0;
+  const tone = days > 14 ? 'green' : days > 0 ? 'amber' : 'red';
+  const styles = {
+    green: 'bg-green-500/10 border-green-500/30 text-green-200',
+    amber: 'bg-amber-500/10 border-amber-500/30 text-amber-200',
+    red: 'bg-red-500/10 border-red-500/30 text-red-200',
+  }[tone];
+
+  return (
+    <div className={`border rounded-lg p-4 ${styles}`}>
+      <div className="flex items-start gap-3">
+        <ShieldCheckIcon className="h-5 w-5 flex-shrink-0 mt-0.5" />
+        <div className="flex-1 space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold">
+              Certificate served by Traefik
+            </p>
+            <button onClick={onRefresh}
+              className="p-1.5 hover:bg-white/10 rounded"
+              title="Re-check now">
+              <ArrowPathIcon className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-y-1.5 gap-x-6 text-xs">
+            <div className="text-gray-400">Issuer</div><div className="text-gray-200">{data.issuer}</div>
+            <div className="text-gray-400">Subject</div><div className="text-gray-200 font-mono">{data.subject}</div>
+            <div className="text-gray-400">Valid from</div><div className="text-gray-200">{data.validFrom && formatDateTime(data.validFrom)}</div>
+            <div className="text-gray-400">Valid to</div><div className="text-gray-200">{data.validTo && formatDateTime(data.validTo)}</div>
+            <div className="text-gray-400">Days remaining</div>
+            <div className="font-semibold">{days} day{days === 1 ? '' : 's'}{days <= 14 && days > 0 ? ' — renewal upcoming' : ''}{days <= 0 ? ' — EXPIRED' : ''}</div>
+            {data.sans && data.sans.length > 0 && (
+              <>
+                <div className="text-gray-400">SANs</div>
+                <div className="text-gray-200 font-mono text-xs break-all">{data.sans.slice(0, 8).join(', ')}{data.sans.length > 8 ? ` +${data.sans.length - 8}` : ''}</div>
+              </>
+            )}
+          </div>
+          <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-white/10">
+            Probed live via TLS handshake against <code>{data.hostname}</code>. Certificates are automatically obtained and renewed by Traefik.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
