@@ -97,5 +97,34 @@
   },
   "skipToContent": "Skip to content",
   "sidebarLabel": "Main navigation",
-  "closeDialog": "Close dialog"
+  "closeDialog": "Close dialog",
+  "exportModal": {
+    "title": "Export configuration",
+    "titleDomain": "Export {{name}}",
+    "format": "Format",
+    "detailLevel": "Detail level",
+    "filters": "Filters (optional)",
+    "instance": "Instance",
+    "allInstances": "All",
+    "environment": "Environment",
+    "allEnvironments": "All",
+    "tag": "Tag",
+    "exportAs": "Export as {{format}}",
+    "exporting": "Exporting…",
+    "exported": "Exported as {{format}} ({{detail}})",
+    "failed": "Export failed",
+    "formats": {
+      "yaml": "Readable config, re-importable",
+      "json": "Structured, for tooling",
+      "csv": "Excel / Google Sheets"
+    },
+    "details": {
+      "minimal": "Minimal",
+      "minimalDesc": "domain + target only",
+      "standard": "Standard",
+      "standardDesc": "routes, service, tags, environment",
+      "full": "Full",
+      "fullDesc": "all metadata (TLS, certs, backends...)"
+    }
+  }
 }

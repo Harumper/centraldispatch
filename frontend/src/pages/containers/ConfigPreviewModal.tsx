@@ -1,5 +1,6 @@
 import type { TraefikInstance } from '../../types/models';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
 
 export interface ConfigPreviewData {
   staticConfig: string;
@@ -21,12 +22,13 @@ export default function ConfigPreviewModal({
   onClose,
   inline,
 }: ConfigPreviewModalProps) {
+  const { t } = useTranslation(['common']);
   const content = (
     <div>
       {!inline && (
         <div className="p-6 border-b border-border flex items-center justify-between">
           <h2 className="text-xl font-semibold text-content-primary">Config - {instance.name}</h2>
-          <button onClick={onClose} className="p-1 text-content-secondary hover:text-content-primary">
+          <button onClick={onClose} aria-label={t('common:closeDialog')} className="p-1 text-content-secondary hover:text-content-primary">
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>

@@ -98,6 +98,7 @@ export default function CanvasToolbar({
         )}
         <button
           onClick={onRefresh}
+          aria-label={t('canvas:refresh')}
           className="p-2 bg-surface-secondary rounded-lg border border-border hover:bg-surface-tertiary transition-colors"
         >
           <ArrowPathIcon className="h-5 w-5 text-content-secondary" />

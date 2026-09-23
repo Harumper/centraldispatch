@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { traefikApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import {
@@ -47,6 +48,7 @@ const defaultEpFormData: EntryPointFormData = {
 };
 
 export default function EntryPointsModal({ selectedInstance, onClose, inline }: EntryPointsModalProps) {
+  const { t } = useTranslation(['common']);
   const confirm = useConfirm();
   const [entryPoints, setEntryPoints] = useState<EntryPoint[]>([]);
   const [showEntryPointForm, setShowEntryPointForm] = useState<boolean>(false);
@@ -142,7 +144,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
           {!inline && (
             <div className="p-6 border-b border-border flex items-center justify-between">
               <h2 className="text-xl font-semibold text-content-primary">Entry Points - {selectedInstance.name}</h2>
-              <button onClick={handleClose} className="p-1 text-content-secondary hover:text-content-primary"><XMarkIcon className="h-6 w-6" /></button>
+              <button onClick={handleClose} aria-label={t('common:closeDialog')} className="p-1 text-content-secondary hover:text-content-primary"><XMarkIcon className="h-6 w-6" /></button>
             </div>
           )}
         <div className={inline ? '' : 'p-6'}>

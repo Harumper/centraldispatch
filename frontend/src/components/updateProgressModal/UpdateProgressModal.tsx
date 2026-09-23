@@ -177,7 +177,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
             <h2 className="text-lg font-semibold text-content-primary">{instanceName}</h2>
             <p className={`text-sm mt-0.5 ${getStatusColor()}`}>{getStatusText()}</p>
           </div>
-          <button onClick={handleClose} className="text-content-secondary hover:text-content-primary transition-colors">
+          <button onClick={handleClose} aria-label={t('common:closeDialog')} className="text-content-secondary hover:text-content-primary transition-colors">
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>

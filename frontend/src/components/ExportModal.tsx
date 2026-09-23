@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { XMarkIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { importApi } from '../services/api';
 import type { ExportFilters, ExportDetail } from '../services/api';
@@ -20,16 +22,16 @@ interface Props {
   hideFilters?: boolean;
 }
 
-const FORMATS: { id: ExportFormat; label: string; desc: string }[] = [
-  { id: 'yaml', label: 'YAML', desc: 'Config lisible, réimportable' },
-  { id: 'json', label: 'JSON', desc: 'Structuré, pour tooling' },
-  { id: 'csv', label: 'CSV', desc: 'Excel / Google Sheets' },
+const formatOptions = (t: TFunction): { id: ExportFormat; label: string; desc: string }[] => [
+  { id: 'yaml', label: 'YAML', desc: t('common:exportModal.formats.yaml') },
+  { id: 'json', label: 'JSON', desc: t('common:exportModal.formats.json') },
+  { id: 'csv', label: 'CSV', desc: t('common:exportModal.formats.csv') },
 ];
 
-const DETAILS: { id: ExportDetail; label: string; desc: string }[] = [
-  { id: 'minimal', label: 'Minimal', desc: 'domaine + cible uniquement' },
-  { id: 'standard', label: 'Standard', desc: 'routes, service, tags, environnement' },
-  { id: 'full', label: 'Complet', desc: 'toutes les métadonnées (TLS, certs, backends...)' },
+const detailOptions = (t: TFunction): { id: ExportDetail; label: string; desc: string }[] => [
+  { id: 'minimal', label: t('common:exportModal.details.minimal'), desc: t('common:exportModal.details.minimalDesc') },
+  { id: 'standard', label: t('common:exportModal.details.standard'), desc: t('common:exportModal.details.standardDesc') },
+  { id: 'full', label: t('common:exportModal.details.full'), desc: t('common:exportModal.details.fullDesc') },
 ];
 
 async function downloadExport(format: ExportFormat, filters: ExportFilters, filenameBase: string): Promise<void> {
@@ -50,6 +52,7 @@ async function downloadExport(format: ExportFormat, filters: ExportFilters, file
 }
 
 export default function ExportModal({ isOpen, onClose, traefikInstances, lockedDomain, filenameBase = 'centraldispatch', hideFilters }: Props) {
+  const { t } = useTranslation(['common']);
   const [format, setFormat] = useState<ExportFormat>('yaml');
   const [detail, setDetail] = useState<ExportDetail>('standard');
   const [traefikId, setTraefikId] = useState('');
@@ -72,10 +75,10 @@ export default function ExportModal({ isOpen, onClose, traefikInstances, lockedD
       };
       const base = lockedDomain ? lockedDomain.name : filenameBase;
       await downloadExport(format, filters, base);
-      toast.success(`Exporté en ${format.toUpperCase()} (${detail})`);
+      toast.success(t('common:exportModal.exported', { format: format.toUpperCase(), detail }));
       onClose();
     } catch {
-      toast.error('Échec de l\'export');
+      toast.error(t('common:exportModal.failed'));
     } finally {
       setLoading(false);
     }
@@ -88,33 +91,33 @@ export default function ExportModal({ isOpen, onClose, traefikInstances, lockedD
         <div className="flex items-center justify-between p-6 border-b border-border">
           <h3 className="text-lg font-semibold text-content-primary flex items-center">
             <ArrowDownTrayIcon className="h-5 w-5 mr-2" />
-            {lockedDomain ? `Exporter ${lockedDomain.name}` : 'Exporter la configuration'}
+            {lockedDomain ? t('common:exportModal.titleDomain', { name: lockedDomain.name }) : t('common:exportModal.title')}
           </h3>
-          <button onClick={onClose} className="text-content-secondary hover:text-content-primary" aria-label="Close">
+          <button onClick={onClose} className="text-content-secondary hover:text-content-primary" aria-label={t('common:closeDialog')}>
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
 
         <div className="p-6 space-y-6">
-          <PillGroup label="Format" options={FORMATS} value={format} onChange={setFormat} />
-          <PillGroup label="Niveau de détail" options={DETAILS} value={detail} onChange={setDetail} />
+          <PillGroup label={t('common:exportModal.format')} options={formatOptions(t)} value={format} onChange={setFormat} />
+          <PillGroup label={t('common:exportModal.detailLevel')} options={detailOptions(t)} value={detail} onChange={setDetail} />
 
           {!hideFilters && (
             <div className="space-y-3 pt-2 border-t border-border">
-              <label className="block text-sm font-medium text-content-secondary">Filtres (optionnels)</label>
+              <label className="block text-sm font-medium text-content-secondary">{t('common:exportModal.filters')}</label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <Select label="Instance" value={traefikId} onChange={setTraefikId}>
-                  <option value="">Toutes</option>
+                <Select label={t('common:exportModal.instance')} value={traefikId} onChange={setTraefikId}>
+                  <option value="">{t('common:exportModal.allInstances')}</option>
                   {traefikInstances?.map(t => <option key={t.id} value={t.id}>{t.name} ({t.role})</option>)}
                 </Select>
-                <Select label="Environnement" value={environment} onChange={setEnvironment}>
-                  <option value="">Tous</option>
+                <Select label={t('common:exportModal.environment')} value={environment} onChange={setEnvironment}>
+                  <option value="">{t('common:exportModal.allEnvironments')}</option>
                   <option value="production">Production</option>
                   <option value="staging">Staging</option>
                   <option value="development">Development</option>
                   <option value="testing">Testing</option>
                 </Select>
-                <TextInput label="Tag" value={tag} onChange={setTag} placeholder="api" />
+                <TextInput label={t('common:exportModal.tag')} value={tag} onChange={setTag} placeholder="api" />
               </div>
             </div>
           )}
@@ -123,12 +126,12 @@ export default function ExportModal({ isOpen, onClose, traefikInstances, lockedD
         <div className="flex justify-end gap-3 p-6 border-t border-border">
           <button onClick={onClose}
             className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">
-            Annuler
+            {t('common:cancel')}
           </button>
           <button onClick={handleExport} disabled={loading}
             className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary text-content-primary rounded-lg transition-colors">
             <ArrowDownTrayIcon className="h-4 w-4 mr-2" />
-            {loading ? 'Export…' : `Exporter en ${format.toUpperCase()}`}
+            {loading ? t('common:exportModal.exporting') : t('common:exportModal.exportAs', { format: format.toUpperCase() })}
           </button>
         </div>
       </div>

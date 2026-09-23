@@ -97,5 +97,34 @@
   },
   "skipToContent": "Aller au contenu",
   "sidebarLabel": "Navigation principale",
-  "closeDialog": "Fermer le dialogue"
+  "closeDialog": "Fermer le dialogue",
+  "exportModal": {
+    "title": "Exporter la configuration",
+    "titleDomain": "Exporter {{name}}",
+    "format": "Format",
+    "detailLevel": "Niveau de détail",
+    "filters": "Filtres (optionnels)",
+    "instance": "Instance",
+    "allInstances": "Toutes",
+    "environment": "Environnement",
+    "allEnvironments": "Tous",
+    "tag": "Tag",
+    "exportAs": "Exporter en {{format}}",
+    "exporting": "Export…",
+    "exported": "Exporté en {{format}} ({{detail}})",
+    "failed": "Échec de l’export",
+    "formats": {
+      "yaml": "Config lisible, réimportable",
+      "json": "Structuré, pour tooling",
+      "csv": "Excel / Google Sheets"
+    },
+    "details": {
+      "minimal": "Minimal",
+      "minimalDesc": "domaine + cible uniquement",
+      "standard": "Standard",
+      "standardDesc": "routes, service, tags, environnement",
+      "full": "Complet",
+      "fullDesc": "toutes les métadonnées (TLS, certs, backends...)"
+    }
+  }
 }

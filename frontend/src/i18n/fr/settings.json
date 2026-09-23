@@ -82,5 +82,27 @@
     "role": "Rôle",
     "userId": "Identifiant utilisateur",
     "managedByKeycloak": "Les informations du compte sont gérées par votre fournisseur d'identité (Keycloak)."
+  },
+  "traefikImage": {
+    "title": "Image Traefik",
+    "description": "Image utilisée pour les conteneurs Traefik gérés. Laisse vide pour le défaut (<code>{{image}}</code>). Le changement s’applique au prochain redéploiement de chaque instance.",
+    "imageTag": "Image / tag",
+    "availableVersions": "Versions disponibles",
+    "chooseVersion": "Choisir une version",
+    "defaultOption": "— défaut ({{image}}) —",
+    "effective": "Effective :",
+    "versionsFound": "{{count}} versions trouvées",
+    "versionsFailed": "Impossible de récupérer les versions depuis Docker Hub",
+    "saved": "Image Traefik enregistrée"
+  },
+  "prometheusSd": {
+    "title": "Auto-découverte Prometheus (Traefik)",
+    "description": "Avec ce bloc <code>http_sd</code> ajouté <strong>une seule fois</strong> à <code>prometheus.yml</code>, toute instance Traefik ayant un <code>metricsPort</code> apparaît automatiquement dans Prometheus, sans ré-éditer le fichier. {{count}} instance(s) actuellement découvrable(s).",
+    "hostLabel": "Host de scrape (IP de l’hôte Docker, joignable par Prometheus)",
+    "blockLabel": "Bloc pour prometheus.yml",
+    "copy": "Copier",
+    "copied": "Bloc copié",
+    "afterAdd": "Après ajout : recharge Prometheus (<code>POST /-/reload</code> ou redémarrage). Remplace <code>{{token}}</code> par la valeur de <code>METRICS_TOKEN</code> définie côté API (sans token ni <code>METRICS_PUBLIC=true</code>, les endpoints répondent 403).",
+    "saved": "Host de scrape enregistré"
   }
 }

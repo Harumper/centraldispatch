@@ -87,7 +87,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
           )}
         </div>
         {!isEditing && (
-          <button onClick={startEdit} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors">
+          <button onClick={startEdit} aria-label={t('common:edit')} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors">
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
