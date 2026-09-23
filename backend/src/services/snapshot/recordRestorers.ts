@@ -10,15 +10,17 @@ import prisma from '../../config/database.js';
 import type {
   DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole,
   WwwRedirect, WafMode, WafLevel, LoadBalancerStrategy, HealthCheckMethod, Prisma,
+  TransportProtocol, RoutingMode,
 } from '@prisma/client';
+import { DomainName } from '../../schemas/common.js';
 import {
   findInstanceByName, findDomainByName, findBackendByHost,
-  findServiceByIdentity, findRouteByIdentity, findMiddlewarePresetByName,
+  findServiceByIdentity, findRouteByIdentity,
   sanitizeBackendName,
 } from './matching.js';
 import type { RestoreOptions, RestoreCounter, SnapshotServiceBackendEntry, Db, RestoreIdMaps } from './types.js';
 
-interface Context {
+export interface Context {
   options: RestoreOptions;
   counter: RestoreCounter;
   /** Maps a record's natural name to its real DB id (existing or just created). */
@@ -45,15 +47,42 @@ async function resolveRef(
   return null;
 }
 
-export async function restoreInstance(raw: Record<string, unknown>, ctx: Context): Promise<void> {
+/** Entry points restored with their instance (nested create: FK implicit, same transaction). */
+function entryPointCreates(raw: Record<string, unknown>): Prisma.EntryPointCreateWithoutTraefikInput[] {
+  const eps = (raw.entryPoints as Array<Record<string, unknown>> | undefined) ?? [];
+  const seen = new Set<string>();
+  const out: Prisma.EntryPointCreateWithoutTraefikInput[] = [];
+  for (const ep of eps) {
+    const name = ep.name as string; const port = ep.port as number;
+    const transport = (ep.transport as TransportProtocol | undefined) ?? 'TCP';
+    // Uniques: (traefikId, name) and (traefikId, port, transport) — keep the first.
+    if (!name || !port || seen.has(`n:${name}`) || seen.has(`p:${port}/${transport}`)) continue;
+    seen.add(`n:${name}`); seen.add(`p:${port}/${transport}`);
+    out.push({
+      name, port, transport,
+      routingMode: ep.routingMode as RoutingMode | undefined,
+      tlsEnabled: ep.tlsEnabled as boolean | undefined,
+      certResolver: ep.certResolver as string | null | undefined,
+      proxyProtocol: ep.proxyProtocol as boolean | undefined,
+      forwardedHeaders: ep.forwardedHeaders as boolean | undefined,
+      readTimeoutSec: ep.readTimeoutSec as number | undefined,
+      writeTimeoutSec: ep.writeTimeoutSec as number | undefined,
+      idleTimeoutSec: ep.idleTimeoutSec as number | undefined,
+      description: ep.description as string | null | undefined,
+    });
+  }
+  return out;
+}
+
+/** Returns the number of entry points created alongside the instance (0 when skipped / dry run). */
+export async function restoreInstance(raw: Record<string, unknown>, ctx: Context): Promise<number> {
   const db = ctx.db ?? prisma;
   const name = raw.name as string;
   const existing = await findInstanceByName(name, db);
-  if (existing) { ctx.ids.instances.set(name, existing.id); ctx.counter.skipped++; return; }
-  // Instances are fairly complex (entry points + configs). Phase 1 restores
-  // the top-level shape only. Nested data (entryPoints, configs) is handled
-  // separately in follow-up phases.
-  if (ctx.options.dryRun) { ctx.ids.instances.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
+  // Existing instance: kept as is, entry points included (merge semantics).
+  if (existing) { ctx.ids.instances.set(name, existing.id); ctx.counter.skipped++; return 0; }
+  const entryPoints = entryPointCreates(raw);
+  if (ctx.options.dryRun) { ctx.ids.instances.set(name, `dry-run:${name}`); ctx.counter.created++; return entryPoints.length; }
   // Parent resolved by name; a parent not restored yet (child listed first) is
   // linked afterwards by the orchestrator's fixup pass — never by the old UUID.
   const parentName = (raw.parentName as string | null) ?? null;
@@ -76,9 +105,18 @@ export async function restoreInstance(raw: Record<string, unknown>, ctx: Context
       wafEnabled: (raw.wafEnabled as boolean) ?? false,
       wafMode: (raw.wafMode as WafMode) || 'BLOCK',
       wafLevel: (raw.wafLevel as WafLevel) || 'MEDIUM',
+      // Previously dropped: the instance came back BLOCK/MEDIUM with no
+      // exclusions, no custom.yml, no external networks, no auto-update, at 0,0.
+      // Legacy snapshots leave them undefined → Prisma defaults.
+      wafPort: raw.wafPort as number | undefined,
+      wafExclusions: jsonValue(raw.wafExclusions),
+      customConfig: raw.customConfig as string | null | undefined,
+      externalNetworks: raw.externalNetworks as string[] | undefined,
+      autoUpdate: raw.autoUpdate as boolean | undefined,
       positionX: (raw.positionX as number) ?? 0,
       positionY: (raw.positionY as number) ?? 0,
       parentId,
+      entryPoints: entryPoints.length > 0 ? { create: entryPoints } : undefined,
     },
   });
   ctx.ids.instances.set(name, created.id);
@@ -86,6 +124,7 @@ export async function restoreInstance(raw: Record<string, unknown>, ctx: Context
     ctx.pendingParents?.push({ childId: created.id, parentName, parentId: rawParentId });
   }
   ctx.counter.created++;
+  return entryPoints.length;
 }
 
 /** Second pass: link children whose parent was created after them (or matched later). */
@@ -129,6 +168,12 @@ function jsonValue(v: unknown): Prisma.InputJsonValue | undefined {
 export async function restoreDomain(raw: Record<string, unknown>, ctx: Context): Promise<void> {
   const db = ctx.db ?? prisma;
   const name = raw.name as string;
+  // Same FQDN rule as the API: an exotic name (path-like, spaces…) never becomes a row.
+  if (!DomainName.safeParse(name).success) {
+    console.warn(`[Restore] domain "${String(name)}" refused: invalid domain name`);
+    ctx.counter.skipped++;
+    return;
+  }
   const existing = await findDomainByName(name, db);
   if (existing) { ctx.ids.domains.set(name, existing.id); ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.ids.domains.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
@@ -281,20 +326,3 @@ export async function restoreRoute(raw: Record<string, unknown>, ctx: Context): 
   ctx.counter.created++;
 }
 
-export async function restoreMiddlewarePreset(raw: Record<string, unknown>, ctx: Context): Promise<void> {
-  const db = ctx.db ?? prisma;
-  const name = raw.name as string;
-  if (!name) { ctx.counter.skipped++; return; }
-  const existing = await findMiddlewarePresetByName(name, db);
-  if (existing) { ctx.counter.skipped++; return; }
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  await db.middlewarePreset.create({
-    data: {
-      name,
-      description: (raw.description as string) || null,
-      config: (raw.config ?? {}) as object,
-      isSystem: (raw.isSystem as boolean) ?? false,
-    },
-  });
-  ctx.counter.created++;
-}

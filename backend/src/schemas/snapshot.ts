@@ -5,7 +5,7 @@
 import { z } from 'zod';
 
 export const SnapshotLevelSchema = z.enum(['metadata', 'config', 'full']);
-export const RestoreStrategySchema = z.enum(['merge', 'replace']);
+export const RestoreStrategySchema = z.enum(['merge']); // `replace` was never implemented
 
 export const CreateSnapshotSchema = z.object({
   level: SnapshotLevelSchema.optional(),

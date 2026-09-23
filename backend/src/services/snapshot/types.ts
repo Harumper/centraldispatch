@@ -18,6 +18,7 @@ export interface SnapshotPayload {
   domains?: Record<string, unknown>[];
   services?: Record<string, unknown>[];
   routes?: Record<string, unknown>[];
+  dnsRecords?: Record<string, unknown>[];
   middlewarePresets?: Record<string, unknown>[];
   // Sensitive buckets — only present in level=full. The data.json is
   // AES-256-GCM encrypted at rest when these are included.
@@ -69,6 +70,7 @@ export interface SnapshotStats {
   domains: number;
   services: number;
   routes: number;
+  dnsRecords: number;
   middlewarePresets: number;
   users: number;
   ovhCredentials: number;
@@ -79,12 +81,13 @@ export interface SnapshotStats {
 export function emptySnapshotStats(): SnapshotStats {
   return {
     instances: 0, entryPoints: 0, backends: 0,
-    domains: 0, services: 0, routes: 0, middlewarePresets: 0,
+    domains: 0, services: 0, routes: 0, dnsRecords: 0, middlewarePresets: 0,
     users: 0, ovhCredentials: 0, localCertificates: 0, dynhostConfigs: 0,
   };
 }
 
-export type RestoreStrategy = 'merge' | 'replace';
+/** Merge only: missing records are created, existing ones kept. (`replace` was accepted but never implemented — removed.) */
+export type RestoreStrategy = 'merge';
 
 export interface RestoreOptions {
   strategy?: RestoreStrategy;
@@ -108,7 +111,6 @@ export interface RestoreIdMaps {
 
 export interface RestoreCounter {
   created: number;
-  updated: number;
   skipped: number;
 }
 
@@ -119,6 +121,7 @@ export interface SnapshotRestoreStats {
   domains: RestoreCounter;
   services: RestoreCounter;
   routes: RestoreCounter;
+  dnsRecords: RestoreCounter;
   middlewarePresets: RestoreCounter;
   users: RestoreCounter;
   ovhCredentials: RestoreCounter;
@@ -127,7 +130,7 @@ export interface SnapshotRestoreStats {
 }
 
 export function emptyCounter(): RestoreCounter {
-  return { created: 0, updated: 0, skipped: 0 };
+  return { created: 0, skipped: 0 };
 }
 
 export function emptyStats(): SnapshotRestoreStats {
@@ -138,6 +141,7 @@ export function emptyStats(): SnapshotRestoreStats {
     domains: emptyCounter(),
     services: emptyCounter(),
     routes: emptyCounter(),
+    dnsRecords: emptyCounter(),
     middlewarePresets: emptyCounter(),
     users: emptyCounter(),
     ovhCredentials: emptyCounter(),

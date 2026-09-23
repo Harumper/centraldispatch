@@ -28,13 +28,24 @@ export interface SnapshotCollectionResult {
 }
 
 async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
-  const [domains, routes, services, presets] = await Promise.all([
+  const [domains, routes, services, presets, dnsRecords] = await Promise.all([
     prisma.domain.findMany({ include: { traefik: { select: { name: true } }, ovhCredential: { select: { name: true } } } }),
     prisma.route.findMany({ include: { domain: { select: { name: true } } } }),
     prisma.service.findMany({ include: { backends: { include: { backend: true } } } }),
     prisma.middlewarePreset.findMany(),
+    prisma.dnsRecord.findMany({ include: { domain: { select: { name: true } } } }),
   ]);
   return {
+    // DNS records: identity (domainName, subdomain, type); ovhRecordId/status are sync runtime.
+    dnsRecords: dnsRecords.map(r => ({
+      domainName: r.domain.name,
+      subdomain: r.subdomain,
+      type: r.type,
+      value: r.value,
+      ttl: r.ttl,
+      priority: r.priority,
+      traefikEnabled: r.traefikEnabled,
+    })),
     domains: domains.map(d => ({
       name: d.name,
       description: d.description,
@@ -128,20 +139,45 @@ async function collectConfigBuckets(): Promise<Partial<SnapshotPayload> & {
   return {
     instances: instances.map(i => ({
       name: i.name,
+      description: i.description,
       role: i.role,
       containerName: i.containerName,
       httpPort: i.httpPort,
       httpsPort: i.httpsPort,
       dashboardPort: i.dashboardPort,
+      metricsPort: i.metricsPort,
+      dockerEnabled: i.dockerEnabled,
       dockerNetwork: i.dockerNetwork,
+      dockerExposedByDefault: i.dockerExposedByDefault,
+      // WAF settings + exclusions, custom.yml, external networks, auto-update,
+      // canvas position. Runtime (status, configDirty, lastConfigAppliedAt,
+      // wafContainerName) is deliberately NOT captured.
       wafEnabled: i.wafEnabled,
+      wafMode: i.wafMode,
+      wafLevel: i.wafLevel,
+      wafPort: i.wafPort,
+      wafExclusions: i.wafExclusions,
+      customConfig: i.customConfig,
+      externalNetworks: i.externalNetworks,
+      autoUpdate: i.autoUpdate,
+      positionX: i.positionX,
+      positionY: i.positionY,
       parentId: i.parentId,
       parentName: i.parent?.name ?? null,
+      // All 12 functional entrypoint fields (were 4): restored as nested creates.
       entryPoints: i.entryPoints.map(ep => ({
         name: ep.name,
         port: ep.port,
         transport: ep.transport,
+        routingMode: ep.routingMode,
         tlsEnabled: ep.tlsEnabled,
+        certResolver: ep.certResolver,
+        proxyProtocol: ep.proxyProtocol,
+        forwardedHeaders: ep.forwardedHeaders,
+        readTimeoutSec: ep.readTimeoutSec,
+        writeTimeoutSec: ep.writeTimeoutSec,
+        idleTimeoutSec: ep.idleTimeoutSec,
+        description: ep.description,
       })),
     })),
     backends: backends.map(b => ({
@@ -185,6 +221,7 @@ export async function collectSnapshot(level: SnapshotLevel = 'full'): Promise<Sn
     domains: payload.domains?.length ?? 0,
     services: payload.services?.length ?? 0,
     routes: payload.routes?.length ?? 0,
+    dnsRecords: payload.dnsRecords?.length ?? 0,
     middlewarePresets: payload.middlewarePresets?.length ?? 0,
     users: payload.users?.length ?? 0,
     ovhCredentials: payload.ovhCredentials?.length ?? 0,

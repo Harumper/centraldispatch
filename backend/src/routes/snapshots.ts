@@ -77,11 +77,11 @@ router.post('/:name/restore', requirePermission('backup:write'), validateBody(Re
   try {
     const { name } = req.params;
     if (!isValidName(name)) return res.status(400).json({ error: 'Invalid snapshot name' });
-    const body = req.body as { dryRun?: boolean; strategy?: 'merge' | 'replace'; confirmed?: boolean };
+    const body = req.body as { dryRun?: boolean; confirmed?: boolean };
     const userId = req.session?.user?.id || null;
     const result = await snapshotService.restore(
       name,
-      { dryRun: body.dryRun === true, strategy: body.strategy || 'merge', confirmed: body.confirmed === true },
+      { dryRun: body.dryRun === true, confirmed: body.confirmed === true },
       userId
     );
     res.json(result);

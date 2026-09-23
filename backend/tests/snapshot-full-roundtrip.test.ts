@@ -44,6 +44,7 @@ const fakePrisma = {
   service: { findMany: async () => [service], create: creator('service') },
   backend: { findMany: async () => [backend], create: creator('backend') },
   middlewarePreset: { findMany: async () => [] },
+  dnsRecord: { findMany: async () => [] },
   traefikInstance: { findMany: async () => [], findUnique: async ({ where }: { where: { id: string } }) => (where.id === 'inst-1' ? { id: 'inst-1' } : null) },
   ovhCredential: { findUnique: async () => ({ id: 'ovh-1' }) },
 };

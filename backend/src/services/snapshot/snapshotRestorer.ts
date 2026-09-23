@@ -20,8 +20,9 @@
 import prisma from '../../config/database.js';
 import {
   restoreInstance, restoreBackend, restoreDomain, restoreService,
-  restoreRoute, restoreMiddlewarePreset, fixupParents,
+  restoreRoute, fixupParents,
 } from './recordRestorers.js';
+import { restoreDnsRecord, restoreMiddlewarePreset } from './recordRestorersDns.js';
 import {
   restoreUser, restoreOvhCredential, restoreLocalCertificate, restoreDynHostConfig,
 } from './recordRestorersFull.js';
@@ -52,7 +53,7 @@ export async function getDbOccupancy(db: Db = prisma): Promise<DbOccupancy> {
 
 interface Ctx {
   options: RestoreOptions;
-  counter: { created: number; updated: number; skipped: number };
+  counter: { created: number; skipped: number };
   ids: RestoreIdMaps;
   db: Db;
   deferred: Array<() => Promise<void>>;
@@ -75,11 +76,12 @@ async function walk(payload: SnapshotPayload, opts: RestoreOptions, db: Db, defe
   // Parent-first: masters (no parent) before dispatchers, then link any child
   // whose parent was still unknown when it was created.
   const instances = [...(payload.instances || [])].sort((a, b) => Number(hasParent(a)) - Number(hasParent(b)));
-  for (const raw of instances) await restoreInstance(raw, mkCtx(stats.instances));
+  for (const raw of instances) stats.entryPoints.created += await restoreInstance(raw, mkCtx(stats.instances));
   if (!opts.dryRun) await fixupParents(mkCtx(stats.instances));
 
   for (const raw of payload.backends || []) await restoreBackend(raw, mkCtx(stats.backends));
   for (const raw of payload.domains || []) await restoreDomain(raw, mkCtx(stats.domains));
+  for (const raw of payload.dnsRecords || []) await restoreDnsRecord(raw, mkCtx(stats.dnsRecords));
   for (const raw of payload.localCertificates || []) await restoreLocalCertificate(raw, mkCtx(stats.localCertificates));
   for (const raw of payload.dynhostConfigs || []) await restoreDynHostConfig(raw, mkCtx(stats.dynhostConfigs));
   for (const raw of payload.services || []) await restoreService(raw, mkCtx(stats.services));
@@ -100,7 +102,7 @@ export async function restoreSnapshot(
   options: RestoreOptions = {}
 ): Promise<SnapshotRestoreStats> {
   const opts: RestoreOptions = {
-    strategy: options.strategy || 'merge',
+    strategy: 'merge',
     dryRun: options.dryRun ?? false,
     confirmed: options.confirmed ?? false,
     defaultTraefikId: options.defaultTraefikId ?? null,
