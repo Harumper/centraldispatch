@@ -10,7 +10,6 @@
 import { z } from 'zod';
 
 const NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_\-. ]{0,62}$/;
-const NETWORK_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_\-.]{0,62}$/;
 
 const Port = z.number().int().min(1).max(65535);
 const OptionalPort = Port.nullable().optional();
@@ -31,7 +30,8 @@ export const CreateTraefikInstanceSchema = z.object({
   positionX: z.number().optional(),
   positionY: z.number().optional(),
   dockerEnabled: z.boolean().optional(),
-  dockerNetwork: z.string().regex(NETWORK_PATTERN).max(63).optional().nullable(),
+  // `dockerNetwork` is deliberately absent: the column is vestigial since A2
+  // (real networks come from inspect) and the forms no longer send it.
   dockerExposedByDefault: z.boolean().optional(),
   wafEnabled: z.boolean().optional(),
   wafMode: WafModeSchema.optional(),

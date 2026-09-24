@@ -66,3 +66,23 @@ describe('useFormDraft', () => {
     expect(state).toEqual({ name: '', count: 0 });
   });
 });
+
+describe('useFormDraft — stale drafts', () => {
+  beforeEach(() => { sessionStorage.clear(); });
+
+  it('drops fields the current form no longer has (draft saved by an older form version)', () => {
+    sessionStorage.setItem(KEY, JSON.stringify({ name: 'kept', count: 3, dockerNetwork: '' }));
+    const { result } = renderHook(() => useFormDraft<Form>(KEY, { name: '', count: 0 }));
+    expect(result.current[0]).toEqual({ name: 'kept', count: 3 });
+    expect('dockerNetwork' in (result.current[0] as object)).toBe(false);
+  });
+
+  it('keeps the initial value for fields missing from the draft, and ignores a non-object draft', () => {
+    sessionStorage.setItem(KEY, JSON.stringify({ name: 'only-name' }));
+    const a = renderHook(() => useFormDraft<Form>(KEY, { name: '', count: 7 }));
+    expect(a.result.current[0]).toEqual({ name: 'only-name', count: 7 });
+    sessionStorage.setItem(KEY, JSON.stringify([1, 2]));
+    const b = renderHook(() => useFormDraft<Form>(KEY, { name: 'x', count: 1 }));
+    expect(b.result.current[0]).toEqual({ name: 'x', count: 1 });
+  });
+});

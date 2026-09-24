@@ -54,7 +54,15 @@ export function useFormDraft<T>(
     try {
       const raw = sessionStorage.getItem(key);
       if (!raw) return initial;
-      return JSON.parse(raw) as T;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return initial;
+      // Keep only the fields the CURRENT form knows. A draft saved by an older
+      // version of the form (e.g. with a since-removed field) must not smuggle
+      // that field into the payload — it once sent `dockerNetwork: ''` to a
+      // strict schema and broke instance creation with a 400.
+      const known: Record<string, unknown> = { ...(initial as Record<string, unknown>) };
+      for (const k of Object.keys(known)) if (k in parsed) known[k] = parsed[k];
+      return known as T;
     } catch {
       return initial;
     }
