@@ -1,0 +1,47 @@
+/**
+ * The canvas node printed HTTP:80 / HTTPS:443 for every instance from the legacy
+ * columns. An internal dispatcher has no websecure (TLS terminates at the Master).
+ */
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { ReactFlowProvider } from 'reactflow';
+import type { NodeProps } from 'reactflow';
+import TraefikNode from './TraefikNode';
+import type { EntryPoint } from '../../types/models';
+
+const ep = (name: string, port: number, routingMode: EntryPoint['routingMode']): EntryPoint => ({
+  id: name, traefikId: 'i', name, port, transport: 'TCP', routingMode, tlsEnabled: routingMode === 'HTTPS',
+  proxyProtocol: false, forwardedHeaders: false, readTimeoutSec: 0, writeTimeoutSec: 0, idleTimeoutSec: 0, createdAt: '', updatedAt: '',
+});
+
+type Data = Parameters<typeof TraefikNode>[0]['data'];
+const base = { name: 'x', role: 'DISPATCHER', status: 'RUNNING', httpPort: 80, httpsPort: 443 } as unknown as Data;
+const props = (data: Partial<Data>): NodeProps<Data> => ({
+  id: 'n', data: { ...base, ...data } as Data, selected: false, type: 'traefikNode', isConnectable: false,
+  xPos: 0, yPos: 0, zIndex: 0, dragging: false,
+});
+const renderNode = (data: Partial<Data>) => render(<ReactFlowProvider><TraefikNode {...props(data)} /></ReactFlowProvider>);
+
+describe('TraefikNode ports', () => {
+  it('internal dispatcher (parentId, no rows) → HTTP only', () => {
+    renderNode({ parentId: 'master', role: 'DISPATCHER' as Data['role'] });
+    expect(screen.getByText(/HTTP: :80/)).toBeInTheDocument();
+    expect(screen.queryByText(/HTTPS/)).toBeNull();
+  });
+
+  it('master (no parent) → HTTP + HTTPS', () => {
+    renderNode({ parentId: null, role: 'MASTER' as Data['role'] });
+    expect(screen.getByText(/HTTP: :80/)).toBeInTheDocument();
+    expect(screen.getByText(/HTTPS: :443/)).toBeInTheDocument();
+  });
+
+  it('real entrypoint rows → their names and ports', () => {
+    renderNode({
+      parentId: null, role: 'MASTER' as Data['role'],
+      entryPoints: [ep('web', 8080, 'HTTP'), ep('websecure', 8443, 'HTTPS')],
+    });
+    expect(screen.getByText(/HTTP: :8080/)).toHaveTextContent('(web)');
+    expect(screen.getByText(/HTTPS: :8443/)).toHaveTextContent('(websecure)');
+    expect(screen.queryByText(/:443\b/)).toBeNull();
+  });
+});

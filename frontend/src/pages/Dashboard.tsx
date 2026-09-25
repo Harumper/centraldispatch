@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { systemApi, traefikApi } from '../services/api';
 import type { TraefikInstance, AuditLog } from '../types/models';
+import { instancePortsSummary } from '../lib/instancePorts';
 import {
   ServerStackIcon,
   GlobeAltIcon,
@@ -248,7 +249,7 @@ export default function Dashboard() {
                       </span>
                     </td>
                     <td className="py-3 text-content-secondary text-sm">
-                      {instance.httpPort}/{instance.httpsPort}
+                      {instancePortsSummary(instance)}
                     </td>
                     <td className="py-3 text-content-secondary text-sm">
                       {instance.domains?.length || 0}

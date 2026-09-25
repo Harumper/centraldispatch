@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { ServerStackIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import type { TraefikRole, TraefikStatus } from '../../types/models';
+import type { TraefikRole, TraefikStatus, EntryPoint } from '../../types/models';
+import { instancePortLines } from '../../lib/instancePorts';
 
 interface TraefikNodeData {
   name: string;
@@ -11,6 +12,8 @@ interface TraefikNodeData {
   httpPort: number;
   httpsPort: number;
   dashboardPort?: number | null;
+  parentId?: string | null;
+  entryPoints?: EntryPoint[];
   domains?: { id: string }[];
 }
 
@@ -73,10 +76,14 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
         )}
       </div>
 
-      {/* Ports */}
+      {/* Ports — real entrypoints; an internal dispatcher has no HTTPS (see lib/instancePorts) */}
       <div className="text-xs text-gray-400 space-y-1">
-        <div>HTTP: :{data.httpPort}</div>
-        <div>HTTPS: :{data.httpsPort}</div>
+        {instancePortLines(data).map((l) => (
+          <div key={`${l.kind}-${l.port}`}>
+            {l.kind}: :{l.port}
+            {l.name && <span className="text-gray-500"> ({l.name})</span>}
+          </div>
+        ))}
         {data.dashboardPort && <div>Dashboard: :{data.dashboardPort}</div>}
       </div>
     </div>
