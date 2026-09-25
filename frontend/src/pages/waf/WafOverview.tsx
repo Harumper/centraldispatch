@@ -4,6 +4,7 @@ import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { traefikApi } from '../../services/api';
 import { useWafStatuses } from '../../hooks/useWafStatus';
 import WafDispatcherRow from './WafDispatcherRow';
+import { DataViewHeader, ListPage } from '../../components/DataView';
 import type { TraefikInstance } from '../../types';
 import type { AxiosResponse } from 'axios';
 
@@ -40,33 +41,23 @@ export default function WafOverview() {
   }
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
-      {/* Header banner */}
-      <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-5 mb-6">
-        <div className="flex items-start gap-4">
-          <div className="p-3 rounded-xl bg-amber-500/20">
-            <ShieldCheckIcon className="h-8 w-8 text-amber-400" />
+    <ListPage>
+      {/* Shared list header (same as the 7 DataView pages); the WAF counters keep their banner below it. */}
+      <DataViewHeader title={t('overview.title')} subtitle={t('overview.subtitle')} icon={ShieldCheckIcon} />
+      <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-4 mb-6 flex flex-wrap gap-3 text-xs" data-testid="waf-counters">
+        {([
+          ['running', 'bg-green-400'],
+          ['degraded', 'bg-orange-400'],
+          ['toDeploy', 'bg-amber-400'],
+          ['inactive', 'bg-gray-500'],
+        ] as const).map(([key, dot]) => (
+          <div key={key} className="flex items-center gap-1.5 bg-surface-secondary/60 px-3 py-1.5 rounded-lg">
+            <span className={`w-2 h-2 rounded-full ${dot}`} />
+            <span className="text-content-secondary">
+              {counts[key]} {t(`overview.summary.${key}`, { count: counts[key] })}
+            </span>
           </div>
-          <div className="flex-1">
-            <h1 className="text-xl font-semibold text-content-primary mb-1">{t('overview.title')}</h1>
-            <p className="text-content-secondary text-sm mb-3">{t('overview.subtitle')}</p>
-            <div className="flex flex-wrap gap-3 text-xs">
-              {([
-                ['running', 'bg-green-400'],
-                ['degraded', 'bg-orange-400'],
-                ['toDeploy', 'bg-amber-400'],
-                ['inactive', 'bg-gray-500'],
-              ] as const).map(([key, dot]) => (
-                <div key={key} className="flex items-center gap-1.5 bg-surface-secondary/60 px-3 py-1.5 rounded-lg">
-                  <span className={`w-2 h-2 rounded-full ${dot}`} />
-                  <span className="text-content-secondary">
-                    {counts[key]} {t(`overview.summary.${key}`, { count: counts[key] })}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Dispatcher table */}
@@ -93,6 +84,6 @@ export default function WafOverview() {
           ))}
         </div>
       )}
-    </div>
+    </ListPage>
   );
 }
