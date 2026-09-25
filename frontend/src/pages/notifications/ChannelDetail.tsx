@@ -10,8 +10,8 @@ import ChannelConfigTab from './ChannelConfigTab';
 import ChannelEventsTab from './ChannelEventsTab';
 import ChannelLogsTab from './ChannelLogsTab';
 import { useConfirm } from '../../hooks/useConfirm';
+import DetailLayout from '../../components/DetailLayout';
 import {
-  ArrowLeftIcon,
   AdjustmentsHorizontalIcon,
   CogIcon,
   BellIcon,
@@ -98,104 +98,64 @@ export default function ChannelDetail() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="p-8 flex justify-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-      </div>
-    );
-  }
-
-  if (!channel) {
-    return (
-      <div className="p-8 max-w-5xl mx-auto">
-        <button onClick={() => navigate('/notifications')}
-          className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('notifications:title')}
-        </button>
-        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
-      </div>
-    );
-  }
+  const back = { label: t('common:back'), onClick: () => navigate('/notifications') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!channel) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const Icon = channelTypeIcons[channel.type];
   const colorClass = channelTypeColors[channel.type];
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/notifications')}
-        className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('notifications:title')}
-      </button>
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <div className={`p-3 rounded-xl ${colorClass}`}>
-            <Icon className="h-7 w-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{channel.name}</h1>
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
-              {channel.enabled ? (
-                <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 border border-green-500/50">Active</span>
-              ) : (
-                <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary border border-border">Disabled</span>
-              )}
-            </div>
-          </div>
-        </div>
+    <DetailLayout
+      back={back}
+      icon={<div className={`p-3 rounded-xl ${colorClass}`}><Icon className="h-7 w-7" /></div>}
+      title={channel.name}
+      badges={<>
+        <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
+        {channel.enabled ? (
+          <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 border border-green-500/50">Active</span>
+        ) : (
+          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary border border-border">Disabled</span>
+        )}
+      </>}
+      actions={
         <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary text-content-secondary transition-colors">
           <BeakerIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-pulse' : ''}`} /> {t('notifications:testNotification')}
         </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
-        {(['general', 'config', 'events', 'logs', 'advanced'] as TabKey[]).map((key) => {
-          const TabIcon = TAB_ICONS[key];
-          const tabLabelKey = key === 'config' ? 'configuration' : key;
-          return (
-            <button key={key} onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === key ? 'bg-primary-600 text-content-primary' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
-              }`}>
-              <TabIcon className="h-4 w-4" />
-              {t(`notifications:tabs.${tabLabelKey}`)}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab Content */}
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        {activeTab === 'general' && <ChannelGeneralTab channel={channel} onRefresh={refreshQueries} />}
-        {activeTab === 'config' && <ChannelConfigTab channel={channel} onRefresh={refreshQueries} />}
-        {activeTab === 'events' && <ChannelEventsTab channel={channel} events={events || []} onRefresh={refreshQueries} />}
-        {activeTab === 'logs' && <ChannelLogsTab channelId={channel.id} />}
-        {activeTab === 'advanced' && (
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-              <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
-            </div>
-            <div className="border border-red-500/20 rounded-lg p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-content-secondary">Delete this channel</p>
-                  <p className="text-xs text-content-muted mt-0.5">This action cannot be undone. All logs for this channel will also be deleted.</p>
-                </div>
-                <button onClick={handleDelete} disabled={deleteMutation.isPending}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors">
-                  <TrashIcon className="h-4 w-4" /> {t('common:delete')}
-                </button>
+      }
+      tabs={{
+        items: (['general', 'config', 'events', 'logs', 'advanced'] as TabKey[]).map((key) => ({
+          key, icon: TAB_ICONS[key], label: t(`notifications:tabs.${key === 'config' ? 'configuration' : key}`),
+        })),
+        active: activeTab,
+        onChange: (key) => setActiveTab(key as TabKey),
+      }}
+    >
+      {activeTab === 'general' && <ChannelGeneralTab channel={channel} onRefresh={refreshQueries} />}
+      {activeTab === 'config' && <ChannelConfigTab channel={channel} onRefresh={refreshQueries} />}
+      {activeTab === 'events' && <ChannelEventsTab channel={channel} events={events || []} onRefresh={refreshQueries} />}
+      {activeTab === 'logs' && <ChannelLogsTab channelId={channel.id} />}
+      {activeTab === 'advanced' && (
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
+            <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
+          </div>
+          <div className="border border-red-500/20 rounded-lg p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-content-secondary">Delete this channel</p>
+                <p className="text-xs text-content-muted mt-0.5">This action cannot be undone. All logs for this channel will also be deleted.</p>
               </div>
+              <button onClick={handleDelete} disabled={deleteMutation.isPending}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors">
+                <TrashIcon className="h-4 w-4" /> {t('common:delete')}
+              </button>
             </div>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </DetailLayout>
   );
 }

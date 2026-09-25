@@ -5,10 +5,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ovhApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import DetailLayout from '../../components/DetailLayout';
 import OvhGeneralTab from './OvhGeneralTab';
 import type { CredentialDetail } from './OvhGeneralTab';
 import {
-  ArrowLeftIcon, CloudIcon, CheckCircleIcon, XCircleIcon,
+  CloudIcon, CheckCircleIcon, XCircleIcon,
   AdjustmentsHorizontalIcon, GlobeAltIcon, ExclamationTriangleIcon,
   TrashIcon, KeyIcon, ArrowPathIcon,
 } from '@heroicons/react/24/outline';
@@ -100,89 +101,54 @@ export default function OvhCredentialDetail() {
     }
   };
 
-  if (isLoading) {
-    return <div className="p-8 flex justify-center py-24"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" /></div>;
-  }
-
-  if (!credential) {
-    return (
-      <div className="p-8 max-w-5xl mx-auto">
-        <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('ovh:title')}
-        </button>
-        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
-      </div>
-    );
-  }
+  const back = { label: t('common:back'), onClick: () => navigate('/ovh') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!credential) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const domainCount = credential.domains.length;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/ovh')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('ovh:title')}
-      </button>
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-blue-500/20">
-            <CloudIcon className="h-7 w-7 text-blue-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{credential.name}</h1>
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.endpoint}</span>
-              {credential.isActive ? (
-                <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />Active</span>
-              ) : (
-                <span className="flex items-center text-xs text-red-400"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />Inactive</span>
-              )}
-            </div>
-          </div>
-        </div>
+    <DetailLayout
+      back={back}
+      icon={<div className="p-3 rounded-xl bg-blue-500/20"><CloudIcon className="h-7 w-7 text-blue-400" /></div>}
+      title={credential.name}
+      badges={<>
+        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.endpoint}</span>
+        {credential.isActive ? (
+          <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />Active</span>
+        ) : (
+          <span className="flex items-center text-xs text-red-400"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />Inactive</span>
+        )}
+      </>}
+      actions={
         <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-colors disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-spin' : ''}`} />
           {t('ovh:testConnection')}
         </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
-        {(['general', 'secrets', 'domains', 'advanced'] as TabKey[]).map((key) => {
-          const TabIcon = TAB_ICONS[key];
-          return (
-            <button key={key} onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === key ? 'bg-primary-600 text-content-primary' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
-              }`}>
-              <TabIcon className="h-4 w-4" />
-              {t(`ovh:tabs.${key}`)}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab Content */}
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        {activeTab === 'general' && (
-          <OvhGeneralTab credential={credential} isEditing={isEditing} editName={editName}
-            editEndpoint={editEndpoint} setEditName={setEditName} setEditEndpoint={setEditEndpoint}
-            onStartEdit={startEditing} onSave={saveInfo} onCancel={() => setIsEditing(false)}
-            onToggleActive={toggleActive} />
-        )}
-        {activeTab === 'secrets' && (
-          <SecretsTab secrets={secrets} setSecrets={setSecrets} onSave={saveSecrets} />
-        )}
-        {activeTab === 'domains' && (
-          <DomainsTab domains={credential.domains} navigate={navigate} />
-        )}
-        {activeTab === 'advanced' && (
-          <AdvancedTab domainCount={domainCount} onDelete={handleDelete} />
-        )}
-      </div>
-    </div>
+      }
+      tabs={{
+        items: (['general', 'secrets', 'domains', 'advanced'] as TabKey[]).map((key) => ({ key, icon: TAB_ICONS[key], label: t(`ovh:tabs.${key}`) })),
+        active: activeTab,
+        onChange: (key) => setActiveTab(key as TabKey),
+      }}
+    >
+      {activeTab === 'general' && (
+        <OvhGeneralTab credential={credential} isEditing={isEditing} editName={editName}
+          editEndpoint={editEndpoint} setEditName={setEditName} setEditEndpoint={setEditEndpoint}
+          onStartEdit={startEditing} onSave={saveInfo} onCancel={() => setIsEditing(false)}
+          onToggleActive={toggleActive} />
+      )}
+      {activeTab === 'secrets' && (
+        <SecretsTab secrets={secrets} setSecrets={setSecrets} onSave={saveSecrets} />
+      )}
+      {activeTab === 'domains' && (
+        <DomainsTab domains={credential.domains} navigate={navigate} />
+      )}
+      {activeTab === 'advanced' && (
+        <AdvancedTab domainCount={domainCount} onDelete={handleDelete} />
+      )}
+    </DetailLayout>
   );
 }
 
