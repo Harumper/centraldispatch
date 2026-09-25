@@ -9,8 +9,8 @@ import { getApiErrorMessage } from '../../lib/apiError';
 import GeneralSection from './GeneralSection';
 import BackendsSection from './BackendsSection';
 import ServiceRoutes from './ServiceRoutes';
+import DetailLayout from '../../components/DetailLayout';
 import {
-  ArrowLeftIcon,
   ArrowPathIcon,
   ServerIcon,
   TrashIcon,
@@ -89,94 +89,64 @@ export default function ServiceDetail() {
     }
   };
 
-  if (isLoading) {
-    return <div className="p-8 flex justify-center py-24"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" /></div>;
-  }
+  const back = { label: t('common:back'), onClick: () => navigate('/services') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!service) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
-  if (!service) {
-    return (
-      <div className="p-8 max-w-5xl mx-auto">
-        <button onClick={() => navigate('/services')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('services:title')}
-        </button>
-        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
-      </div>
-    );
-  }
+  const online = service.status === 'ONLINE';
+  const url = getServiceUrl(service);
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/services')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')} {t('services:title')}
-      </button>
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <div className={`p-3 rounded-xl ${service.status === 'ONLINE' ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
-            <ServerIcon className={`h-7 w-7 ${service.status === 'ONLINE' ? 'text-green-400' : 'text-content-secondary'}`} />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{service.name}</h1>
-            {getServiceUrl(service) && (
-              <p className="text-sm text-content-secondary font-mono mt-0.5">{getServiceUrl(service)}</p>
-            )}
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className={`text-xs px-2 py-0.5 rounded border ${statusColors[service.status]}`}>{service.status}</span>
-              {service.environment && (
-                <span className={`text-xs px-2 py-0.5 rounded ${envColors[service.environment] || 'bg-surface-tertiary text-content-secondary'}`}>{service.environment}</span>
-              )}
-            </div>
-          </div>
+    <DetailLayout
+      back={back}
+      icon={
+        <div className={`p-3 rounded-xl ${online ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
+          <ServerIcon className={`h-7 w-7 ${online ? 'text-green-400' : 'text-content-secondary'}`} />
         </div>
+      }
+      title={service.name}
+      subtitle={url && <span className="font-mono">{url}</span>}
+      badges={<>
+        <span className={`text-xs px-2 py-0.5 rounded border ${statusColors[service.status]}`}>{service.status}</span>
+        {service.environment && (
+          <span className={`text-xs px-2 py-0.5 rounded ${envColors[service.environment] || 'bg-surface-tertiary text-content-secondary'}`}>{service.environment}</span>
+        )}
+      </>}
+      actions={
         <button onClick={() => healthMut.mutate()} disabled={healthMut.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary text-content-secondary transition-colors">
           <ArrowPathIcon className={`h-4 w-4 ${healthMut.isPending ? 'animate-spin' : ''}`} /> {t('services:healthCheck')}
         </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
-        {(['general', 'backends', 'routes', 'advanced'] as TabKey[]).map((key) => {
-          const Icon = TAB_ICONS[key];
-          return (
-            <button key={key} onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
-              }`}>
-              <Icon className="h-4 w-4" />
-              {t(`services:tabs.${key}`)}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab Content */}
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        {activeTab === 'general' && <GeneralSection service={service} onRefresh={refreshQueries} />}
-        {activeTab === 'backends' && <BackendsSection service={service} onRefresh={refreshQueries} />}
-        {activeTab === 'routes' && <ServiceRoutes service={service} onRefresh={refreshQueries} />}
-        {activeTab === 'advanced' && (
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-              <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
-            </div>
-            <div className="border border-red-500/20 rounded-lg p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-content-secondary">{t('services:advanced.archiveService')}</p>
-                  <p className="text-xs text-content-muted mt-0.5">{t('services:advanced.restoreWithin30Days')}</p>
-                </div>
-                <button onClick={handleArchive}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
-                  <TrashIcon className="h-4 w-4" /> {t('services:archive')}
-                </button>
+      }
+      tabs={{
+        items: (['general', 'backends', 'routes', 'advanced'] as TabKey[]).map((key) => ({ key, label: t(`services:tabs.${key}`), icon: TAB_ICONS[key] })),
+        active: activeTab,
+        onChange: (key) => setActiveTab(key as TabKey),
+      }}
+    >
+      {activeTab === 'general' && <GeneralSection service={service} onRefresh={refreshQueries} />}
+      {activeTab === 'backends' && <BackendsSection service={service} onRefresh={refreshQueries} />}
+      {activeTab === 'routes' && <ServiceRoutes service={service} onRefresh={refreshQueries} />}
+      {activeTab === 'advanced' && (
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
+            <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
+          </div>
+          <div className="border border-red-500/20 rounded-lg p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-content-secondary">{t('services:advanced.archiveService')}</p>
+                <p className="text-xs text-content-muted mt-0.5">{t('services:advanced.restoreWithin30Days')}</p>
               </div>
+              <button onClick={handleArchive}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                <TrashIcon className="h-4 w-4" /> {t('services:archive')}
+              </button>
             </div>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </DetailLayout>
   );
 }
