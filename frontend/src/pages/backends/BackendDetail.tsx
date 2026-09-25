@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  ArrowLeftIcon, ServerStackIcon,
+  ServerStackIcon,
   AdjustmentsHorizontalIcon, LinkIcon, SignalIcon, ExclamationTriangleIcon,
   ArrowPathIcon, CheckCircleIcon, XCircleIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import DetailLayout from '../../components/DetailLayout';
 import type { Backend } from '../../types/models';
 import BackendGeneralTab from './GeneralTab';
 import BackendUsageTab from './UsageTab';
@@ -74,74 +75,52 @@ export default function BackendDetail() {
     if (ok) deleteMutation.mutate();
   };
 
-  if (isLoading || !backend) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-      </div>
-    );
-  }
+  const back = { label: t('common:back'), onClick: () => navigate('/backends') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!backend) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const usageCount = backend.services?.length || 0;
 
   return (
-    <div className="p-8">
-      <button onClick={() => navigate('/backends')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6">
-        <ArrowLeftIcon className="h-4 w-4" />
-        {t('backends:button.backToBackends')}
-      </button>
-
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <div className={`p-4 rounded-xl ${backend.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-            <ServerStackIcon className={`h-8 w-8 ${backend.reachable ? 'text-green-400' : 'text-red-400'}`} />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{backend.name}</h1>
-            <div className="flex items-center gap-3 mt-1">
-              <p className="text-content-secondary font-mono">{backend.host}</p>
-              <span className={`text-xs px-2 py-0.5 rounded inline-flex items-center gap-1 ${
-                backend.reachable ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-              }`}>
-                {backend.reachable ? <CheckCircleIcon className="h-3 w-3" /> : <XCircleIcon className="h-3 w-3" />}
-                {backend.reachable ? t('backends:detail.reachable') : t('backends:detail.unreachable')}
-              </span>
-              <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">
-                {t('backends:detail.servicesCount', { count: usageCount })}
-              </span>
-            </div>
-          </div>
+    <DetailLayout
+      back={back}
+      icon={
+        <div className={`p-3 rounded-xl ${backend.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
+          <ServerStackIcon className={`h-7 w-7 ${backend.reachable ? 'text-green-400' : 'text-red-400'}`} />
         </div>
+      }
+      title={backend.name}
+      subtitle={<span className="font-mono">{backend.host}</span>}
+      badges={<>
+        <span className={`text-xs px-2 py-0.5 rounded inline-flex items-center gap-1 ${
+          backend.reachable ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+        }`}>
+          {backend.reachable ? <CheckCircleIcon className="h-3 w-3" /> : <XCircleIcon className="h-3 w-3" />}
+          {backend.reachable ? t('backends:detail.reachable') : t('backends:detail.unreachable')}
+        </span>
+        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">
+          {t('backends:detail.servicesCount', { count: usageCount })}
+        </span>
+      </>}
+      actions={
         <button onClick={() => checkMutation.mutate()} disabled={checkMutation.isPending}
           className="flex items-center gap-2 px-4 py-2 bg-surface-secondary border border-border hover:border-primary-500 rounded-lg text-content-primary disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${checkMutation.isPending ? 'animate-spin' : ''}`} />
           {t('backends:button.checkNow')}
         </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-border mb-6">
-        {TAB_KEYS.map(({ key, label, Icon }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === key
-                ? 'border-primary-500 text-primary-400'
-                : 'border-transparent text-content-secondary hover:text-content-primary'
-            }`}>
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        {activeTab === 'general' && (
-          <BackendGeneralTab backend={backend} onSave={(data) => updateMutation.mutate(data)} isSaving={updateMutation.isPending} />
-        )}
-        {activeTab === 'usage' && <BackendUsageTab backend={backend} />}
-        {activeTab === 'health' && <BackendHealthTab backend={backend} onCheck={() => checkMutation.mutate()} isChecking={checkMutation.isPending} />}
-        {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
-      </div>
-    </div>
+      }
+      tabs={{
+        items: TAB_KEYS.map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
+        active: activeTab,
+        onChange: (key) => setActiveTab(key as TabKey),
+      }}
+    >
+      {activeTab === 'general' && (
+        <BackendGeneralTab backend={backend} onSave={(data) => updateMutation.mutate(data)} isSaving={updateMutation.isPending} />
+      )}
+      {activeTab === 'usage' && <BackendUsageTab backend={backend} />}
+      {activeTab === 'health' && <BackendHealthTab backend={backend} onCheck={() => checkMutation.mutate()} isChecking={checkMutation.isPending} />}
+      {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
+    </DetailLayout>
   );
 }
