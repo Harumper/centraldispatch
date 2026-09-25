@@ -35,12 +35,15 @@ describe('masterBusPath', () => {
     expect(centerY).toBe(MASTER_BOTTOM + MASTER_BUS_OFFSET);
     expect(centerY).toBeLessThan(WAF_TOP);
 
-    const ys = pathPoints(path).map(p => p.y);
+    const pts = pathPoints(path);
+    const ys = pts.map(p => p.y);
     // The horizontal run is on the bus…
     expect(ys).toContain(centerY);
-    // …and no point of the path is inside the WAF row (the old midpoint, ~500, was).
-    const inWafBand = ys.filter(y => y > WAF_TOP && y < WAF_BOTTOM);
-    expect(inWafBand).toEqual([]);
+    // …and inside the WAF row the path only ever moves vertically in the TARGET
+    // column (the final drop into dispatcher B): no horizontal travel there, so
+    // it cannot cross A's WAF card. (The old midpoint, mid-corridor, did.)
+    const inWafBand = pts.filter(p => p.y > WAF_TOP && p.y < WAF_BOTTOM);
+    expect(inWafBand.every(p => p.x === 680)).toBe(true);
     const oldMidpoint = (MASTER_BOTTOM + DISPATCHER_TOP) / 2;
     expect(oldMidpoint).toBeGreaterThan(WAF_TOP);
     expect(ys).not.toContain(oldMidpoint);

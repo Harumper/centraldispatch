@@ -7,7 +7,10 @@ export const NODE_H = 120;
 // Y position of each layer — not uniform so we can breathe around internet
 // and give domains more room below their dispatcher.
 // Index matches nodeLayer(): 0=internet, 1=master, 2=waf, 3=dispatcher, 4=domain, 5=service
-export const LAYER_Y = [0, 280, 440, 600, 880, 1080];
+// The master → WAF lane is 120px free (was 40px): the master bus runs mid-lane
+// and every output, WAF or dispatcher, drops vertically with room to read. Only
+// that gap changed; WAF → dispatcher stays 40px so the WAF hugs its dispatcher.
+export const LAYER_Y = [0, 280, 520, 680, 960, 1160];
 
 /**
  * Free vertical corridor between the bottom of the master row and the top of
