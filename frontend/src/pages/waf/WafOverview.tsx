@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { traefikApi } from '../../services/api';
 import { useWafStatuses } from '../../hooks/useWafStatus';
 import WafDispatcherRow from './WafDispatcherRow';
-import WafDrawer from './WafDrawer';
 import type { TraefikInstance } from '../../types';
 import type { AxiosResponse } from 'axios';
 
@@ -14,12 +12,10 @@ import type { AxiosResponse } from 'axios';
  * runtime state from getWafStatus, grouped per dispatcher (the sidecar
  * protects a whole dispatcher — never a single domain). Row actions (toggle =
  * intent, explicit deploy/undeploy/redeploy, persistent 502 banner) are wired
- * via useWafActions (C5); detail drawer lands in C6, logs in C7.
+ * via useWafActions (C5); the details link opens the dedicated /waf/:id page (W1).
  */
 export default function WafOverview() {
   const { t } = useTranslation('waf');
-  const [detailsId, setDetailsId] = useState<string | null>(null);
-
   const { data: instances, isLoading } = useQuery<TraefikInstance[]>({
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res: AxiosResponse) => res.data),
@@ -93,17 +89,10 @@ export default function WafOverview() {
             <span className="text-right">{t('overview.columns.actions')}</span>
           </div>
           {dispatchers.map(d => (
-            <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)}
-              onOpenDetails={() => setDetailsId(d.id)} />
+            <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} />
           ))}
         </div>
       )}
-
-      {/* Detail drawer — instance resolved live from the query data */}
-      {detailsId && (() => {
-        const selected = dispatchers.find(d => d.id === detailsId);
-        return selected ? <WafDrawer instance={selected} onClose={() => setDetailsId(null)} /> : null;
-      })()}
     </div>
   );
 }

@@ -34,7 +34,7 @@
     "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF",
     "details": "Details"
   },
-  "drawer": {
+  "detail": {
     "openInstance": "Open instance page",
     "unsavedTitle": "Unsaved changes",
     "unsavedText": "Modified exclusions have not been saved. Close and lose these changes?",

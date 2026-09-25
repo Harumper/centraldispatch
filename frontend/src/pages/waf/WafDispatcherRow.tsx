@@ -12,8 +12,6 @@ import type { TraefikInstance, WafMode, WafLevel } from '../../types';
 interface WafDispatcherRowProps {
   instance: TraefikInstance;
   statusQuery?: UseQueryResult<WafStatusData>;
-  /** C6: opens the detail drawer (WafSection composition). */
-  onOpenDetails: () => void;
 }
 
 const SELECT_CLS = 'w-full px-2 py-1 bg-surface-tertiary border border-border-secondary rounded text-xs text-content-primary disabled:opacity-50';
@@ -25,7 +23,7 @@ const BTN_CLS = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-m
  * toggle = intent only (D2, no auto-deploy), then an explicit action button
  * per REAL state; the 502 route-not-flipped shows as a persistent banner.
  */
-export default function WafDispatcherRow({ instance, statusQuery, onOpenDetails }: WafDispatcherRowProps) {
+export default function WafDispatcherRow({ instance, statusQuery }: WafDispatcherRowProps) {
   const { t } = useTranslation(['waf', 'containers']);
   const confirm = useConfirm();
   const { deploy, undeploy, redeploy, updateSettings, routingError } = useWafActions(instance.id);
@@ -146,13 +144,14 @@ export default function WafDispatcherRow({ instance, statusQuery, onOpenDetails 
           {statusQuery?.data?.routesTotal ?? '—'}
         </div>
 
-        {/* Action per real state + details drawer */}
+        {/* Action per real state + link to the dedicated WAF page (W1); the
+            dispatcher name above still links to the INSTANCE page. */}
         <div className="pt-0.5 flex justify-end items-start gap-1.5">
           {actionButton()}
-          <button onClick={onOpenDetails} title={t('waf:overview.details')}
+          <Link to={`/waf/${instance.id}`} title={t('waf:overview.details')} aria-label={t('waf:overview.details')}
             className="p-1.5 text-content-secondary hover:text-content-primary rounded-lg hover:bg-surface-tertiary transition-colors">
             <InformationCircleIcon className="h-4 w-4" />
-          </button>
+          </Link>
         </div>
       </div>
 

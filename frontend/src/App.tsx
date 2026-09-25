@@ -24,6 +24,7 @@ import DomainNew from './pages/domains/DomainNew';
 import InstanceDetail from './pages/containers/InstanceDetail';
 import ContainerNew from './pages/containers/ContainerNew';
 import WafOverview from './pages/waf/WafOverview';
+import WafDetail from './pages/waf/WafDetail';
 import Login from './pages/Login';
 import Documentation from './pages/Documentation';
 import Notifications from './pages/Notifications';
@@ -92,6 +93,7 @@ function App() {
         <Route path="domains/new" element={<DomainNew />} />
         <Route path="domains/:id" element={<DomainDetail />} />
         <Route path="waf" element={<WafOverview />} />
+        <Route path="waf/:instanceId" element={<WafDetail />} />
         <Route path="containers" element={<Containers />} />
         <Route path="containers/new" element={<ContainerNew />} />
         <Route path="containers/:id" element={<InstanceDetail />} />
