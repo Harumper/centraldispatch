@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  ArrowLeftIcon, ShieldCheckIcon, CheckCircleIcon,
+  ShieldCheckIcon, CheckCircleIcon,
   XCircleIcon, TrashIcon,
 } from '@heroicons/react/24/outline';
 import { usersApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import DetailLayout from '../../components/DetailLayout';
 import { useAuthStore } from '../../stores/authStore';
 import { formatDate } from '../../utils/formatDate';
 import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
@@ -97,106 +98,90 @@ export default function UserDetail() {
     }
   };
 
-  if (isLoading) return (
-    <div className="p-8"><div className="max-w-3xl mx-auto animate-pulse space-y-4">
-      <div className="h-8 bg-surface-tertiary rounded w-48" /><div className="h-64 bg-surface-secondary rounded-xl" />
-    </div></div>
-  );
-
-  if (!user) return (
-    <div className="p-8 text-center text-content-secondary">{t('common:errors.notFound')}</div>
-  );
+  const back = { label: t('common:back'), onClick: () => navigate('/users') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!user) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const roleBadge = ROLE_BADGES[user.role];
   const statusBadge = STATUS_BADGES[user.status];
   const isSelf = user.email === currentUser?.email;
 
   return (
-    <div className="p-8">
-      <div className="max-w-3xl mx-auto">
-        {/* Back + header */}
-        <button onClick={() => navigate('/users')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6">
-          <ArrowLeftIcon className="h-4 w-4" /> {t('users:title')}
-        </button>
-
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-surface-tertiary flex items-center justify-center border border-border">
-              <span className="text-2xl font-medium text-content-secondary">{(user.name || user.email).charAt(0).toUpperCase()}</span>
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-content-primary">{user.name || user.email}</h1>
-              <p className="text-content-secondary">{user.email}{isSelf && <span className="ml-2 text-xs text-primary-400">({t('users:detail.you')})</span>}</p>
-            </div>
-          </div>
+    <DetailLayout
+      back={back}
+      maxWidth="3xl"
+      card={false}
+      icon={
+        <div className="w-14 h-14 rounded-full bg-surface-tertiary flex items-center justify-center border border-border" data-testid="user-avatar">
+          <span className="text-2xl font-medium text-content-secondary">{(user.name || user.email).charAt(0).toUpperCase()}</span>
+        </div>
+      }
+      title={user.name || user.email}
+      subtitle={<>{user.email}{isSelf && <span className="ml-2 text-xs text-primary-400">({t('users:detail.you')})</span>}</>}
+      badges={<>
+        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${roleBadge.color}`}>
+          <roleBadge.icon className="h-3 w-3" /> {roleBadge.label}
+        </span>
+        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${statusBadge.color}`}>
+          <statusBadge.icon className="h-3 w-3" /> {statusBadge.label}
+        </span>
+      </>}
+      belowHeader={user.status === 'PENDING' && (
+        <div className="mb-6 bg-orange-900/30 border border-orange-600 rounded-xl p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${roleBadge.color}`}>
-              <roleBadge.icon className="h-3 w-3" /> {roleBadge.label}
-            </span>
-            <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${statusBadge.color}`}>
-              <statusBadge.icon className="h-3 w-3" /> {statusBadge.label}
-            </span>
+            <ShieldCheckIcon className="h-5 w-5 text-orange-400" />
+            <h3 className="font-medium text-orange-300">{t('users:detail.pendingTitle')}</h3>
+          </div>
+          <div className="flex items-end gap-3">
+            <div className="flex-1">
+              <label className="block text-sm text-orange-300 mb-1">{t('users:detail.assignRole')}</label>
+              <select value={approveRole} onChange={(e) => setApproveRole(e.target.value as UserRole)}
+                className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary">
+                <option value="VIEWER">{t('users:form.roleViewer')}</option>
+                <option value="OPERATOR">{t('users:form.roleOperator')}</option>
+                <option value="ADMIN">{t('users:form.roleAdmin')}</option>
+              </select>
+            </div>
+            <button onClick={() => approveMutation.mutate(approveRole)} disabled={approveMutation.isPending}
+              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
+              <CheckCircleIcon className="h-4 w-4" /> {t('users:approve')}
+            </button>
+            <button onClick={() => rejectMutation.mutate()} disabled={rejectMutation.isPending}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
+              <XCircleIcon className="h-4 w-4" /> {t('users:reject')}
+            </button>
           </div>
         </div>
-
-        {/* Pending approval banner */}
-        {user.status === 'PENDING' && (
-          <div className="mb-6 bg-orange-900/30 border border-orange-600 rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheckIcon className="h-5 w-5 text-orange-400" />
-              <h3 className="font-medium text-orange-300">{t('users:detail.pendingTitle')}</h3>
-            </div>
-            <div className="flex items-end gap-3">
-              <div className="flex-1">
-                <label className="block text-sm text-orange-300 mb-1">{t('users:detail.assignRole')}</label>
-                <select value={approveRole} onChange={(e) => setApproveRole(e.target.value as UserRole)}
-                  className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary">
-                  <option value="VIEWER">{t('users:form.roleViewer')}</option>
-                  <option value="OPERATOR">{t('users:form.roleOperator')}</option>
-                  <option value="ADMIN">{t('users:form.roleAdmin')}</option>
-                </select>
-              </div>
-              <button onClick={() => approveMutation.mutate(approveRole)} disabled={approveMutation.isPending}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
-                <CheckCircleIcon className="h-4 w-4" /> {t('users:approve')}
-              </button>
-              <button onClick={() => rejectMutation.mutate()} disabled={rejectMutation.isPending}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
-                <XCircleIcon className="h-4 w-4" /> {t('users:reject')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Info / Edit form */}
-        <div className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-content-primary">{t('users:detail.information')}</h2>
-            {!editing && <button onClick={startEditing} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>}
-          </div>
-
-          {editing && form ? (
-            <EditForm form={form} setForm={setForm} busy={updateMutation.isPending} onSave={handleSave} onCancel={cancelEditing} />
-          ) : (
-            <ReadView user={user} />
-          )}
+      )}
+    >
+      {/* Info / Edit form — the page keeps its own cards (the danger zone is a second one). */}
+      <div className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-content-primary">{t('users:detail.information')}</h2>
+          {!editing && <button onClick={startEditing} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>}
         </div>
 
-        {/* Danger zone */}
-        {!isSelf && (
-          <div className="mt-6 bg-surface-secondary rounded-xl border border-red-500/30 p-6">
-            <h3 className="text-sm font-semibold text-red-400 uppercase mb-3">{t('common:dangerZone')}</h3>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-content-secondary">{t('users:detail.deleteWarning')}</p>
-              <button onClick={handleDelete} disabled={deleteMutation.isPending}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50">
-                <TrashIcon className="h-4 w-4" /> {t('users:deleteUser')}
-              </button>
-            </div>
-          </div>
+        {editing && form ? (
+          <EditForm form={form} setForm={setForm} busy={updateMutation.isPending} onSave={handleSave} onCancel={cancelEditing} />
+        ) : (
+          <ReadView user={user} />
         )}
       </div>
-    </div>
+
+      {/* Danger zone */}
+      {!isSelf && (
+        <div className="mt-6 bg-surface-secondary rounded-xl border border-red-500/30 p-6">
+          <h3 className="text-sm font-semibold text-red-400 uppercase mb-3">{t('common:dangerZone')}</h3>
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-content-secondary">{t('users:detail.deleteWarning')}</p>
+            <button onClick={handleDelete} disabled={deleteMutation.isPending}
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50">
+              <TrashIcon className="h-4 w-4" /> {t('users:deleteUser')}
+            </button>
+          </div>
+        </div>
+      )}
+    </DetailLayout>
   );
 }
 
