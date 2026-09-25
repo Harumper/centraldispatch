@@ -54,6 +54,18 @@ const tab = (key: string) => screen.getByRole('tab', { name: new RegExp(`waf:det
 describe('WafDetail', () => {
   beforeEach(() => { state.instance = { ...base }; state.updateWafSettings.mockClear(); });
 
+  it('layout contract (DetailLayout, card=false): centered container, shared tab bar with the pattern classes, own cards, no single p-8 card', async () => {
+    const { container } = renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50');
+    expect(screen.getAllByRole('tab')[0].className).toContain('px-5 py-2.5 rounded-lg');
+    expect(screen.getByText('DISPATCHER')).toHaveClass('text-xs', 'px-2');
+    expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).toBeNull();
+    expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-6')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /common:back/ })).toBeInTheDocument();
+  });
+
   it('header owns ONE status badge and the actions; three tabs; config shown first', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'corp-demo' })).toBeInTheDocument();

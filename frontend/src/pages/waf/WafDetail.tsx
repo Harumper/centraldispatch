@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeftIcon, ArrowTopRightOnSquareIcon, ShieldCheckIcon,
+  ArrowTopRightOnSquareIcon, ShieldCheckIcon,
   AdjustmentsHorizontalIcon, ShieldExclamationIcon, DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosResponse } from 'axios';
@@ -19,6 +19,7 @@ import WafExclusionsPanel from '../containers/WafExclusionsPanel';
 import WafEnableEmptyState from '../containers/WafEnableEmptyState';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import WafEventsLog from './WafEventsLog';
+import DetailLayout from '../../components/DetailLayout';
 import type { TraefikInstance } from '../../types';
 
 type TabKey = 'config' | 'exclusions' | 'events';
@@ -75,78 +76,49 @@ export default function WafDetail() {
     }
   };
 
-  const backButton = (
-    <button onClick={() => leaveTo('/waf')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
-      <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
-    </button>
-  );
-
-  if (isLoading) {
-    return <div className="p-8 flex justify-center py-24"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" /></div>;
-  }
-  if (!instance) {
-    return (
-      <div className="p-8">
-        {backButton}
-        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
-      </div>
-    );
-  }
+  const back = { label: t('common:back'), onClick: () => leaveTo('/waf') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!instance) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const isWafDeployed = !!instance.wafContainerName;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      {backButton}
-
-      {/* Header — same skeleton as InstanceDetail / DomainDetail */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-amber-500/20">
-            <ShieldCheckIcon className="h-7 w-7 text-amber-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{instance.name}</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{instance.role}</span>
-              {instance.wafEnabled && (
-                <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={statusQuery.data?.status} />
-              )}
-              {isWafDeployed && <span className="text-xs text-content-muted font-mono">{instance.wafContainerName}</span>}
-              <button onClick={() => leaveTo(`/containers/${instance.id}`)}
-                className="inline-flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 transition-colors">
-                {t('waf:detail.openInstance')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        </div>
+    <DetailLayout
+      back={back}
+      card={false}
+      icon={<div className="p-3 rounded-xl bg-amber-500/20"><ShieldCheckIcon className="h-7 w-7 text-amber-400" /></div>}
+      title={instance.name}
+      badges={<>
+        <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{instance.role}</span>
         {instance.wafEnabled && (
-          <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status}
-            deploy={deploy} redeploy={redeploy} undeploy={undeploy} onRemove={handleRemoveWaf} />
+          <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={statusQuery.data?.status} />
         )}
-      </div>
-      {routingError && (
+        {isWafDeployed && <span className="text-xs text-content-muted font-mono">{instance.wafContainerName}</span>}
+        <button onClick={() => leaveTo(`/containers/${instance.id}`)}
+          className="inline-flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 transition-colors">
+          {t('waf:detail.openInstance')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
+        </button>
+      </>}
+      actions={instance.wafEnabled && (
+        <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status}
+          deploy={deploy} redeploy={redeploy} undeploy={undeploy} onRemove={handleRemoveWaf} />
+      )}
+      belowHeader={routingError && (
         <div className="mb-6">
           <WafRoutingErrorBanner message={routingError} onRetry={() => redeploy.mutate()} retryPending={redeploy.isPending} />
         </div>
       )}
-
+      tabs={instance.wafEnabled ? {
+        items: TABS.map(({ key, icon }) => ({ key, icon, label: t(`waf:detail.tabs.${key}`) })),
+        active: activeTab,
+        onChange: (key) => setActiveTab(key as TabKey),
+      } : undefined}
+    >
       {!instance.wafEnabled ? (
         <WafEnableEmptyState instanceId={instance.id} onEnabled={onRefresh} />
       ) : (
         <>
-          <div className="flex gap-2 mb-6 flex-wrap" role="tablist">
-            {TABS.map(({ key, icon: Icon }) => (
-              <button key={key} role="tab" aria-selected={activeTab === key} onClick={() => setActiveTab(key)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                  activeTab === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
-                }`}>
-                <Icon className="h-4 w-4" /> {t(`waf:detail.tabs.${key}`)}
-              </button>
-            ))}
-          </div>
-
-          {/* Panels stay mounted: unsaved edits survive a tab switch. */}
+          {/* Panels stay mounted: unsaved edits survive a tab switch. The page owns its cards (card=false). */}
           <div hidden={activeTab !== 'config'} className="bg-surface-secondary rounded-xl border border-border p-6">
             <WafConfigGrid instance={instance} network={statusQuery.data?.network} updateSettings={updateSettings} />
           </div>
@@ -162,6 +134,6 @@ export default function WafDetail() {
           </div>
         </>
       )}
-    </div>
+    </DetailLayout>
   );
 }
