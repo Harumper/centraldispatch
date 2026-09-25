@@ -1,0 +1,38 @@
+/**
+ * Lot 1 ACME — the cleaned domain form payload must stay accepted by the strict
+ * schemas (the dockerNetwork lesson: never remove a form field the schema needs
+ * without proving the new shape). Mirrors EXPECTED_CREATE_PAYLOAD in
+ * frontend/src/pages/domains/DomainNew.test.tsx.
+ */
+import { describe, it, expect } from '@jest/globals';
+import { CreateDomainSchema, UpdateDomainSchema } from '../src/schemas/domain.js';
+
+const createPayload = {
+  name: 'example.test', description: '', provider: 'MANUAL', traefikId: null,
+  certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
+};
+
+describe('CreateDomainSchema — cleaned DomainNew payload', () => {
+  it('accepts the payload without autoSync / ovhCredentialId', () => {
+    const r = CreateDomainSchema.safeParse(createPayload);
+    expect(r.success).toBe(true);
+  });
+
+  it('accepts every provider the form still offers', () => {
+    for (const provider of ['OVH', 'MANUAL', 'LOCAL']) {
+      expect(CreateDomainSchema.safeParse({ ...createPayload, provider }).success).toBe(true);
+    }
+  });
+
+  it('still tolerates the old optional fields (other clients, snapshots) — they are optional, not removed', () => {
+    expect(CreateDomainSchema.safeParse({ ...createPayload, autoSync: false, ovhCredentialId: null }).success).toBe(true);
+  });
+});
+
+describe('UpdateDomainSchema — DomainDetail payload', () => {
+  it('accepts the edit payload without ovhCredentialId (column left untouched by Prisma)', () => {
+    const r = UpdateDomainSchema.safeParse({ ...createPayload, description: 'x' });
+    expect(r.success).toBe(true);
+    if (r.success) expect('ovhCredentialId' in r.data).toBe(false);
+  });
+});

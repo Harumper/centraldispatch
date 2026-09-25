@@ -4,7 +4,6 @@
   "addDomain": "Add Domain",
   "caRoot": "CA Root",
   "details": "Domain Details",
-  "sync": "Sync",
   "noDomains": "No domains configured yet",
   "newPage": {
     "title": "New domain",

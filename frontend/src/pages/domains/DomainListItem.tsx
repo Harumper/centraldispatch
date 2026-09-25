@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, ArrowPathIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
 import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
 import type { DomainWithCounts } from './types';
@@ -10,9 +10,9 @@ const providerColors: Record<string, string> = {
   MANUAL: 'bg-gray-500/20 text-gray-300', LOCAL: 'bg-purple-500/20 text-purple-300',
 };
 
-interface Props { domain: DomainWithCounts; hasLocalDns?: boolean; onSync?: (id: string) => void }
+interface Props { domain: DomainWithCounts; hasLocalDns?: boolean }
 
-export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props) {
+export default function DomainListItem({ domain: d, hasLocalDns }: Props) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const hasSyncError = d.syncStatus === 'SYNC_FAILED';
@@ -48,7 +48,6 @@ export default function DomainListItem({ domain: d, hasLocalDns, onSync }: Props
       badges={badges}
       meta={meta}
       detailTo={`/domains/${d.id}`}
-      primaryAction={onSync && d.provider === 'OVH' && d.ovhCredentialId && !hasLocalDns ? { label: t('domains:sync', 'Sync'), icon: ArrowPathIcon, onClick: () => onSync(d.id) } : undefined}
     />
   );
 }

@@ -2,6 +2,6 @@ import type { DomainFormData } from './GeneralTab';
 
 export const DOMAIN_FORM_INITIAL: DomainFormData = {
   name: '', description: '', provider: 'MANUAL', traefikId: '',
-  autoSync: false, certificateType: 'LETSENCRYPT', ovhCredentialId: '',
+  certificateType: 'LETSENCRYPT',
   wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
 };

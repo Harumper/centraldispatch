@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Domain, TraefikInstance, OvhCredential, WwwRedirect } from '../../types/models';
+import type { Domain, TraefikInstance, WwwRedirect } from '../../types/models';
 
 export type DomainProvider = 'MANUAL' | 'OVH' | 'CLOUDFLARE' | 'LOCAL';
 export type CertificateType = 'LETSENCRYPT' | 'MKCERT' | 'MANUAL' | 'NONE';
@@ -10,9 +10,7 @@ export interface DomainFormData {
   description: string;
   provider: DomainProvider;
   traefikId: string;
-  autoSync: boolean;
   certificateType: CertificateType;
-  ovhCredentialId: string;
   wildcardSans: string[];
   wwwRedirect: WwwRedirect;
   forceHttps: boolean;
@@ -26,13 +24,11 @@ interface GeneralTabProps {
   setFormData: React.Dispatch<React.SetStateAction<DomainFormData>>;
   editingDomain: Domain | null;
   instances: TraefikInstance[] | undefined;
-  ovhCredentials?: OvhCredential[];
-  hasLocalDns?: boolean;
   onSubmit: (e: FormEvent) => void;
   onCancel: () => void;
 }
 
-export default function GeneralTab({ formData, setFormData, editingDomain, instances, ovhCredentials, hasLocalDns, onSubmit, onCancel }: GeneralTabProps) {
+export default function GeneralTab({ formData, setFormData, editingDomain, instances, onSubmit, onCancel }: GeneralTabProps) {
   const { t } = useTranslation(['domains', 'common']);
 
   return (
@@ -62,38 +58,10 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.provider', 'DNS Provider')}</label>
             <select value={formData.provider} onChange={e => setFormData({ ...formData, provider: e.target.value as DomainProvider })} className={inputClass}>
               <option value="OVH">OVH</option>
-              <option value="CLOUDFLARE">Cloudflare</option>
               <option value="MANUAL">Manual</option>
               <option value="LOCAL">Local</option>
             </select>
           </div>
-          {formData.provider === 'OVH' && ovhCredentials && ovhCredentials.length > 0 && (
-            <div>
-              <label className="block text-sm text-content-secondary mb-1">{t('domains:general.ovhCredential', 'OVH Credential')}</label>
-              <select value={formData.ovhCredentialId} onChange={e => setFormData({ ...formData, ovhCredentialId: e.target.value })} className={inputClass}>
-                <option value="">{t('domains:general.selectCredential', 'Select a credential...')}</option>
-                {ovhCredentials.map(c => <option key={c.id} value={c.id}>{c.name} ({c.endpoint})</option>)}
-              </select>
-              {!formData.ovhCredentialId && (
-                <p className="text-xs text-yellow-400 mt-1">{t('domains:general.credentialRequired', 'An OVH credential is required for DNS sync')}</p>
-              )}
-            </div>
-          )}
-          {formData.provider === 'OVH' && formData.ovhCredentialId && !hasLocalDns && (
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={formData.autoSync}
-                onChange={e => setFormData({ ...formData, autoSync: e.target.checked })}
-                className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
-              <span className="text-sm text-content-secondary">{t('domains:general.autoSync', 'Auto-sync DNS records with OVH')}</span>
-            </label>
-          )}
-          {formData.provider === 'OVH' && hasLocalDns && (
-            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
-              This domain is resolved by the internal DNS. OVH sync is disabled to prevent
-              public exposure of LAN-only records. The OVH credential is still used for
-              the Let&apos;s Encrypt DNS-01 challenge (TXT record only).
-            </div>
-          )}
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.traefikInstance')}</label>
             <select value={formData.traefikId} onChange={e => setFormData({ ...formData, traefikId: e.target.value })} className={inputClass}>

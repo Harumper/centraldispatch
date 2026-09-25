@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { domainApi, traefikApi, ovhApi, dynhostApi, routeApi, dnsApi } from '../../services/api';
+import { domainApi, traefikApi, dynhostApi, routeApi } from '../../services/api';
 import type { AxiosError } from 'axios';
 import { useConfirm } from '../../hooks/useConfirm';
 import { getApiErrorMessage } from '../../lib/apiError';
@@ -26,7 +26,7 @@ import {
   ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import ExportModal from '../../components/ExportModal';
-import type { Domain, TraefikInstance, OvhCredential, Route } from '../../types/models';
+import type { Domain, TraefikInstance, Route } from '../../types/models';
 
 type TabKey = 'general' | 'certificate' | 'dynhost' | 'dns' | 'routes' | 'advanced';
 
@@ -70,18 +70,6 @@ export default function DomainDetail() {
     queryFn: () => traefikApi.getInstances().then((res) => res.data),
   });
 
-  const { data: ovhCredentials } = useQuery<OvhCredential[]>({
-    queryKey: ['ovh-credentials'],
-    queryFn: () => ovhApi.getCredentials().then((res) => res.data),
-  });
-
-  const { data: localDnsCheck } = useQuery<{ exists: boolean }>({
-    queryKey: ['dns-zone-check', domain?.name],
-    queryFn: () => dnsApi.checkLocal(domain!.name).then((res) => res.data),
-    enabled: !!domain?.name,
-  });
-  const hasLocalDns = !!localDnsCheck?.exists;
-
   const { data: publicIp } = useQuery<string>({
     queryKey: ['public-ip'],
     queryFn: () => dynhostApi.getPublicIp().then((res) => res.data.ip),
@@ -95,9 +83,7 @@ export default function DomainDetail() {
         description: domain.description || '',
         provider: domain.provider,
         traefikId: domain.traefikId || '',
-        autoSync: domain.autoSync,
         certificateType: domain.certificateType || 'LETSENCRYPT',
-        ovhCredentialId: domain.ovhCredentialId || '',
         wildcardSans: domain.wildcardSans || [],
         wwwRedirect: domain.wwwRedirect || 'NONE',
         forceHttps: domain.forceHttps !== false,
@@ -164,7 +150,6 @@ export default function DomainDetail() {
     updateMutation.mutate({
       ...formData,
       traefikId: formData.traefikId || null,
-      ovhCredentialId: formData.ovhCredentialId || null,
     });
   };
 
@@ -251,7 +236,7 @@ export default function DomainDetail() {
       <div className="bg-surface-secondary rounded-xl border border-border p-8">
         {activeTab === 'general' && (
           <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
-            instances={instances} ovhCredentials={ovhCredentials} hasLocalDns={hasLocalDns}
+            instances={instances}
             onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
         )}
         {activeTab === 'certificate' && (

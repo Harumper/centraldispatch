@@ -4,7 +4,6 @@
   "addDomain": "Ajouter un domaine",
   "caRoot": "Certificat racine",
   "details": "Détails du domaine",
-  "sync": "Synchroniser",
   "noDomains": "Aucun domaine configuré pour le moment",
   "newPage": {
     "title": "Nouveau domaine",

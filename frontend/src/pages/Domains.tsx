@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { domainApi, ovhApi, certificateApi, dnsApi } from '../services/api';
+import { domainApi, certificateApi, dnsApi } from '../services/api';
 import { GlobeAltIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import type { DomainWithCounts } from './domains/types';
 import { DataView } from '../components/DataView';
@@ -11,7 +11,6 @@ import DomainGridItem from './domains/DomainGridItem';
 
 export default function Domains() {
   const { t } = useTranslation(['domains', 'common']);
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [syncStatusFilter, setSyncStatusFilter] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
@@ -35,12 +34,6 @@ export default function Domains() {
     }
     return s;
   }, [dnsZones]);
-
-  const syncMutation = useMutation({
-    mutationFn: (id: string) => ovhApi.syncDomain(id),
-    onSuccess: () => { toast.success('Sync completed'); queryClient.invalidateQueries({ queryKey: ['domains'] }); },
-    onError: (error: { response?: { data?: { error?: string } } }) => toast.error(error.response?.data?.error || 'Sync failed'),
-  });
 
   const filtered = useMemo(() => {
     if (!domains) return [];
@@ -75,7 +68,7 @@ export default function Domains() {
       data={filtered}
       isLoading={isLoading}
       keyExtractor={(d) => d.id}
-      renderListItem={(d) => <DomainListItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} onSync={(id) => syncMutation.mutate(id)} />}
+      renderListItem={(d) => <DomainListItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} />}
       renderGridItem={(d) => <DomainGridItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} />}
       searchPlaceholder={t('domains:searchPlaceholder', 'Search domains...')}
       searchValue={search}
