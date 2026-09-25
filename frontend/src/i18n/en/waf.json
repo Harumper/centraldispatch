@@ -38,7 +38,14 @@
     "openInstance": "Open instance page",
     "unsavedTitle": "Unsaved changes",
     "unsavedText": "Modified exclusions have not been saved. Close and lose these changes?",
-    "unsavedConfirm": "Close without saving"
+    "unsavedConfirm": "Close without saving",
+    "tabs": {
+      "config": "Configuration",
+      "exclusions": "Exclusions",
+      "events": "Events"
+    },
+    "exclusionsNeedContainer": "Deploy the WAF container first: rule exclusions apply to a running WAF.",
+    "eventsNeedContainer": "No WAF container yet — events appear once it is deployed."
   },
   "toasts": {
     "deployed": "WAF deployed — traffic is filtered",

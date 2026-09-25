@@ -1,7 +1,7 @@
 /**
- * W1: the dedicated /waf/:instanceId page wraps the shared WAF components
- * (WafSection + exclusions, events log, enable CTA) instead of the drawer, and
- * the "unsaved exclusions" protection is now a NAVIGATION guard.
+ * W1/W2: the dedicated /waf/:instanceId page. Header owns the status badge and
+ * the actions (no duplicate), content is tabbed, mode/level are edited inline
+ * (single edit surface), and unsaved exclusions guard navigation.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -12,13 +12,15 @@ import { ConfirmProvider } from '../../components/ConfirmModal';
 import WafDetail from './WafDetail';
 import type { TraefikInstance } from '../../types/models';
 
-const instance = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, updateWafSettings: vi.fn(async () => ({ data: {} })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: {
-    getInstance: async () => ({ data: instance.current }),
+    getInstance: async () => ({ data: state.instance }),
     getWafStatus: async () => ({ data: { enabled: true, status: 'RUNNING', network: 'cd-ctrl-corp-demo', routesTotal: 3 } }),
     getWafExclusions: async () => ({ data: { exclusions: [{ path: '/oauth/', ruleIds: ['930120'], description: 'OAuth' }] } }),
     getWafExclusionPresets: async () => ({ data: [] }),
+    updateWafSettings: state.updateWafSettings,
+    deployWaf: vi.fn(), undeployWaf: vi.fn(), redeployWaf: vi.fn(),
   },
 }));
 vi.mock('./WafEventsLog', () => ({ default: () => <div data-testid="events-log" /> }));
@@ -47,47 +49,73 @@ function renderPage() {
     </QueryClientProvider>
   );
 }
+const tab = (key: string) => screen.getByRole('tab', { name: new RegExp(`waf:detail.tabs.${key}`) });
 
 describe('WafDetail', () => {
-  beforeEach(() => { instance.current = { ...base }; });
+  beforeEach(() => { state.instance = { ...base }; state.updateWafSettings.mockClear(); });
 
-  it('WAF enabled → header with real status, section + exclusions + events log, instance link', async () => {
+  it('header owns ONE status badge and the actions; three tabs; config shown first', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'corp-demo' })).toBeInTheDocument();
-    // Badge in the page header AND in WafSection's own header (W1 keeps the section as-is).
-    expect((await screen.findAllByText('waf.statusRunning')).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Web Application Firewall')).toBeInTheDocument();
-    expect(await screen.findByText(/Rule Exclusions \(1\)/)).toBeInTheDocument();
-    expect(screen.getByTestId('events-log')).toBeInTheDocument();
-    expect(screen.getByText('waf:detail.openInstance')).toBeInTheDocument();
+    expect(await screen.findAllByText('waf.statusRunning')).toHaveLength(1);
+    expect(screen.getByText('waf:overview.actionUndeploy')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getByLabelText('containers:waf.mode')).toBeVisible();
+    expect(screen.getByTestId('events-log')).not.toBeVisible();
   });
 
-  it('WAF not enabled → enable CTA only', async () => {
-    instance.current = { ...base, wafEnabled: false, wafContainerName: null };
+  it('mode/level edited inline → PATCH settings with both values; Save disabled until changed', async () => {
+    renderPage();
+    const mode = await screen.findByLabelText('containers:waf.mode');
+    const save = screen.getByText('common:save');
+    expect(save).toBeDisabled();
+    await userEvent.selectOptions(mode, 'DETECT');
+    await userEvent.selectOptions(screen.getByLabelText('containers:waf.paranoiaLevel'), 'HIGH');
+    expect(save).toBeEnabled();
+    await userEvent.click(save);
+    await waitFor(() => expect(state.updateWafSettings).toHaveBeenCalledWith('i1', { wafMode: 'DETECT', wafLevel: 'HIGH' }));
+    expect(screen.getByText(/containers:form.wafEditHint/)).toBeInTheDocument(); // live container → redeploy reminder
+  });
+
+  it('tabs switch panels; exclusions and events are there', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await userEvent.click(tab('exclusions'));
+    expect(await screen.findByText(/Rule Exclusions \(1\)/)).toBeVisible();
+    expect(screen.getByLabelText('containers:waf.mode')).not.toBeVisible();
+    await userEvent.click(tab('events'));
+    expect(screen.getByTestId('events-log')).toBeVisible();
+  });
+
+  it('WAF not enabled → enable CTA, no tabs, no actions', async () => {
+    state.instance = { ...base, wafEnabled: false, wafContainerName: null };
     renderPage();
     expect(await screen.findByText('waf.notEnabledTitle')).toBeInTheDocument();
-    expect(screen.queryByText('Web Application Firewall')).toBeNull();
-    expect(screen.queryByTestId('events-log')).toBeNull();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByText('waf:overview.actionUndeploy')).toBeNull();
   });
 
-  it('back and instance links navigate immediately when nothing is dirty', async () => {
+  it('instance link navigates immediately when nothing is dirty', async () => {
     renderPage();
-    await screen.findByText(/Rule Exclusions/);
+    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
     await userEvent.click(screen.getByText('waf:detail.openInstance'));
     expect(await screen.findByTestId('instance-page')).toBeInTheDocument();
   });
 
-  it('unsaved exclusion edit → leaving asks first; cancel stays, confirm leaves', async () => {
+  it('unsaved exclusion edit survives a tab switch and guards leaving: cancel stays, confirm leaves', async () => {
     renderPage();
-    await screen.findByText(/Rule Exclusions/);
-    await userEvent.type(screen.getByPlaceholderText(/URL Path/), '/api/');
+    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await userEvent.click(tab('exclusions'));
+    await userEvent.type(await screen.findByPlaceholderText(/URL Path/), '/api/');
+    await userEvent.click(tab('config'));
+    await userEvent.click(tab('exclusions'));
+    expect(screen.getByDisplayValue('/api/')).toBeVisible();
     await userEvent.click(screen.getByText('common:back'));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('waf:detail.unsavedTitle');
     await userEvent.click(screen.getByText('Cancel'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByTestId('waf-list')).toBeNull();
-    expect(screen.getByDisplayValue('/api/')).toBeInTheDocument();
     await userEvent.click(screen.getByText('common:back'));
     await userEvent.click(await screen.findByText('waf:detail.unsavedConfirm'));
     expect(await screen.findByTestId('waf-list')).toBeInTheDocument();

@@ -41,7 +41,9 @@
     "wafLevelMedium": "Moyen (PL2)",
     "wafLevelHigh": "Élevé (PL3)",
     "wafLevelParanoid": "Paranoïaque (PL4)",
-    "wafEditHint": "Enregistrer redéploie le WAF s'il est actif"
+    "wafEditHint": "Enregistrer redéploie le WAF s'il est actif",
+    "wafEditOnPage": "Modifier sur la page WAF",
+    "wafCreateDefaults": "Démarre en mode Block, niveau de paranoïa 2 (Medium). Ajustable sur la page WAF après création."
   },
   "details": "Détails de l'instance",
   "deploy": "Déployer",

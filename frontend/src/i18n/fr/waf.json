@@ -38,7 +38,14 @@
     "openInstance": "Ouvrir la fiche de l'instance",
     "unsavedTitle": "Modifications non enregistrées",
     "unsavedText": "Des exclusions modifiées n'ont pas été enregistrées. Fermer et perdre ces modifications ?",
-    "unsavedConfirm": "Fermer sans enregistrer"
+    "unsavedConfirm": "Fermer sans enregistrer",
+    "tabs": {
+      "config": "Configuration",
+      "exclusions": "Exclusions",
+      "events": "Événements"
+    },
+    "exclusionsNeedContainer": "Déployez d’abord le conteneur WAF : les exclusions de règles s’appliquent à un WAF en fonctionnement.",
+    "eventsNeedContainer": "Pas encore de conteneur WAF : les événements apparaîtront une fois déployé."
   },
   "toasts": {
     "deployed": "WAF déployé — le trafic est filtré",

@@ -108,11 +108,12 @@ export default function InstanceDetail() {
       toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to update instance');
       return;
     }
-    const wafChanged = wafEnabled !== instance.wafEnabled
-      || wafMode !== instance.wafMode || wafLevel !== instance.wafLevel;
-    if (formData.role === 'DISPATCHER' && wafChanged) {
+    // W2: mode/level have a single edit surface (the WAF page) — only the
+    // enable flag is written from this form.
+    void wafMode; void wafLevel;
+    if (formData.role === 'DISPATCHER' && wafEnabled !== instance.wafEnabled) {
       try {
-        await traefikApi.updateWafSettings(id!, { wafEnabled, wafMode, wafLevel });
+        await traefikApi.updateWafSettings(id!, { wafEnabled });
         // D2(b): settings only — deploying the container stays an explicit action.
         toast.success(instance.wafContainerName
           ? t('containers:waf.settingsApplied')

@@ -103,10 +103,10 @@ export default function ConfigSection({
                 <input type="number" value={formData.dashboardPort} onChange={e => setFormData({ ...formData, dashboardPort: e.target.value })} className={inputCls} /></div>
             </div>
           )}
-          {/* C1: WAF enable/mode/level editable post-creation. Written via
-              PATCH /waf/settings in InstanceDetail.handleSubmit (D1), not PUT. */}
+          {/* C1/W2: only the WAF enable flag is written here (PATCH /waf/settings in
+              InstanceDetail.handleSubmit); mode/level are edited on /waf/:id. */}
           {formData.role === 'DISPATCHER' && (
-            <WafFormFields formData={formData} setFormData={setFormData} showRedeployHint />
+            <WafFormFields formData={formData} setFormData={setFormData} instanceId={instance.id} />
           )}
           <InfoField label={t('containers:config.container')} value={instance.containerName} mono />
           <div className="flex justify-end gap-3 pt-2">

@@ -41,7 +41,9 @@
     "wafLevelMedium": "Medium (PL2)",
     "wafLevelHigh": "High (PL3)",
     "wafLevelParanoid": "Paranoid (PL4)",
-    "wafEditHint": "Saving redeploys the WAF if it is running"
+    "wafEditHint": "Saving redeploys the WAF if it is running",
+    "wafEditOnPage": "Edit on the WAF page",
+    "wafCreateDefaults": "Starts in Block mode, paranoia level 2 (Medium). Adjust on the WAF page after creation."
   },
   "details": "Instance Details",
   "deploy": "Deploy",
