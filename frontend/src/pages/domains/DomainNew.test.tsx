@@ -1,46 +1,151 @@
 /**
- * Lot 1 ACME: the creation payload after the cleanup. Pinned so the backend
- * schema test (domain-schema.test.ts) can assert the exact same shape is
- * accepted — the dockerNetwork-style 400 must not recur.
+ * Lot 3 ACME — domain creation wizard, driven through the DOM with the API mocked.
+ * Payload identity with the legacy form is pinned in wizard/payload.test.ts;
+ * here: step flow, the blocking-but-skippable DNS challenge, the conditional
+ * DynHost step, partial failure handling, returnTo and draft resume.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import DomainNew from './DomainNew';
 
-const api = vi.hoisted(() => ({ createDomain: vi.fn(async (d: Record<string, unknown>) => ({ data: { id: 'd1', ...d } })) }));
-vi.mock('../../services/api', () => ({
-  domainApi: { createDomain: api.createDomain },
-  traefikApi: { getInstances: async () => ({ data: [] }) },
-  dnsApi: { setupLocal: vi.fn() },
+const api = vi.hoisted(() => ({
+  createDomain: vi.fn(async (d: Record<string, unknown>) => ({ data: { id: 'd1', ...d } })),
+  checkDelegation: vi.fn(),
+  saveConfig: vi.fn(async () => ({ data: {} })),
+  setupLocal: vi.fn(async () => ({ data: {} })),
+  settings: { acmeDelegationZone: 'example.test' } as Record<string, unknown>,
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('../../services/api', () => ({
+  domainApi: { createDomain: api.createDomain, checkDelegation: api.checkDelegation },
+  traefikApi: { getInstances: async () => ({ data: [{ id: 'i1', name: 'master', role: 'MASTER' }] }) },
+  dnsApi: { setupLocal: api.setupLocal },
+  dynhostApi: { saveConfig: api.saveConfig },
+  settingsApi: { getSettings: async () => ({ data: api.settings }) },
+  ovhApi: { getCredentials: async () => ({ data: [{ id: 'c1', name: 'hub', endpoint: 'ovh-eu' }] }) },
+}));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string | Record<string, unknown>) => (typeof d === 'string' ? d : k) }) }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
 
-/** Exactly what the cleaned form sends; the backend test pins the same object. */
-export const EXPECTED_CREATE_PAYLOAD = {
-  name: 'example.test', description: '', provider: 'MANUAL', traefikId: null,
-  certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
-};
+const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.test', managedByHub: false, expectedCname: '_acme-challenge.example.test', foundCname: '_acme-challenge.example.test', delegated: true, nameservers: ['ns1'], warning: null };
+const MISSING = { ...DELEGATED, foundCname: null, delegated: false };
+const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', provider: 'MANUAL', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
 
-describe('DomainNew payload', () => {
-  it('sends the domain without autoSync / ovhCredentialId (and with everything else unchanged)', async () => {
-    sessionStorage.clear();
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={['/domains/new']}>
-          <Routes>
-            <Route path="/domains/new" element={<DomainNew />} />
-            <Route path="/domains/:id" element={<div data-testid="detail" />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-    await userEvent.type(screen.getByPlaceholderText('example.com'), 'example.test');
-    await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
-    await waitFor(() => expect(api.createDomain).toHaveBeenCalledTimes(1));
-    expect(api.createDomain).toHaveBeenCalledWith(EXPECTED_CREATE_PAYLOAD);
+function renderPage(entry = '/domains/new') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/domains/new" element={<DomainNew />} />
+          <Route path="/domains/:id" element={<div data-testid="detail" />} />
+          <Route path="/services/new" element={<div data-testid="service-new" />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+const next = () => userEvent.click(screen.getByRole('button', { name: 'domains:wizard.next' }));
+const onStep = (k: string) => screen.getByRole('button', { name: new RegExp(`domains:wizard.steps.${k}`) }).getAttribute('aria-current') === 'step';
+async function fillStep1(name = 'example.fr') {
+  await userEvent.type(screen.getByLabelText('domains:wizard.name'), name);
+  await waitFor(() => expect((screen.getByLabelText('domains:general.traefikInstance') as HTMLSelectElement).options.length).toBe(2));
+  await userEvent.selectOptions(screen.getByLabelText('domains:general.traefikInstance'), 'i1');
+}
+
+describe('DomainNew wizard', () => {
+  beforeEach(() => { sessionStorage.clear(); api.createDomain.mockClear(); api.saveConfig.mockClear(); api.setupLocal.mockClear(); api.checkDelegation.mockReset(); toast.error.mockClear(); api.settings = { acmeDelegationZone: 'example.test' }; });
+
+  it('happy path: delegation verified → creates with the legacy payload and opens the domain', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    renderPage();
+    await next(); expect(onStep('domain')).toBe(true); // name required
+    await fillStep1(); await next(); expect(onStep('routing')).toBe(true);
+    await next(); expect(onStep('challenge')).toBe(true);
+    expect(await screen.findByTestId('expected-cname')).toHaveTextContent('_acme-challenge.example.fr CNAME _acme-challenge.example.test');
+    await next(); expect(onStep('challenge')).toBe(true); // verify first
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ }));
+    await screen.findByRole('status');
+    await next(); expect(onStep('summary')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await waitFor(() => expect(api.createDomain).toHaveBeenCalledWith(EXPECTED_PAYLOAD));
+    expect(await screen.findByTestId('detail')).toBeInTheDocument();
+    expect(api.saveConfig).not.toHaveBeenCalled();
+  });
+
+  it('CNAME missing blocks Next; "continue anyway" unblocks and the summary warns', async () => {
+    api.checkDelegation.mockResolvedValue({ data: MISSING });
+    renderPage();
+    await fillStep1(); await next(); await next();
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ }));
+    await screen.findByRole('alert');
+    await next(); expect(onStep('challenge')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.challenge.continueAnyway' }));
+    await next(); expect(onStep('summary')).toBe(true);
+    expect(screen.getByRole('alert')).toHaveTextContent('challengeUnverified');
+  });
+
+  it('no hub zone configured → passable warning, Next works without verifying', async () => {
+    api.settings = { acmeDelegationZone: null };
+    renderPage();
+    await fillStep1(); await next(); await next();
+    expect(await screen.findByRole('alert')).toHaveTextContent('challenge.noHub');
+    await next(); expect(onStep('summary')).toBe(true);
+    expect(api.checkDelegation).not.toHaveBeenCalled();
+  });
+
+  it('local domain → no challenge step (3 steps), summary says mkcert', async () => {
+    renderPage();
+    await fillStep1('nas.lan');
+    expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(3);
+    await next(); await next(); expect(onStep('summary')).toBe(true);
+    expect(screen.getByText('domains:wizard.summary.challengeLocal')).toBeInTheDocument();
+  });
+
+  it('DynHost step only when asked; creds required; a DynHost failure keeps the domain and shows the outcome', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    api.saveConfig.mockRejectedValueOnce({ response: { status: 400, data: { error: 'provider and hostname are required' } } });
+    renderPage();
+    await fillStep1();
+    await userEvent.click(screen.getByRole('checkbox', { name: /wantDynHost/ }));
+    expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(5);
+    await next(); await next();
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
+    await next(); expect(onStep('dynhost')).toBe(true);
+    await next(); expect(onStep('dynhost')).toBe(true); // username/password required
+    await userEvent.type(screen.getByLabelText('domains:wizard.dynhost.username'), 'user');
+    await userEvent.type(screen.getByLabelText('domains:wizard.dynhost.password'), 'secret');
+    await next(); expect(onStep('summary')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await waitFor(() => expect(api.saveConfig).toHaveBeenCalledWith('d1', { provider: 'OVH', hostname: 'example.fr', enabled: true, checkInterval: 300, username: 'user', password: 'secret' }));
+    const outcome = await screen.findByTestId('creation-outcome');
+    expect(outcome).toHaveTextContent('outcomeDomainOk');
+    expect(outcome).toHaveTextContent('outcomeDynhostFailed');
+    expect(screen.getByRole('link', { name: 'domains:wizard.summary.openDomain' })).toHaveAttribute('href', '/domains/d1');
+    expect(screen.queryByTestId('detail')).toBeNull(); // stayed on the wizard
+  });
+
+  it('returnTo: goes back to the caller with the pending domain id', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    renderPage('/domains/new?returnTo=/services/new');
+    await fillStep1(); await next(); await next();
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
+    await next();
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    expect(await screen.findByTestId('service-new')).toBeInTheDocument();
+    expect(sessionStorage.getItem('pendingDomainId')).toBe('d1');
+  });
+
+  it('draft: values AND step survive a remount', async () => {
+    const first = renderPage();
+    await fillStep1(); await next(); expect(onStep('routing')).toBe(true);
+    first.unmount();
+    renderPage();
+    expect(onStep('routing')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.previous' }));
+    expect(screen.getByLabelText('domains:wizard.name')).toHaveValue('example.fr');
   });
 });

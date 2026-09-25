@@ -1,0 +1,49 @@
+import type { DomainWizardValues, StepKey } from './types';
+import { isLocalDomainName } from './localDomain';
+import { DOMAIN_FORM_INITIAL } from '../domainFormDefaults';
+
+export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
+  domain: { ...DOMAIN_FORM_INITIAL },
+  options: { setupLocalDns: false, wantDynHost: false, ovhCredentialId: '' },
+  dynhost: { provider: 'OVH', hostname: '', username: '', checkInterval: 300, enabled: true },
+  dynhostPassword: '',
+  challenge: { result: null, acknowledged: false },
+};
+
+/**
+ * POST /domains body — MUST stay byte-identical to the legacy DomainNew form
+ * (`{ ...formData, traefikId: formData.traefikId || null }`), guarded by
+ * payload.test.ts. The only addition: the domain's OVH API credential when a
+ * DynHost in OVH_API mode is configured (optional field of CreateDomainSchema).
+ */
+export function toCreateDomainPayload(v: DomainWizardValues): Record<string, unknown> {
+  const payload: Record<string, unknown> = { ...v.domain, traefikId: v.domain.traefikId || null };
+  if (v.options.wantDynHost && v.dynhost.provider === 'OVH_API' && v.options.ovhCredentialId) {
+    payload.ovhCredentialId = v.options.ovhCredentialId;
+  }
+  return payload;
+}
+
+/** POST /dynhost/domain/:id body (same shape as DynHostTab.handleSaveDynhost). */
+export function toDynHostPayload(v: DomainWizardValues): Record<string, unknown> {
+  const data: Record<string, unknown> = {
+    provider: v.dynhost.provider,
+    hostname: v.dynhost.hostname.trim() || v.domain.name.trim().toLowerCase(),
+    enabled: v.dynhost.enabled,
+    checkInterval: parseInt(String(v.dynhost.checkInterval)) || 300,
+  };
+  if (v.dynhost.provider !== 'OVH_API' && v.dynhost.username && v.dynhostPassword) {
+    data.username = v.dynhost.username;
+    data.password = v.dynhostPassword;
+  }
+  return data;
+}
+
+/** Steps depend on the values: no challenge for a local domain, DynHost only when asked. */
+export function stepKeys(v: DomainWizardValues): StepKey[] {
+  const keys: StepKey[] = ['domain', 'routing'];
+  if (!isLocalDomainName(v.domain.name)) keys.push('challenge');
+  if (v.options.wantDynHost) keys.push('dynhost');
+  keys.push('summary');
+  return keys;
+}

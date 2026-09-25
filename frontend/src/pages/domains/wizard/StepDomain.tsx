@@ -1,0 +1,65 @@
+import { useTranslation } from 'react-i18next';
+import { BoltIcon } from '@heroicons/react/24/outline';
+import type { TraefikInstance, DomainProvider } from '../../../types/models';
+import type { DomainWizardValues } from './types';
+import { isLocalDomainName } from './localDomain';
+
+interface Props {
+  values: DomainWizardValues;
+  setValues: (fn: (v: DomainWizardValues) => DomainWizardValues) => void;
+  instances: TraefikInstance[] | undefined;
+}
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+
+export default function StepDomain({ values, setValues, instances }: Props) {
+  const { t } = useTranslation(['domains']);
+  const d = values.domain;
+  const setDomain = (patch: Partial<DomainWizardValues['domain']>) =>
+    setValues((v) => ({ ...v, domain: { ...v.domain, ...patch }, ...(patch.name !== undefined ? { challenge: { result: null, acknowledged: false } } : {}) }));
+  const setOptions = (patch: Partial<DomainWizardValues['options']>) => setValues((v) => ({ ...v, options: { ...v.options, ...patch } }));
+  const local = isLocalDomainName(d.name);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-name">{t('domains:wizard.name')}</label>
+        <input id="wz-name" type="text" value={d.name} onChange={(e) => setDomain({ name: e.target.value })} placeholder="example.com" className={inputClass} required />
+        {local && <p className="text-xs text-purple-300 mt-1">{t('domains:wizard.localHint')}</p>}
+      </div>
+      <div>
+        <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-desc">{t('domains:general.description')}</label>
+        <input id="wz-desc" type="text" value={d.description} onChange={(e) => setDomain({ description: e.target.value })} placeholder="Optional description" className={inputClass} />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-instance">{t('domains:general.traefikInstance')}</label>
+          <select id="wz-instance" value={d.traefikId} onChange={(e) => setDomain({ traefikId: e.target.value })} className={inputClass}>
+            <option value="">{t('domains:wizard.selectInstance')}</option>
+            {instances?.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.role})</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-provider">{t('domains:general.provider', 'DNS Provider')}</label>
+          <select id="wz-provider" value={d.provider} onChange={(e) => setDomain({ provider: e.target.value as DomainProvider })} className={inputClass}>
+            <option value="OVH">OVH</option><option value="MANUAL">Manual</option><option value="LOCAL">Local</option>
+          </select>
+        </div>
+      </div>
+
+      <label className="flex items-start gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-primary-500/50">
+        <input type="checkbox" checked={values.options.wantDynHost} onChange={(e) => setOptions({ wantDynHost: e.target.checked })} className="mt-1 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
+        <div className="flex-1">
+          <div className="text-content-primary font-medium">{t('domains:wizard.wantDynHost')}</div>
+          <p className="text-xs text-content-muted mt-1">{t('domains:wizard.wantDynHostHelp')}</p>
+        </div>
+      </label>
+      <label className="flex items-start gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-primary-500/50">
+        <input type="checkbox" checked={values.options.setupLocalDns} onChange={(e) => setOptions({ setupLocalDns: e.target.checked })} className="mt-1 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
+        <div className="flex-1">
+          <div className="flex items-center gap-2 text-content-primary font-medium"><BoltIcon className="h-4 w-4 text-primary-400" />{t('domains:newPage.setupLocalDns', 'Also resolve locally via internal DNS')}</div>
+          <p className="text-xs text-content-muted mt-1">{t('domains:newPage.setupLocalDnsHelp', 'Creates a Technitium zone with a wildcard A record pointing to the Traefik instance. Useful for split DNS / local-only domains.')}</p>
+        </div>
+      </label>
+    </div>
+  );
+}

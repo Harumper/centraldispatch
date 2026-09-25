@@ -8,6 +8,7 @@ import type { Domain, DynHostProvider } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { formatDateTime } from '../../utils/formatDate';
 import DynHostOvhApiCredential from './DynHostOvhApiCredential';
+import { DYNHOST_PROVIDERS } from './dynhostProviders';
 
 interface DynHostConfigData {
   enabled: boolean;
@@ -35,13 +36,6 @@ interface DynHostTabProps {
   publicIp: string | null;
 }
 
-const DYNHOST_PROVIDERS: Array<{ value: DynHostProvider; label: string }> = [
-  { value: 'OVH', label: 'OVH DynHost (Europe)' },
-  { value: 'OVH_API', label: 'OVH API (Canada/Europe)' },
-  { value: 'NOIP', label: 'No-IP' },
-  { value: 'DYNDNS', label: 'DynDNS' },
-  { value: 'CLOUDFLARE', label: 'Cloudflare' },
-];
 
 const DYNHOST_FORM_INITIAL: DynHostFormState = {
   enabled: false, provider: 'OVH', hostname: '', username: '', password: '', checkInterval: 300,

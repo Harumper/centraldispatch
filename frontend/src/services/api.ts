@@ -73,6 +73,8 @@ export const domainApi = {
   deleteDomain: (id: string) => api.delete(`/domains/${id}`),
   analyzeWildcards: (id: string) => api.get(`/domains/${id}/wildcards/analyze`),
   syncWildcards: (id: string, options: Record<string, unknown> = {}) => api.post(`/domains/${id}/wildcards/sync`, options),
+  /** Lot 3 ACME: is `_acme-challenge.<name>` delegated to the hub zone? (authoritative NS lookup) */
+  checkDelegation: (name: string) => api.get('/domains/check-delegation', { params: { name } }),
 };
 
 export const routeApi = {
