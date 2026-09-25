@@ -13,7 +13,7 @@ type ApiError = AxiosError<{ error?: string; code?: string; validation?: DeployV
  * Long-running container actions (deploy/start/stop) talk to dockerode
  * and may block 5-30 s. Without a leading loading toast users assume the
  * click did nothing. Helper installs a loading toast on mutate, swaps it
- * to success/error on resolve. (WAF mutations live in WafSection.)
+ * to success/error on resolve. (WAF mutations live in useWafActions.)
  */
 function loadingToast(message: string) {
   return { id: toast.loading(message) };

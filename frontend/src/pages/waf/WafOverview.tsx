@@ -25,7 +25,7 @@ export default function WafOverview() {
     .filter(i => i.role === 'DISPATCHER')
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  // Real state only for WAF-enabled dispatchers — same query as WafSection's
+  // Real state only for WAF-enabled dispatchers — same query as the page's
   // badge (shared cache), one call per instance (~10: fine, bulk = post-v1).
   const wafEnabledIds = dispatchers.filter(d => d.wafEnabled).map(d => d.id);
   const statuses = useWafStatuses(wafEnabledIds);

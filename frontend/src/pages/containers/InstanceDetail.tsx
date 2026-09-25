@@ -14,8 +14,7 @@ import ConfigSection from './ConfigSection';
 import EntryPointsModal from './EntryPointsModal';
 import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
-import WafSection from './WafSection';
-import WafEnableEmptyState from './WafEnableEmptyState';
+import WafSummaryTab from './WafSummaryTab';
 import LogsSection from './LogsSection';
 import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
@@ -266,19 +265,8 @@ export default function InstanceDetail() {
         {activeTab === 'entrypoints' && (
           <EntryPointsModal selectedInstance={instance} onClose={noop} inline />
         )}
-        {activeTab === 'waf' && (
-          instance.wafEnabled ? (
-            <WafSection instance={instance} onRefresh={() => {
-              queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
-              queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-            }} />
-          ) : (
-            <WafEnableEmptyState instanceId={instance.id} onEnabled={() => {
-              queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
-              queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-            }} />
-          )
-        )}
+        {/* W3: read-only summary + door to /waf/:id, the single WAF edit surface. */}
+        {activeTab === 'waf' && <WafSummaryTab instance={instance} />}
         {activeTab === 'logs' && (
           <LogsSection instance={instance} />
         )}

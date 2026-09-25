@@ -133,7 +133,8 @@
     "statusStopped": "Arrêté",
     "statusNotFound": "Conteneur introuvable",
     "statusNotDeployed": "Non déployé",
-    "statusUnknown": "Statut inconnu"
+    "statusUnknown": "Statut inconnu",
+    "manageOnPage": "Gérer le WAF"
   },
   "danger": {
     "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",

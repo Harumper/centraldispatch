@@ -17,10 +17,9 @@ interface WafDeployResponse {
 }
 
 /**
- * WAF actions for one dispatcher (used by the /waf rows; the C6 drawer will
- * reuse it). Same endpoints and same invalidations as WafSection — both paths
- * share the ['waf-status', id] cache, so a deploy here refreshes the instance
- * tab's badge and vice-versa.
+ * WAF actions for one dispatcher (used by the /waf rows and the /waf/:id page).
+ * Every caller shares the ['waf-status', id] cache, so a deploy here refreshes
+ * the instance tab's badge and vice-versa.
  *
  * `routingError` is the PERSISTENT "deployed but master route not flipped"
  * state (502 MASTER_ROUTING_NOT_APPLIED): the WAF runs but filters nothing —
@@ -34,7 +33,7 @@ export function useWafActions(instanceId: string) {
   const [routingError, setRoutingError] = useState<string | null>(null);
 
   // Refresh REAL state even on failure: a failed deploy can leave a running
-  // container, and the badge must reflect reality (same keys as WafSection).
+  // container, and the badge must reflect reality (same keys everywhere).
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['waf-status', instanceId] });
     queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });

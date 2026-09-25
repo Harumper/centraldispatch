@@ -133,7 +133,8 @@
     "statusStopped": "Stopped",
     "statusNotFound": "Container not found",
     "statusNotDeployed": "Not deployed",
-    "statusUnknown": "Status unknown"
+    "statusUnknown": "Status unknown",
+    "manageOnPage": "Manage WAF"
   },
   "danger": {
     "deleteDescription": "This will permanently delete the Traefik instance and its configuration. This action cannot be undone.",

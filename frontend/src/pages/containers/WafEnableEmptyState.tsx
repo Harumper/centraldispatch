@@ -14,7 +14,7 @@ interface WafEnableEmptyStateProps {
  * Empty state of the WAF tab when wafEnabled is false (C1: the tab is now
  * always visible for a DISPATCHER). Enabling only records the intent via
  * PATCH /waf/settings — deploying the container stays a separate, explicit
- * action (D2): the tab re-renders to WafSection which offers "Deploy WAF".
+ * action (D2): the WAF page then offers "Deploy WAF" in its header.
  */
 export default function WafEnableEmptyState({ instanceId, onEnabled }: WafEnableEmptyStateProps) {
   const { t } = useTranslation('containers');

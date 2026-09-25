@@ -20,7 +20,7 @@ const SELECT_CLS = 'w-full px-2 py-1.5 bg-surface-secondary border border-border
 const LEVELS: WafLevel[] = ['LOW', 'MEDIUM', 'HIGH', 'PARANOID'];
 const LEVEL_KEY: Record<WafLevel, string> = { LOW: 'wafLevelLow', MEDIUM: 'wafLevelMedium', HIGH: 'wafLevelHigh', PARANOID: 'wafLevelParanoid' };
 
-/** Config grid (mode, paranoia level, network, backend) — extracted from WafSection (W2). */
+/** Config grid (mode, paranoia level, network, backend) — WAF page (editable) and instance summary (read-only). */
 export default function WafConfigGrid({ instance, network, updateSettings }: WafConfigGridProps) {
   const { t } = useTranslation(['containers']);
   const [mode, setMode] = useState<WafMode>(instance.wafMode);

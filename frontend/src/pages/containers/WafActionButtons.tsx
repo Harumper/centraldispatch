@@ -14,8 +14,8 @@ interface WafActionButtonsProps {
 }
 
 /**
- * Deploy / Redeploy / Remove buttons for one dispatcher's WAF (W2: extracted
- * from WafSection's header so the /waf/:id page header can own them). Pure
+ * Deploy / Redeploy / Remove buttons for one dispatcher's WAF, owned by the
+ * /waf/:id page header (W2). Pure
  * presentational: the mutations come from ONE useWafActions instance held by
  * the caller, which also renders the routing-error banner.
  */

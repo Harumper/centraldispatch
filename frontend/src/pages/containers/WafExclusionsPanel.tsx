@@ -36,9 +36,8 @@ interface WafExclusionsPanelProps {
 }
 
 /**
- * CRS rule-exclusions editor (presets + custom, save & redeploy).
- * Extracted from WafSection (C3, 300-line limit) — also reused by the
- * /waf overview drawer (C6).
+ * CRS rule-exclusions editor (presets + custom, save & redeploy) — the
+ * Exclusions tab of the /waf/:id page, the single WAF edit surface.
  */
 export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange }: WafExclusionsPanelProps) {
   const queryClient = useQueryClient();
