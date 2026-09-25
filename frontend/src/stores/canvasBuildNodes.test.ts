@@ -1,6 +1,6 @@
 /**
- * Canvas builder: only master → dispatcher edges use the bus edge; every other
- * layer keeps the default smoothstep. Checked on a app-demo-like topology
+ * Canvas builder: every master output (direct dispatcher or WAF branch) uses
+ * the bus edge; every other layer keeps the default smoothstep. Checked on a app-demo-like topology
  * (one dispatcher behind a WAF, one direct) and on a WAF-free topology.
  */
 import { describe, it, expect } from 'vitest';
@@ -22,8 +22,9 @@ describe('buildCanvasFromApi — edge types', () => {
     const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true);
 
     expect(typeOf(edges, 'edge-t-m-js')).toBe('masterBusEdge');
-    // WAF chain stays straight smoothstep (same column, no midpoint problem).
-    expect(typeOf(edges, 'edge-t-m-waf-pp')).toBe('smoothstep');
+    // Every master output rides the bus, WAF branch included; the WAF → dispatcher
+    // hop stays a straight smoothstep (same column, no midpoint problem).
+    expect(typeOf(edges, 'edge-t-m-waf-pp')).toBe('masterBusEdge');
     expect(typeOf(edges, 'edge-waf-pp-t-pp')).toBe('smoothstep');
     // Other layers untouched.
     expect(typeOf(edges, 'edge-internet-m')).toBe('smoothstep');
@@ -47,6 +48,12 @@ describe('buildCanvasFromApi — edge types', () => {
     expect(edges.filter(e => e.type === 'masterBusEdge')).toHaveLength(2);
     expect(edges.filter(e => e.id.includes('waf'))).toHaveLength(0);
     expect(typeOf(edges, 'edge-d-d1')).toBe('smoothstep');
+  });
+
+  it('domain detail view routes the master→WAF edge on the bus too', async () => {
+    const { edges } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'd1', true);
+    expect(typeOf(edges, 'edge-t-m-waf-pp')).toBe('masterBusEdge');
+    expect(typeOf(edges, 'edge-waf-pp-t-pp')).toBe('smoothstep');
   });
 
   it('domain detail view uses the same routing for the master→dispatcher edge', async () => {

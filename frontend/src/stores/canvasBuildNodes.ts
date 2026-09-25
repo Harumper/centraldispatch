@@ -234,7 +234,10 @@ function buildGlobalView(
   instances.forEach((t) => {
     if (!t.parentId) return;
     if (t.wafEnabled && t.wafContainerName) {
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf));
+      // Master → WAF rides the same bus as direct dispatcher links: with only the
+      // corridor to descend, a plain smoothstep ran its horizontal segment across
+      // the whole width, on top of the bus (the orange line that "crossed").
+      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge'));
       edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
     } else {
       // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
@@ -309,7 +312,10 @@ function buildDomainDetailView(
   relevant.forEach((t) => {
     if (!t.parentId) return;
     if (t.wafEnabled && t.wafContainerName) {
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf));
+      // Master → WAF rides the same bus as direct dispatcher links: with only the
+      // corridor to descend, a plain smoothstep ran its horizontal segment across
+      // the whole width, on top of the bus (the orange line that "crossed").
+      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge'));
       edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
     } else {
       // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
