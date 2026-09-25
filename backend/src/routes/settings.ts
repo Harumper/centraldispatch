@@ -4,6 +4,8 @@ import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { UpdateAppSettingsSchema, UpdateAcmeEmailSchema } from '../schemas/settings.js';
 import { refreshSettings } from '../services/appSettingsService.js';
+import ovhService from '../services/ovhService.js';
+import { verifyDelegationZone, normalizeZone, type ZoneVerification } from '../services/acme/delegationZone.js';
 import type { UpdateAppSettingsInput } from '../schemas/settings.js';
 
 const router = Router();
@@ -49,9 +51,33 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
         return res.status(400).json({ error: 'DNS provider is required for DNS challenge' });
       }
     }
+    let credential = null;
     if (body.ovhCredentialId) {
-      const credential = await prisma.ovhCredential.findUnique({ where: { id: body.ovhCredentialId } });
+      credential = await prisma.ovhCredential.findUnique({ where: { id: body.ovhCredentialId } });
       if (!credential) return res.status(400).json({ error: 'Invalid OVH credential' });
+    }
+
+    // Hub zone: must be a zone of the emission credential (the one being saved,
+    // else the one already stored). A zone outside the account is rejected; an
+    // OVH timeout/error is reported as a warning, never a blocking failure.
+    let zoneVerification: ZoneVerification | undefined;
+    if (body.acmeDelegationZone) {
+      if (!credential) {
+        const existing = await prisma.appSettings.findUnique({ where: { id: 'default' } });
+        if (existing?.ovhCredentialId) {
+          credential = await prisma.ovhCredential.findUnique({ where: { id: existing.ovhCredentialId } });
+        }
+      }
+      if (!credential) {
+        return res.status(400).json({ error: 'Select the OVH emission credential before setting the delegation zone' });
+      }
+      const cred = credential;
+      zoneVerification = await verifyDelegationZone(body.acmeDelegationZone, () => ovhService.listDomains(cred));
+      if (zoneVerification.status === 'not-in-account') {
+        return res.status(400).json({
+          error: `Zone "${normalizeZone(body.acmeDelegationZone)}" is not managed by credential "${cred.name}" (zones: ${zoneVerification.zones.join(', ') || 'none'})`,
+        });
+      }
     }
 
     // Normalize ambiguous fields.
@@ -72,6 +98,8 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     if (dnsDelay !== undefined && Number.isFinite(dnsDelay)) update.dnsDelayBeforeCheck = dnsDelay;
     if (body.acmeEmail === '') update.acmeEmail = null;
     if (body.dnsProvider === '') update.dnsProvider = null;
+    if (body.acmeDelegationZone) update.acmeDelegationZone = normalizeZone(body.acmeDelegationZone);
+    if (body.acmeDelegationZone === '') update.acmeDelegationZone = null;
 
     const settings = await prisma.appSettings.upsert({
       where: { id: 'default' },
@@ -93,7 +121,8 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
       }
     });
 
-    res.json(settings);
+    // `zoneVerification` rides along so the UI can warn on 'unverified' (OVH unreachable).
+    res.json(zoneVerification ? { ...settings, zoneVerification } : settings);
   } catch (error) {
     console.error('Error updating settings:', error);
     res.status(500).json({ error: 'Failed to update settings' });
@@ -167,8 +196,17 @@ router.get('/acme-status', async (req, res) => {
       }
     }
 
+    // Lot 2 ACME: name the emission credential and the hub zone so the UI can
+    // show WHICH account issues every certificate (it was an opaque id).
+    const credential = settings?.ovhCredentialId
+      ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId }, select: { name: true, endpoint: true } })
+      : null;
+
     res.json({
       configured: isConfigured && dnsConfigured,
+      credentialName: credential?.name ?? null,
+      credentialEndpoint: credential?.endpoint ?? null,
+      acmeDelegationZone: settings?.acmeDelegationZone ?? null,
       email: settings?.acmeEmail || null,
       server: settings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory',
       challengeType: settings?.acmeChallengeType || 'HTTP',

@@ -795,8 +795,13 @@ model AppSettings {
   dnsDelayBeforeCheck Int         @default(30)  // seconds
   dnsResolvers        String[]    @default(["8.8.8.8:53", "1.1.1.1:53"])
 
-  // OVH Credential for DNS challenge (when dnsProvider = OVH)
+  // OVH Credential for DNS challenge (when dnsProvider = OVH). This is THE
+  // emission credential: injected as OVH_* into every ACME emitter (Master),
+  // so it must belong to the hub account.
   ovhCredentialId     String?
+  // Zone that receives the `_acme-challenge` CNAME delegations of every public
+  // domain (the hub zone, managed by ovhCredentialId). Null = not configured.
+  acmeDelegationZone  String?
 
   // General settings
   defaultCertResolver String  @default("letsencrypt")

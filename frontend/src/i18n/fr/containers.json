@@ -156,5 +156,13 @@
     "removing": "Suppression de l'ancien conteneur",
     "deploying": "Déploiement du nouveau conteneur",
     "verifying": "Vérification de la santé"
+  },
+  "acme": {
+    "title": "Certificats (ACME)",
+    "notConfigured": "ACME non configuré : aucun certificat ne peut être émis",
+    "http": "Challenge HTTP-01 sur le port 80",
+    "dns": "DNS-01 via le credential {{credential}} ({{endpoint}}), le compte hub qui émet tous les certificats",
+    "hubZone": "zone hub {{zone}}",
+    "openSettings": "Ouvrir les réglages ACME"
   }
 }

@@ -38,6 +38,12 @@ export const UpdateAppSettingsSchema = z.object({
     z.string().max(1024),
   ]).optional(),
   ovhCredentialId: z.string().uuid().nullable().optional(),
+  // Hub zone receiving the `_acme-challenge` CNAME delegations (lot 2 ACME).
+  // Trailing dot tolerated (normalized by the route); '' clears the zone.
+  acmeDelegationZone: z.string().max(254).regex(
+    /^(?=.{1,254}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$/i,
+    'must be a DNS zone name (e.g. example.com)'
+  ).or(z.literal('')).nullable().optional(),
 
   // Backup
   autoBackupEnabled: z.boolean().optional(),

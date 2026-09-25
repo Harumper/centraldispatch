@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { settingsApi, ovhApi } from '../../services/api';
+import { settingsApi } from '../../services/api';
+import AcmeHubSettings from './AcmeHubSettings';
+import AcmeSummaryCard from './AcmeSummaryCard';
+import { useAcmeStatus } from '../../hooks/useAcmeStatus';
 import { CheckCircleIcon, ExclamationTriangleIcon, ShieldCheckIcon, EnvelopeIcon, GlobeAltIcon, ServerIcon } from '@heroicons/react/24/outline';
-import type { OvhCredential, AppSettings, AcmeChallengeType, DnsProviderType } from '../../types/models';
-
-interface AcmeStatus { configured: boolean }
+import type { AppSettings, AcmeChallengeType, DnsProviderType } from '../../types/models';
 
 const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
 
@@ -17,21 +18,13 @@ export default function AcmeSection() {
   const [dnsProvider, setDnsProvider] = useState<DnsProviderType | ''>('');
   const [dnsDelayBeforeCheck, setDnsDelayBeforeCheck] = useState<number>(30);
   const [dnsResolvers, setDnsResolvers] = useState('8.8.8.8:53, 1.1.1.1:53');
-  const [ovhCredentialId, setOvhCredentialId] = useState('');
   const [dnsSettingsEditing, setDnsSettingsEditing] = useState(false);
 
-  const { data: ovhCredentials } = useQuery<OvhCredential[]>({
-    queryKey: ['ovh-credentials'],
-    queryFn: () => ovhApi.getCredentials().then((res) => res.data),
-  });
   const { data: appSettings } = useQuery<AppSettings>({
     queryKey: ['app-settings'],
     queryFn: () => settingsApi.getSettings().then((res) => res.data),
   });
-  const { data: acmeStatus } = useQuery<AcmeStatus>({
-    queryKey: ['acme-status'],
-    queryFn: () => settingsApi.getAcmeStatus().then((res) => res.data),
-  });
+  const { data: acmeStatus } = useAcmeStatus();
 
   useEffect(() => {
     if (!appSettings) return;
@@ -41,7 +34,6 @@ export default function AcmeSection() {
       if (appSettings.dnsProvider) setDnsProvider(appSettings.dnsProvider);
       if (appSettings.dnsDelayBeforeCheck) setDnsDelayBeforeCheck(appSettings.dnsDelayBeforeCheck);
       if (appSettings.dnsResolvers) setDnsResolvers(appSettings.dnsResolvers.join(', '));
-      if (appSettings.ovhCredentialId) setOvhCredentialId(appSettings.ovhCredentialId);
     }
   }, [appSettings]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -76,7 +68,7 @@ export default function AcmeSection() {
       dnsProvider: challengeType === 'DNS' ? dnsProvider : null,
       dnsDelayBeforeCheck: dnsDelayBeforeCheck || 30,
       dnsResolvers: resolversArray,
-      ovhCredentialId: (challengeType === 'DNS' && dnsProvider === 'OVH') ? ovhCredentialId : null,
+      // The emission credential + hub zone are owned by AcmeHubSettings (own PUT).
     });
   };
 
@@ -101,6 +93,7 @@ export default function AcmeSection() {
           <><ExclamationTriangleIcon className="h-5 w-5 text-yellow-400 mr-2" /><span className="text-yellow-400">Please configure an email address to use Let&apos;s Encrypt certificates</span></>
         )}
       </div>
+      <AcmeSummaryCard status={acmeStatus} />
 
       <div className="space-y-4">
         <div>
@@ -168,22 +161,6 @@ export default function AcmeSection() {
                   <option value="GANDI">Gandi</option>
                 </select>
               </div>
-              {dnsProvider === 'OVH' && (
-                <div>
-                  <label className="block text-sm text-content-secondary mb-2">OVH Credential</label>
-                  <select value={ovhCredentialId}
-                    onChange={(e) => setEditingField(setOvhCredentialId)(e.target.value)}
-                    className={inputClass}>
-                    <option value="">Select OVH credential...</option>
-                    {ovhCredentials?.map((cred) => (
-                      <option key={cred.id} value={cred.id}>{cred.name} ({cred.endpoint})</option>
-                    ))}
-                  </select>
-                  {(!ovhCredentials || ovhCredentials.length === 0) && (
-                    <p className="text-xs text-yellow-400 mt-1">No OVH credentials configured. Add one in the OVH Credentials page.</p>
-                  )}
-                </div>
-              )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-content-secondary mb-2">Delay Before Check (seconds)</label>
@@ -209,6 +186,12 @@ export default function AcmeSection() {
             </button>
           </div>
         </div>
+
+        {challengeType === 'DNS' && dnsProvider === 'OVH' && (
+          <div className="pt-4 border-t border-border">
+            <AcmeHubSettings appSettings={appSettings} />
+          </div>
+        )}
 
         <div className="pt-3 border-t border-border">
           <div className="flex items-center justify-between py-2">

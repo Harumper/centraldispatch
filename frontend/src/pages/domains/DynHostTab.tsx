@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '../../lib/apiError';
 import type { Domain, DynHostProvider } from '../../types';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { formatDateTime } from '../../utils/formatDate';
+import DynHostOvhApiCredential from './DynHostOvhApiCredential';
 
 interface DynHostConfigData {
   enabled: boolean;
@@ -32,7 +33,6 @@ interface DynHostFormState {
 interface DynHostTabProps {
   domain: Domain;
   publicIp: string | null;
-  onSwitchTab?: (tab: string) => void;
 }
 
 const DYNHOST_PROVIDERS: Array<{ value: DynHostProvider; label: string }> = [
@@ -47,7 +47,7 @@ const DYNHOST_FORM_INITIAL: DynHostFormState = {
   enabled: false, provider: 'OVH', hostname: '', username: '', password: '', checkInterval: 300,
 };
 
-export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTabProps) {
+export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [dynhostForm, setDynhostForm] = useState<DynHostFormState>(DYNHOST_FORM_INITIAL);
@@ -124,7 +124,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
       return;
     }
     if (isOvhApi && !domain?.ovhCredentialId) {
-      toast.error('Please link OVH credentials to this domain first (General tab)');
+      toast.error('Select the OVH API credential of this domain first (below)');
       return;
     }
     const data: Record<string, unknown> = {
@@ -194,18 +194,7 @@ export default function DynHostTab({ domain, publicIp, onSwitchTab }: DynHostTab
       </div>
 
       {dynhostForm.provider === 'OVH_API' ? (
-        domain?.ovhCredentialId ? (
-          <div className="p-4 bg-green-900/30 border border-green-700 rounded-lg">
-            <p className="text-sm text-green-300"><strong>OVH API mode:</strong> Uses the OVH credentials configured for this domain.</p>
-          </div>
-        ) : (
-          <div className="p-4 bg-yellow-900/30 border border-yellow-600 rounded-lg">
-            <p className="text-sm text-yellow-300"><strong>OVH API mode:</strong> No OVH credentials linked to this domain.</p>
-            <p className="text-sm text-yellow-200 mt-2">Please go to the <strong>General</strong> tab and select an OVH Credential first.</p>
-            <button type="button" onClick={() => onSwitchTab?.('general')}
-              className="mt-3 px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white text-sm rounded-lg transition-colors">Go to General Tab</button>
-          </div>
-        )
+        <DynHostOvhApiCredential domain={domain} />
       ) : (
         <div className="grid grid-cols-2 gap-4">
           <div>

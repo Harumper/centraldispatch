@@ -156,5 +156,13 @@
     "removing": "Removing old container",
     "deploying": "Deploying new container",
     "verifying": "Verifying health"
+  },
+  "acme": {
+    "title": "Certificates (ACME)",
+    "notConfigured": "ACME not configured — no certificate can be issued",
+    "http": "HTTP-01 challenge on port 80",
+    "dns": "DNS-01 via credential {{credential}} ({{endpoint}}), the hub account that issues every certificate",
+    "hubZone": "hub zone {{zone}}",
+    "openSettings": "Open ACME settings"
   }
 }

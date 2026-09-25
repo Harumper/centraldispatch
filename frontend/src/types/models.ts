@@ -355,6 +355,8 @@ export interface AppSettings {
   dnsDelayBeforeCheck: number;
   dnsResolvers: string[];
   ovhCredentialId?: string | null;
+  /** Hub zone receiving the `_acme-challenge` CNAME delegations (lot 2 ACME). */
+  acmeDelegationZone?: string | null;
   defaultCertResolver: string;
   traefikImage?: string | null;
   metricsScrapeHost?: string | null;

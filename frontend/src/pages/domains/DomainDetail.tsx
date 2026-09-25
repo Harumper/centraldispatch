@@ -246,8 +246,7 @@ export default function DomainDetail() {
             onSaveCertConfig={saveFormData} />
         )}
         {activeTab === 'dynhost' && (
-          <DynHostTab domain={domain} publicIp={publicIp ?? null}
-            onSwitchTab={(tab: string) => setActiveTab(tab as TabKey)} />
+          <DynHostTab domain={domain} publicIp={publicIp ?? null} />
         )}
         {activeTab === 'dns' && <DnsTab domain={domain} />}
         {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}

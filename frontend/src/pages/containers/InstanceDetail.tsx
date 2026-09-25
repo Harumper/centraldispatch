@@ -15,6 +15,7 @@ import EntryPointsModal from './EntryPointsModal';
 import ConfigPreviewModal from './ConfigPreviewModal';
 import type { ConfigPreviewData } from './ConfigPreviewModal';
 import WafSummaryTab from './WafSummaryTab';
+import InstanceAcmeCard from './InstanceAcmeCard';
 import LogsSection from './LogsSection';
 import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
@@ -262,6 +263,7 @@ export default function InstanceDetail() {
             versionInfo={versionInfo} updateAvailable={updateAvailable}
             />
         )}
+        {activeTab === 'config' && <InstanceAcmeCard instance={instance} />}
         {activeTab === 'entrypoints' && (
           <EntryPointsModal selectedInstance={instance} onClose={noop} inline />
         )}

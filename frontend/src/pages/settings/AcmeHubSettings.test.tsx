@@ -1,0 +1,60 @@
+/** Lot 2 ACME: the emission credential is explicit, the hub zone is saved with it, and a change warns about the Master redeploy. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import AcmeHubSettings from './AcmeHubSettings';
+import type { AppSettings } from '../../types/models';
+
+const api = vi.hoisted(() => ({
+  updateSettings: vi.fn(async (d: Record<string, unknown>): Promise<{ data: Record<string, unknown> }> => ({ data: { ...d, zoneVerification: { status: 'ok' } } })),
+  getCredentials: vi.fn(async () => ({ data: [{ id: 'c1', name: 'hub', endpoint: 'ovh-eu' }, { id: 'c2', name: 'frere', endpoint: 'ovh-ca' }] })),
+  listDomains: vi.fn(async () => ({ data: ['example.test', 'other.fr'] })),
+}));
+vi.mock('../../services/api', () => ({ settingsApi: { updateSettings: api.updateSettings }, ovhApi: { getCredentials: api.getCredentials, listDomains: api.listDomains } }));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
+
+const settings = { ovhCredentialId: 'c1', acmeDelegationZone: 'example.test', acmeChallengeType: 'DNS', dnsProvider: 'OVH' } as unknown as AppSettings;
+const renderIt = (s = settings) => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter><AcmeHubSettings appSettings={s} /></MemoryRouter>
+  </QueryClientProvider>
+);
+
+describe('AcmeHubSettings', () => {
+  beforeEach(() => { api.updateSettings.mockClear(); toast.mockClear(); toast.success.mockClear(); });
+
+  it('shows the credentials with name + endpoint, the saved zone, no warning while unchanged', async () => {
+    renderIt();
+    const select = await screen.findByLabelText(/Emission credential/) as HTMLSelectElement;
+    await waitFor(() => expect(select.options.length).toBe(3));
+    expect(screen.getByText('hub (ovh-eu)')).toBeInTheDocument();
+    expect(select.value).toBe('c1');
+    expect(screen.getByLabelText(/Hub zone/)).toHaveValue('example.test');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: /Save Emission Settings/ })).toBeDisabled();
+  });
+
+  it('changing the credential warns about the Master redeploy and saves both fields', async () => {
+    renderIt();
+    const select = await screen.findByLabelText(/Emission credential/);
+    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(3));
+    await userEvent.selectOptions(select, 'c2');
+    expect(screen.getByRole('alert')).toHaveTextContent(/redeployed/);
+    await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ ovhCredentialId: 'c2', acmeDelegationZone: 'example.test' }));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/redeploy the Master/));
+  });
+
+  it('an unverified zone (OVH unreachable) is saved but surfaced as a warning toast', async () => {
+    api.updateSettings.mockResolvedValueOnce({ data: { zoneVerification: { status: 'unverified', reason: 'timeout' } } });
+    renderIt();
+    const zone = await screen.findByLabelText(/Hub zone/);
+    await userEvent.clear(zone);
+    await userEvent.type(zone, 'other.fr');
+    await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/could not be verified.*timeout/), expect.anything()));
+  });
+});
