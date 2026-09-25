@@ -16,7 +16,6 @@ import DynHostTab from './DynHostTab';
 import CertificateTab from './CertificateTab';
 import DomainSettingsTab from './DomainSettingsTab';
 import {
-  ArrowLeftIcon,
   GlobeAltIcon,
   AdjustmentsHorizontalIcon,
   DocumentTextIcon,
@@ -26,6 +25,7 @@ import {
   ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import ExportModal from '../../components/ExportModal';
+import DetailLayout from '../../components/DetailLayout';
 import type { Domain, TraefikInstance, Route } from '../../types/models';
 
 type TabKey = 'general' | 'certificate' | 'dynhost' | 'dns' | 'routes' | 'advanced';
@@ -165,95 +165,50 @@ export default function DomainDetail() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="p-8 flex justify-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
-      </div>
-    );
-  }
+  const back = { label: t('common:back'), onClick: () => navigate('/domains') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!domain) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
-  if (!domain) {
-    return (
-      <div className="p-8">
-        <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
-          <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
-        </button>
-        <div className="text-center py-24 text-content-secondary">{t('common:errors.notFound')}</div>
-      </div>
-    );
-  }
+  const assignedInstance = domain.traefikId && instances ? (instances.find(i => i.id === domain.traefikId)?.name || 'Unknown instance') : null;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <button onClick={() => navigate('/domains')} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
-        <ArrowLeftIcon className="h-4 w-4" /> {t('common:back')}
-      </button>
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-6">
-          <div className="p-3 rounded-xl bg-cyan-500/20">
-            <GlobeAltIcon className="h-7 w-7 text-cyan-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{domain.name}</h1>
-            {domain.traefikId && instances && (
-              <p className="text-sm text-content-secondary mt-0.5">
-                Assigned to <span className="text-content-secondary">{instances.find(i => i.id === domain.traefikId)?.name || 'Unknown instance'}</span>
-              </p>
-            )}
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{domain.provider}</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
-            </div>
-          </div>
-        </div>
+    <DetailLayout
+      back={back}
+      icon={<div className="p-3 rounded-xl bg-cyan-500/20"><GlobeAltIcon className="h-7 w-7 text-cyan-400" /></div>}
+      title={domain.name}
+      subtitle={assignedInstance && <>Assigned to <span className="text-content-secondary">{assignedInstance}</span></>}
+      badges={<>
+        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{domain.provider}</span>
+        <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
+      </>}
+      actions={
         <button onClick={() => setExportOpen(true)}
           className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors">
           <ArrowDownTrayIcon className="h-4 w-4 mr-1.5" />Exporter…
         </button>
-      </div>
-
-      <ExportModal isOpen={exportOpen} onClose={() => setExportOpen(false)}
-        lockedDomain={{ id: domain.id, name: domain.name }} hideFilters />
-
-
-      {/* Tabs */}
-      <div className="flex gap-2 mb-8 pb-4 border-b border-border/50">
-        {TAB_KEYS.map(({ key, Icon }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
-            }`}>
-            <Icon className="h-4 w-4" />
-            {t(`domains:tabs.${key}`)}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
-      <div className="bg-surface-secondary rounded-xl border border-border p-8">
-        {activeTab === 'general' && (
-          <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
-            instances={instances}
-            onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
-        )}
-        {activeTab === 'certificate' && (
-          <CertificateTab domain={domain} formData={formData} setFormData={setFormData}
-            wildcardAnalysis={wildcardAnalysis} isAnalyzingWildcards={isAnalyzingWildcards}
-            onSyncWildcards={() => syncWildcardsMutation.mutate()} isSyncingWildcards={syncWildcardsMutation.isPending}
-            onSaveCertConfig={saveFormData} />
-        )}
-        {activeTab === 'dynhost' && (
-          <DynHostTab domain={domain} publicIp={publicIp ?? null} />
-        )}
-        {activeTab === 'dns' && <DnsTab domain={domain} />}
-        {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
-        {activeTab === 'advanced' && (
-          <DomainSettingsTab onDelete={handleDelete} />
-        )}
-      </div>
-    </div>
+      }
+      belowHeader={<ExportModal isOpen={exportOpen} onClose={() => setExportOpen(false)} lockedDomain={{ id: domain.id, name: domain.name }} hideFilters />}
+      tabs={{ items: TAB_KEYS.map(({ key, Icon }) => ({ key, label: t(`domains:tabs.${key}`), icon: Icon })), active: activeTab, onChange: (k) => setActiveTab(k as TabKey) }}
+    >
+      {activeTab === 'general' && (
+        <GeneralTab formData={formData} setFormData={setFormData} editingDomain={domain}
+          instances={instances}
+          onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
+      )}
+      {activeTab === 'certificate' && (
+        <CertificateTab domain={domain} formData={formData} setFormData={setFormData}
+          wildcardAnalysis={wildcardAnalysis} isAnalyzingWildcards={isAnalyzingWildcards}
+          onSyncWildcards={() => syncWildcardsMutation.mutate()} isSyncingWildcards={syncWildcardsMutation.isPending}
+          onSaveCertConfig={saveFormData} />
+      )}
+      {activeTab === 'dynhost' && (
+        <DynHostTab domain={domain} publicIp={publicIp ?? null} />
+      )}
+      {activeTab === 'dns' && <DnsTab domain={domain} />}
+      {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
+      {activeTab === 'advanced' && (
+        <DomainSettingsTab onDelete={handleDelete} />
+      )}
+    </DetailLayout>
   );
 }

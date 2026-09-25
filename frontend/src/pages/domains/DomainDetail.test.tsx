@@ -1,0 +1,58 @@
+/** Layout contract of the domain detail page after its migration onto DetailLayout (reference page: rendering unchanged). */
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { ConfirmProvider } from '../../components/ConfirmModal';
+import DomainDetail from './DomainDetail';
+
+vi.mock('../../services/api', () => ({
+  domainApi: {
+    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '' } }),
+    analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }),
+  },
+  traefikApi: { getInstances: async () => ({ data: [{ id: 'i1', name: 'master', role: 'MASTER' }] }) },
+  dynhostApi: { getPublicIp: async () => ({ data: { ip: '1.2.3.4' } }), getConfig: async () => ({ data: { enabled: false } }) },
+  routeApi: { getRoutes: async () => ({ data: [] }) },
+  dnsApi: { checkLocal: async () => ({ data: { exists: false } }), listAllRecords: async () => ({ data: [] }) },
+}));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }),
+  initReactI18next: { type: '3rdParty', init: () => {} },
+  Trans: ({ children }: { children?: React.ReactNode }) => children,
+}));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+function renderPage() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/domains/d1']}>
+          <Routes><Route path="/domains/:id" element={<DomainDetail />} /><Route path="/domains" element={<div data-testid="list" />} /></Routes>
+        </MemoryRouter>
+      </ConfirmProvider>
+    </QueryClientProvider>
+  );
+}
+
+describe('DomainDetail layout contract', () => {
+  it('heading, subtitle, badges, export action, six tabs (general active), content card, back to the list', async () => {
+    const { container } = renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: 'example.fr' })).toBeInTheDocument();
+    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(screen.getByText(/Assigned to/)).toHaveTextContent('master');
+    // 'OVH' is also an option of the provider select in the General tab: take the badge (span).
+    expect(screen.getAllByText('OVH').find(e => e.tagName === 'SPAN')).toHaveClass('text-xs', 'px-2', 'py-0.5', 'rounded');
+    expect(screen.getByText('LETSENCRYPT')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exporter/ })).toBeInTheDocument();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map(t => t.textContent)).toEqual(['domains:tabs.general', 'domains:tabs.certificate', 'domains:tabs.dynhost', 'domains:tabs.dns', 'domains:tabs.routes', 'domains:tabs.advanced']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
+    await userEvent.click(tabs[4]);
+    expect(tabs[4]).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('button', { name: /common:back/ }));
+    expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+});
