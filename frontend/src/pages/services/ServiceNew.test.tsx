@@ -187,6 +187,16 @@ describe('wizard walk-through — payload equality with the legacy page', () => 
 });
 
 describe('wizard navigation and validation', () => {
+  it('the form card does not clip overflow: the backend picker dropdown (24rem) must spill past the short steps', () => {
+    const { container } = renderPage();
+    const form = container.querySelector('form');
+    expect(form).not.toBeNull();
+    expect(form!.className).not.toMatch(/overflow-hidden/);
+    // No other ancestor of the step content clips either.
+    let el: HTMLElement | null = form!.querySelector('section');
+    while (el) { expect(el.className).not.toMatch(/overflow-(hidden|auto|clip)/); el = el.parentElement; }
+  });
+
   it('step 1 blocks Next without a name, then without a usable backend', async () => {
     renderPage();
     await next();

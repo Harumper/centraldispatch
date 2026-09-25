@@ -223,8 +223,11 @@ export default function ServiceNew() {
           </div>
         )}
 
+        {/* No overflow-hidden here: the backend picker's dropdown (absolute,
+            up to 24rem) must be able to spill past the card's bottom edge on the
+            short wizard steps. Nothing inside the card needs corner clipping. */}
         <form onSubmit={handleSubmit}
-          className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
+          className="bg-surface-secondary rounded-xl border border-border">
           <section className="p-8 border-b border-border">
             <Stepper steps={STEP_LABELS.map(k => t(`services:wizard.${k}`))} current={step} onSelect={setStep} />
             {stepContent[step]}
