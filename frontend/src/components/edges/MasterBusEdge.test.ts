@@ -74,3 +74,17 @@ describe('masterBusPath', () => {
     expect(ys).toContain(centerY);
   });
 });
+
+describe('C3 — bus clamped above the WAF row', () => {
+  it('a master card taller than NODE_H no longer pushes the bus into the WAF band', () => {
+    const tallBottom = WAF_TOP - 30; // real bottom handle of a tall master card, 90px lower than the layout assumes
+    const { centerY } = masterBusPath({ sourceX: 100, sourceY: tallBottom, targetX: 600, targetY: WAF_TOP });
+    expect(centerY).toBeLessThan(WAF_TOP);
+    expect(centerY).toBeLessThanOrEqual(WAF_TOP - 20);
+    expect(centerY).toBeGreaterThan(tallBottom);
+  });
+  it('nominal geometry keeps the derived offset; a source already below the WAF row keeps the plain offset', () => {
+    expect(masterBusPath({ sourceX: 0, sourceY: MASTER_BOTTOM, targetX: 0, targetY: DISPATCHER_TOP }).centerY).toBe(MASTER_BOTTOM + MASTER_BUS_OFFSET);
+    expect(masterBusPath({ sourceX: 0, sourceY: WAF_BOTTOM + 10, targetX: 0, targetY: WAF_BOTTOM + 300 }).centerY).toBe(WAF_BOTTOM + 10 + MASTER_BUS_OFFSET);
+  });
+});

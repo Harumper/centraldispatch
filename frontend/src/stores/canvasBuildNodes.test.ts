@@ -78,3 +78,53 @@ describe('buildCanvasFromApi — edge types', () => {
     expect((bus.style as { stroke: string }).stroke).toBe('#10b981');
   });
 });
+
+/** C3 — placement proof: WAF above its dispatcher in both views, rows honoured, no card overlap, bus clear of every WAF card. */
+import { NODE_W } from './canvasBuildNodes';
+type Pos = { x: number; y: number };
+const box = (p: Pos) => ({ x1: p.x, x2: p.x + NODE_W, y1: p.y, y2: p.y + NODE_H });
+const overlaps = (a: Pos, b: Pos) => { const A = box(a), B = box(b); return A.x1 < B.x2 && B.x1 < A.x2 && A.y1 < B.y2 && B.y1 < A.y2; };
+function assertNoOverlap(nodes: Array<{ id: string; position: Pos }>) {
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    expect(overlaps(nodes[i].position, nodes[j].position), `${nodes[i].id} overlaps ${nodes[j].id}`).toBe(false);
+  }
+}
+const pos = (nodes: Array<{ id: string; position: Pos }>, id: string) => nodes.find(n => n.id === id)!.position;
+
+describe('C3 — WAF placement, global vs per-domain', () => {
+  const second = { ...protectedDispatcher, id: 'p2', name: 'second', wafContainerName: 'waf-second' } as TraefikInstance;
+  const domains = [domain, { ...domain, id: 'd2', name: 'js.fr', traefikId: 'js' }, { ...domain, id: 'd3', name: 'two.fr', traefikId: 'p2' }] as Domain[];
+
+  it('global view: each WAF sits exactly above its dispatcher, on the WAF row, no overlap, bus and drops clear of every WAF card', async () => {
+    const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher, second], domains, [], null, 'global', true);
+    for (const id of ['pp', 'p2']) {
+      expect(pos(nodes, `waf-${id}`).x).toBe(pos(nodes, `traefik-${id}`).x);
+      expect(pos(nodes, `waf-${id}`).y).toBe(LAYER_Y[2]);
+      expect(pos(nodes, `traefik-${id}`).y).toBe(LAYER_Y[3]);
+    }
+    assertNoOverlap(nodes as never);
+    // The direct dispatcher's vertical drop from the bus must not pass through a WAF card.
+    const jsX = pos(nodes, 'traefik-js').x + NODE_W / 2;
+    for (const id of ['pp', 'p2']) {
+      const w = box(pos(nodes, `waf-${id}`));
+      expect(jsX < w.x1 || jsX > w.x2).toBe(true);
+    }
+    // Bus row strictly above the WAF row.
+    expect(pos(nodes, 'traefik-m').y + NODE_H + MASTER_BUS_OFFSET).toBeLessThan(LAYER_Y[2]);
+    expect(edges.filter(e => e.type === 'masterBusEdge')).toHaveLength(3); // pp via WAF, js direct, p2 via WAF
+  });
+
+  it('per-domain view: internet → master → WAF → dispatcher → domain form one column; same WAF edges as the global view', async () => {
+    const [global, detail] = await Promise.all([
+      buildCanvasFromApi([master, protectedDispatcher, directDispatcher], domains.slice(0, 2), [], null, 'global', true),
+      buildCanvasFromApi([master, protectedDispatcher, directDispatcher], domains.slice(0, 2), [], null, 'd1', true),
+    ]);
+    const col = ['internet-main', 'traefik-m', 'waf-pp', 'traefik-pp', 'domain-d1'].map(id => pos(detail.nodes, id));
+    expect(new Set(col.map(p => p.x)).size).toBe(1);
+    expect(col.map(p => p.y)).toEqual([LAYER_Y[0], LAYER_Y[1], LAYER_Y[2], LAYER_Y[3], LAYER_Y[4]]);
+    expect(detail.nodes.find(n => n.id === 'traefik-js')).toBeUndefined(); // other dispatcher filtered out
+    assertNoOverlap(detail.nodes as never);
+    const wafEdges = (edges: typeof detail.edges) => edges.filter(e => e.id.includes('waf')).map(e => ({ id: e.id, type: e.type, stroke: (e.style as { stroke: string }).stroke, sh: e.sourceHandle, th: e.targetHandle }));
+    expect(wafEdges(detail.edges)).toEqual(wafEdges(global.edges));
+  });
+});

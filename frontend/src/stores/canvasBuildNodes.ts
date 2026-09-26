@@ -19,6 +19,8 @@ export const LAYER_Y = [0, 280, 520, 680, 960, 1160];
  * card. Derived from the rows above: move LAYER_Y and the bus follows.
  */
 export const MASTER_BUS_OFFSET = Math.floor((LAYER_Y[2] - (LAYER_Y[1] + NODE_H)) / 2);
+/** The bus never comes closer than this to the WAF row, whatever the real height of the master card (C3). */
+export const MASTER_BUS_CLEARANCE = 20;
 
 /**
  * Horizontal gap between sibling subtrees, depending on the PARENT's layer.
@@ -172,6 +174,41 @@ function makeEdge(id: string, source: string, target: string, color: string, lab
   return edge;
 }
 
+/**
+ * Master → dispatcher wiring, WAF branch included — ONE implementation for both
+ * views (C3): the global view and the per-domain view used to carry a copy each,
+ * so the WAF placement/edges could drift apart. For every dispatcher of `instances`:
+ *  - WAF deployed (wafEnabled + container): a `wafNode` above the dispatcher, the
+ *    master → WAF hop on the bus (amber), the WAF → dispatcher hop as a straight
+ *    smoothstep in the same column (amber);
+ *  - otherwise: the direct master → dispatcher bus edge (green).
+ * Placement itself is left to applyCenteredLayout (WAF = layer 2, centered over
+ * its dispatcher since it is its only child).
+ */
+function addMasterOutputs(instances: TraefikInstance[], nodes: Node[], edges: Edge[]): void {
+  instances.forEach((t) => {
+    if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
+    nodes.push({
+      id: `waf-${t.id}`, type: 'wafNode', position: { x: 0, y: 0 },
+      data: { containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel, dispatcherName: t.name, dispatcherId: t.id },
+    });
+  });
+
+  instances.forEach((t) => {
+    if (!t.parentId) return;
+    if (t.wafEnabled && t.wafContainerName) {
+      // Master → WAF rides the same bus as direct dispatcher links: with only the
+      // corridor to descend, a plain smoothstep ran its horizontal segment across
+      // the whole width, on top of the bus (the orange line that "crossed").
+      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge'));
+      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
+    } else {
+      // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
+      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge'));
+    }
+  });
+}
+
 function getServicesForDomain(services: Service[], domainId: string): Service[] {
   const result: Service[] = [];
   services.forEach((s) => {
@@ -226,27 +263,7 @@ function buildGlobalView(
     nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
   });
 
-  instances.forEach((t) => {
-    if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
-    nodes.push({
-      id: `waf-${t.id}`, type: 'wafNode', position: { x: 0, y: 0 },
-      data: { containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel, dispatcherName: t.name, dispatcherId: t.id },
-    });
-  });
-
-  instances.forEach((t) => {
-    if (!t.parentId) return;
-    if (t.wafEnabled && t.wafContainerName) {
-      // Master → WAF rides the same bus as direct dispatcher links: with only the
-      // corridor to descend, a plain smoothstep ran its horizontal segment across
-      // the whole width, on top of the bus (the orange line that "crossed").
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge'));
-      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
-    } else {
-      // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge'));
-    }
-  });
+  addMasterOutputs(instances, nodes, edges);
 
   domains.forEach((domain) => {
     const linked = getServicesForDomain(services, domain.id);
@@ -304,27 +321,7 @@ function buildDomainDetailView(
     nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
   });
 
-  relevant.forEach((t) => {
-    if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
-    nodes.push({
-      id: `waf-${t.id}`, type: 'wafNode', position: { x: 0, y: 0 },
-      data: { containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel, dispatcherName: t.name, dispatcherId: t.id },
-    });
-  });
-
-  relevant.forEach((t) => {
-    if (!t.parentId) return;
-    if (t.wafEnabled && t.wafContainerName) {
-      // Master → WAF rides the same bus as direct dispatcher links: with only the
-      // corridor to descend, a plain smoothstep ran its horizontal segment across
-      // the whole width, on top of the bus (the orange line that "crossed").
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge'));
-      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
-    } else {
-      // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge'));
-    }
-  });
+  addMasterOutputs(relevant, nodes, edges);
 
   nodes.push({
     id: `domain-${domain.id}`, type: 'domainNode', position: { x: 0, y: 0 }, data: domain,

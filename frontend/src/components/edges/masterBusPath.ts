@@ -1,5 +1,5 @@
 import { getSmoothStepPath, Position } from 'reactflow';
-import { MASTER_BUS_OFFSET } from '../../stores/canvasBuildNodes';
+import { LAYER_Y, MASTER_BUS_OFFSET, MASTER_BUS_CLEARANCE } from '../../stores/canvasBuildNodes';
 
 export interface MasterBusPathInput {
   sourceX: number;
@@ -10,9 +10,16 @@ export interface MasterBusPathInput {
   targetPosition?: Position;
 }
 
-/** Pure path builder (tested): the horizontal "bus" sits at sourceY + MASTER_BUS_OFFSET. */
+/**
+ * Pure path builder (tested): the horizontal "bus" sits at sourceY + MASTER_BUS_OFFSET,
+ * clamped above the WAF row (C3): the layout assumes NODE_H-tall cards, but a master
+ * card with many badges is taller, which used to push the bus down into the WAF band.
+ * A source already below the WAF row (dragged node) keeps the plain offset.
+ */
 export function masterBusPath(p: MasterBusPathInput): { path: string; centerY: number } {
-  const centerY = p.sourceY + MASTER_BUS_OFFSET;
+  const wafTop = LAYER_Y[2];
+  const raw = p.sourceY + MASTER_BUS_OFFSET;
+  const centerY = p.sourceY < wafTop - MASTER_BUS_CLEARANCE ? Math.min(raw, wafTop - MASTER_BUS_CLEARANCE) : raw;
   const [path] = getSmoothStepPath({
     sourceX: p.sourceX,
     sourceY: p.sourceY,
