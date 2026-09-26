@@ -167,7 +167,7 @@ router.get('/callback', async (req, res) => {
     await establishSession(req, () => {
       req.session.user = {
         id: (userinfo as { sub: string }).sub,
-        email: userinfo.email as string,
+        email: String(userinfo.email ?? '').trim().toLowerCase(),
         name: (userinfo.name || userinfo.preferred_username) as string | undefined,
         roles: keycloakRoles,
         dbUserId: dbUser?.id

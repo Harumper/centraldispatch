@@ -2,13 +2,10 @@ import {
   CheckCircleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/outline';
-import { channelTypeColors, eventCategories } from './constants';
+import { channelTypeColors } from './constants';
+import { groupEventsByCategory, type NotificationEventOption } from '../../lib/notificationEvents';
 import type { NotificationChannel, NotificationLog } from '../../types/models';
 
-interface NotificationEvent {
-  value: string;
-  label: string;
-}
 
 interface LogWithChannel extends NotificationLog {
   channel?: Pick<NotificationChannel, 'name' | 'type'>;
@@ -16,7 +13,7 @@ interface LogWithChannel extends NotificationLog {
 
 interface NotificationSidebarProps {
   logs: LogWithChannel[];
-  events: NotificationEvent[];
+  events: NotificationEventOption[];
   expandedLogs: boolean;
   onToggleExpanded: () => void;
   formatDate: (date: string | null | undefined) => string;
@@ -83,15 +80,14 @@ export default function NotificationSidebar({
       <div className="bg-gray-800 rounded-xl border border-gray-700 p-4">
         <h3 className="text-lg font-medium text-white mb-4">Available Events</h3>
         <div className="space-y-4">
-          {Object.entries(eventCategories).map(([category, categoryEvents]) => (
+          {groupEventsByCategory(events ?? []).map(([category, categoryEvents]) => (
             <div key={category}>
               <div className="text-xs font-medium text-gray-500 uppercase mb-2">
                 {category}
               </div>
               <div className="space-y-1">
-                {categoryEvents.map((eventValue) => {
-                  const event = events?.find((e) => e.value === eventValue);
-                  if (!event) return null;
+                {categoryEvents.map((event) => {
+                  const eventValue = event.value;
                   return (
                     <div
                       key={eventValue}

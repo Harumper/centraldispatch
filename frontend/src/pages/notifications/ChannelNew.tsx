@@ -13,6 +13,7 @@ import { ChannelTypeSelector } from './ChannelForm';
 import { TypeSpecificFields, EventSelector } from './ChannelNewFields';
 import { channelTypeIcons } from './constants';
 import type { NotificationChannelType, NotificationEvent } from '../../types';
+import type { NotificationEventOption } from '../../lib/notificationEvents';
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
@@ -43,7 +44,6 @@ const INITIAL_DRAFT: ChannelDraftState = {
 
 export interface ChannelFieldErrors { name?: string; typeConfig?: string }
 
-interface EventOption { value: NotificationEvent; label: string }
 
 export default function ChannelNew() {
   const { t } = useTranslation(['notifications', 'common']);
@@ -58,7 +58,7 @@ export default function ChannelNew() {
   const isDirty = !!(draft.name || draft.description || draft.smtpHost || draft.discordWebhookUrl || draft.signalApiUrl);
   const { confirmLeave } = useUnsavedChanges(isDirty);
 
-  const { data: events = [] } = useQuery<EventOption[]>({
+  const { data: events = [] } = useQuery<NotificationEventOption[]>({
     queryKey: ['notification-events'],
     queryFn: () => notificationsApi.getEvents().then((r) => r.data),
   });
@@ -130,7 +130,7 @@ export default function ChannelNew() {
   };
 
   const toggleAllEvents = () => {
-    const all = events.map((e) => e.value);
+    const all = events.map((e) => e.value as NotificationEvent);
     setDraft({ ...draft, selectedEvents: draft.selectedEvents.length === all.length ? [] : all });
   };
 

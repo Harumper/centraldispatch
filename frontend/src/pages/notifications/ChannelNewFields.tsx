@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { eventCategories } from './constants';
+import { groupEventsByCategory, type NotificationEventOption } from '../../lib/notificationEvents';
 import type { ChannelDraftState, ChannelFieldErrors } from './ChannelNew';
 import type { NotificationEvent } from '../../types';
 
@@ -112,10 +112,9 @@ export function TypeSpecificFields({ draft, set, busy, errors }: TypeFieldsProps
 
 /* ---------- Event subscription selector ---------- */
 
-interface EventOption { value: NotificationEvent; label: string }
 
 interface EventSelectorProps {
-  events: EventOption[];
+  events: NotificationEventOption[];
   selected: NotificationEvent[];
   onToggle: (ev: NotificationEvent) => void;
   onToggleAll: () => void;
@@ -132,13 +131,12 @@ export function EventSelector({ events, selected, onToggle, onToggleAll }: Event
         </button>
       </div>
       <div className="max-h-60 overflow-y-auto space-y-3 p-3 bg-surface-primary rounded-lg border border-border">
-        {Object.entries(eventCategories).map(([category, catEvents]) => (
+        {groupEventsByCategory(events).map(([category, catEvents]) => (
           <div key={category}>
             <div className="text-xs font-medium text-content-muted uppercase mb-1">{category}</div>
             <div className="space-y-1">
-              {catEvents.map((ev) => {
-                const opt = events.find((e) => e.value === ev);
-                if (!opt) return null;
+              {catEvents.map((opt) => {
+                const ev = opt.value;
                 return (
                   <label key={ev} className={`flex items-center gap-2 p-2 rounded cursor-pointer ${
                     selected.includes(ev as NotificationEvent)

@@ -59,6 +59,11 @@ async function sendEmail(
   return results;
 }
 
+/** V-fix: subject/message carry untrusted data (container names, backend errors, TXT values) — escape before HTML. */
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function formatHtmlMessage(subject: string, message: string): string {
   return `
     <!DOCTYPE html>
@@ -76,9 +81,9 @@ function formatHtmlMessage(subject: string, message: string): string {
     <body>
       <div class="container">
         <div class="header">
-          <h1 class="title">${subject}</h1>
+          <h1 class="title">${escapeHtml(subject)}</h1>
         </div>
-        <div class="content">${message.replace(/\n/g, '<br>')}</div>
+        <div class="content">${escapeHtml(message).replace(/\n/g, '<br>')}</div>
         <div class="footer">
           Sent by Traefik Manager
         </div>
@@ -88,4 +93,4 @@ function formatHtmlMessage(subject: string, message: string): string {
   `;
 }
 
-export { sendEmail };
+export { sendEmail, formatHtmlMessage, escapeHtml };

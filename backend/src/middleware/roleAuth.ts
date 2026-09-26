@@ -54,7 +54,7 @@ export async function getEffectiveAccess(user: SessionUser): Promise<EffectiveAc
     where: {
       OR: [
         { keycloakId: user.id },
-        { email: user.email }
+        { email: user.email?.toLowerCase() }
       ]
     }
   });

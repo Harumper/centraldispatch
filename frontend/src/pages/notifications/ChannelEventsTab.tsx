@@ -3,13 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { notificationsApi } from '../../services/api';
-import { eventCategories } from './constants';
+import { groupEventsByCategory, type NotificationEventOption } from '../../lib/notificationEvents';
 import type { NotificationChannel, NotificationEvent } from '../../types/models';
-
-interface NotificationEventOption {
-  value: NotificationEvent;
-  label: string;
-}
 
 interface ChannelEventsTabProps {
   channel: NotificationChannel;
@@ -42,7 +37,7 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
   };
 
   const selectAll = () => {
-    setSelectedEvents(events.map(e => e.value));
+    setSelectedEvents(events.map((e) => e.value as NotificationEvent));
     setHasChanges(true);
   };
 
@@ -67,13 +62,12 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
       </div>
 
       <div className="space-y-6">
-        {Object.entries(eventCategories).map(([category, categoryEvents]) => (
+        {groupEventsByCategory(events).map(([category, categoryEvents]) => (
           <div key={category}>
             <div className="text-xs font-medium text-content-muted uppercase mb-2">{category}</div>
             <div className="space-y-1">
-              {categoryEvents.map((eventValue) => {
-                const event = events.find(e => e.value === eventValue);
-                if (!event) return null;
+              {categoryEvents.map((event) => {
+                const eventValue = event.value;
                 const isSelected = selectedEvents.includes(eventValue as NotificationEvent);
                 return (
                   <label key={eventValue}

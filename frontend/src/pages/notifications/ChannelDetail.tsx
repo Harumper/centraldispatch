@@ -20,12 +20,8 @@ import {
   BeakerIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import type { NotificationChannel, NotificationEvent } from '../../types/models';
-
-interface NotificationEventOption {
-  value: NotificationEvent;
-  label: string;
-}
+import type { NotificationChannel } from '../../types/models';
+import type { NotificationEventOption } from '../../lib/notificationEvents';
 
 type TabKey = 'general' | 'config' | 'events' | 'logs' | 'advanced';
 

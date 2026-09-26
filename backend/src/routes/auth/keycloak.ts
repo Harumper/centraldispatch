@@ -138,7 +138,8 @@ export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenInfo
       }
     }
 
-    const email = userinfo.email as string;
+    // V-fix: lower-cased to match manually pre-approved rows whatever the case typed
+    const email = String(userinfo.email ?? '').trim().toLowerCase();
     const sub = userinfo.sub;
     const displayName = (userinfo.name || userinfo.preferred_username) as string | undefined;
 

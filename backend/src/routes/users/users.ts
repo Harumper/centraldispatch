@@ -145,7 +145,10 @@ router.get('/:id', requirePermission('users:read'), async (req, res) => {
  */
 router.post('/', requirePermission('users:write'), validateBody(CreateUserSchema), async (req, res) => {
   try {
-    const { email, name, role, status, useKeycloakRole, notes } = req.body;
+    const { name, role, status, useKeycloakRole, notes } = req.body;
+    // V-fix: emails are stored lower-cased so a manual pre-approval always matches
+    // the (lower-cased) Keycloak email at first SSO login — no orphan/duplicate row.
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
     if (!email) {
       return res.status(400).json({ error: 'Email is required' });
