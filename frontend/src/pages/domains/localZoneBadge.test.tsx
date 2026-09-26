@@ -9,7 +9,7 @@ import DomainGridItem from './DomainGridItem';
 import DomainBlockNode from '../../components/nodes/DomainBlockNode';
 import type { DomainWithCounts } from './types';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
 const base = { id: 'd1', name: 'lab.example.test', provider: 'OVH', certificateType: 'LETSENCRYPT', syncStatus: 'OK', routes: [], forceHttps: true, wwwRedirect: 'NONE' } as unknown as DomainWithCounts;
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);

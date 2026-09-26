@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import type { WafEvent } from './wafLogParser';
+import { formatDateTime } from '../../utils/formatDate';
 
 const SEVERITY_CLS: Record<string, string> = {
   CRITICAL: 'text-red-300', ERROR: 'text-orange-300', WARNING: 'text-amber-300', NOTICE: 'text-blue-300',
@@ -28,7 +29,11 @@ export default function WafEventCard({ event }: { event: WafEvent }) {
             <span className={`px-1.5 py-0.5 rounded font-medium ${event.denied ? 'bg-red-500/20 text-red-300' : 'bg-orange-500/20 text-orange-300'}`}>
               {event.denied ? t('events.blocked') : t('events.detected')}
             </span>
-            {event.timestamp && <span className="text-content-muted font-mono">{event.timestamp}</span>}
+            {(event.timestampIso || event.timestamp) && (
+              <span className="text-content-muted font-mono" title={event.timestampIso ? `${event.timestampIso} (UTC)` : undefined}>
+                {event.timestampIso ? formatDateTime(event.timestampIso) : event.timestamp}
+              </span>
+            )}
             {event.clientIp && <span className="text-cyan-400 font-mono">{event.clientIp}</span>}
             {event.anomalyScore !== undefined && (
               <span className="px-1.5 py-0.5 bg-red-500/10 text-red-300 rounded font-mono">

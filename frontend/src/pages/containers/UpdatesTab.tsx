@@ -9,7 +9,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { ContainerUpdateConfig, ContainerUpdateLog } from '../../types';
 import { useConfirm } from '../../hooks/useConfirm';
-import { formatDate, formatDateTime } from '../../utils/formatDate';
+import { formatDate, formatDateTime, formatTime } from '../../utils/formatDate';
 
 interface UpdateStatusData {
   config?: ContainerUpdateConfig;
@@ -175,7 +175,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                   </div>
                   <div className="text-right">
                     <div className="text-xs text-gray-500">{formatDate(log.checkedAt)}</div>
-                    <div className="text-xs text-gray-500">{new Date(log.checkedAt).toLocaleTimeString()}</div>
+                    <div className="text-xs text-gray-500">{formatTime(log.checkedAt)}</div>
                   </div>
                 </div>
               </div>

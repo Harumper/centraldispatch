@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseWafEvents, countByRule, countBySeverity } from './wafLogParser';
+import { parseWafEvents, countByRule, countBySeverity, modSecTimestampToIso } from './wafLogParser';
 
 // Fixture derived from a REAL transaction captured on the prod WAF image
 // (probe container, DetectionOnly): exact structure, abbreviated messages.
@@ -69,9 +69,23 @@ describe('parseWafEvents (JSON audit log)', () => {
     expect(ev.httpCode).toBe(403);
   });
 
-  it('préfixe docker timestamps devant le JSON toléré', () => {
+  it('préfixe docker timestamps devant le JSON toléré — et conservé comme instant UTC (B2)', () => {
     const [ev] = parseWafEvents(`2026-07-02T18:51:30.000000000Z ${SQLI_TX}`);
     expect(ev.rules).toHaveLength(3);
+    expect(ev.timestampIso).toBe('2026-07-02T18:51:30.000000000Z');
+    expect(new Date(ev.timestampIso!).toISOString()).toBe('2026-07-02T18:51:30.000Z');
+    expect(ev.timestamp).toBe('Thu Jul  2 18:51:30 2026'); // texte source inchangé
+  });
+
+  it('B2 timezone : sans préfixe docker, time_stamp ModSecurity lu en UTC (horloge du conteneur WAF sans TZ)', () => {
+    const [ev] = parseWafEvents(SQLI_TX);
+    expect(ev.timestampIso).toBe('2026-07-02T18:51:30.000Z');
+    expect(modSecTimestampToIso('Sat Sep 26 07:13:27 2026')).toBe('2026-09-26T07:13:27.000Z');
+    expect(modSecTimestampToIso('now')).toBeUndefined();
+    expect(modSecTimestampToIso(undefined)).toBeUndefined();
+    const [xss] = parseWafEvents(XSS_TX);
+    expect(xss.timestampIso).toBeUndefined(); // texte brut conservé pour l'affichage de secours
+    expect(xss.timestamp).toBe('now');
   });
 
   it('JSON tronqué → événement brut, jamais droppé ni crash', () => {
@@ -85,6 +99,7 @@ describe('parseWafEvents (JSON audit log)', () => {
     expect(events).toHaveLength(1);
     expect(events[0].denied).toBe(true);
     expect(events[0].rules[0].ruleId).toBe('949110');
+    expect(events[0].timestampIso).toBe('2026-07-02T14:03:21Z'); // préfixe docker → instant UTC
   });
 
   it('payloads d\'attaque (uri et data) restent des strings inertes', () => {

@@ -1,3 +1,4 @@
+import { formatTime as formatLocalTime } from '../../utils/formatDate';
 // Log-related types, parsing utilities, and style helpers
 
 export type LogLevel = 'error' | 'warn' | 'debug' | 'info' | 'default';
@@ -57,7 +58,7 @@ export function formatTime(timestamp: string | null): string {
   try {
     const date = new Date(timestamp);
     if (isNaN(date.getTime())) return timestamp.substring(11, 19);
-    return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return formatLocalTime(date);
   } catch {
     return '';
   }

@@ -8,6 +8,7 @@ import {
   ArrowDownTrayIcon, ArrowUpTrayIcon, LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
+import { formatDateTime } from '../../utils/formatDate';
 
 type SnapshotLevel = 'metadata' | 'config' | 'full';
 
@@ -45,9 +46,6 @@ function formatBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function formatDate(iso: string): string {
-  try { return new Date(iso).toLocaleString(); } catch { return iso; }
-}
 
 const LEVEL_BADGES: Record<string, { label: string; cls: string; icon?: boolean }> = {
   full: { label: 'full', cls: 'bg-red-500/20 text-red-300', icon: true },
@@ -220,7 +218,7 @@ export default function SnapshotsSection() {
                     <div className="text-content-primary font-mono text-sm truncate">{s.name}</div>
                   </div>
                   <div className="text-xs text-content-secondary mt-1">
-                    {formatDate(s.timestamp)} · {formatBytes(s.size)} · {s.stats.domains} domains · {s.stats.services} services · {s.stats.routes} routes
+                    {formatDateTime(s.timestamp)} · {formatBytes(s.size)} · {s.stats.domains} domains · {s.stats.services} services · {s.stats.routes} routes
                     {s.level === 'full' && ` · ${s.stats.users} users · ${s.stats.ovhCredentials} ovh`}
                   </div>
                 </div>

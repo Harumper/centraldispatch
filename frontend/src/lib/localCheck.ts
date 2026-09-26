@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next';
 import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 import type { ComponentType } from 'react';
 import type { LocalCheckStatus } from '../types/models';
+import { formatDateTime } from '../utils/formatDate';
 
 export interface LocalCheckStyle { className: string; icon: ComponentType<{ className?: string }> }
 
@@ -20,9 +21,7 @@ export const LOCAL_CHECK_STYLE: Record<LocalCheckStatus, LocalCheckStyle> = {
 export interface Monitored { localZone?: boolean; localCheckStatus?: LocalCheckStatus | null; localCheckedAt?: string | null }
 
 export function formatCheckedAt(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
+  return formatDateTime(iso);
 }
 
 /** Badge descriptor for DataView list/grid items; null when the domain is not monitored. */

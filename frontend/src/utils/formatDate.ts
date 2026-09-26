@@ -31,6 +31,16 @@ export function formatDate(iso: string | Date | null | undefined): string {
 }
 
 /**
+ * Format an ISO date (or Date) as a localized time-of-day string (HH:MM:SS).
+ */
+export function formatTime(iso: string | Date | null | undefined): string {
+  if (!iso) return DASH;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return DASH;
+  return d.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+/**
  * Format an ISO date (or Date) as a localized date + time string.
  */
 export function formatDateTime(iso: string | Date | null | undefined): string {

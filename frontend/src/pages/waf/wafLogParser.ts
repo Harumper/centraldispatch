@@ -27,7 +27,10 @@ export interface WafRuleHit {
 }
 
 export interface WafEvent {
+  /** Source text as logged (ModSecurity `time_stamp` in the WAF container's clock, or the Docker prefix). Display uses `timestampIso`. */
   timestamp?: string;
+  /** Unambiguous UTC instant (ISO 8601, Z): the Docker log prefix when present, else `time_stamp` read as UTC (the WAF container runs without TZ). */
+  timestampIso?: string;
   clientIp?: string;
   method?: string;
   uri?: string;
@@ -57,7 +60,24 @@ interface ModSecTransaction {
   messages?: ModSecMessage[];
 }
 
-function parseJsonLine(line: string): WafEvent | null {
+const MONTHS: Record<string, number> = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+/** Docker `timestamps:true` prefix — RFC 3339 in UTC. */
+const DOCKER_ISO = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\s*/;
+
+/**
+ * ModSecurity `time_stamp` ("Thu Jul  2 18:51:30 2026") carries no zone: it is
+ * the container's clock, UTC for the managed WAF image (no TZ set). Read as UTC.
+ */
+export function modSecTimestampToIso(ts: string | undefined): string | undefined {
+  const m = ts?.trim().match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})$/);
+  if (!m) return undefined;
+  const month = MONTHS[m[1]];
+  if (month === undefined) return undefined;
+  const d = new Date(Date.UTC(Number(m[6]), month, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])));
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+function parseJsonLine(line: string, dockerIso?: string): WafEvent | null {
   let t: ModSecTransaction;
   try {
     t = (JSON.parse(line) as { transaction?: ModSecTransaction }).transaction ?? {};
@@ -83,6 +103,7 @@ function parseJsonLine(line: string): WafEvent | null {
 
   return {
     timestamp: t.time_stamp,
+    timestampIso: dockerIso ?? modSecTimestampToIso(t.time_stamp),
     clientIp: t.client_ip,
     method: t.request?.method,
     uri: t.request?.uri,
@@ -105,6 +126,7 @@ function parseTextLine(line: string): WafEvent | null {
   const msg = body.match(/\[msg "([^"]*)"\]/)?.[1];
   return {
     timestamp: tsMatch ? `${tsMatch[1]} ${tsMatch[2]}` : undefined,
+    timestampIso: tsMatch ? `${tsMatch[1]}T${tsMatch[2]}Z` : undefined,
     clientIp: body.match(/\[client ([^\]]+)\]/)?.[1],
     uri: body.match(/\[uri "([^"]*)"\]/)?.[1],
     denied: /Access denied/i.test(body),
@@ -124,10 +146,12 @@ export function parseWafEvents(rawLogs: string): WafEvent[] {
   for (const line of rawLogs.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    // Docker `timestamps:true` may prefix JSON lines too — locate the brace.
+    // Docker `timestamps:true` may prefix JSON lines too — keep it as the
+    // unambiguous instant, then locate the brace.
+    const dockerIso = trimmed.match(DOCKER_ISO)?.[1];
     const braceIdx = trimmed.indexOf('{');
     const event = braceIdx >= 0 && trimmed.slice(braceIdx).startsWith('{"transaction"')
-      ? parseJsonLine(trimmed.slice(braceIdx))
+      ? parseJsonLine(trimmed.slice(braceIdx), dockerIso)
       : parseTextLine(trimmed);
     if (event) events.push(event);
   }

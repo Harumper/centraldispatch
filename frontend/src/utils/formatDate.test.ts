@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { formatDate, formatDateTime } from './formatDate';
+import { formatDate, formatDateTime, formatTime } from './formatDate';
 import i18n from '../i18n';
 
 describe('formatDate', () => {
@@ -44,5 +44,18 @@ describe('formatDateTime', () => {
     const result = formatDateTime('2026-03-15T12:34:56Z');
     // Output should contain at least one digit pair separated by a colon
     expect(result).toMatch(/\d+:\d+/);
+  });
+});
+
+describe('formatTime', () => {
+  beforeEach(() => { i18n.changeLanguage('en'); });
+
+  it('returns a dash for null/invalid and HH:MM:SS in the browser local zone for a UTC instant', () => {
+    expect(formatTime(null)).toBe('—');
+    expect(formatTime('nope')).toBe('—');
+    const d = new Date('2026-07-02T18:51:30Z');
+    const expected = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    expect(formatTime('2026-07-02T18:51:30Z')).toBe(expected);
+    expect(formatTime('2026-07-02T18:51:30Z')).toMatch(/\d{2}:\d{2}:\d{2}/);
   });
 });

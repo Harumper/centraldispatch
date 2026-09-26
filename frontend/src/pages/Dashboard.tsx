@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { systemApi, traefikApi } from '../services/api';
 import type { TraefikInstance, AuditLog } from '../types/models';
 import { instancePortsSummary } from '../lib/instancePorts';
+import { formatTime } from '../utils/formatDate';
 import LocalDnsTile from './dashboard/LocalDnsTile';
 import {
   ServerStackIcon,
@@ -184,7 +185,7 @@ export default function Dashboard() {
                     <p className="text-content-secondary text-xs">{log.resourceName}</p>
                   </div>
                   <span className="text-content-muted text-xs">
-                    {new Date(log.createdAt).toLocaleTimeString()}
+                    {formatTime(log.createdAt)}
                   </span>
                 </div>
               ))
