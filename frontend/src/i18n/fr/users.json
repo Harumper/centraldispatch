@@ -36,7 +36,10 @@
     "roleViewer": "Viewer — Accès en lecture seule",
     "roleOperator": "Opérateur — Peut déployer et gérer",
     "roleAdmin": "Admin — Accès complet",
-    "createUser": "Créer l'utilisateur"
+    "createUser": "Créer l'utilisateur",
+    "keycloakModeTitle": "L'accès passe par Keycloak — cette fiche pré-approuve l'utilisateur",
+    "keycloakModeDesc": "L'email doit être exactement celui de son compte Keycloak : à sa première connexion SSO, le compte est rattaché à cette fiche par l'email. Sans compte Keycloak, l'utilisateur ne peut pas se connecter.",
+    "preapproveUser": "Pré-approuver l'utilisateur"
   },
   "detail": {
     "information": "Informations de l'utilisateur",

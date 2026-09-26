@@ -36,7 +36,10 @@
     "roleViewer": "Viewer — Read-only access",
     "roleOperator": "Operator — Can deploy and manage",
     "roleAdmin": "Admin — Full access",
-    "createUser": "Create User"
+    "createUser": "Create User",
+    "keycloakModeTitle": "Access is handled by Keycloak — this form pre-approves a user",
+    "keycloakModeDesc": "The email must be exactly the one of their Keycloak account: at their first SSO login the account is matched by email and linked to this record. Without a Keycloak account the user cannot sign in.",
+    "preapproveUser": "Pre-approve user"
   },
   "detail": {
     "information": "User Information",

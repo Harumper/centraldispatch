@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { UserPlusIcon } from '@heroicons/react/24/outline';
+import { UserPlusIcon, KeyIcon } from '@heroicons/react/24/outline';
 import type { AxiosError } from 'axios';
 import { usersApi } from '../../services/api';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
+import { useAuthMode } from '../../hooks/useAuthMode';
 import type { UserRole, UserStatus } from '../../types/models';
 
 const INPUT_CLASS =
@@ -42,6 +43,8 @@ export default function UserNew() {
   const queryClient = useQueryClient();
 
   const [draft, setDraft, clearDraft] = useFormDraft<DraftState>(DRAFT_KEY, INITIAL_DRAFT);
+  // V-clarté: in Keycloak mode this form PRE-APPROVES a user (matched by email at first SSO login)
+  const keycloakMode = useAuthMode() === 'keycloak';
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const isDirty = !!(draft.email || draft.name || draft.notes);
@@ -100,6 +103,15 @@ export default function UserNew() {
         />
 
         <form onSubmit={handleSubmit} className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
+          {keycloakMode && (
+            <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30">
+              <KeyIcon className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="text-amber-200 font-medium">{t('users:form.keycloakModeTitle')}</p>
+                <p className="text-content-secondary mt-1">{t('users:form.keycloakModeDesc')}</p>
+              </div>
+            </div>
+          )}
           {/* Email */}
           <div>
             <label htmlFor="user-email" className="block text-sm text-content-secondary mb-1">
@@ -145,9 +157,9 @@ export default function UserNew() {
               <select id="user-status" value={draft.status}
                 onChange={(e) => setDraft({ ...draft, status: e.target.value as UserStatus })}
                 className={SELECT_CLASS} disabled={busy}>
+                {/* PENDING is the SSO auto-provisioning state, not a manual pre-approval: not offered here */}
                 <option value="ACTIVE">{t('common:status.active')}</option>
                 <option value="INACTIVE">{t('common:status.inactive')}</option>
-                <option value="PENDING">{t('common:status.pending')}</option>
               </select>
             </div>
           </div>
@@ -184,7 +196,7 @@ export default function UserNew() {
             </button>
             <button type="submit" disabled={busy}
               className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
-              {busy ? t('common:creating') : t('users:form.createUser')}
+              {busy ? t('common:creating') : keycloakMode ? t('users:form.preapproveUser') : t('users:form.createUser')}
             </button>
           </div>
         </form>

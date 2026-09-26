@@ -149,6 +149,8 @@ export const dnsApi = {
 };
 
 export const systemApi = {
+  /** { status, version, auth: 'keycloak' | 'dev-mode' } — public, used to adapt admin forms to the auth mode. */
+  getHealth: () => api.get('/health'),
   getStats: () => api.get('/system/stats'),
   getAuditLogs: (params?: Record<string, unknown>) => api.get('/system/audit', { params }),
   getPreferences: () => api.get('/system/preferences'),

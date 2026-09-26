@@ -169,7 +169,8 @@ router.post('/', requirePermission('users:write'), validateBody(CreateUserSchema
         name,
         role: role || 'VIEWER',
         status: status || 'ACTIVE',
-        useKeycloakRole: useKeycloakRole ?? false,
+        // V-clarté: same default as SSO provisioning (keycloak.ts) — a pre-approved user follows Keycloak roles too
+        useKeycloakRole: useKeycloakRole ?? true,
         notes,
         createdBy: req.session!.user!.email
       },
