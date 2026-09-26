@@ -9,7 +9,7 @@ import DomainDetail from './DomainDetail';
 
 vi.mock('../../services/api', () => ({
   domainApi: {
-    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '' } }),
+    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '', localZone: true } }),
     analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }),
   },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'i1', name: 'master', role: 'MASTER' }] }) },
@@ -45,6 +45,7 @@ describe('DomainDetail layout contract', () => {
     // 'OVH' is also an option of the provider select in the General tab: take the badge (span).
     expect(screen.getAllByText('OVH').find(e => e.tagName === 'SPAN')).toHaveClass('text-xs', 'px-2', 'py-0.5', 'rounded');
     expect(screen.getByText('LETSENCRYPT')).toBeInTheDocument();
+    expect(screen.getByText('Local DNS')).toHaveClass('bg-purple-500/20'); // S2: localZone badge in the header
     expect(screen.getByRole('button', { name: /Exporter/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map(t => t.textContent)).toEqual(['domains:tabs.general', 'domains:tabs.certificate', 'domains:tabs.dynhost', 'domains:tabs.dns', 'domains:tabs.routes', 'domains:tabs.advanced']);

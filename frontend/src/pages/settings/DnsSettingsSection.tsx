@@ -74,6 +74,7 @@ export default function DnsSettingsSection() {
   const qc = useQueryClient();
   const [forwarders, setForwarders] = useState<string[]>([]);
   const [suffixes, setSuffixes] = useState<string[]>([]);
+  const [targetIp, setTargetIp] = useState('');
   const [dirty, setDirty] = useState(false);
 
   const { data: settings } = useQuery<AppSettings>({
@@ -85,6 +86,7 @@ export default function DnsSettingsSection() {
     if (!settings || dirty) return;
     setForwarders(settings.dnsForwarders || []);
     setSuffixes(settings.dnsLocalSuffixes || []);
+    setTargetIp(settings.localDnsTargetIp || '');
   }, [settings, dirty]);
 
   const saveMut = useMutation({
@@ -102,6 +104,7 @@ export default function DnsSettingsSection() {
     saveMut.mutate({
       dnsForwarders: forwarders,
       dnsLocalSuffixes: suffixes,
+      localDnsTargetIp: targetIp.trim() || null,
     });
   };
 
@@ -132,6 +135,17 @@ export default function DnsSettingsSection() {
           placeholder="e.g. .lan or .home"
         />
 
+        <div>
+          <label className="block text-sm text-content-secondary mb-1" htmlFor="local-dns-target-ip">Local wildcard target IP (Traefik LAN IP)</label>
+          <p className="text-xs text-content-muted mb-2">
+            Where the <span className="font-mono">@</span> and <span className="font-mono">*</span> records of a locally resolved domain point: the LAN IP of the Traefik entry point.
+            Empty = legacy fallback to the DNS server IP (only right when Technitium and Traefik share the host).{settings?.metricsScrapeHost ? <> Suggested: <span className="font-mono">{settings.metricsScrapeHost}</span> (the Docker host LAN IP).</> : null}
+          </p>
+          <input id="local-dns-target-ip" type="text" value={targetIp} placeholder="e.g. 10.0.60.10"
+            onChange={(e) => { setTargetIp(e.target.value); setDirty(true); }}
+            className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500" />
+        </div>
+
         <div className="flex justify-end gap-2">
           <button
             type="button"
@@ -139,6 +153,7 @@ export default function DnsSettingsSection() {
               if (!settings) return;
               setForwarders(settings.dnsForwarders || []);
               setSuffixes(settings.dnsLocalSuffixes || []);
+              setTargetIp(settings.localDnsTargetIp || '');
               setDirty(false);
             }}
             disabled={!dirty}

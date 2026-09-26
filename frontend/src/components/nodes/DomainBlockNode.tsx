@@ -8,6 +8,8 @@ interface DomainBlockData {
   id: string;
   name: string;
   provider: string;
+  /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists). */
+  localZone?: boolean;
   certificateType: string;
   syncStatus: DomainSyncStatus;
   serviceCount: number;
@@ -59,6 +61,9 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
         </div>
 
         {/* Badges */}
+        {data.localZone && (
+          <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>
+        )}
         {cert && (
           <div className="flex items-center gap-2 mb-3">
             <span className={clsx('flex items-center text-xs px-2 py-0.5 rounded', cert.cls)}>

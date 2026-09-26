@@ -180,6 +180,7 @@ export default function DomainDetail() {
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{domain.provider}</span>
         <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
+        {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>}
       </>}
       actions={
         <button onClick={() => setExportOpen(true)}

@@ -814,6 +814,11 @@ model AppSettings {
   // the http_sd target list (host:metricsPort). Null = SD returns no targets.
   metricsScrapeHost   String?
 
+  // LAN IP of the Traefik entry point that the wildcard (@ and *) of a locally
+  // resolved domain must point to (split-DNS S2). Null = legacy fallback to
+  // DNS_SERVER_IP (only right when Technitium and Traefik share the host).
+  localDnsTargetIp    String?
+
   // -------------------------------------------------------------------
   // Backup / Snapshot
   // -------------------------------------------------------------------

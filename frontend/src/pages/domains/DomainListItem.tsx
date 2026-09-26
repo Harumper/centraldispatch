@@ -10,9 +10,9 @@ const providerColors: Record<string, string> = {
   MANUAL: 'bg-gray-500/20 text-gray-300', LOCAL: 'bg-purple-500/20 text-purple-300',
 };
 
-interface Props { domain: DomainWithCounts; hasLocalDns?: boolean }
+interface Props { domain: DomainWithCounts }
 
-export default function DomainListItem({ domain: d, hasLocalDns }: Props) {
+export default function DomainListItem({ domain: d }: Props) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const hasSyncError = d.syncStatus === 'SYNC_FAILED';
@@ -25,7 +25,7 @@ export default function DomainListItem({ domain: d, hasLocalDns }: Props) {
     ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }] : []),
     ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }] : []),
     ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }] : []),
-    ...(hasLocalDns ? [{ label: 'Local DNS', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
+    ...(d.localZone ? [{ label: 'Local DNS', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
   ];
 
   const meta = [

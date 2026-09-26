@@ -39,6 +39,13 @@ describe('buildCanvasFromApi — edge types', () => {
     expect(busY).toBeLessThan(wafNode.position.y);
   });
 
+  it('domain block nodes carry the localZone flag (S2) for the Local DNS badge', async () => {
+    const localDomain = { ...domain, id: 'd9', name: 'lab.example.fr', traefikId: 'js', localZone: true } as Domain;
+    const { nodes } = await buildCanvasFromApi([master, directDispatcher], [localDomain, { ...domain, traefikId: 'js' } as Domain], [], null, 'global', false);
+    expect((nodes.find(n => n.id === 'domain-d9')!.data as { localZone: boolean }).localZone).toBe(true);
+    expect((nodes.find(n => n.id === 'domain-d1')!.data as { localZone: boolean }).localZone).toBe(false);
+  });
+
   it('WAF-free topology: every master→dispatcher edge is a bus edge, nothing else changes', async () => {
     const d2 = { ...directDispatcher, id: 'd2', name: 'second' } as TraefikInstance;
     const { edges } = await buildCanvasFromApi([master, directDispatcher, d2], [{ ...domain, traefikId: 'js' } as Domain], [], null, 'global', true);

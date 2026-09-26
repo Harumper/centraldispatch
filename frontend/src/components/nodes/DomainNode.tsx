@@ -27,6 +27,8 @@ interface DomainNodeData {
   name: string;
   syncStatus: DomainSyncStatus;
   provider: DomainProvider;
+  /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists) — the single 'Local' criterion. */
+  localZone?: boolean;
   certificateType: CertificateType;
   traefikId?: string | null;
   routes?: DomainNodeRoute[];
@@ -100,9 +102,9 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
               SSL
             </span>
           )}
-          {data.provider === 'LOCAL' && (
+          {data.localZone && (
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
-              Local
+              Local DNS
             </span>
           )}
         </div>

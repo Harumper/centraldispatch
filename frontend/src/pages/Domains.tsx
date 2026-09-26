@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { domainApi, certificateApi, dnsApi } from '../services/api';
+import { domainApi, certificateApi } from '../services/api';
 import { GlobeAltIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import type { DomainWithCounts } from './domains/types';
 import { DataView } from '../components/DataView';
@@ -19,21 +19,6 @@ export default function Domains() {
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((res) => res.data),
   });
-
-  const { data: dnsZones } = useQuery<Array<Record<string, unknown>>>({
-    queryKey: ['dns-zones'],
-    queryFn: () => dnsApi.listZones().then((res) => res.data),
-    staleTime: 30_000,
-  });
-
-  const localDnsSet = useMemo(() => {
-    const s = new Set<string>();
-    for (const z of dnsZones || []) {
-      const name = (z.name as string | undefined)?.toLowerCase();
-      if (name) s.add(name);
-    }
-    return s;
-  }, [dnsZones]);
 
   const filtered = useMemo(() => {
     if (!domains) return [];
@@ -68,8 +53,8 @@ export default function Domains() {
       data={filtered}
       isLoading={isLoading}
       keyExtractor={(d) => d.id}
-      renderListItem={(d) => <DomainListItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} />}
-      renderGridItem={(d) => <DomainGridItem domain={d} hasLocalDns={localDnsSet.has(d.name.toLowerCase())} />}
+      renderListItem={(d) => <DomainListItem domain={d} />}
+      renderGridItem={(d) => <DomainGridItem domain={d} />}
       searchPlaceholder={t('domains:searchPlaceholder', 'Search domains...')}
       searchValue={search}
       onSearch={setSearch}

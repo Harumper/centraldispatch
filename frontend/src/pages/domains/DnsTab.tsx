@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { dnsApi } from '../../services/api';
+import { dnsApi, settingsApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import TxtBlockerPanel from './TxtBlockerPanel';
 import {
@@ -43,6 +43,12 @@ export default function DnsTab({ domain }: DnsTabProps) {
   const [showAdd, setShowAdd] = useState(false);
   const [draft, setDraft] = useState({ subdomain: '*', type: 'A', value: '', ttl: 300 });
   const [setupTargetIp, setSetupTargetIp] = useState('');
+  // Split-DNS S2: default the wildcard target to the configured Traefik LAN IP.
+  const { data: appSettings } = useQuery<{ localDnsTargetIp?: string | null }>({
+    queryKey: ['app-settings'],
+    queryFn: () => settingsApi.getSettings().then((r: AxiosResponse) => r.data),
+  });
+  useEffect(() => { if (appSettings?.localDnsTargetIp) setSetupTargetIp((cur) => cur || appSettings.localDnsTargetIp!); }, [appSettings]);
 
   const { data: check } = useQuery<ZoneCheck>({
     queryKey: ['dns-zone-check', zone],

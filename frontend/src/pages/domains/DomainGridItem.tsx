@@ -7,10 +7,9 @@ import type { DomainWithCounts } from './types';
 
 interface DomainGridItemProps {
   domain: DomainWithCounts;
-  hasLocalDns?: boolean;
 }
 
-export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridItemProps) {
+export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
   const { t } = useTranslation(['domains', 'common']);
   const navigate = useNavigate();
   const hasSyncError = d.syncStatus === 'SYNC_FAILED';
@@ -28,7 +27,7 @@ export default function DomainGridItem({ domain: d, hasLocalDns }: DomainGridIte
     ...(d.dynHost?.enabled
       ? [{ label: 'DH', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }]
       : []),
-    ...(hasLocalDns
+    ...(d.localZone
       ? [{ label: 'Local', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }]
       : []),
   ];

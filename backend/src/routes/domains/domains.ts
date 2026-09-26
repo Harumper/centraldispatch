@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import dnsService from '../../services/dnsService.js';
+import { localZoneNames, withLocalZone } from '../../services/dns/localZoneMarker.js';
 import certificateService from '../../services/certificateService.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
@@ -42,7 +43,9 @@ router.get('/', async (req, res) => {
       orderBy: { name: 'asc' }
     });
 
-    res.json(domains);
+    // Split-DNS S2: one Technitium round-trip for the whole list.
+    const zones = await localZoneNames();
+    res.json(domains.map(d => withLocalZone(d, zones)));
   } catch (error) {
     console.error('Error fetching domains:', error);
     res.status(500).json({ error: 'Failed to fetch domains' });
@@ -68,7 +71,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Domain not found' });
     }
 
-    res.json(domain);
+    res.json(withLocalZone(domain, await localZoneNames()));
   } catch (error) {
     console.error('Error fetching domain:', error);
     res.status(500).json({ error: 'Failed to fetch domain' });

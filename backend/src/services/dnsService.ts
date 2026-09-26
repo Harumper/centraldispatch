@@ -25,10 +25,21 @@ import {
   setupLocalDomain as _setupLocalDomain,
   removeLocalDomain as _removeLocalDomain
 } from './dns/localDomainManager.js';
+import { getSettings } from './appSettingsService.js';
 
 const DNS_SERVER_URL: string = process.env.DNS_SERVER_URL || 'http://localhost:5380';
 const DNS_ADMIN_PASSWORD: string = process.env.DNS_ADMIN_PASSWORD || 'admin';
 const DNS_SERVER_IP: string = process.env.DNS_SERVER_IP || '127.0.0.1';
+
+/** Target of the local wildcard: configured Traefik LAN IP, else the legacy DNS server IP. */
+export async function resolveLocalDnsTargetIp(): Promise<string> {
+  try {
+    const settings = await getSettings();
+    return settings.localDnsTargetIp || DNS_SERVER_IP;
+  } catch {
+    return DNS_SERVER_IP;
+  }
+}
 
 // Local domain suffixes that should use local DNS
 const LOCAL_SUFFIXES: string[] = ['.local', '.lan', '.home', '.internal', '.test', '.localhost'];
@@ -135,8 +146,12 @@ class DnsService implements DnsApiClient {
 
   // --- Delegated local domain operations ---
 
-  async setupLocalDomain(domain: string, serverIp: string = DNS_SERVER_IP): Promise<SetupLocalDomainResult> {
-    return _setupLocalDomain(this, domain, serverIp);
+  /**
+   * Split-DNS S2: without an explicit IP, the wildcard points at the configured
+   * Traefik LAN IP (settings.localDnsTargetIp); legacy fallback DNS_SERVER_IP.
+   */
+  async setupLocalDomain(domain: string, serverIp?: string): Promise<SetupLocalDomainResult> {
+    return _setupLocalDomain(this, domain, serverIp || await resolveLocalDnsTargetIp());
   }
 
   async removeLocalDomain(domain: string): Promise<{ success: boolean }> {

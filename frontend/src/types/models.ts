@@ -121,6 +121,8 @@ export interface EntryPoint {
 export interface Domain {
   id: string;
   name: string;
+  /** Split-DNS S2: a Technitium zone of this exact name exists (resolved internally). Computed by the API. */
+  localZone?: boolean;
   description?: string | null;
   provider: DomainProvider;
   syncStatus: DomainSyncStatus;
@@ -357,6 +359,8 @@ export interface AppSettings {
   ovhCredentialId?: string | null;
   /** Hub zone receiving the `_acme-challenge` CNAME delegations (lot 2 ACME). */
   acmeDelegationZone?: string | null;
+  /** Split-DNS S2: Traefik LAN IP the local wildcard records point to. */
+  localDnsTargetIp?: string | null;
   defaultCertResolver: string;
   traefikImage?: string | null;
   metricsScrapeHost?: string | null;

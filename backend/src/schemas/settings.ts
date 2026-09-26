@@ -2,6 +2,7 @@
  * Zod schemas for global application settings, user preferences, and error logs.
  */
 import { z } from 'zod';
+import net from 'node:net';
 
 const AcmeChallengeTypeSchema = z.enum(['HTTP', 'DNS']);
 
@@ -30,6 +31,8 @@ export const UpdateAppSettingsSchema = z.object({
     /^[a-zA-Z0-9.-]+$/,
     'must be a hostname or IP'
   ).nullable().optional(),
+  // Split-DNS S2: LAN IP the local wildcard records point to ('' clears it).
+  localDnsTargetIp: z.string().refine(v => v === '' || net.isIP(v) !== 0, 'must be an IP address').nullable().optional(),
   acmeChallengeType: AcmeChallengeTypeSchema.optional(),
   dnsProvider: z.string().max(64).nullable().optional(),
   dnsDelayBeforeCheck: z.number().int().min(0).max(3600).or(z.string().regex(/^\d+$/)).optional(),

@@ -98,6 +98,7 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     if (dnsDelay !== undefined && Number.isFinite(dnsDelay)) update.dnsDelayBeforeCheck = dnsDelay;
     if (body.acmeEmail === '') update.acmeEmail = null;
     if (body.dnsProvider === '') update.dnsProvider = null;
+    if (body.localDnsTargetIp === '') update.localDnsTargetIp = null;
     if (body.acmeDelegationZone) update.acmeDelegationZone = normalizeZone(body.acmeDelegationZone);
     if (body.acmeDelegationZone === '') update.acmeDelegationZone = null;
 
