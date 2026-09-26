@@ -14,6 +14,7 @@ import mutationsRouter from './instanceMutations.js';
 import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { dependencyConflict } from '../../utils/deletionGuard.js';
 
 const router = Router();
 
@@ -82,10 +83,14 @@ router.delete('/instances/:id', requirePermission('traefik:delete'), async (req:
       return res.status(404).json({ error: 'Instance not found' });
     }
 
-    if (instance.children.length > 0) {
-      return res.status(400).json({
-        error: 'Cannot delete instance with child instances'
-      });
+    // U2: detach-first, like backends. The UI already disables the button while
+    // domains are assigned; the API now refuses too (it used to detach them silently,
+    // leaving every domain of a dispatcher unrouted).
+    if (instance.children.length > 0 || instance.domains.length > 0) {
+      const deps = [];
+      if (instance.children.length > 0) deps.push({ kind: 'child instances', count: instance.children.length, items: instance.children.map(c => ({ id: c.id, name: c.name })), hint: 'Delete or re-parent the child dispatchers first.' });
+      if (instance.domains.length > 0) deps.push({ kind: 'domains', count: instance.domains.length, items: instance.domains.map(d => ({ id: d.id, name: d.name })), hint: 'Reassign or detach these domains first.' });
+      return dependencyConflict(res, `instance "${instance.name}"`, deps);
     }
 
     // WAF sidecar first: without this, the WAF container survives its dispatcher

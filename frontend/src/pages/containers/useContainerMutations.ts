@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 import type { AxiosError } from 'axios';
+import { getApiErrorMessage } from '../../lib/apiError';
 
 interface DeployValidation {
   conflicts?: Array<{ host: string; path: string; routes: Array<{ name: string }> }>;
@@ -25,7 +26,7 @@ function resolveToast(handle: { id: string }, kind: 'success' | 'error', message
 export default function useContainerMutations(onCloseModal: () => void) {
   const queryClient = useQueryClient();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-  const onErr = (msg: string) => (error: ApiError) => toast.error(error.response?.data?.error || msg);
+  const onErr = (msg: string) => (error: ApiError) => toast.error(getApiErrorMessage(error, msg));
 
   const onDeployError = (msg: string) => (error: ApiError) => {
     const data = error.response?.data;

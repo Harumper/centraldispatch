@@ -9,10 +9,12 @@ import OvhCredentialDetail from './OvhCredentialDetail';
 
 const api = vi.hoisted(() => ({
   testConnection: vi.fn(async () => ({ data: { success: true, account: {} } })),
+  settings: { ovhCredentialId: null as string | null },
   credential: { id: 'k1', name: 'hub', endpoint: 'ovh-eu', isActive: true, domains: [{ id: 'd1', name: 'example.test', provider: 'OVH' }, { id: 'd2', name: 'city-demo.com', provider: 'OVH' }], _count: { domains: 2 } } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
   ovhApi: { getCredential: async () => ({ data: api.credential }), testConnection: api.testConnection, updateCredential: vi.fn(), deleteCredential: vi.fn() },
+  settingsApi: { getSettings: async () => ({ data: api.settings }) },
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }),
@@ -57,5 +59,26 @@ describe('OvhCredentialDetail layout contract', () => {
     await waitFor(() => expect(api.testConnection).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('button', { name: /common:back/ }));
     expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+
+  it('U2: the ACME hub credential cannot be deleted — blocking notice and disabled button in Advanced', async () => {
+    api.settings.ovhCredentialId = 'k1';
+    const previous = api.credential;
+    api.credential = { ...api.credential, domains: [] };
+    renderPage();
+    await screen.findByRole('heading', { level: 1 });
+    await userEvent.click(screen.getByRole('tab', { name: /ovh:tabs.advanced/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('ovh:advanced.hubBlocked');
+    expect(screen.getByRole('button', { name: /common:delete/ })).toBeDisabled();
+    api.settings.ovhCredentialId = null;
+    api.credential = previous;
+  });
+
+  it('U2: linked domains → unlink-first notice and disabled button; none → enabled', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1 });
+    await userEvent.click(screen.getByRole('tab', { name: /ovh:tabs.advanced/ }));
+    expect(await screen.findByText('ovh:advanced.unlinkDomainsFirst')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /common:delete/ })).toBeDisabled();
   });
 });

@@ -50,6 +50,7 @@
   },
   "advanced": {
     "deleteCredential": "Delete Credential",
-    "unlinkDomainsFirst": "Unlink all domains from this credential before deleting."
+    "unlinkDomainsFirst": "Unlink the {{count}} linked domain(s) from this credential before deleting.",
+    "hubBlocked": "This credential is the ACME emission credential (hub): deleting it would stop every certificate issuance and renewal. Select another credential in Settings → ACME first."
   }
 }

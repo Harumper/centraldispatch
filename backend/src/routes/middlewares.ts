@@ -4,6 +4,7 @@ import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { CreateMiddlewarePresetSchema, UpdateMiddlewarePresetSchema } from '../schemas/middleware.js';
+import { dependencyConflict } from '../utils/deletionGuard.js';
 
 const router = Router();
 
@@ -121,6 +122,10 @@ router.delete('/presets/:name', requirePermission('middlewares:delete'), async (
     }
     if ((error as Error).message === 'Preset not found') {
       return res.status(404).json({ error: (error as Error).message });
+    }
+    if ((error as { code?: string }).code === 'PRESET_IN_USE') {
+      const routes = (error as { routes: Array<{ id: string; name: string }> }).routes;
+      return dependencyConflict(res, `preset "${req.params.name}"`, [{ kind: 'routes', count: routes.length, items: routes, hint: 'Remove the preset from these routes first.' }]);
     }
     console.error('Error deleting preset:', error);
     res.status(500).json({ error: 'Failed to delete preset' });

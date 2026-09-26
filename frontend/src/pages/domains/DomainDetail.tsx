@@ -28,6 +28,7 @@ import {
 import ExportModal from '../../components/ExportModal';
 import DetailLayout from '../../components/DetailLayout';
 import type { Domain, TraefikInstance, Route } from '../../types/models';
+import { deletionMessage } from '../../lib/deletionImpact';
 
 type TabKey = 'general' | 'certificate' | 'dynhost' | 'dns' | 'routes' | 'advanced';
 
@@ -159,7 +160,15 @@ export default function DomainDetail() {
     if (!domain) return;
     if (await confirm({
       title: 'Delete domain',
-      message: `Delete "${domain.name}"? All routes and DNS records will be deleted.`,
+      message: deletionMessage({
+        intro: `Delete "${domain.name}"?`,
+        impacts: [
+          { count: domainRoutes.length, singular: 'route', effect: 'will be deleted (their services are kept)' },
+          { count: domain.records?.length ?? 0, singular: 'DNS record', effect: 'will be deleted' },
+          { count: domain.dynHost ? 1 : 0, singular: 'DynHost configuration', effect: 'will be deleted' },
+        ],
+        notes: domain.localZone ? ['The internal DNS zone is kept: remove it from the DNS tab if it is no longer needed.'] : [],
+      }),
       confirmLabel: 'Delete',
       variant: 'danger',
     })) {

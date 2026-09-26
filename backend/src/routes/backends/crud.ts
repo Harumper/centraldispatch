@@ -9,6 +9,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateBackendSchema, UpdateBackendSchema } from '../../schemas/backend.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
+import { dependencyConflict } from '../../utils/deletionGuard.js';
 
 const router = Router();
 
@@ -209,14 +210,12 @@ router.delete('/:id', requirePermission('backends:delete'), async (req, res) => 
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
 
     if (backend.services.length > 0) {
-      return res.status(409).json({
-        error: 'Backend is still attached to services',
-        services: backend.services.map((j) => ({
-          serviceId: j.service.id,
-          serviceName: j.service.name,
-          port: j.port
-        }))
-      });
+      // U2: standard dependency answer (same shape as instances, credentials, presets)
+      return dependencyConflict(res, `backend "${backend.name}"`, [{
+        kind: 'services', count: backend.services.length,
+        items: backend.services.map((j) => ({ id: j.service.id, name: `${j.service.name} (:${j.port})` })),
+        hint: 'Detach this backend from these services first.',
+      }]);
     }
 
     await prisma.backend.delete({ where: { id } });

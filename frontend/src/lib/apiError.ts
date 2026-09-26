@@ -10,8 +10,13 @@
  * Returns `fallback` when no usable message is present (network error, HTML
  * error page from a proxy, non-object payload).
  */
+import { describeDependencyError } from './deletionImpact';
+
 export function getApiErrorMessage(e: unknown, fallback: string): string {
   if (!e || typeof e !== 'object') return fallback;
+  // U2: standard "still referenced" answer → count + nature of the dependencies
+  const dependency = describeDependencyError(e);
+  if (dependency) return dependency;
   const data = (e as { response?: { data?: unknown } }).response?.data;
   if (!data || typeof data !== 'object') return fallback;
   const { error, message } = data as { error?: unknown; message?: unknown };

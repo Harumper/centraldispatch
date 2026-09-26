@@ -119,6 +119,15 @@ class MiddlewareService {
       throw new Error('Cannot delete system presets');
     }
 
+    // U2: a route keeps preset NAMES in `middlewares`; deleting a referenced preset
+    // silently changed routers (the generator drops unknown names). Detach first.
+    const routes = await prisma.route.findMany({ where: { middlewares: { array_contains: [name] } }, select: { id: true, name: true } });
+    if (routes.length > 0) {
+      const err = new Error(`Preset "${name}" is still used by ${routes.length} route(s)`) as Error & { code: string; routes: typeof routes };
+      err.code = 'PRESET_IN_USE'; err.routes = routes;
+      throw err;
+    }
+
     return prisma.middlewarePreset.delete({
       where: { name }
     });

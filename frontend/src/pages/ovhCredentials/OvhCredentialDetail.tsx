@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ovhApi } from '../../services/api';
+import { ovhApi, settingsApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import DetailLayout from '../../components/DetailLayout';
 import OvhGeneralTab from './OvhGeneralTab';
@@ -14,6 +14,7 @@ import {
   TrashIcon, KeyIcon, ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
+import { deletionMessage } from '../../lib/deletionImpact';
 
 type TabKey = 'general' | 'secrets' | 'domains' | 'advanced';
 
@@ -41,6 +42,12 @@ export default function OvhCredentialDetail() {
     queryFn: () => ovhApi.getCredential(id!).then((r: AxiosResponse) => r.data),
     enabled: !!id,
   });
+  // U2: the ACME hub credential (Settings → ACME) must never be deleted — every cert issuance depends on it.
+  const { data: appSettings } = useQuery<{ ovhCredentialId?: string | null }>({
+    queryKey: ['app-settings'],
+    queryFn: () => settingsApi.getSettings().then((r: AxiosResponse) => r.data),
+  });
+  const isHub = !!id && appSettings?.ovhCredentialId === id;
 
   const refreshQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['ovh-credential', id] });
@@ -95,8 +102,9 @@ export default function OvhCredentialDetail() {
   const handleDelete = async () => {
     if (!credential) return;
     const domainCount = credential.domains.length;
-    if (domainCount > 0) { toast.error(`Unlink all ${domainCount} domain(s) before deleting`); return; }
-    if (await confirm({ title: 'Delete Credential', message: `Delete "${credential.name}"? This cannot be undone.`, confirmLabel: 'Delete', variant: 'danger' })) {
+    if (isHub) { toast.error(t('ovh:advanced.hubBlocked')); return; }
+    if (domainCount > 0) { toast.error(t('ovh:advanced.unlinkDomainsFirst')); return; }
+    if (await confirm({ title: 'Delete Credential', message: deletionMessage({ intro: `Delete "${credential.name}"?` }), confirmLabel: 'Delete', variant: 'danger' })) {
       deleteMutation.mutate();
     }
   };
@@ -146,7 +154,7 @@ export default function OvhCredentialDetail() {
         <DomainsTab domains={credential.domains} navigate={navigate} />
       )}
       {activeTab === 'advanced' && (
-        <AdvancedTab domainCount={domainCount} onDelete={handleDelete} />
+        <AdvancedTab domainCount={domainCount} isHub={isHub} onDelete={handleDelete} />
       )}
     </DetailLayout>
   );
@@ -226,9 +234,10 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
   );
 }
 
-interface AdvancedTabProps { domainCount: number; onDelete: () => void }
+interface AdvancedTabProps { domainCount: number; isHub: boolean; onDelete: () => void }
 
-function AdvancedTab({ domainCount, onDelete }: AdvancedTabProps) {
+function AdvancedTab({ domainCount, isHub, onDelete }: AdvancedTabProps) {
+  const blocked = isHub || domainCount > 0;
   const { t } = useTranslation(['ovh', 'common']);
   return (
     <div>
@@ -240,13 +249,11 @@ function AdvancedTab({ domainCount, onDelete }: AdvancedTabProps) {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm text-content-secondary">{t('ovh:advanced.deleteCredential')}</p>
-            {domainCount > 0 ? (
-              <p className="text-xs text-yellow-400 mt-0.5">{t('ovh:advanced.unlinkDomainsFirst')}</p>
-            ) : (
-              <p className="text-xs text-content-muted mt-0.5">This action cannot be undone.</p>
-            )}
+            {isHub && <p className="text-xs text-red-400 mt-0.5" role="alert">{t('ovh:advanced.hubBlocked')}</p>}
+            {domainCount > 0 && <p className="text-xs text-yellow-400 mt-0.5">{t('ovh:advanced.unlinkDomainsFirst', { count: domainCount })}</p>}
+            {!blocked && <p className="text-xs text-content-muted mt-0.5">This action cannot be undone.</p>}
           </div>
-          <button onClick={onDelete} disabled={domainCount > 0}
+          <button onClick={onDelete} disabled={blocked}
             className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             <TrashIcon className="h-4 w-4" /> {t('common:delete')}
           </button>

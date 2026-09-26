@@ -46,6 +46,7 @@ const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
 };
 
 import { primaryBackendUrl } from '../../lib/backendDisplay';
+import { deletionMessage } from '../../lib/deletionImpact';
 
 function getServiceUrl(svc: Service): string {
   return primaryBackendUrl(svc);
@@ -84,7 +85,12 @@ export default function ServiceDetail() {
 
   const handleArchive = async () => {
     if (!service) return;
-    if (await confirm({ title: 'Archive service', message: `Archive "${service.name}"? It can be restored within 30 days.`, confirmLabel: 'Archive', variant: 'warning' })) {
+    const message = deletionMessage({
+      intro: `Archive "${service.name}"?`,
+      impacts: [{ count: service.routes?.length ?? 0, singular: 'route', effect: 'will be detached and stop routing until the service is restored' }],
+      footer: 'It can be restored within 30 days; after that it is purged permanently.',
+    });
+    if (await confirm({ title: 'Archive service', message, confirmLabel: 'Archive', variant: 'warning' })) {
       deleteMut.mutate();
     }
   };

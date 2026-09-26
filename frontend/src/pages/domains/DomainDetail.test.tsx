@@ -9,12 +9,12 @@ import DomainDetail from './DomainDetail';
 
 vi.mock('../../services/api', () => ({
   domainApi: {
-    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '', localZone: true, localCheckStatus: 'TXT_MISSING', localCheckedAt: '2026-09-26T04:00:00Z' } }),
+    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '', localZone: true, localCheckStatus: 'TXT_MISSING', localCheckedAt: '2026-09-26T04:00:00Z', records: [{ id: 'x' }], dynHost: { id: 'dh', enabled: true } } }),
     analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }),
   },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'i1', name: 'master', role: 'MASTER' }] }) },
   dynhostApi: { getPublicIp: async () => ({ data: { ip: '1.2.3.4' } }), getConfig: async () => ({ data: { enabled: false } }) },
-  routeApi: { getRoutes: async () => ({ data: [] }) },
+  routeApi: { getRoutes: async () => ({ data: [{ id: 'r1' }, { id: 'r2' }] }) },
   dnsApi: { checkLocal: async () => ({ data: { exists: false } }), listAllRecords: async () => ({ data: [] }) },
 }));
 vi.mock('react-i18next', () => ({
@@ -57,5 +57,17 @@ describe('DomainDetail layout contract', () => {
     expect(tabs[4]).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('button', { name: /common:back/ }));
     expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+
+  it('U2: deleting lists the cascade (routes, DNS records, DynHost) and the kept local zone before confirming', async () => {
+    renderPage();
+    const tabs = await screen.findAllByRole('tab');
+    await userEvent.click(tabs[5]); // advanced
+    await userEvent.click(await screen.findByRole('button', { name: /domains:settings.deleteDomain/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('2 routes will be deleted');
+    expect(dialog).toHaveTextContent('1 DNS record will be deleted');
+    expect(dialog).toHaveTextContent('1 DynHost configuration will be deleted');
+    expect(dialog).toHaveTextContent('internal DNS zone is kept');
   });
 });

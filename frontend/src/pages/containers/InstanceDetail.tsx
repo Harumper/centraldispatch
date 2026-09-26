@@ -29,6 +29,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
+import { deletionMessage } from '../../lib/deletionImpact';
 
 type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced' | 'customyaml';
 
@@ -141,7 +142,14 @@ export default function InstanceDetail() {
 
   const handleDelete = async () => {
     if (!instance) return;
-    if (await confirm({ title: 'Delete instance', message: `Delete "${instance.name}"? This cannot be undone.`, confirmLabel: 'Delete', variant: 'danger' })) {
+    const message = deletionMessage({
+      intro: `Delete "${instance.name}"?`,
+      notes: [
+        `The Traefik container "${instance.containerName}" and its generated configuration will be removed.`,
+        ...(instance.wafEnabled ? ['Its WAF container will be undeployed.'] : []),
+      ],
+    });
+    if (await confirm({ title: 'Delete instance', message, confirmLabel: 'Delete', variant: 'danger' })) {
       deleteMutation.mutate(id!);
       navigate('/containers');
     }

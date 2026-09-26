@@ -6,6 +6,8 @@ import ovhService from '../../services/ovhService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateOvhCredentialSchema, UpdateOvhCredentialSchema } from '../../schemas/ovh.js';
+import { getSettings } from '../../services/appSettingsService.js';
+import { dependencyConflict, type Dependency } from '../../utils/deletionGuard.js';
 
 const router = Router();
 
@@ -159,15 +161,21 @@ router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, r
   try {
     const { id } = req.params;
 
-    // Check if any domains use this credential
-    const domainsCount = await prisma.domain.count({
-      where: { ovhCredentialId: id }
-    });
-
-    if (domainsCount > 0) {
-      return res.status(400).json({
-        error: `Cannot delete: ${domainsCount} domain(s) use this credential`
-      });
+    // U2: detach-first. Domains (DynHost / per-domain credential) and, above all,
+    // the ACME hub credential (AppSettings.ovhCredentialId): deleting it would
+    // break the DNS-01 challenge of EVERY certificate on the Master.
+    const domains = await prisma.domain.findMany({ where: { ovhCredentialId: id }, select: { id: true, name: true } });
+    const settings = await getSettings();
+    const deps: Dependency[] = [];
+    if (settings.ovhCredentialId === id) {
+      deps.push({ kind: 'ACME hub', count: 1, items: [{ name: 'Settings → ACME emission credential' }], hint: 'Select another emission credential in Settings → ACME first; deleting this one would stop every certificate issuance and renewal.' });
+    }
+    if (domains.length > 0) {
+      deps.push({ kind: 'domains', count: domains.length, items: domains, hint: 'Unlink these domains from the credential first.' });
+    }
+    if (deps.length > 0) {
+      const name = (await prisma.ovhCredential.findUnique({ where: { id }, select: { name: true } }))?.name ?? id;
+      return dependencyConflict(res, `credential "${name}"`, deps);
     }
 
     const credential = await prisma.ovhCredential.delete({
