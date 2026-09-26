@@ -33,5 +33,16 @@
     "ports": "Ports",
     "domains": "Domains"
   },
-  "createOne": "Create one"
+  "createOne": "Create one",
+  "localDns": {
+    "title": "Local DNS (Technitium)",
+    "checking": "Checking…",
+    "online": "Online",
+    "unreachable": "Unreachable",
+    "viewDomains": "View domains",
+    "zones": "Local zones",
+    "ok": "Monitoring OK",
+    "alerts": "Alerts",
+    "unchecked": "{{count}} not checked yet (scheduled surveillance)"
+  }
 }

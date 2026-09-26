@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { systemApi, traefikApi } from '../services/api';
 import type { TraefikInstance, AuditLog } from '../types/models';
 import { instancePortsSummary } from '../lib/instancePorts';
+import LocalDnsTile from './dashboard/LocalDnsTile';
 import {
   ServerStackIcon,
   GlobeAltIcon,
@@ -118,6 +119,9 @@ export default function Dashboard() {
           color="orange"
         />
       </div>
+
+      {/* Split-DNS S5: only when at least one domain is resolved locally */}
+      <LocalDnsTile />
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
