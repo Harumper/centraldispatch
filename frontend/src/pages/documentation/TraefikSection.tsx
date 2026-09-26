@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
-import { Alert, CodeBlock } from './DocHelpers';
+import { CodeBlock } from './DocHelpers';
 
 export default function TraefikSection() {
   const { t } = useTranslation(['docs']);
@@ -66,35 +66,6 @@ netbird:    port 33073 (UDP)     -> UDP passthrough`}
         </div>
       </div>
 
-      <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.containerUpdates')}</h3>
-        <p className="text-gray-300 mb-3">{t('docs:traefik.containerUpdatesDesc')}</p>
-        <div className="space-y-2 text-sm text-gray-400">
-          <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">1.</span>
-            <span><strong className="text-gray-300">{t('docs:traefik.stepPreflight')}</strong> — {t('docs:traefik.stepPreflightDesc')}</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">2.</span>
-            <span><strong className="text-gray-300">{t('docs:traefik.stepPull')}</strong> — {t('docs:traefik.stepPullDesc')}</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">3.</span>
-            <span><strong className="text-gray-300">{t('docs:traefik.stepStop')}</strong> — {t('docs:traefik.stepStopDesc')}</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">4.</span>
-            <span><strong className="text-gray-300">{t('docs:traefik.stepRemoveDeploy')}</strong> — {t('docs:traefik.stepRemoveDeployDesc')}</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">5.</span>
-            <span><strong className="text-gray-300">{t('docs:traefik.stepVerify')}</strong> — {t('docs:traefik.stepVerifyDesc')}</span>
-          </div>
-        </div>
-        <Alert type="info">
-          <span>{t('docs:traefik.alertRollbackBefore')} <strong>{t('docs:traefik.alertRollbackBold')}</strong> {t('docs:traefik.alertRollbackAfter')}</span>
-        </Alert>
-      </div>
     </div>
   );
 }

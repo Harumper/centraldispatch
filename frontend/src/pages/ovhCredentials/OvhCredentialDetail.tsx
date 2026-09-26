@@ -117,6 +117,7 @@ export default function OvhCredentialDetail() {
 
   return (
     <DetailLayout
+      maxWidth="5xl"
       back={back}
       icon={<div className="p-3 rounded-xl bg-blue-500/20"><CloudIcon className="h-7 w-7 text-blue-400" /></div>}
       title={credential.name}

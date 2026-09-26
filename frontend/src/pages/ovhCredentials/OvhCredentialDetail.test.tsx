@@ -37,7 +37,7 @@ describe('OvhCredentialDetail layout contract', () => {
   it('heading, endpoint + Active badges, test action, four tabs (active in white), card, back label "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'hub' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-5xl mx-auto');
     const badge = screen.getAllByText('ovh-eu').find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge).toHaveClass('bg-surface-tertiary');
     expect(screen.getByText('Active')).toHaveClass('text-green-400');

@@ -143,7 +143,7 @@ export default function ChannelNew() {
   const busy = createMutation.isPending;
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="max-w-3xl mx-auto">
         <NewPageHeader
           title={t('notifications:newChannel')}

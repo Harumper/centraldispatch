@@ -43,7 +43,7 @@ describe('ServiceDetail layout contract', () => {
   it('online service: green icon, url subtitle, status + environment badges, health action, four tabs, card, back label "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'nas' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(container.querySelector('.p-3.rounded-xl.bg-green-500\\/20')).not.toBeNull();
     expect(screen.getByText(/10\.0\.0\.5/)).toHaveClass('font-mono');
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;

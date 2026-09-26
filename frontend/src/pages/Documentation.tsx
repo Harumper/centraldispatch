@@ -43,7 +43,7 @@ export default function Documentation() {
   const [activeTab, setActiveTab] = useState<TabKey>('waf');
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-1">

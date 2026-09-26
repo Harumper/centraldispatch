@@ -57,7 +57,7 @@ describe('WafDetail', () => {
   it('layout contract (DetailLayout, card=false): centered container, shared tab bar with the pattern classes, own cards, no single p-8 card', async () => {
     const { container } = renderPage();
     await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50');
     expect(screen.getAllByRole('tab')[0].className).toContain('px-5 py-2.5 rounded-lg');
     expect(screen.getByText('DISPATCHER')).toHaveClass('text-xs', 'px-2');

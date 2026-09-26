@@ -112,22 +112,7 @@
     "entryPoints": "Entry Points",
     "entryPointsDesc": "Entry Points define the ports and protocols on which Traefik listens.",
     "entryPointsTitle": "Typical Entry Points",
-    "lifecycle": "Lifecycle",
-    "containerUpdates": "Container Updates",
-    "containerUpdatesDesc": "Traefik containers can be updated in-place with a safe, automated workflow that minimizes downtime and includes automatic rollback.",
-    "stepPreflight": "Pre-flight check",
-    "stepPreflightDesc": "Compares the local image digest with the remote registry to determine if an update is available",
-    "stepPull": "Pull image",
-    "stepPullDesc": "Downloads the latest image from the registry",
-    "stepStop": "Stop container",
-    "stepStopDesc": "Gracefully stops the running container",
-    "stepRemoveDeploy": "Remove & deploy",
-    "stepRemoveDeployDesc": "Removes the old container and deploys a new one with the updated image",
-    "stepVerify": "Verify health",
-    "stepVerifyDesc": "Confirms the new container starts correctly",
-    "alertRollbackBefore": "If the deployment fails, an",
-    "alertRollbackBold": "automatic rollback",
-    "alertRollbackAfter": "restores the previous container state. Maintenance windows can be configured to restrict when updates are applied."
+    "lifecycle": "Lifecycle"
   },
   "domains": {
     "title": "Domains & Routes",

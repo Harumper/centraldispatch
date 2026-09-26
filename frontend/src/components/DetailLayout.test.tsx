@@ -21,7 +21,7 @@ describe('DetailLayout', () => {
         <p>content</p>
       </DetailLayout>
     );
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(screen.getByRole('heading', { level: 1, name: 'example.fr' }).className).toBe('text-2xl font-bold text-content-primary');
     await userEvent.click(screen.getByRole('button', { name: /Back/ }));
     expect(base.back.onClick).toHaveBeenCalled();
@@ -47,8 +47,8 @@ describe('DetailLayout', () => {
 
   it('card=false leaves the children bare; maxWidth 3xl; no tabs → no tablist', () => {
     const { container } = render(<DetailLayout {...base} card={false} maxWidth="3xl"><p>bare</p></DetailLayout>);
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-3xl mx-auto');
-    expect(screen.getByText('bare').parentElement!.className).toBe('p-8 max-w-3xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-3xl mx-auto');
+    expect(screen.getByText('bare').parentElement!.className).toBe('p-4 sm:p-8 max-w-3xl mx-auto');
     expect(screen.queryByRole('tablist')).toBeNull();
   });
 

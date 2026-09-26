@@ -6,6 +6,7 @@ interface ListPageProps {
   children: ReactNode;
 }
 const MAX_WIDTH = { '5xl': 'max-w-5xl mx-auto', '6xl': 'max-w-6xl mx-auto', none: '' } as const;
+const PAGE_PADDING = 'p-4 sm:p-8';
 
 /**
  * Container of a LIST page that cannot use <DataView> as-is (custom table
@@ -13,5 +14,5 @@ const MAX_WIDTH = { '5xl': 'max-w-5xl mx-auto', '6xl': 'max-w-6xl mx-auto', none
  * (DataViewHeader) lands at the same place on every list page.
  */
 export default function ListPage({ maxWidth = 'none', children }: ListPageProps) {
-  return <div className={`p-8 ${MAX_WIDTH[maxWidth]}`.trim()}>{children}</div>;
+  return <div className={`${PAGE_PADDING} ${MAX_WIDTH[maxWidth]}`.trim()}>{children}</div>;
 }

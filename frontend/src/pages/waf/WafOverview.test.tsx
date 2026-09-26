@@ -34,7 +34,7 @@ describe('WafOverview layout contract', () => {
   it('shared header (h1 + icon square), counters banner, table columns and one row per dispatcher (name → WAF detail, icon → instance page)', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'overview.title' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8');
     expect(container.querySelector('.p-3.rounded-xl')).not.toBeNull(); // DataViewHeader icon square
     expect(screen.getByText('overview.subtitle')).toBeInTheDocument();
     const banner = screen.getByTestId('waf-counters');

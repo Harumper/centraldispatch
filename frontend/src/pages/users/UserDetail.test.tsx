@@ -41,7 +41,7 @@ describe('UserDetail layout contract', () => {
   it('narrow container, avatar node instead of the icon square, email subtitle, role/status badges, no tablist, own cards, back "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'Nicolas' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-3xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-3xl mx-auto');
     expect(screen.getByTestId('user-avatar')).toHaveClass('rounded-full');
     expect(screen.getByTestId('user-avatar')).toHaveTextContent('N');
     expect(container.querySelector('.p-3.rounded-xl')).toBeNull();

@@ -23,13 +23,16 @@ export interface DetailLayoutProps {
   tabs?: { items: DetailTab[]; active: string; onChange: (key: string) => void };
   /** true (default): children inside the content card; false: the page owns its cards. */
   card?: boolean;
-  maxWidth?: '3xl' | '5xl';
+  /** Content-aware width (C1): 7xl for detail pages with tables/YAML/logs (default), 5xl for form-centric details, 3xl for narrow forms. */
+  maxWidth?: '3xl' | '5xl' | '6xl' | '7xl';
   loading?: boolean;
   notFound?: { label: string };
   children?: ReactNode;
 }
 
-const MAX_WIDTH = { '3xl': 'max-w-3xl', '5xl': 'max-w-5xl' } as const;
+const MAX_WIDTH = { '3xl': 'max-w-3xl', '5xl': 'max-w-5xl', '6xl': 'max-w-6xl', '7xl': 'max-w-7xl' } as const;
+/** Responsive page padding shared by every page container (C1). */
+export const PAGE_PADDING = 'p-4 sm:p-8';
 
 /**
  * Shared skeleton of every entity detail page — extracted verbatim from
@@ -37,17 +40,17 @@ const MAX_WIDTH = { '3xl': 'max-w-3xl', '5xl': 'max-w-5xl' } as const;
  * (icon square, title, subtitle, badges, actions), tab bar, content card.
  * Tabs carry role=tablist / aria-selected (only WafDetail had them before).
  */
-export default function DetailLayout({ back, icon, title, subtitle, badges, actions, belowHeader, tabs, card = true, maxWidth = '5xl', loading, notFound, children }: DetailLayoutProps) {
+export default function DetailLayout({ back, icon, title, subtitle, badges, actions, belowHeader, tabs, card = true, maxWidth = '7xl', loading, notFound, children }: DetailLayoutProps) {
   if (loading) {
     return (
-      <div className="p-8 flex justify-center py-24">
+      <div className={`${PAGE_PADDING} flex justify-center py-24`}>
         <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
       </div>
     );
   }
   if (notFound) {
     return (
-      <div className="p-8">
+      <div className={PAGE_PADDING}>
         <button onClick={back.onClick} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-4">
           <ArrowLeftIcon className="h-4 w-4" /> {back.label}
         </button>
@@ -57,7 +60,7 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
   }
 
   return (
-    <div className={`p-8 ${MAX_WIDTH[maxWidth]} mx-auto`}>
+    <div className={`${PAGE_PADDING} ${MAX_WIDTH[maxWidth]} mx-auto`}>
       <button onClick={back.onClick} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> {back.label}
       </button>

@@ -145,7 +145,7 @@ export default function DataView<T>({
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <DataViewHeader title={title} subtitle={subtitle} icon={icon} addButton={addButton} extra={headerExtra} />
 
       {alertSlot && <div className="mb-6">{alertSlot}</div>}

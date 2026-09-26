@@ -40,7 +40,7 @@ describe('DomainDetail layout contract', () => {
   it('heading, subtitle, badges, export action, six tabs (general active), content card, back to the list', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'example.fr' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(screen.getByText(/Assigned to/)).toHaveTextContent('master');
     // 'OVH' is also an option of the provider select in the General tab: take the badge (span).
     expect(screen.getAllByText('OVH').find(e => e.tagName === 'SPAN')).toHaveClass('text-xs', 'px-2', 'py-0.5', 'rounded');

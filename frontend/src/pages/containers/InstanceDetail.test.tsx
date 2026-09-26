@@ -43,7 +43,7 @@ describe('InstanceDetail layout contract', () => {
   it('running dispatcher: green status icon, role + status badges, lifecycle actions, WAF tab, no YAML tab', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'corp-demo' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(container.querySelector('.p-3.rounded-xl.bg-green-500\\/20')).not.toBeNull();
     // Role/status also appear in the config card: take the header badges (spans with the badge classes).
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;

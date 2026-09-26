@@ -31,7 +31,7 @@ export default function Settings() {
   const [activeTab, setActiveTab] = useState<TabKey>('general');
 
   return (
-    <div className="p-4 sm:p-8 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-content-primary">{t('settings:title')}</h1>

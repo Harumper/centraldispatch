@@ -103,6 +103,7 @@ export default function ChannelDetail() {
 
   return (
     <DetailLayout
+      maxWidth="5xl"
       back={back}
       icon={<div className={`p-3 rounded-xl ${colorClass}`}><Icon className="h-7 w-7" /></div>}
       title={channel.name}

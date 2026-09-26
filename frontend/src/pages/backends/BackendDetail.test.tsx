@@ -36,7 +36,7 @@ describe('BackendDetail layout contract', () => {
   it('bounded container, standard icon square (green), host subtitle, reachable + usage badges, Check now, four PILL tabs, card, back "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'nas' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(container.querySelector('.p-3.rounded-xl.bg-green-500\\/20')).not.toBeNull();
     expect(container.querySelector('.p-4.rounded-xl')).toBeNull(); // old oversized square gone
     expect(screen.getAllByText('10.0.0.5').some(e => e.className.includes('font-mono'))).toBe(true);

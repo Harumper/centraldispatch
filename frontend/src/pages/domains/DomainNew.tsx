@@ -160,7 +160,7 @@ export default function DomainNew() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="max-w-3xl mx-auto">
         <NewPageHeader title={t('domains:newPage.title')} description={t('domains:newPage.description')} icon={GlobeAltIcon}
           crumbs={[{ label: t('domains:newPage.breadcrumb'), to: '/domains' }, { label: t('domains:newPage.new') }]}

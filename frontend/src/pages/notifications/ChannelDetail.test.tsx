@@ -43,7 +43,7 @@ describe('ChannelDetail layout contract', () => {
   it('heading, type + Active badges, test action, five tabs (active in white), card, back label "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'Ops Slack' })).toBeInTheDocument();
-    expect(container.firstElementChild!.className).toBe('p-8 max-w-5xl mx-auto');
+    expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-5xl mx-auto');
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge('DISCORD')).toBeInTheDocument();
     expect(badge('Active')).toHaveClass('bg-green-500/20');
