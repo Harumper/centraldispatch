@@ -61,6 +61,37 @@ lint:
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
 # ===========================================
+# Unit tests (blocking)
+# ===========================================
+# Jest (backend) + Vitest (frontend). Neither ran in CI before: lint/typecheck
+# were the only gates, so a test regression could ship. The backend suite mocks
+# Prisma/Docker/Technitium; it only needs the env values the modules validate at
+# load time (dummy, non-secret values). Vitest reads CI (set by GitLab) to cap
+# its workers at 2 — shared runners have ~2 vCPU (see frontend/vitest.config.ts).
+unit-tests:
+  stage: test
+  image: node:${NODE_VERSION}-alpine
+  variables:
+    NODE_ENV: "test"
+    KEYCLOAK_ENABLED: "false"
+    ENCRYPTION_KEY: "ci-only-dummy-encryption-key-32ch"
+    SESSION_SECRET: "ci-only-dummy-session-secret-32chars"
+    DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
+    DNS_SERVER_URL: "http://dns:5380"
+    DNS_SERVER_IP: "10.0.0.53"
+    DNS_ADMIN_PASSWORD: "ci-only-dummy-dns-pass"
+  script:
+    - echo "Backend unit tests (Jest)..."
+    - cd backend && npm ci && npm run db:generate && npm test
+    - echo "Frontend unit tests (Vitest, 2 workers)..."
+    - cd ../frontend && npm ci && npm test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+# ===========================================
 # Renovate — automated dependency-update MRs (GitLab has no hosted Dependabot)
 # ===========================================
 # Runs ONLY on a scheduled pipeline (created in the GitLab UI: CI/CD > Schedules).

@@ -6,8 +6,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Full DOM walk-throughs: slow under a loaded full-suite run (seen at ~5.1 s vs the 5 s default).
-vi.setConfig({ testTimeout: 15_000 });
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
