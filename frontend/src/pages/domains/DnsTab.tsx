@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { dnsApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
+import TxtBlockerPanel from './TxtBlockerPanel';
 import {
   GlobeAltIcon, PlusIcon, TrashIcon, ArrowTopRightOnSquareIcon,
   CheckCircleIcon, ExclamationCircleIcon, BoltIcon,
@@ -18,6 +19,8 @@ interface DnsRecord {
 }
 
 interface ZoneCheck {
+  /** The name has a local suffix (.lan, .local…): mkcert, no public zone, no TXT blocker needed. */
+  isLocalSuffix?: boolean;
   exists: boolean;
 }
 
@@ -181,6 +184,9 @@ export default function DnsTab({ domain }: DnsTabProps) {
           </div>
         )}
       </div>
+
+      {/* Split-DNS S1: a public sub-domain resolved locally needs the wildcard-cascade TXT blocker at the provider. */}
+      {zoneExists && !check?.isLocalSuffix && <TxtBlockerPanel domainName={zone} />}
 
       {zoneExists && (
         <div>

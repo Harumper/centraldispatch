@@ -17,12 +17,13 @@ import DomainNew from './DomainNew';
 const api = vi.hoisted(() => ({
   createDomain: vi.fn(async (d: Record<string, unknown>) => ({ data: { id: 'd1', ...d } })),
   checkDelegation: vi.fn(),
+  checkBlocker: vi.fn(),
   saveConfig: vi.fn(async () => ({ data: {} })),
   setupLocal: vi.fn(async () => ({ data: {} })),
   settings: { acmeDelegationZone: 'example.test' } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
-  domainApi: { createDomain: api.createDomain, checkDelegation: api.checkDelegation },
+  domainApi: { createDomain: api.createDomain, checkDelegation: api.checkDelegation, checkBlocker: api.checkBlocker },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'i1', name: 'master', role: 'MASTER' }] }) },
   dnsApi: { setupLocal: api.setupLocal },
   dynhostApi: { saveConfig: api.saveConfig },
@@ -60,7 +61,7 @@ async function fillStep1(name = 'example.fr') {
 }
 
 describe('DomainNew wizard', () => {
-  beforeEach(() => { sessionStorage.clear(); api.createDomain.mockClear(); api.saveConfig.mockClear(); api.setupLocal.mockClear(); api.checkDelegation.mockReset(); toast.error.mockClear(); api.settings = { acmeDelegationZone: 'example.test' }; });
+  beforeEach(() => { sessionStorage.clear(); api.createDomain.mockClear(); api.saveConfig.mockClear(); api.setupLocal.mockClear(); api.checkDelegation.mockReset(); api.checkBlocker.mockReset(); toast.error.mockClear(); api.settings = { acmeDelegationZone: 'example.test' }; });
 
   it('happy path: delegation verified → creates with the legacy payload and opens the domain', async () => {
     api.checkDelegation.mockResolvedValue({ data: DELEGATED });
@@ -129,6 +130,23 @@ describe('DomainNew wizard', () => {
     expect(outcome).toHaveTextContent('outcomeDynhostFailed');
     expect(screen.getByRole('link', { name: 'domains:wizard.summary.openDomain' })).toHaveAttribute('href', '/domains/d1');
     expect(screen.queryByTestId('detail')).toBeNull(); // stayed on the wizard
+  });
+
+  it('internal DNS zone requested on a public name → TXT blocker panel in the challenge step, blocking until verified ok or skipped', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    api.checkBlocker.mockResolvedValue({ data: { name: 'lab.example.fr', label: 'lab', parentZone: 'example.fr', expectedTxt: 'x', txtPresent: false, txtValue: null, probeName: 'p', cascadeAuthoritative: 'nxdomain', cascadePublic: [{ resolver: '1.1.1.1', result: 'leaks' }, { resolver: '8.8.8.8', result: 'nxdomain' }], nameservers: [], ok: false, warning: null } });
+    renderPage();
+    await fillStep1('lab.example.fr');
+    await userEvent.click(screen.getByRole('checkbox', { name: /resolve locally via internal DNS/ }));
+    await next(); await next();
+    expect(screen.getByTestId('txt-blocker')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
+    await next(); expect(onStep('challenge')).toBe(true); // delegation ok but blocker not verified → blocked
+    await userEvent.click(screen.getByRole('button', { name: /domains:blocker.verify$/ }));
+    await screen.findByTestId('txt-blocker-result');
+    await next(); expect(onStep('challenge')).toBe(true); // leaks → still blocked
+    await userEvent.click(screen.getByRole('button', { name: 'domains:blocker.continueAnyway' }));
+    await next(); expect(onStep('summary')).toBe(true);
   });
 
   it('returnTo: goes back to the caller with the pending domain id', async () => {

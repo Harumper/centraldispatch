@@ -80,6 +80,11 @@ export default function DomainNew() {
       return true;
     }
     if (key === 'challenge') {
+      // Split-DNS S1: with the internal zone requested, the TXT blocker must be verified ok, or explicitly skipped.
+      if (values.options.setupLocalDns) {
+        const b = values.challenge.blocker ?? { result: null, acknowledged: false };
+        if (!(b.result?.ok || b.acknowledged)) { toast.error(t('domains:blocker.blocked')); return false; }
+      }
       if (hubZone === null) return true; // no hub configured: passable warning, never blocking
       const status = challengeStatus(values.challenge);
       if (status === 'delegated' || status === 'managed' || status === 'no-hub') return true;

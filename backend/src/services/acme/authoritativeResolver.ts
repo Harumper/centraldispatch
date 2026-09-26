@@ -11,6 +11,23 @@ export interface ResolverPort {
   resolveNs(name: string): Promise<string[]>;
   resolve4(host: string): Promise<string[]>;
   resolveCnameOn(nameserverIp: string, name: string): Promise<string[]>;
+  /** TXT values of `name` as answered by ONE server (chunks joined). Throws ENODATA/ENOTFOUND like node:dns. */
+  resolveTxtOn(serverIp: string, name: string): Promise<string[]>;
+  /** A records of `name` as answered by ONE server (authoritative NS or a public recursive). Throws ENODATA/ENOTFOUND like node:dns. */
+  resolve4On(serverIp: string, name: string): Promise<string[]>;
+}
+
+/** Outcome of an A lookup used as a leak probe: NXDOMAIN/NODATA = nothing answered, 'leaks' = an address came back. */
+export type ProbeOutcome = 'nxdomain' | 'leaks' | 'error';
+
+export function classifyProbe(run: () => Promise<string[]>): Promise<ProbeOutcome> {
+  return run().then(
+    (addrs) => (addrs.length > 0 ? 'leaks' : 'nxdomain'),
+    (error: unknown) => {
+      const code = (error as { code?: string })?.code;
+      return code === 'ENOTFOUND' || code === 'ENODATA' ? 'nxdomain' : 'error';
+    },
+  );
 }
 
 const PUBLIC_RESOLVERS = ['1.1.1.1', '8.8.8.8'];
@@ -32,6 +49,16 @@ export function nodeResolverPort(): ResolverPort {
       const r = new Resolver();
       r.setServers([ip]);
       return withTimeout(r.resolveCname(name), LOOKUP_TIMEOUT_MS, `CNAME lookup ${name} @${ip}`);
+    },
+    resolveTxtOn: (ip, name) => {
+      const r = new Resolver();
+      r.setServers([ip]);
+      return withTimeout(r.resolveTxt(name).then(chunks => chunks.map(parts => parts.join(''))), LOOKUP_TIMEOUT_MS, `TXT lookup ${name} @${ip}`);
+    },
+    resolve4On: (ip, name) => {
+      const r = new Resolver();
+      r.setServers([ip]);
+      return withTimeout(r.resolve4(name), LOOKUP_TIMEOUT_MS, `A lookup ${name} @${ip}`);
     },
   };
 }

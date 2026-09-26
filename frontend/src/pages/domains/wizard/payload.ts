@@ -7,7 +7,7 @@ export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
   options: { setupLocalDns: false, wantDynHost: false, ovhCredentialId: '' },
   dynhost: { provider: 'OVH', hostname: '', username: '', checkInterval: 300, enabled: true },
   dynhostPassword: '',
-  challenge: { result: null, acknowledged: false },
+  challenge: { result: null, acknowledged: false, blocker: { result: null, acknowledged: false } },
 };
 
 /**

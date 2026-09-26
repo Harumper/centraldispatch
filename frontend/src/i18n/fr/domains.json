@@ -138,5 +138,29 @@
       "outcomeDynhostFailed": "Configuration du DynHost échouée ({{reason}}) : configurez-le dans l’onglet DynHost du domaine.",
       "openDomain": "Ouvrir le domaine"
     }
+  },
+  "blocker": {
+    "title": "TXT bloqueur de cascade wildcard",
+    "intro": "Le wildcard public *.{{zone}} peut cascader vers les sous-sous-domaines de {{label}} sur des résolveurs récursifs permissifs et exposer vos hôtes locaux. Un enregistrement TXT sur le label {{label}} coupe la cascade ; c’est sa présence qui compte.",
+    "fieldSubdomain": "Sous-domaine (relatif)",
+    "fieldType": "Type",
+    "fieldValue": "Valeur",
+    "copy": "Copier",
+    "copied": "Copié",
+    "verify": "Vérifier",
+    "verifying": "Vérification…",
+    "verifyFailed": "La requête de vérification a échoué",
+    "txtPresent": "TXT bloqueur présent sur les serveurs de noms autoritaires",
+    "txtMissing": "Aucun TXT bloqueur sur le label {{label}} pour le moment",
+    "authoritative": "NS autoritaires : sonde de sous-sous-domaine",
+    "public": "Résolveur public {{resolver}} : sonde de sous-sous-domaine",
+    "nxdomain": "NXDOMAIN, aucune fuite",
+    "leaks": "RÉSOUT : fuite",
+    "error": "résolution échouée",
+    "leakHint": "Un sous-sous-domaine de {{label}} résout en public : créez le TXT bloqueur (et laissez propager), puis revérifiez.",
+    "allGood": "Bloqueur en place : les sous-sous-domaines de {{label}} sont invisibles en DNS public.",
+    "continueAnyway": "Continuer quand même",
+    "acknowledged": "Vous continuez sans bloqueur vérifié : les hôtes locaux sous {{label}} peuvent fuiter en DNS public tant que le TXT n’est pas propagé.",
+    "blocked": "Le TXT bloqueur n’est pas vérifié. Créez-le et vérifiez, ou continuez quand même."
   }
 }

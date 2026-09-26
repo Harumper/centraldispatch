@@ -14,6 +14,22 @@ export interface DelegationCheckResult {
   warning: string | null;
 }
 
+/** GET /domains/check-blocker */
+export interface BlockerCheckResult {
+  name: string;
+  label: string;
+  parentZone: string;
+  expectedTxt: string;
+  txtPresent: boolean;
+  txtValue: string | null;
+  probeName: string;
+  cascadeAuthoritative: 'nxdomain' | 'leaks' | 'error';
+  cascadePublic: Array<{ resolver: string; result: 'nxdomain' | 'leaks' | 'error' }>;
+  nameservers: string[];
+  ok: boolean;
+  warning: string | null;
+}
+
 export type ChallengeStatus = 'idle' | 'delegated' | 'managed' | 'missing' | 'no-hub' | 'error';
 
 export interface DynHostDraft {
@@ -31,7 +47,12 @@ export interface DomainWizardValues {
   dynhost: DynHostDraft;
   /** Kept top-level so useFormDraft can strip it from sessionStorage. */
   dynhostPassword: string;
-  challenge: { result: DelegationCheckResult | null; acknowledged: boolean };
+  challenge: {
+    result: DelegationCheckResult | null;
+    acknowledged: boolean;
+    /** Split-DNS TXT blocker (only when the internal DNS zone is requested on a public name). Optional: older drafts lack it. */
+    blocker?: { result: BlockerCheckResult | null; acknowledged: boolean };
+  };
 }
 
 export type StepKey = 'domain' | 'routing' | 'challenge' | 'dynhost' | 'summary';

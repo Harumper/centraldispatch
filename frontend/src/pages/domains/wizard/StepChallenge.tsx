@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { CheckCircleIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
-import type { DomainWizardValues } from './types';
+import type { DomainWizardValues, BlockerCheckResult } from './types';
 import { challengeStatus } from './types';
+import TxtBlockerPanel from '../TxtBlockerPanel';
 
 interface Props {
   values: DomainWizardValues;
@@ -27,12 +28,27 @@ export default function StepChallenge({ values, setValues, hubZone, onVerify, ve
   const expected = `_acme-challenge.${name} CNAME _acme-challenge.${hubZone || '<hub-zone>'}`;
   const acknowledge = () => setValues((v) => ({ ...v, challenge: { ...v.challenge, acknowledged: true } }));
   const copy = () => { navigator.clipboard?.writeText(expected); toast.success(t('domains:wizard.challenge.copied')); };
+  const blocker = values.challenge.blocker ?? { result: null, acknowledged: false };
+  const setBlockerResult = (result: BlockerCheckResult) => setValues((v) => ({ ...v, challenge: { ...v.challenge, blocker: { result, acknowledged: false } } }));
+  const acknowledgeBlocker = () => setValues((v) => ({ ...v, challenge: { ...v.challenge, blocker: { result: blocker.result, acknowledged: true } } }));
+  const blockerBlock = values.options.setupLocalDns && (
+    <div className="pt-4 border-t border-border space-y-2">
+      <TxtBlockerPanel domainName={name} result={blocker.result} onResult={setBlockerResult} />
+      {blocker.result && !blocker.result.ok && !blocker.acknowledged && (
+        <button type="button" onClick={acknowledgeBlocker} className="px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary/70 text-content-primary rounded-lg text-sm">
+          {t('domains:blocker.continueAnyway')}
+        </button>
+      )}
+      {blocker.acknowledged && <p className="text-xs text-amber-300">{t('domains:blocker.acknowledged', { label: name.split('.')[0] })}</p>}
+    </div>
+  );
 
   if (!hubZone && status === 'idle') {
     return (
       <div role="alert" className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200 space-y-2">
         <p className="flex items-center gap-2"><ExclamationTriangleIcon className="h-5 w-5 shrink-0" />{t('domains:wizard.challenge.noHub')}</p>
         <Link to="/settings" className="underline text-amber-100">{t('domains:wizard.challenge.noHubLink')}</Link>
+        {blockerBlock}
       </div>
     );
   }
@@ -75,6 +91,7 @@ export default function StepChallenge({ values, setValues, hubZone, onVerify, ve
         <p className="text-xs text-amber-300">{t('domains:wizard.challenge.acknowledged')}</p>
       )}
       {result?.warning && status !== 'error' && status !== 'no-hub' && <p className="text-xs text-content-muted">{result.warning}</p>}
+      {blockerBlock}
     </div>
   );
 }

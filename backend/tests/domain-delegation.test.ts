@@ -15,6 +15,8 @@ function fakeResolver(opts: { ns: Record<string, string[]>; cname: Record<string
     resolveNs: async (name) => { const h = opts.ns[name]; if (!h) throw new Error(`ENOTFOUND ${name}`); return h; },
     resolve4: async (host) => [`10.0.0.${host.length}`],
     resolveCnameOn: async (ip, name) => { const v = opts.cname[ip]?.[name]; if (!v) throw new Error('ENODATA'); return v; },
+    resolveTxtOn: async () => { throw Object.assign(new Error('ENODATA'), { code: 'ENODATA' }); },
+    resolve4On: async () => { throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' }); },
   };
 }
 const NS = { 'example.net': ['dns1.ovh', 'ns1.ovh'] };           // ips 10.0.0.8 / 10.0.0.7
@@ -93,7 +95,9 @@ describe('GET /domains/check-delegation (route)', () => {
       nodeResolverPort: () => fakeResolver({ ns: NS, cname: {} }),
       resolveCnameAuthoritative: async () => ({ zone: 'example.net', nameservers: ['dns1.ovh'], perNameserver: [[]], values: [] }),
       findAuthoritativeNameservers: async () => ({ zone: 'example.net', hosts: ['dns1.ovh'], ips: ['10.0.0.8'] }),
+      classifyProbe: async () => 'nxdomain',
     }));
+    jest.unstable_mockModule('../src/services/dns/blockerCheck.js', () => ({ checkBlocker: async () => ({}) }));
     const routes = (await import('../src/routes/domains/delegation.js')).default;
     const app = express(); app.use('/domains', routes);
     await request(app).get('/domains/check-delegation?name=not%20a%20domain').expect(400);

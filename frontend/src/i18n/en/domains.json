@@ -138,5 +138,29 @@
       "outcomeDynhostFailed": "DynHost setup failed ({{reason}}) — configure it in the DynHost tab of the domain.",
       "openDomain": "Open the domain"
     }
+  },
+  "blocker": {
+    "title": "Wildcard-cascade TXT blocker",
+    "intro": "The public wildcard *.{{zone}} could cascade into sub-subdomains of {{label}} on permissive recursive resolvers and leak your local hosts. A TXT record on the {{label}} label stops the cascade; its presence is what matters.",
+    "fieldSubdomain": "Sub-domain (relative)",
+    "fieldType": "Type",
+    "fieldValue": "Value",
+    "copy": "Copy",
+    "copied": "Copied",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "verifyFailed": "Verification request failed",
+    "txtPresent": "TXT blocker present on the authoritative nameservers",
+    "txtMissing": "No TXT blocker on the {{label}} label yet",
+    "authoritative": "Authoritative NS: probe sub-subdomain",
+    "public": "Public resolver {{resolver}}: probe sub-subdomain",
+    "nxdomain": "NXDOMAIN — no leak",
+    "leaks": "RESOLVES — leaks",
+    "error": "lookup failed",
+    "leakHint": "A sub-subdomain of {{label}} resolves publicly: create the TXT blocker (and wait for propagation), then verify again.",
+    "allGood": "Blocker in place: sub-subdomains of {{label}} are invisible in public DNS.",
+    "continueAnyway": "Continue anyway",
+    "acknowledged": "You chose to continue without a verified blocker: local hosts under {{label}} may leak in public DNS until the TXT propagates.",
+    "blocked": "The TXT blocker is not verified. Create it and verify, or continue anyway."
   }
 }
