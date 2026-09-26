@@ -20,6 +20,8 @@ import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTrae
 import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/networkLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
+import { lanOnlyPolicy } from './traefik/lanOnly.js';
+import { localZoneNames } from './dns/localZoneMarker.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
 import type { CredentialContext, InstanceForDeploy, DockerComposeStructure } from './traefik/containerManager.js';
 import type { AppSettings, OvhCredential, Prisma } from '@prisma/client';
@@ -42,7 +44,7 @@ class TraefikService {
    */
   async buildConfigs(instanceId: string) {
     // Fetch instance and global settings in parallel
-    const [instance, globalSettings, presetRows] = await Promise.all([
+    const [instance, globalSettings, presetRows, localZones] = await Promise.all([
       prisma.traefikInstance.findUnique({
         where: { id: instanceId },
         include: {
@@ -77,7 +79,9 @@ class TraefikService {
         }
       }),
       prisma.appSettings.findUnique({ where: { id: 'default' } }),
-      prisma.middlewarePreset.findMany({ select: { name: true, config: true } })
+      prisma.middlewarePreset.findMany({ select: { name: true, config: true } }),
+      // Split-DNS S3: zones resolved internally → lan-only routers (stale list on Technitium error, never fail open)
+      localZoneNames({ staleOnError: true })
     ]);
 
     // Store global settings for use in container operations
@@ -103,7 +107,8 @@ class TraefikService {
 
     // Generate dynamic config
     const middlewarePresets = Object.fromEntries(presetRows.map(r => [r.name, r.config as Record<string, unknown>]));
-    const dynamicConfig = generateDynamicConfig(instance, { globalSettings, middlewarePresets });
+    const lanOnly = lanOnlyPolicy(globalSettings, localZones);
+    const dynamicConfig = generateDynamicConfig(instance, { globalSettings, middlewarePresets, lanOnly });
 
     return { instance, staticConfig, dynamicConfig };
   }

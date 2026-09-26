@@ -35,6 +35,7 @@ jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
   CONFIG_BASE_PATH: '/app/traefik-instances', HOST_CONFIG_PATH: '/data', HOST_CERTS_PATH: '/certs', TRAEFIK_IMAGE: 'traefik:test',
 }));
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ resolveTraefikImage: async () => 'traefik:test', getSettings: async () => ({}) }));
+jest.unstable_mockModule('../src/services/dns/localZoneMarker.js', () => ({ localZoneNames: async () => new Set<string>(), withLocalZone: (d: unknown) => d }));
 const permissions: string[] = [];
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
   requirePermission: (perm: string) => (_req: unknown, _res: unknown, next: () => void) => { permissions.push(perm); next(); },

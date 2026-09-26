@@ -15,9 +15,12 @@ export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
  * (`{ ...formData, traefikId: formData.traefikId || null }`), guarded by
  * payload.test.ts. The only addition: the domain's OVH API credential when a
  * DynHost in OVH_API mode is configured (optional field of CreateDomainSchema).
+ * `disableLanOnly` (S3) is an update-time field of an existing localZone domain:
+ * it is dropped here (no zone exists at creation; UpdateDomainSchema only).
  */
 export function toCreateDomainPayload(v: DomainWizardValues): Record<string, unknown> {
   const payload: Record<string, unknown> = { ...v.domain, traefikId: v.domain.traefikId || null };
+  delete payload.disableLanOnly;
   if (v.options.wantDynHost && v.dynhost.provider === 'OVH_API' && v.options.ovhCredentialId) {
     payload.ovhCredentialId = v.options.ovhCredentialId;
   }

@@ -14,6 +14,7 @@ export interface DomainFormData {
   wildcardSans: string[];
   wwwRedirect: WwwRedirect;
   forceHttps: boolean;
+  disableLanOnly: boolean;
 }
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
@@ -84,6 +85,17 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
               className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
             <span className="text-sm text-content-secondary">Force HTTPS (redirect HTTP → HTTPS)</span>
           </label>
+          {editingDomain?.localZone && (
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" checked={formData.disableLanOnly}
+                onChange={e => setFormData({ ...formData, disableLanOnly: e.target.checked })}
+                className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
+              <span className="text-sm text-content-secondary">
+                {t('domains:general.disableLanOnly')}
+                <span className="block text-xs text-content-muted">{t('domains:general.disableLanOnlyHint')}</span>
+              </span>
+            </label>
+          )}
         </div>
       </section>
 

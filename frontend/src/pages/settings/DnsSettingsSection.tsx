@@ -75,6 +75,7 @@ export default function DnsSettingsSection() {
   const [forwarders, setForwarders] = useState<string[]>([]);
   const [suffixes, setSuffixes] = useState<string[]>([]);
   const [targetIp, setTargetIp] = useState('');
+  const [lanRanges, setLanRanges] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
 
   const { data: settings } = useQuery<AppSettings>({
@@ -87,6 +88,7 @@ export default function DnsSettingsSection() {
     setForwarders(settings.dnsForwarders || []);
     setSuffixes(settings.dnsLocalSuffixes || []);
     setTargetIp(settings.localDnsTargetIp || '');
+    setLanRanges(settings.lanRanges || []);
   }, [settings, dirty]);
 
   const saveMut = useMutation({
@@ -105,6 +107,7 @@ export default function DnsSettingsSection() {
       dnsForwarders: forwarders,
       dnsLocalSuffixes: suffixes,
       localDnsTargetIp: targetIp.trim() || null,
+      lanRanges,
     });
   };
 
@@ -146,6 +149,14 @@ export default function DnsSettingsSection() {
             className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500" />
         </div>
 
+        <ListEditor
+          label="LAN ranges (automatic lan-only allow list)"
+          hint="Domains resolved by the internal DNS get an ipAllowList on their routers: only these source ranges may reach them (403 otherwise). Defaults to RFC1918 + the Netbird peer range; must not be empty."
+          values={lanRanges}
+          onChange={(v) => { setLanRanges(v); setDirty(true); }}
+          placeholder="e.g. 10.0.60.0/24 or 100.64.0.0/10"
+        />
+
         <div className="flex justify-end gap-2">
           <button
             type="button"
@@ -154,6 +165,7 @@ export default function DnsSettingsSection() {
               setForwarders(settings.dnsForwarders || []);
               setSuffixes(settings.dnsLocalSuffixes || []);
               setTargetIp(settings.localDnsTargetIp || '');
+              setLanRanges(settings.lanRanges || []);
               setDirty(false);
             }}
             disabled={!dirty}

@@ -217,6 +217,8 @@ model Domain {
 
   // HTTPS redirect configuration
   forceHttps      Boolean         @default(true)
+  // Split-DNS S3: opt out of the automatic lan-only ipAllowList (public-local edge case)
+  disableLanOnly  Boolean         @default(false)
 
   // WWW redirect configuration (apex ↔ www)
   wwwRedirect     WwwRedirect     @default(NONE)
@@ -818,6 +820,8 @@ model AppSettings {
   // resolved domain must point to (split-DNS S2). Null = legacy fallback to
   // DNS_SERVER_IP (only right when Technitium and Traefik share the host).
   localDnsTargetIp    String?
+  // Split-DNS S3: CIDR ranges considered "LAN" by the automatic lan-only ipAllowList.
+  lanRanges           String[]    @default(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"])
 
   // -------------------------------------------------------------------
   // Backup / Snapshot

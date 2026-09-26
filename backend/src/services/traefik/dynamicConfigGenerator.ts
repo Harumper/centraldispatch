@@ -7,6 +7,7 @@
 import { generateMasterRouting } from './masterRoutingGenerator.js';
 import { generateDomainRoutes } from './routeGenerator.js';
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
+import type { LanOnlyPolicy } from './lanOnly.js';
 
 /** Traefik router configuration */
 export interface TraefikRouterConfig {
@@ -128,6 +129,8 @@ interface DynamicConfigContext {
   globalSettings: Record<string, unknown> | null;
   /** Middleware presets by name (MiddlewarePreset.config); referenced ones are emitted. */
   middlewarePresets?: Record<string, Record<string, unknown>>;
+  /** Split-DNS S3: lan-only ipAllowList policy (localZone domains). Absent = no lan-only. */
+  lanOnly?: LanOnlyPolicy;
 }
 
 /** Mutable dynamic config structure used internally */
@@ -258,11 +261,13 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     .map(ep => ep.name) || [];
 
   // If this is a master, route to children based on their domains
-  generateMasterRouting(config, instance, httpEntryPoints, httpsEntryPoints);
+  generateMasterRouting(config, instance, { httpEntryPoints, httpsEntryPoints }, context.lanOnly);
 
   // Generate routes for domains
   const entryPointSets: EntryPointSets = { httpEntryPoints, httpsEntryPoints, tcpEntryPoints, udpEntryPoints };
-  generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets, context.middlewarePresets ?? {});
+  generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets, {
+    middlewarePresets: context.middlewarePresets ?? {}, lanOnly: context.lanOnly,
+  });
 
   // Generate WWW redirects for direct domains (one per domain)
   for (const domain of instance.domains) {

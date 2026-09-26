@@ -28,7 +28,9 @@
     "traefikInstance": "Traefik Instance",
     "provider": "Provider",
     "wwwRedirect": "WWW Redirect",
-    "description": "Description"
+    "description": "Description",
+    "disableLanOnly": "Allow access from outside the LAN (disable the automatic lan-only allow list)",
+    "disableLanOnlyHint": "This domain is resolved by the internal DNS, so its routers only accept LAN / VPN sources by default. Tick only for a public-local edge case."
   },
   "certificate": {
     "certificateConfig": "Certificate Configuration",

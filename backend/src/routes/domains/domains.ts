@@ -204,7 +204,8 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
         positionY: updates.positionY,
         wildcardSans: updates.wildcardSans,
         wwwRedirect: updates.wwwRedirect,
-        forceHttps: updates.forceHttps
+        forceHttps: updates.forceHttps,
+        disableLanOnly: updates.disableLanOnly
       } as Prisma.DomainUncheckedUpdateInput,
       include: {
         traefik: { select: { id: true, name: true } }

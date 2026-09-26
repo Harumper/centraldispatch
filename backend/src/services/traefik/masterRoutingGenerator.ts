@@ -6,6 +6,7 @@
 
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
+import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -17,6 +18,7 @@ interface ChildDomain {
   forceHttps: boolean;
   wwwRedirect: string | null;
   wildcardSans: string[];
+  disableLanOnly?: boolean;
   routes: Array<{ id: string; name: string }>;
 }
 
@@ -45,14 +47,14 @@ interface MasterInstance {
  * Generate master-to-child routing configuration
  * @param config - The dynamic config object to mutate
  * @param instance - The master instance with children and their domains
- * @param httpEntryPoints - HTTP entry point names
- * @param httpsEntryPoints - HTTPS entry point names
+ * @param entryPoints - HTTP / HTTPS entry point names
+ * @param lanOnly - Split-DNS S3 policy: localZone domains get the lan-only middleware
  */
 export function generateMasterRouting(
   config: DynamicConfigMutable,
   instance: MasterInstance,
-  httpEntryPoints: string[],
-  httpsEntryPoints: string[]
+  { httpEntryPoints, httpsEntryPoints }: { httpEntryPoints: string[]; httpsEntryPoints: string[] },
+  lanOnly?: LanOnlyPolicy
 ): void {
   if (instance.role !== 'MASTER' || !instance.children || instance.children.length === 0) {
     return;
@@ -149,6 +151,9 @@ export function generateMasterRouting(
       if (httpsEntryPoints.length > 0) {
         config.http.routers[subRouterName].tls = tlsConfig;
       }
+      // Split-DNS S3: LAN-only content routers (the http→https redirects below leak nothing)
+      applyLanOnly(config.http, rootRouterName, domain, lanOnly);
+      applyLanOnly(config.http, subRouterName, domain, lanOnly);
 
       // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
       // IMPORTANT: Exclude ACME challenge path to allow Let's Encrypt HTTP-01 validation

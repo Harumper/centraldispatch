@@ -19,7 +19,8 @@ const dns = {
 };
 jest.unstable_mockModule('../src/services/dnsService.js', () => ({ default: dns }));
 const upsert = jest.fn(async (args: { update: Record<string, unknown> }) => ({ id: 'default', ...args.update }));
-jest.unstable_mockModule('../src/config/database.js', () => ({ default: { appSettings: { upsert } } }));
+jest.unstable_mockModule('../src/config/database.js', () => ({ default: { appSettings: { upsert }, domain: { findUnique: async () => null } } }));
+jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { autoApplyConfig: async () => {} } }));
 const listeners: Array<(s: Record<string, unknown>) => void> = [];
 let settings: Record<string, unknown> = { dnsForwarders: ['1.1.1.1'] };
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({

@@ -29,6 +29,8 @@ export const CreateDomainSchema = z.object({
 
 export const UpdateDomainSchema = CreateDomainSchema.partial().extend({
   syncStatus: z.enum(['OK', 'SYNC_FAILED']).optional(),
+  // Split-DNS S3: opt out of the automatic lan-only ipAllowList (existing localZone domain only)
+  disableLanOnly: z.boolean().optional(),
 }).strict();
 
 export type CreateDomainInput = z.infer<typeof CreateDomainSchema>;

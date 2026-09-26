@@ -11,6 +11,7 @@
 import type { EntryPointSets, DynamicConfigMutable } from './dynamicConfigGenerator.js';
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
+import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 
 /**
  * Defense-in-depth for Traefik rule construction. Every dynamic value spliced
@@ -95,11 +96,19 @@ interface InstanceForRoutes {
  * @param instance - The Traefik instance with domains and routes
  * @param entryPointSets - { httpEntryPoints, httpsEntryPoints, tcpEntryPoints, udpEntryPoints }
  */
+/** Cross-cutting inputs of route generation. */
+export interface RouteGenOptions {
+  /** Middleware presets by name (MiddlewarePreset.config); referenced ones are emitted. */
+  middlewarePresets?: Record<string, Record<string, unknown>>;
+  /** Split-DNS S3: lan-only policy for localZone domains. */
+  lanOnly?: LanOnlyPolicy;
+}
+
 export function generateDomainRoutes(
   config: DynamicConfigMutable,
   instance: InstanceForRoutes,
   entryPointSets: EntryPointSets,
-  middlewarePresets: Record<string, Record<string, unknown>> = {}
+  options: RouteGenOptions = {}
 ): void {
   const { tcpEntryPoints, udpEntryPoints } = entryPointSets;
   // A UDP router has no rule: one route per UDP entrypoint, in order.
@@ -121,7 +130,7 @@ export function generateDomainRoutes(
         const entryPoint = udpEntryPoints[udpIndex++] ?? null;
         generateUdpRoute(config, routerName, serviceName, route.serviceUrl, entryPoint);
       } else {
-        generateHttpRoute(config, route, domain, instance, routerName, serviceName, entryPointSets, middlewarePresets);
+        generateHttpRoute(config, route, domain, instance, routerName, serviceName, entryPointSets, options);
       }
     }
   }
@@ -138,7 +147,7 @@ function generateHttpRoute(
   routerName: string,
   serviceName: string,
   entryPointSets: EntryPointSets,
-  middlewarePresets: Record<string, Record<string, unknown>> = {}
+  { middlewarePresets = {}, lanOnly }: RouteGenOptions = {}
 ): void {
   const { httpEntryPoints, httpsEntryPoints } = entryPointSets;
 
@@ -207,6 +216,8 @@ function generateHttpRoute(
   if (routeMiddlewares.length > 0) {
     config.http.routers[routerName].middlewares = routeMiddlewares;
   }
+  // Split-DNS S3: LAN-only domain → shared lan-only ipAllowList, appended last
+  applyLanOnly(config.http, routerName, domain, lanOnly);
 
   // Build and attach service config
   config.http.services[serviceName] = buildServiceConfig(route);

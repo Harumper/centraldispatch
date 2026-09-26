@@ -28,7 +28,9 @@
     "traefikInstance": "Instance Traefik",
     "provider": "Fournisseur",
     "wwwRedirect": "Redirection WWW",
-    "description": "Description"
+    "description": "Description",
+    "disableLanOnly": "Autoriser l'accès hors LAN (désactiver la liste d'autorisation lan-only automatique)",
+    "disableLanOnlyHint": "Ce domaine est résolu par le DNS interne : ses routeurs n'acceptent par défaut que les sources LAN / VPN. À cocher seulement pour le cas rare d'un domaine local exposé publiquement."
   },
   "certificate": {
     "certificateConfig": "Configuration du certificat",

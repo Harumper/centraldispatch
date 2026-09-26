@@ -6,6 +6,7 @@ import { logAudit, AuditAction } from '../utils/audit.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { refreshSettings } from '../services/appSettingsService.js';
+import traefikService from '../services/traefikService.js';
 import {
   CreateZoneSchema, AddDnsRecordSchema, DeleteDnsRecordSchema, SetupLocalDomainSchema, SetForwardersSchema,
 } from '../schemas/dns.js';
@@ -152,6 +153,19 @@ router.delete('/zones/:zone/records', requirePermission('dns:delete'), validateB
   }
 });
 
+/**
+ * Split-DNS S3: a zone appearing/disappearing toggles the lan-only middleware of
+ * that domain's routers → regenerate its instance. Best effort, never fails the DNS action.
+ */
+async function reapplyDomainInstance(domainName: string): Promise<void> {
+  try {
+    const domain = await prisma.domain.findUnique({ where: { name: domainName }, select: { traefikId: true } });
+    if (domain?.traefikId) await traefikService.autoApplyConfig(domain.traefikId);
+  } catch (error) {
+    console.warn(`[DNS] Re-apply after local zone change of ${domainName} failed:`, (error as Error).message);
+  }
+}
+
 // Setup a local domain (create zone + A record + wildcard).
 // Accepts ANY domain — split-DNS scenarios commonly use public domains
 // (e.g. lab.example.com) resolved internally to LAN IPs.
@@ -162,6 +176,7 @@ router.post('/local/setup', requirePermission('dns:write'), validateBody(SetupLo
       return res.status(400).json({ error: 'Domain is required' });
     }
     const result = await dnsService.setupLocalDomain(domain, serverIp);
+    await reapplyDomainInstance(domain);
     await logAudit({
       action: AuditAction.CREATE,
       category: 'DNS',
@@ -183,6 +198,7 @@ router.delete('/local/:domain', requirePermission('dns:delete'), async (req, res
   try {
     const domain = req.params.domain;
     const result = await dnsService.removeLocalDomain(domain);
+    await reapplyDomainInstance(domain);
     await logAudit({
       action: AuditAction.DELETE,
       category: 'DNS',

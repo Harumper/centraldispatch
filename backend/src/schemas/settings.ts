@@ -18,6 +18,17 @@ const Suffix = z.string().min(2).max(40).regex(
 
 const Forwarder = z.string().min(1).max(128);
 
+// IPv4/IPv6 address, optionally with a /prefix (Traefik ipAllowList sourceRange).
+const IpRange = z.string().min(1).max(64).refine(v => {
+  const [ip, prefix, extra] = v.split('/');
+  if (extra !== undefined) return false;
+  const family = net.isIP(ip);
+  if (family === 0) return false;
+  if (prefix === undefined) return true;
+  if (!/^\d{1,3}$/.test(prefix)) return false;
+  return Number(prefix) <= (family === 4 ? 32 : 128);
+}, 'must be an IP or CIDR range');
+
 export const UpdateAppSettingsSchema = z.object({
   // ACME
   acmeEmail: z.string().email().max(254).nullable().optional(),
@@ -33,6 +44,8 @@ export const UpdateAppSettingsSchema = z.object({
   ).nullable().optional(),
   // Split-DNS S2: LAN IP the local wildcard records point to ('' clears it).
   localDnsTargetIp: z.string().refine(v => v === '' || net.isIP(v) !== 0, 'must be an IP address').nullable().optional(),
+  // Split-DNS S3: ranges allowed through the automatic lan-only middleware (never empty).
+  lanRanges: z.array(IpRange).min(1).max(32).optional(),
   acmeChallengeType: AcmeChallengeTypeSchema.optional(),
   dnsProvider: z.string().max(64).nullable().optional(),
   dnsDelayBeforeCheck: z.number().int().min(0).max(3600).or(z.string().regex(/^\d+$/)).optional(),

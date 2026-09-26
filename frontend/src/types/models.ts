@@ -134,6 +134,8 @@ export interface Domain {
   lastSyncAt?: string | null;
   syncError?: string | null;
   forceHttps: boolean;
+  /** Split-DNS S3: opt out of the automatic lan-only ipAllowList on a localZone domain. */
+  disableLanOnly?: boolean;
   wwwRedirect: WwwRedirect;
   certificateType: CertificateType;
   wildcardSans: string[];
@@ -361,6 +363,8 @@ export interface AppSettings {
   acmeDelegationZone?: string | null;
   /** Split-DNS S2: Traefik LAN IP the local wildcard records point to. */
   localDnsTargetIp?: string | null;
+  /** Split-DNS S3: CIDR ranges allowed by the automatic lan-only middleware. */
+  lanRanges?: string[];
   defaultCertResolver: string;
   traefikImage?: string | null;
   metricsScrapeHost?: string | null;

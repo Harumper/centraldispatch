@@ -8,8 +8,8 @@ import { DOMAIN_WIZARD_INITIAL, toCreateDomainPayload, toDynHostPayload, stepKey
 import type { DomainFormData } from '../GeneralTab';
 import type { DomainWizardValues } from './types';
 
-/** Verbatim legacy DomainNew.handleSubmit (pre-wizard). */
-const legacyCreatePayload = (formData: DomainFormData) => ({ ...formData, traefikId: formData.traefikId || null });
+/** Verbatim legacy DomainNew.handleSubmit (pre-wizard); the form had no `disableLanOnly` (S3, update-only). */
+const legacyCreatePayload = ({ disableLanOnly: _s3UpdateOnly, ...formData }: DomainFormData) => ({ ...formData, traefikId: formData.traefikId || null });
 
 const form = (over: Partial<DomainFormData>): DomainFormData => ({ ...DOMAIN_WIZARD_INITIAL.domain, ...over });
 const values = (domain: DomainFormData, over: Partial<DomainWizardValues> = {}): DomainWizardValues => ({ ...DOMAIN_WIZARD_INITIAL, domain, ...over });
@@ -21,7 +21,9 @@ describe('toCreateDomainPayload === legacy form payload', () => {
     ['wildcards', form({ name: 'example.fr', traefikId: 'i1', wildcardSans: ['*.api.example.fr'], provider: 'OVH' })],
     ['local, unassigned', form({ name: 'nas.lan', traefikId: '' })],
   ])('%s', (_l, domain) => {
-    expect(toCreateDomainPayload(values(domain))).toEqual(legacyCreatePayload(domain));
+    const payload = toCreateDomainPayload(values(domain));
+    expect('disableLanOnly' in payload).toBe(false); // S3: update-only, never sent on creation
+    expect(payload).toEqual(legacyCreatePayload(domain));
   });
 
   it('adds ovhCredentialId ONLY for an OVH_API DynHost (optional field of the schema)', () => {

@@ -3,15 +3,26 @@
  * of that exact name exists. Provider LOCAL (local suffix, mkcert) is a
  * different thing and is not used for this flag. Technitium being down must
  * never break the domain pages: the flag then reads false everywhere.
+ *
+ * Config generation (S3 lan-only) must NOT fail open on a Technitium hiccup:
+ * with `staleOnError` the last successfully fetched zone list is reused.
  */
 import dnsService from '../dnsService.js';
 
-export async function localZoneNames(): Promise<Set<string>> {
+let lastKnown: Set<string> | null = null;
+
+export async function localZoneNames({ staleOnError = false }: { staleOnError?: boolean } = {}): Promise<Set<string>> {
   try {
     const zones = await dnsService.listZones();
-    return new Set(zones.map(z => String(z.name ?? '').toLowerCase()).filter(Boolean));
+    lastKnown = new Set(zones.map(z => String(z.name ?? '').toLowerCase()).filter(Boolean));
+    return new Set(lastKnown);
   } catch (error) {
-    console.warn('[LocalZone] Technitium unreachable, localZone flags read false:', error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    if (staleOnError && lastKnown) {
+      console.warn(`[LocalZone] Technitium unreachable, reusing the last known zone list (${lastKnown.size} zones):`, message);
+      return new Set(lastKnown);
+    }
+    console.warn('[LocalZone] Technitium unreachable, localZone flags read false:', message);
     return new Set();
   }
 }

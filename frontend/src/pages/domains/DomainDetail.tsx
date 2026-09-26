@@ -87,6 +87,7 @@ export default function DomainDetail() {
         wildcardSans: domain.wildcardSans || [],
         wwwRedirect: domain.wwwRedirect || 'NONE',
         forceHttps: domain.forceHttps !== false,
+        disableLanOnly: domain.disableLanOnly === true,
       });
 
       routeApi.getRoutes({ domainId: domain.id })
