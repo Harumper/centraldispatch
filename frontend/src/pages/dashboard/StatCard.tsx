@@ -20,17 +20,23 @@ const colorMap: Record<string, { border: string; bg: string; text: string }> = {
   red: { border: 'hover:border-red-500', bg: 'bg-red-500/20', text: 'text-red-400' },
 };
 
+/**
+ * One stat tile. Equal heights (C2-fix): the grid stretches every cell, but a tile
+ * wrapped in a <Link> only showed its natural height while a bare tile stretched
+ * with its content glued to the top. Both variants now fill the cell (h-full) and
+ * center their content vertically, so a hint on one tile lifts the whole row evenly.
+ */
 export default function StatCard({ title, value, icon: Icon, color, link, hint }: StatCardProps) {
   const c = colorMap[color] || colorMap.blue;
   const content = (
-    <div className={`bg-surface-secondary rounded-xl p-6 border border-border ${c.border} transition-colors`}>
-      <div className="flex items-center justify-between">
-        <div>
+    <div data-testid="stat-card" className={`h-full bg-surface-secondary rounded-xl p-6 border border-border ${c.border} transition-colors`}>
+      <div className="h-full flex items-center justify-between gap-4">
+        <div className="min-w-0">
           <p className="text-content-secondary text-sm">{title}</p>
           <p className="text-3xl font-bold text-content-primary mt-1">{value}</p>
           {hint && <p className="text-xs text-content-muted mt-1">{hint}</p>}
         </div>
-        <div className={`p-3 ${c.bg} rounded-lg`}>
+        <div className={`p-3 ${c.bg} rounded-lg flex-shrink-0`}>
           <Icon className={`h-6 w-6 ${c.text}`} />
         </div>
       </div>
@@ -38,7 +44,7 @@ export default function StatCard({ title, value, icon: Icon, color, link, hint }
   );
 
   if (link) {
-    return <Link to={link}>{content}</Link>;
+    return <Link to={link} className="block h-full">{content}</Link>;
   }
   return content;
 }
