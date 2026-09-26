@@ -43,7 +43,8 @@ export type NotificationEvent =
 /** Split-DNS S4: outcome of the scheduled local-resolution check. */
 export type LocalCheckStatus = 'OK' | 'TXT_MISSING' | 'CASCADE_LEAK' | 'DNS_DOWN' | 'ERROR';
 export type AcmeChallengeType = 'HTTP' | 'DNS';
-export type DnsProviderType = 'OVH' | 'CLOUDFLARE' | 'ROUTE53' | 'DIGITALOCEAN' | 'GANDI';
+/** Only OVH is wired end-to-end (A2): its credentials are injected into the ACME emitter. */
+export type DnsProviderType = 'OVH';
 export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
 
 // Models
@@ -361,7 +362,6 @@ export interface AppSettings {
   localDnsTargetIp?: string | null;
   /** Split-DNS S3: CIDR ranges allowed by the automatic lan-only middleware. */
   lanRanges?: string[];
-  defaultCertResolver: string;
   traefikImage?: string | null;
   metricsScrapeHost?: string | null;
   // Backup

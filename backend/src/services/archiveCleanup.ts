@@ -1,24 +1,38 @@
 /**
  * Archive Cleanup Service
- * Purges services that have been archived for more than 30 days.
- * Runs every 24 hours.
+ * Purges archived services and old logs. Runs every 24 hours.
+ * A2: the retention periods come from AppSettings (auditLogRetentionDays,
+ * notifLogRetentionDays — also applied to container-update and error logs —,
+ * archivedServicePurgeDays); the former hard-coded values remain the defaults.
  */
 
 import prisma from '../config/database.js';
 import { cleanupPurgedTotal, cleanupRunsTotal } from './metrics/registry.js';
 import { cleanupOrphanEphemeralBackends } from '../routes/services/backendHelpers.js';
+import { getSettings } from './appSettingsService.js';
 
-const PURGE_AFTER_DAYS = 30;
-const AUDIT_LOG_RETENTION_DAYS = 90;
-const LOG_RETENTION_DAYS = 30;
+const DEFAULT_PURGE_AFTER_DAYS = 30;
+const DEFAULT_AUDIT_LOG_RETENTION_DAYS = 90;
+const DEFAULT_LOG_RETENTION_DAYS = 30;
+
+interface Retention { purgeAfterDays: number; auditDays: number; logDays: number }
+async function retention(): Promise<Retention> {
+  const s = await getSettings();
+  const pos = (v: unknown, dflt: number) => (typeof v === 'number' && v > 0 ? v : dflt);
+  return {
+    purgeAfterDays: pos(s.archivedServicePurgeDays, DEFAULT_PURGE_AFTER_DAYS),
+    auditDays: pos(s.auditLogRetentionDays, DEFAULT_AUDIT_LOG_RETENTION_DAYS),
+    logDays: pos(s.notifLogRetentionDays, DEFAULT_LOG_RETENTION_DAYS),
+  };
+}
 const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-async function purgeOldLogs(): Promise<void> {
+async function purgeOldLogs({ auditDays, logDays }: Retention): Promise<void> {
   const auditCutoff = new Date();
-  auditCutoff.setDate(auditCutoff.getDate() - AUDIT_LOG_RETENTION_DAYS);
+  auditCutoff.setDate(auditCutoff.getDate() - auditDays);
 
   const logCutoff = new Date();
-  logCutoff.setDate(logCutoff.getDate() - LOG_RETENTION_DAYS);
+  logCutoff.setDate(logCutoff.getDate() - logDays);
 
   const [auditResult, notifResult, containerResult, errorResult] = await Promise.all([
     prisma.auditLog.deleteMany({ where: { createdAt: { lt: auditCutoff } } }),
@@ -36,16 +50,16 @@ async function purgeOldLogs(): Promise<void> {
   const total = auditResult.count + notifResult.count + containerResult.count + errorResult.count;
   if (total > 0) {
     console.log(
-      `[ArchiveCleanup] Purged logs: ${auditResult.count} audit (>${AUDIT_LOG_RETENTION_DAYS}d), ` +
+      `[ArchiveCleanup] Purged logs: ${auditResult.count} audit (>${auditDays}d), ` +
       `${notifResult.count} notification, ${containerResult.count} container update, ` +
-      `${errorResult.count} critical error (>${LOG_RETENTION_DAYS}d)`
+      `${errorResult.count} critical error (>${logDays}d)`
     );
   }
 }
 
-async function purgeArchivedServices(): Promise<number> {
+async function purgeArchivedServices({ purgeAfterDays }: Retention): Promise<number> {
   const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - PURGE_AFTER_DAYS);
+  cutoff.setDate(cutoff.getDate() - purgeAfterDays);
 
   const expired = await prisma.service.findMany({
     where: { archivedAt: { not: null, lt: cutoff } },
@@ -59,7 +73,7 @@ async function purgeArchivedServices(): Promise<number> {
       prisma.serviceBackend.deleteMany({ where: { serviceId: service.id } }),
       prisma.service.delete({ where: { id: service.id } })
     ]);
-    console.log(`[ArchiveCleanup] Purged service "${service.name}" (archived > ${PURGE_AFTER_DAYS} days)`);
+    console.log(`[ArchiveCleanup] Purged service "${service.name}" (archived > ${purgeAfterDays} days)`);
   }
 
   // Drop ephemeral backends left orphaned by the purged services.
@@ -68,14 +82,17 @@ async function purgeArchivedServices(): Promise<number> {
   return expired.length;
 }
 
-async function runAllCleanups(): Promise<void> {
+/** One full cleanup pass (exported for tests). */
+export async function runAllCleanups(): Promise<Retention> {
   cleanupRunsTotal.inc();
-  const count = await purgeArchivedServices();
+  const r = await retention();
+  const count = await purgeArchivedServices(r);
   if (count > 0) {
     cleanupPurgedTotal.inc({ type: 'services' }, count);
     console.log(`[ArchiveCleanup] Purged ${count} expired services`);
   }
-  await purgeOldLogs();
+  await purgeOldLogs(r);
+  return r;
 }
 
 export function startArchiveCleanup(): void {
@@ -89,5 +106,5 @@ export function startArchiveCleanup(): void {
       .catch(err => console.error('[ArchiveCleanup] Purge failed:', err));
   }, CLEANUP_INTERVAL_MS);
 
-  console.log(`[ArchiveCleanup] Started — purging archived services (>${PURGE_AFTER_DAYS}d) and old logs every 24h`);
+  console.log('[ArchiveCleanup] Started — purging archived services and old logs every 24h (retention from Settings)');
 }

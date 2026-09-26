@@ -155,11 +155,8 @@ export default function AcmeSection() {
                   className={inputClass}>
                   <option value="">Select a provider...</option>
                   <option value="OVH">OVH</option>
-                  <option value="CLOUDFLARE">Cloudflare</option>
-                  <option value="ROUTE53">AWS Route 53</option>
-                  <option value="DIGITALOCEAN">DigitalOcean</option>
-                  <option value="GANDI">Gandi</option>
                 </select>
+                <p className="text-xs text-content-muted mt-1">Only OVH is wired end-to-end (its credentials are injected into the emitting instance). Other lego providers would fail without credentials.</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -197,10 +194,6 @@ export default function AcmeSection() {
           <div className="flex items-center justify-between py-2">
             <span className="text-content-secondary text-sm">ACME Server</span>
             <span className="text-content-primary text-xs font-mono truncate ml-2">{appSettings?.acmeServer || 'letsencrypt.org'}</span>
-          </div>
-          <div className="flex items-center justify-between py-2">
-            <span className="text-content-secondary text-sm">Cert Resolver</span>
-            <span className="text-content-primary text-sm">{appSettings?.defaultCertResolver || 'letsencrypt'}</span>
           </div>
         </div>
       </div>

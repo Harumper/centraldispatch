@@ -8,7 +8,6 @@ export interface UpdateSettingsDTO {
   dnsDelayBeforeCheck?: number;
   dnsResolvers?: string[];
   ovhCredentialId?: string;
-  defaultCertResolver?: string;
 }
 
 export interface ContainerUpdateConfigDTO {

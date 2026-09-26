@@ -163,7 +163,7 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
 
       {show('logs') && (
       <Section title="Log retention" Icon={ClockIcon}
-        description="How long the system keeps logs and archived records before purging.">
+        description="How long the system keeps logs and archived records before purging. Applied by the daily cleanup job (notification retention also covers container-update and error logs).">
         <Field label="Audit logs (days)">
           <input type="number" min={1} max={3650} value={form.auditLogRetentionDays}
             onChange={(e) => update('auditLogRetentionDays', parseInt(e.target.value) || 90)}
@@ -184,13 +184,13 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
 
       {show('other') && (
       <Section title="Emergency access & health" Icon={BoltIcon}>
-        <Field label="Emergency access duration (minutes)" hint="How long an emergency token stays valid.">
+        <Field label="Emergency access duration (minutes)" hint="How long the emergency account stays enabled after 'enable-emergency' is run on the server.">
           <input type="number" min={1} max={1440}
             value={Math.round(form.emergencyAccessDurationMs / 60_000)}
             onChange={(e) => update('emergencyAccessDurationMs', (parseInt(e.target.value) || 240) * 60_000)}
             className={inputClass} />
         </Field>
-        <Field label="Global health-check interval (sec)" hint="Default polling rate for service liveness checks.">
+        <Field label="Global health-check interval (sec)" hint="Default interval for services without their own health-check interval.">
           <input type="number" min={10} max={3600}
             value={form.globalHealthCheckIntervalSec}
             onChange={(e) => update('globalHealthCheckIntervalSec', parseInt(e.target.value) || 60)}

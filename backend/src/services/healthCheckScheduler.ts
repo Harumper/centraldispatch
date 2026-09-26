@@ -12,6 +12,7 @@ import { performHealthCheck } from '../routes/services/healthCheck.js';
 import { healthcheckRunsTotal, healthcheckChecksTotal, healthcheckDuration, healthcheckTransitions } from './metrics/registry.js';
 import { findContainerByName } from './traefik/dockerClient.js';
 import { startBackendReachabilitySweep } from './backendReachability.js';
+import { getSettings } from './appSettingsService.js';
 
 const SCHEDULER_INTERVAL_MS = 30 * 1000; // Run every 30 seconds
 const FAIL_THRESHOLD = 3; // Consecutive failures before OFFLINE
@@ -39,9 +40,11 @@ async function runHealthChecks(): Promise<void> {
       include: { backends: { include: { backend: true } } },
     });
 
+    // A2: services without their own interval follow AppSettings.globalHealthCheckIntervalSec (default 60 s)
+    const defaultIntervalSec = (await getSettings()).globalHealthCheckIntervalSec || 60;
     for (const service of services) {
       // Check if interval has elapsed since last check
-      const intervalMs = (service.healthCheckInterval || 60) * 1000;
+      const intervalMs = (service.healthCheckInterval || defaultIntervalSec) * 1000;
       const lastCheck = service.lastCheckedAt?.getTime() || 0;
       if (now.getTime() - lastCheck < intervalMs) continue;
 

@@ -11,9 +11,10 @@
 
 import crypto from 'crypto';
 import prisma from '../config/database.js';
+import { getSettings } from './appSettingsService.js';
 
 const EMERGENCY_EMAIL = 'emergency@centraldispatch.local';
-const EMERGENCY_DURATION_MS = 4 * 60 * 60 * 1000; // 4 hours
+const DEFAULT_EMERGENCY_DURATION_MS = 4 * 60 * 60 * 1000; // 4 hours (A2: AppSettings.emergencyAccessDurationMs overrides)
 
 /**
  * Hash a password with bcrypt-like approach using scrypt.
@@ -76,7 +77,9 @@ export async function enableEmergencyAccess(): Promise<Date> {
     throw new Error('Emergency account not set up. Run: node scripts/setup-emergency.js');
   }
 
-  const expiresAt = new Date(Date.now() + EMERGENCY_DURATION_MS);
+  const configured = (await getSettings()).emergencyAccessDurationMs;
+  const durationMs = typeof configured === 'number' && configured > 0 ? configured : DEFAULT_EMERGENCY_DURATION_MS;
+  const expiresAt = new Date(Date.now() + durationMs);
 
   await prisma.user.update({
     where: { email: EMERGENCY_EMAIL },
@@ -139,4 +142,4 @@ export async function attemptEmergencyLogin(email: string, password: string): Pr
   return { success: true, user: { id: user.id, email: user.email, name: user.name } };
 }
 
-export { EMERGENCY_EMAIL, EMERGENCY_DURATION_MS };
+export { EMERGENCY_EMAIL, DEFAULT_EMERGENCY_DURATION_MS };

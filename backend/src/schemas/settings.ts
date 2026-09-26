@@ -33,7 +33,6 @@ export const UpdateAppSettingsSchema = z.object({
   // ACME
   acmeEmail: z.string().email().max(254).nullable().optional(),
   acmeServer: z.string().url().max(512).optional(),
-  defaultCertResolver: z.string().max(64).optional(),
   traefikImage: z.string().min(1).max(200).regex(
     /^[a-z0-9]+([._/-][a-z0-9]+)*(:[a-zA-Z0-9._-]+)?$/,
     'invalid image reference'
