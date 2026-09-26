@@ -6,6 +6,8 @@ import type { TraefikInstance, AuditLog } from '../types/models';
 import { instancePortsSummary } from '../lib/instancePorts';
 import { formatTime } from '../utils/formatDate';
 import LocalDnsTile from './dashboard/LocalDnsTile';
+import StatCard from './dashboard/StatCard';
+import WafStatTile from './dashboard/WafStatTile';
 import {
   ServerStackIcon,
   GlobeAltIcon,
@@ -27,43 +29,6 @@ interface StatsData {
 
 interface AuditLogsResponse {
   logs: AuditLog[];
-}
-
-interface StatCardProps {
-  title: string;
-  value: number;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  color: string;
-  link?: string;
-}
-
-const colorMap: Record<string, { border: string; bg: string; text: string }> = {
-  purple: { border: 'hover:border-purple-500', bg: 'bg-purple-500/20', text: 'text-purple-400' },
-  green: { border: 'hover:border-green-500', bg: 'bg-green-500/20', text: 'text-green-400' },
-  blue: { border: 'hover:border-blue-500', bg: 'bg-blue-500/20', text: 'text-blue-400' },
-  orange: { border: 'hover:border-orange-500', bg: 'bg-orange-500/20', text: 'text-orange-400' },
-};
-
-function StatCard({ title, value, icon: Icon, color, link }: StatCardProps) {
-  const c = colorMap[color] || colorMap.blue;
-  const content = (
-    <div className={`bg-surface-secondary rounded-xl p-6 border border-border ${c.border} transition-colors`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-content-secondary text-sm">{title}</p>
-          <p className="text-3xl font-bold text-content-primary mt-1">{value}</p>
-        </div>
-        <div className={`p-3 ${c.bg} rounded-lg`}>
-          <Icon className={`h-6 w-6 ${c.text}`} />
-        </div>
-      </div>
-    </div>
-  );
-
-  if (link) {
-    return <Link to={link}>{content}</Link>;
-  }
-  return content;
 }
 
 export default function Dashboard() {
@@ -92,7 +57,7 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
         <StatCard
           title={t('dashboard:stats.instances')}
           value={stats?.traefik?.total || 0}
@@ -119,6 +84,8 @@ export default function Dashboard() {
           icon={DocumentTextIcon}
           color="orange"
         />
+        {/* C2: WAF state next to the other counters, same data as the /waf overview */}
+        <WafStatTile />
       </div>
 
       {/* Split-DNS S5: only when at least one domain is resolved locally */}

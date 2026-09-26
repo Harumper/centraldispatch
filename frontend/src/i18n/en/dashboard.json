@@ -5,7 +5,12 @@
     "instances": "Traefik Instances",
     "running": "Running",
     "domains": "Domains",
-    "routes": "Routes"
+    "routes": "Routes",
+    "waf": "WAF active",
+    "wafProtected": "{{running}} of {{total}} dispatchers protected",
+    "wafDegraded": "{{count}} degraded",
+    "wafToDeploy": "{{count}} to deploy",
+    "wafInactive": "{{count}} inactive"
   },
   "quickActions": {
     "title": "Quick Actions",

@@ -1,12 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
-import { traefikApi } from '../../services/api';
-import { useWafStatuses } from '../../hooks/useWafStatus';
+import { useWafSummary } from '../../hooks/useWafSummary';
 import WafDispatcherRow from './WafDispatcherRow';
 import { DataViewHeader, ListPage } from '../../components/DataView';
-import type { TraefikInstance } from '../../types';
-import type { AxiosResponse } from 'axios';
 
 /**
  * /waf — centralized WAF overview: every dispatcher with its domains and REAL
@@ -17,28 +13,9 @@ import type { AxiosResponse } from 'axios';
  */
 export default function WafOverview() {
   const { t } = useTranslation('waf');
-  const { data: instances, isLoading } = useQuery<TraefikInstance[]>({
-    queryKey: ['traefik-instances'],
-    queryFn: () => traefikApi.getInstances().then((res: AxiosResponse) => res.data),
-  });
-
-  const dispatchers = (instances || [])
-    .filter(i => i.role === 'DISPATCHER')
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  // Real state only for WAF-enabled dispatchers — same query as the page's
-  // badge (shared cache), one call per instance (~10: fine, bulk = post-v1).
-  const wafEnabledIds = dispatchers.filter(d => d.wafEnabled).map(d => d.id);
-  const statuses = useWafStatuses(wafEnabledIds);
-
-  const counts = { running: 0, degraded: 0, toDeploy: 0, inactive: 0 };
-  for (const d of dispatchers) {
-    if (!d.wafEnabled) { counts.inactive++; continue; }
-    const s = statuses.get(d.id);
-    if (s?.data?.status === 'RUNNING') counts.running++;
-    else if (s?.data?.status === 'STOPPED' || s?.data?.status === 'NOT_FOUND' || s?.isError) counts.degraded++;
-    else counts.toDeploy++; // NOT_DEPLOYED (or still loading): intent recorded, container not up
-  }
+  // C2: instances, per-dispatcher runtime state and the counters come from the
+  // hook shared with the dashboard tile (one classification, one cache).
+  const { dispatchers, statuses, counts, isLoading } = useWafSummary();
 
   return (
     <ListPage>

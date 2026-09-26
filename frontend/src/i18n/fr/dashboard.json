@@ -5,7 +5,12 @@
     "instances": "Instances Traefik",
     "running": "En cours",
     "domains": "Domaines",
-    "routes": "Routes"
+    "routes": "Routes",
+    "waf": "WAF actifs",
+    "wafProtected": "{{running}} dispatcher(s) protégé(s) sur {{total}}",
+    "wafDegraded": "{{count}} dégradé(s)",
+    "wafToDeploy": "{{count}} à déployer",
+    "wafInactive": "{{count}} inactif(s)"
   },
   "quickActions": {
     "title": "Actions rapides",
