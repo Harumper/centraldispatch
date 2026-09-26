@@ -44,7 +44,8 @@ export default function NotificationsSection() {
               {['Expiring', 'Renewed', 'Failed'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300">{e}</span>
               ))}
-            </div>
+              <p className="text-xs text-content-muted mt-2">{t('docs:notifications.certificateEventsNote')}</p>
+          </div>
           </div>
           <div>
             <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.backupEvents')}</div>
@@ -61,6 +62,14 @@ export default function NotificationsSection() {
                 <span key={e} className="text-xs px-2 py-1 rounded bg-red-500/20 text-red-300">{e}</span>
               ))}
             </div>
+          <div>
+            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.localDnsEvents')}</div>
+            <div className="space-y-1">
+              {['TXT blocker missing', 'Sub-domains leaking publicly', 'Technitium unreachable'].map((e) => (
+                <div key={e} className="text-sm text-gray-400">• {e}</div>
+              ))}
+            </div>
+          </div>
           </div>
           <div>
             <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.systemEvents')}</div>

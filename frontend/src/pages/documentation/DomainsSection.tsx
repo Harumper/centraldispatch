@@ -1,5 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { CodeBlock } from './DocHelpers';
+import { Alert, CodeBlock } from './DocHelpers';
+
+const Bullets = ({ keys }: { keys: string[] }) => {
+  const { t } = useTranslation(['docs']);
+  return (
+    <div className="space-y-2 text-sm text-gray-400">
+      {keys.map((k) => (
+        <div key={k} className="flex items-start gap-2"><span className="text-primary-400 mt-0.5">&#x2022;</span><span>{t(`docs:domains.${k}`)}</span></div>
+      ))}
+    </div>
+  );
+};
 
 export default function DomainsSection() {
   const { t } = useTranslation(['docs']);
@@ -26,20 +37,41 @@ export default function DomainsSection() {
       </div>
 
       <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.wizardTitle')}</h3>
+        <p className="text-gray-400 mb-3">{t('docs:domains.wizardDesc')}</p>
+        <Bullets keys={['wizardStep1', 'wizardStep2', 'wizardStep3', 'wizardStep4', 'wizardStep5']} />
+        <Alert type="warning">{t('docs:domains.wizardLocalSuffix')}</Alert>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.acmeTitle')}</h3>
+        <p className="text-gray-400 mb-3">{t('docs:domains.acmeDesc')}</p>
+        <CodeBlock title="Delegation at your DNS provider — one CNAME per public domain">
+{`_acme-challenge.lab.example.com.  CNAME  _acme-challenge.hub-zone.net.`}
+        </CodeBlock>
+        <Bullets keys={['acmeBullet1', 'acmeBullet2', 'acmeBullet3', 'acmeBullet4', 'acmeBullet5']} />
+      </div>
+
+      <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.routes')}</h3>
         <p className="text-gray-400 mb-3">{t('docs:domains.routesDesc')}</p>
         <CodeBlock title="Route example">
 {`Route: api-route
 ├── Domain: example.com
-├── Subdomain: api
-├── Path Prefix: /v1
-├── Service URL: http://api-service:3000
-├── TLS: Enabled
-├── WAF: Enabled (BLOCK, MEDIUM)
-└── Middlewares: [https-redirect, compress]
+├── Subdomain: api                 → Host(\`api.example.com\`)
+├── Path prefix: /v1               (optional, strip prefix available)
+├── Service: api-service           → backend 10.0.20.5:3000 (http)
+├── TLS: enabled (Let's Encrypt via the ACME hub)
+└── Middlewares: presets by name   (WAF is per DISPATCHER, not per route)
 
-Result: https://api.example.com/v1/* -> http://api-service:3000/*`}
+Result: https://api.example.com/v1/* -> http://10.0.20.5:3000/*`}
         </CodeBlock>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.deletionTitle')}</h3>
+        <p className="text-gray-400 mb-3">{t('docs:domains.deletionDesc')}</p>
+        <Bullets keys={['deletionBullet1', 'deletionBullet2', 'deletionBullet3', 'deletionBullet4']} />
       </div>
 
       <div>

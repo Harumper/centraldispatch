@@ -69,16 +69,20 @@ export default function LocalDnsSection() {
         <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step1Title')}</h4>
         <p className="text-gray-400 mb-2">{t('docs:localDns.step1Desc')}</p>
         <CodeBlock>
-{`Name             : lab.example.com
-Provider         : OVH (or your DNS provider)
-OVH Credential   : your-credential
-Certificate Type : LETSENCRYPT
-Wildcard SANs    : *.lab.example.com
-Traefik Instance : your master instance
-☑ Also resolve locally via internal DNS  (creates the Technitium zone in
-                                          one click and points the wildcard
-                                          to the Traefik instance IP)`}
+{`Step 1 — Domain
+  Name             : lab.example.com
+  Provider         : OVH (or Manual)
+  Traefik instance : your master instance
+  ☑ Also resolve locally via internal DNS   (creates the Technitium zone,
+                                             wildcard → Traefik LAN IP from Settings → DNS)
+Step 2 — Routing
+  Certificate type : LETSENCRYPT      Extra wildcard SANs: *.deep.lab.example.com (optional)
+Step 3 — DNS challenge
+  _acme-challenge delegation to the hub zone: Verify
+  TXT blocker (split-DNS): record shown, copy it at your provider, Verify
+Step 4 — Summary → Create`}
         </CodeBlock>
+        <p className="text-gray-400 mt-3">{t('docs:localDns.step1After')}</p>
 
         <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step2Title')}</h4>
         <p className="text-gray-400 mb-2">

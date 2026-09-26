@@ -1,6 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, CodeBlock } from './DocHelpers';
+import { Alert } from './DocHelpers';
 
+/**
+ * Docker in CentralDispatch: the app drives the managed Traefik/WAF containers;
+ * there is NO Traefik Docker provider (inert since A1/EXP-01) — applications are
+ * declared as services/routes, never discovered from labels.
+ */
 export default function DockerSection() {
   const { t } = useTranslation(['docs']);
 
@@ -24,24 +29,11 @@ export default function DockerSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:docker.dockerLabels')}</h3>
-        <CodeBlock title="docker-compose.yml">
-{`services:
-  myapp:
-    image: myapp:latest
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.myapp.rule=Host(\`app.example.com\`)"
-      - "traefik.http.routers.myapp.entrypoints=websecure"
-      - "traefik.http.routers.myapp.tls.certresolver=letsencrypt"
-      - "traefik.http.services.myapp.loadbalancer.server.port=3000"
-    networks:
-      - traefik_network`}
-        </CodeBlock>
+        <p className="text-gray-400">{t('docs:docker.dockerAccessDesc')}</p>
       </div>
 
       <Alert type="warning">
-        <strong>{t('docs:docker.alertExposedByDefault')}</strong> (recommended) — Containers must
-        explicitly have <code className="bg-gray-700 px-1 rounded">traefik.enable=true</code> to be discovered.
+        <strong>{t('docs:docker.alertExposedByDefault')}</strong> — {t('docs:docker.alertExposeDesc')}
       </Alert>
     </div>
   );
