@@ -15,6 +15,7 @@ import {
   getCertificatesExpiringSoon,
 } from './scheduler/certRenewal.js';
 import { getSettings, onSettingsChange } from './appSettingsService.js';
+import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
 
 // Re-export for backward compatibility
 export { getCertificatesExpiringSoon };
@@ -44,6 +45,7 @@ interface SchedulerStatus {
   backup: SchedulerTaskStatus;
   certRenewal: SchedulerTaskStatus;
   containerUpdate: SchedulerTaskStatus;
+  localDnsCheck: SchedulerTaskStatus;
 }
 
 /**
@@ -97,6 +99,9 @@ async function applyDynamicSchedules(): Promise<void> {
     }
     currentCertSchedule = wantCert;
   }
+
+  // Split-DNS S4: local-resolution surveillance
+  applyLocalDnsMonitorSchedule(s);
 }
 
 /**
@@ -204,6 +209,7 @@ export function stopScheduler(): void {
     containerUpdateTask.stop();
     containerUpdateTask = null;
   }
+  stopLocalDnsMonitor();
   console.log('Scheduler stopped');
 }
 
@@ -246,8 +252,19 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
       autoUpdate: containerUpdateConfig?.autoUpdate || false,
       lastCheckAt: containerUpdateConfig?.lastCheckAt || null,
       description: 'Check and optionally auto-update container images'
+    },
+    localDnsCheck: {
+      running: isLocalDnsMonitorRunning(),
+      enabled: settings.localDnsCheckEnabled,
+      schedule: settings.localDnsCheckSchedule,
+      description: 'Re-check the TXT blocker, public cascade and Technitium health of split-DNS domains'
     }
   };
+}
+
+/** Manually trigger the split-DNS surveillance run (same as the scheduled one). */
+export async function triggerLocalDnsCheck(): Promise<Awaited<ReturnType<typeof runLocalDnsMonitor>>> {
+  return runLocalDnsMonitor();
 }
 
 /**
@@ -270,6 +287,7 @@ export default {
   getSchedulerStatus,
   triggerBackup,
   triggerCertRenewalCheck,
+  triggerLocalDnsCheck,
   getCertificatesExpiringSoon,
   reloadContainerUpdateTask
 };

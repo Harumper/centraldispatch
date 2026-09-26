@@ -74,6 +74,9 @@ export const UpdateAppSettingsSchema = z.object({
   // Internal DNS
   dnsForwarders: z.array(Forwarder).max(8).optional(),
   dnsLocalSuffixes: z.array(Suffix).max(32).optional(),
+  // Split-DNS S4: scheduled local-resolution check
+  localDnsCheckEnabled: z.boolean().optional(),
+  localDnsCheckSchedule: Cron.optional(),
 
   // Maintenance
   auditLogRetentionDays: z.number().int().min(1).max(3650).optional(),

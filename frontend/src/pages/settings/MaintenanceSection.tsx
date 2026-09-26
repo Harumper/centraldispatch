@@ -19,6 +19,9 @@ interface FormState {
   certRenewalEnabled: boolean;
   certRenewalSchedule: string;
   certRenewalDaysBefore: number;
+  // Split-DNS S4
+  localDnsCheckEnabled: boolean;
+  localDnsCheckSchedule: string;
   // Retention
   auditLogRetentionDays: number;
   notifLogRetentionDays: number;
@@ -36,6 +39,8 @@ function emptyForm(s: AppSettings): FormState {
     certRenewalEnabled: s.certRenewalEnabled,
     certRenewalSchedule: s.certRenewalSchedule,
     certRenewalDaysBefore: s.certRenewalDaysBefore,
+    localDnsCheckEnabled: s.localDnsCheckEnabled ?? true,
+    localDnsCheckSchedule: s.localDnsCheckSchedule ?? '0 4 * * *',
     auditLogRetentionDays: s.auditLogRetentionDays,
     notifLogRetentionDays: s.notifLogRetentionDays,
     archivedServicePurgeDays: s.archivedServicePurgeDays,
@@ -82,7 +87,7 @@ function Field({ label, hint, children }: FieldProps) {
   );
 }
 
-type MaintGroup = 'backups' | 'certRenewal' | 'logs' | 'other';
+type MaintGroup = 'backups' | 'certRenewal' | 'localDns' | 'logs' | 'other';
 
 export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }) {
   const show = (g: MaintGroup) => !groups || groups.includes(g);
@@ -164,6 +169,25 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
           <input type="number" min={1} max={90} value={form.certRenewalDaysBefore}
             onChange={(e) => update('certRenewalDaysBefore', parseInt(e.target.value) || 30)}
             className={inputClass} />
+        </Field>
+      </Section>
+      )}
+
+      {show('localDns') && (
+      <Section title="Local DNS surveillance" Icon={BoltIcon}
+        description="Re-checks every locally resolved domain: TXT blocker still published, no public cascade of its sub-domains, Technitium reachable. Notifies once per failure (Local DNS events).">
+        <Field label="Enabled">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.localDnsCheckEnabled}
+              onChange={(e) => update('localDnsCheckEnabled', e.target.checked)}
+              className="rounded border-border-secondary" />
+            <span className="text-sm text-content-primary">{form.localDnsCheckEnabled ? 'On' : 'Off'}</span>
+          </label>
+        </Field>
+        <Field label="Schedule (cron)" hint="Default: daily at 4 AM.">
+          <input type="text" value={form.localDnsCheckSchedule}
+            onChange={(e) => update('localDnsCheckSchedule', e.target.value)}
+            placeholder="0 4 * * *" className={inputClass} />
         </Field>
       </Section>
       )}

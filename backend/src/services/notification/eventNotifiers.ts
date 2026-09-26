@@ -119,7 +119,40 @@ async function notifySystemError(context: string, error: string): Promise<Notify
   );
 }
 
+// --- Split-DNS S4: local-resolution surveillance (caller notifies on transition only) ---
+
+async function notifyLocalDnsBlockerMissing(domainName: string, label: string, parentZone: string, expectedTxt: string): Promise<NotifyResult> {
+  return notify(
+    'LOCAL_DNS_BLOCKER_MISSING',
+    `⚠️ TXT blocker missing: ${domainName}`,
+    `The wildcard-cascade TXT blocker of the locally resolved domain "${domainName}" is no longer published.\n\n` +
+    `Re-create a TXT record "${label}" in zone ${parentZone} with the value:\n${expectedTxt}\n\n` +
+    `Without it, sub-subdomains of ${domainName} may cascade to the public wildcard.`
+  );
+}
+
+async function notifyLocalDnsLeak(domainName: string, probeName: string, resolvers: string[]): Promise<NotifyResult> {
+  return notify(
+    'LOCAL_DNS_LEAK',
+    `🔴 Local sub-domains leaking publicly: ${domainName}`,
+    `A random probe under "${domainName}" (${probeName}) resolves on public resolvers: ${resolvers.join(', ')}.\n\n` +
+    `The public wildcard is cascading into the locally resolved sub-domains. Check the TXT blocker and the provider's wildcard record.`
+  );
+}
+
+async function notifyLocalDnsDown(domainNames: string[], error: string | null): Promise<NotifyResult> {
+  return notify(
+    'LOCAL_DNS_DOWN',
+    `🔴 Internal DNS unreachable (${domainNames.length} local domain${domainNames.length > 1 ? 's' : ''})`,
+    `Technitium does not answer; the locally resolved domains cannot be served on the LAN:\n${domainNames.map(n => `- ${n}`).join('\n')}` +
+    (error ? `\n\nError: ${error}` : '')
+  );
+}
+
 export {
+  notifyLocalDnsBlockerMissing,
+  notifyLocalDnsLeak,
+  notifyLocalDnsDown,
   notifyContainerUpdateAvailable,
   notifyContainerUpdated,
   notifyContainerStopped,

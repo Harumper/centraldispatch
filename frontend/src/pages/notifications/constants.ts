@@ -23,4 +23,5 @@ export const eventCategories: Record<string, string[]> = {
   Backup: ['BACKUP_COMPLETED', 'BACKUP_FAILED'],
   Health: ['SERVICE_UNHEALTHY', 'SERVICE_RECOVERED'],
   System: ['SYSTEM_ERROR'],
+  'Local DNS': ['LOCAL_DNS_BLOCKER_MISSING', 'LOCAL_DNS_LEAK', 'LOCAL_DNS_DOWN'],
 };

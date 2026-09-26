@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GlobeAltIcon, ShieldCheckIcon, SignalIcon, BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
+import { localCheckBadgeSpec } from '../../lib/localCheck';
 import type { DomainWithCounts } from './types';
 
 interface DomainGridItemProps {
@@ -17,6 +18,7 @@ export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
   const hc = healthClasses(health.level);
   const tooltip = health.reasons.map(r => t(`common:health.${r}`, HEALTH_REASON_LABELS[r])).join(' · ') || undefined;
 
+  const localCheck = localCheckBadgeSpec(d, t);
   const badges = [
     ...(hasSyncError
       ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }]
@@ -30,6 +32,7 @@ export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
     ...(d.localZone
       ? [{ label: 'Local', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }]
       : []),
+    ...(localCheck ? [localCheck] : []),
   ];
 
   return (

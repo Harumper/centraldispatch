@@ -164,5 +164,15 @@
     "continueAnyway": "Continuer quand même",
     "acknowledged": "Vous continuez sans bloqueur vérifié : les hôtes locaux sous {{label}} peuvent fuiter en DNS public tant que le TXT n’est pas propagé.",
     "blocked": "Le TXT bloqueur n’est pas vérifié. Créez-le et vérifiez, ou continuez quand même."
+  },
+  "localCheck": {
+    "label": "Surveillance locale",
+    "OK": "Surveillance locale OK",
+    "TXT_MISSING": "TXT bloqueur manquant",
+    "CASCADE_LEAK": "Fuite publique",
+    "DNS_DOWN": "DNS interne injoignable",
+    "ERROR": "Erreur de vérification locale",
+    "lastCheck": "Dernière vérification : {{date}}",
+    "openDns": "Ouvrir l'onglet DNS pour le détail"
   }
 }

@@ -198,6 +198,15 @@ enum WwwRedirect {
   WWW_TO_APEX
 }
 
+/** Split-DNS S4: outcome of the scheduled TXT-blocker / cascade / Technitium check */
+enum LocalCheckStatus {
+  OK
+  TXT_MISSING
+  CASCADE_LEAK
+  DNS_DOWN
+  ERROR
+}
+
 model Domain {
   id              String          @id @default(uuid())
   name            String          @unique
@@ -219,6 +228,9 @@ model Domain {
   forceHttps      Boolean         @default(true)
   // Split-DNS S3: opt out of the automatic lan-only ipAllowList (public-local edge case)
   disableLanOnly  Boolean         @default(false)
+  // Split-DNS S4: last result of the scheduled local-resolution check (null = not monitored)
+  localCheckStatus LocalCheckStatus?
+  localCheckedAt   DateTime?
 
   // WWW redirect configuration (apex ↔ www)
   wwwRedirect     WwwRedirect     @default(NONE)
@@ -822,6 +834,9 @@ model AppSettings {
   localDnsTargetIp    String?
   // Split-DNS S3: CIDR ranges considered "LAN" by the automatic lan-only ipAllowList.
   lanRanges           String[]    @default(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"])
+  // Split-DNS S4: scheduled surveillance of the TXT blocker / cascade / Technitium health
+  localDnsCheckEnabled  Boolean   @default(true)
+  localDnsCheckSchedule String    @default("0 4 * * *")
 
   // -------------------------------------------------------------------
   // Backup / Snapshot
@@ -889,6 +904,10 @@ enum NotificationEvent {
   SERVICE_RECOVERED
   // System events
   SYSTEM_ERROR
+  // Split-DNS S4: local-resolution surveillance (one notification per transition to failure)
+  LOCAL_DNS_BLOCKER_MISSING
+  LOCAL_DNS_LEAK
+  LOCAL_DNS_DOWN
 }
 
 model NotificationChannel {

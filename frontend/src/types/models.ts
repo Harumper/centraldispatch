@@ -38,7 +38,10 @@ export type NotificationEvent =
   | 'CERTIFICATE_EXPIRING' | 'CERTIFICATE_RENEWED' | 'CERTIFICATE_RENEWAL_FAILED'
   | 'BACKUP_COMPLETED' | 'BACKUP_FAILED'
   | 'SERVICE_UNHEALTHY' | 'SERVICE_RECOVERED'
-  | 'SYSTEM_ERROR';
+  | 'SYSTEM_ERROR'
+  | 'LOCAL_DNS_BLOCKER_MISSING' | 'LOCAL_DNS_LEAK' | 'LOCAL_DNS_DOWN';
+/** Split-DNS S4: outcome of the scheduled local-resolution check. */
+export type LocalCheckStatus = 'OK' | 'TXT_MISSING' | 'CASCADE_LEAK' | 'DNS_DOWN' | 'ERROR';
 export type AcmeChallengeType = 'HTTP' | 'DNS';
 export type DnsProviderType = 'OVH' | 'CLOUDFLARE' | 'ROUTE53' | 'DIGITALOCEAN' | 'GANDI';
 export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
@@ -123,6 +126,9 @@ export interface Domain {
   name: string;
   /** Split-DNS S2: a Technitium zone of this exact name exists (resolved internally). Computed by the API. */
   localZone?: boolean;
+  /** Split-DNS S4: last scheduled check (null = not monitored). */
+  localCheckStatus?: LocalCheckStatus | null;
+  localCheckedAt?: string | null;
   description?: string | null;
   provider: DomainProvider;
   syncStatus: DomainSyncStatus;
@@ -379,6 +385,9 @@ export interface AppSettings {
   // Internal DNS
   dnsForwarders: string[];
   dnsLocalSuffixes: string[];
+  /** Split-DNS S4: scheduled local-resolution check. */
+  localDnsCheckEnabled: boolean;
+  localDnsCheckSchedule: string;
   // Maintenance
   auditLogRetentionDays: number;
   notifLogRetentionDays: number;

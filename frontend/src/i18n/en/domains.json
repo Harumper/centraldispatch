@@ -164,5 +164,15 @@
     "continueAnyway": "Continue anyway",
     "acknowledged": "You chose to continue without a verified blocker: local hosts under {{label}} may leak in public DNS until the TXT propagates.",
     "blocked": "The TXT blocker is not verified. Create it and verify, or continue anyway."
+  },
+  "localCheck": {
+    "label": "Local check",
+    "OK": "Local check OK",
+    "TXT_MISSING": "TXT blocker missing",
+    "CASCADE_LEAK": "Leaking publicly",
+    "DNS_DOWN": "Internal DNS unreachable",
+    "ERROR": "Local check error",
+    "lastCheck": "Last check: {{date}}",
+    "openDns": "Open the DNS tab for details"
   }
 }

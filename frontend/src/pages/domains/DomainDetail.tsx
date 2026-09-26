@@ -12,6 +12,7 @@ import { DOMAIN_FORM_INITIAL } from './domainFormDefaults';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
 import DnsTab from './DnsTab';
+import LocalCheckBadge from './LocalCheckBadge';
 import DynHostTab from './DynHostTab';
 import CertificateTab from './CertificateTab';
 import DomainSettingsTab from './DomainSettingsTab';
@@ -182,6 +183,7 @@ export default function DomainDetail() {
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{domain.provider}</span>
         <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
         {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>}
+        <LocalCheckBadge localZone={domain.localZone} localCheckStatus={domain.localCheckStatus} localCheckedAt={domain.localCheckedAt} onClick={() => setActiveTab('dns')} />
       </>}
       actions={
         <button onClick={() => setExportOpen(true)}

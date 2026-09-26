@@ -25,5 +25,8 @@ export {
   notifyBackupFailed,
   notifyServiceUnhealthy,
   notifyServiceRecovered,
-  notifySystemError
+  notifySystemError,
+  notifyLocalDnsBlockerMissing,
+  notifyLocalDnsLeak,
+  notifyLocalDnsDown
 } from './notification/eventNotifiers.js';
