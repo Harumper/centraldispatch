@@ -3,20 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { CircleStackIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { Backend } from '../../types/models';
+import { reachabilityClasses } from '../../lib/backendReachability';
 
 export default function BackendGridItem({ backend: b }: { backend: Backend }) {
   const { t } = useTranslation(['backends', 'nav']);
   const navigate = useNavigate();
   const usageCount = b._count?.services || 0;
+  const rc = reachabilityClasses(b);
 
   return (
     <DataViewGridItem
       onClick={() => navigate(`/backends/${b.id}`)}
       icon={CircleStackIcon}
-      iconColor={b.reachable ? 'text-green-400' : 'text-red-400'}
-      iconBg={b.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}
-      statusDot={b.reachable ? 'green' : 'red'}
-      borderColor={b.reachable ? 'border-green-500/30' : 'border-red-500/30'}
+      iconColor={rc.iconColor}
+      iconBg={rc.iconBg}
+      statusDot={rc.statusDot}
+      borderColor={rc.borderColor}
       title={b.name}
       subtitle={b.host}
       tags={b.tags}

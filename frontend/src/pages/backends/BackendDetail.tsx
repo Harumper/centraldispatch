@@ -6,8 +6,7 @@ import toast from 'react-hot-toast';
 import {
   ServerStackIcon,
   AdjustmentsHorizontalIcon, LinkIcon, SignalIcon, ExclamationTriangleIcon,
-  ArrowPathIcon, CheckCircleIcon, XCircleIcon,
-} from '@heroicons/react/24/outline';
+  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -17,6 +16,7 @@ import BackendGeneralTab from './GeneralTab';
 import BackendUsageTab from './UsageTab';
 import BackendHealthTab from './HealthTab';
 import BackendAdvancedTab from './AdvancedTab';
+import { reachabilityClasses } from '../../lib/backendReachability';
 
 type TabKey = 'general' | 'usage' | 'health' | 'advanced';
 
@@ -80,23 +80,22 @@ export default function BackendDetail() {
   if (!backend) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const usageCount = backend.services?.length || 0;
+  const rc = reachabilityClasses(backend);
 
   return (
     <DetailLayout
       back={back}
       icon={
-        <div className={`p-3 rounded-xl ${backend.reachable ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-          <ServerStackIcon className={`h-7 w-7 ${backend.reachable ? 'text-green-400' : 'text-red-400'}`} />
+        <div className={`p-3 rounded-xl ${rc.iconBg}`}>
+          <ServerStackIcon className={`h-7 w-7 ${rc.iconColor}`} />
         </div>
       }
       title={backend.name}
       subtitle={<span className="font-mono">{backend.host}</span>}
       badges={<>
-        <span className={`text-xs px-2 py-0.5 rounded inline-flex items-center gap-1 ${
-          backend.reachable ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-        }`}>
-          {backend.reachable ? <CheckCircleIcon className="h-3 w-3" /> : <XCircleIcon className="h-3 w-3" />}
-          {backend.reachable ? t('backends:detail.reachable') : t('backends:detail.unreachable')}
+        <span className={`text-xs px-2 py-0.5 rounded inline-flex items-center gap-1 ${rc.badge}`}>
+          {rc.state === 'reachable' ? <CheckCircleIcon className="h-3 w-3" /> : rc.state === 'unreachable' ? <XCircleIcon className="h-3 w-3" /> : <QuestionMarkCircleIcon className="h-3 w-3" />}
+          {t(`backends:${rc.labelKey}`)}
         </span>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">
           {t('backends:detail.servicesCount', { count: usageCount })}

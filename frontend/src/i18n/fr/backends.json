@@ -53,7 +53,8 @@
     "reachable": "Joignable",
     "unreachable": "Injoignable",
     "servicesCount_one": "{{count}} service",
-    "servicesCount_other": "{{count}} services"
+    "servicesCount_other": "{{count}} services",
+    "unchecked": "Pas encore vérifié"
   },
   "tabs": {
     "general": "Général",
@@ -87,7 +88,8 @@
     "hostReachability": "Joignabilité de l'hôte",
     "lastChecked": "Dernière vérification",
     "lastError": "Dernière erreur",
-    "description": "Vérifie l'hôte lui-même via la résolution DNS. La santé au niveau port est vérifiée par jonction de service."
+    "description": "Joignabilité de l'hôte (résolution DNS + sonde TCP), vérifiée automatiquement toutes les 5 minutes et à la demande via Vérifier maintenant. La santé au niveau port est vérifiée par jonction de service.",
+    "uncheckedHint": "Pas encore vérifié — le balayage automatique passe toutes les 5 minutes, ou cliquez sur Vérifier maintenant."
   },
   "advanced": {
     "dangerZone": "Zone dangereuse",

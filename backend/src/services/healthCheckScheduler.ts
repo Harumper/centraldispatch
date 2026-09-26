@@ -11,6 +11,7 @@ import prisma from '../config/database.js';
 import { performHealthCheck } from '../routes/services/healthCheck.js';
 import { healthcheckRunsTotal, healthcheckChecksTotal, healthcheckDuration, healthcheckTransitions } from './metrics/registry.js';
 import { findContainerByName } from './traefik/dockerClient.js';
+import { startBackendReachabilitySweep } from './backendReachability.js';
 
 const SCHEDULER_INTERVAL_MS = 30 * 1000; // Run every 30 seconds
 const FAIL_THRESHOLD = 3; // Consecutive failures before OFFLINE
@@ -188,6 +189,9 @@ export function startHealthCheckScheduler(): void {
     runHealthChecks().catch(err => console.error('[HealthCheck] Scheduled run failed:', err));
     runInstanceLivenessChecks().catch(err => console.error('[Liveness] Scheduled run failed:', err));
   }, SCHEDULER_INTERVAL_MS);
+
+  // B3: host-level reachability of every backend (was manual-only → "Last checked: Never")
+  startBackendReachabilitySweep();
 
   console.log(`[HealthCheck] Scheduler started — checking every ${SCHEDULER_INTERVAL_MS / 1000}s, threshold: ${FAIL_THRESHOLD} failures`);
   console.log(`[Liveness] Traefik instance liveness monitoring enabled (alert after ${INSTANCE_DOWN_THRESHOLD} down checks)`);

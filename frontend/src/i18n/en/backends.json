@@ -53,7 +53,8 @@
     "reachable": "Reachable",
     "unreachable": "Unreachable",
     "servicesCount_one": "{{count}} service",
-    "servicesCount_other": "{{count}} services"
+    "servicesCount_other": "{{count}} services",
+    "unchecked": "Not checked yet"
   },
   "tabs": {
     "general": "General",
@@ -87,7 +88,8 @@
     "hostReachability": "Host reachability",
     "lastChecked": "Last checked",
     "lastError": "Last error",
-    "description": "This checks the host itself via DNS resolution. Port-level health is checked per service junction."
+    "description": "Host-level reachability (DNS resolution + TCP probe), checked automatically every 5 minutes and on demand with Check now. Port-level health is checked per service junction.",
+    "uncheckedHint": "Not checked yet — the automatic sweep runs every 5 minutes, or click Check now."
   },
   "advanced": {
     "dangerZone": "Danger zone",

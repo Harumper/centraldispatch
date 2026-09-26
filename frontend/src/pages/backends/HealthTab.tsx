@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { Backend } from '../../types/models';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { formatDateTime } from '../../utils/formatDate';
+import { reachabilityClasses } from '../../lib/backendReachability';
 
 interface HealthTabProps {
   backend: Backend;
@@ -11,6 +12,7 @@ interface HealthTabProps {
 
 export default function BackendHealthTab({ backend, onCheck, isChecking }: HealthTabProps) {
   const { t } = useTranslation('backends');
+  const rc = reachabilityClasses(backend);
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -24,13 +26,13 @@ export default function BackendHealthTab({ backend, onCheck, isChecking }: Healt
 
       <div className="p-6 bg-surface-tertiary rounded-lg">
         <div className="flex items-center gap-4 mb-4">
-          <span className={`w-4 h-4 rounded-full ${backend.reachable ? 'bg-green-400' : 'bg-red-400'}`} />
+          <span className={`w-4 h-4 rounded-full ${rc.dot}`} />
           <div>
             <p className="text-lg font-semibold text-content-primary">
-              {backend.reachable ? t('detail.reachable') : t('detail.unreachable')}
+              {t(rc.labelKey)}
             </p>
             <p className="text-sm text-content-muted">
-              {t('health.lastChecked')}: {formatDateTime(backend.lastCheckedAt)}
+              {rc.state === 'unchecked' ? t('health.uncheckedHint') : `${t('health.lastChecked')}: ${formatDateTime(backend.lastCheckedAt)}`}
             </p>
           </div>
         </div>

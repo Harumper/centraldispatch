@@ -21,7 +21,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
-const base = { id: 'b1', name: 'nas', host: '10.0.0.5', reachable: true, description: '', tags: [], services: [{ id: 's1' }], lastCheckedAt: null };
+const base = { id: 'b1', name: 'nas', host: '10.0.0.5', reachable: true, description: '', tags: [], services: [{ id: 's1' }], lastCheckedAt: '2026-09-26T08:00:00Z' };
 const renderPage = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <ConfirmProvider><MemoryRouter initialEntries={['/backends/b1']}>
@@ -66,5 +66,13 @@ describe('BackendDetail layout contract', () => {
     expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('button', { name: /common:back/ }));
     expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+
+  it('B3: never checked (lastCheckedAt null) → neutral "not checked yet" badge, never a green Reachable', async () => {
+    state.backend = { ...base, reachable: true, lastCheckedAt: null };
+    renderPage();
+    const badge = await screen.findByText('backends:detail.unchecked');
+    expect(badge).toHaveClass('text-gray-300');
+    expect(screen.queryByText('backends:detail.reachable')).toBeNull();
   });
 });

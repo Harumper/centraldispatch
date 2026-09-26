@@ -1,39 +1,13 @@
 /**
- * Backends Actions — health/reachability check
+ * Backends Actions — manual host reachability check (the same probe runs
+ * periodically, see services/backendReachability.ts).
  */
 import { Router } from 'express';
-import net from 'net';
-import { promises as dns } from 'dns';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { checkHost } from '../../services/backendReachability.js';
 
 const router = Router();
-
-async function checkHost(host: string): Promise<{ reachable: boolean; error?: string }> {
-  try {
-    // Try DNS resolve first (works for both IPs and hostnames)
-    await dns.lookup(host);
-  } catch (err) {
-    return { reachable: false, error: `DNS lookup failed: ${(err as Error).message}` };
-  }
-  // Opportunistic TCP probe on port 80 (best-effort; a closed port on a reachable host still counts as reachable)
-  return await new Promise((resolve) => {
-    const socket = new net.Socket();
-    const timeout = 2000;
-    let done = false;
-    socket.setTimeout(timeout);
-    socket.once('connect', () => {
-      if (!done) { done = true; socket.destroy(); resolve({ reachable: true }); }
-    });
-    socket.once('timeout', () => {
-      if (!done) { done = true; socket.destroy(); resolve({ reachable: true }); } // timeout ≠ unreachable at host level
-    });
-    socket.once('error', () => {
-      if (!done) { done = true; socket.destroy(); resolve({ reachable: true }); } // connection refused ≠ host down
-    });
-    socket.connect(80, host);
-  });
-}
 
 // ===========================================
 // POST /api/backends/:id/check
