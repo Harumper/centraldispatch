@@ -11,6 +11,7 @@ import { decrypt } from '../../utils/encryption.js';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal, controlNetworkName } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 import { isAcmeEmitter } from './acmeEmitter.js';
+import { STATIC_HASH_LABEL, ENV_FINGERPRINT_LABEL, hashText, envFingerprint } from './staticDrift.js';
 
 // A3/NONROOT: UID/GID non-root des instances Traefik générées. Valeurs arbitraires
 // hors plage système ; l'image officielle traefik n'a pas d'utilisateur dédié.
@@ -292,9 +293,19 @@ export async function createContainer(
 
   const Env: string[] = buildDnsEnvVars(credentialContext, instance);
 
+  // B4: remember what this container starts with, so a later static change
+  // (traefik.yml content, injected ACME credential) can be flagged "recreate required".
+  const staticYml = await fs.readFile(path.join(configPath, 'traefik.yml'), 'utf-8').catch(() => '');
+  const Labels: Record<string, string> = {
+    'traefik-manager': 'instance',
+    [STATIC_HASH_LABEL]: hashText(staticYml),
+    [ENV_FINGERPRINT_LABEL]: envFingerprint(credentialContext, instance),
+  };
+
   const containerConfig: Docker.ContainerCreateOptions = {
     Image: image,
     name: instance.containerName,
+    Labels,
     // A3/NONROOT: run the instance as a non-root user.
     User: `${TRAEFIK_RUN_UID}:${TRAEFIK_RUN_GID}`,
     ExposedPorts,

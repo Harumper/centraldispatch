@@ -5,10 +5,13 @@
  */
 
 import path from 'path';
+import fs from 'fs/promises';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH, TRAEFIK_IMAGE, findContainerByName } from './dockerClient.js';
 import type { InstanceForDeploy } from './composeGenerator.js';
+import { getSettings } from '../appSettingsService.js';
+import { evaluateStaticDrift, envFingerprint, hashText, type StaticDrift } from './staticDrift.js';
 
 /** Result from stop/start operations */
 interface LifecycleResult {
@@ -26,6 +29,26 @@ interface InstanceStatus {
   error?: string;
 }
 
+/** Desired static state vs what the container was created with (labels), legacy fallback on mtime. */
+async function computeStaticDrift(instance: { id: string; role: string; parentId: string | null; containerName: string }, inspect: Docker.ContainerInspectInfo): Promise<StaticDrift> {
+  const staticPath = path.join(CONFIG_BASE_PATH, instance.containerName, 'traefik.yml');
+  const [content, stat, settings, withEps] = await Promise.all([
+    fs.readFile(staticPath, 'utf-8').catch(() => null),
+    fs.stat(staticPath).catch(() => null),
+    getSettings().catch(() => null),
+    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } } } }),
+  ]);
+  const ovhCredential = settings?.ovhCredentialId ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId } }).catch(() => null) : null;
+  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [] });
+  return evaluateStaticDrift({
+    labels: inspect.Config?.Labels,
+    desiredStaticHash: content === null ? null : hashText(content),
+    desiredEnvFingerprint,
+    startedAt: inspect.State?.StartedAt,
+    traefikYmlMtime: stat?.mtime ?? null,
+  });
+}
+
 /** Update operation result */
 interface UpdateResult {
   success: boolean;
@@ -41,6 +64,8 @@ interface TraefikVersionInfo {
   status?: string;
   /** Networks the container is actually attached to (from inspect), not the vestigial dockerNetwork column. */
   networks?: string[];
+  /** B4: is the running container's static config (traefik.yml, injected credential) behind the generated one? */
+  staticConfig?: StaticDrift;
   error?: string;
 }
 
@@ -311,7 +336,8 @@ export async function getTraefikVersion(instanceId: string): Promise<TraefikVers
       imageId: inspect.Image,
       created: inspect.Created,
       status: containerInfo.State.toUpperCase(),
-      networks: Object.keys(inspect.NetworkSettings?.Networks ?? {})
+      networks: Object.keys(inspect.NetworkSettings?.Networks ?? {}),
+      staticConfig: await computeStaticDrift(instance, inspect)
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

@@ -50,6 +50,14 @@ export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
 // Models
 
 /** GET /traefik/instances/:id/version — what actually runs, read from the container. */
+/** B4: the running container's static config (traefik.yml, injected ACME credential) vs the generated one. */
+export interface StaticDrift {
+  /** null = cannot tell (legacy container without labels and no readable mtime). */
+  recreateRequired: boolean | null;
+  reasons: Array<'static-config' | 'credential-env'>;
+  detectedBy: 'labels' | 'mtime' | null;
+}
+
 export interface InstanceVersionInfo {
   version: string | null;
   image?: string;
@@ -57,6 +65,7 @@ export interface InstanceVersionInfo {
   created?: string;
   status?: string;
   networks?: string[];
+  staticConfig?: StaticDrift;
   error?: string;
 }
 

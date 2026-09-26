@@ -19,6 +19,7 @@ import InstanceAcmeCard from './InstanceAcmeCard';
 import LogsSection from './LogsSection';
 import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
+import StaticDriftBanner from './StaticDriftBanner';
 import DetailLayout from '../../components/DetailLayout';
 import { useAuthStore } from '../../stores/authStore';
 import {
@@ -232,9 +233,13 @@ export default function InstanceDetail() {
           </button>
         </div>
       }
-      belowHeader={updateJobInfo && (
-        <UpdateProgressModal instanceId={id!} instanceName={instance.name} jobId={updateJobInfo.jobId} onClose={() => setUpdateJobInfo(null)} />
-      )}
+      belowHeader={<>
+        <StaticDriftBanner drift={versionInfo?.staticConfig} onRecreate={handleUpdate} disabled={instance.status === 'PENDING'} />
+        {updateJobInfo && (
+          <UpdateProgressModal instanceId={id!} instanceName={instance.name} jobId={updateJobInfo.jobId}
+            onClose={() => { setUpdateJobInfo(null); queryClient.invalidateQueries({ queryKey: ['traefik-instance-version', id] }); }} />
+        )}
+      </>}
       tabs={{ items: tabItems, active: activeTab, onChange: (key) => { setActiveTab(key as TabKey); if (key === 'preview') loadPreview(); } }}
     >
       {activeTab === 'config' && (

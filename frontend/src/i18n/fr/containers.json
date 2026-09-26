@@ -164,5 +164,14 @@
     "dns": "DNS-01 via le credential {{credential}} ({{endpoint}}), le compte hub qui émet tous les certificats",
     "hubZone": "zone hub {{zone}}",
     "openSettings": "Ouvrir les réglages ACME"
+  },
+  "staticDrift": {
+    "title": "Configuration statique modifiée — recréez le conteneur pour l'appliquer",
+    "desc": "Traefik ne lit traefik.yml (points d'entrée, résolveur ACME, email, challenge) et l'identifiant ACME injecté qu'au démarrage. Le conteneur en cours utilise encore les anciennes valeurs.",
+    "changed": "Modifié :",
+    "reasonStatic": "configuration statique (traefik.yml)",
+    "reasonEnv": "identifiant ACME injecté dans le conteneur",
+    "action": "Recréer maintenant",
+    "legacyHint": "Détecté par la date du fichier généré, plus récente que le démarrage du conteneur (conteneur créé avant le suivi des changements)."
   }
 }

@@ -7,12 +7,12 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import InstanceDetail from './InstanceDetail';
 
-const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, perms: [] as string[], getConfigPreview: vi.fn(async () => ({ data: { staticConfig: 'a', dynamicConfig: 'b' } })) }));
+const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, perms: [] as string[], drift: undefined as unknown, getConfigPreview: vi.fn(async () => ({ data: { staticConfig: 'a', dynamicConfig: 'b' } })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstance: async () => ({ data: state.instance }),
     getInstances: async () => ({ data: [state.instance] }),
-    getVersion: async () => ({ data: { version: 'v3.7.13', image: 'traefik:v3.7.13', status: 'RUNNING', networks: [] } }),
+    getVersion: async () => ({ data: { version: 'v3.7.13', image: 'traefik:v3.7.13', status: 'RUNNING', networks: [], staticConfig: state.drift } }),
     getConfigPreview: state.getConfigPreview,
     getWafStatus: async () => ({ data: { status: 'RUNNING', network: null } }),
   },
@@ -74,5 +74,20 @@ describe('InstanceDetail layout contract', () => {
     expect(screen.getByRole('tab', { name: 'containers:tabs.configPreview' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('button', { name: /common:back/ }));
     expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+
+  it('B4: static drift → "recreate required" banner with the reasons and a recreate action; none → no banner', async () => {
+    state.instance = { ...base };
+    state.drift = { recreateRequired: true, reasons: ['static-config', 'credential-env'], detectedBy: 'labels' };
+    const first = renderPage();
+    const banner = await screen.findByTestId('static-drift');
+    expect(banner).toHaveTextContent('containers:staticDrift.title');
+    expect(banner).toHaveTextContent('containers:staticDrift.reasonStatic, containers:staticDrift.reasonEnv');
+    expect(screen.getByRole('button', { name: /containers:staticDrift.action/ })).toBeInTheDocument();
+    first.unmount();
+    state.drift = { recreateRequired: false, reasons: [], detectedBy: 'labels' };
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await waitFor(() => expect(screen.queryByTestId('static-drift')).toBeNull());
   });
 });

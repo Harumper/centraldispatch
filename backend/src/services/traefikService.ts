@@ -121,7 +121,12 @@ class TraefikService {
     await fs.mkdir(configPath, { recursive: true });
 
     try {
-      await fs.writeFile(path.join(configPath, 'traefik.yml'), yaml.dump(staticConfig));
+      // B4: write only on change so the file's mtime means "static content changed"
+      // (the legacy drift fallback compares it with the container's StartedAt).
+      const staticPath = path.join(configPath, 'traefik.yml');
+      const nextStatic = yaml.dump(staticConfig);
+      const current = await fs.readFile(staticPath, 'utf-8').catch(() => null);
+      if (current !== nextStatic) await fs.writeFile(staticPath, nextStatic);
     } catch (err) {
       throw new Error(`Failed to write traefik.yml for ${instance.name}: ${(err as Error).message}`);
     }

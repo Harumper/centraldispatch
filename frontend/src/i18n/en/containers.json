@@ -164,5 +164,14 @@
     "dns": "DNS-01 via credential {{credential}} ({{endpoint}}), the hub account that issues every certificate",
     "hubZone": "hub zone {{zone}}",
     "openSettings": "Open ACME settings"
+  },
+  "staticDrift": {
+    "title": "Static configuration changed — recreate the container to apply it",
+    "desc": "Traefik reads traefik.yml (entry points, ACME resolver, email, challenge) and the injected ACME credential only at startup. The running container still uses the previous values.",
+    "changed": "Changed:",
+    "reasonStatic": "static configuration (traefik.yml)",
+    "reasonEnv": "ACME credential injected into the container",
+    "action": "Recreate now",
+    "legacyHint": "Detected from the generated file being newer than the container start (container created before change tracking)."
   }
 }
