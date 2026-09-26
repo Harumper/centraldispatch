@@ -31,7 +31,7 @@ const renderPage = () => render(
 );
 
 describe('WafOverview layout contract', () => {
-  it('shared header (h1 + icon square), counters banner, table columns and one row per dispatcher with details/name links', async () => {
+  it('shared header (h1 + icon square), counters banner, table columns and one row per dispatcher (name → WAF detail, icon → instance page)', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'overview.title' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-8');
@@ -42,9 +42,9 @@ describe('WafOverview layout contract', () => {
     // The header renders before the instances query answers: wait for the table.
     await screen.findByText('overview.columns.dispatcher');
     for (const col of ['waf', 'mode', 'level', 'status', 'routes', 'actions']) expect(screen.getByText(`overview.columns.${col}`)).toBeInTheDocument();
-    const details = await screen.findAllByRole('link', { name: 'waf:overview.details' });
-    expect(details.map(l => l.getAttribute('href'))).toEqual(['/waf/a', '/waf/b']); // dispatchers only, sorted by name
-    expect(screen.getByRole('link', { name: /allo/ })).toHaveAttribute('href', '/containers/a');
+    const instanceLinks = await screen.findAllByRole('link', { name: 'waf:overview.openInstance' });
+    expect(instanceLinks.map(l => l.getAttribute('href'))).toEqual(['/containers/a', '/containers/b']); // dispatchers only, sorted by name
+    expect(screen.getByRole('link', { name: /allo/ })).toHaveAttribute('href', '/waf/a'); // U1: name → WAF detail like the row
     expect(screen.queryByText('master')).toBeNull();
     expect(screen.getAllByRole('checkbox')).toHaveLength(2); // per-row WAF toggle preserved
   });

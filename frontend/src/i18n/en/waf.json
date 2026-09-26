@@ -32,7 +32,7 @@
     "undeployConfirmText": "Remove this WAF container? Traffic will go directly to the dispatcher without filtering.",
     "noDomains": "No domain assigned",
     "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF",
-    "details": "Details"
+    "openInstance": "Open the instance page"
   },
   "detail": {
     "openInstance": "Open instance page",

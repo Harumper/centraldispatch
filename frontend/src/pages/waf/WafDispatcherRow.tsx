@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ServerStackIcon, ShieldCheckIcon, TrashIcon, ArrowPathIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ServerStackIcon, ShieldCheckIcon, TrashIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import type { UseQueryResult } from '@tanstack/react-query';
 import WafStatusBadge from '../containers/WafStatusBadge';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
@@ -22,10 +22,16 @@ const BTN_CLS = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-m
  * are indented sub-rows WITHOUT their own toggle. C5 wires the actions:
  * toggle = intent only (D2, no auto-deploy), then an explicit action button
  * per REAL state; the 502 route-not-flipped shows as a persistent banner.
+ * U1: like every other list, the ROW opens the entity (/waf/:id); the inline
+ * controls (toggle, selects, action buttons, banner) stop propagation so using
+ * them never navigates. The instance page stays reachable via an explicit icon.
  */
 export default function WafDispatcherRow({ instance, statusQuery }: WafDispatcherRowProps) {
   const { t } = useTranslation(['waf', 'containers']);
   const confirm = useConfirm();
+  const navigate = useNavigate();
+  const openDetail = () => navigate(`/waf/${instance.id}`);
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const { deploy, undeploy, redeploy, updateSettings, routingError } = useWafActions(instance.id);
 
   const domains = instance.domains || [];
@@ -73,12 +79,12 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
   };
 
   return (
-    <div className="border-b border-border/50 last:border-b-0 hover:bg-surface-tertiary/40 transition-colors">
+    <div className="border-b border-border/50 last:border-b-0 hover:bg-surface-tertiary/40 transition-colors cursor-pointer" onClick={openDetail} data-testid={`waf-row-${instance.id}`}>
       <div className="grid grid-cols-[minmax(0,2fr)_80px_110px_130px_150px_60px_130px] gap-3 items-start px-5 py-4">
-        {/* Dispatcher + domain sub-rows */}
+        {/* Dispatcher + domain sub-rows — the name is a real link (keyboard access) to the same WAF detail */}
         <div className="min-w-0">
-          <Link to={`/containers/${instance.id}`} className="flex items-center gap-2 text-content-primary font-medium hover:text-primary-400 transition-colors">
-            <ServerStackIcon className="h-4 w-4 text-content-secondary flex-shrink-0" />
+          <Link to={`/waf/${instance.id}`} onClick={stop} className="flex items-center gap-2 text-content-primary font-medium hover:text-primary-400 transition-colors">
+            <ShieldCheckIcon className="h-4 w-4 text-content-secondary flex-shrink-0" />
             <span className="truncate">{instance.name}</span>
           </Link>
           {domains.length > 0 ? (
@@ -96,7 +102,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
         </div>
 
         {/* Toggle — D2: records intent only, never deploys/removes a container */}
-        <div className="flex justify-center pt-0.5" title={hasContainer ? t('waf:overview.toggleBlockedUndeployFirst') : undefined}>
+        <div className="flex justify-center pt-0.5" onClick={stop} title={hasContainer ? t('waf:overview.toggleBlockedUndeployFirst') : undefined}>
           <label className={`relative inline-flex items-center ${hasContainer || updateSettings.isPending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
             <input type="checkbox" checked={instance.wafEnabled} disabled={hasContainer || updateSettings.isPending}
               onChange={handleToggle} className="sr-only peer" />
@@ -105,7 +111,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
         </div>
 
         {/* Mode — inline edit (backend redeploys a live WAF on change) */}
-        <div className="pt-0.5">
+        <div className="pt-0.5" onClick={stop}>
           {instance.wafEnabled ? (
             <select value={instance.wafMode} disabled={anyPending} className={SELECT_CLS}
               onChange={e => updateSettings.mutate({ wafMode: e.target.value as WafMode })}>
@@ -116,7 +122,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
         </div>
 
         {/* Level — inline edit */}
-        <div className="pt-0.5">
+        <div className="pt-0.5" onClick={stop}>
           {instance.wafEnabled ? (
             <select value={instance.wafLevel} disabled={anyPending} className={SELECT_CLS}
               onChange={e => updateSettings.mutate({ wafLevel: e.target.value as WafLevel })}>
@@ -144,20 +150,19 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
           {statusQuery?.data?.routesTotal ?? '—'}
         </div>
 
-        {/* Action per real state + link to the dedicated WAF page (W1); the
-            dispatcher name above still links to the INSTANCE page. */}
-        <div className="pt-0.5 flex justify-end items-start gap-1.5">
+        {/* Action per real state + explicit link to the INSTANCE page (the row itself opens the WAF detail) */}
+        <div className="pt-0.5 flex justify-end items-start gap-1.5" onClick={stop}>
           {actionButton()}
-          <Link to={`/waf/${instance.id}`} title={t('waf:overview.details')} aria-label={t('waf:overview.details')}
+          <Link to={`/containers/${instance.id}`} title={t('waf:overview.openInstance')} aria-label={t('waf:overview.openInstance')}
             className="p-1.5 text-content-secondary hover:text-content-primary rounded-lg hover:bg-surface-tertiary transition-colors">
-            <InformationCircleIcon className="h-4 w-4" />
+            <ServerStackIcon className="h-4 w-4" />
           </Link>
         </div>
       </div>
 
       {/* Persistent degraded-security banner (502 MASTER_ROUTING_NOT_APPLIED) */}
       {routingError && (
-        <div className="px-5 pb-4">
+        <div className="px-5 pb-4" onClick={stop}>
           <WafRoutingErrorBanner message={routingError} onRetry={() => redeploy.mutate()} retryPending={redeploy.isPending} />
         </div>
       )}
