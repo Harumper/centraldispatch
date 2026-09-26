@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
-import { domainApi, certificateApi } from '../services/api';
-import { GlobeAltIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { domainApi } from '../services/api';
+import { GlobeAltIcon } from '@heroicons/react/24/outline';
 import type { DomainWithCounts } from './domains/types';
 import { DataView } from '../components/DataView';
 import DomainListItem from './domains/DomainListItem';
@@ -29,18 +28,6 @@ export default function Domains() {
       return true;
     });
   }, [domains, search, syncStatusFilter, providerFilter]);
-
-  const downloadCaRoot = async () => {
-    try {
-      const response = await certificateApi.downloadCaRoot();
-      const blob = new Blob([response.data], { type: 'application/x-pem-file' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'centraldispatch-ca.pem'; a.click();
-      window.URL.revokeObjectURL(url);
-      toast.success('CA root downloaded');
-    } catch { toast.error('Failed to download CA root'); }
-  };
 
   const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
@@ -73,12 +60,6 @@ export default function Domains() {
             <option value="LOCAL">Local</option>
           </select>
         </>
-      }
-      headerExtra={
-        <button onClick={downloadCaRoot}
-          className="flex items-center gap-2 px-4 py-2 bg-surface-tertiary border border-border rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary">
-          <ArrowDownTrayIcon className="h-5 w-5" />{t('domains:caRoot')}
-        </button>
       }
       emptyIcon={GlobeAltIcon}
       emptyText={t('domains:noDomains')}

@@ -8,7 +8,7 @@
  *              (staticConfig / dynamicConfig) are stripped because they may
  *              carry credentials inside middlewares. No secrets leak.
  *
- *   full     → adds users, ovhCredentials, localCertificates, dynhostConfigs,
+ *   full     → adds users, ovhCredentials, dynhostConfigs,
  *              and raw instance configs. The resulting `data.json` MUST be
  *              encrypted at rest (enforced in snapshotCreator).
  */
@@ -225,7 +225,6 @@ export async function collectSnapshot(level: SnapshotLevel = 'full'): Promise<Sn
     middlewarePresets: payload.middlewarePresets?.length ?? 0,
     users: payload.users?.length ?? 0,
     ovhCredentials: payload.ovhCredentials?.length ?? 0,
-    localCertificates: payload.localCertificates?.length ?? 0,
     dynhostConfigs: payload.dynhostConfigs?.length ?? 0,
   };
 

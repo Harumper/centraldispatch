@@ -19,7 +19,7 @@ import StepDynHost from './wizard/StepDynHost';
 import StepSummary, { type CreationOutcome } from './wizard/StepSummary';
 import { DOMAIN_WIZARD_INITIAL, stepKeys, toCreateDomainPayload, toDynHostPayload } from './wizard/payload';
 import { challengeStatus, type DelegationCheckResult, type DomainWizardValues, type StepKey } from './wizard/types';
-import { DOMAIN_NAME_RE } from './wizard/localDomain';
+import { DOMAIN_NAME_RE, isLocalDomainName } from './wizard/localDomain';
 
 const DRAFT_KEY = 'domainNew.draft';
 const STEP_KEY = 'domainNew.step';
@@ -30,7 +30,7 @@ const SS_PENDING_DOMAIN = 'pendingDomainId';
  * Domain creation wizard (lot 3 ACME): Domain / Routing / DNS challenge / DynHost
  * / Summary. Same mechanics as ServiceNew (Stepper, draft + step persisted,
  * per-step validation, Enter advances). The DNS challenge step is blocking but
- * skippable; it disappears for local (mkcert) domains; the DynHost step only
+ * skippable; it disappears for local-suffix domains (no public zone); the DynHost step only
  * exists when asked. The POST /domains payload is the legacy form's, unchanged.
  */
 export default function DomainNew() {
@@ -41,7 +41,13 @@ export default function DomainNew() {
   const returnTo = searchParams.get('returnTo');
 
   const [values, setValues, clearDraft] = useFormDraft<DomainWizardValues>(DRAFT_KEY, DOMAIN_WIZARD_INITIAL, { sensitiveFields: ['dynhostPassword'] });
-  const keys = stepKeys(values);
+  const { data: appSettings } = useQuery<AppSettings>({
+    queryKey: ['app-settings'],
+    queryFn: () => settingsApi.getSettings().then((r: AxiosResponse) => r.data),
+  });
+  const hubZone = appSettings ? (appSettings.acmeDelegationZone ?? null) : undefined;
+  const localSuffixes = appSettings?.dnsLocalSuffixes;
+  const keys = stepKeys(values, localSuffixes);
   const [stepKey, setStepKey] = useState<StepKey>(() => {
     const saved = sessionStorage.getItem(STEP_KEY) as StepKey | null;
     return saved && (['domain', 'routing', 'challenge', 'dynhost', 'summary'] as StepKey[]).includes(saved) ? saved : 'domain';
@@ -61,11 +67,6 @@ export default function DomainNew() {
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((r: AxiosResponse) => r.data),
   });
-  const { data: appSettings } = useQuery<AppSettings>({
-    queryKey: ['app-settings'],
-    queryFn: () => settingsApi.getSettings().then((r: AxiosResponse) => r.data),
-  });
-  const hubZone = appSettings ? (appSettings.acmeDelegationZone ?? null) : undefined;
 
   const verify = useMutation({
     mutationFn: () => domainApi.checkDelegation(values.domain.name.trim().toLowerCase()).then((r: AxiosResponse<DelegationCheckResult>) => r.data),
@@ -77,6 +78,8 @@ export default function DomainNew() {
     if (key === 'domain') {
       if (!DOMAIN_NAME_RE.test(values.domain.name.trim()) || values.domain.name.length > 253) { toast.error(t('domains:wizard.nameInvalid')); return false; }
       if (!values.domain.traefikId) { toast.error(t('domains:wizard.instanceRequired')); return false; }
+      // S6: a pure local suffix cannot get a publicly trusted certificate — passable, but consciously.
+      if (isLocalDomainName(values.domain.name, localSuffixes) && !values.options.localSuffixAcknowledged) { toast.error(t('domains:wizard.localAckRequired')); return false; }
       return true;
     }
     if (key === 'challenge') {
@@ -149,11 +152,11 @@ export default function DomainNew() {
   };
 
   const content: Record<StepKey, ReactElement> = {
-    domain: <StepDomain values={values} setValues={setValues} instances={instances} />,
+    domain: <StepDomain values={values} setValues={setValues} instances={instances} localSuffixes={localSuffixes} />,
     routing: <StepRouting values={values} setValues={setValues} />,
     challenge: <StepChallenge values={values} setValues={setValues} hubZone={hubZone} onVerify={() => verify.mutate()} verifying={verify.isPending} />,
     dynhost: <StepDynHost values={values} setValues={setValues} />,
-    summary: <StepSummary values={values} instances={instances} hubZone={hubZone} outcome={outcome} />,
+    summary: <StepSummary values={values} instances={instances} hubZone={hubZone} outcome={outcome} localSuffixes={localSuffixes} />,
   };
 
   return (

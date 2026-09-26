@@ -41,7 +41,6 @@ traefik-instances/*/config/
 
 # Certificates
 certs/
-mkcert-ca/
 *.pem
 *.key
 *.crt

@@ -48,11 +48,7 @@ FROM node:20-alpine AS production
 WORKDIR /app
 
 # Install runtime dependencies
-RUN apk add --no-cache openssl nss-tools curl wget
-
-# Install mkcert for local certificate generation
-RUN curl -L "https://github.com/FiloSottile/mkcert/releases/download/v1.4.4/mkcert-v1.4.4-linux-amd64" -o /usr/local/bin/mkcert && \
-    chmod +x /usr/local/bin/mkcert
+RUN apk add --no-cache openssl curl wget
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && \

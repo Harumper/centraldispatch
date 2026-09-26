@@ -75,7 +75,6 @@ interface DomainWithRoutes {
   certificateType: string;
   /** Default true (Prisma). Only master routing honoured it before. */
   forceHttps?: boolean;
-  localCertificate: { certPath: string; keyPath: string } | null;
   routes: RouteWithService[];
 }
 
@@ -189,15 +188,7 @@ function generateHttpRoute(
 
   // Add TLS config (not for internal dispatchers - Master handles TLS)
   if (useTls) {
-    if (domain.certificateType === 'MKCERT') {
-      if (domain.localCertificate) {
-        // Use certificate from tls.certificates section
-        config.http.routers[routerName].tls = {};
-      } else {
-        // MKCERT domain but no certificate generated yet — skip TLS to avoid errors
-        console.warn(`[Config] Route "${route.name}": MKCERT domain "${domain.name}" has no local certificate, TLS disabled`);
-      }
-    } else if (domain.certificateType === 'NONE') {
+    if (domain.certificateType === 'NONE') {
       // No TLS configured — skip
       console.warn(`[Config] Route "${route.name}": domain "${domain.name}" has no certificate type, TLS disabled`);
     } else if (!route.certResolver || route.certResolver === 'letsencrypt') {
@@ -225,9 +216,9 @@ function generateHttpRoute(
   // http → https redirect. Only master routing emitted one, so on a standalone
   // dispatcher (or a master's own domain) http://<host> answered 404. Same rule
   // and priority as the content router, on the HTTP entrypoints, with the ACME
-  // HTTP-01 challenge excluded (not needed for mkcert). Opt-out: forceHttps=false.
+  // HTTP-01 challenge excluded. Opt-out: forceHttps=false.
   if (useTls && domain.forceHttps !== false && httpEntryPoints.length > 0) {
-    const acmeExclusion: string = domain.certificateType === 'MKCERT' ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+    const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
     config.http.routers[`redirect-${routerName}`] = {
       rule: `${rule}${acmeExclusion}`,
       service: serviceName,

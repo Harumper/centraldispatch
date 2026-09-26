@@ -1,22 +1,10 @@
-import { useState, useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
+import { useQuery } from '@tanstack/react-query';
 import { certificateApi } from '../../services/api';
-import { useConfirm } from '../../hooks/useConfirm';
-import { getApiErrorMessage } from '../../lib/apiError';
-import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import WildcardSansSection from './WildcardSansSection';
 import AcmeLogsPanel from './AcmeLogsPanel';
 import LiveCertPanel, { type LiveCertInfo } from './LiveCertPanel';
 import type { Domain, CertificateType } from '../../types';
 import type { DomainFormData } from './GeneralTab';
-import { formatDateTime } from '../../utils/formatDate';
-
-interface CertificateInfo {
-  exists: boolean;
-  filesExist?: boolean;
-  certificate?: { generatedAt: string; expiresAt: string };
-}
 
 interface WildcardAnalysis {
   missingWildcards?: { wildcard: string; subdomains: string[] }[];
@@ -36,14 +24,12 @@ interface CertificateTabProps {
 
 const CERT_TYPES: { value: CertificateType; label: string; desc: string; recommended?: boolean }[] = [
   { value: 'LETSENCRYPT', label: "Let's Encrypt", desc: 'Automatic certificate, publicly trusted. Pair with split-DNS for LAN-only setups (see Documentation → Local DNS).', recommended: true },
-  { value: 'MKCERT', label: 'mkcert', desc: 'Locally-trusted certificate for offline / no-public-domain setups. Requires installing the CA root on every device.' },
   { value: 'MANUAL', label: 'Manual', desc: 'Manually provided certificate' },
   { value: 'NONE', label: 'None', desc: 'No TLS certificate' },
 ];
 
 const CERT_COLORS: Record<CertificateType, string> = {
   LETSENCRYPT: 'bg-green-500/20 text-green-300',
-  MKCERT: 'bg-purple-500/20 text-purple-300',
   MANUAL: 'bg-gray-500/20 text-gray-300',
   NONE: 'bg-red-500/20 text-red-300',
 };
@@ -52,18 +38,6 @@ const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounde
 const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
 
 export default function CertificateTab({ domain, formData, setFormData, wildcardAnalysis, isAnalyzingWildcards, onSyncWildcards, isSyncingWildcards, onSaveCertConfig }: CertificateTabProps) {
-  const queryClient = useQueryClient();
-  const confirm = useConfirm();
-  const [certInfo, setCertInfo] = useState<CertificateInfo | null>(null);
-
-  useEffect(() => {
-    if (domain?.id) {
-      certificateApi.getCertificate(domain.id)
-        .then((res: { data: CertificateInfo }) => setCertInfo(res.data))
-        .catch(() => setCertInfo(null));
-    }
-  }, [domain?.id]);
-
   // Live TLS handshake — works for any cert type. Cached 60 s to avoid hammering.
   const liveCert = useQuery<LiveCertInfo>({
     queryKey: ['domain-live-cert', domain?.id],
@@ -80,34 +54,6 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
     staleTime: 30_000,
     retry: false,
   });
-
-  const generateCertMutation = useMutation({
-    mutationFn: () => certificateApi.generateCertificate(domain.id),
-    onSuccess: () => {
-      toast.success('Certificate generated');
-      queryClient.invalidateQueries({ queryKey: ['domains'] });
-      queryClient.invalidateQueries({ queryKey: ['domain', domain.id] });
-      certificateApi.getCertificate(domain.id).then((r: { data: CertificateInfo }) => setCertInfo(r.data)).catch(() => {});
-    },
-    onError: (e: { response?: { data?: { error?: string } } }) => toast.error(e.response?.data?.error || 'Failed'),
-  });
-
-  const deleteCertMutation = useMutation({
-    mutationFn: () => certificateApi.deleteCertificate(domain.id),
-    onSuccess: () => { toast.success('Certificate deleted'); setCertInfo(null); },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to delete certificate')),
-  });
-
-  const downloadCaRoot = async () => {
-    try {
-      const r = await certificateApi.downloadCaRoot();
-      const blob = new Blob([r.data], { type: 'application/x-pem-file' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'centraldispatch-ca.pem'; a.click();
-      window.URL.revokeObjectURL(url);
-      toast.success('CA root downloaded');
-    } catch { toast.error('Failed to download CA root'); }
-  };
 
   return (
     <div className="space-y-8">
@@ -155,46 +101,8 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
                 {CERT_TYPES.find(t => t.value === domain.certificateType)?.label}
               </span>
             </div>
-            {certInfo?.exists && certInfo.certificate && (
-              <>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-sm text-gray-400">Generated</span>
-                  <span className="text-gray-300">{formatDateTime(certInfo.certificate.generatedAt)}</span>
-                </div>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-sm text-gray-400">Expires</span>
-                  <span className="text-gray-300">{formatDateTime(certInfo.certificate.expiresAt)}</span>
-                </div>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-sm text-gray-400">Files</span>
-                  <span className={certInfo.filesExist ? 'text-green-400' : 'text-red-400'}>{certInfo.filesExist ? 'OK' : 'Missing'}</span>
-                </div>
-              </>
-            )}
           </div>
 
-          {domain.certificateType === 'MKCERT' && (
-            <div className="flex gap-3">
-              {!certInfo?.exists ? (
-                <button onClick={() => generateCertMutation.mutate()} disabled={generateCertMutation.isPending}
-                  className="px-4 py-2 bg-green-600 rounded-lg hover:bg-green-700 text-white transition-colors">
-                  {generateCertMutation.isPending ? 'Generating...' : 'Generate Certificate'}
-                </button>
-              ) : (
-                <>
-                  <button onClick={() => generateCertMutation.mutate()} disabled={generateCertMutation.isPending}
-                    className="px-4 py-2 bg-yellow-600 rounded-lg hover:bg-yellow-700 text-white transition-colors">
-                    {generateCertMutation.isPending ? 'Regenerating...' : 'Regenerate'}
-                  </button>
-                  <button onClick={async () => { if (await confirm({ title: 'Delete Certificate', message: 'Delete this certificate?', confirmLabel: 'Delete', variant: 'danger' })) deleteCertMutation.mutate(); }}
-                    className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 text-white transition-colors">Delete</button>
-                </>
-              )}
-              <button onClick={downloadCaRoot} className="px-4 py-2 bg-gray-600 rounded-lg hover:bg-gray-500 text-white transition-colors flex items-center">
-                <ArrowDownTrayIcon className="h-4 w-4 mr-2" />CA Root
-              </button>
-            </div>
-          )}
           {domain.certificateType === 'LETSENCRYPT' && (
             <>
               <LiveCertPanel

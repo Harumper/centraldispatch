@@ -7,7 +7,7 @@ export type RoutingMode = 'HTTP' | 'HTTPS' | 'TCP_PASSTHROUGH' | 'UDP_PASSTHROUG
 export type DomainProvider = 'OVH' | 'CLOUDFLARE' | 'MANUAL' | 'LOCAL';
 export type DomainSyncStatus = 'OK' | 'SYNC_FAILED';
 export type WwwRedirect = 'NONE' | 'APEX_TO_WWW' | 'WWW_TO_APEX';
-export type CertificateType = 'LETSENCRYPT' | 'MKCERT' | 'MANUAL' | 'NONE';
+export type CertificateType = 'LETSENCRYPT' | 'MANUAL' | 'NONE';
 export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'NS' | 'PTR' | 'CAA';
 export type DnsRecordStatus = 'SYNCED' | 'PENDING' | 'ERROR' | 'LOCAL_ONLY';
 export type DynHostProvider = 'OVH' | 'OVH_API' | 'NOIP' | 'DYNDNS' | 'CLOUDFLARE';
@@ -145,7 +145,6 @@ export interface Domain {
   wwwRedirect: WwwRedirect;
   certificateType: CertificateType;
   wildcardSans: string[];
-  localCertificate?: LocalCertificate | null;
   dynHost?: DynHostConfig | null;
   records?: DnsRecord[];
   routes?: Route[];
@@ -183,15 +182,6 @@ export interface DynHostConfig {
   checkInterval: number;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface LocalCertificate {
-  id: string;
-  domainId: string;
-  certPath: string;
-  keyPath: string;
-  expiresAt: string;
-  generatedAt: string;
 }
 
 export interface Service {
@@ -378,10 +368,6 @@ export interface AppSettings {
   autoBackupEnabled: boolean;
   autoBackupSchedule: string;
   maxSnapshots: number;
-  // Cert renewal
-  certRenewalEnabled: boolean;
-  certRenewalSchedule: string;
-  certRenewalDaysBefore: number;
   // Internal DNS
   dnsForwarders: string[];
   dnsLocalSuffixes: string[];

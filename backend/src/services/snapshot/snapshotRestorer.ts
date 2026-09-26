@@ -24,7 +24,7 @@ import {
 } from './recordRestorers.js';
 import { restoreDnsRecord, restoreMiddlewarePreset } from './recordRestorersDns.js';
 import {
-  restoreUser, restoreOvhCredential, restoreLocalCertificate, restoreDynHostConfig,
+  restoreUser, restoreOvhCredential, restoreDynHostConfig,
 } from './recordRestorersFull.js';
 import {
   emptyStats, type SnapshotPayload, type RestoreOptions, type SnapshotRestoreStats, type Db, type RestoreIdMaps,
@@ -82,7 +82,6 @@ async function walk(payload: SnapshotPayload, opts: RestoreOptions, db: Db, defe
   for (const raw of payload.backends || []) await restoreBackend(raw, mkCtx(stats.backends));
   for (const raw of payload.domains || []) await restoreDomain(raw, mkCtx(stats.domains));
   for (const raw of payload.dnsRecords || []) await restoreDnsRecord(raw, mkCtx(stats.dnsRecords));
-  for (const raw of payload.localCertificates || []) await restoreLocalCertificate(raw, mkCtx(stats.localCertificates));
   for (const raw of payload.dynhostConfigs || []) await restoreDynHostConfig(raw, mkCtx(stats.dynhostConfigs));
   for (const raw of payload.services || []) await restoreService(raw, mkCtx(stats.services));
   for (const raw of payload.middlewarePresets || []) await restoreMiddlewarePreset(raw, mkCtx(stats.middlewarePresets));

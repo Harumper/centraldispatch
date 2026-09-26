@@ -158,8 +158,6 @@ export const systemApi = {
   validatePreDeploy: (instanceId: string) => api.get(`/system/validation/pre-deploy/${instanceId}`),
   getSchedulerStatus: () => api.get('/system/scheduler/status'),
   triggerBackup: () => api.post('/system/scheduler/backup'),
-  triggerCertRenewal: () => api.post('/system/scheduler/cert-renewal'),
-  getExpiringCerts: (days = 30) => api.get('/system/certificates/expiring', { params: { days } }),
 };
 
 export const snapshotApi = {
@@ -191,18 +189,10 @@ export const dynhostApi = {
   testUpdate: (domainId: string) => api.post(`/dynhost/domain/${domainId}/test`),
 };
 
+// Certificate diagnostics only: Let's Encrypt is issued and renewed by Traefik itself (mkcert removed, S6).
 export const certificateApi = {
-  getStatus: () => api.get('/certificates/status'),
-  initMkcert: () => api.post('/certificates/init'),
-  getCaRootInfo: () => api.get('/certificates/ca-root/info'),
-  downloadCaRoot: () => api.get('/certificates/ca-root', { responseType: 'blob' }),
-  getAll: () => api.get('/certificates'),
-  getCertificate: (domainId: string) => api.get(`/certificates/domain/${domainId}`),
   getLiveCertificate: (domainId: string) => api.get(`/certificates/domain/${domainId}/live`),
   getAcmeLogs: (domainId: string) => api.get(`/certificates/domain/${domainId}/acme-logs`),
-  generateCertificate: (domainId: string) => api.post(`/certificates/domain/${domainId}/generate`),
-  deleteCertificate: (domainId: string) => api.delete(`/certificates/domain/${domainId}`),
-  checkLocal: (domainName: string) => api.get(`/certificates/check-local/${domainName}`),
 };
 
 export type ExportDetail = 'minimal' | 'standard' | 'full';

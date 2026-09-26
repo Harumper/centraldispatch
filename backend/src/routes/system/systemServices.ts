@@ -74,27 +74,4 @@ router.post('/scheduler/backup', requirePermission('settings:write'), async (req
   }
 });
 
-// Trigger certificate renewal check
-router.post('/scheduler/cert-renewal', requirePermission('settings:write'), async (req, res) => {
-  try {
-    const result = await schedulerService.triggerCertRenewalCheck();
-    res.json(result);
-  } catch (error) {
-    console.error('Error triggering cert renewal:', error);
-    res.status(500).json({ error: 'Failed to trigger certificate renewal' });
-  }
-});
-
-// Get expiring certificates
-router.get('/certificates/expiring', async (req, res) => {
-  try {
-    const { days = '30' } = req.query;
-    const certs = await schedulerService.getCertificatesExpiringSoon(parseInt(String(days)));
-    res.json(certs);
-  } catch (error) {
-    console.error('Error getting expiring certs:', error);
-    res.status(500).json({ error: 'Failed to get expiring certificates' });
-  }
-});
-
 export default router;

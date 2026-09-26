@@ -3,7 +3,6 @@ import yaml from 'js-yaml';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import dnsService from '../../services/dnsService.js';
-import certificateService from '../../services/certificateService.js';
 import { ServiceType, Prisma } from '@prisma/client';
 import {
   groupEntriesByDomain,
@@ -41,13 +40,13 @@ async function processDomainGroup(
         name: domainName,
         isLocal,
         provider: isLocal ? 'LOCAL' : 'MANUAL',
-        certificateType: isLocal ? 'MKCERT' : 'LETSENCRYPT',
+        certificateType: 'LETSENCRYPT',
         wouldCreate: true,
         dryRun: true
       });
     } else {
       const provider = isLocal ? 'LOCAL' : 'MANUAL';
-      const certType = isLocal ? 'MKCERT' : 'LETSENCRYPT';
+      const certType = 'LETSENCRYPT';
 
       domain = await prisma.domain.create({
         data: {
@@ -62,7 +61,6 @@ async function processDomainGroup(
       if (isLocal) {
         try {
           await dnsService.setupLocalDomain(domainName);
-          await certificateService.generateCertificate(domain.id);
         } catch (e) {
           console.error('Error setting up local domain:', e);
         }
@@ -163,7 +161,7 @@ async function processEntry(
   }
 
   if (!dryRun && domain) {
-    // TLS enabled for both local (mkcert) and public (Let's Encrypt)
+    // TLS enabled (Let's Encrypt)
     const routeData: Prisma.RouteUncheckedCreateInput = {
       name: entry.name,
       domainId: domain.id,

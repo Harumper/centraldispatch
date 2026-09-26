@@ -6,16 +6,12 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Install dependencies for Prisma, Docker, mkcert, and locale support
-RUN apk add --no-cache openssl nss-tools curl musl-locales musl-locales-lang
+# Install dependencies for Prisma, Docker and locale support
+RUN apk add --no-cache openssl curl musl-locales musl-locales-lang
 
 # Set locale for proper character encoding
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
-
-# Install mkcert
-RUN curl -L "https://github.com/FiloSottile/mkcert/releases/download/v1.4.4/mkcert-v1.4.4-linux-amd64" -o /usr/local/bin/mkcert && \
-    chmod +x /usr/local/bin/mkcert
 
 # Copy package files
 COPY package*.json ./

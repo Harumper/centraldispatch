@@ -12,7 +12,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 type Row = Record<string, unknown>;
 const store: Record<string, Row[]> = {};
-const TABLES = ['traefikInstance', 'domain', 'ovhCredential', 'service', 'backend', 'route', 'user', 'middlewarePreset', 'localCertificate', 'dynHostConfig'];
+const TABLES = ['traefikInstance', 'domain', 'ovhCredential', 'service', 'backend', 'route', 'user', 'middlewarePreset', 'dynHostConfig'];
 let seq = 0;
 const newId = (t: string) => `${t}-new-${++seq}`;
 

@@ -10,7 +10,7 @@ import type { AxiosError, AxiosResponse } from 'axios';
 import type { Domain } from '../../types';
 
 interface ZoneCheck {
-  /** The name has a local suffix (.lan, .local…): mkcert, no public zone, no TXT blocker needed. */
+  /** The name has a local suffix (.lan, .local…): no public zone, no TXT blocker needed. */
   isLocalSuffix?: boolean;
   exists: boolean;
 }

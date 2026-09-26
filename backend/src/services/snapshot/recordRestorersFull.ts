@@ -2,12 +2,9 @@
  * Restorers for level=full records: users, OVH credentials, local certificates,
  * DynHost configs. All matched by their natural unique key.
  */
-import fs from 'fs/promises';
-import path from 'path';
 import prisma from '../../config/database.js';
 import type { UserRole, UserStatus, DynHostProvider } from '@prisma/client';
 import type { RestoreCounter, RestoreOptions, Db, RestoreIdMaps } from './types.js';
-import { certFilesForDomain } from './certPaths.js';
 
 interface Ctx {
   options: RestoreOptions;
@@ -64,48 +61,6 @@ async function findDomainIdByName(name: string, db: Db): Promise<string | null> 
   if (!name) return null;
   const d = await db.domain.findUnique({ where: { name } });
   return d?.id ?? null;
-}
-
-async function writeCertFile(filePath: string, content: string | null): Promise<void> {
-  if (!content) return;
-  await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, content);
-}
-
-export async function restoreLocalCertificate(raw: Record<string, unknown>, ctx: Ctx): Promise<void> {
-  const db = ctx.db ?? prisma;
-  const domainName = raw.domainName as string;
-  const domainId = await findDomainIdByName(domainName, db);
-  if (!domainId) { ctx.counter.skipped++; return; }
-  const existing = await db.localCertificate.findUnique({ where: { domainId } });
-  if (existing) { ctx.counter.skipped++; return; }
-  // The archive's certPath/keyPath are IGNORED: a crafted snapshot could point
-  // anywhere (mkdir -p + write as root). Both the storage location and the
-  // canonical DB path derive from the validated domain name only.
-  const files = certFilesForDomain(domainName);
-  if (!files) {
-    console.warn(`[Restore] certificate for "${domainName}" refused: unsafe domain name`);
-    ctx.counter.skipped++;
-    return;
-  }
-  if (ctx.options.dryRun) { ctx.counter.created++; return; }
-  // File writes cannot be rolled back: inside a transaction they are deferred
-  // until after the commit, so a failed restore leaves no orphan PEM on disk.
-  const writeFiles = async () => {
-    await writeCertFile(files.certStorage, raw.certPem as string | null);
-    await writeCertFile(files.keyStorage, raw.keyPem as string | null);
-  };
-  if (ctx.deferred) ctx.deferred.push(writeFiles); else await writeFiles();
-  await db.localCertificate.create({
-    data: {
-      domainId,
-      certPath: files.certCanonical,
-      keyPath: files.keyCanonical,
-      expiresAt: new Date(raw.expiresAt as string),
-      generatedAt: raw.generatedAt ? new Date(raw.generatedAt as string) : new Date(),
-    },
-  });
-  ctx.counter.created++;
 }
 
 export async function restoreDynHostConfig(raw: Record<string, unknown>, ctx: Ctx): Promise<void> {

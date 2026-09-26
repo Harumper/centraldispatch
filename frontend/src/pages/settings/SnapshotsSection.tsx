@@ -24,7 +24,6 @@ interface SnapshotItem {
     routes: number;
     users: number;
     ovhCredentials: number;
-    localCertificates: number;
   };
 }
 
@@ -222,7 +221,7 @@ export default function SnapshotsSection() {
                   </div>
                   <div className="text-xs text-content-secondary mt-1">
                     {formatDate(s.timestamp)} · {formatBytes(s.size)} · {s.stats.domains} domains · {s.stats.services} services · {s.stats.routes} routes
-                    {s.level === 'full' && ` · ${s.stats.users} users · ${s.stats.ovhCredentials} ovh · ${s.stats.localCertificates} certs`}
+                    {s.level === 'full' && ` · ${s.stats.users} users · ${s.stats.ovhCredentials} ovh`}
                   </div>
                 </div>
                 <button

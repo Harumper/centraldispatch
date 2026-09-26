@@ -2,7 +2,6 @@
   "title": "Domaines",
   "subtitle": "Gérez vos domaines et enregistrements DNS",
   "addDomain": "Ajouter un domaine",
-  "caRoot": "Certificat racine",
   "details": "Détails du domaine",
   "noDomains": "Aucun domaine configuré pour le moment",
   "newPage": {
@@ -41,7 +40,6 @@
     "regenerate": "Regénérer",
     "downloadCaRoot": "Télécharger le certificat racine",
     "letsencrypt": "Let's Encrypt",
-    "mkcert": "mkcert",
     "manual": "Manuel",
     "noCertificate": "Aucun certificat configuré"
   },
@@ -83,7 +81,7 @@
     "selectInstance": "Choisir l’instance de routage…",
     "nameInvalid": "Saisissez un nom de domaine valide",
     "instanceRequired": "Choisissez l’instance Traefik qui route ce domaine",
-    "localHint": "Suffixe local : ce domaine utilisera le DNS interne et un certificat mkcert (pas de challenge ACME).",
+    "localHint": "Suffixe local (.local, .lan…) : ce nom n'a pas de zone DNS publique, il ne peut donc pas obtenir de certificat reconnu publiquement — les navigateurs afficheront un avertissement. Recommandé : utilisez un vrai sous-domaine que vous possédez (ex. lab.votredomaine.com) résolu en interne — voir Documentation → DNS local & Split-DNS.",
     "wantDynHost": "Configurer un DynHost pour ce domaine",
     "wantDynHostHelp": "Maintient un enregistrement A à jour avec votre IP publique (OVH DynHost, No-IP, DynDNS, Cloudflare ou l’API OVH). Ajoute une étape.",
     "forceHttps": "Forcer HTTPS (redirection http → https)",
@@ -129,7 +127,7 @@
       "certificate": "Certificat",
       "localDns": "Zone DNS interne",
       "dynhost": "DynHost",
-      "challengeLocal": "Domaine local : certificat mkcert, pas de challenge ACME.",
+      "challengeLocal": "Domaine à suffixe local : pas de challenge ACME (pas de zone publique) — aucun certificat reconnu publiquement.",
       "challengeDelegated": "Délégation DNS-01 vérifiée.",
       "challengeManaged": "Domaine géré directement par le compte hub.",
       "challengeNoHub": "Aucune zone de délégation configurée : aucun certificat ne sera émis tant que les réglages ACME ne sont pas complets.",
@@ -138,8 +136,11 @@
       "outcomeDomainOk": "Domaine créé.",
       "outcomeLocalDnsFailed": "Création de la zone DNS interne échouée : configurez-la dans l’onglet DNS.",
       "outcomeDynhostFailed": "Configuration du DynHost échouée ({{reason}}) : configurez-le dans l’onglet DynHost du domaine.",
-      "openDomain": "Ouvrir le domaine"
-    }
+      "openDomain": "Ouvrir le domaine",
+      "localNoPublicCert": "suffixe local, aucun certificat reconnu publiquement"
+    },
+    "localAck": "Je comprends : aucun certificat reconnu publiquement pour ce domaine, j'assume le TLS (CA privée à moi ou HTTP en clair).",
+    "localAckRequired": "Confirmez l'avertissement sur le suffixe local pour continuer"
   },
   "blocker": {
     "title": "TXT bloqueur de cascade wildcard",

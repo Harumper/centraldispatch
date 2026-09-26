@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BoltIcon } from '@heroicons/react/24/outline';
+import { BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { TraefikInstance, DomainProvider } from '../../../types/models';
 import type { DomainWizardValues } from './types';
 import { isLocalDomainName } from './localDomain';
@@ -8,24 +8,38 @@ interface Props {
   values: DomainWizardValues;
   setValues: (fn: (v: DomainWizardValues) => DomainWizardValues) => void;
   instances: TraefikInstance[] | undefined;
+  /** AppSettings.dnsLocalSuffixes (S6); defaults to the built-in list while loading. */
+  localSuffixes?: string[];
 }
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 
-export default function StepDomain({ values, setValues, instances }: Props) {
+export default function StepDomain({ values, setValues, instances, localSuffixes }: Props) {
   const { t } = useTranslation(['domains']);
   const d = values.domain;
   const setDomain = (patch: Partial<DomainWizardValues['domain']>) =>
     setValues((v) => ({ ...v, domain: { ...v.domain, ...patch }, ...(patch.name !== undefined ? { challenge: { result: null, acknowledged: false } } : {}) }));
   const setOptions = (patch: Partial<DomainWizardValues['options']>) => setValues((v) => ({ ...v, options: { ...v.options, ...patch } }));
-  const local = isLocalDomainName(d.name);
+  const local = isLocalDomainName(d.name, localSuffixes);
 
   return (
     <div className="space-y-4">
       <div>
         <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-name">{t('domains:wizard.name')}</label>
         <input id="wz-name" type="text" value={d.name} onChange={(e) => setDomain({ name: e.target.value })} placeholder="example.com" className={inputClass} required />
-        {local && <p className="text-xs text-purple-300 mt-1">{t('domains:wizard.localHint')}</p>}
       </div>
+      {local && (
+        <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-lg space-y-3">
+          <div className="flex items-start gap-2 text-amber-200 text-sm">
+            <ExclamationTriangleIcon className="h-5 w-5 flex-shrink-0 text-amber-400" />
+            <span>{t('domains:wizard.localHint')}</span>
+          </div>
+          <label className="flex items-start gap-2 cursor-pointer text-sm text-content-secondary">
+            <input type="checkbox" checked={!!values.options.localSuffixAcknowledged} onChange={(e) => setOptions({ localSuffixAcknowledged: e.target.checked })}
+              className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
+            <span>{t('domains:wizard.localAck')}</span>
+          </label>
+        </div>
+      )}
       <div>
         <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-desc">{t('domains:general.description')}</label>
         <input id="wz-desc" type="text" value={d.description} onChange={(e) => setDomain({ description: e.target.value })} placeholder="Optional description" className={inputClass} />
@@ -41,7 +55,7 @@ export default function StepDomain({ values, setValues, instances }: Props) {
         <div>
           <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-provider">{t('domains:general.provider', 'DNS Provider')}</label>
           <select id="wz-provider" value={d.provider} onChange={(e) => setDomain({ provider: e.target.value as DomainProvider })} className={inputClass}>
-            <option value="OVH">OVH</option><option value="MANUAL">Manual</option><option value="LOCAL">Local</option>
+            <option value="OVH">OVH</option><option value="MANUAL">Manual</option>
           </select>
         </div>
       </div>

@@ -24,6 +24,7 @@ export interface SnapshotPayload {
   // AES-256-GCM encrypted at rest when these are included.
   users?: Record<string, unknown>[];
   ovhCredentials?: Record<string, unknown>[];
+  /** Legacy bucket (mkcert removed): still accepted in old archives, ignored on restore. */
   localCertificates?: Record<string, unknown>[];
   dynhostConfigs?: Record<string, unknown>[];
 }
@@ -74,7 +75,6 @@ export interface SnapshotStats {
   middlewarePresets: number;
   users: number;
   ovhCredentials: number;
-  localCertificates: number;
   dynhostConfigs: number;
 }
 
@@ -82,7 +82,7 @@ export function emptySnapshotStats(): SnapshotStats {
   return {
     instances: 0, entryPoints: 0, backends: 0,
     domains: 0, services: 0, routes: 0, dnsRecords: 0, middlewarePresets: 0,
-    users: 0, ovhCredentials: 0, localCertificates: 0, dynhostConfigs: 0,
+    users: 0, ovhCredentials: 0, dynhostConfigs: 0,
   };
 }
 
@@ -125,7 +125,6 @@ export interface SnapshotRestoreStats {
   middlewarePresets: RestoreCounter;
   users: RestoreCounter;
   ovhCredentials: RestoreCounter;
-  localCertificates: RestoreCounter;
   dynhostConfigs: RestoreCounter;
 }
 
@@ -145,7 +144,6 @@ export function emptyStats(): SnapshotRestoreStats {
     middlewarePresets: emptyCounter(),
     users: emptyCounter(),
     ovhCredentials: emptyCounter(),
-    localCertificates: emptyCounter(),
     dynhostConfigs: emptyCounter(),
   };
 }

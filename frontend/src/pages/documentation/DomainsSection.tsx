@@ -19,10 +19,6 @@ export default function DomainsSection() {
             <span className="text-gray-400 text-sm">{t('docs:domains.certLetsencryptDesc')}</span>
           </div>
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
-            <span className="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded text-sm">{t('docs:domains.certMkcert')}</span>
-            <span className="text-gray-400 text-sm">{t('docs:domains.certMkcertDesc')}</span>
-          </div>
-          <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
             <span className="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded text-sm">{t('docs:domains.certManual')}</span>
             <span className="text-gray-400 text-sm">{t('docs:domains.certManualDesc')}</span>
           </div>

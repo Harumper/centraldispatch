@@ -12,7 +12,7 @@ Manage multiple Traefik instances (Master + Dispatchers), domains, SSL certifica
 - **Visual Canvas** -- Drag-and-drop topology view with React Flow
 - **Domain Management** -- Create, assign, and route domains across instances
 - **OVH DNS Integration** -- Sync DNS records automatically via OVH API
-- **Auto SSL** -- Let's Encrypt (ACME) + mkcert for local development certificates
+- **Auto SSL** -- Let's Encrypt (ACME) with split-DNS for LAN-only services (no private CA)
 - **Shared Backends** -- Define servers once, attach to multiple services with different ports
 - **DynHost** -- Automatic dynamic DNS updates for home/dynamic IP setups
 - **Docker Native** -- Deploy and manage Traefik containers from the UI

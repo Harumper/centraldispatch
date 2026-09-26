@@ -10,32 +10,22 @@ import {
   notifyBackupCompleted,
   notifyBackupFailed
 } from './notificationService.js';
-import {
-  checkAndRenewCertificates,
-  getCertificatesExpiringSoon,
-} from './scheduler/certRenewal.js';
 import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
 
-// Re-export for backward compatibility
-export { getCertificatesExpiringSoon };
-
 let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
 let backupTask: ReturnType<typeof cron.schedule> | null = null;
-let certRenewalTask: ReturnType<typeof cron.schedule> | null = null;
 let containerUpdateTask: ReturnType<typeof cron.schedule> | null = null;
 let currentContainerUpdateSchedule: string | null = null;
 
 // Track current schedules to detect actual changes (avoid stop+start of unchanged tasks)
 let currentBackupSchedule: { enabled: boolean; cron: string } | null = null;
-let currentCertSchedule: { enabled: boolean; cron: string } | null = null;
 
 interface SchedulerTaskStatus {
   running: boolean;
   schedule?: string;
   enabled?: boolean;
   description: string;
-  renewDaysBefore?: number;
   autoUpdate?: boolean;
   lastCheckAt?: Date | null;
 }
@@ -43,13 +33,12 @@ interface SchedulerTaskStatus {
 interface SchedulerStatus {
   dynHost: SchedulerTaskStatus;
   backup: SchedulerTaskStatus;
-  certRenewal: SchedulerTaskStatus;
   containerUpdate: SchedulerTaskStatus;
   localDnsCheck: SchedulerTaskStatus;
 }
 
 /**
- * (Re)apply backup + cert renewal schedules from AppSettings.
+ * (Re)apply backup + local DNS check schedules from AppSettings.
  * Idempotent: untouched tasks are left running.
  */
 async function applyDynamicSchedules(): Promise<void> {
@@ -76,28 +65,6 @@ async function applyDynamicSchedules(): Promise<void> {
       console.log('Scheduler: Auto-backup disabled');
     }
     currentBackupSchedule = wantBackup;
-  }
-
-  // Cert renewal
-  const wantCert = { enabled: s.certRenewalEnabled, cron: s.certRenewalSchedule };
-  if (!currentCertSchedule || currentCertSchedule.enabled !== wantCert.enabled || currentCertSchedule.cron !== wantCert.cron) {
-    if (certRenewalTask) { certRenewalTask.stop(); certRenewalTask = null; }
-    if (wantCert.enabled) {
-      certRenewalTask = cron.schedule(wantCert.cron, async () => {
-        try {
-          console.log('[Scheduler] Checking certificate expiration...');
-          const result = await checkAndRenewCertificates();
-          if (result.renewed > 0) console.log(`[Scheduler] Renewed ${result.renewed} certificate(s)`);
-          if (result.errors.length > 0) console.warn(`[Scheduler] ${result.errors.length} renewal error(s)`);
-        } catch (error: unknown) {
-          console.error('[Scheduler] Certificate renewal error:', error instanceof Error ? error.message : String(error));
-        }
-      });
-      console.log(`Scheduler: Certificate renewal scheduled (${wantCert.cron})`);
-    } else {
-      console.log('Scheduler: Certificate renewal disabled');
-    }
-    currentCertSchedule = wantCert;
   }
 
   // Split-DNS S4: local-resolution surveillance
@@ -201,10 +168,6 @@ export function stopScheduler(): void {
     backupTask.stop();
     backupTask = null;
   }
-  if (certRenewalTask) {
-    certRenewalTask.stop();
-    certRenewalTask = null;
-  }
   if (containerUpdateTask) {
     containerUpdateTask.stop();
     containerUpdateTask = null;
@@ -238,13 +201,6 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
       schedule: settings.autoBackupSchedule,
       description: 'Automatic configuration backup'
     },
-    certRenewal: {
-      running: certRenewalTask !== null,
-      enabled: settings.certRenewalEnabled,
-      schedule: settings.certRenewalSchedule,
-      renewDaysBefore: settings.certRenewalDaysBefore,
-      description: `Auto-renew certificates ${settings.certRenewalDaysBefore} days before expiration`
-    },
     containerUpdate: {
       running: containerUpdateTask !== null,
       enabled: containerUpdateConfig?.enabled || false,
@@ -274,20 +230,11 @@ export async function triggerBackup(userId: string | null = null): Promise<Await
   return snapshotService.create({ level: 'full', source: 'manual', createdBy: userId });
 }
 
-/**
- * Manually trigger certificate renewal check
- */
-export async function triggerCertRenewalCheck(): Promise<Awaited<ReturnType<typeof checkAndRenewCertificates>>> {
-  return checkAndRenewCertificates();
-}
-
 export default {
   initScheduler,
   stopScheduler,
   getSchedulerStatus,
   triggerBackup,
-  triggerCertRenewalCheck,
   triggerLocalDnsCheck,
-  getCertificatesExpiringSoon,
   reloadContainerUpdateTask
 };

@@ -72,7 +72,6 @@ services:
       VITE_API_URL: http://${SERVER_HOST:-localhost}:${API_PORT:-23000}
       TRAEFIK_CONFIG_PATH: /app/traefik-instances
       CERTS_DIR: /app/certs
-      MKCERT_CA_DIR: /root/.local/share/mkcert
       # DNS Server Configuration
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
@@ -86,7 +85,6 @@ services:
       - traefik_instances:/app/traefik-instances
       - /var/run/docker.sock:/var/run/docker.sock
       - ./certs:/app/certs
-      - ./mkcert-ca:/root/.local/share/mkcert
     ports:
       - "${API_PORT:-23000}:3000"
     networks:

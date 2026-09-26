@@ -237,7 +237,6 @@ model Domain {
 
   // Certificate configuration
   certificateType CertificateType @default(LETSENCRYPT)
-  localCertificate LocalCertificate?
 
   // Additional wildcard SANs for multi-level subdomains (e.g., ["*.api.example.com", "*.dev.example.com"])
   wildcardSans    String[]        @default([])
@@ -566,30 +565,10 @@ model DynHostConfig {
   updatedAt       DateTime         @updatedAt
 }
 
-// ===========================================
-// Certificates (mkcert / Local)
-// ===========================================
-
 enum CertificateType {
   LETSENCRYPT
-  MKCERT
   MANUAL
   NONE
-}
-
-model LocalCertificate {
-  id              String    @id @default(uuid())
-  domainId        String    @unique
-  domain          Domain    @relation(fields: [domainId], references: [id], onDelete: Cascade)
-
-  certPath        String    // /app/certs/example.local/cert.pem
-  keyPath         String    // /app/certs/example.local/key.pem
-
-  expiresAt       DateTime
-  generatedAt     DateTime  @default(now())
-
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
 }
 
 // ===========================================
@@ -848,9 +827,6 @@ model AppSettings {
   // -------------------------------------------------------------------
   // Certificate renewal scheduler
   // -------------------------------------------------------------------
-  certRenewalEnabled      Boolean  @default(true)
-  certRenewalSchedule     String   @default("0 3 * * *")
-  certRenewalDaysBefore   Int      @default(30)
 
   // -------------------------------------------------------------------
   // Internal DNS (Technitium)

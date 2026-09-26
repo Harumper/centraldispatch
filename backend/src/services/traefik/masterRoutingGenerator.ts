@@ -108,22 +108,17 @@ export function generateMasterRouting(
 
       const domainSlug: string = domainSlugOf(domain.name);
 
-      // Determine TLS configuration based on domain's certificate type
-      const isMkcert: boolean = domain.certificateType === 'MKCERT';
-      const tlsConfig: Record<string, unknown> = isMkcert
-        ? {}  // Empty = use certificate from tls.certificates section
-        : {
-            certResolver: 'letsencrypt',
-            // Request wildcard certificate covering root + all subdomains
-            // Include additional wildcardSans for multi-level subdomains (e.g., *.api.example.com)
-            domains: [{
-              main: domain.name,
-              sans: [
-                `*.${domain.name}`,
-                ...(domain.wildcardSans || [])
-              ]
-            }]
-          };
+      // Let's Encrypt wildcard covering root + all subdomains (+ wildcardSans for deeper levels)
+      const tlsConfig: Record<string, unknown> = {
+        certResolver: 'letsencrypt',
+        domains: [{
+          main: domain.name,
+          sans: [
+            `*.${domain.name}`,
+            ...(domain.wildcardSans || [])
+          ]
+        }]
+      };
 
       // Route for root domain
       const rootRouterName: string = `router-${domainSlug}-root`;
@@ -157,9 +152,8 @@ export function generateMasterRouting(
 
       // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
       // IMPORTANT: Exclude ACME challenge path to allow Let's Encrypt HTTP-01 validation
-      // Note: ACME challenge exclusion not needed for MKCERT domains
       if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
-        const acmeExclusion: string = isMkcert ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+        const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
 
         // Redirect root domain
         config.http.routers[`redirect-${domainSlug}-root`] = {
@@ -181,7 +175,7 @@ export function generateMasterRouting(
       }
 
       // Generate WWW redirect for this domain (Master mode)
-      generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName, isMkcert);
+      generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName);
     }
   }
 }

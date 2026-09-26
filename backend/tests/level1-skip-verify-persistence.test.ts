@@ -57,7 +57,6 @@ jest.unstable_mockModule('../src/services/snapshot/matching.js', () => ({
   sanitizeBackendName: (host: string) => host,
 }));
 jest.unstable_mockModule('../src/services/dnsService.js', () => ({ default: { isLocalDomain: () => false, setupLocalDomain: async () => {} } }));
-jest.unstable_mockModule('../src/services/certificateService.js', () => ({ default: { generateCertificate: async () => {} } }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({
   logAudit: async () => {}, AuditAction: { CREATE: 'CREATE' }, AuditCategory: { SYSTEM: 'SYSTEM' },
 }));

@@ -90,12 +90,6 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
 
         {/* Badges */}
         <div className="flex items-center gap-2 mb-2">
-          {data.certificateType === 'MKCERT' && (
-            <span className="flex items-center text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
-              <ShieldCheckIcon className="h-3 w-3 mr-1" />
-              mkcert
-            </span>
-          )}
           {data.certificateType === 'LETSENCRYPT' && (
             <span className="flex items-center text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">
               <ShieldCheckIcon className="h-3 w-3 mr-1" />

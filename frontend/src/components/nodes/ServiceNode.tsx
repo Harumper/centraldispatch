@@ -77,8 +77,6 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
     if (!hasSecureRoutes) return null;
     if (certificateTypes.includes('LETSENCRYPT'))
       return <ShieldCheckIcon className="h-3.5 w-3.5 text-green-400" title="Let's Encrypt" />;
-    if (certificateTypes.includes('MKCERT'))
-      return <LockClosedIcon className="h-3.5 w-3.5 text-blue-400" title="mkcert (local)" />;
     return <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title="TLS" />;
   };
 

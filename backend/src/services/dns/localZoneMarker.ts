@@ -1,6 +1,6 @@
 /**
  * Split-DNS S2 — the single "resolved internally" criterion: a Technitium zone
- * of that exact name exists. Provider LOCAL (local suffix, mkcert) is a
+ * of that exact name exists. Provider LOCAL (local suffix) is a
  * different thing and is not used for this flag. Technitium being down must
  * never break the domain pages: the flag then reads false everywhere.
  *

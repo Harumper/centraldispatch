@@ -9,41 +9,16 @@
  * NOT decrypt them here. On restore the same `ENCRYPTION_KEY` will be used to
  * decrypt them when reading.
  */
-import fs from 'fs/promises';
 import prisma from '../../config/database.js';
 import type { SnapshotPayload } from './types.js';
-import { certFilesForDomain } from './certPaths.js';
-
-async function safeRead(p: string): Promise<string | null> {
-  try { return await fs.readFile(p, 'utf-8'); } catch { return null; }
-}
 
 export async function collectFullExtras(): Promise<Pick<SnapshotPayload,
-  'users' | 'ovhCredentials' | 'localCertificates' | 'dynhostConfigs'>> {
-  const [users, creds, certs, dyn] = await Promise.all([
+  'users' | 'ovhCredentials' | 'dynhostConfigs'>> {
+  const [users, creds, dyn] = await Promise.all([
     prisma.user.findMany(),
     prisma.ovhCredential.findMany(),
-    prisma.localCertificate.findMany({ include: { domain: { select: { name: true } } } }),
     prisma.dynHostConfig.findMany({ include: { domain: { select: { name: true } } } }),
   ]);
-
-  // PEM are read from CERTS_DIR/<domain> (the API-side location), never from
-  // the row's /certs/... path, which only exists inside the Traefik container
-  // (that mismatch meant full snapshots never carried any PEM). The paths
-  // themselves are NOT exported: the restorer derives them from the domain too.
-  const certBuckets = await Promise.all(
-    certs.map(async c => {
-      const files = certFilesForDomain(c.domain.name);
-      if (!files) console.warn(`[Snapshot] certificate for "${c.domain.name}" skipped: unsafe domain name`);
-      return {
-        domainName: c.domain.name,
-        expiresAt: c.expiresAt,
-        generatedAt: c.generatedAt,
-        certPem: files ? await safeRead(files.certStorage) : null,
-        keyPem: files ? await safeRead(files.keyStorage) : null,
-      };
-    })
-  );
 
   return {
     users: users.map(u => ({
@@ -63,7 +38,6 @@ export async function collectFullExtras(): Promise<Pick<SnapshotPayload,
       endpoint: c.endpoint,
       isActive: c.isActive,
     })),
-    localCertificates: certBuckets,
     dynhostConfigs: dyn.map(d => ({
       domainName: d.domain.name,
       provider: d.provider,

@@ -66,10 +66,6 @@ interface DomainForDynamicConfig {
   wwwRedirect: string | null;
   forceHttps: boolean;
   wildcardSans: string[];
-  localCertificate: {
-    certPath: string;
-    keyPath: string;
-  } | null;
   routes: Array<{
     id: string;
     name: string;
@@ -92,17 +88,13 @@ interface InstanceForDynamicConfig {
   [key: string]: unknown;
 }
 
-/** Domain on a child dispatcher (may not include localCertificate) */
+/** Domain on a child dispatcher */
 interface ChildDomainConfig {
   name: string;
   certificateType: string;
   wwwRedirect: string | null;
   forceHttps: boolean;
   wildcardSans: string[];
-  localCertificate?: {
-    certPath: string;
-    keyPath: string;
-  } | null;
   routes: Array<{
     id: string;
     name: string;
@@ -149,9 +141,6 @@ export interface DynamicConfigMutable {
     routers: Record<string, TraefikUdpRouterConfig>;
     services: Record<string, TraefikTcpUdpServiceConfig>;
   };
-  tls: {
-    certificates: Array<{ certFile: string; keyFile: string }>;
-  };
   [key: string]: unknown;
 }
 
@@ -161,16 +150,6 @@ export interface EntryPointSets {
   httpsEntryPoints: string[];
   tcpEntryPoints: string[];
   udpEntryPoints: string[];
-}
-
-/**
- * Normalize certificate path from storage path to Traefik container path
- * Storage uses /app/certs/... but Traefik container mounts to /certs/...
- */
-export function normalizeCertPath(certPath: string | null | undefined): string | null | undefined {
-  if (!certPath) return certPath;
-  // Replace /app/certs/ with /certs/ (container mount point)
-  return certPath.replace(/^\/app\/certs\//, '/certs/');
 }
 
 /**
@@ -211,30 +190,8 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     udp: {
       routers: {},
       services: {}
-    },
-    tls: {
-      certificates: []
     }
   };
-
-  // Collect mkcert certificates for TLS section with normalized paths
-  const mkcertDomains = instance.domains.filter(
-    (d: DomainForDynamicConfig) => d.certificateType === 'MKCERT' && d.localCertificate
-  );
-
-  for (const domain of mkcertDomains) {
-    const certFile: string | null | undefined = normalizeCertPath(domain.localCertificate!.certPath);
-    const keyFile: string | null | undefined = normalizeCertPath(domain.localCertificate!.keyPath);
-
-    if (certFile && keyFile) {
-      config.tls.certificates.push({
-        certFile,
-        keyFile
-      });
-    } else {
-      console.warn(`[TraefikService] Missing cert/key path for domain ${domain.name}`);
-    }
-  }
 
   // Get entry points by routing mode for easier lookup
   // Note: Empty array is truthy, so we need explicit length check for fallback
@@ -271,12 +228,11 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
 
   // Generate WWW redirects for direct domains (one per domain)
   for (const domain of instance.domains) {
-    const isMkcert: boolean = domain.certificateType === 'MKCERT';
     const firstRoute = domain.routes[0];
     const serviceName: string | null = firstRoute
       ? `service-${firstRoute.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${firstRoute.id.slice(0, 8)}`
       : null;
-    generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName, isMkcert);
+    generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName);
   }
 
   // If any service references the shared insecure transport, define it once.
@@ -331,8 +287,5 @@ function cleanupEmptySections(config: DynamicConfigMutable): void {
     const udpSection = config.udp as Partial<DynamicConfigMutable['udp']>;
     if (Object.keys(config.udp.routers).length === 0) delete udpSection.routers;
     if (Object.keys(config.udp.services).length === 0) delete udpSection.services;
-  }
-  if (config.tls.certificates.length === 0) {
-    delete configPartial.tls;
   }
 }

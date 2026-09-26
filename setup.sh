@@ -226,7 +226,6 @@ DNS_SERVER_IP=$SERVER_HOST
 # Paths
 # ===========================================
 HOST_CERTS_PATH=$SCRIPT_DIR/certs
-HOST_MKCERT_CA_PATH=$SCRIPT_DIR/mkcert-ca
 HOST_CONFIG_PATH=/var/lib/docker/volumes/traefik_manager_instances/_data
 
 # ===========================================
@@ -246,7 +245,6 @@ chmod 600 "$ENV_FILE"
 # Create necessary directories
 echo -e "${BLUE}[*] Creating directories...${NC}"
 mkdir -p "$SCRIPT_DIR/certs"
-mkdir -p "$SCRIPT_DIR/mkcert-ca"
 
 # Create Docker network if it doesn't exist
 echo -e "${BLUE}[*] Creating Docker network...${NC}"

@@ -24,6 +24,13 @@ export default function LocalDnsSection() {
       </div>
 
       <div>
+        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.stanceTitle')}</h3>
+        <Alert type="info">
+          <Trans i18nKey="docs:localDns.stanceDesc" components={{ em: <em /> }} />
+        </Alert>
+      </div>
+
+      <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.archTitle')}</h3>
         <CodeBlock>
 {`Public DNS (your provider)         Internal DNS (Technitium)
@@ -75,7 +82,7 @@ Traefik Instance : your master instance
 
         <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step2Title')}</h4>
         <p className="text-gray-400 mb-2">
-          <Trans i18nKey="docs:localDns.step2Desc" components={{ strong: <strong />, span: <span className="text-green-300" /> }} />
+          <Trans i18nKey="docs:localDns.step2Desc" components={{ strong: <strong />, em: <em />, span: <span className="text-green-300" /> }} />
         </p>
 
         <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step3Title')}</h4>
@@ -84,7 +91,7 @@ Traefik Instance : your master instance
 {`lab 3600 IN TXT "Reserved for local resolution only - see internal Technitium DNS"`}
         </CodeBlock>
         <p className="text-gray-400">
-          <Trans i18nKey="docs:localDns.step3Verify" components={{ code: <code className="text-cyan-300" />, em: <em /> }} />
+          <Trans i18nKey="docs:localDns.step3Verify" components={{ code: <code className="text-cyan-300" />, em: <em />, strong: <strong /> }} />
         </p>
 
         <h4 className="text-md font-semibold text-white mt-4 mb-2">{t('docs:localDns.step4Title')}</h4>
@@ -154,8 +161,8 @@ curl -vI https://proxmox.lab.example.com 2>&1 | grep -i 'subject\\|issuer'
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:localDns.pitfallsTitle')}</h3>
         <ul className="space-y-2 text-gray-400 text-sm">
           <li>
-            <strong className="text-white">{t('docs:localDns.pitfallAutoSyncTitle')}</strong>{' '}
-            <Trans i18nKey="docs:localDns.pitfallAutoSyncDesc" components={{ em: <em /> }} />
+            <strong className="text-white">{t('docs:localDns.pitfallTargetIpTitle')}</strong>{' '}
+            <Trans i18nKey="docs:localDns.pitfallTargetIpDesc" components={{ em: <em />, code: <code className="text-cyan-300" /> }} />
           </li>
           <li>
             <strong className="text-white">{t('docs:localDns.pitfallSiblingTitle')}</strong>{' '}

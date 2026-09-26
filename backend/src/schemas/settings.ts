@@ -66,11 +66,6 @@ export const UpdateAppSettingsSchema = z.object({
   autoBackupSchedule: Cron.optional(),
   maxSnapshots: z.number().int().min(1).max(1000).optional(),
 
-  // Certificate renewal
-  certRenewalEnabled: z.boolean().optional(),
-  certRenewalSchedule: Cron.optional(),
-  certRenewalDaysBefore: z.number().int().min(1).max(90).optional(),
-
   // Internal DNS
   dnsForwarders: z.array(Forwarder).max(8).optional(),
   dnsLocalSuffixes: z.array(Suffix).max(32).optional(),

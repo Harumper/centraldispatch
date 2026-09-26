@@ -26,6 +26,7 @@ import {
   removeLocalDomain as _removeLocalDomain
 } from './dns/localDomainManager.js';
 import { getSettings } from './appSettingsService.js';
+import { isLocalSuffixName, getLocalSuffixes } from './dns/localSuffixes.js';
 
 const DNS_SERVER_URL: string = process.env.DNS_SERVER_URL || 'http://localhost:5380';
 const DNS_ADMIN_PASSWORD: string = process.env.DNS_ADMIN_PASSWORD || 'admin';
@@ -41,8 +42,6 @@ export async function resolveLocalDnsTargetIp(): Promise<string> {
   }
 }
 
-// Local domain suffixes that should use local DNS
-const LOCAL_SUFFIXES: string[] = ['.local', '.lan', '.home', '.internal', '.test', '.localhost'];
 
 class DnsService implements DnsApiClient {
   private token: string | null;
@@ -54,10 +53,10 @@ class DnsService implements DnsApiClient {
   }
 
   /**
-   * Check if a domain is considered local
+   * Check if a domain has a configured local suffix (AppSettings.dnsLocalSuffixes, S6).
    */
   isLocalDomain(domain: string): boolean {
-    return LOCAL_SUFFIXES.some(suffix => domain.endsWith(suffix));
+    return isLocalSuffixName(domain);
   }
 
   /**
@@ -172,14 +171,14 @@ class DnsService implements DnsApiClient {
         online: data.status === 'ok',
         stats: (data.response?.stats as Record<string, unknown>) || {},
         serverIp: DNS_SERVER_IP,
-        localSuffixes: LOCAL_SUFFIXES
+        localSuffixes: getLocalSuffixes()
       };
     } catch (error: unknown) {
       return {
         online: false,
         error: error instanceof Error ? error.message : String(error),
         serverIp: DNS_SERVER_IP,
-        localSuffixes: LOCAL_SUFFIXES
+        localSuffixes: getLocalSuffixes()
       };
     }
   }

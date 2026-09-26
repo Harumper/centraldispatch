@@ -4,7 +4,6 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import dnsService from '../../services/dnsService.js';
 import { localZoneNames, withLocalZone } from '../../services/dns/localZoneMarker.js';
-import certificateService from '../../services/certificateService.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
@@ -12,6 +11,10 @@ import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js'
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 
 const router = Router();
+
+/** Pure local suffixes cannot obtain a publicly trusted certificate: steer to split-DNS. */
+export const LOCAL_SUFFIX_WARNING =
+  'Local suffixes (.local, .lan, …) cannot obtain a public certificate. Use a real sub-domain you own (e.g. lab.yourdomain.com) resolved internally — see Documentation → Local DNS & Split-DNS.';
 
 // Get all domains
 router.get('/', async (req, res) => {
@@ -32,9 +35,6 @@ router.get('/', async (req, res) => {
         routes: true,
         dynHost: {
           select: { id: true, enabled: true, lastIp: true, lastUpdate: true, lastError: true, provider: true }
-        },
-        localCertificate: {
-          select: { id: true, generatedAt: true, expiresAt: true }
         },
         _count: {
           select: { records: true, routes: true }
@@ -105,9 +105,11 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
     const domainName = name.toLowerCase();
     const isLocalDomain = dnsService.isLocalDomain(domainName);
 
-    // For local domains, auto-set provider to LOCAL and certificateType to MKCERT
+    // A pure local suffix (.lan, .local…) has no public zone: provider LOCAL is forced,
+    // but no certificate is forced any more (mkcert removed). Such a name cannot get a
+    // publicly trusted cert — the response carries a warning steering to split-DNS.
     const effectiveProvider = isLocalDomain ? 'LOCAL' : (provider || 'MANUAL');
-    const effectiveCertType = isLocalDomain ? 'MKCERT' : (certificateType || 'LETSENCRYPT');
+    const effectiveCertType = certificateType || 'LETSENCRYPT';
 
     const domain = await prisma.domain.create({
       data: {
@@ -129,19 +131,13 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
       }
     });
 
-    // For local domains, automatically set up DNS and generate certificate
+    // For local-suffix domains, automatically set up the internal DNS zone
     let dnsResult = null;
-    let certResult = null;
 
     if (isLocalDomain) {
       try {
-        // Setup DNS zone and records
         dnsResult = await dnsService.setupLocalDomain(domainName);
         console.log(`DNS setup for ${domainName}:`, dnsResult);
-
-        // Generate mkcert certificate (uses domain.id to look up domain and create LocalCertificate)
-        certResult = await certificateService.generateCertificate(domain.id);
-        console.log(`Certificate generated for ${domainName}:`, certResult);
       } catch (localSetupError) {
         console.error(`Error setting up local domain ${domainName}:`, localSetupError);
         // Don't fail the domain creation, just log the error
@@ -154,7 +150,7 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
       resourceType: 'Domain',
       resourceId: domain.id,
       resourceName: domain.name,
-      newState: { ...domain, dnsResult, certResult } as unknown as Prisma.InputJsonValue,
+      newState: { ...domain, dnsResult } as unknown as Prisma.InputJsonValue,
       userId: req.session?.user?.id
     });
 
@@ -169,7 +165,8 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
     const response = {
       ...domain,
       isLocal: isLocalDomain,
-      localSetup: isLocalDomain ? { dns: dnsResult, certificate: certResult } : null
+      localSetup: isLocalDomain ? { dns: dnsResult } : null,
+      warning: isLocalDomain ? LOCAL_SUFFIX_WARNING : null
     };
 
     res.status(201).json(response);

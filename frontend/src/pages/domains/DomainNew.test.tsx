@@ -101,12 +101,18 @@ describe('DomainNew wizard', () => {
     expect(api.checkDelegation).not.toHaveBeenCalled();
   });
 
-  it('local domain → no challenge step (3 steps), summary says mkcert', async () => {
+  it('local-suffix domain → no challenge step (3 steps), strong warning that must be acknowledged (S6), no LOCAL provider option', async () => {
     renderPage();
     await fillStep1('nas.lan');
     expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(3);
+    expect(Array.from((screen.getByLabelText('DNS Provider') as HTMLSelectElement).options).map(o => o.value)).toEqual(['OVH', 'MANUAL']);
+    expect(screen.getByRole('alert')).toHaveTextContent('domains:wizard.localHint');
+    await next(); expect(onStep('domain')).toBe(true); // blocked until acknowledged
+    expect(toast.error).toHaveBeenCalledWith('domains:wizard.localAckRequired');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'domains:wizard.localAck' }));
     await next(); await next(); expect(onStep('summary')).toBe(true);
     expect(screen.getByText('domains:wizard.summary.challengeLocal')).toBeInTheDocument();
+    expect(screen.getByText(/domains:wizard.summary.localNoPublicCert/)).toBeInTheDocument();
   });
 
   it('DynHost step only when asked; creds required; a DynHost failure keeps the domain and shows the outcome', async () => {

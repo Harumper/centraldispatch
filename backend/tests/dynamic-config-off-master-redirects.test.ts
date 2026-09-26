@@ -57,12 +57,12 @@ describe('bug 8 — http→https redirect off master', () => {
     expect(http.routers['redirect-router-plain-bbbbbbbb']).toBeUndefined();
   });
 
-  it('mkcert domain → redirect without the ACME exclusion; path prefix carried; tlsEnabled=false → no redirect', () => {
+  it('every LE domain gets the ACME exclusion (mkcert removed); path prefix carried; tlsEnabled=false → no redirect', () => {
     const http = gen(standalone([
-      domain('home.lan', [route('cccccccc-3', 'nas', 'nas', { pathPrefix: '/ui' })], { certificateType: 'MKCERT', localCertificate: { certPath: '/app/certs/home.lan/cert.pem', keyPath: '/app/certs/home.lan/key.pem' } }),
+      domain('home.lan', [route('cccccccc-3', 'nas', 'nas', { pathPrefix: '/ui' })]),
       domain('lab.example.test', [route('dddddddd-4', 'insecure', 'insecure', { tlsEnabled: false })]),
     ]));
-    expect(http.routers['redirect-router-nas-cccccccc'].rule).toBe('Host(`nas.home.lan`) && PathPrefix(`/ui`)');
+    expect(http.routers['redirect-router-nas-cccccccc'].rule).toBe('Host(`nas.home.lan`) && PathPrefix(`/ui`) && !PathPrefix(`/.well-known/acme-challenge/`)');
     expect(http.routers['router-insecure-dddddddd'].entryPoints).toEqual(['web']);
     expect(http.routers['redirect-router-insecure-dddddddd']).toBeUndefined();
   });

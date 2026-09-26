@@ -95,10 +95,4 @@ export interface DomainWithRelations {
     lastIp?: string | null;
     lastUpdate?: Date | null;
   } | null;
-  localCertificate?: {
-    id: string;
-    certPath: string;
-    keyPath: string;
-    expiresAt: Date;
-  } | null;
 }

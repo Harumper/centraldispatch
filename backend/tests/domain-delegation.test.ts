@@ -56,7 +56,7 @@ describe('checkDelegation', () => {
     expect(c.values).toEqual([]);
   });
 
-  it('local domain → skipped (mkcert), no DNS at all', async () => {
+  it('local-suffix domain → skipped (no public zone), no DNS at all', async () => {
     const resolver = fakeResolver({ ns: {}, cname: {} });
     const r = await checkDelegation('nas.lan', deps({ resolver }));
     expect(r).toMatchObject({ local: true, delegated: true, expectedCname: null });

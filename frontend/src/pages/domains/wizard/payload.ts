@@ -42,10 +42,10 @@ export function toDynHostPayload(v: DomainWizardValues): Record<string, unknown>
   return data;
 }
 
-/** Steps depend on the values: no challenge for a local domain, DynHost only when asked. */
-export function stepKeys(v: DomainWizardValues): StepKey[] {
+/** Steps depend on the values: no challenge for a local-suffix domain, DynHost only when asked. */
+export function stepKeys(v: DomainWizardValues, localSuffixes?: string[]): StepKey[] {
   const keys: StepKey[] = ['domain', 'routing'];
-  if (!isLocalDomainName(v.domain.name)) keys.push('challenge');
+  if (!isLocalDomainName(v.domain.name, localSuffixes)) keys.push('challenge');
   if (v.options.wantDynHost) keys.push('dynhost');
   keys.push('summary');
   return keys;

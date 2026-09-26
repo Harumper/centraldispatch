@@ -34,15 +34,13 @@ interface DomainForWwwRedirect {
  * @param httpEntryPoints - HTTP entry point names
  * @param httpsEntryPoints - HTTPS entry point names (empty on an internal dispatcher → no -https router)
  * @param serviceName - Existing service name to attach to redirect routers
- * @param isMkcert - Whether the domain uses mkcert certificate
  */
 export function generateWwwRedirect(
   config: DynamicConfigMutable,
   domain: DomainForWwwRedirect,
   httpEntryPoints: string[],
   httpsEntryPoints: string[],
-  serviceName: string | null,
-  isMkcert: boolean
+  serviceName: string | null
 ): void {
   if (!domain.wwwRedirect || domain.wwwRedirect === 'NONE') {
     return;
@@ -86,21 +84,19 @@ export function generateWwwRedirect(
   }
 
   // ACME challenge exclusion for Let's Encrypt
-  const acmeExclusion: string = isMkcert ? '' : ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+  const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
 
   // TLS config
-  const tlsConfig: Record<string, unknown> = isMkcert
-    ? {}
-    : {
-        certResolver: 'letsencrypt',
-        domains: [{
-          main: domain.name,
-          sans: [
-            `*.${domain.name}`,
-            ...(domain.wildcardSans || [])
-          ]
-        }]
-      };
+  const tlsConfig: Record<string, unknown> = {
+    certResolver: 'letsencrypt',
+    domains: [{
+      main: domain.name,
+      sans: [
+        `*.${domain.name}`,
+        ...(domain.wildcardSans || [])
+      ]
+    }]
+  };
 
   // HTTPS router for redirect — only where an HTTPS entrypoint exists (Master,
   // standalone dispatcher). Internal dispatchers get none: the -http router is

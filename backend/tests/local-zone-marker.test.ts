@@ -21,7 +21,6 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 } }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: {}, AuditCategory: {} }));
-jest.unstable_mockModule('../src/services/certificateService.js', () => ({ default: { generateCertificate: async () => ({}) } }));
 jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { autoApplyConfig: async () => {} } }));
 
 const dnsService = (await import('../src/services/dnsService.js')).default;

@@ -2,7 +2,6 @@
   "title": "Domains",
   "subtitle": "Manage your domains and DNS records",
   "addDomain": "Add Domain",
-  "caRoot": "CA Root",
   "details": "Domain Details",
   "noDomains": "No domains configured yet",
   "newPage": {
@@ -41,7 +40,6 @@
     "regenerate": "Regenerate",
     "downloadCaRoot": "Download CA Root",
     "letsencrypt": "Let's Encrypt",
-    "mkcert": "mkcert",
     "manual": "Manual",
     "noCertificate": "No certificate configured"
   },
@@ -83,7 +81,7 @@
     "selectInstance": "Select the routing instance…",
     "nameInvalid": "Enter a valid domain name",
     "instanceRequired": "Choose the Traefik instance that routes this domain",
-    "localHint": "Local suffix: this domain will use the internal DNS and a mkcert certificate (no ACME challenge).",
+    "localHint": "Local suffix (.local, .lan…): this name has no public DNS zone, so it cannot obtain a publicly trusted certificate — browsers will warn. Recommended: use a real sub-domain you own (e.g. lab.yourdomain.com) resolved internally — see Documentation → Local DNS & Split-DNS.",
     "wantDynHost": "Configure a DynHost for this domain",
     "wantDynHostHelp": "Keep an A record up to date with your public IP (OVH DynHost, No-IP, DynDNS, Cloudflare or the OVH API). Adds a step.",
     "forceHttps": "Force HTTPS (redirect http → https)",
@@ -129,7 +127,7 @@
       "certificate": "Certificate",
       "localDns": "Internal DNS zone",
       "dynhost": "DynHost",
-      "challengeLocal": "Local domain: mkcert certificate, no ACME challenge.",
+      "challengeLocal": "Local-suffix domain: no ACME challenge (no public zone) — no publicly trusted certificate.",
       "challengeDelegated": "DNS-01 delegation verified.",
       "challengeManaged": "Domain managed directly by the hub account.",
       "challengeNoHub": "No delegation zone configured: certificates will not be issued until the ACME settings are complete.",
@@ -138,8 +136,11 @@
       "outcomeDomainOk": "Domain created.",
       "outcomeLocalDnsFailed": "Internal DNS zone setup failed — set it up in the DNS tab.",
       "outcomeDynhostFailed": "DynHost setup failed ({{reason}}) — configure it in the DynHost tab of the domain.",
-      "openDomain": "Open the domain"
-    }
+      "openDomain": "Open the domain",
+      "localNoPublicCert": "local suffix, no publicly trusted certificate"
+    },
+    "localAck": "I understand: no publicly trusted certificate for this domain, I take responsibility for TLS (own CA or plain HTTP).",
+    "localAckRequired": "Acknowledge the local-suffix warning to continue"
   },
   "blocker": {
     "title": "Wildcard-cascade TXT blocker",

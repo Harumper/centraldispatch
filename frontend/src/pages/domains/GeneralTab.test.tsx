@@ -8,13 +8,13 @@ import type { Domain } from '../../types/models';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
 
 describe('GeneralTab (domain form)', () => {
-  it('provider offers OVH / MANUAL / LOCAL only; no autoSync, no credential select, no DNS-01 hint', () => {
+  it('provider offers OVH / MANUAL only (LOCAL is backend-forced, S6); no autoSync, no credential select, no DNS-01 hint', () => {
     render(<GeneralTab formData={{ ...DOMAIN_FORM_INITIAL, provider: 'OVH' }} setFormData={() => {}} editingDomain={null}
       instances={[]} onSubmit={(e) => e.preventDefault()} onCancel={() => {}} />);
     // Labels are not associated to controls in this form: take the select whose options hold the providers.
     const selects = screen.getAllByRole('combobox') as HTMLSelectElement[];
     const provider = selects.find(s => Array.from(s.options).some(o => o.value === 'MANUAL'))!;
-    expect(Array.from(provider.options).map(o => o.value)).toEqual(['OVH', 'MANUAL', 'LOCAL']);
+    expect(Array.from(provider.options).map(o => o.value)).toEqual(['OVH', 'MANUAL']);
     expect(screen.queryByRole('checkbox', { name: /Auto-sync/ })).toBeNull();
     expect(screen.queryByText(/OVH Credential/)).toBeNull();
     expect(screen.queryByText(/DNS-01/)).toBeNull();

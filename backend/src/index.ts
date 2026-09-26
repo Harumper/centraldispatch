@@ -254,6 +254,9 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // any future AppSettings change.
   const { initForwardersSync } = await import('./services/dns/forwardersSync.js');
   await initForwardersSync();
+  // Split-DNS S6: local suffixes come from AppSettings.dnsLocalSuffixes (live-updated).
+  const { initLocalSuffixes } = await import('./services/dns/localSuffixes.js');
+  await initLocalSuffixes();
 
   // Initialize scheduled tasks (DynHost, etc.)
   await initScheduler();

@@ -60,8 +60,7 @@ class TraefikService {
                   }
                 }
               },
-              records: { where: { traefikEnabled: true } },
-              localCertificate: true
+              records: { where: { traefikEnabled: true } }
             }
           },
           children: {

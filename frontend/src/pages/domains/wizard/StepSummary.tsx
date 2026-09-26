@@ -9,12 +9,12 @@ import { isLocalDomainName } from './localDomain';
 export type StepResult = 'skipped' | 'ok' | 'failed';
 export interface CreationOutcome { domainId: string; localDns: StepResult; dynhost: StepResult; dynhostError?: string }
 
-interface Props { values: DomainWizardValues; instances: TraefikInstance[] | undefined; hubZone: string | null | undefined; outcome: CreationOutcome | null }
+interface Props { values: DomainWizardValues; instances: TraefikInstance[] | undefined; hubZone: string | null | undefined; outcome: CreationOutcome | null; localSuffixes?: string[] }
 
-export default function StepSummary({ values, instances, hubZone, outcome }: Props) {
+export default function StepSummary({ values, instances, hubZone, outcome, localSuffixes }: Props) {
   const { t } = useTranslation(['domains', 'common']);
   const d = values.domain;
-  const local = isLocalDomainName(d.name);
+  const local = isLocalDomainName(d.name, localSuffixes);
   const status = challengeStatus(values.challenge);
   const instance = instances?.find((i) => i.id === d.traefikId);
   const yes = t('common:yes'); const no = t('common:no');
@@ -30,7 +30,7 @@ export default function StepSummary({ values, instances, hubZone, outcome }: Pro
     [t('domains:wizard.summary.domain'), d.name.trim().toLowerCase()],
     [t('domains:wizard.summary.instance'), instance ? `${instance.name} (${instance.role})` : '—'],
     [t('domains:general.provider', 'DNS Provider'), local ? 'LOCAL' : d.provider],
-    [t('domains:wizard.summary.certificate'), local ? 'mkcert' : d.certificateType],
+    [t('domains:wizard.summary.certificate'), local ? `${d.certificateType} — ${t('domains:wizard.summary.localNoPublicCert')}` : d.certificateType],
     [t('domains:general.wwwRedirect'), d.wwwRedirect],
     [t('domains:wizard.forceHttps'), d.forceHttps ? yes : no],
     [t('domains:wizard.wildcardSans'), d.wildcardSans.length ? d.wildcardSans.join(', ') : t('common:none')],

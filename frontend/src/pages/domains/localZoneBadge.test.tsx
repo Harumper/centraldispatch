@@ -33,7 +33,7 @@ describe('Local DNS badge = localZone', () => {
     const a = render(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd1', name: 'lab.example.test', provider: 'OVH', localZone: true, certificateType: 'LETSENCRYPT', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
     expect(screen.getByText('Local DNS')).toBeInTheDocument();
     a.unmount();
-    render(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd2', name: 'nas.lan', provider: 'LOCAL', localZone: false, certificateType: 'MKCERT', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
+    render(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd2', name: 'nas.lan', provider: 'LOCAL', localZone: false, certificateType: 'NONE', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
     expect(screen.queryByText('Local DNS')).toBeNull();
     expect(screen.getByText('LCL')).toBeInTheDocument(); // provider badge stays
   });

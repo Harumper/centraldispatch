@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { settingsApi } from '../../services/api';
 import {
-  ArchiveBoxIcon, ShieldCheckIcon, ClockIcon, BoltIcon,
+  ArchiveBoxIcon, ClockIcon, BoltIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import type { AppSettings } from '../../types/models';
@@ -15,10 +15,6 @@ interface FormState {
   autoBackupEnabled: boolean;
   autoBackupSchedule: string;
   maxSnapshots: number;
-  // Cert
-  certRenewalEnabled: boolean;
-  certRenewalSchedule: string;
-  certRenewalDaysBefore: number;
   // Split-DNS S4
   localDnsCheckEnabled: boolean;
   localDnsCheckSchedule: string;
@@ -36,9 +32,6 @@ function emptyForm(s: AppSettings): FormState {
     autoBackupEnabled: s.autoBackupEnabled,
     autoBackupSchedule: s.autoBackupSchedule,
     maxSnapshots: s.maxSnapshots,
-    certRenewalEnabled: s.certRenewalEnabled,
-    certRenewalSchedule: s.certRenewalSchedule,
-    certRenewalDaysBefore: s.certRenewalDaysBefore,
     localDnsCheckEnabled: s.localDnsCheckEnabled ?? true,
     localDnsCheckSchedule: s.localDnsCheckSchedule ?? '0 4 * * *',
     auditLogRetentionDays: s.auditLogRetentionDays,
@@ -87,7 +80,7 @@ function Field({ label, hint, children }: FieldProps) {
   );
 }
 
-type MaintGroup = 'backups' | 'certRenewal' | 'localDns' | 'logs' | 'other';
+type MaintGroup = 'backups' | 'localDns' | 'logs' | 'other';
 
 export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }) {
   const show = (g: MaintGroup) => !groups || groups.includes(g);
@@ -144,30 +137,6 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
         <Field label="Maximum snapshots" hint="Older snapshots are pruned beyond this count.">
           <input type="number" min={1} max={1000} value={form.maxSnapshots}
             onChange={(e) => update('maxSnapshots', parseInt(e.target.value) || 10)}
-            className={inputClass} />
-        </Field>
-      </Section>
-      )}
-
-      {show('certRenewal') && (
-      <Section title="Certificate renewal" Icon={ShieldCheckIcon}
-        description="When and how often to check for expiring certificates.">
-        <Field label="Enabled">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form.certRenewalEnabled}
-              onChange={(e) => update('certRenewalEnabled', e.target.checked)}
-              className="rounded border-border-secondary" />
-            <span className="text-sm text-content-primary">{form.certRenewalEnabled ? 'On' : 'Off'}</span>
-          </label>
-        </Field>
-        <Field label="Schedule (cron)" hint="Default: daily at 3 AM.">
-          <input type="text" value={form.certRenewalSchedule}
-            onChange={(e) => update('certRenewalSchedule', e.target.value)}
-            placeholder="0 3 * * *" className={inputClass} />
-        </Field>
-        <Field label="Days before expiry to renew" hint="A certificate is renewed when this many days remain.">
-          <input type="number" min={1} max={90} value={form.certRenewalDaysBefore}
-            onChange={(e) => update('certRenewalDaysBefore', parseInt(e.target.value) || 30)}
             className={inputClass} />
         </Field>
       </Section>

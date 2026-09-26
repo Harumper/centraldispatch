@@ -62,7 +62,7 @@ export default function Settings() {
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <AcmeSection />
             <DnsSettingsSection />
-            <MaintenanceSection groups={['certRenewal', 'localDns']} />
+            <MaintenanceSection groups={['localDns']} />
           </div>
         )}
 

@@ -26,7 +26,6 @@ const providerBadge: Record<string, { text: string; color: string }> = {
 
 const certBadge: Record<string, { text: string; cls: string } | undefined> = {
   LETSENCRYPT: { text: 'SSL', cls: 'bg-green-500/20 text-green-300' },
-  MKCERT: { text: 'mkcert', cls: 'bg-blue-500/20 text-blue-300' },
   NONE: { text: 'No cert', cls: 'bg-gray-500/20 text-gray-400' },
 };
 

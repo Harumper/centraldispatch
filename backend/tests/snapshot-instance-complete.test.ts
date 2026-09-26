@@ -11,7 +11,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 type Row = Record<string, unknown>;
 const store: Record<string, Row[]> = {};
-const TABLES = ['traefikInstance', 'entryPoint', 'domain', 'ovhCredential', 'service', 'backend', 'route', 'dnsRecord', 'user', 'middlewarePreset', 'localCertificate', 'dynHostConfig'];
+const TABLES = ['traefikInstance', 'entryPoint', 'domain', 'ovhCredential', 'service', 'backend', 'route', 'dnsRecord', 'user', 'middlewarePreset', 'dynHostConfig'];
 let seq = 0;
 const NOW = new Date('2026-09-01T00:00:00Z');
 const matches = (row: Row, where: Row) => Object.entries(where).every(([k, v]) => !['backends', 'AND', 'OR'].includes(k) && row[k] === v);

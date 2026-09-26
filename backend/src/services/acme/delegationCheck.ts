@@ -5,7 +5,7 @@
  * so a public domain must delegate `_acme-challenge.<domain>` by CNAME to
  * `_acme-challenge.<hub zone>` (settings.acmeDelegationZone) — unless the
  * domain itself lives in a zone of the hub account (no CNAME needed), or is a
- * local domain (mkcert, no ACME at all). Pure: every dependency is injected.
+ * local-suffix domain (no public zone, no ACME at all). Pure: every dependency is injected.
  */
 import { resolveCnameAuthoritative, type ResolverPort } from './authoritativeResolver.js';
 import { normalizeZone } from './delegationZone.js';
@@ -23,7 +23,7 @@ export interface DelegationCheckDeps {
 
 export interface DelegationCheckResult {
   name: string;
-  /** Local suffix → mkcert, no ACME challenge at all. */
+  /** Local suffix → no public zone, no ACME challenge at all. */
   local: boolean;
   hubZone: string | null;
   /** The domain is inside a zone of the hub account: lego writes the TXT directly, no CNAME needed. */
