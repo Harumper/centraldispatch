@@ -1,4 +1,4 @@
-/** C2 — the dashboard WAF tile counts RUNNING WAFs (same classification as /waf), shows the breakdown and links to /waf. */
+/** Dashboard WAF tile: same format as the other tiles (title + count + icon), counts RUNNING WAFs, red when one is degraded, links to /waf. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,19 +19,17 @@ vi.mock('../../services/api', () => ({
     getWafStatus: async (id: string) => ({ data: { enabled: true, status: STATUS[id], network: null } }),
   },
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${Object.values(o).join('/')}` : k) }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 describe('WafStatTile', () => {
-  it('value = running WAFs; hint = protected/total, degraded (red), to deploy, inactive; card links to /waf', async () => {
+  it('title + running count + icon only (no hint line), red because one WAF is degraded, card links to /waf', async () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><WafStatTile /></MemoryRouter></QueryClientProvider>);
-    await waitFor(() => expect(screen.getByTestId('waf-hint')).toHaveTextContent('dashboard:stats.wafProtected:1/4'));
-    expect(screen.getByText('1')).toBeInTheDocument(); // running
-    const hint = screen.getByTestId('waf-hint');
-    expect(hint).toHaveTextContent('dashboard:stats.wafDegraded:1');
-    expect(hint).toHaveTextContent('dashboard:stats.wafToDeploy:1');
-    expect(hint).toHaveTextContent('dashboard:stats.wafInactive:1');
-    expect(hint.querySelector('.text-red-400')).not.toBeNull();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/waf');
+    await waitFor(() => expect(screen.getByText('1')).toBeInTheDocument()); // one RUNNING out of a/b/c
     expect(screen.getByText('dashboard:stats.waf')).toBeInTheDocument();
+    expect(screen.queryByTestId('waf-hint')).toBeNull();
+    const card = screen.getByTestId('stat-card');
+    expect(card.textContent).toBe('dashboard:stats.waf1'); // nothing but title and count
+    expect(card.className).toContain('hover:border-red-500');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/waf');
   });
 });

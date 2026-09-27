@@ -6,11 +6,7 @@
     "running": "Running",
     "domains": "Domains",
     "routes": "Routes",
-    "waf": "WAF active",
-    "wafProtected": "{{running}} of {{total}} dispatchers protected",
-    "wafDegraded": "{{count}} degraded",
-    "wafToDeploy": "{{count}} to deploy",
-    "wafInactive": "{{count}} inactive"
+    "waf": "WAF active"
   },
   "quickActions": {
     "title": "Quick Actions",
