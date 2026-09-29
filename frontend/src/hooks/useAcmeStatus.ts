@@ -5,6 +5,8 @@ import { settingsApi } from '../services/api';
 export interface AcmeStatus {
   configured: boolean;
   email: string | null;
+  /** ACME directory URL (production / staging / custom). */
+  server?: string;
   challengeType: 'HTTP' | 'DNS';
   dnsProvider: string | null;
   credentialName: string | null;

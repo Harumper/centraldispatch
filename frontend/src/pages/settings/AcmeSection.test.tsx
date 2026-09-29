@@ -1,15 +1,18 @@
 /** Lot A4: the global challenge radio is gone; the section shows the DNS-01 state and keeps hub credential / zone / email / propagation tuning. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import AcmeSection from './AcmeSection';
 
 const api = vi.hoisted(() => ({
+  settings: { acmeEmail: 'ops@example.fr', ovhCredentialId: 'c1', acmeDelegationZone: 'example.test', dnsDelayBeforeCheck: 30, dnsResolvers: ['1.1.1.1:53'], acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' } as Record<string, unknown>,
+  updateSettings: vi.fn(async (d: Record<string, unknown>) => ({ data: d })),
   status: { configured: true, dns01Configured: true, certModes: { DNS_WILDCARD: 11, HTTP_PER_HOST: 2 }, email: 'ops@example.fr', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test', challengeType: 'DNS', dnsProvider: 'OVH' } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
-  settingsApi: { getSettings: async () => ({ data: { acmeEmail: 'ops@example.fr', ovhCredentialId: 'c1', acmeDelegationZone: 'example.test', dnsDelayBeforeCheck: 30, dnsResolvers: ['1.1.1.1:53'] } }), getAcmeStatus: async () => ({ data: api.status }), updateSettings: vi.fn(), updateAcmeEmail: vi.fn() },
+  settingsApi: { getSettings: async () => ({ data: api.settings }), getAcmeStatus: async () => ({ data: api.status }), updateSettings: api.updateSettings, updateAcmeEmail: vi.fn() },
   ovhApi: { getCredentials: async () => ({ data: [{ id: 'c1', name: 'hub', endpoint: 'ovh-eu' }] }), listDomains: async () => ({ data: ['example.test'] }) },
 }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
@@ -34,6 +37,31 @@ describe('AcmeSection (A4)', () => {
     const summary = screen.getByTestId('acme-summary');
     expect(summary).toHaveTextContent('DNS-01 (wildcard)');
     expect(summary).toHaveTextContent('11 DNS-01 · 2 HTTP-01');
+  });
+
+  it('ACME server: Production selected by default, no badge; choosing Staging warns before saving and saves the staging directory', async () => {
+    api.updateSettings.mockClear();
+    renderIt();
+    const select = await screen.findByLabelText('ACME server') as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('production'));
+    expect(screen.queryByTestId('staging-badge')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.selectOptions(select, 'staging');
+    expect(screen.getByRole('alert')).toHaveTextContent(/test CA.*NOT recognised by browsers.*re-issued against staging/);
+    await userEvent.click(screen.getByRole('button', { name: 'Save ACME server' }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ acmeServer: 'https://acme-staging-v02.api.letsencrypt.org/directory' }));
+  });
+
+  it('settings already on staging → "Staging mode active" badge shown; back to production clears it', async () => {
+    api.settings = { ...api.settings, acmeServer: 'https://acme-staging-v02.api.letsencrypt.org/directory' };
+    const a = renderIt();
+    expect(await screen.findByTestId('staging-badge')).toHaveTextContent('Staging mode active');
+    a.unmount();
+    api.settings = { ...api.settings, acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' };
+    renderIt();
+    await screen.findByLabelText('ACME server');
+    await waitFor(() => expect(screen.getByText(/^Current:/)).toHaveTextContent('acme-v02'));
+    expect(screen.queryByTestId('staging-badge')).toBeNull();
   });
 
   it('hub missing → DNS-01 not configured, HTTP-01 domains said unaffected', async () => {

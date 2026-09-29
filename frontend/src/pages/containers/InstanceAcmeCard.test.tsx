@@ -47,6 +47,12 @@ describe('InstanceAcmeCard', () => {
     expect(card).toHaveTextContent('containers:acme.httpPerHost:{"count":2}');
   });
 
+  it('staging directory → the card flags STAGING', async () => {
+    status.current = { configured: true, challengeType: 'DNS', credentialName: 'hub', credentialEndpoint: 'ovh-eu', server: 'https://acme-staging-v02.api.letsencrypt.org/directory' };
+    renderIt(master);
+    expect(await screen.findByText(/containers:acme\.staging/)).toBeInTheDocument();
+  });
+
   it('internal dispatcher → nothing (not an emitter)', () => {
     status.current = { configured: true, challengeType: 'DNS' };
     renderIt(internal);

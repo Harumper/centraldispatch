@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { settingsApi } from '../../services/api';
 import AcmeHubSettings from './AcmeHubSettings';
 import AcmeSummaryCard from './AcmeSummaryCard';
+import AcmeServerSelector, { StagingBadge } from './AcmeServerSelector';
+import { isStagingServer } from '../../lib/acmeServer';
 import { useAcmeStatus } from '../../hooks/useAcmeStatus';
 import { CheckCircleIcon, ExclamationTriangleIcon, ShieldCheckIcon, EnvelopeIcon, ServerIcon } from '@heroicons/react/24/outline';
 import type { AppSettings } from '../../types/models';
@@ -86,6 +88,7 @@ export default function AcmeSection() {
           <><ExclamationTriangleIcon className="h-5 w-5 text-yellow-400 mr-2" /><span className="text-yellow-400">Please configure an email address to use Let&apos;s Encrypt certificates</span></>
         )}
       </div>
+      <StagingBadge active={isStagingServer(appSettings?.acmeServer)} />
       <AcmeSummaryCard status={acmeStatus} />
 
       <div className="space-y-4">
@@ -156,12 +159,7 @@ export default function AcmeSection() {
           </div>
         </div>
 
-        <div className="pt-3 border-t border-border">
-          <div className="flex items-center justify-between py-2">
-            <span className="text-content-secondary text-sm">ACME Server</span>
-            <span className="text-content-primary text-xs font-mono truncate ml-2">{appSettings?.acmeServer || 'letsencrypt.org'}</span>
-          </div>
-        </div>
+        <AcmeServerSelector current={appSettings?.acmeServer} />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LockClosedIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { useAcmeStatus } from '../../hooks/useAcmeStatus';
 import { isAcmeEmitter } from '../../lib/acmeEmitter';
+import { isStagingServer } from '../../lib/acmeServer';
 import type { TraefikInstance } from '../../types/models';
 
 /**
@@ -29,6 +30,7 @@ export default function InstanceAcmeCard({ instance }: { instance: TraefikInstan
     const perHost = status.certModes?.HTTP_PER_HOST ?? 0;
     if (perHost > 0) parts.push(t('containers:acme.httpPerHost', { count: perHost }));
     text = parts.length > 0 ? parts.join(' + ') : status.challengeType === 'DNS' ? t('containers:acme.notConfigured') : t('containers:acme.http');
+    if (isStagingServer(status.server)) text += ` · ${t('containers:acme.staging')}`;
   }
 
   return (

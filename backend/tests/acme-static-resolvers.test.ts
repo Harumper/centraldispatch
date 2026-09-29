@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, beforeAll, jest } from '@jest/globals';
 import { certModesInScope, needsDnsResolver, needsHttpResolver } from '../src/services/traefik/acmeModes.js';
+import { hashText } from '../src/services/traefik/staticDrift.js';
 
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ resolveTraefikImage: async () => 'traefik:test' }));
 jest.unstable_mockModule('../src/utils/encryption.js', () => ({ decrypt: (v: string | null | undefined) => v ?? null, encrypt: (v: string | null | undefined) => v ?? null }));
@@ -74,6 +75,16 @@ describe('static resolvers by mode', () => {
   it('internal dispatcher → still no resolver at all, whatever the modes', () => {
     expect(resolvers({ ...master([d('HTTP_PER_HOST')]), role: 'DISPATCHER', parentId: 'm' })).toBeUndefined();
   });
+  it('B4: switching the ACME directory (production ↔ staging) changes the static config hash on every resolver → recreate banner', () => {
+    const inst = master([d('DNS_WILDCARD')], [d('HTTP_PER_HOST')]);
+    const prod = generateStaticConfig(inst as never, globalSettings as never);
+    const staging = generateStaticConfig(inst as never, { ...globalSettings, acmeServer: 'https://acme-staging-v02.api.letsencrypt.org/directory' } as never);
+    expect(hashText(JSON.stringify(prod))).not.toBe(hashText(JSON.stringify(staging)));
+    const r = (staging as { certificatesResolvers: Resolvers }).certificatesResolvers;
+    expect(r.letsencrypt.acme.caServer).toMatch(/acme-staging-v02/);
+    expect(r['letsencrypt-http'].acme.caServer).toMatch(/acme-staging-v02/);
+  });
+
   it('no ACME email → no resolver block (unchanged)', () => {
     expect(generateStaticConfig(master([d('HTTP_PER_HOST')]) as never, { ...globalSettings, acmeEmail: null } as never)).not.toHaveProperty('certificatesResolvers');
   });
