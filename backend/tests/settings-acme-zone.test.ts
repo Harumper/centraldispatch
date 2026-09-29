@@ -17,6 +17,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   appSettings: { upsert, findUnique: async () => stored, create: async () => stored },
   ovhCredential: { findUnique: async ({ where }: { where: { id: string } }) => (where.id === CRED.id ? CRED : null) },
   auditLog: { create: async () => ({}) },
+  domain: { groupBy: async () => [{ certMode: 'DNS_WILDCARD', _count: { _all: 11 } }, { certMode: 'HTTP_PER_HOST', _count: { _all: 2 } }] },
 } }));
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ refreshSettings: async () => stored }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
@@ -80,5 +81,14 @@ describe('GET /settings/acme-status', () => {
     stored = { ...stored, acmeDelegationZone: 'example.test' };
     const res = await request(app).get('/settings/acme-status').expect(200);
     expect(res.body).toMatchObject({ configured: true, challengeType: 'DNS', dnsProvider: 'OVH', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test' });
+  });
+  it('Lot A1: exposes the DNS-01-configured state (hub credential + zone) and the per-mode domain counts', async () => {
+    stored = { ...stored, acmeDelegationZone: 'example.test' };
+    let res = await request(app).get('/settings/acme-status').expect(200);
+    expect(res.body.dns01Configured).toBe(true);
+    expect(res.body.certModes).toEqual({ DNS_WILDCARD: 11, HTTP_PER_HOST: 2 });
+    stored = { ...stored, acmeDelegationZone: null };
+    res = await request(app).get('/settings/acme-status').expect(200);
+    expect(res.body.dns01Configured).toBe(false); // no hub zone → DNS-01 not usable
   });
 });

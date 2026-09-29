@@ -237,6 +237,11 @@ model Domain {
 
   // Certificate configuration
   certificateType CertificateType @default(LETSENCRYPT)
+  // ACME mode (Lot A1). DNS_WILDCARD = current behaviour (hub credential, delegation,
+  // one wildcard per domain). HTTP_PER_HOST = HTTP-01 on :80, one cert per host — public
+  // domains only (a local suffix / Technitium zone is forced to DNS_WILDCARD). Generators
+  // start honouring it in lots A2/A3; until then every domain generates as before.
+  certMode        CertMode        @default(DNS_WILDCARD)
 
   // Additional wildcard SANs for multi-level subdomains (e.g., ["*.api.example.com", "*.dev.example.com"])
   wildcardSans    String[]        @default([])
@@ -569,8 +574,13 @@ model DynHostConfig {
 
 enum CertificateType {
   LETSENCRYPT
-  MANUAL
   NONE
+}
+
+/** How a domain's certificates are obtained (see Domain.certMode). */
+enum CertMode {
+  DNS_WILDCARD
+  HTTP_PER_HOST
 }
 
 // ===========================================

@@ -2,7 +2,7 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Domain, TraefikInstance, WwwRedirect } from '../../types/models';
 
-export type CertificateType = 'LETSENCRYPT' | 'MANUAL' | 'NONE';
+export type CertificateType = 'LETSENCRYPT' | 'NONE';
 
 export interface DomainFormData {
   name: string;

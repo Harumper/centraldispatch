@@ -30,6 +30,23 @@ describe('CreateDomainSchema — cleaned DomainNew payload', () => {
   });
 });
 
+describe('Lot A1 — certMode', () => {
+  it('accepts both modes on create and update, rejects anything else; optional (DB default DNS_WILDCARD)', () => {
+    for (const certMode of ['DNS_WILDCARD', 'HTTP_PER_HOST']) {
+      expect(CreateDomainSchema.safeParse({ ...createPayload, certMode }).success).toBe(true);
+      expect(UpdateDomainSchema.safeParse({ certMode }).success).toBe(true);
+    }
+    expect(CreateDomainSchema.safeParse({ ...createPayload, certMode: 'MANUAL' }).success).toBe(false);
+    expect(UpdateDomainSchema.safeParse({ certMode: 'HTTP' }).success).toBe(false);
+    const r = CreateDomainSchema.safeParse(createPayload);
+    expect(r.success && 'certMode' in r.data).toBe(false);
+  });
+  it('MANUAL is no longer a certificate type', () => {
+    expect(CreateDomainSchema.safeParse({ ...createPayload, certificateType: 'MANUAL' }).success).toBe(false);
+    expect(CreateDomainSchema.safeParse({ ...createPayload, certificateType: 'NONE' }).success).toBe(true);
+  });
+});
+
 describe('UpdateDomainSchema — DomainDetail payload', () => {
   it('accepts the edit payload without ovhCredentialId (column left untouched by Prisma)', () => {
     const r = UpdateDomainSchema.safeParse({ ...createPayload, description: 'x' });

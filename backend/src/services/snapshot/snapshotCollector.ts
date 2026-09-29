@@ -51,6 +51,7 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       description: d.description,
       provider: d.provider,
       certificateType: d.certificateType,
+      certMode: d.certMode,
       // FKs are restored BY NAME (a fresh database has new ids); the raw ids stay
       // for restores onto the same database.
       traefikId: d.traefikId,

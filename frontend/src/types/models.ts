@@ -6,7 +6,9 @@ export type TransportProtocol = 'TCP' | 'UDP';
 export type RoutingMode = 'HTTP' | 'HTTPS' | 'TCP_PASSTHROUGH' | 'UDP_PASSTHROUGH';
 export type DomainSyncStatus = 'OK' | 'SYNC_FAILED';
 export type WwwRedirect = 'NONE' | 'APEX_TO_WWW' | 'WWW_TO_APEX';
-export type CertificateType = 'LETSENCRYPT' | 'MANUAL' | 'NONE';
+export type CertificateType = 'LETSENCRYPT' | 'NONE';
+/** Lot A1: how a domain obtains its certificates (UI choice lands in A4). */
+export type CertMode = 'DNS_WILDCARD' | 'HTTP_PER_HOST';
 export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'NS' | 'PTR' | 'CAA';
 export type DnsRecordStatus = 'SYNCED' | 'PENDING' | 'ERROR' | 'LOCAL_ONLY';
 export type DynHostProvider = 'OVH' | 'OVH_API' | 'NOIP' | 'DYNDNS' | 'CLOUDFLARE';
@@ -152,6 +154,7 @@ export interface Domain {
   disableLanOnly?: boolean;
   wwwRedirect: WwwRedirect;
   certificateType: CertificateType;
+  certMode?: CertMode;
   wildcardSans: string[];
   dynHost?: DynHostConfig | null;
   records?: DnsRecord[];

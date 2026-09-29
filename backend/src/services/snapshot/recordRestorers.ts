@@ -7,11 +7,7 @@
  * order without coupling.
  */
 import prisma from '../../config/database.js';
-import type {
-  DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole,
-  WwwRedirect, WafMode, WafLevel, LoadBalancerStrategy, HealthCheckMethod, Prisma,
-  TransportProtocol, RoutingMode,
-} from '@prisma/client';
+import type { DomainProvider, CertificateType, ServiceType, RouteType, TraefikRole, WwwRedirect, WafMode, WafLevel, LoadBalancerStrategy, HealthCheckMethod, Prisma, TransportProtocol, RoutingMode, CertMode } from '@prisma/client';
 import { DomainName } from '../../schemas/common.js';
 import {
   findInstanceByName, findDomainByName, findBackendByHost,
@@ -192,6 +188,7 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
       description: (raw.description as string) || null,
       provider: (raw.provider as DomainProvider) || 'MANUAL',
       certificateType: (raw.certificateType as CertificateType) || 'LETSENCRYPT',
+      certMode: (raw.certMode as CertMode) || 'DNS_WILDCARD',
       traefikId,
       wildcardSans: (raw.wildcardSans as string[]) || [],
       wwwRedirect: (raw.wwwRedirect as WwwRedirect) || 'NONE',

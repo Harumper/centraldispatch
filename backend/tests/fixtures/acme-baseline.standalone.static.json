@@ -1,0 +1,72 @@
+{
+  "api": {
+    "dashboard": true,
+    "insecure": true
+  },
+  "entryPoints": {
+    "web": {
+      "address": ":80",
+      "forwardedHeaders": {
+        "trustedIPs": [
+          "127.0.0.1/32",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16"
+        ]
+      },
+      "transport": {
+        "respondingTimeouts": {
+          "readTimeout": "600s",
+          "writeTimeout": "0s",
+          "idleTimeout": "180s"
+        }
+      }
+    },
+    "websecure": {
+      "address": ":443",
+      "forwardedHeaders": {
+        "trustedIPs": [
+          "127.0.0.1/32",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16"
+        ]
+      },
+      "transport": {
+        "respondingTimeouts": {
+          "readTimeout": "600s",
+          "writeTimeout": "0s",
+          "idleTimeout": "180s"
+        }
+      }
+    }
+  },
+  "providers": {
+    "file": {
+      "filename": "/etc/traefik/dynamic.yml",
+      "watch": true
+    }
+  },
+  "log": {
+    "level": "INFO"
+  },
+  "certificatesResolvers": {
+    "letsencrypt": {
+      "acme": {
+        "email": "ops@example.test",
+        "storage": "/letsencrypt/acme.json",
+        "caServer": "https://acme-v02.api.letsencrypt.org/directory",
+        "dnsChallenge": {
+          "provider": "ovh",
+          "propagation": {
+            "delayBeforeChecks": "30s"
+          },
+          "resolvers": [
+            "8.8.8.8:53",
+            "1.1.1.1:53"
+          ]
+        }
+      }
+    }
+  }
+}

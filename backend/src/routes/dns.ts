@@ -6,6 +6,7 @@ import { logAudit, AuditAction } from '../utils/audit.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { refreshSettings } from '../services/appSettingsService.js';
+import { pinWildcardForLocalZone } from '../services/acme/certMode.js';
 import traefikService from '../services/traefikService.js';
 import {
   CreateZoneSchema, AddDnsRecordSchema, DeleteDnsRecordSchema, SetupLocalDomainSchema, SetForwardersSchema,
@@ -176,6 +177,8 @@ router.post('/local/setup', requirePermission('dns:write'), validateBody(SetupLo
       return res.status(400).json({ error: 'Domain is required' });
     }
     const result = await dnsService.setupLocalDomain(domain, serverIp);
+    // Lot A1: an internally-resolved domain cannot do HTTP-01 — pin DNS_WILDCARD.
+    await pinWildcardForLocalZone(domain).catch(err => console.warn('[DNS] certMode pin failed:', (err as Error).message));
     await reapplyDomainInstance(domain);
     await logAudit({
       action: AuditAction.CREATE,

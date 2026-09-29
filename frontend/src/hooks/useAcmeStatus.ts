@@ -10,6 +10,10 @@ export interface AcmeStatus {
   credentialName: string | null;
   credentialEndpoint: string | null;
   acmeDelegationZone: string | null;
+  /** Lot A1: hub credential + delegation zone present → DNS-01 usable. */
+  dns01Configured?: boolean;
+  /** Lot A1: domains per ACME mode. */
+  certModes?: { DNS_WILDCARD: number; HTTP_PER_HOST: number };
   message?: string;
 }
 

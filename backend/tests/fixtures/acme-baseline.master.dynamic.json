@@ -1,0 +1,292 @@
+{
+  "http": {
+    "routers": {
+      "router-lab-example-test-root": {
+        "rule": "Host(`lab.example.test`)",
+        "service": "service-dispatcher-traefik-lab",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 1,
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "lab.example.test",
+              "sans": [
+                "*.lab.example.test",
+                "*.phd.lab.example.test"
+              ]
+            }
+          ]
+        },
+        "middlewares": [
+          "lan-only"
+        ]
+      },
+      "router-lab-example-test-wildcard": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]lab[.]example[.]test$`)",
+        "service": "service-dispatcher-traefik-lab",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": -10,
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "lab.example.test",
+              "sans": [
+                "*.lab.example.test",
+                "*.phd.lab.example.test"
+              ]
+            }
+          ]
+        },
+        "middlewares": [
+          "lan-only"
+        ]
+      },
+      "redirect-lab-example-test-root": {
+        "rule": "Host(`lab.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "service": "service-dispatcher-traefik-lab",
+        "priority": 1
+      },
+      "redirect-lab-example-test-wildcard": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]lab[.]example[.]test$`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "service": "service-dispatcher-traefik-lab",
+        "priority": -10
+      },
+      "router-shop-example-test-root": {
+        "rule": "Host(`shop.example.test`)",
+        "service": "service-dispatcher-traefik-lab",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 1,
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "shop.example.test",
+              "sans": [
+                "*.shop.example.test"
+              ]
+            }
+          ]
+        }
+      },
+      "router-shop-example-test-wildcard": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]shop[.]example[.]test$`)",
+        "service": "service-dispatcher-traefik-lab",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": -10,
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "shop.example.test",
+              "sans": [
+                "*.shop.example.test"
+              ]
+            }
+          ]
+        }
+      },
+      "redirect-shop-example-test-root": {
+        "rule": "Host(`shop.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "service": "service-dispatcher-traefik-lab",
+        "priority": 1
+      },
+      "redirect-shop-example-test-wildcard": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]shop[.]example[.]test$`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "service": "service-dispatcher-traefik-lab",
+        "priority": -10
+      },
+      "redirect-www-shop-example-test-https": {
+        "rule": "Host(`shop.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "websecure"
+        ],
+        "middlewares": [
+          "redirect-www-shop-example-test"
+        ],
+        "service": "service-dispatcher-traefik-lab",
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "shop.example.test",
+              "sans": [
+                "*.shop.example.test"
+              ]
+            }
+          ]
+        },
+        "priority": 10000
+      },
+      "redirect-www-shop-example-test-http": {
+        "rule": "Host(`shop.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-www-shop-example-test"
+        ],
+        "service": "service-dispatcher-traefik-lab",
+        "priority": 10000
+      },
+      "router-plain-example-test-root": {
+        "rule": "Host(`plain.example.test`)",
+        "service": "service-dispatcher-traefik-edge",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 1,
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "plain.example.test",
+              "sans": [
+                "*.plain.example.test"
+              ]
+            }
+          ]
+        }
+      },
+      "router-plain-example-test-wildcard": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]plain[.]example[.]test$`)",
+        "service": "service-dispatcher-traefik-edge",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": -10,
+        "tls": {
+          "certResolver": "letsencrypt",
+          "domains": [
+            {
+              "main": "plain.example.test",
+              "sans": [
+                "*.plain.example.test"
+              ]
+            }
+          ]
+        }
+      },
+      "router-own-11111111": {
+        "rule": "Host(`own.example.test`)",
+        "service": "service-own-11111111",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt"
+        }
+      },
+      "redirect-router-own-11111111": {
+        "rule": "Host(`own.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-own-11111111",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      }
+    },
+    "services": {
+      "service-dispatcher-traefik-lab": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://traefik-lab:80"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-dispatcher-traefik-edge": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://waf-edge:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-own-11111111": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.0.10:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      }
+    },
+    "middlewares": {
+      "secure-headers": {
+        "headers": {
+          "frameDeny": true,
+          "sslRedirect": true,
+          "browserXssFilter": true,
+          "contentTypeNosniff": true,
+          "stsIncludeSubdomains": true,
+          "stsPreload": true,
+          "stsSeconds": 31536000
+        }
+      },
+      "redirect-to-https": {
+        "redirectScheme": {
+          "scheme": "https",
+          "permanent": true
+        }
+      },
+      "lan-only": {
+        "ipAllowList": {
+          "sourceRange": [
+            "10.0.60.0/24"
+          ]
+        }
+      },
+      "redirect-www-shop-example-test": {
+        "redirectRegex": {
+          "regex": "^https?://shop[.]example[.]test(.*)",
+          "replacement": "https://www.shop.example.test${1}",
+          "permanent": true
+        }
+      }
+    }
+  }
+}

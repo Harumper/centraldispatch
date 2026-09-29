@@ -8,6 +8,7 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
+import { resolveCertMode } from '../../services/acme/certMode.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 
 const router = Router();
@@ -86,6 +87,7 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
       traefikId,
       autoSync,
       certificateType,
+      certMode,
       ovhCredentialId,
       positionX,
       positionY,
@@ -109,6 +111,8 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
     // cannot get a publicly trusted cert — the response carries a warning steering to split-DNS.
     const effectiveProvider = isLocalDomain ? 'LOCAL' : 'MANUAL';
     const effectiveCertType = certificateType || 'LETSENCRYPT';
+    // Lot A1: HTTP_PER_HOST only for a public domain (local suffix → DNS_WILDCARD).
+    const mode = await resolveCertMode(domainName, certMode);
 
     const domain = await prisma.domain.create({
       data: {
@@ -118,6 +122,7 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
         traefikId,
         autoSync: autoSync || false,
         certificateType: effectiveCertType,
+        certMode: mode.certMode,
         ovhCredentialId,
         positionX: positionX || 0,
         positionY: positionY || 0,
@@ -165,7 +170,8 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
       ...domain,
       isLocal: isLocalDomain,
       localSetup: isLocalDomain ? { dns: dnsResult } : null,
-      warning: isLocalDomain ? LOCAL_SUFFIX_WARNING : null
+      warning: isLocalDomain ? LOCAL_SUFFIX_WARNING : null,
+      certModeWarning: mode.forced ? mode.reason : null
     };
 
     res.status(201).json(response);
@@ -185,6 +191,11 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
     const updates = req.body;
 
     const previous = await prisma.domain.findUnique({ where: { id } });
+    if (!previous) {
+      return res.status(404).json({ error: 'Domain not found' });
+    }
+    // Lot A1: an internally-resolved domain (local suffix / Technitium zone) stays DNS_WILDCARD.
+    const mode = updates.certMode !== undefined ? await resolveCertMode(previous.name, updates.certMode, previous.certMode) : null;
 
     const domain = await prisma.domain.update({
       where: { id },
@@ -193,6 +204,7 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
         traefikId: updates.traefikId,
         autoSync: updates.autoSync,
         certificateType: updates.certificateType,
+        certMode: mode?.certMode,
         ovhCredentialId: updates.ovhCredentialId,
         syncStatus: updates.syncStatus,
         positionX: updates.positionX,
@@ -231,7 +243,7 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
       });
     }
 
-    res.json(domain);
+    res.json(mode?.forced ? { ...domain, certModeWarning: mode.reason } : domain);
   } catch (error) {
     console.error('Error updating domain:', error);
     res.status(500).json({ error: 'Failed to update domain' });

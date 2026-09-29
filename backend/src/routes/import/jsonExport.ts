@@ -13,6 +13,7 @@ function projectDomain(d: DomainWithRoutes, detail: ExportDetail): Record<string
       description: d.description,
       provider: d.provider,
       certificateType: d.certificateType,
+      certMode: d.certMode,
       traefikId: d.traefikId,
       routes,
     };

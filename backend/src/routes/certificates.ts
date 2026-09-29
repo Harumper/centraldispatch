@@ -54,8 +54,7 @@ router.get('/domain/:domainId/acme-logs', async (req, res) => {
 
 /**
  * Live TLS handshake against the domain's first active route to retrieve the
- * actual certificate Traefik is serving. Works for any cert type
- * (LETSENCRYPT, MANUAL) — answers the question "is the cert really
+ * actual certificate Traefik is serving — answers the question "is the cert really
  * deployed and what does it look like".
  */
 router.get('/domain/:domainId/live', async (req, res) => {

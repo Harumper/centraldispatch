@@ -18,6 +18,7 @@ export interface DomainWithRoutes {
   description: string | null;
   provider: string;
   certificateType: string;
+  certMode?: string;
   traefikId: string | null;
   autoSync: boolean;
   wildcardSans: string[];

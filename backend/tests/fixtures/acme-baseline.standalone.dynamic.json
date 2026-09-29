@@ -1,0 +1,133 @@
+{
+  "http": {
+    "routers": {
+      "router-root-66666666": {
+        "rule": "Host(`solo.example.test`)",
+        "service": "service-root-66666666",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt"
+        }
+      },
+      "redirect-router-root-66666666": {
+        "rule": "Host(`solo.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-root-66666666",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      },
+      "router-grafana-77777777": {
+        "rule": "Host(`grafana.solo.example.test`)",
+        "service": "service-grafana-77777777",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt"
+        },
+        "middlewares": [
+          "rate-limit"
+        ]
+      },
+      "redirect-router-grafana-77777777": {
+        "rule": "Host(`grafana.solo.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-grafana-77777777",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      },
+      "router-any-88888888": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]solo[.]example[.]test$`)",
+        "service": "service-any-88888888",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt"
+        }
+      },
+      "redirect-router-any-88888888": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]solo[.]example[.]test$`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-any-88888888",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      }
+    },
+    "services": {
+      "service-root-66666666": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.1.10:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-grafana-77777777": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.1.11:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-any-88888888": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.1.12:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      }
+    },
+    "middlewares": {
+      "secure-headers": {
+        "headers": {
+          "frameDeny": true,
+          "sslRedirect": true,
+          "browserXssFilter": true,
+          "contentTypeNosniff": true,
+          "stsIncludeSubdomains": true,
+          "stsPreload": true,
+          "stsSeconds": 31536000
+        }
+      },
+      "redirect-to-https": {
+        "redirectScheme": {
+          "scheme": "https",
+          "permanent": true
+        }
+      },
+      "rate-limit": {
+        "rateLimit": {
+          "average": 10,
+          "burst": 20,
+          "period": "1s"
+        }
+      }
+    }
+  }
+}

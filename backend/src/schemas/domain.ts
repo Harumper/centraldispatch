@@ -2,7 +2,7 @@
  * Zod schemas for Domain create/update.
  */
 import { z } from 'zod';
-import { CertificateType } from '@prisma/client';
+import { CertificateType, CertMode } from '@prisma/client';
 import { DomainName, Description } from './common.js';
 
 // `provider` is NOT accepted: it is derived server-side from the name's suffix (LOCAL / MANUAL).
@@ -10,6 +10,8 @@ import { DomainName, Description } from './common.js';
 // can never drift again (a removed/renamed DB value breaks compilation here).
 // Previously a hand-written z.enum with phantom 'CUSTOM'/'SELF_SIGNED'.
 const CertTypeSchema = z.nativeEnum(CertificateType);
+// Lot A1: per-domain ACME mode; the route forces DNS_WILDCARD for internal domains.
+const CertModeSchema = z.nativeEnum(CertMode);
 const WwwRedirectSchema = z.enum(['NONE', 'APEX_TO_WWW', 'WWW_TO_APEX']);
 
 export const CreateDomainSchema = z.object({
@@ -20,6 +22,7 @@ export const CreateDomainSchema = z.object({
   forceHttps: z.boolean().optional(),
   wwwRedirect: WwwRedirectSchema.optional(),
   certificateType: CertTypeSchema.optional(),
+  certMode: CertModeSchema.optional(),
   wildcardSans: z.array(DomainName.or(z.string().regex(/^\*\./))).max(16).optional(),
   ovhCredentialId: z.string().uuid().nullable().optional(),
   positionX: z.number().optional(),

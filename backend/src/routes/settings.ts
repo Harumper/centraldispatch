@@ -203,8 +203,18 @@ router.get('/acme-status', async (req, res) => {
       ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId }, select: { name: true, endpoint: true } })
       : null;
 
+    // Lot A1: "is DNS-01 usable" (hub credential + delegation zone) and how many domains
+    // sit in each ACME mode — the UI (A4) shows a coherent state from these, not from a
+    // global challenge radio.
+    const dns01Configured = !!settings?.ovhCredentialId && !!settings?.acmeDelegationZone;
+    const byMode = await prisma.domain.groupBy({ by: ['certMode'], _count: { _all: true } });
+    const certModes = { DNS_WILDCARD: 0, HTTP_PER_HOST: 0 } as Record<'DNS_WILDCARD' | 'HTTP_PER_HOST', number>;
+    for (const row of byMode) certModes[row.certMode] = row._count._all;
+
     res.json({
       configured: isConfigured && dnsConfigured,
+      dns01Configured,
+      certModes,
       credentialName: credential?.name ?? null,
       credentialEndpoint: credential?.endpoint ?? null,
       acmeDelegationZone: settings?.acmeDelegationZone ?? null,

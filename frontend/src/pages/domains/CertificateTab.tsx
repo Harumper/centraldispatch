@@ -24,13 +24,11 @@ interface CertificateTabProps {
 
 const CERT_TYPES: { value: CertificateType; label: string; desc: string; recommended?: boolean }[] = [
   { value: 'LETSENCRYPT', label: "Let's Encrypt", desc: 'Automatic certificate, publicly trusted. Pair with split-DNS for LAN-only setups (see Documentation → Local DNS).', recommended: true },
-  { value: 'MANUAL', label: 'Manual', desc: 'Manually provided certificate' },
   { value: 'NONE', label: 'None', desc: 'No TLS certificate' },
 ];
 
 const CERT_COLORS: Record<CertificateType, string> = {
   LETSENCRYPT: 'bg-green-500/20 text-green-300',
-  MANUAL: 'bg-gray-500/20 text-gray-300',
   NONE: 'bg-red-500/20 text-red-300',
 };
 
