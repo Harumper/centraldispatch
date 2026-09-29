@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -54,7 +54,10 @@ export default function DomainDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [searchParams] = useSearchParams();
+  // `?tab=dns` deep-links straight to a tab (Settings › DNS local-zones rows).
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(TAB_KEYS.some(k => k.key === requestedTab) ? requestedTab as TabKey : 'general');
   const [formData, setFormData] = useState<DomainFormData>(DOMAIN_FORM_INITIAL);
   const [domainRoutes, setDomainRoutes] = useState<Route[]>([]);
   const [wildcardAnalysis, setWildcardAnalysis] = useState<WildcardAnalysis | null>(null);

@@ -1,6 +1,6 @@
 /** Layout contract of the domain detail page after its migration onto DetailLayout (reference page: rendering unchanged). */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -24,11 +24,11 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
-function renderPage() {
+function renderPage(entry = '/domains/d1') {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ConfirmProvider>
-        <MemoryRouter initialEntries={['/domains/d1']}>
+        <MemoryRouter initialEntries={[entry]}>
           <Routes><Route path="/domains/:id" element={<DomainDetail />} /><Route path="/domains" element={<div data-testid="list" />} /></Routes>
         </MemoryRouter>
       </ConfirmProvider>
@@ -57,6 +57,16 @@ describe('DomainDetail layout contract', () => {
     expect(tabs[4]).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('button', { name: /common:back/ }));
     expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+
+  it('Settings Lot 2: `?tab=dns` deep-links to the DNS tab; an unknown tab falls back to General', async () => {
+    renderPage('/domains/d1?tab=dns');
+    await screen.findByRole('heading', { level: 1, name: 'example.fr' });
+    expect(screen.getByRole('tab', { name: 'domains:tabs.dns' })).toHaveAttribute('aria-selected', 'true');
+    cleanup();
+    renderPage('/domains/d1?tab=nope');
+    await screen.findByRole('heading', { level: 1, name: 'example.fr' });
+    expect(screen.getByRole('tab', { name: 'domains:tabs.general' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('U2: deleting lists the cascade (routes, DNS records, DynHost) and the kept local zone before confirming', async () => {

@@ -8,6 +8,7 @@ const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <di
 vi.mock('./settings/GeneralTab', () => stub('general'));
 vi.mock('./settings/AcmeSection', () => stub('acme'));
 vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
+vi.mock('./settings/LocalZonesSection', () => stub('local-zones'));
 vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
 vi.mock('./settings/ContainerUpdatesSection', () => stub('container-updates'));
 vi.mock('./settings/TraefikImageSection', () => stub('traefik-image'));
@@ -35,9 +36,11 @@ describe('Settings composition', () => {
     expect(screen.getByTestId('acme')).toBeInTheDocument();
     expect(screen.queryByTestId('dns-settings')).toBeNull();
     expect(screen.queryByTestId('maintenance-localDns')).toBeNull();
+    expect(screen.queryByTestId('local-zones')).toBeNull();
     await user.click(tab('dns'));
     expect(screen.getByTestId('dns-settings')).toBeInTheDocument();
     expect(screen.getByTestId('maintenance-localDns')).toBeInTheDocument();
+    expect(screen.getByTestId('local-zones')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /dnsTab\.technitiumUi/ })).toHaveAttribute('href', expect.stringContaining(':23080'));
     expect(screen.queryByTestId('acme')).toBeNull();
   });

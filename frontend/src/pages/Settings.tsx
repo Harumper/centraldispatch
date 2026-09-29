@@ -16,6 +16,7 @@ import ImportExportSection from './settings/ImportExportSection';
 import SnapshotsSection from './settings/SnapshotsSection';
 import DnsSettingsSection from './settings/DnsSettingsSection';
 import MaintenanceSection from './settings/MaintenanceSection';
+import LocalZonesSection from './settings/LocalZonesSection';
 import TraefikImageSection from './settings/TraefikImageSection';
 import PrometheusSdSection from './settings/PrometheusSdSection';
 import AccountTab from './settings/AccountTab';
@@ -68,6 +69,7 @@ export default function Settings() {
         {activeTab === 'dns' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <DnsSettingsSection />
+            <LocalZonesSection />
             <MaintenanceSection groups={['localDns']} />
             <div>
               <a href={`http://${window.location.hostname}:23080`} target="_blank" rel="noreferrer"

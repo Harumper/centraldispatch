@@ -102,6 +102,13 @@
   },
   "dnsTab": {
     "technitiumUi": "Interface Technitium",
-    "perDomainNote": "Les zones par domaine (enregistrements, bloqueur TXT, résolution interne) se gèrent dans l’onglet DNS de chaque domaine."
+    "perDomainNote": "Les zones par domaine (enregistrements, bloqueur TXT, résolution interne) se gèrent dans l’onglet DNS de chaque domaine.",
+    "zones": {
+      "title": "Zones locales",
+      "empty": "Aucun domaine n’est résolu en interne pour l’instant. Créez la zone depuis l’onglet DNS d’un domaine (ou dans l’assistant de création) pour le voir apparaître ici.",
+      "technitiumZones": "Zones Technitium",
+      "localDomains": "Domaines locaux",
+      "unchecked": "Pas encore vérifié"
+    }
   }
 }

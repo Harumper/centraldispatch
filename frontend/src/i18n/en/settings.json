@@ -102,6 +102,13 @@
   },
   "dnsTab": {
     "technitiumUi": "Technitium UI",
-    "perDomainNote": "Per-domain zones (records, TXT blocker, internal-resolution toggle) live in each domain’s DNS tab."
+    "perDomainNote": "Per-domain zones (records, TXT blocker, internal-resolution toggle) live in each domain’s DNS tab.",
+    "zones": {
+      "title": "Local zones",
+      "empty": "No domain is resolved internally yet. Create the zone from a domain’s DNS tab (or during the creation wizard) to make it appear here.",
+      "technitiumZones": "Technitium zones",
+      "localDomains": "Local domains",
+      "unchecked": "Not checked yet"
+    }
   }
 }
