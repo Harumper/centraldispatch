@@ -66,6 +66,7 @@ interface RouteWithService {
     lbHealthInterval: string;
     lbHealthTimeout: string;
     healthCheckMethod?: string;
+    archivedAt?: Date | string | null;
   } | null;
 }
 
@@ -115,6 +116,12 @@ export function generateDomainRoutes(
 
   for (const domain of instance.domains) {
     for (const route of domain.routes) {
+      // Safety net (the DB query already filters): a route without a live service is
+      // a ghost of a deleted/archived service — never route it to a dead target.
+      if (!route.service || route.service.archivedAt) {
+        console.warn(`[Config] Route "${route.name}" (${domain.name}) has no live service — skipped`);
+        continue;
+      }
       const slug: string = route.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
       const uniqueSuffix: string = route.id.slice(0, 8);
       const routerName: string = `router-${slug}-${uniqueSuffix}`;

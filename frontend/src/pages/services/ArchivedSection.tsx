@@ -9,8 +9,12 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import type { Service } from '../../types/models';
+import { deletionMessage } from '../../lib/deletionImpact';
 import type { AxiosResponse, AxiosError } from 'axios';
 import { formatDate } from '../../utils/formatDate';
+
+/** GET /services/archived adds the count of the routes kept attached while archived. */
+type ArchivedService = Service & { _count?: { routes: number } };
 
 interface ArchivedSectionProps {
   isExpanded: boolean;
@@ -22,7 +26,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
   const queryClient = useQueryClient();
   const confirm = useConfirm();
 
-  const { data: archivedServices } = useQuery<Service[]>({
+  const { data: archivedServices } = useQuery<ArchivedService[]>({
     queryKey: ['services-archived'],
     queryFn: () => serviceApi.getArchivedServices().then((res: AxiosResponse) => res.data),
   });
@@ -48,6 +52,12 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
     onError: (error: AxiosError<{ error?: string }>) => {
       toast.error(error.response?.data?.error || t('common:errors.deleteFailed'));
     },
+  });
+
+  // U2 wording: what goes in cascade (Route.serviceId ON DELETE CASCADE).
+  const permanentDeleteMessage = (service: ArchivedService) => deletionMessage({
+    intro: t('services:archiveSection.deleteConfirm'),
+    impacts: [{ count: service._count?.routes ?? 0, singular: t('services:archiveSection.routeSingular'), plural: t('services:archiveSection.routePlural'), effect: t('services:archiveSection.routesDeletedEffect') }],
   });
 
   const purgeAllMutation = useMutation({
@@ -122,7 +132,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                   <ArrowUturnLeftIcon className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={async () => { if (await confirm({ title: t('services:archiveSection.deleteService'), message: t('services:archiveSection.deleteConfirm'), confirmLabel: t('common:delete'), variant: 'danger' })) permanentDeleteMutation.mutate(service.id); }}
+                  onClick={async () => { if (await confirm({ title: t('services:archiveSection.deleteService'), message: permanentDeleteMessage(service), confirmLabel: t('common:delete'), variant: 'danger' })) permanentDeleteMutation.mutate(service.id); }}
                   disabled={permanentDeleteMutation.isPending}
                   className="p-1.5 text-red-400 hover:bg-red-500/10 rounded"
                   title={t('common:delete')}

@@ -143,7 +143,7 @@
     "deletionTitle": "Supprimer ce qui a des dépendances",
     "deletionDesc": "Les suppressions tiennent compte des dépendances, de la même façon pour toutes les entités.",
     "deletionBullet1": "Domaine : la confirmation liste ce qui part avec lui — routes (les services sont conservés), enregistrements DNS, configuration DynHost ; la zone DNS interne est conservée et se retire depuis l'onglet DNS si elle n'est plus utile.",
-    "deletionBullet2": "Service : l'archivage détache ses routes ; restaurable jusqu'à la rétention de purge.",
+    "deletionBullet2": "Service : l'archivage garde ses routes attachées mais muettes (elles cessent de router et reviennent à la restauration) ; restaurable jusqu'à la rétention de purge, puis supprimé avec ses routes.",
     "deletionBullet3": "Instance : refusée tant que des domaines lui sont assignés ou que des dispatchers enfants existent — détachez ou ré-attachez d'abord.",
     "deletionBullet4": "Identifiant OVH : refusé tant qu'il est l'identifiant d'émission ACME ou que des domaines y sont liés. Backend : refusé tant qu'il est attaché à un service. Preset de middleware : refusé tant que des routes le référencent."
   },

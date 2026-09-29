@@ -69,10 +69,9 @@ async function purgeArchivedServices({ purgeAfterDays }: Retention): Promise<num
   if (expired.length === 0) return 0;
 
   for (const service of expired) {
-    await prisma.$transaction([
-      prisma.serviceBackend.deleteMany({ where: { serviceId: service.id } }),
-      prisma.service.delete({ where: { id: service.id } })
-    ]);
+    // Route.serviceId and ServiceBackend.serviceId are ON DELETE CASCADE: the
+    // archived service's (silenced) routes go with it — no orphan left behind.
+    await prisma.service.delete({ where: { id: service.id } });
     console.log(`[ArchiveCleanup] Purged service "${service.name}" (archived > ${purgeAfterDays} days)`);
   }
 

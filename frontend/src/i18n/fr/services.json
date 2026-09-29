@@ -184,6 +184,9 @@
     "serviceRestored": "Service restauré",
     "servicePermanentlyDeleted": "Service supprimé définitivement",
     "deleteService": "Supprimer le service",
-    "deleteConfirm": "Supprimer définitivement ce service ?"
+    "deleteConfirm": "Supprimer définitivement ce service ?",
+    "routeSingular": "route",
+    "routePlural": "routes",
+    "routesDeletedEffect": "seront supprimées avec lui"
   }
 }

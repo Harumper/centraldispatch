@@ -87,7 +87,7 @@ export default function ServiceDetail() {
     if (!service) return;
     const message = deletionMessage({
       intro: `Archive "${service.name}"?`,
-      impacts: [{ count: service.routes?.length ?? 0, singular: 'route', effect: 'will be detached and stop routing until the service is restored' }],
+      impacts: [{ count: service.routes?.length ?? 0, singular: 'route', effect: 'will stop routing until the service is restored (kept attached)' }],
       footer: 'It can be restored within 30 days; after that it is purged permanently.',
     });
     if (await confirm({ title: 'Archive service', message, confirmLabel: 'Archive', variant: 'warning' })) {

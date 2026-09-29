@@ -469,7 +469,9 @@ model Route {
   domain          Domain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
 
   serviceId       String?
-  service         Service?    @relation(fields: [serviceId], references: [id])
+  // Deleting a service deletes its routes: a route without a live service must never
+  // exist (SET NULL used to leave enabled 'ghost' routes that the generator still emitted).
+  service         Service?    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   type            RouteType   @default(HTTP)
   subdomain       String      @default("@")

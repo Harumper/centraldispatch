@@ -21,6 +21,7 @@ import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/netwo
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
 import { lanOnlyPolicy } from './traefik/lanOnly.js';
+import { LIVE_ROUTE_WHERE } from './traefik/liveRoutes.js';
 import { localZoneNames } from './dns/localZoneMarker.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
 import type { CredentialContext, InstanceForDeploy, DockerComposeStructure } from './traefik/containerManager.js';
@@ -51,7 +52,9 @@ class TraefikService {
           domains: {
             include: {
               routes: {
-                where: { enabled: true },
+                // Only routes with a LIVE service are routable: an orphan (serviceId NULL)
+                // or an archived service's route must never reach Traefik.
+                where: LIVE_ROUTE_WHERE,
                 include: {
                   service: {
                     include: {
@@ -67,7 +70,7 @@ class TraefikService {
             include: {
               domains: {
                 include: {
-                  routes: { where: { enabled: true } }  // Include routes to check if domain has active routes
+                  routes: { where: LIVE_ROUTE_WHERE }  // Include routes to check if domain has active routes
                 }
               },
               entryPoints: true  // Include entry points to determine child's internal port
