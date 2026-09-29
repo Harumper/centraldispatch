@@ -11,6 +11,7 @@ import { decrypt } from '../../utils/encryption.js';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal, controlNetworkName } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 import { isAcmeEmitter } from './acmeEmitter.js';
+import { needsDnsResolver, type InstanceCertScope } from './acmeModes.js';
 import { STATIC_HASH_LABEL, ENV_FINGERPRINT_LABEL, hashText, envFingerprint } from './staticDrift.js';
 
 // A3/NONROOT: UID/GID non-root des instances Traefik générées. Valeurs arbitraires
@@ -38,8 +39,8 @@ export async function ensureImagePulled(image: string): Promise<void> {
   });
 }
 
-/** Instance from Prisma with config and entryPoints relations */
-export interface InstanceForDeploy {
+/** Instance from Prisma with config and entryPoints relations (+ domains' certMode, A2) */
+export interface InstanceForDeploy extends InstanceCertScope {
   id: string;
   name: string;
   role: string;
@@ -117,7 +118,9 @@ function buildDnsEnvVars(credentialContext: CredentialContext, instance: Instanc
   const { globalSettings, ovhCredential } = credentialContext;
   const env: string[] = [];
 
-  if (globalSettings?.acmeChallengeType === 'DNS' && ovhCredential) {
+  // A2: only the DNS-01 resolver needs OVH_*. An instance whose domains are all
+  // HTTP_PER_HOST declares no DNS-01 resolver → no credential in its env.
+  if (globalSettings?.acmeChallengeType === 'DNS' && ovhCredential && needsDnsResolver(instance)) {
     env.push(`OVH_ENDPOINT=${ovhCredential.endpoint || 'ovh-eu'}`);
     env.push(`OVH_APPLICATION_KEY=${decrypt(ovhCredential.appKey)}`);
     env.push(`OVH_APPLICATION_SECRET=${decrypt(ovhCredential.appSecret)}`);

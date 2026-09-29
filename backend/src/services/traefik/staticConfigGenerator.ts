@@ -4,9 +4,10 @@
  * from an instance and global settings.
  */
 import { isAcmeEmitter } from './acmeEmitter.js';
+import { DNS_RESOLVER, HTTP_RESOLVER, DEFAULT_ACME_STORAGE, HTTP_ACME_STORAGE, needsDnsResolver, needsHttpResolver, type InstanceCertScope } from './acmeModes.js';
 
-/** Instance with entryPoints, config, and hierarchy info from Prisma */
-interface InstanceForStaticConfig {
+/** Instance with entryPoints, config, and hierarchy info from Prisma (+ domains' certMode, A2) */
+interface InstanceForStaticConfig extends InstanceCertScope {
   name: string;
   role: string;
   parentId: string | null;
@@ -96,6 +97,76 @@ interface TraefikStaticConfig {
   log: { level: string };
   certificatesResolvers?: Record<string, unknown>;
   [key: string]: unknown;
+}
+
+/**
+ * Certificate resolvers of an emitting instance (A2):
+ *  - `letsencrypt` (unchanged: challenge from the global settings, acme.json) when any
+ *    domain in scope is DNS_WILDCARD, or when the instance has no domain yet;
+ *  - `letsencrypt-http` (HTTP-01 on the HTTP entry point, acme-http.json) when any
+ *    domain in scope is HTTP_PER_HOST. Both coexist on a mixed instance.
+ * Returns null (with a warning) when no ACME email is configured.
+ */
+function buildCertResolvers(instance: InstanceForStaticConfig, globalSettings: GlobalSettingsForStaticConfig | null): Record<string, unknown> | null {
+  // Find HTTP entry point for ACME challenge
+  const httpEntryPoint: string = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP')?.name || 'web';
+
+  // Priority: Instance email > Global settings email > null (will cause validation error)
+  const acmeEmail: string | null = instance.config?.acmeEmail || globalSettings?.acmeEmail || null;
+  const acmeServer: string = globalSettings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory';
+
+  // Only add certificate resolvers if email is configured
+  if (!acmeEmail) {
+    // Log warning but don't add invalid config
+    console.warn(`[TraefikService] No ACME email configured for instance ${instance.name}. Let's Encrypt will not work.`);
+    return null;
+  }
+
+  const resolvers: Record<string, unknown> = {};
+
+  if (needsDnsResolver(instance)) {
+    const acmeConfig: Record<string, unknown> = {
+      email: acmeEmail,
+      storage: instance.config?.acmeStorage || DEFAULT_ACME_STORAGE,
+      caServer: acmeServer,
+    };
+
+    // Choose between HTTP and DNS challenge based on settings
+    const challengeType: string = globalSettings?.acmeChallengeType || 'HTTP';
+
+    if (challengeType === 'DNS' && globalSettings?.dnsProvider) {
+      // DNS-01 Challenge
+      const dnsProvider: string = globalSettings.dnsProvider.toLowerCase();
+      acmeConfig.dnsChallenge = {
+        provider: dnsProvider,
+        propagation: {
+          delayBeforeChecks: `${globalSettings?.dnsDelayBeforeCheck || 30}s`
+        },
+        resolvers: globalSettings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53']
+      };
+    } else {
+      // HTTP-01 Challenge (default)
+      acmeConfig.httpChallenge = {
+        entryPoint: httpEntryPoint
+      };
+    }
+    resolvers[DNS_RESOLVER] = { acme: acmeConfig };
+  }
+
+  if (needsHttpResolver(instance)) {
+    // Per-host certificates via HTTP-01: no DNS credential, no wildcard, own storage
+    // file (Traefik wants one storage per resolver). Routers bind to it in Lot A3.
+    resolvers[HTTP_RESOLVER] = {
+      acme: {
+        email: acmeEmail,
+        storage: HTTP_ACME_STORAGE,
+        caServer: acmeServer,
+        httpChallenge: { entryPoint: httpEntryPoint },
+      },
+    };
+  }
+
+  return resolvers;
 }
 
 /**
@@ -200,50 +271,8 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
   // EXP02-ACME: the SAME predicate now gates OVH_* env injection (composeGenerator)
   // so emission and injection can never diverge again. Behaviour unchanged here.
   if (isAcmeEmitter(instance)) {
-    // Find HTTP entry point for ACME challenge
-    const httpEntryPoint: string = instance.entryPoints?.find(ep => ep.routingMode === 'HTTP')?.name || 'web';
-
-    // Priority: Instance email > Global settings email > null (will cause validation error)
-    const acmeEmail: string | null = instance.config?.acmeEmail || globalSettings?.acmeEmail || null;
-    const acmeServer: string = globalSettings?.acmeServer || 'https://acme-v02.api.letsencrypt.org/directory';
-
-    // Only add certificate resolver if email is configured
-    if (acmeEmail) {
-      const acmeConfig: Record<string, unknown> = {
-        email: acmeEmail,
-        storage: instance.config?.acmeStorage || '/letsencrypt/acme.json',
-        caServer: acmeServer,
-      };
-
-      // Choose between HTTP and DNS challenge based on settings
-      const challengeType: string = globalSettings?.acmeChallengeType || 'HTTP';
-
-      if (challengeType === 'DNS' && globalSettings?.dnsProvider) {
-        // DNS-01 Challenge
-        const dnsProvider: string = globalSettings.dnsProvider.toLowerCase();
-        acmeConfig.dnsChallenge = {
-          provider: dnsProvider,
-          propagation: {
-            delayBeforeChecks: `${globalSettings?.dnsDelayBeforeCheck || 30}s`
-          },
-          resolvers: globalSettings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53']
-        };
-      } else {
-        // HTTP-01 Challenge (default)
-        acmeConfig.httpChallenge = {
-          entryPoint: httpEntryPoint
-        };
-      }
-
-      config.certificatesResolvers = {
-        letsencrypt: {
-          acme: acmeConfig
-        }
-      };
-    } else {
-      // Log warning but don't add invalid config
-      console.warn(`[TraefikService] No ACME email configured for instance ${instance.name}. Let's Encrypt will not work.`);
-    }
+    const resolvers = buildCertResolvers(instance, globalSettings);
+    if (resolvers) config.certificatesResolvers = resolvers;
   }
 
   // Prometheus metrics — expose Traefik's own data-plane metrics on a

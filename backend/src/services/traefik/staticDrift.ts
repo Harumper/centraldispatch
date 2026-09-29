@@ -16,6 +16,7 @@
  */
 import crypto from 'crypto';
 import { isAcmeEmitter, type AcmeEmitterInstance } from './acmeEmitter.js';
+import { needsDnsResolver, type InstanceCertScope } from './acmeModes.js';
 import type { CredentialContext } from './composeGenerator.js';
 
 export const STATIC_HASH_LABEL = 'traefik-manager.static-hash';
@@ -30,8 +31,9 @@ export function hashText(text: string): string {
  * (rotation bumps updatedAt). Never the secret values. 'none' when the instance
  * receives no OVH_* (not an emitter, or HTTP challenge, or no credential).
  */
-export function envFingerprint(ctx: CredentialContext, instance: AcmeEmitterInstance): string {
-  const injected = isAcmeEmitter(instance) && ctx.globalSettings?.acmeChallengeType === 'DNS' && !!ctx.ovhCredential;
+export function envFingerprint(ctx: CredentialContext, instance: AcmeEmitterInstance & InstanceCertScope): string {
+  // Same predicate as composeGenerator.buildDnsEnvVars (A2: needs a DNS_WILDCARD domain).
+  const injected = isAcmeEmitter(instance) && ctx.globalSettings?.acmeChallengeType === 'DNS' && !!ctx.ovhCredential && needsDnsResolver(instance);
   if (!injected || !ctx.ovhCredential) return hashText('none');
   const cred = ctx.ovhCredential as { id?: string; updatedAt?: Date | string | null };
   const updated = cred.updatedAt instanceof Date ? cred.updatedAt.toISOString() : String(cred.updatedAt ?? '');

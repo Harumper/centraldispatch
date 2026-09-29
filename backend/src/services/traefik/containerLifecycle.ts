@@ -36,10 +36,10 @@ async function computeStaticDrift(instance: { id: string; role: string; parentId
     fs.readFile(staticPath, 'utf-8').catch(() => null),
     fs.stat(staticPath).catch(() => null),
     getSettings().catch(() => null),
-    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } } } }),
+    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true } }, children: { select: { domains: { select: { certMode: true } } } } } }),
   ]);
   const ovhCredential = settings?.ovhCredentialId ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId } }).catch(() => null) : null;
-  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [] });
+  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [], domains: withEps?.domains ?? [], children: withEps?.children ?? [] });
   return evaluateStaticDrift({
     labels: inspect.Config?.Labels,
     desiredStaticHash: content === null ? null : hashText(content),
@@ -217,7 +217,7 @@ export async function updateInstance(
 ): Promise<UpdateResult> {
   const instance = await prisma.traefikInstance.findUnique({
     where: { id: instanceId },
-    include: { config: true, entryPoints: true }
+    include: { config: true, entryPoints: true, domains: { select: { certMode: true } }, children: { select: { domains: { select: { certMode: true } } } } }
   });
 
   if (!instance) {
