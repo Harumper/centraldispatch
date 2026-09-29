@@ -3,7 +3,7 @@
   "subtitle": "Manage your OVH API credentials for DNS management",
   "addCredential": "Add Credential",
   "noCredentials": "No OVH credentials configured",
-  "domainsLinked": "Domains linked",
+  "domainsLinked": "DynHost domain(s)",
   "details": "Credential Details",
   "testConnection": "Test Connection",
   "endpoint": "Endpoint",
@@ -20,7 +20,7 @@
     "status": "Status",
     "created": "Created",
     "lastUsed": "Last Used",
-    "domains": "Linked Domains"
+    "domains": "Domains using it (DynHost OVH_API)"
   },
   "secrets": {
     "updateSecrets": "Update Secrets",
@@ -50,7 +50,7 @@
   },
   "advanced": {
     "deleteCredential": "Delete Credential",
-    "unlinkDomainsFirst": "Unlink the {{count}} linked domain(s) from this credential before deleting.",
+    "unlinkDomainsFirst": "Used by the DynHost (OVH_API) of {{count}} domain(s): switch their DynHost or pick another credential in each domain’s DynHost tab before deleting.",
     "hubBlocked": "This credential is the ACME emission credential (hub): deleting it would stop every certificate issuance and renewal. Select another credential in Settings → ACME first."
   }
 }

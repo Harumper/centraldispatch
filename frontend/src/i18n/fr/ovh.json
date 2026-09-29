@@ -3,7 +3,7 @@
   "subtitle": "Gérez vos identifiants API OVH pour la gestion DNS",
   "addCredential": "Ajouter un identifiant",
   "noCredentials": "Aucun identifiant OVH configuré",
-  "domainsLinked": "Domaines liés",
+  "domainsLinked": "domaine(s) DynHost",
   "details": "Détails de l'identifiant",
   "testConnection": "Tester la connexion",
   "endpoint": "Point d'accès",
@@ -20,7 +20,7 @@
     "status": "Statut",
     "created": "Créé le",
     "lastUsed": "Dernière utilisation",
-    "domains": "Domaines liés"
+    "domains": "Domaines qui l’utilisent (DynHost OVH_API)"
   },
   "secrets": {
     "updateSecrets": "Mettre à jour les secrets",
@@ -50,7 +50,7 @@
   },
   "advanced": {
     "deleteCredential": "Supprimer l'identifiant",
-    "unlinkDomainsFirst": "Dissociez d'abord les {{count}} domaine(s) liés à cet identifiant.",
+    "unlinkDomainsFirst": "Utilisé par le DynHost (OVH_API) de {{count}} domaine(s) : changez leur DynHost ou choisissez un autre identifiant dans l’onglet DynHost de chaque domaine avant de supprimer.",
     "hubBlocked": "Cet identifiant est l'identifiant d'émission ACME (hub) : le supprimer arrêterait l'émission et le renouvellement de tous les certificats. Choisissez d'abord un autre identifiant dans Réglages → ACME."
   }
 }

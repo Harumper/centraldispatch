@@ -173,14 +173,14 @@ function DomainsTab({ domains, navigate }: DomainsTabProps) {
     return (
       <div className="text-center py-12">
         <GlobeAltIcon className="h-10 w-10 text-content-muted mx-auto mb-3" />
-        <p className="text-content-secondary">No domains linked to this credential</p>
-        <p className="text-sm text-content-muted mt-1">Assign this credential to a domain in the domain settings.</p>
+        <p className="text-content-secondary">No domain uses this credential</p>
+        <p className="text-sm text-content-muted mt-1">A domain uses a credential only for a DynHost in OVH_API mode (domain → DynHost tab). ACME uses the hub credential from Settings → ACME.</p>
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">Linked Domains</h3>
+      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">Domains using it (DynHost OVH_API)</h3>
       {domains.map((d) => (
         <button key={d.id} onClick={() => navigate(`/domains/${d.id}`)}
           className="w-full flex items-center justify-between p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/50 transition-colors text-left">

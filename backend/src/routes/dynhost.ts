@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import prisma from '../config/database.js';
+import { clearPhantomCredentialLink } from '../utils/credentialUsage.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import {
   getPublicIp,
@@ -183,6 +184,10 @@ router.post('/domain/:domainId', requirePermission('domains:write'), validateBod
       });
     }
 
+
+    // A DynHost that is not OVH_API does not read the domain's credential link: drop it
+    // so switching away from OVH_API leaves no phantom dependency on the credential.
+    await clearPhantomCredentialLink(domainId, provider);
     res.json({
       ...config,
       username: '********',
@@ -211,6 +216,8 @@ router.delete('/domain/:domainId', requirePermission('domains:write'), async (re
     await prisma.dynHostConfig.delete({
       where: { domainId }
     });
+    // Without a DynHost nothing reads the credential link: clear it (no phantom left).
+    await clearPhantomCredentialLink(domainId, null);
 
     await logAudit({
       action: AuditAction.DELETE,

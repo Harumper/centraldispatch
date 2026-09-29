@@ -8,6 +8,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateOvhCredentialSchema, UpdateOvhCredentialSchema } from '../../schemas/ovh.js';
 import { getSettings } from '../../services/appSettingsService.js';
 import { dependencyConflict, type Dependency } from '../../utils/deletionGuard.js';
+import { realCredentialUsageWhere } from '../../utils/credentialUsage.js';
 
 const router = Router();
 
@@ -23,12 +24,11 @@ router.get('/credentials', async (req, res) => {
         lastUsedAt: true,
         lastError: true,
         createdAt: true,
-        _count: {
-          select: { domains: true }
-        }
       }
     });
-    res.json(credentials);
+    // Only real usage counts (DynHost OVH_API) — a phantom link is not a dependency.
+    const counts = await Promise.all(credentials.map(c => prisma.domain.count({ where: realCredentialUsageWhere(c.id) })));
+    res.json(credentials.map((c, i) => ({ ...c, _count: { domains: counts[i] } })));
   } catch (error) {
     console.error('Error fetching credentials:', error);
     res.status(500).json({ error: 'Failed to fetch credentials' });
@@ -48,18 +48,18 @@ router.get('/credentials/:id', async (req, res) => {
         lastUsedAt: true,
         lastError: true,
         createdAt: true,
+        // Domains that really use it (DynHost OVH_API); phantom links are not listed.
         domains: {
+          where: { dynHost: { is: { provider: 'OVH_API' } } },
           select: { id: true, name: true }
         },
-        _count: {
-          select: { domains: true }
-        }
       }
     });
 
     if (!credential) {
       return res.status(404).json({ error: 'Credential not found' });
     }
+    Object.assign(credential, { _count: { domains: credential.domains.length } });
 
     res.json(credential);
   } catch (error) {
@@ -161,17 +161,19 @@ router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, r
   try {
     const { id } = req.params;
 
-    // U2: detach-first. Domains (DynHost / per-domain credential) and, above all,
-    // the ACME hub credential (AppSettings.ovhCredentialId): deleting it would
-    // break the DNS-01 challenge of EVERY certificate on the Master.
-    const domains = await prisma.domain.findMany({ where: { ovhCredentialId: id }, select: { id: true, name: true } });
+    // U2: detach-first, on REAL usage only. Two readers exist: the ACME hub
+    // credential (AppSettings.ovhCredentialId — deleting it would break the DNS-01
+    // challenge of EVERY certificate on the Master) and a domain's DynHost in OVH_API
+    // mode. A Domain.ovhCredentialId on a native/absent DynHost is a phantom link
+    // (legacy domain form) and must not block anything.
+    const domains = await prisma.domain.findMany({ where: realCredentialUsageWhere(id), select: { id: true, name: true } });
     const settings = await getSettings();
     const deps: Dependency[] = [];
     if (settings.ovhCredentialId === id) {
       deps.push({ kind: 'ACME hub', count: 1, items: [{ name: 'Settings → ACME emission credential' }], hint: 'Select another emission credential in Settings → ACME first; deleting this one would stop every certificate issuance and renewal.' });
     }
     if (domains.length > 0) {
-      deps.push({ kind: 'domains', count: domains.length, items: domains, hint: 'Unlink these domains from the credential first.' });
+      deps.push({ kind: 'domains using it for DynHost (OVH_API)', count: domains.length, items: domains, hint: 'Switch their DynHost to another mode or pick another credential in each domain\'s DynHost tab first.' });
     }
     if (deps.length > 0) {
       const name = (await prisma.ovhCredential.findUnique({ where: { id }, select: { name: true } }))?.name ?? id;

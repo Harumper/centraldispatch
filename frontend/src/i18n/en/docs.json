@@ -145,7 +145,7 @@
     "deletionBullet1": "Domain: the confirmation lists what goes with it — routes (services are kept), DNS records, DynHost configuration; the internal DNS zone is kept and must be removed from the DNS tab if no longer needed.",
     "deletionBullet2": "Service: archiving keeps its routes attached but silenced (they stop routing, and come back on restore); restorable until the purge retention, then deleted with its routes.",
     "deletionBullet3": "Instance: refused while domains are assigned or child dispatchers exist — detach or re-parent first.",
-    "deletionBullet4": "OVH credential: refused while it is the ACME emission credential or while domains are linked. Backend: refused while attached to a service. Middleware preset: refused while routes reference it."
+    "deletionBullet4": "OVH credential: refused while it is the ACME emission credential or while a domain's DynHost (OVH_API) uses it — a stale link on a domain without such a DynHost does not count. Backend: refused while attached to a service. Middleware preset: refused while routes reference it."
   },
   "services": {
     "title": "Services",
