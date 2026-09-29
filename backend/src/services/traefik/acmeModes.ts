@@ -44,3 +44,42 @@ export function needsDnsResolver(instance: InstanceCertScope): boolean {
 export function needsHttpResolver(instance: InstanceCertScope): boolean {
   return certModesInScope(instance).httpPerHost > 0;
 }
+
+// ---- Lot A3: per-domain routing decisions ----
+
+export type ResolverName = typeof DNS_RESOLVER | typeof HTTP_RESOLVER;
+
+/** HTTP_PER_HOST → `letsencrypt-http`; anything else (DNS_WILDCARD, legacy rows) → `letsencrypt`. */
+export function resolverForDomain(domain: DomainCertMode): ResolverName {
+  return domain.certMode === 'HTTP_PER_HOST' ? HTTP_RESOLVER : DNS_RESOLVER;
+}
+
+export function isPerHostDomain(domain: DomainCertMode): boolean {
+  return domain.certMode === 'HTTP_PER_HOST';
+}
+
+export interface PerHostTargets {
+  /** Root first, then each concrete host of an active route, deduplicated, in route order. */
+  hosts: string[];
+  /** Routes whose subdomain is a wildcard (`*`, `*.api`): no host can be derived → no router, no cert. */
+  skipped: string[];
+}
+
+/**
+ * Hosts a per-host (HTTP-01) domain issues certificates for. Traefik derives the
+ * certificate name from an explicit Host() rule, so only concrete hosts can be routed:
+ * the root and every `sub.domain` of an active route. A wildcard route cannot be
+ * served in this mode (assumed limitation of HTTP_PER_HOST).
+ */
+export function perHostTargets(domain: { name: string; routes?: Array<{ subdomain?: string | null; name?: string }> | null }): PerHostTargets {
+  const hosts: string[] = [domain.name];
+  const skipped: string[] = [];
+  for (const route of domain.routes ?? []) {
+    const sub = (route.subdomain ?? '@').trim();
+    if (sub === '' || sub === '@') continue;
+    if (sub.startsWith('*')) { skipped.push(route.name ?? sub); continue; }
+    const host = `${sub}.${domain.name}`;
+    if (!hosts.includes(host)) hosts.push(host);
+  }
+  return { hosts, skipped };
+}

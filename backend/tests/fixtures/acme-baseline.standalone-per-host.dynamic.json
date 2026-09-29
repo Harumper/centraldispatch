@@ -1,0 +1,165 @@
+{
+  "http": {
+    "routers": {
+      "router-root-c1c1c1c1": {
+        "rule": "Host(`solo.example.test`)",
+        "service": "service-root-c1c1c1c1",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt-http"
+        }
+      },
+      "redirect-router-root-c1c1c1c1": {
+        "rule": "Host(`solo.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-root-c1c1c1c1",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      },
+      "router-grafana-c2c2c2c2": {
+        "rule": "Host(`grafana.solo.example.test`)",
+        "service": "service-grafana-c2c2c2c2",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt-http"
+        },
+        "middlewares": [
+          "rate-limit"
+        ]
+      },
+      "redirect-router-grafana-c2c2c2c2": {
+        "rule": "Host(`grafana.solo.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-grafana-c2c2c2c2",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      },
+      "router-any-c3c3c3c3": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]solo[.]example[.]test$`)",
+        "service": "service-any-c3c3c3c3",
+        "entryPoints": [
+          "websecure"
+        ],
+        "priority": 0,
+        "tls": {
+          "certResolver": "letsencrypt-http"
+        }
+      },
+      "redirect-router-any-c3c3c3c3": {
+        "rule": "HostRegexp(`^[a-z0-9.-]+[.]solo[.]example[.]test$`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "service": "service-any-c3c3c3c3",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-to-https"
+        ],
+        "priority": 0
+      },
+      "redirect-www-solo-example-test-https": {
+        "rule": "Host(`solo.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "websecure"
+        ],
+        "middlewares": [
+          "redirect-www-solo-example-test"
+        ],
+        "service": "service-root-c1c1c1c1",
+        "tls": {
+          "certResolver": "letsencrypt-http"
+        },
+        "priority": 10000
+      },
+      "redirect-www-solo-example-test-http": {
+        "rule": "Host(`solo.example.test`) && !PathPrefix(`/.well-known/acme-challenge/`)",
+        "entryPoints": [
+          "web"
+        ],
+        "middlewares": [
+          "redirect-www-solo-example-test"
+        ],
+        "service": "service-root-c1c1c1c1",
+        "priority": 10000
+      }
+    },
+    "services": {
+      "service-root-c1c1c1c1": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.1.10:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-grafana-c2c2c2c2": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.1.11:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-any-c3c3c3c3": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://10.0.1.12:8080"
+            }
+          ],
+          "passHostHeader": true
+        }
+      }
+    },
+    "middlewares": {
+      "secure-headers": {
+        "headers": {
+          "frameDeny": true,
+          "sslRedirect": true,
+          "browserXssFilter": true,
+          "contentTypeNosniff": true,
+          "stsIncludeSubdomains": true,
+          "stsPreload": true,
+          "stsSeconds": 31536000
+        }
+      },
+      "redirect-to-https": {
+        "redirectScheme": {
+          "scheme": "https",
+          "permanent": true
+        }
+      },
+      "rate-limit": {
+        "rateLimit": {
+          "average": 10,
+          "burst": 20,
+          "period": "1s"
+        }
+      },
+      "redirect-www-solo-example-test": {
+        "redirectRegex": {
+          "regex": "^https?://solo[.]example[.]test(.*)",
+          "replacement": "https://www.solo.example.test${1}",
+          "permanent": true
+        }
+      }
+    }
+  }
+}

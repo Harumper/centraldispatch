@@ -63,6 +63,7 @@ export interface TraefikUdpRouterConfig {
 interface DomainForDynamicConfig {
   name: string;
   certificateType: string;
+  certMode?: string | null;
   wwwRedirect: string | null;
   forceHttps: boolean;
   wildcardSans: string[];
@@ -92,6 +93,7 @@ interface InstanceForDynamicConfig {
 interface ChildDomainConfig {
   name: string;
   certificateType: string;
+  certMode?: string | null;
   wwwRedirect: string | null;
   forceHttps: boolean;
   wildcardSans: string[];

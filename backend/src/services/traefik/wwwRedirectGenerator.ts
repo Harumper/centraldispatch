@@ -7,6 +7,7 @@
 
 import type { DynamicConfigMutable } from './dynamicConfigGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
+import { DNS_RESOLVER, HTTP_RESOLVER, isPerHostDomain } from './acmeModes.js';
 
 /**
  * Priority of the www redirect routers. Content routers use `route.priority || 0`
@@ -24,6 +25,8 @@ interface DomainForWwwRedirect {
   wwwRedirect: string | null;
   certificateType: string;
   wildcardSans: string[];
+  /** A3: HTTP_PER_HOST → the -https redirect router derives its own cert (no wildcard). */
+  certMode?: string | null;
   routes: Array<{ id: string; name: string }>;
 }
 
@@ -86,17 +89,20 @@ export function generateWwwRedirect(
   // ACME challenge exclusion for Let's Encrypt
   const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
 
-  // TLS config
-  const tlsConfig: Record<string, unknown> = {
-    certResolver: 'letsencrypt',
-    domains: [{
-      main: domain.name,
-      sans: [
-        `*.${domain.name}`,
-        ...(domain.wildcardSans || [])
-      ]
-    }]
-  };
+  // TLS config: the domain's wildcard certificate (DNS_WILDCARD), or — per-host mode —
+  // a certificate derived from Host(sourceHost) on the HTTP-01 resolver.
+  const tlsConfig: Record<string, unknown> = isPerHostDomain(domain)
+    ? { certResolver: HTTP_RESOLVER }
+    : {
+      certResolver: DNS_RESOLVER,
+      domains: [{
+        main: domain.name,
+        sans: [
+          `*.${domain.name}`,
+          ...(domain.wildcardSans || [])
+        ]
+      }]
+    };
 
   // HTTPS router for redirect — only where an HTTPS entrypoint exists (Master,
   // standalone dispatcher). Internal dispatchers get none: the -http router is

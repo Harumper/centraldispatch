@@ -1,0 +1,93 @@
+{
+  "api": {
+    "dashboard": true,
+    "insecure": false
+  },
+  "entryPoints": {
+    "web": {
+      "address": ":80",
+      "forwardedHeaders": {
+        "trustedIPs": [
+          "127.0.0.1/32",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16"
+        ]
+      },
+      "transport": {
+        "respondingTimeouts": {
+          "readTimeout": "600s",
+          "writeTimeout": "0s",
+          "idleTimeout": "180s"
+        }
+      }
+    },
+    "websecure": {
+      "address": ":443",
+      "forwardedHeaders": {
+        "trustedIPs": [
+          "127.0.0.1/32",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16"
+        ]
+      },
+      "transport": {
+        "respondingTimeouts": {
+          "readTimeout": "600s",
+          "writeTimeout": "0s",
+          "idleTimeout": "180s"
+        }
+      }
+    },
+    "metrics": {
+      "address": ":8082"
+    }
+  },
+  "providers": {
+    "file": {
+      "directory": "/etc/traefik/dynamic",
+      "watch": true
+    }
+  },
+  "log": {
+    "level": "INFO"
+  },
+  "certificatesResolvers": {
+    "letsencrypt": {
+      "acme": {
+        "email": "ops@example.test",
+        "storage": "/letsencrypt/acme.json",
+        "caServer": "https://acme-v02.api.letsencrypt.org/directory",
+        "dnsChallenge": {
+          "provider": "ovh",
+          "propagation": {
+            "delayBeforeChecks": "30s"
+          },
+          "resolvers": [
+            "8.8.8.8:53",
+            "1.1.1.1:53"
+          ]
+        }
+      }
+    },
+    "letsencrypt-http": {
+      "acme": {
+        "email": "ops@example.test",
+        "storage": "/letsencrypt/acme-http.json",
+        "caServer": "https://acme-v02.api.letsencrypt.org/directory",
+        "httpChallenge": {
+          "entryPoint": "web"
+        }
+      }
+    }
+  },
+  "metrics": {
+    "prometheus": {
+      "entryPoint": "metrics",
+      "addEntryPointsLabels": true,
+      "addRoutersLabels": true,
+      "addServicesLabels": true
+    }
+  }
+}

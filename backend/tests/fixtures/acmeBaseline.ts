@@ -62,7 +62,46 @@ export const MIDDLEWARE_PRESETS = { 'rate-limit': { rateLimit: { average: 10, bu
 /** lab.example.test is resolved internally (Technitium zone) → lan-only on the Master. */
 export const LOCAL_ZONES = new Set(['lab.example.test']);
 
+// ---- Lot A3: HTTP_PER_HOST scenarios (frozen when A3 landed; the cases above are untouched) ----
+
+/** Master with one child domain per mode + its own per-host domain. */
+export const MASTER_PER_HOST = {
+  ...MASTER,
+  name: 'master-per-host',
+  domains: [domain('own.example.test', [
+    route('a1a1a1a1-1111-4111-8111-111111111111', 'own', '@', '10.0.0.10'),
+    route('a2a2a2a2-2222-4222-8222-222222222222', 'grafana', 'grafana', '10.0.0.11'),
+  ], { certMode: 'HTTP_PER_HOST' })],
+  children: [
+    { ...MASTER.children[0],
+      domains: [
+        MASTER.children[0].domains[0], // lab.example.test — DNS_WILDCARD, lan-only, wildcardSans
+        domain('shop.example.test', [
+          route('b1b1b1b1-1111-4111-8111-111111111111', 'root', '@', '10.0.0.30'),
+          route('b2b2b2b2-2222-4222-8222-222222222222', 'www', 'www', '10.0.0.30'),
+          route('b3b3b3b3-3333-4333-8333-333333333333', 'app', 'app', '10.0.0.31'),
+          route('b4b4b4b4-4444-4444-8444-444444444444', 'app-api', 'app', '10.0.0.31', { pathPrefix: '/api' }),
+          route('b5b5b5b5-5555-4555-8555-555555555555', 'anything', '*', '10.0.0.32'),
+          route('b6b6b6b6-6666-4666-8666-666666666666', 'dotted', '*.api', '10.0.0.33'),
+        ], { certMode: 'HTTP_PER_HOST', wwwRedirect: 'WWW_TO_APEX', wildcardSans: ['*.ignored.shop.example.test'] }),
+      ] },
+  ],
+};
+
+/** Standalone dispatcher whose only domain is per-host. */
+export const STANDALONE_PER_HOST = {
+  ...STANDALONE,
+  name: 'solo-per-host',
+  domains: [domain('solo.example.test', [
+    route('c1c1c1c1-1111-4111-8111-111111111111', 'root', '@', '10.0.1.10'),
+    route('c2c2c2c2-2222-4222-8222-222222222222', 'grafana', 'grafana', '10.0.1.11', { middlewares: ['rate-limit'] }),
+    route('c3c3c3c3-3333-4333-8333-333333333333', 'any', '*', '10.0.1.12'),
+  ], { certMode: 'HTTP_PER_HOST', wwwRedirect: 'APEX_TO_WWW' })],
+};
+
 export const BASELINE_CASES = [
   { name: 'master', instance: MASTER },
   { name: 'standalone', instance: STANDALONE },
+  { name: 'master-per-host', instance: MASTER_PER_HOST },
+  { name: 'standalone-per-host', instance: STANDALONE_PER_HOST },
 ] as const;

@@ -37,6 +37,14 @@ function extractRequiredWildcards(subdomain: string, domainName: string) {
   return wildcards;
 }
 
+interface WildcardSuggestion {
+  wildcard: string;
+  routes: Array<{ subdomain: string; name: string }>;
+  isConfigured: boolean;
+  isMissing: boolean;
+  isUnused?: boolean;
+}
+
 /**
  * Analyze all routes for a domain and return required wildcard SANs
  */
@@ -53,6 +61,12 @@ async function analyzeRoutesForWildcards(domainId: string) {
 
   if (!domain) {
     throw new Error('Domain not found');
+  }
+
+  // A3: wildcard SANs only exist in DNS_WILDCARD mode. A per-host domain gets one
+  // certificate per Host(); there is nothing to analyse or sync.
+  if (domain.certMode === 'HTTP_PER_HOST') {
+    return { domainName: domain.name, currentWildcards: domain.wildcardSans || [], suggestions: [] as WildcardSuggestion[], missingCount: 0, unusedCount: 0, perHostMode: true };
   }
 
   const wildcardMap = new Map(); // wildcard -> routes using it
@@ -76,7 +90,7 @@ async function analyzeRoutesForWildcards(domainId: string) {
   }
 
   // Build result
-  const suggestions = [];
+  const suggestions: WildcardSuggestion[] = [];
   for (const [wildcard, routes] of wildcardMap) {
     suggestions.push({
       wildcard,
@@ -104,7 +118,8 @@ async function analyzeRoutesForWildcards(domainId: string) {
     currentWildcards,
     suggestions: suggestions.sort((a, b) => a.wildcard.localeCompare(b.wildcard)),
     missingCount: suggestions.filter(s => s.isMissing).length,
-    unusedCount: suggestions.filter(s => s.isUnused).length
+    unusedCount: suggestions.filter(s => s.isUnused).length,
+    perHostMode: false
   };
 }
 
@@ -127,6 +142,9 @@ router.post('/:id/wildcards/sync', requirePermission('domains:write'), async (re
     const { removeUnused } = req.body; // Option to remove unused wildcards
 
     const analysis = await analyzeRoutesForWildcards(id);
+    if (analysis.perHostMode) {
+      return res.status(400).json({ error: 'Wildcard SANs do not apply to a domain in HTTP_PER_HOST mode: one certificate is issued per host, nothing to sync.' });
+    }
 
     // Get current wildcards
     let newWildcards = [...analysis.currentWildcards];

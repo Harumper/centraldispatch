@@ -12,6 +12,7 @@ import type { EntryPointSets, DynamicConfigMutable } from './dynamicConfigGenera
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
+import { DNS_RESOLVER, resolverForDomain } from './acmeModes.js';
 
 /**
  * Defense-in-depth for Traefik rule construction. Every dynamic value spliced
@@ -76,6 +77,8 @@ interface DomainWithRoutes {
   certificateType: string;
   /** Default true (Prisma). Only master routing honoured it before. */
   forceHttps?: boolean;
+  /** A3: picks the resolver (letsencrypt / letsencrypt-http); the cert is derived from Host() either way. */
+  certMode?: string | null;
   routes: RouteWithService[];
 }
 
@@ -198,9 +201,10 @@ function generateHttpRoute(
     if (domain.certificateType === 'NONE') {
       // No TLS configured — skip
       console.warn(`[Config] Route "${route.name}": domain "${domain.name}" has no certificate type, TLS disabled`);
-    } else if (!route.certResolver || route.certResolver === 'letsencrypt') {
-      // Let's Encrypt or Manual — use cert resolver
-      config.http.routers[routerName].tls = { certResolver: 'letsencrypt' };
+    } else if (!route.certResolver || route.certResolver === DNS_RESOLVER) {
+      // Let's Encrypt — resolver chosen by the domain's certMode (A3); the route's
+      // legacy `letsencrypt` value is the "default" marker, not a resolver choice.
+      config.http.routers[routerName].tls = { certResolver: resolverForDomain(domain) };
     } else {
       // Only `letsencrypt` exists in the static config: an unknown resolver
       // would fail TLS on the router. Emit TLS without resolver (default cert).

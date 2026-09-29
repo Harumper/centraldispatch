@@ -7,6 +7,7 @@
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
+import { DNS_RESOLVER, HTTP_RESOLVER, isPerHostDomain, perHostTargets } from './acmeModes.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -19,7 +20,17 @@ interface ChildDomain {
   wwwRedirect: string | null;
   wildcardSans: string[];
   disableLanOnly?: boolean;
-  routes: Array<{ id: string; name: string }>;
+  /** A3: DNS_WILDCARD (default) → root + wildcard routers; HTTP_PER_HOST → one router per known host. */
+  certMode?: string | null;
+  routes: Array<{ id: string; name: string; subdomain?: string | null }>;
+}
+
+/** Per-child context shared by the per-domain emitters */
+interface DomainEmitContext {
+  childServiceName: string;
+  httpEntryPoints: string[];
+  httpsEntryPoints: string[];
+  lanOnly?: LanOnlyPolicy;
 }
 
 /** Child dispatcher instance */
@@ -106,76 +117,132 @@ export function generateMasterRouting(
         continue;
       }
 
-      const domainSlug: string = domainSlugOf(domain.name);
-
-      // Let's Encrypt wildcard covering root + all subdomains (+ wildcardSans for deeper levels)
-      const tlsConfig: Record<string, unknown> = {
-        certResolver: 'letsencrypt',
-        domains: [{
-          main: domain.name,
-          sans: [
-            `*.${domain.name}`,
-            ...(domain.wildcardSans || [])
-          ]
-        }]
-      };
-
-      // Route for root domain
-      const rootRouterName: string = `router-${domainSlug}-root`;
-      config.http.routers[rootRouterName] = {
-        rule: `Host(\`${domain.name}\`)`,
-        service: childServiceName,
-        entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
-        priority: 1
-      };
-      // Add TLS for HTTPS
-      if (httpsEntryPoints.length > 0) {
-        config.http.routers[rootRouterName].tls = tlsConfig;
-      }
-
-      // Route for all subdomains (Traefik v3 regex syntax)
-      // Priority -10 so Docker provider routes (auto-discovered) take precedence
-      const subRouterName: string = `router-${domainSlug}-wildcard`;
-      const escapedDomain: string = domain.name.replace(/\./g, '[.]');
-      config.http.routers[subRouterName] = {
-        rule: `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomain}$\`)`, // anchored
-        service: childServiceName,
-        entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
-        priority: -10
-      };
-      if (httpsEntryPoints.length > 0) {
-        config.http.routers[subRouterName].tls = tlsConfig;
-      }
-      // Split-DNS S3: LAN-only content routers (the http→https redirects below leak nothing)
-      applyLanOnly(config.http, rootRouterName, domain, lanOnly);
-      applyLanOnly(config.http, subRouterName, domain, lanOnly);
-
-      // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
-      // IMPORTANT: Exclude ACME challenge path to allow Let's Encrypt HTTP-01 validation
-      if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
-        const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
-
-        // Redirect root domain
-        config.http.routers[`redirect-${domainSlug}-root`] = {
-          rule: `Host(\`${domain.name}\`)${acmeExclusion}`,
-          entryPoints: httpEntryPoints,
-          middlewares: ['redirect-to-https'],
-          service: childServiceName,
-          priority: 1
-        };
-        // Redirect subdomains (Traefik v3 regex syntax)
-        // Priority -10 so Docker provider routes (auto-discovered) take precedence
-        config.http.routers[`redirect-${domainSlug}-wildcard`] = {
-          rule: `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomain}$\`)${acmeExclusion}`, // anchored
-          entryPoints: httpEntryPoints,
-          middlewares: ['redirect-to-https'],
-          service: childServiceName,
-          priority: -10
-        };
-      }
-
-      // Generate WWW redirect for this domain (Master mode)
-      generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName);
+      const ctx: DomainEmitContext = { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly };
+      // A3: the domain's certMode decides HOW the Master issues its certificates.
+      if (isPerHostDomain(domain)) emitPerHostDomain(config, domain, ctx);
+      else emitWildcardDomain(config, domain, ctx);
     }
   }
+}
+
+/**
+ * DNS_WILDCARD (default, unchanged behaviour): root + anchored-regexp routers sharing
+ * ONE wildcard certificate (main + *.domain + wildcardSans) on the DNS-01 resolver.
+ */
+function emitWildcardDomain(config: DynamicConfigMutable, domain: ChildDomain, { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly }: DomainEmitContext): void {
+  const domainSlug: string = domainSlugOf(domain.name);
+
+  // Let's Encrypt wildcard covering root + all subdomains (+ wildcardSans for deeper levels)
+  const tlsConfig: Record<string, unknown> = {
+    certResolver: DNS_RESOLVER,
+    domains: [{
+      main: domain.name,
+      sans: [
+        `*.${domain.name}`,
+        ...(domain.wildcardSans || [])
+      ]
+    }]
+  };
+
+  // Route for root domain
+  const rootRouterName: string = `router-${domainSlug}-root`;
+  config.http.routers[rootRouterName] = {
+    rule: `Host(\`${domain.name}\`)`,
+    service: childServiceName,
+    entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+    priority: 1
+  };
+  // Add TLS for HTTPS
+  if (httpsEntryPoints.length > 0) {
+    config.http.routers[rootRouterName].tls = tlsConfig;
+  }
+
+  // Route for all subdomains (Traefik v3 regex syntax)
+  // Priority -10 so Docker provider routes (auto-discovered) take precedence
+  const subRouterName: string = `router-${domainSlug}-wildcard`;
+  const escapedDomain: string = domain.name.replace(/\./g, '[.]');
+  config.http.routers[subRouterName] = {
+    rule: `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomain}$\`)`, // anchored
+    service: childServiceName,
+    entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+    priority: -10
+  };
+  if (httpsEntryPoints.length > 0) {
+    config.http.routers[subRouterName].tls = tlsConfig;
+  }
+  // Split-DNS S3: LAN-only content routers (the http→https redirects below leak nothing)
+  applyLanOnly(config.http, rootRouterName, domain, lanOnly);
+  applyLanOnly(config.http, subRouterName, domain, lanOnly);
+
+  // HTTP to HTTPS redirect routers (on web/HTTP entrypoint) - only if forceHttps is enabled
+  // IMPORTANT: Exclude ACME challenge path to allow Let's Encrypt HTTP-01 validation
+  if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
+    const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+
+    // Redirect root domain
+    config.http.routers[`redirect-${domainSlug}-root`] = {
+      rule: `Host(\`${domain.name}\`)${acmeExclusion}`,
+      entryPoints: httpEntryPoints,
+      middlewares: ['redirect-to-https'],
+      service: childServiceName,
+      priority: 1
+    };
+    // Redirect subdomains (Traefik v3 regex syntax)
+    // Priority -10 so Docker provider routes (auto-discovered) take precedence
+    config.http.routers[`redirect-${domainSlug}-wildcard`] = {
+      rule: `HostRegexp(\`^[a-z0-9.-]+[.]${escapedDomain}$\`)${acmeExclusion}`, // anchored
+      entryPoints: httpEntryPoints,
+      middlewares: ['redirect-to-https'],
+      service: childServiceName,
+      priority: -10
+    };
+  }
+
+  // Generate WWW redirect for this domain (Master mode)
+  generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName);
+}
+
+/**
+ * HTTP_PER_HOST (A3): no wildcard at all. One router per KNOWN host — the root and
+ * each concrete sub-domain of an active route — with an explicit Host() rule and no
+ * tls.domains, so Traefik derives one certificate per host on the HTTP-01 resolver.
+ * A regexp router is impossible here (no name to derive), so a wildcard route or a
+ * sub-domain without a route simply has no router and no certificate.
+ */
+function emitPerHostDomain(config: DynamicConfigMutable, domain: ChildDomain, { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly }: DomainEmitContext): void {
+  const domainSlug: string = domainSlugOf(domain.name);
+  const { hosts, skipped } = perHostTargets(domain);
+  for (const name of skipped) {
+    console.warn(`[TraefikService] ${domain.name} (HTTP_PER_HOST): route "${name}" has a wildcard subdomain — no host to issue a certificate for, skipped`);
+  }
+  const tlsConfig: Record<string, unknown> = { certResolver: HTTP_RESOLVER };
+  const acmeExclusion: string = ' && !PathPrefix(`/.well-known/acme-challenge/`)';
+
+  for (const host of hosts) {
+    const suffix: string = host === domain.name ? 'root' : `host-${domainSlugOf(host.slice(0, host.length - domain.name.length - 1))}`;
+    const routerName: string = `router-${domainSlug}-${suffix}`;
+    config.http.routers[routerName] = {
+      rule: `Host(\`${host}\`)`,
+      service: childServiceName,
+      entryPoints: httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'],
+      priority: 1
+    };
+    if (httpsEntryPoints.length > 0) {
+      config.http.routers[routerName].tls = tlsConfig;
+    }
+    applyLanOnly(config.http, routerName, domain, lanOnly);
+
+    // http → https redirect for this host (ACME HTTP-01 path excluded)
+    if (httpEntryPoints.length > 0 && domain.forceHttps !== false) {
+      config.http.routers[`redirect-${domainSlug}-${suffix}`] = {
+        rule: `Host(\`${host}\`)${acmeExclusion}`,
+        entryPoints: httpEntryPoints,
+        middlewares: ['redirect-to-https'],
+        service: childServiceName,
+        priority: 1
+      };
+    }
+  }
+
+  generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName);
 }
