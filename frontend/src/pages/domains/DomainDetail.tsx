@@ -88,6 +88,7 @@ export default function DomainDetail() {
         description: domain.description || '',
         traefikId: domain.traefikId || '',
         certificateType: domain.certificateType || 'LETSENCRYPT',
+        certMode: domain.certMode || 'DNS_WILDCARD',
         wildcardSans: domain.wildcardSans || [],
         wwwRedirect: domain.wwwRedirect || 'NONE',
         forceHttps: domain.forceHttps !== false,
@@ -210,7 +211,7 @@ export default function DomainDetail() {
           onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
       )}
       {activeTab === 'certificate' && (
-        <CertificateTab domain={domain} formData={formData} setFormData={setFormData}
+        <CertificateTab domain={domain} routes={domainRoutes} formData={formData} setFormData={setFormData}
           wildcardAnalysis={wildcardAnalysis} isAnalyzingWildcards={isAnalyzingWildcards}
           onSyncWildcards={() => syncWildcardsMutation.mutate()} isSyncingWildcards={syncWildcardsMutation.isPending}
           onSaveCertConfig={saveFormData} />

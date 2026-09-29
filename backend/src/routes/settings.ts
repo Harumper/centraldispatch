@@ -101,6 +101,13 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     if (body.localDnsTargetIp === '') update.localDnsTargetIp = null;
     if (body.acmeDelegationZone) update.acmeDelegationZone = normalizeZone(body.acmeDelegationZone);
     if (body.acmeDelegationZone === '') update.acmeDelegationZone = null;
+    // A4: the global challenge radio is gone — the challenge is per domain (certMode).
+    // The DNS-01 resolver of DNS_WILDCARD domains is "on" exactly when a hub credential
+    // exists: saving one selects DNS/OVH, clearing it falls back to HTTP for that resolver.
+    if (body.ovhCredentialId !== undefined) {
+      update.acmeChallengeType = body.ovhCredentialId ? 'DNS' : 'HTTP';
+      update.dnsProvider = body.ovhCredentialId ? 'OVH' : null;
+    }
 
     const settings = await prisma.appSettings.upsert({
       where: { id: 'default' },

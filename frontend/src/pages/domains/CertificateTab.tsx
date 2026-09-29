@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { certificateApi } from '../../services/api';
+import { certificateApi, settingsApi } from '../../services/api';
+import CertModeSelector from './CertModeSelector';
+import { certModeWarnings, isCertModeLocked, perHostCertCount } from '../../lib/certMode';
+import { isLocalDomainName } from './wizard/localDomain';
+import { useAcmeStatus } from '../../hooks/useAcmeStatus';
 import WildcardSansSection from './WildcardSansSection';
 import AcmeLogsPanel from './AcmeLogsPanel';
 import LiveCertPanel, { type LiveCertInfo } from './LiveCertPanel';
-import type { Domain, CertificateType } from '../../types';
+import type { Domain, CertificateType, Route, AppSettings } from '../../types';
 import type { DomainFormData } from './GeneralTab';
 
 interface WildcardAnalysis {
@@ -13,6 +17,8 @@ interface WildcardAnalysis {
 
 interface CertificateTabProps {
   domain: Domain;
+  /** Enabled/disabled routes of the domain (per-host cert count, wildcard-only warning). */
+  routes?: Route[];
   formData: DomainFormData;
   setFormData: React.Dispatch<React.SetStateAction<DomainFormData>>;
   wildcardAnalysis: WildcardAnalysis | null;
@@ -35,7 +41,7 @@ const CERT_COLORS: Record<CertificateType, string> = {
 const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
 
-export default function CertificateTab({ domain, formData, setFormData, wildcardAnalysis, isAnalyzingWildcards, onSyncWildcards, isSyncingWildcards, onSaveCertConfig }: CertificateTabProps) {
+export default function CertificateTab({ domain, routes = [], formData, setFormData, wildcardAnalysis, isAnalyzingWildcards, onSyncWildcards, isSyncingWildcards, onSaveCertConfig }: CertificateTabProps) {
   // Live TLS handshake — works for any cert type. Cached 60 s to avoid hammering.
   const liveCert = useQuery<LiveCertInfo>({
     queryKey: ['domain-live-cert', domain?.id],
@@ -44,6 +50,13 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
     staleTime: 60_000,
     retry: false,
   });
+
+  // Lot A4: the per-domain ACME mode, its lock (internal domain) and its warnings.
+  const { data: appSettings } = useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => settingsApi.getSettings().then((r: { data: AppSettings }) => r.data) });
+  const { data: acmeStatus } = useAcmeStatus();
+  const modeLocked = isCertModeLocked({ localName: isLocalDomainName(domain.name, appSettings?.dnsLocalSuffixes), localZone: domain.localZone });
+  const effectiveMode = modeLocked ? 'DNS_WILDCARD' : formData.certMode;
+  const modeWarnings = certModeWarnings({ certMode: effectiveMode, routes, dns01Configured: acmeStatus?.dns01Configured });
 
   const acmeLogs = useQuery<{ lines: Array<{ type: string; message: string }>; error?: string }>({
     queryKey: ['domain-acme-logs', domain?.id],
@@ -75,6 +88,10 @@ export default function CertificateTab({ domain, formData, setFormData, wildcard
             </p>
           </div>
           {formData.certificateType === 'LETSENCRYPT' && (
+            <CertModeSelector value={effectiveMode} locked={modeLocked} warnings={modeWarnings} certCount={perHostCertCount(routes)}
+              onChange={(certMode) => setFormData({ ...formData, certMode })} />
+          )}
+          {formData.certificateType === 'LETSENCRYPT' && effectiveMode === 'DNS_WILDCARD' && (
             <WildcardSansSection formData={formData} setFormData={setFormData} editingDomain={domain}
               wildcardAnalysis={wildcardAnalysis} isAnalyzingWildcards={isAnalyzingWildcards}
               onSyncWildcards={onSyncWildcards} isSyncingWildcards={isSyncingWildcards} />

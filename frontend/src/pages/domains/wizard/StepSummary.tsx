@@ -19,17 +19,20 @@ export default function StepSummary({ values, instances, hubZone, outcome, local
   const instance = instances?.find((i) => i.id === d.traefikId);
   const yes = t('common:yes'); const no = t('common:no');
 
+  const perHost = d.certMode === 'HTTP_PER_HOST';
   const challengeLine = local ? t('domains:wizard.summary.challengeLocal')
+    : perHost ? t('domains:wizard.summary.challengeHttp')
     : status === 'delegated' ? t('domains:wizard.summary.challengeDelegated')
     : status === 'managed' ? t('domains:wizard.summary.challengeManaged')
     : status === 'no-hub' || !hubZone ? t('domains:wizard.summary.challengeNoHub')
     : t('domains:wizard.summary.challengeUnverified');
-  const challengeWarns = !local && !['delegated', 'managed'].includes(status);
+  const challengeWarns = !local && !perHost && !['delegated', 'managed'].includes(status);
 
   const rows: Array<[string, string]> = [
     [t('domains:wizard.summary.domain'), d.name.trim().toLowerCase()],
     [t('domains:wizard.summary.instance'), instance ? `${instance.name} (${instance.role})` : '—'],
     [t('domains:wizard.summary.certificate'), local ? `${d.certificateType} — ${t('domains:wizard.summary.localNoPublicCert')}` : d.certificateType],
+    [t('domains:wizard.summary.certMode'), t(`domains:certMode.${d.certMode}.name`)],
     [t('domains:general.wwwRedirect'), d.wwwRedirect],
     [t('domains:wizard.forceHttps'), d.forceHttps ? yes : no],
     [t('domains:wizard.wildcardSans'), d.wildcardSans.length ? d.wildcardSans.join(', ') : t('common:none')],

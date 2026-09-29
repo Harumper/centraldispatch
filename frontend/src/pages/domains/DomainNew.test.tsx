@@ -34,7 +34,7 @@ vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.test', managedByHub: false, expectedCname: '_acme-challenge.example.test', foundCname: '_acme-challenge.example.test', delegated: true, nameservers: ['ns1'], warning: null };
 const MISSING = { ...DELEGATED, foundCname: null, delegated: false };
-const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
+const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
 
 function renderPage(entry = '/domains/new') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -104,6 +104,9 @@ describe('DomainNew wizard', () => {
     await fillStep1('nas.lan');
     expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(3);
     expect(screen.queryByLabelText('DNS Provider')).toBeNull();
+    // A4: an internally-resolved domain cannot do HTTP-01 — option disabled, reason shown
+    expect((screen.getByRole('radio', { name: 'domains:certMode.HTTP_PER_HOST.name' }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole('note')).toHaveTextContent('domains:certMode.locked');
     expect(screen.getByRole('alert')).toHaveTextContent('domains:wizard.localHint');
     await next(); expect(onStep('domain')).toBe(true); // blocked until acknowledged
     expect(toast.error).toHaveBeenCalledWith('domains:wizard.localAckRequired');
@@ -111,6 +114,32 @@ describe('DomainNew wizard', () => {
     await next(); await next(); expect(onStep('summary')).toBe(true);
     expect(screen.getByText('domains:wizard.summary.challengeLocal')).toBeInTheDocument();
     expect(screen.getByText(/domains:wizard.summary.localNoPublicCert/)).toBeInTheDocument();
+  });
+
+  it('A4: HTTP-01 (per host) → no challenge/delegation step, summary says so, payload carries certMode', async () => {
+    renderPage();
+    await fillStep1();
+    expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(4);
+    await userEvent.click(screen.getByRole('radio', { name: 'domains:certMode.HTTP_PER_HOST.name' }));
+    expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(3); // challenge step gone
+    await next(); expect(onStep('routing')).toBe(true);
+    await next(); expect(onStep('summary')).toBe(true);
+    expect(api.checkDelegation).not.toHaveBeenCalled();
+    expect(screen.getByText('domains:wizard.summary.challengeHttp')).toBeInTheDocument();
+    expect(screen.getByText('domains:certMode.HTTP_PER_HOST.name')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await waitFor(() => expect(api.createDomain).toHaveBeenCalledWith({ ...EXPECTED_PAYLOAD, certMode: 'HTTP_PER_HOST' }));
+  });
+
+  it('A4: requesting the internal DNS zone locks the mode back to DNS-01', async () => {
+    renderPage();
+    await fillStep1();
+    await userEvent.click(screen.getByRole('radio', { name: 'domains:certMode.HTTP_PER_HOST.name' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /resolve locally via internal DNS/ }));
+    const http = screen.getByRole('radio', { name: 'domains:certMode.HTTP_PER_HOST.name' }) as HTMLInputElement;
+    await waitFor(() => expect(http.disabled).toBe(true));
+    expect((screen.getByRole('radio', { name: 'domains:certMode.DNS_WILDCARD.name' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(4); // challenge step back
   });
 
   it('DynHost step only when asked; creds required; a DynHost failure keeps the domain and shows the outcome', async () => {

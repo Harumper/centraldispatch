@@ -136,7 +136,9 @@
       "outcomeLocalDnsFailed": "Internal DNS zone setup failed — set it up in the DNS tab.",
       "outcomeDynhostFailed": "DynHost setup failed ({{reason}}) — configure it in the DynHost tab of the domain.",
       "openDomain": "Open the domain",
-      "localNoPublicCert": "local suffix, no publicly trusted certificate"
+      "localNoPublicCert": "local suffix, no publicly trusted certificate",
+      "certMode": "Certificate mode",
+      "challengeHttp": "HTTP-01: no delegation CNAME needed (validated on port 80)."
     },
     "localAck": "I understand: no publicly trusted certificate for this domain, I take responsibility for TLS (own CA or plain HTTP).",
     "localAckRequired": "Acknowledge the local-suffix warning to continue"
@@ -174,5 +176,23 @@
     "ERROR": "Local check error",
     "lastCheck": "Last check: {{date}}",
     "openDns": "Open the DNS tab for details"
+  },
+  "certMode": {
+    "label": "Certificate mode",
+    "recommended": "recommended",
+    "DNS_WILDCARD": {
+      "name": "DNS-01 (wildcard)",
+      "desc": "One wildcard certificate covering the domain and all its sub-domains, obtained through the hub DNS credential (OVH). Works for internally-resolved domains. Needs the delegation CNAME."
+    },
+    "HTTP_PER_HOST": {
+      "name": "HTTP-01 (per sub-domain)",
+      "desc": "One certificate per sub-domain that has a route, validated on port 80. No DNS credential or delegation. Sub-domains without a route (and wildcard routes) get no certificate."
+    },
+    "locked": "Internally-resolved domains (local suffix or internal DNS zone) cannot use HTTP-01: there is no public port 80 to validate on. DNS-01 is imposed.",
+    "warnings": {
+      "rateLimit": "{{count}} certificates will be requested (one per sub-domain). Mind the Let's Encrypt rate limits (50 per registered domain per week); the staging server exists to test.",
+      "wildcardOnly": "All the routes of this domain are wildcards: in per-host mode only the root domain gets a certificate. Wildcard routes are not covered by HTTP-01.",
+      "dnsWithoutHub": "DNS-01 needs a hub credential and a delegation zone. Configure them in Settings → Certificates, or switch this domain to HTTP-01."
+    }
   }
 }

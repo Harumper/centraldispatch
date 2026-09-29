@@ -3,6 +3,9 @@ import { BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../../types/models';
 import type { DomainWizardValues } from './types';
 import { isLocalDomainName } from './localDomain';
+import CertModeSelector from '../CertModeSelector';
+import { isCertModeLocked } from '../../../lib/certMode';
+import { useEffect } from 'react';
 
 interface Props {
   values: DomainWizardValues;
@@ -20,6 +23,11 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
     setValues((v) => ({ ...v, domain: { ...v.domain, ...patch }, ...(patch.name !== undefined ? { challenge: { result: null, acknowledged: false } } : {}) }));
   const setOptions = (patch: Partial<DomainWizardValues['options']>) => setValues((v) => ({ ...v, options: { ...v.options, ...patch } }));
   const local = isLocalDomainName(d.name, localSuffixes);
+  // Lot A4: HTTP-01 impossible for an internally-resolved domain (local suffix, or zone requested below).
+  const modeLocked = isCertModeLocked({ localName: local, setupLocalDns: values.options.setupLocalDns });
+  useEffect(() => {
+    if (modeLocked && d.certMode !== 'DNS_WILDCARD') setDomain({ certMode: 'DNS_WILDCARD' });
+  }, [modeLocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-4">
@@ -54,6 +62,7 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
         </div>
       </div>
 
+      <CertModeSelector value={d.certMode} locked={modeLocked} idPrefix="wz-cert-mode" onChange={(certMode) => setDomain({ certMode })} />
       <label className="flex items-start gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-primary-500/50">
         <input type="checkbox" checked={values.options.wantDynHost} onChange={(e) => setOptions({ wantDynHost: e.target.checked })} className="mt-1 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
         <div className="flex-1">

@@ -38,6 +38,15 @@ describe('InstanceAcmeCard', () => {
     expect(await screen.findByText('containers:acme.notConfigured')).toBeInTheDocument();
   });
 
+  it('A4: DNS-01 hub + per-host domains → both resolvers named', async () => {
+    status.current = { configured: true, challengeType: 'DNS', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test', certModes: { DNS_WILDCARD: 10, HTTP_PER_HOST: 2 } };
+    renderIt(master);
+    const card = await screen.findByTestId('instance-acme-card');
+    await screen.findByText(/containers:acme\.httpPerHost/);
+    expect(card).toHaveTextContent('containers:acme.dns:{"credential":"hub","endpoint":"ovh-eu"}');
+    expect(card).toHaveTextContent('containers:acme.httpPerHost:{"count":2}');
+  });
+
   it('internal dispatcher → nothing (not an emitter)', () => {
     status.current = { configured: true, challengeType: 'DNS' };
     renderIt(internal);

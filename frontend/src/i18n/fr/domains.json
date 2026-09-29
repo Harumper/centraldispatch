@@ -136,7 +136,9 @@
       "outcomeLocalDnsFailed": "Création de la zone DNS interne échouée : configurez-la dans l’onglet DNS.",
       "outcomeDynhostFailed": "Configuration du DynHost échouée ({{reason}}) : configurez-le dans l’onglet DynHost du domaine.",
       "openDomain": "Ouvrir le domaine",
-      "localNoPublicCert": "suffixe local, aucun certificat reconnu publiquement"
+      "localNoPublicCert": "suffixe local, aucun certificat reconnu publiquement",
+      "certMode": "Mode de certificat",
+      "challengeHttp": "HTTP-01 : aucun CNAME de délégation nécessaire (validation sur le port 80)."
     },
     "localAck": "Je comprends : aucun certificat reconnu publiquement pour ce domaine, j'assume le TLS (CA privée à moi ou HTTP en clair).",
     "localAckRequired": "Confirmez l'avertissement sur le suffixe local pour continuer"
@@ -174,5 +176,23 @@
     "ERROR": "Erreur de vérification locale",
     "lastCheck": "Dernière vérification : {{date}}",
     "openDns": "Ouvrir l'onglet DNS pour le détail"
+  },
+  "certMode": {
+    "label": "Mode de certificat",
+    "recommended": "recommandé",
+    "DNS_WILDCARD": {
+      "name": "DNS-01 (wildcard)",
+      "desc": "Un certificat wildcard couvrant le domaine et tous ses sous-domaines, obtenu via le credential DNS hub (OVH). Fonctionne pour les domaines résolus en interne. Nécessite le CNAME de délégation."
+    },
+    "HTTP_PER_HOST": {
+      "name": "HTTP-01 (par sous-domaine)",
+      "desc": "Un certificat par sous-domaine ayant une route, validé sur le port 80. Aucun credential DNS ni délégation. Les sous-domaines sans route (et les routes wildcard) n’ont pas de certificat."
+    },
+    "locked": "Un domaine résolu en interne (suffixe local ou zone DNS interne) ne peut pas utiliser HTTP-01 : il n’a pas de port 80 public pour la validation. DNS-01 est imposé.",
+    "warnings": {
+      "rateLimit": "{{count}} certificats seront demandés (un par sous-domaine). Attention aux limites Let’s Encrypt (50 par domaine enregistré et par semaine) ; le serveur de staging existe pour tester.",
+      "wildcardOnly": "Toutes les routes de ce domaine sont des wildcards : en mode par sous-domaine, seul le domaine racine aura un certificat. Les routes wildcard ne sont pas couvertes par HTTP-01.",
+      "dnsWithoutHub": "DNS-01 nécessite un credential hub et une zone de délégation. Configurez-les dans Réglages → Certificats, ou passez ce domaine en HTTP-01."
+    }
   }
 }

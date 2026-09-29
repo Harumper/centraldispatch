@@ -76,6 +76,18 @@ describe('PUT /settings — acmeDelegationZone', () => {
   });
 });
 
+describe('A4 — DNS-01 emission follows the hub credential (no global radio)', () => {
+  it('saving a hub credential selects DNS/OVH; clearing it falls back to HTTP', async () => {
+    listDomains.mockResolvedValue(['example.test']);
+    await request(app).put('/settings').send({ ovhCredentialId: CRED.id, acmeDelegationZone: 'example.test' }).expect(200);
+    expect(upsert.mock.calls.at(-1)?.[0].update).toMatchObject({ acmeChallengeType: 'DNS', dnsProvider: 'OVH' });
+    await request(app).put('/settings').send({ ovhCredentialId: null }).expect(200);
+    expect(upsert.mock.calls.at(-1)?.[0].update).toMatchObject({ acmeChallengeType: 'HTTP', dnsProvider: null });
+    await request(app).put('/settings').send({ dnsDelayBeforeCheck: 45 }).expect(200);
+    expect(upsert.mock.calls.at(-1)?.[0].update).not.toHaveProperty('acmeChallengeType'); // untouched when the credential is not in the body
+  });
+});
+
 describe('GET /settings/acme-status', () => {
   it('names the emission credential and the hub zone', async () => {
     stored = { ...stored, acmeDelegationZone: 'example.test' };

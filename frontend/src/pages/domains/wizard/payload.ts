@@ -45,7 +45,8 @@ export function toDynHostPayload(v: DomainWizardValues): Record<string, unknown>
 /** Steps depend on the values: no challenge for a local-suffix domain, DynHost only when asked. */
 export function stepKeys(v: DomainWizardValues, localSuffixes?: string[]): StepKey[] {
   const keys: StepKey[] = ['domain', 'routing'];
-  if (!isLocalDomainName(v.domain.name, localSuffixes)) keys.push('challenge');
+  // No delegation to guide for a local suffix (no public zone) nor in HTTP-01 mode (no DNS at all).
+  if (!isLocalDomainName(v.domain.name, localSuffixes) && v.domain.certMode !== 'HTTP_PER_HOST') keys.push('challenge');
   if (v.options.wantDynHost) keys.push('dynhost');
   keys.push('summary');
   return keys;

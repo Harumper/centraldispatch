@@ -30,8 +30,8 @@ export default function DomainsSection() {
             <span className="text-gray-400 text-sm">{t('docs:domains.certLetsencryptDesc')}</span>
           </div>
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
-            <span className="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded text-sm">{t('docs:domains.certManual')}</span>
-            <span className="text-gray-400 text-sm">{t('docs:domains.certManualDesc')}</span>
+            <span className="px-2 py-0.5 bg-gray-500/20 text-gray-300 rounded text-sm">{t('docs:domains.certNone')}</span>
+            <span className="text-gray-400 text-sm">{t('docs:domains.certNoneDesc')}</span>
           </div>
         </div>
       </div>
@@ -50,6 +50,8 @@ export default function DomainsSection() {
 {`_acme-challenge.lab.example.com.  CNAME  _acme-challenge.hub-zone.net.`}
         </CodeBlock>
         <Bullets keys={['acmeBullet1', 'acmeBullet2', 'acmeBullet3', 'acmeBullet4', 'acmeBullet5']} />
+        <h4 className="text-base font-semibold text-white mt-6 mb-2">{t('docs:domains.acmeModesTitle')}</h4>
+        <Bullets keys={['acmeModeDns', 'acmeModeHttp', 'acmeModeLocal']} />
       </div>
 
       <div>

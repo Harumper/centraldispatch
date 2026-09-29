@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Domain, TraefikInstance, WwwRedirect } from '../../types/models';
+import type { Domain, TraefikInstance, WwwRedirect, CertMode } from '../../types/models';
 
 export type CertificateType = 'LETSENCRYPT' | 'NONE';
 
@@ -9,6 +9,8 @@ export interface DomainFormData {
   description: string;
   traefikId: string;
   certificateType: CertificateType;
+  /** Lot A4: DNS_WILDCARD (default) | HTTP_PER_HOST. */
+  certMode: CertMode;
   wildcardSans: string[];
   wwwRedirect: WwwRedirect;
   forceHttps: boolean;

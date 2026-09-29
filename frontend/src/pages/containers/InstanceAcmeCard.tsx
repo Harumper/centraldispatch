@@ -15,12 +15,21 @@ export default function InstanceAcmeCard({ instance }: { instance: TraefikInstan
   const { data: status } = useAcmeStatus();
   if (!isAcmeEmitter(instance)) return null;
 
+  // A4: an emitter may declare both resolvers — DNS-01 (hub credential) for wildcard domains
+  // and HTTP-01 for per-host domains. Name each one that applies.
   let text: string;
   if (!status || !status.configured) text = t('containers:acme.notConfigured');
-  else if (status.challengeType === 'DNS') {
-    text = t('containers:acme.dns', { credential: status.credentialName || '?', endpoint: status.credentialEndpoint || '?' });
-    if (status.acmeDelegationZone) text += ` · ${t('containers:acme.hubZone', { zone: status.acmeDelegationZone })}`;
-  } else text = t('containers:acme.http');
+  else {
+    const parts: string[] = [];
+    if (status.challengeType === 'DNS' && status.credentialName) {
+      let dns = t('containers:acme.dns', { credential: status.credentialName, endpoint: status.credentialEndpoint || '?' });
+      if (status.acmeDelegationZone) dns += ` · ${t('containers:acme.hubZone', { zone: status.acmeDelegationZone })}`;
+      parts.push(dns);
+    }
+    const perHost = status.certModes?.HTTP_PER_HOST ?? 0;
+    if (perHost > 0) parts.push(t('containers:acme.httpPerHost', { count: perHost }));
+    text = parts.length > 0 ? parts.join(' + ') : status.challengeType === 'DNS' ? t('containers:acme.notConfigured') : t('containers:acme.http');
+  }
 
   return (
     <div className="mt-6 p-4 bg-surface-tertiary rounded-lg flex items-center justify-between gap-4" data-testid="instance-acme-card">

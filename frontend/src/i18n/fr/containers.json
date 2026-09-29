@@ -163,7 +163,8 @@
     "http": "Challenge HTTP-01 sur le port 80",
     "dns": "DNS-01 via le credential {{credential}} ({{endpoint}}), le compte hub qui émet tous les certificats",
     "hubZone": "zone hub {{zone}}",
-    "openSettings": "Ouvrir les réglages ACME"
+    "openSettings": "Ouvrir les réglages ACME",
+    "httpPerHost": "HTTP-01 par sous-domaine pour {{count}} domaine(s) (validation sur le port 80, sans credential DNS)"
   },
   "staticDrift": {
     "title": "Configuration statique modifiée — recréez le conteneur pour l'appliquer",
