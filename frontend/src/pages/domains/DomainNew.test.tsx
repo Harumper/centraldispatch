@@ -34,7 +34,7 @@ vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.test', managedByHub: false, expectedCname: '_acme-challenge.example.test', foundCname: '_acme-challenge.example.test', delegated: true, nameservers: ['ns1'], warning: null };
 const MISSING = { ...DELEGATED, foundCname: null, delegated: false };
-const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', provider: 'MANUAL', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
+const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
 
 function renderPage(entry = '/domains/new') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -99,11 +99,11 @@ describe('DomainNew wizard', () => {
     expect(api.checkDelegation).not.toHaveBeenCalled();
   });
 
-  it('local-suffix domain → no challenge step (3 steps), strong warning that must be acknowledged (S6), no LOCAL provider option', async () => {
+  it('local-suffix domain → no challenge step (3 steps), strong warning that must be acknowledged (S6), no provider select', async () => {
     renderPage();
     await fillStep1('nas.lan');
     expect(screen.getAllByRole('button', { name: /domains:wizard.steps\./ })).toHaveLength(3);
-    expect(Array.from((screen.getByLabelText('DNS Provider') as HTMLSelectElement).options).map(o => o.value)).toEqual(['OVH', 'MANUAL']);
+    expect(screen.queryByLabelText('DNS Provider')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent('domains:wizard.localHint');
     await next(); expect(onStep('domain')).toBe(true); // blocked until acknowledged
     expect(toast.error).toHaveBeenCalledWith('domains:wizard.localAckRequired');

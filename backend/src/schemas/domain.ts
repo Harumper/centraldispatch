@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { CertificateType } from '@prisma/client';
 import { DomainName, Description } from './common.js';
 
-const ProviderSchema = z.enum(['MANUAL', 'OVH', 'CLOUDFLARE', 'LOCAL']);
+// `provider` is NOT accepted: it is derived server-side from the name's suffix (LOCAL / MANUAL).
 // Derived from the Prisma-generated enum: the accepted set IS the DB set, so it
 // can never drift again (a removed/renamed DB value breaks compilation here).
 // Previously a hand-written z.enum with phantom 'CUSTOM'/'SELF_SIGNED'.
@@ -15,7 +15,6 @@ const WwwRedirectSchema = z.enum(['NONE', 'APEX_TO_WWW', 'WWW_TO_APEX']);
 export const CreateDomainSchema = z.object({
   name: DomainName,
   description: Description,
-  provider: ProviderSchema.optional(),
   traefikId: z.string().uuid().nullable().optional(),
   autoSync: z.boolean().optional(),
   forceHttps: z.boolean().optional(),

@@ -272,7 +272,7 @@ function buildGlobalView(
     nodes.push({
       id: `domain-${domain.id}`, type: 'domainBlockNode', position: { x: 0, y: 0 },
       data: {
-        id: domain.id, name: domain.name, provider: domain.provider, localZone: !!domain.localZone,
+        id: domain.id, name: domain.name, localZone: !!domain.localZone,
         certificateType: domain.certificateType, syncStatus: domain.syncStatus,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
       },

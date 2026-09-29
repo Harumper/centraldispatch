@@ -18,7 +18,7 @@ describe('toCreateDomainPayload === legacy form payload', () => {
   it.each([
     ['simple', form({ name: 'example.fr', traefikId: 'i1' })],
     ['www + forceHttps off', form({ name: 'example.fr', traefikId: 'i1', wwwRedirect: 'APEX_TO_WWW', forceHttps: false, description: 'site' })],
-    ['wildcards', form({ name: 'example.fr', traefikId: 'i1', wildcardSans: ['*.api.example.fr'], provider: 'OVH' })],
+    ['wildcards', form({ name: 'example.fr', traefikId: 'i1', wildcardSans: ['*.api.example.fr'] })],
     ['local, unassigned', form({ name: 'nas.lan', traefikId: '' })],
   ])('%s', (_l, domain) => {
     const payload = toCreateDomainPayload(values(domain));

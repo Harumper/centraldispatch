@@ -10,7 +10,7 @@ import OvhCredentialDetail from './OvhCredentialDetail';
 const api = vi.hoisted(() => ({
   testConnection: vi.fn(async () => ({ data: { success: true, account: {} } })),
   settings: { ovhCredentialId: null as string | null },
-  credential: { id: 'k1', name: 'hub', endpoint: 'ovh-eu', isActive: true, domains: [{ id: 'd1', name: 'example.test', provider: 'OVH' }, { id: 'd2', name: 'city-demo.com', provider: 'OVH' }], _count: { domains: 2 } } as Record<string, unknown>,
+  credential: { id: 'k1', name: 'hub', endpoint: 'ovh-eu', isActive: true, domains: [{ id: 'd1', name: 'example.test' }, { id: 'd2', name: 'city-demo.com' }], _count: { domains: 2 } } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
   ovhApi: { getCredential: async () => ({ data: api.credential }), testConnection: api.testConnection, updateCredential: vi.fn(), deleteCredential: vi.fn() },

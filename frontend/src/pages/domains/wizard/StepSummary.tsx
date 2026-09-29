@@ -29,7 +29,6 @@ export default function StepSummary({ values, instances, hubZone, outcome, local
   const rows: Array<[string, string]> = [
     [t('domains:wizard.summary.domain'), d.name.trim().toLowerCase()],
     [t('domains:wizard.summary.instance'), instance ? `${instance.name} (${instance.role})` : '—'],
-    [t('domains:general.provider', 'DNS Provider'), local ? 'LOCAL' : d.provider],
     [t('domains:wizard.summary.certificate'), local ? `${d.certificateType} — ${t('domains:wizard.summary.localNoPublicCert')}` : d.certificateType],
     [t('domains:general.wwwRedirect'), d.wwwRedirect],
     [t('domains:wizard.forceHttps'), d.forceHttps ? yes : no],

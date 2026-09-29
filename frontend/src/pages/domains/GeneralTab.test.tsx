@@ -8,13 +8,13 @@ import type { Domain } from '../../types/models';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
 
 describe('GeneralTab (domain form)', () => {
-  it('provider offers OVH / MANUAL only (LOCAL is backend-forced, S6); no autoSync, no credential select, no DNS-01 hint', () => {
-    render(<GeneralTab formData={{ ...DOMAIN_FORM_INITIAL, provider: 'OVH' }} setFormData={() => {}} editingDomain={null}
+  it('no provider select (dead field, derived server-side); no autoSync, no credential select, no DNS-01 hint', () => {
+    render(<GeneralTab formData={{ ...DOMAIN_FORM_INITIAL }} setFormData={() => {}} editingDomain={null}
       instances={[]} onSubmit={(e) => e.preventDefault()} onCancel={() => {}} />);
-    // Labels are not associated to controls in this form: take the select whose options hold the providers.
+    expect(screen.queryByText('DNS Provider')).toBeNull();
     const selects = screen.getAllByRole('combobox') as HTMLSelectElement[];
-    const provider = selects.find(s => Array.from(s.options).some(o => o.value === 'MANUAL'))!;
-    expect(Array.from(provider.options).map(o => o.value)).toEqual(['OVH', 'MANUAL']);
+    expect(selects.some(s => Array.from(s.options).some(o => o.value === 'MANUAL' || o.value === 'OVH'))).toBe(false);
+    expect('provider' in DOMAIN_FORM_INITIAL).toBe(false);
     expect(screen.queryByRole('checkbox', { name: /Auto-sync/ })).toBeNull();
     expect(screen.queryByText(/OVH Credential/)).toBeNull();
     expect(screen.queryByText(/DNS-01/)).toBeNull();
@@ -23,7 +23,7 @@ describe('GeneralTab (domain form)', () => {
   });
 
   // Split-DNS S3: the lan-only opt-out only makes sense for a domain resolved by the internal DNS.
-  const base = { id: 'd1', name: 'lab.example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', forceHttps: true, wwwRedirect: 'NONE', wildcardSans: [] } as unknown as Domain;
+  const base = { id: 'd1', name: 'lab.example.fr', certificateType: 'LETSENCRYPT', forceHttps: true, wwwRedirect: 'NONE', wildcardSans: [] } as unknown as Domain;
   const renderEdit = (domain: Domain | null, disableLanOnly = false) => render(
     <GeneralTab formData={{ ...DOMAIN_FORM_INITIAL, name: 'lab.example.fr', disableLanOnly }} setFormData={() => {}} editingDomain={domain}
       instances={[]} onSubmit={(e) => e.preventDefault()} onCancel={() => {}} />

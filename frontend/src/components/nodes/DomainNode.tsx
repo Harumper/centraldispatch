@@ -11,7 +11,6 @@ import {
 import clsx from 'clsx';
 import type {
   DomainSyncStatus,
-  DomainProvider,
   CertificateType,
 } from '../../types/models';
 
@@ -26,7 +25,6 @@ interface DomainNodeRoute {
 interface DomainNodeData {
   name: string;
   syncStatus: DomainSyncStatus;
-  provider: DomainProvider;
   /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists) — the single 'Local' criterion. */
   localZone?: boolean;
   certificateType: CertificateType;
@@ -40,13 +38,6 @@ interface DomainNodeData {
 const syncStatusColors: Record<DomainSyncStatus, string> = {
   OK: 'border-gray-700 bg-gray-800/40',
   SYNC_FAILED: 'border-red-500 bg-red-500/10',
-};
-
-const providerLabels: Record<DomainProvider, { text: string; color: string }> = {
-  OVH: { text: 'OVH', color: 'text-blue-400' },
-  CLOUDFLARE: { text: 'CF', color: 'text-orange-400' },
-  MANUAL: { text: 'DNS', color: 'text-gray-400' },
-  LOCAL: { text: 'LCL', color: 'text-purple-400' },
 };
 
 function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
@@ -80,12 +71,6 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
             <GlobeAltIcon className="h-5 w-5 text-green-400 mr-2" />
             <span className="font-semibold text-white text-sm">{data.name}</span>
           </div>
-          <span className={clsx(
-            'text-xs font-bold px-1.5 py-0.5 rounded bg-gray-800',
-            providerLabels[data.provider]?.color || 'text-gray-400'
-          )}>
-            {providerLabels[data.provider]?.text || data.provider}
-          </span>
         </div>
 
         {/* Badges */}

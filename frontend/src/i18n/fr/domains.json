@@ -25,7 +25,6 @@
     "identity": "Identité",
     "infrastructure": "Infrastructure",
     "traefikInstance": "Instance Traefik",
-    "provider": "Fournisseur",
     "wwwRedirect": "Redirection WWW",
     "description": "Description",
     "disableLanOnly": "Autoriser l'accès hors LAN (désactiver la liste d'autorisation lan-only automatique)",

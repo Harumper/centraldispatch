@@ -12,7 +12,7 @@ import type { TFunction } from 'i18next';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string | Record<string, unknown>) => (typeof d === 'string' ? d : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
-const base = { id: 'd1', name: 'lab.example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', syncStatus: 'OK', routes: [], forceHttps: true, wwwRedirect: 'NONE', localZone: true } as unknown as DomainWithCounts;
+const base = { id: 'd1', name: 'lab.example.fr', certificateType: 'LETSENCRYPT', syncStatus: 'OK', routes: [], forceHttps: true, wwwRedirect: 'NONE', localZone: true } as unknown as DomainWithCounts;
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 const t = ((k: string) => k) as unknown as TFunction;
 

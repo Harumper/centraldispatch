@@ -6,11 +6,6 @@ import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib
 import { localCheckBadgeSpec } from '../../lib/localCheck';
 import type { DomainWithCounts } from './types';
 
-const providerColors: Record<string, string> = {
-  OVH: 'bg-blue-500/20 text-blue-300', CLOUDFLARE: 'bg-orange-500/20 text-orange-300',
-  MANUAL: 'bg-gray-500/20 text-gray-300', LOCAL: 'bg-purple-500/20 text-purple-300',
-};
-
 interface Props { domain: DomainWithCounts }
 
 export default function DomainListItem({ domain: d }: Props) {
@@ -23,7 +18,6 @@ export default function DomainListItem({ domain: d }: Props) {
 
   const localCheck = localCheckBadgeSpec(d, t);
   const badges = [
-    { label: d.provider, className: providerColors[d.provider] ?? '' },
     ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }] : []),
     ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }] : []),
     ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }] : []),

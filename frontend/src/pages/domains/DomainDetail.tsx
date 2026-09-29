@@ -86,7 +86,6 @@ export default function DomainDetail() {
       setFormData({
         name: domain.name,
         description: domain.description || '',
-        provider: domain.provider,
         traefikId: domain.traefikId || '',
         certificateType: domain.certificateType || 'LETSENCRYPT',
         wildcardSans: domain.wildcardSans || [],
@@ -192,7 +191,6 @@ export default function DomainDetail() {
       title={domain.name}
       subtitle={assignedInstance && <>Assigned to <span className="text-content-secondary">{assignedInstance}</span></>}
       badges={<>
-        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{domain.provider}</span>
         <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
         {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>}
         <LocalCheckBadge localZone={domain.localZone} localCheckStatus={domain.localCheckStatus} localCheckedAt={domain.localCheckedAt} onClick={() => setActiveTab('dns')} />

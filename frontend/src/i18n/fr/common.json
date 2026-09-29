@@ -24,7 +24,6 @@
   "filters": {
     "allStatuses": "Tous les statuts",
     "allTypes": "Tous les types",
-    "allProviders": "Tous les fournisseurs",
     "allRoles": "Tous les rôles",
     "allDomains": "Tous les domaines",
     "allTags": "Tous les tags"

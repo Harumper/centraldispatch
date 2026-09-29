@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { BoltIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import type { TraefikInstance, DomainProvider } from '../../../types/models';
+import type { TraefikInstance } from '../../../types/models';
 import type { DomainWizardValues } from './types';
 import { isLocalDomainName } from './localDomain';
 
@@ -50,12 +50,6 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
           <select id="wz-instance" value={d.traefikId} onChange={(e) => setDomain({ traefikId: e.target.value })} className={inputClass}>
             <option value="">{t('domains:wizard.selectInstance')}</option>
             {instances?.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.role})</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-provider">{t('domains:general.provider', 'DNS Provider')}</label>
-          <select id="wz-provider" value={d.provider} onChange={(e) => setDomain({ provider: e.target.value as DomainProvider })} className={inputClass}>
-            <option value="OVH">OVH</option><option value="MANUAL">Manual</option>
           </select>
         </div>
       </div>

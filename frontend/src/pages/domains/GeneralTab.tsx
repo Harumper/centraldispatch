@@ -2,13 +2,11 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Domain, TraefikInstance, WwwRedirect } from '../../types/models';
 
-export type DomainProvider = 'MANUAL' | 'OVH' | 'CLOUDFLARE' | 'LOCAL';
 export type CertificateType = 'LETSENCRYPT' | 'MANUAL' | 'NONE';
 
 export interface DomainFormData {
   name: string;
   description: string;
-  provider: DomainProvider;
   traefikId: string;
   certificateType: CertificateType;
   wildcardSans: string[];
@@ -55,15 +53,6 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
       <section className="border-b border-border pb-6">
         <h4 className={sectionTitle}>{t('domains:general.infrastructure')}</h4>
         <div className="mt-4 space-y-4">
-          <div>
-            <label className="block text-sm text-content-secondary mb-1">{t('domains:general.provider', 'DNS Provider')}</label>
-            <select value={formData.provider} onChange={e => setFormData({ ...formData, provider: e.target.value as DomainProvider })} className={inputClass}>
-              <option value="OVH">OVH</option>
-              <option value="MANUAL">Manual</option>
-              {/* LOCAL is set by the backend for local suffixes, never chosen by hand (S6) */}
-              {formData.provider === 'LOCAL' && <option value="LOCAL" disabled>Local (auto)</option>}
-            </select>
-          </div>
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.traefikInstance')}</label>
             <select value={formData.traefikId} onChange={e => setFormData({ ...formData, traefikId: e.target.value })} className={inputClass}>

@@ -8,7 +8,7 @@ import { describe, it, expect } from '@jest/globals';
 import { CreateDomainSchema, UpdateDomainSchema } from '../src/schemas/domain.js';
 
 const createPayload = {
-  name: 'example.test', description: '', provider: 'MANUAL', traefikId: null,
+  name: 'example.test', description: '', traefikId: null,
   certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
 };
 
@@ -18,9 +18,10 @@ describe('CreateDomainSchema — cleaned DomainNew payload', () => {
     expect(r.success).toBe(true);
   });
 
-  it('accepts every provider the form still offers', () => {
-    for (const provider of ['OVH', 'MANUAL', 'LOCAL']) {
-      expect(CreateDomainSchema.safeParse({ ...createPayload, provider }).success).toBe(true);
+  it('rejects a client-chosen provider: the value is derived server-side from the suffix', () => {
+    for (const provider of ['OVH', 'MANUAL', 'LOCAL', 'CLOUDFLARE']) {
+      expect(CreateDomainSchema.safeParse({ ...createPayload, provider }).success).toBe(false);
+      expect(UpdateDomainSchema.safeParse({ provider }).success).toBe(false);
     }
   });
 

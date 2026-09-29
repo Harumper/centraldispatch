@@ -13,7 +13,7 @@ const protectedDispatcher = {
   wafEnabled: true, wafContainerName: 'waf-app-demo', wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 } as unknown as TraefikInstance;
 const directDispatcher = { id: 'js', name: 'demo-site', role: 'DISPATCHER', parentId: 'm', status: 'RUNNING' } as unknown as TraefikInstance;
-const domain = { id: 'd1', name: 'app-demo.fr', provider: 'OVH', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp' } as unknown as Domain;
+const domain = { id: 'd1', name: 'app-demo.fr', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp' } as unknown as Domain;
 
 const typeOf = (edges: { id: string; type?: string }[], id: string) => edges.find(e => e.id === id)?.type;
 

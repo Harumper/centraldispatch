@@ -9,7 +9,7 @@ import DomainDetail from './DomainDetail';
 
 vi.mock('../../services/api', () => ({
   domainApi: {
-    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', provider: 'OVH', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '', localZone: true, localCheckStatus: 'TXT_MISSING', localCheckedAt: '2026-09-26T04:00:00Z', records: [{ id: 'x' }], dynHost: { id: 'dh', enabled: true } } }),
+    getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '', localZone: true, localCheckStatus: 'TXT_MISSING', localCheckedAt: '2026-09-26T04:00:00Z', records: [{ id: 'x' }], dynHost: { id: 'dh', enabled: true } } }),
     analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }),
   },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'i1', name: 'master', role: 'MASTER' }] }) },
@@ -42,8 +42,7 @@ describe('DomainDetail layout contract', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'example.fr' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(screen.getByText(/Assigned to/)).toHaveTextContent('master');
-    // 'OVH' is also an option of the provider select in the General tab: take the badge (span).
-    expect(screen.getAllByText('OVH').find(e => e.tagName === 'SPAN')).toHaveClass('text-xs', 'px-2', 'py-0.5', 'rounded');
+    expect(screen.queryByText('OVH')).toBeNull(); // provider badge removed (dead field)
     expect(screen.getByText('LETSENCRYPT')).toBeInTheDocument();
     expect(screen.getByText('Local DNS')).toHaveClass('bg-purple-500/20'); // S2: localZone badge in the header
     // S4: scheduled local-check status next to it, a button opening the DNS tab

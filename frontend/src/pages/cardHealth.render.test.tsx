@@ -20,7 +20,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const domain = (over: Partial<DomainWithCounts> = {}): DomainWithCounts => ({
-  id: 'd1', name: 'example.com', provider: 'OVH', syncStatus: 'OK', certificateType: 'LETSENCRYPT',
+  id: 'd1', name: 'example.com', syncStatus: 'OK', certificateType: 'LETSENCRYPT',
   traefik: { id: 't1', name: 'master', role: 'MASTER' }, _count: { routes: 2, records: 4 },
   dynHost: null, ...over,
 } as DomainWithCounts);

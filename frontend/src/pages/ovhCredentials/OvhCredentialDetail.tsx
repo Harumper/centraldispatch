@@ -164,7 +164,7 @@ export default function OvhCredentialDetail() {
 /* ---- Small inline sub-components ---- */
 
 interface DomainsTabProps {
-  domains: { id: string; name: string; provider?: string }[];
+  domains: { id: string; name: string }[];
   navigate: (path: string) => void;
 }
 
@@ -188,7 +188,6 @@ function DomainsTab({ domains, navigate }: DomainsTabProps) {
             <GlobeAltIcon className="h-5 w-5 text-cyan-400" />
             <span className="text-content-primary">{d.name}</span>
           </div>
-          {d.provider && <span className="text-xs px-2 py-1 rounded bg-surface-tertiary text-content-secondary">{d.provider}</span>}
         </button>
       ))}
     </div>

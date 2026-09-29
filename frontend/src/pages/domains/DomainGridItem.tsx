@@ -45,7 +45,6 @@ export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
       borderColor={hc.borderColor}
       tooltip={tooltip}
       title={d.name}
-      subtitle={d.provider}
       badges={badges}
       footerLeft={`${d._count?.routes || 0} routes`}
       footerRight={`${d._count?.records || 0} DNS`}

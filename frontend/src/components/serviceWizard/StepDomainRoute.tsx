@@ -55,7 +55,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
               <option value="">{t('services:wizardDomain.noDomainOption')}</option>
               {domains?.map((domain) => (
                 <option key={domain.id} value={domain.id}>
-                  {domain.name} ({domain.provider})
+                  {domain.name}
                 </option>
               ))}
             </select>

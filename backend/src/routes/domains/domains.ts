@@ -19,11 +19,10 @@ export const LOCAL_SUFFIX_WARNING =
 // Get all domains
 router.get('/', async (req, res) => {
   try {
-    const { traefikId, provider, syncStatus } = req.query;
+    const { traefikId, syncStatus } = req.query;
 
     const where: Prisma.DomainWhereInput = {};
     if (traefikId) where.traefikId = String(traefikId);
-    if (provider) where.provider = provider as Prisma.EnumDomainProviderFilter;
     if (syncStatus) where.syncStatus = syncStatus as Prisma.EnumDomainSyncStatusFilter;
 
     const domains = await prisma.domain.findMany({
@@ -84,7 +83,6 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
     const {
       name,
       description,
-      provider,
       traefikId,
       autoSync,
       certificateType,
@@ -105,10 +103,11 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
     const domainName = name.toLowerCase();
     const isLocalDomain = dnsService.isLocalDomain(domainName);
 
-    // A pure local suffix (.lan, .local…) has no public zone: provider LOCAL is forced,
-    // but no certificate is forced any more (mkcert removed). Such a name cannot get a
-    // publicly trusted cert — the response carries a warning steering to split-DNS.
-    const effectiveProvider = isLocalDomain ? 'LOCAL' : (provider || 'MANUAL');
+    // `provider` is derived, never chosen by hand (the field had no functional reader):
+    // LOCAL for a pure local suffix (.lan, .local…), MANUAL otherwise. Kept in DB so
+    // exports/snapshots still serialise it. A local suffix has no public zone and
+    // cannot get a publicly trusted cert — the response carries a warning steering to split-DNS.
+    const effectiveProvider = isLocalDomain ? 'LOCAL' : 'MANUAL';
     const effectiveCertType = certificateType || 'LETSENCRYPT';
 
     const domain = await prisma.domain.create({
@@ -191,7 +190,6 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
       where: { id },
       data: {
         description: updates.description,
-        provider: updates.provider,
         traefikId: updates.traefikId,
         autoSync: updates.autoSync,
         certificateType: updates.certificateType,

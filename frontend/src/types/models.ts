@@ -4,7 +4,6 @@ export type TraefikRole = 'MASTER' | 'DISPATCHER';
 export type TraefikStatus = 'RUNNING' | 'STOPPED' | 'ERROR' | 'PENDING';
 export type TransportProtocol = 'TCP' | 'UDP';
 export type RoutingMode = 'HTTP' | 'HTTPS' | 'TCP_PASSTHROUGH' | 'UDP_PASSTHROUGH';
-export type DomainProvider = 'OVH' | 'CLOUDFLARE' | 'MANUAL' | 'LOCAL';
 export type DomainSyncStatus = 'OK' | 'SYNC_FAILED';
 export type WwwRedirect = 'NONE' | 'APEX_TO_WWW' | 'WWW_TO_APEX';
 export type CertificateType = 'LETSENCRYPT' | 'MANUAL' | 'NONE';
@@ -140,7 +139,6 @@ export interface Domain {
   localCheckStatus?: LocalCheckStatus | null;
   localCheckedAt?: string | null;
   description?: string | null;
-  provider: DomainProvider;
   syncStatus: DomainSyncStatus;
   traefikId?: string | null;
   traefik?: TraefikInstance | null;

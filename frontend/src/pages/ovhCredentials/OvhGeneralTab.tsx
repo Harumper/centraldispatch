@@ -20,7 +20,7 @@ export interface CredentialDetail {
   lastUsedAt?: string | null;
   lastError?: string | null;
   createdAt: string;
-  domains: { id: string; name: string; provider?: string }[];
+  domains: { id: string; name: string }[];
   _count?: { domains?: number };
 }
 

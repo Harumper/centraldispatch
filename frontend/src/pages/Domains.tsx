@@ -12,7 +12,6 @@ export default function Domains() {
   const { t } = useTranslation(['domains', 'common']);
   const [search, setSearch] = useState('');
   const [syncStatusFilter, setSyncStatusFilter] = useState('');
-  const [providerFilter, setProviderFilter] = useState('');
 
   const { data: domains, isLoading } = useQuery<DomainWithCounts[]>({
     queryKey: ['domains'],
@@ -24,10 +23,9 @@ export default function Domains() {
     return domains.filter((d) => {
       if (search && !d.name.toLowerCase().includes(search.toLowerCase())) return false;
       if (syncStatusFilter && d.syncStatus !== syncStatusFilter) return false;
-      if (providerFilter && d.provider !== providerFilter) return false;
       return true;
     });
-  }, [domains, search, syncStatusFilter, providerFilter]);
+  }, [domains, search, syncStatusFilter]);
 
   const sc = "px-3 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50";
 
@@ -51,13 +49,6 @@ export default function Domains() {
             <option value="">{t('domains:filters.allSyncStatuses', 'All sync states')}</option>
             <option value="OK">{t('domains:filters.syncOk', 'Sync OK')}</option>
             <option value="SYNC_FAILED">{t('domains:filters.syncFailed', 'Sync failed')}</option>
-          </select>
-          <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className={sc}>
-            <option value="">{t('common:filters.allProviders')}</option>
-            <option value="OVH">OVH</option>
-            <option value="CLOUDFLARE">Cloudflare</option>
-            <option value="MANUAL">Manual</option>
-            <option value="LOCAL">Local</option>
           </select>
         </>
       }

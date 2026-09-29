@@ -17,7 +17,7 @@ import {
 } from '../../test/legacyServicePayloads';
 
 const BE = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', host: '10.0.0.5', name: 'nas' };
-const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'app-demo.fr', provider: 'OVH' };
+const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'app-demo.fr' };
 const BACKENDS = [BE] as unknown as Backend[];
 const DOMAINS = [DOM] as unknown as Domain[];
 

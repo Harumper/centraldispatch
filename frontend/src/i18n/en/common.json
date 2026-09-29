@@ -24,7 +24,6 @@
   "filters": {
     "allStatuses": "All statuses",
     "allTypes": "All types",
-    "allProviders": "All providers",
     "allRoles": "All roles",
     "allDomains": "All domains",
     "allTags": "All tags"
