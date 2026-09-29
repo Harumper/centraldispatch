@@ -1,0 +1,55 @@
+/** Settings Lot 1 — six tabs, each section under the right one; Technitium out of Certificates; image/Prometheus out of General. */
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Settings from './Settings';
+
+const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <div data-testid={id} /> }) }));
+vi.mock('./settings/GeneralTab', () => stub('general'));
+vi.mock('./settings/AcmeSection', () => stub('acme'));
+vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
+vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
+vi.mock('./settings/ContainerUpdatesSection', () => stub('container-updates'));
+vi.mock('./settings/TraefikImageSection', () => stub('traefik-image'));
+vi.mock('./settings/PrometheusSdSection', () => stub('prometheus'));
+vi.mock('./settings/ImportExportSection', () => stub('import-export'));
+vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
+vi.mock('./settings/AccountTab', () => stub('account'));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+
+const tab = (key: string) => screen.getByRole('button', { name: `settings:tabs.${key}` });
+
+describe('Settings composition', () => {
+  it('six tabs in order; General has nothing but its own tab', () => {
+    render(<Settings />);
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['general', 'certificates', 'dns', 'data', 'system', 'account'].map(k => `settings:tabs.${k}`));
+    expect(screen.getByTestId('general')).toBeInTheDocument();
+    expect(screen.queryByTestId('traefik-image')).toBeNull();
+    expect(screen.queryByTestId('prometheus')).toBeNull();
+  });
+
+  it('Certificates = ACME only; DNS = Technitium settings + split-DNS surveillance + Technitium link', async () => {
+    const user = userEvent.setup();
+    render(<Settings />);
+    await user.click(tab('certificates'));
+    expect(screen.getByTestId('acme')).toBeInTheDocument();
+    expect(screen.queryByTestId('dns-settings')).toBeNull();
+    expect(screen.queryByTestId('maintenance-localDns')).toBeNull();
+    await user.click(tab('dns'));
+    expect(screen.getByTestId('dns-settings')).toBeInTheDocument();
+    expect(screen.getByTestId('maintenance-localDns')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /dnsTab\.technitiumUi/ })).toHaveAttribute('href', expect.stringContaining(':23080'));
+    expect(screen.queryByTestId('acme')).toBeNull();
+  });
+
+  it('Data = import/export + snapshots + backups; System = container updates + Traefik image + Prometheus + logs/other', async () => {
+    const user = userEvent.setup();
+    render(<Settings />);
+    await user.click(tab('data'));
+    for (const id of ['import-export', 'snapshots', 'maintenance-backups']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    await user.click(tab('system'));
+    for (const id of ['container-updates', 'traefik-image', 'prometheus', 'maintenance-logs+other']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    await user.click(tab('account'));
+    expect(screen.getByTestId('account')).toBeInTheDocument();
+  });
+});

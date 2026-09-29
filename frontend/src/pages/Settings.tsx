@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import {
   Cog6ToothIcon,
   ShieldCheckIcon,
+  GlobeAltIcon,
   CircleStackIcon,
   ServerStackIcon,
   UserIcon,
+  ArrowTopRightOnSquareIcon,
 } from '@heroicons/react/24/outline';
 import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
@@ -14,13 +16,16 @@ import ImportExportSection from './settings/ImportExportSection';
 import SnapshotsSection from './settings/SnapshotsSection';
 import DnsSettingsSection from './settings/DnsSettingsSection';
 import MaintenanceSection from './settings/MaintenanceSection';
+import TraefikImageSection from './settings/TraefikImageSection';
+import PrometheusSdSection from './settings/PrometheusSdSection';
 import AccountTab from './settings/AccountTab';
 
-type TabKey = 'general' | 'certificates' | 'data' | 'system' | 'account';
+type TabKey = 'general' | 'certificates' | 'dns' | 'data' | 'system' | 'account';
 
 const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i18n: string }[] = [
   { key: 'general', icon: Cog6ToothIcon, i18n: 'settings:tabs.general' },
   { key: 'certificates', icon: ShieldCheckIcon, i18n: 'settings:tabs.certificates' },
+  { key: 'dns', icon: GlobeAltIcon, i18n: 'settings:tabs.dns' },
   { key: 'data', icon: CircleStackIcon, i18n: 'settings:tabs.data' },
   { key: 'system', icon: ServerStackIcon, i18n: 'settings:tabs.system' },
   { key: 'account', icon: UserIcon, i18n: 'settings:tabs.account' },
@@ -58,11 +63,19 @@ export default function Settings() {
       <div className="bg-surface-secondary rounded-xl border border-border p-5 sm:p-8">
         {activeTab === 'general' && <GeneralTab />}
 
-        {activeTab === 'certificates' && (
+        {activeTab === 'certificates' && <AcmeSection />}
+
+        {activeTab === 'dns' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
-            <AcmeSection />
             <DnsSettingsSection />
             <MaintenanceSection groups={['localDns']} />
+            <div>
+              <a href={`http://${window.location.hostname}:23080`} target="_blank" rel="noreferrer"
+                className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg">
+                {t('settings:dnsTab.technitiumUi')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
+              </a>
+              <p className="text-xs text-content-muted mt-2">{t('settings:dnsTab.perDomainNote')}</p>
+            </div>
           </div>
         )}
 
@@ -77,6 +90,8 @@ export default function Settings() {
         {activeTab === 'system' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <ContainerUpdatesSection />
+            <TraefikImageSection />
+            <PrometheusSdSection />
             <MaintenanceSection groups={['logs', 'other']} />
           </div>
         )}

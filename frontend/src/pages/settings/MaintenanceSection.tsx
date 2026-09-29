@@ -7,40 +7,11 @@ import {
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import type { AppSettings } from '../../types/models';
+import { emptyForm, pickGroupFields, ALL_GROUPS, type FormState, type MaintGroup } from './maintenanceFields';
 
 const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-3 py-2 text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500';
 
-interface FormState {
-  // Backup
-  autoBackupEnabled: boolean;
-  autoBackupSchedule: string;
-  maxSnapshots: number;
-  // Split-DNS S4
-  localDnsCheckEnabled: boolean;
-  localDnsCheckSchedule: string;
-  // Retention
-  auditLogRetentionDays: number;
-  notifLogRetentionDays: number;
-  archivedServicePurgeDays: number;
-  emergencyAccessDurationMs: number;
-  // Health
-  globalHealthCheckIntervalSec: number;
-}
 
-function emptyForm(s: AppSettings): FormState {
-  return {
-    autoBackupEnabled: s.autoBackupEnabled,
-    autoBackupSchedule: s.autoBackupSchedule,
-    maxSnapshots: s.maxSnapshots,
-    localDnsCheckEnabled: s.localDnsCheckEnabled ?? true,
-    localDnsCheckSchedule: s.localDnsCheckSchedule ?? '0 4 * * *',
-    auditLogRetentionDays: s.auditLogRetentionDays,
-    notifLogRetentionDays: s.notifLogRetentionDays,
-    archivedServicePurgeDays: s.archivedServicePurgeDays,
-    emergencyAccessDurationMs: s.emergencyAccessDurationMs,
-    globalHealthCheckIntervalSec: s.globalHealthCheckIntervalSec,
-  };
-}
 
 interface SectionProps {
   title: string;
@@ -80,10 +51,10 @@ function Field({ label, hint, children }: FieldProps) {
   );
 }
 
-type MaintGroup = 'backups' | 'localDns' | 'logs' | 'other';
 
 export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }) {
-  const show = (g: MaintGroup) => !groups || groups.includes(g);
+  const shown: MaintGroup[] = groups ?? ALL_GROUPS;
+  const show = (g: MaintGroup) => shown.includes(g);
   const qc = useQueryClient();
   const [form, setForm] = useState<FormState | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -208,10 +179,10 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
         >Reset</button>
         <button
           type="button"
-          onClick={() => saveMut.mutate(form)}
+          onClick={() => saveMut.mutate(pickGroupFields(form, shown))}
           disabled={!dirty || saveMut.isPending}
           className="px-4 py-2 text-sm bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50"
-        >{saveMut.isPending ? 'Saving…' : 'Save all'}</button>
+        >{saveMut.isPending ? 'Saving…' : 'Save'}</button>
       </div>
     </div>
   );

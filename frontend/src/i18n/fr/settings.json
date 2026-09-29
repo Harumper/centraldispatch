@@ -3,12 +3,7 @@
   "subtitle": "Configuration et préférences de l'application",
   "tabs": {
     "general": "Général",
-    "acme": "ACME",
     "dns": "DNS",
-    "containerUpdates": "Mises à jour des conteneurs",
-    "importExport": "Import / Export",
-    "backups": "Sauvegardes",
-    "maintenance": "Maintenance",
     "account": "Compte",
     "certificates": "Certificats",
     "data": "Données",
@@ -104,5 +99,9 @@
     "copied": "Bloc copié",
     "afterAdd": "Après ajout : recharge Prometheus (<code>POST /-/reload</code> ou redémarrage). Remplace <code>{{token}}</code> par la valeur de <code>METRICS_TOKEN</code> définie côté API (sans token ni <code>METRICS_PUBLIC=true</code>, les endpoints répondent 403).",
     "saved": "Host de scrape enregistré"
+  },
+  "dnsTab": {
+    "technitiumUi": "Interface Technitium",
+    "perDomainNote": "Les zones par domaine (enregistrements, bloqueur TXT, résolution interne) se gèrent dans l’onglet DNS de chaque domaine."
   }
 }
