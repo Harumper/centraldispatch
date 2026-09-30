@@ -18,6 +18,11 @@ export const LOCAL_CHECK_STYLE: Record<LocalCheckStatus, LocalCheckStyle> = {
   ERROR: { className: 'bg-gray-500/20 text-gray-300', icon: QuestionMarkCircleIcon },
 };
 
+/** Canvas nodes are not translated: English labels mirroring i18n `domains:localCheck.*`. */
+export const LOCAL_CHECK_LABEL: Record<LocalCheckStatus, string> = {
+  OK: 'Local check OK', TXT_MISSING: 'TXT blocker missing', CASCADE_LEAK: 'Leaking publicly', DNS_DOWN: 'Internal DNS unreachable', ERROR: 'Local check error',
+};
+
 export interface Monitored { localZone?: boolean; localCheckStatus?: LocalCheckStatus | null; localCheckedAt?: string | null }
 
 export function formatCheckedAt(iso: string | null | undefined): string {

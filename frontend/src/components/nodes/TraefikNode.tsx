@@ -4,9 +4,13 @@ import { ServerStackIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import type { TraefikRole, TraefikStatus, EntryPoint } from '../../types/models';
 import { instancePortLines } from '../../lib/instancePorts';
+import { useStaticDrift } from '../../hooks/useStaticDrift';
 
 interface TraefikNodeData {
+  id?: string;
   name: string;
+  /** Dynamic config changed and not yet applied (auto-apply pending). */
+  configDirty?: boolean;
   role: TraefikRole;
   status: TraefikStatus;
   httpPort: number;
@@ -33,6 +37,9 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
   // Handle color based on role
   const handleColor = data.role === 'MASTER' ? 'bg-purple-500' : 'bg-blue-500';
   const handleClass = `w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 ${handleColor}`;
+  // B4 projected on the canvas: WHERE a recreate is required (same cache as the instance page).
+  const drift = useStaticDrift(data.id);
+  const recreate = drift?.recreateRequired === true;
 
   return (
     <div
@@ -57,6 +64,21 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
         <div className={clsx('w-3 h-3 rounded-full', statusColors[data.status])} />
       </div>
 
+      {(recreate || data.configDirty) && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          {recreate && (
+            <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300" data-testid="recreate-required"
+              title={`Static configuration changed (${(drift?.reasons ?? []).join(', ')}) — recreate the container to apply it`}>
+              Recreate required
+            </span>
+          )}
+          {data.configDirty && (
+            <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" data-testid="config-dirty" title="Configuration changed, not applied yet">
+              Config pending apply
+            </span>
+          )}
+        </div>
+      )}
       {/* Role badge */}
       <div className="flex items-center gap-2 mb-2">
         <span

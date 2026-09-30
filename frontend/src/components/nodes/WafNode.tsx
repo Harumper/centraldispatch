@@ -3,12 +3,16 @@ import { Handle, Position, NodeProps } from 'reactflow';
 import { ShieldCheckIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import type { WafMode, WafLevel } from '../../types/models';
+import { useWafStatus } from '../../hooks/useWafStatus';
+import { wafRuntime, isWafDegraded, WAF_RUNTIME_LABEL } from '../../lib/nodeState';
 
 interface WafNodeData {
   containerName: string;
   mode: WafMode;
   level: WafLevel;
   dispatcherName: string;
+  /** Lot 1 canvas: the real runtime state comes from GET /waf/status of this dispatcher. */
+  dispatcherId: string;
 }
 
 const levelColors: Record<WafLevel, string> = {
@@ -20,12 +24,19 @@ const levelColors: Record<WafLevel, string> = {
 
 function WafNode({ data, selected }: NodeProps<WafNodeData>) {
   const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-amber-500';
+  // Real state (docker inspect server-side, shared cache with the WAF pages): a stopped
+  // or missing WAF must not look like a healthy one (mode/level are configuration only).
+  const status = useWafStatus(data.dispatcherId);
+  const runtime = wafRuntime(status);
+  const degraded = isWafDegraded(runtime);
+  const notDeployed = runtime === 'toDeploy';
+  const dot = runtime === 'running' ? 'bg-green-500' : degraded ? 'bg-red-500' : 'bg-gray-500';
 
   return (
     <div
       className={clsx(
         'px-4 py-3 rounded-lg border-2 w-[240px] transition-all',
-        'border-amber-500 bg-amber-500/10',
+        degraded ? 'border-red-500 bg-red-500/10' : notDeployed ? 'border-gray-500 border-dashed bg-gray-500/10' : 'border-amber-500 bg-amber-500/10',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
       )}
     >
@@ -41,7 +52,10 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
           <ShieldCheckIcon className="h-5 w-5 text-amber-400 mr-2" />
           <span className="font-semibold text-white">WAF</span>
         </div>
-        <div className="w-3 h-3 rounded-full bg-green-500" />
+        <div className={clsx('w-3 h-3 rounded-full', dot)} title={WAF_RUNTIME_LABEL[runtime]} data-testid="waf-dot" />
+      </div>
+      <div className={clsx('text-xs mb-2', degraded ? 'text-red-300 font-medium' : notDeployed ? 'text-gray-400' : 'text-green-300')} data-testid="waf-runtime">
+        {WAF_RUNTIME_LABEL[runtime]}
       </div>
 
       {/* Container name */}

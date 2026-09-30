@@ -273,7 +273,10 @@ function buildGlobalView(
       id: `domain-${domain.id}`, type: 'domainBlockNode', position: { x: 0, y: 0 },
       data: {
         id: domain.id, name: domain.name, localZone: !!domain.localZone,
-        certificateType: domain.certificateType, syncStatus: domain.syncStatus,
+        certificateType: domain.certificateType, certMode: domain.certMode,
+        // Lot 1 canvas: state the API already sends — S4 local check, route count (0 = inert domain)
+        localCheckStatus: domain.localCheckStatus ?? null, localCheckedAt: domain.localCheckedAt ?? null,
+        routeCount: domain._count?.routes ?? domain.routes?.length ?? 0,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
       },
     });

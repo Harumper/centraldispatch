@@ -1,8 +1,9 @@
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { GlobeAltIcon, ShieldCheckIcon } from '@heroicons/react/24/solid';
+import { GlobeAltIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import type { DomainSyncStatus } from '../../types/models';
+import type { CertMode, LocalCheckStatus } from '../../types/models';
+import { SslBadge, LocalCheckNodeBadge, NoRouteBadge } from './nodeBadges';
 
 interface DomainBlockData {
   id: string;
@@ -10,22 +11,19 @@ interface DomainBlockData {
   /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists). */
   localZone?: boolean;
   certificateType: string;
-  syncStatus: DomainSyncStatus;
+  /** Lot 1 canvas: state already in the API payload. */
+  certMode?: CertMode | null;
+  localCheckStatus?: LocalCheckStatus | null;
+  localCheckedAt?: string | null;
+  routeCount?: number;
   serviceCount: number;
   onlineCount: number;
   offlineCount: number;
 }
 
-const certBadge: Record<string, { text: string; cls: string } | undefined> = {
-  LETSENCRYPT: { text: 'SSL', cls: 'bg-green-500/20 text-green-300' },
-  NONE: { text: 'No cert', cls: 'bg-gray-500/20 text-gray-400' },
-};
-
 const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-[#10b981]';
 
 function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
-  const cert = certBadge[data.certificateType];
-
   return (
     <div
       className={clsx(
@@ -47,18 +45,15 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
           </div>
         </div>
 
-        {/* Badges */}
-        {data.localZone && (
-          <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>
-        )}
-        {cert && (
-          <div className="flex items-center gap-2 mb-3">
-            <span className={clsx('flex items-center text-xs px-2 py-0.5 rounded', cert.cls)}>
-              <ShieldCheckIcon className="h-3 w-3 mr-1" />
-              {cert.text}
-            </span>
-          </div>
-        )}
+        {/* Badges: certificate + mode, Local DNS + its S4 check, inert domain */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+          <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
+          {data.localZone && (
+            <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>
+          )}
+          <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
+          <NoRouteBadge routeCount={data.routeCount} />
+        </div>
 
         {/* Service count */}
         <div className="flex items-center justify-between">

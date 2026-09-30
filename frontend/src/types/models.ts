@@ -159,6 +159,8 @@ export interface Domain {
   dynHost?: DynHostConfig | null;
   records?: DnsRecord[];
   routes?: Route[];
+  /** GET /domains: counts of DNS records and routes (0 routes = inert domain). */
+  _count?: { records?: number; routes?: number };
   ovhCredentialId?: string | null;
   createdAt: string;
   updatedAt: string;

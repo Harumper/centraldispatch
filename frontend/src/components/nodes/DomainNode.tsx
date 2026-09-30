@@ -2,17 +2,14 @@ import { memo, useState } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import {
   GlobeAltIcon,
-  ShieldCheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   SignalIcon,
   SignalSlashIcon,
 } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import type {
-  DomainSyncStatus,
-  CertificateType,
-} from '../../types/models';
+import type { CertificateType, CertMode, LocalCheckStatus } from '../../types/models';
+import { SslBadge, LocalCheckNodeBadge, NoRouteBadge } from './nodeBadges';
 
 interface DomainNodeRoute {
   id?: string;
@@ -24,7 +21,10 @@ interface DomainNodeRoute {
 
 interface DomainNodeData {
   name: string;
-  syncStatus: DomainSyncStatus;
+  /** Lot 1 canvas: state already in the domain payload (A1 certMode, S4 check). */
+  certMode?: CertMode | null;
+  localCheckStatus?: LocalCheckStatus | null;
+  localCheckedAt?: string | null;
   /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists) — the single 'Local' criterion. */
   localZone?: boolean;
   certificateType: CertificateType;
@@ -34,11 +34,6 @@ interface DomainNodeData {
     routes?: number;
   };
 }
-
-const syncStatusColors: Record<DomainSyncStatus, string> = {
-  OK: 'border-gray-700 bg-gray-800/40',
-  SYNC_FAILED: 'border-red-500 bg-red-500/10',
-};
 
 function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
   const [expanded, setExpanded] = useState<boolean>(false);
@@ -52,8 +47,8 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
   return (
     <div
       className={clsx(
-        'rounded-lg border-2 transition-all',
-        syncStatusColors[data.syncStatus] || 'border-gray-700 bg-gray-800/40',
+        // The former SYNC_FAILED red border was dead state (the OVH sync was removed).
+        'rounded-lg border-2 transition-all border-gray-700 bg-gray-800/40',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
         'w-[240px]'
       )}
@@ -73,19 +68,16 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
           </div>
         </div>
 
-        {/* Badges */}
-        <div className="flex items-center gap-2 mb-2">
-          {data.certificateType === 'LETSENCRYPT' && (
-            <span className="flex items-center text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">
-              <ShieldCheckIcon className="h-3 w-3 mr-1" />
-              SSL
-            </span>
-          )}
+        {/* Badges: certificate + mode, Local DNS + its S4 check, inert domain */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-2">
+          <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
           {data.localZone && (
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
               Local DNS
             </span>
           )}
+          <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
+          <NoRouteBadge routeCount={routeCount} />
         </div>
 
         {/* Routes summary - clickable to expand */}

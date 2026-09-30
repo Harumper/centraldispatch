@@ -8,6 +8,7 @@ import type {
   CertificateType,
   LoadBalancerStrategy,
 } from '../../types/models';
+import { unreachableBackends } from '../../lib/nodeState';
 
 interface ServiceNodeRoute {
   id?: string;
@@ -26,7 +27,8 @@ interface ServiceNodeBackend {
   id?: string;
   port: number;
   protocol: string;
-  backend?: { host: string; name: string } | null;
+  /** B3 sweep fields (reachable / lastError) travel with the backend row. */
+  backend?: { host: string; name: string; reachable?: boolean; lastError?: string | null; lastCheckedAt?: string | null } | null;
   weight: number;
   healthy?: boolean;
 }
@@ -68,6 +70,9 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
   const hasRoutes = routes.length > 0;
   const hasBackends = !!data.loadBalancer && backends.length > 0;
   const canExpand = hasRoutes || hasBackends;
+  // Lot 1 canvas: a service is not healthy when the 5-min reachability sweep (B3) cannot reach a backend.
+  const down = unreachableBackends(backends);
+  const hasDown = down.length > 0;
 
   // Check TLS status
   const hasSecureRoutes = routes.some(r => r.tlsEnabled);
@@ -91,7 +96,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
     <div
       className={clsx(
         'rounded-lg border-2 w-[240px] transition-all',
-        statusBorders[data.status] || 'border-gray-500 bg-gray-500/10',
+        hasDown ? 'border-red-500 bg-red-500/10' : (statusBorders[data.status] || 'border-gray-500 bg-gray-500/10'),
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
       )}
     >
@@ -111,7 +116,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
             {getCertIcon()}
           </div>
           <div className="flex items-center gap-2">
-            <div className={clsx('w-3 h-3 rounded-full', statusColors[data.status])} />
+            <div className={clsx('w-3 h-3 rounded-full', hasDown ? 'bg-red-500' : statusColors[data.status])} title={hasDown ? `${down.length} backend(s) unreachable` : data.status} data-testid="service-dot" />
             {canExpand && (
               <button
                 onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
@@ -131,6 +136,12 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
           </div>
         </div>
 
+        {hasDown && (
+          <div className="mb-2 text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300 inline-flex items-center gap-1" data-testid="backend-unreachable"
+            title={down.map(b => `${b.host ?? '?'}: ${b.lastError ?? 'unreachable'}`).join('\n')}>
+            <SignalSlashIcon className="h-3 w-3" />{down.length} backend{down.length > 1 ? 's' : ''} unreachable
+          </div>
+        )}
         {/* Environment badge */}
         {data.environment && (
           <div className="flex items-center gap-2 mb-2">
@@ -235,7 +246,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
                     <span
                       className={clsx(
                         'w-2 h-2 rounded-full flex-shrink-0',
-                        backend.healthy !== false ? 'bg-green-500' : 'bg-red-500'
+                        backend.healthy !== false && backend.backend?.reachable !== false ? 'bg-green-500' : 'bg-red-500'
                       )}
                     />
                     <span className="text-white font-mono truncate" title={`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}>
