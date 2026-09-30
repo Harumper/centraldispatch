@@ -44,10 +44,12 @@ describe('AcmeSection (A4)', () => {
     renderIt();
     const select = await screen.findByLabelText('ACME server') as HTMLSelectElement;
     await waitFor(() => expect(select.value).toBe('production'));
+    // wait for the hub settings to sync with the loaded settings (their own transient "redeploy" alert must not be mistaken for ours)
+    await waitFor(() => expect(screen.getByLabelText(/Emission credential/)).toHaveValue('c1'));
     expect(screen.queryByTestId('staging-badge')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/NOT recognised by browsers/)).toBeNull(); // the staging alert (the select option also says "test CA")
     await userEvent.selectOptions(select, 'staging');
-    expect(screen.getByRole('alert')).toHaveTextContent(/test CA.*NOT recognised by browsers.*re-issued against staging/);
+    expect(screen.getByText(/NOT recognised by browsers/).closest('[role="alert"]')).toHaveTextContent(/test CA.*NOT recognised by browsers.*re-issued against staging/);
     await userEvent.click(screen.getByRole('button', { name: 'Save ACME server' }));
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ acmeServer: 'https://acme-staging-v02.api.letsencrypt.org/directory' }));
   });
