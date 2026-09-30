@@ -58,8 +58,8 @@ export default function DomainNew() {
   const current = keys[step];
   const isLast = step === keys.length - 1;
   useEffect(() => { sessionStorage.setItem(STEP_KEY, current); }, [current]);
-  // Same guard as the service wizard: a double click on Next must not hit Create.
-  const settling = useStepSettle(current);
+  // Same guard as the service wizard: one click on Next must never submit (distinct keys + sync check).
+  const { settling, isSettling } = useStepSettle(current);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [outcome, setOutcome] = useState<CreationOutcome | null>(null);
@@ -114,7 +114,7 @@ export default function DomainNew() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isLast) { goNext(); return; } // Enter on an earlier step advances, never creates
-    if (settling) return; // just arrived on the summary: ignore the tail of a double click
+    if (isSettling()) return; // the click that navigated here must not create (synchronous ref check)
     if (!keys.every(validateStep)) return;
     setIsSubmitting(true);
     let domainId: string;
@@ -182,9 +182,9 @@ export default function DomainNew() {
                 <button type="button" onClick={goPrevious} disabled={isSubmitting} className="px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary/70 rounded-lg text-content-primary disabled:opacity-50">{t('domains:wizard.previous')}</button>
               )}
               {!isLast ? (
-                <button type="button" onClick={goNext} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">{t('domains:wizard.next')}</button>
+                <button key="next" type="button" onClick={goNext} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">{t('domains:wizard.next')}</button>
               ) : !outcome ? (
-                <button type="submit" disabled={isSubmitting || settling} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+                <button key="create" type="submit" disabled={isSubmitting || settling} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
                   {isSubmitting ? t('domains:wizard.creating') : t('domains:wizard.create')}
                 </button>
               ) : null}

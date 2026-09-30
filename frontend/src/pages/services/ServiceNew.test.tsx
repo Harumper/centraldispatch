@@ -86,8 +86,27 @@ beforeEach(() => {
   api.createRoute.mockClear();
 });
 
-describe('regression: a double click on Next must not create the service', () => {
-  it('two rapid clicks at the Next position on step 2 → lands on Options, NO create; Create works once the step settled', async () => {
+describe('regression: ONE click on Next must never submit the wizard', () => {
+  it('the node that received the click on step 2 is NOT reused as the submit button: it stays type=button and leaves the DOM', async () => {
+    sessionStorage.setItem('pendingBackendId', BE.id);
+    renderPage();
+    await userEvent.type(nameInput(), 'app-demo');
+    setNumber(screen.getByPlaceholderText('Port'), '3000');
+    await next();
+    await pickDomain();
+    const nextNode = screen.getByRole('button', { name: 'services:wizard.next' }) as HTMLButtonElement;
+    fireEvent.click(nextNode); // the navigation click
+    expect(onStep(3)).toBe(true);
+    const createNode = screen.getByRole('button', { name: 'services:wizard.createService' }) as HTMLButtonElement;
+    // In a browser the activation behaviour of THIS click runs after React re-rendered and reads the node's
+    // current type: with a reused node it would be "submit" → form submitted. It must be a different node.
+    expect(createNode).not.toBe(nextNode);
+    expect(nextNode.isConnected).toBe(false);
+    expect(nextNode.type).toBe('button');
+    expect(api.createService).not.toHaveBeenCalled();
+  });
+
+  it('a submit fired right after the step change (same gesture) is refused synchronously; Create works once settled', async () => {
     sessionStorage.setItem('pendingBackendId', BE.id);
     renderPage();
     await userEvent.type(nameInput(), 'app-demo');

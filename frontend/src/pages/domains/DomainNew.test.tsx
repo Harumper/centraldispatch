@@ -210,7 +210,23 @@ describe('DomainNew wizard', () => {
     expect(body).toEqual(EXPECTED_PAYLOAD); // certMode defaulted, nothing else
   });
 
-  it('regression: a double click on Next into the summary must not create the domain', async () => {
+  it('regression: ONE click on Next into the summary must never submit — the clicked node is not reused as Create', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    renderPage();
+    await fillStep1();
+    await next(); await next(); expect(onStep('challenge')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
+    const nextNode = screen.getByRole('button', { name: 'domains:wizard.next' }) as HTMLButtonElement;
+    fireEvent.click(nextNode);
+    expect(onStep('summary')).toBe(true);
+    const createNode = screen.getByRole('button', { name: 'domains:wizard.create' }) as HTMLButtonElement;
+    expect(createNode).not.toBe(nextNode);
+    expect(nextNode.isConnected).toBe(false);
+    expect(nextNode.type).toBe('button');
+    expect(api.createDomain).not.toHaveBeenCalled();
+  });
+
+  it('regression: a submit right after reaching the summary is refused; Create works once settled', async () => {
     api.checkDelegation.mockResolvedValue({ data: DELEGATED });
     renderPage();
     await fillStep1();
