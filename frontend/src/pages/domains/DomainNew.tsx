@@ -12,6 +12,7 @@ import NewPageHeader from '../../components/NewPageHeader';
 import Stepper from '../../components/Stepper';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
+import { useStepSettle } from '../../hooks/useStepSettle';
 import StepDomain from './wizard/StepDomain';
 import StepRouting from './wizard/StepRouting';
 import StepChallenge from './wizard/StepChallenge';
@@ -57,6 +58,8 @@ export default function DomainNew() {
   const current = keys[step];
   const isLast = step === keys.length - 1;
   useEffect(() => { sessionStorage.setItem(STEP_KEY, current); }, [current]);
+  // Same guard as the service wizard: a double click on Next must not hit Create.
+  const settling = useStepSettle(current);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [outcome, setOutcome] = useState<CreationOutcome | null>(null);
@@ -111,6 +114,7 @@ export default function DomainNew() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isLast) { goNext(); return; } // Enter on an earlier step advances, never creates
+    if (settling) return; // just arrived on the summary: ignore the tail of a double click
     if (!keys.every(validateStep)) return;
     setIsSubmitting(true);
     let domainId: string;
@@ -180,7 +184,7 @@ export default function DomainNew() {
               {!isLast ? (
                 <button type="button" onClick={goNext} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">{t('domains:wizard.next')}</button>
               ) : !outcome ? (
-                <button type="submit" disabled={isSubmitting} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+                <button type="submit" disabled={isSubmitting || settling} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
                   {isSubmitting ? t('domains:wizard.creating') : t('domains:wizard.create')}
                 </button>
               ) : null}

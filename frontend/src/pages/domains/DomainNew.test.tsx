@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -51,6 +51,8 @@ function renderPage(entry = '/domains/new') {
   );
 }
 const next = () => userEvent.click(screen.getByRole('button', { name: 'domains:wizard.next' }));
+// The Create button is disabled for a short settle window after reaching the summary (double-click guard).
+const create = async () => { await waitFor(() => expect(screen.getByRole('button', { name: 'domains:wizard.create' })).toBeEnabled(), { timeout: 2000 }); await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' })); };
 const onStep = (k: string) => screen.getByRole('button', { name: new RegExp(`domains:wizard.steps.${k}`) }).getAttribute('aria-current') === 'step';
 async function fillStep1(name = 'example.fr') {
   await userEvent.type(screen.getByLabelText('domains:wizard.name'), name);
@@ -72,7 +74,7 @@ describe('DomainNew wizard', () => {
     await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ }));
     await screen.findByRole('status');
     await next(); expect(onStep('summary')).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await create();
     await waitFor(() => expect(api.createDomain).toHaveBeenCalledWith(EXPECTED_PAYLOAD));
     expect(await screen.findByTestId('detail')).toBeInTheDocument();
     expect(api.saveConfig).not.toHaveBeenCalled();
@@ -127,7 +129,7 @@ describe('DomainNew wizard', () => {
     expect(api.checkDelegation).not.toHaveBeenCalled();
     expect(screen.getByText('domains:wizard.summary.challengeHttp')).toBeInTheDocument();
     expect(screen.getByText('domains:certMode.HTTP_PER_HOST.name')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await create();
     await waitFor(() => expect(api.createDomain).toHaveBeenCalledWith({ ...EXPECTED_PAYLOAD, certMode: 'HTTP_PER_HOST' }));
   });
 
@@ -156,7 +158,7 @@ describe('DomainNew wizard', () => {
     await userEvent.type(screen.getByLabelText('domains:wizard.dynhost.username'), 'user');
     await userEvent.type(screen.getByLabelText('domains:wizard.dynhost.password'), 'secret');
     await next(); expect(onStep('summary')).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await create();
     await waitFor(() => expect(api.saveConfig).toHaveBeenCalledWith('d1', { provider: 'OVH', hostname: 'example.fr', enabled: true, checkInterval: 300, username: 'user', password: 'secret' }));
     const outcome = await screen.findByTestId('creation-outcome');
     expect(outcome).toHaveTextContent('outcomeDomainOk');
@@ -188,7 +190,7 @@ describe('DomainNew wizard', () => {
     await fillStep1(); await next(); await next();
     await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
     await next();
-    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await create();
     expect(await screen.findByTestId('service-new')).toBeInTheDocument();
     expect(sessionStorage.getItem('pendingDomainId')).toBe('d1');
   });
@@ -201,11 +203,28 @@ describe('DomainNew wizard', () => {
     await next(); await next(); expect(onStep('challenge')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
     await next(); expect(onStep('summary')).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await create();
     await waitFor(() => expect(api.createDomain).toHaveBeenCalledTimes(1));
     const body = api.createDomain.mock.calls[0][0] as Record<string, unknown>;
     expect(body).not.toHaveProperty('provider');
     expect(body).toEqual(EXPECTED_PAYLOAD); // certMode defaulted, nothing else
+  });
+
+  it('regression: a double click on Next into the summary must not create the domain', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    renderPage();
+    await fillStep1();
+    await next(); await next(); expect(onStep('challenge')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
+    fireEvent.click(screen.getByRole('button', { name: 'domains:wizard.next' }));
+    const createBtn = screen.getByRole('button', { name: 'domains:wizard.create' });
+    expect(createBtn).toBeDisabled();
+    fireEvent.click(createBtn); fireEvent.submit(createBtn.closest('form')!);
+    expect(onStep('summary')).toBe(true);
+    expect(api.createDomain).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'domains:wizard.create' })).toBeEnabled(), { timeout: 2000 });
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await waitFor(() => expect(api.createDomain).toHaveBeenCalledTimes(1));
   });
 
   it('draft: values AND step survive a remount', async () => {

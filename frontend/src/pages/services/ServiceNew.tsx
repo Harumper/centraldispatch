@@ -10,6 +10,7 @@ import StepServiceInfo from '../../components/serviceWizard/StepServiceInfo';
 import StepDomainRoute from '../../components/serviceWizard/StepDomainRoute';
 import StepOptions from '../../components/serviceWizard/StepOptions';
 import Stepper from '../../components/Stepper';
+import { useStepSettle } from '../../hooks/useStepSettle';
 import { useServiceForm } from '../../hooks/useServiceForm';
 import {
   deriveServiceUrl, isValidBackendRow, toCreateServicePayload, toCreateRoutePayload,
@@ -73,6 +74,8 @@ export default function ServiceNew() {
     return 0;
   });
   useEffect(() => { sessionStorage.setItem(STEP_KEY, String(step)); }, [step]);
+  // A double click on Next must not land on the Create button that replaces it in place.
+  const settling = useStepSettle(step);
 
   const { values, setValues, setService, setRoute, validate, clearDraft } = useServiceForm(DRAFT_KEY, {
     resumeWhen: () => !!sessionStorage.getItem(SS_PENDING_BACKEND),
@@ -160,6 +163,7 @@ export default function ServiceNew() {
   const handleSubmit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     if (step < LAST_STEP) { goNext(); return; } // Enter on an earlier step advances, never creates
+    if (settling) return; // just arrived on the last step: ignore the tail of a double click
     if (!runValidation(ALL_GROUPS)) return;
     setIsSubmitting(true);
     try {
@@ -251,7 +255,7 @@ export default function ServiceNew() {
                   {t('services:wizard.next')}
                 </button>
               ) : (
-                <button type="submit" disabled={isSubmitting}
+                <button type="submit" disabled={isSubmitting || settling}
                   className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
                   {isSubmitting ? t('common:creating') : t('services:wizard.createService')}
                 </button>

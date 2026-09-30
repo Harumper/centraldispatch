@@ -65,7 +65,8 @@ const nameInput = () => screen.getByPlaceholderText('services:wizardInfo.namePla
 const domainSelect = () => screen.getByDisplayValue('services:wizardDomain.noDomainOption') as HTMLSelectElement;
 const next = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.next' }));
 const previous = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.previous' }));
-const create = () => userEvent.click(screen.getByRole('button', { name: 'services:wizard.createService' }));
+// The Create button is disabled for a short settle window after reaching Options (double-click guard).
+const create = async () => { await waitFor(() => expect(screen.getByRole('button', { name: 'services:wizard.createService' })).toBeEnabled(), { timeout: 2000 }); await userEvent.click(screen.getByRole('button', { name: 'services:wizard.createService' })); };
 const onStep = (n: number) => screen.getByRole('button', { current: 'step' }).textContent?.startsWith(String(n));
 const setNumber = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
 
@@ -83,6 +84,27 @@ beforeEach(() => {
   sessionStorage.clear();
   api.createService.mockClear();
   api.createRoute.mockClear();
+});
+
+describe('regression: a double click on Next must not create the service', () => {
+  it('two rapid clicks at the Next position on step 2 → lands on Options, NO create; Create works once the step settled', async () => {
+    sessionStorage.setItem('pendingBackendId', BE.id);
+    renderPage();
+    await userEvent.type(nameInput(), 'app-demo');
+    setNumber(screen.getByPlaceholderText('Port'), '3000');
+    await next();
+    await pickDomain();
+    // first click swaps Next for the submit-typed Create at the same spot; the second click of a double click hits it
+    fireEvent.click(screen.getByRole('button', { name: 'services:wizard.next' }));
+    const createBtn = screen.getByRole('button', { name: 'services:wizard.createService' });
+    expect(createBtn).toBeDisabled();
+    fireEvent.click(createBtn); fireEvent.submit(createBtn.closest('form')!);
+    expect(onStep(3)).toBe(true);
+    expect(api.createService).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'services:wizard.createService' })).toBeEnabled(), { timeout: 2000 });
+    await create();
+    await waitFor(() => expect(api.createService).toHaveBeenCalledTimes(1));
+  });
 });
 
 describe('wizard walk-through — payload equality with the legacy page', () => {
