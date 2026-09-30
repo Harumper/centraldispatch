@@ -2,6 +2,7 @@ import { memo, useState, useEffect } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { GlobeAltIcon, SignalIcon, SignalSlashIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
+import { systemApi } from '../../services/api';
 
 interface InternetNodeData {
   label?: string;
@@ -18,15 +19,10 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       setChecking(true);
       const start = Date.now();
       try {
-        // Try to fetch a small resource
-        const response = await fetch('/api/health', {
-          method: 'HEAD',
-          cache: 'no-store',
-          signal: AbortSignal.timeout(5000)
-        });
-        const end = Date.now();
-        setLatency(end - start);
-        setIsOnline(response.ok);
+        // Lot 2: through the shared Axios client (interceptors, auth), not a raw fetch.
+        await systemApi.getHealth();
+        setLatency(Date.now() - start);
+        setIsOnline(true);
       } catch {
         setIsOnline(false);
         setLatency(null);

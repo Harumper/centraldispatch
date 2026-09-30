@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildCanvasFromApi, LAYER_Y, NODE_H, MASTER_BUS_OFFSET } from './canvasBuildNodes';
-import type { TraefikInstance, Domain } from '../types/models';
+import type { TraefikInstance, Domain, Service } from '../types/models';
 
 const master = { id: 'm', name: 'master', role: 'MASTER', parentId: null, status: 'RUNNING' } as unknown as TraefikInstance;
 const protectedDispatcher = {
@@ -128,3 +128,30 @@ describe('C3 — WAF placement, global vs per-domain', () => {
     expect(wafEdges(detail.edges)).toEqual(wafEdges(global.edges));
   });
 });
+
+describe('Lot 2: edges carry the downstream state', () => {
+  const stopped = { ...directDispatcher, id: 'dead', name: 'dead', status: 'STOPPED' } as unknown as TraefikInstance;
+  const byId = (edges: { id: string; animated?: boolean; style?: { stroke?: string }; data?: { state?: string } }[], id: string) => edges.find(e => e.id === id)!;
+  it('running dispatcher → animated coloured bus edge; stopped dispatcher → grey, static, state=down', async () => {
+    const { edges } = await buildCanvasFromApi([master, directDispatcher, stopped], [], [], null, 'global', true);
+    const ok = byId(edges, 'edge-t-m-js');
+    expect(ok.animated).toBe(true); expect(ok.style?.stroke).toBe('#10b981'); expect(ok.data?.state).toBe('healthy');
+    const dead = byId(edges, 'edge-t-m-dead');
+    expect(dead.animated).toBe(false); expect(dead.style?.stroke).toBe('#6b7280'); expect(dead.data?.state).toBe('down');
+  });
+  it('domain without a route → its edge is off (inert); with routes on a running instance → animated', async () => {
+    const inert = { ...domain, id: 'd0', name: 'inert.fr', traefikId: 'js', _count: { routes: 0 } } as unknown as Domain;
+    const live = { ...domain, id: 'd9', name: 'live.fr', traefikId: 'js', _count: { routes: 2 } } as unknown as Domain;
+    const { edges } = await buildCanvasFromApi([master, directDispatcher], [inert, live], [], null, 'global', true);
+    expect(byId(edges, 'edge-d-d0').animated).toBe(false); expect(byId(edges, 'edge-d-d0').data?.state).toBe('down');
+    expect(byId(edges, 'edge-d-d9').animated).toBe(true);
+  });
+  it('domain view: offline service → grey static edge; online → animated', async () => {
+    const live = { ...domain, id: 'd9', name: 'live.fr', traefikId: 'js', _count: { routes: 2 } } as unknown as Domain;
+    const svc = (id: string, status: string) => ({ id, name: id, status, backends: [], routes: [{ id: `r-${id}`, domainId: 'd9', subdomain: id }] }) as unknown as Service;
+    const { edges } = await buildCanvasFromApi([master, directDispatcher], [live], [svc('up', 'ONLINE'), svc('dn', 'OFFLINE')], null, 'd9', true);
+    expect(byId(edges, 'edge-s-up-d-d9').animated).toBe(true);
+    expect(byId(edges, 'edge-s-dn-d-d9').animated).toBe(false); expect(byId(edges, 'edge-s-dn-d-d9').style?.stroke).toBe('#6b7280');
+  });
+});
+

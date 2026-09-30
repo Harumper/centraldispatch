@@ -1,5 +1,6 @@
 import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
+import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';
 
 export const NODE_W = 240;
 export const NODE_H = 120;
@@ -159,12 +160,16 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
 
 type CanvasEdgeType = 'smoothstep' | 'masterBusEdge';
 
-function makeEdge(id: string, source: string, target: string, color: string, label?: string, type: CanvasEdgeType = 'smoothstep'): Edge {
+// Lot 2: `state` is the DOWNSTREAM node's state — healthy flows are animated, a dead
+// branch is grey and still (see canvasEdgeState.ts).
+function makeEdge(id: string, source: string, target: string, color: string, label?: string, type: CanvasEdgeType = 'smoothstep', state: EdgeState = 'healthy'): Edge {
+  const { stroke, animated } = edgeAppearance(color, state);
   const edge: Edge = {
     id, source, target,
     sourceHandle: 'bottom', targetHandle: 'top',
-    type, animated: true,
-    style: { stroke: color, ...EDGE_STYLE },
+    type, animated,
+    style: { stroke, ...EDGE_STYLE },
+    data: { state },
   };
   if (label !== undefined) {
     edge.label = label;
@@ -200,11 +205,12 @@ function addMasterOutputs(instances: TraefikInstance[], nodes: Node[], edges: Ed
       // Master → WAF rides the same bus as direct dispatcher links: with only the
       // corridor to descend, a plain smoothstep ran its horizontal segment across
       // the whole width, on top of the bus (the orange line that "crossed").
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge'));
-      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf));
+      // Both WAF hops take the protected dispatcher's state (the WAF runtime is not known here).
+      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, COLORS.waf, undefined, 'masterBusEdge', instanceEdgeState(t)));
+      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, COLORS.waf, undefined, 'smoothstep', instanceEdgeState(t)));
     } else {
       // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge'));
+      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, COLORS.traefik, undefined, 'masterBusEdge', instanceEdgeState(t)));
     }
   });
 }
@@ -255,7 +261,7 @@ function buildGlobalView(
     });
     const masters = instances.filter((t) => !t.parentId);
     masters.forEach((m) => {
-      edges.push(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, '#22c55e'));
+      edges.push(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, '#22c55e', undefined, 'smoothstep', instanceEdgeState(m)));
     });
   }
 
@@ -282,7 +288,8 @@ function buildGlobalView(
     });
 
     if (domain.traefikId) {
-      edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
+      const owner = instances.find((t) => t.id === domain.traefikId);
+      edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain, undefined, 'smoothstep', domainEdgeState(domain, owner)));
     }
   });
 
@@ -317,7 +324,7 @@ function buildDomainDetailView(
       id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 },
       data: { name: 'Internet', status: 'ONLINE' },
     });
-    edges.push(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, '#22c55e'));
+    edges.push(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, '#22c55e', undefined, 'smoothstep', instanceEdgeState(topTraefik)));
   }
 
   relevant.forEach((t) => {
@@ -331,7 +338,7 @@ function buildDomainDetailView(
   });
 
   if (domain.traefikId) {
-    edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain));
+    edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, COLORS.domain, undefined, 'smoothstep', domainEdgeState(domain, relevant.find((t) => t.id === domain.traefikId))));
   }
 
   // Services: individual nodes if ≤4, grouped node if ≥5
@@ -352,7 +359,7 @@ function buildDomainDetailView(
       },
     });
     edges.push(makeEdge(`edge-svc-group-${domainId}`, `domain-${domainId}`, groupId, COLORS.service,
-      `${linked.length} services`));
+      `${linked.length} services`, 'smoothstep', serviceGroupEdgeState(linked)));
   } else {
     linked.forEach((service) => {
       nodes.push({
@@ -360,7 +367,7 @@ function buildDomainDetailView(
       });
       const route = service.routes?.find((r) => r.domainId === domainId);
       const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;
-      edges.push(makeEdge(`edge-s-${service.id}-d-${domainId}`, `domain-${domainId}`, `service-${service.id}`, COLORS.service, label));
+      edges.push(makeEdge(`edge-s-${service.id}-d-${domainId}`, `domain-${domainId}`, `service-${service.id}`, COLORS.service, label, 'smoothstep', serviceEdgeState(service)));
     });
   }
 

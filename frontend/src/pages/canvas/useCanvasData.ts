@@ -3,8 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Node, Connection } from 'reactflow';
 import toast from 'react-hot-toast';
 import { useCanvasStore } from '../../stores/canvasStore';
-import { traefikApi, domainApi, serviceApi, canvasApi } from '../../services/api';
+import { traefikApi, domainApi, canvasApi } from '../../services/api';
 import type { TraefikInstance, Domain, Service } from '../../types/models';
+import { canvasInstancesQuery, canvasDomainsQuery, canvasServicesQuery } from './canvasQueries';
 
 interface AxiosErrorLike {
   response?: { data?: { error?: string } };
@@ -26,20 +27,10 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   // --- Data fetching ---
 
-  const { data: instances, refetch: refetchInstances } = useQuery({
-    queryKey: ['traefik-instances'],
-    queryFn: () => traefikApi.getInstances().then((res) => res.data as TraefikInstance[]),
-  });
-
-  const { data: domains, refetch: refetchDomains } = useQuery({
-    queryKey: ['domains'],
-    queryFn: () => domainApi.getDomains().then((res) => res.data as Domain[]),
-  });
-
-  const { data: services, refetch: refetchServices } = useQuery({
-    queryKey: ['services'],
-    queryFn: () => serviceApi.getServices().then((res) => res.data as Service[]),
-  });
+  // Lot 2: live state — refetched every minute (see canvasQueries.ts).
+  const { data: instances, refetch: refetchInstances } = useQuery<TraefikInstance[]>(canvasInstancesQuery);
+  const { data: domains, refetch: refetchDomains } = useQuery<Domain[]>(canvasDomainsQuery);
+  const { data: services, refetch: refetchServices } = useQuery<Service[]>(canvasServicesQuery);
 
   const { data: pendingChanges } = useQuery({
     queryKey: ['pending-changes'],
