@@ -36,6 +36,13 @@ describe('useFormDraft', () => {
     expect(state).toEqual({ name: 'restored', count: 7 });
   });
 
+  it('rehydration prunes unknown keys at EVERY level (an old draft must not smuggle a removed field into a nested section)', () => {
+    type Wizard = { domain: { name: string; certMode: string }; options: { flag: boolean } };
+    sessionStorage.setItem(KEY, JSON.stringify({ domain: { name: 'old.fr', provider: 'MANUAL' }, options: { flag: true, gone: 1 }, legacy: 'x' }));
+    const { result } = renderHook(() => useFormDraft<Wizard>(KEY, { domain: { name: '', certMode: 'DNS_WILDCARD' }, options: { flag: false } }));
+    expect(result.current[0]).toEqual({ domain: { name: 'old.fr', certMode: 'DNS_WILDCARD' }, options: { flag: true } });
+  });
+
   it('clearDraft removes the entry from sessionStorage', () => {
     sessionStorage.setItem(KEY, JSON.stringify({ name: 'foo', count: 1 }));
     const { result } = renderHook(() => useFormDraft<Form>(KEY, { name: '', count: 0 }));

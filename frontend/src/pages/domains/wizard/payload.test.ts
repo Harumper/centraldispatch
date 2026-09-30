@@ -35,6 +35,16 @@ describe('toCreateDomainPayload === legacy form payload', () => {
   });
 });
 
+describe('regression: removed fields never reach the strict schema', () => {
+  it('a stale draft field (`provider`, removed) or any unknown key on the form is dropped from the create payload', () => {
+    const stale = { ...form({ name: 'example.fr', traefikId: 'i1' }), provider: 'MANUAL', ghost: 1 } as unknown as DomainFormData;
+    const payload = toCreateDomainPayload(values(stale));
+    expect(payload).not.toHaveProperty('provider');
+    expect(payload).not.toHaveProperty('ghost');
+    expect(payload).toEqual(legacyCreatePayload(form({ name: 'example.fr', traefikId: 'i1' })));
+  });
+});
+
 describe('toDynHostPayload / stepKeys', () => {
   it('mirrors DynHostTab.handleSaveDynhost (hostname defaults to the domain, creds only for DynDNS2 protocols)', () => {
     const v = values(form({ name: 'Example.fr' }), { dynhost: { provider: 'OVH', hostname: '', username: 'u', checkInterval: '120', enabled: true }, dynhostPassword: 'p' });

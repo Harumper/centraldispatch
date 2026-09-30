@@ -1,6 +1,6 @@
 import type { DomainWizardValues, StepKey } from './types';
 import { isLocalDomainName } from './localDomain';
-import { DOMAIN_FORM_INITIAL } from '../domainFormDefaults';
+import { DOMAIN_FORM_INITIAL, pickDomainFormFields } from '../domainFormDefaults';
 
 export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
   domain: { ...DOMAIN_FORM_INITIAL },
@@ -17,9 +17,11 @@ export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
  * DynHost in OVH_API mode is configured (optional field of CreateDomainSchema).
  * `disableLanOnly` (S3) is an update-time field of an existing localZone domain:
  * it is dropped here (no zone exists at creation; UpdateDomainSchema only).
+ * Built from the field allowlist, never a raw spread: a draft saved by an older form
+ * (with the removed `provider`) would otherwise hit the strict schema → 400.
  */
 export function toCreateDomainPayload(v: DomainWizardValues): Record<string, unknown> {
-  const payload: Record<string, unknown> = { ...v.domain, traefikId: v.domain.traefikId || null };
+  const payload: Record<string, unknown> = { ...pickDomainFormFields(v.domain), traefikId: v.domain.traefikId || null };
   delete payload.disableLanOnly;
   if (v.options.wantDynHost && v.dynhost.provider === 'OVH_API' && v.options.ovhCredentialId) {
     payload.ovhCredentialId = v.options.ovhCredentialId;

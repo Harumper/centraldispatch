@@ -39,6 +39,18 @@ function stripSensitive(
   return clean;
 }
 
+/** Keep, recursively, only the keys the current initial shape declares; arrays and scalars are taken as stored. */
+export function pruneToKnown(initial: Record<string, unknown>, stored: Record<string, unknown>): Record<string, unknown> {
+  const known: Record<string, unknown> = { ...initial };
+  for (const k of Object.keys(known)) {
+    if (!(k in stored)) continue;
+    const init = known[k]; const val = stored[k];
+    const bothObjects = init !== null && typeof init === 'object' && !Array.isArray(init) && val !== null && typeof val === 'object' && !Array.isArray(val);
+    known[k] = bothObjects ? pruneToKnown(init as Record<string, unknown>, val as Record<string, unknown>) : val;
+  }
+  return known;
+}
+
 export function useFormDraft<T>(
   key: string | null,
   initial: T,
@@ -60,9 +72,10 @@ export function useFormDraft<T>(
       // version of the form (e.g. with a since-removed field) must not smuggle
       // that field into the payload — it once sent `dockerNetwork: ''` to a
       // strict schema and broke instance creation with a 400.
-      const known: Record<string, unknown> = { ...(initial as Record<string, unknown>) };
-      for (const k of Object.keys(known)) if (k in parsed) known[k] = parsed[k];
-      return known as T;
+      // Nested form sections (the domain wizard keeps `domain`, `options`, `dynhost`
+      // objects) are pruned the same way: an old `domain.provider` reached the strict
+      // POST /domains and broke domain creation with a 400 after that field was removed.
+      return pruneToKnown(initial as Record<string, unknown>, parsed) as T;
     } catch {
       return initial;
     }

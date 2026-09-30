@@ -9,10 +9,16 @@ import { CreateDomainSchema, UpdateDomainSchema } from '../src/schemas/domain.js
 
 const createPayload = {
   name: 'example.test', description: '', traefikId: null,
-  certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
+  certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true,
 };
 
 describe('CreateDomainSchema — cleaned DomainNew payload', () => {
+  it('rejects the removed provider key BY NAME (the prod 400 "Unrecognized key: provider")', () => {
+    const r = CreateDomainSchema.safeParse({ ...createPayload, provider: 'MANUAL' });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(JSON.stringify(r.error.issues)).toMatch(/provider/);
+  });
+
   it('accepts the payload without autoSync / ovhCredentialId', () => {
     const r = CreateDomainSchema.safeParse(createPayload);
     expect(r.success).toBe(true);
@@ -38,8 +44,9 @@ describe('Lot A1 — certMode', () => {
     }
     expect(CreateDomainSchema.safeParse({ ...createPayload, certMode: 'MANUAL' }).success).toBe(false);
     expect(UpdateDomainSchema.safeParse({ certMode: 'HTTP' }).success).toBe(false);
-    const r = CreateDomainSchema.safeParse(createPayload);
-    expect(r.success && 'certMode' in r.data).toBe(false);
+    const { certMode: _omitted, ...withoutMode } = createPayload;
+    const r = CreateDomainSchema.safeParse(withoutMode);
+    expect(r.success && 'certMode' in r.data).toBe(false); // optional: the DB default applies
   });
   it('MANUAL is no longer a certificate type', () => {
     expect(CreateDomainSchema.safeParse({ ...createPayload, certificateType: 'MANUAL' }).success).toBe(false);

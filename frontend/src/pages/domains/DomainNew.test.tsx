@@ -193,6 +193,21 @@ describe('DomainNew wizard', () => {
     expect(sessionStorage.getItem('pendingDomainId')).toBe('d1');
   });
 
+  it('regression: a draft saved before the provider removal creates the domain WITHOUT provider (strict backend)', async () => {
+    api.checkDelegation.mockResolvedValue({ data: DELEGATED });
+    sessionStorage.setItem('domainNew.draft', JSON.stringify({ domain: { name: 'example.fr', description: '', provider: 'MANUAL', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true }, options: { setupLocalDns: false, wantDynHost: false, ovhCredentialId: '' } }));
+    renderPage();
+    await waitFor(() => expect((screen.getByLabelText('domains:wizard.name') as HTMLInputElement).value).toBe('example.fr'));
+    await next(); await next(); expect(onStep('challenge')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ })); await screen.findByRole('status');
+    await next(); expect(onStep('summary')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'domains:wizard.create' }));
+    await waitFor(() => expect(api.createDomain).toHaveBeenCalledTimes(1));
+    const body = api.createDomain.mock.calls[0][0] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('provider');
+    expect(body).toEqual(EXPECTED_PAYLOAD); // certMode defaulted, nothing else
+  });
+
   it('draft: values AND step survive a remount', async () => {
     const first = renderPage();
     await fillStep1(); await next(); expect(onStep('routing')).toBe(true);

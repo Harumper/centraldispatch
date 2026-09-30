@@ -8,7 +8,7 @@ import type { AxiosError } from 'axios';
 import { useConfirm } from '../../hooks/useConfirm';
 import { getApiErrorMessage } from '../../lib/apiError';
 import GeneralTab from './GeneralTab';
-import { DOMAIN_FORM_INITIAL } from './domainFormDefaults';
+import { DOMAIN_FORM_INITIAL, pickDomainFormFields } from './domainFormDefaults';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
 import DnsTab from './DnsTab';
@@ -153,8 +153,9 @@ export default function DomainDetail() {
   };
 
   const saveFormData = () => {
+    // Allowlisted fields only (strict backend schema).
     updateMutation.mutate({
-      ...formData,
+      ...pickDomainFormFields(formData),
       traefikId: formData.traefikId || null,
     });
   };

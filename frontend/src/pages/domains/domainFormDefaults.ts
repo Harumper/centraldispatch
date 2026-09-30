@@ -1,5 +1,20 @@
 import type { DomainFormData } from './GeneralTab';
 
+/**
+ * Keys the domain create/update payload may carry — exactly the current form model.
+ * The backend schema is strict: a stale key (e.g. `provider`, removed in c9045c9c) smuggled
+ * in by an old sessionStorage draft or a whole-object spread must never reach the body.
+ */
+export const DOMAIN_FORM_FIELDS = ['name', 'description', 'traefikId', 'certificateType', 'certMode', 'wildcardSans', 'wwwRedirect', 'forceHttps', 'disableLanOnly'] as const satisfies ReadonlyArray<keyof DomainFormData>;
+
+/** Copy only the known form fields (drops anything else). */
+export function pickDomainFormFields(form: object): Record<string, unknown> {
+  const src = form as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of DOMAIN_FORM_FIELDS) if (k in src) out[k] = src[k];
+  return out;
+}
+
 export const DOMAIN_FORM_INITIAL: DomainFormData = {
   name: '', description: '', traefikId: '',
   certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD',
