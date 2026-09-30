@@ -33,12 +33,12 @@ const base = {
   entryPoints: [{ name: 'web', port: 80, routingMode: 'HTTP' }],
 } as unknown as TraefikInstance;
 
-function renderPage() {
+function renderPage(entry = '/waf/i1') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <ConfirmProvider>
-        <MemoryRouter initialEntries={['/waf/i1']}>
+        <MemoryRouter initialEntries={[entry]}>
           <Routes>
             <Route path="/waf/:instanceId" element={<WafDetail />} />
             <Route path="/waf" element={<div data-testid="waf-list" />} />
@@ -52,6 +52,12 @@ function renderPage() {
 const tab = (key: string) => screen.getByRole('tab', { name: new RegExp(`waf:detail.tabs.${key}`) });
 
 describe('WafDetail', () => {
+  it('Lot 3: `?tab=events` opens the events tab (canvas deep link)', async () => {
+    renderPage('/waf/i1?tab=events');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('tab', { name: /events/i })).toHaveAttribute('aria-selected', 'true');
+  });
+
   beforeEach(() => { state.instance = { ...base }; state.updateWafSettings.mockClear(); });
 
   it('layout contract (DetailLayout, card=false): centered container, shared tab bar with the pattern classes, own cards, no single p-8 card', async () => {

@@ -1,6 +1,6 @@
 /** Layout contract of the service detail page on DetailLayout: status icon, url subtitle, badges, health action, four tabs, archive flow. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -29,9 +29,9 @@ const base = {
   id: 's1', name: 'nas', status: 'ONLINE', environment: 'production', type: 'HTTP', lbStrategy: 'ROUND_ROBIN',
   backends: [{ id: 'b1', port: 8080, protocol: 'http', backend: { id: 'be', host: '10.0.0.5', name: 'nas' } }], routes: [],
 };
-const renderPage = () => render(
+const renderPage = (entry = '/services/s1') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ConfirmProvider><MemoryRouter initialEntries={['/services/s1']}>
+    <ConfirmProvider><MemoryRouter initialEntries={[entry]}>
       <Routes><Route path="/services/:id" element={<ServiceDetail />} /><Route path="/services" element={<div data-testid="list" />} /></Routes>
     </MemoryRouter></ConfirmProvider>
   </QueryClientProvider>
@@ -54,6 +54,16 @@ describe('ServiceDetail layout contract', () => {
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     const backBtn = screen.getByRole('button', { name: /common:back/ });
     expect(backBtn.textContent!.trim()).toBe('common:back'); // "Back" alone, no "Services" suffix
+  });
+
+  it('Lot 3: `?tab=backends` opens the backends tab; an unknown tab falls back to General', async () => {
+    renderPage('/services/s1?tab=backends');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('tab', { name: 'services:tabs.backends' })).toHaveAttribute('aria-selected', 'true');
+    cleanup();
+    renderPage('/services/s1?tab=nope');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('tab', { name: 'services:tabs.general' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('archive from the Advanced tab: confirm → DELETE → back to the list; health check calls the API', async () => {

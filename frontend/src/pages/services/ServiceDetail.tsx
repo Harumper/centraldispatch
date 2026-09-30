@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { serviceApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -37,6 +37,7 @@ const envColors: Record<string, string> = {
 };
 
 type TabKey = 'general' | 'backends' | 'routes' | 'advanced';
+const TAB_KEYS: TabKey[] = ['general', 'backends', 'routes', 'advanced'];
 
 const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   general: AdjustmentsHorizontalIcon,
@@ -58,7 +59,10 @@ export default function ServiceDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [searchParams] = useSearchParams();
+  // `?tab=backends` deep-links from the canvas (Lot 3) to the tab that shows the problem.
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(TAB_KEYS.includes(requestedTab as TabKey) ? requestedTab as TabKey : 'general');
 
   const { data: service, isLoading } = useQuery<Service>({
     queryKey: ['service', id],

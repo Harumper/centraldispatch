@@ -28,9 +28,9 @@ vi.mock('react-i18next', () => ({
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn(), loading: vi.fn(() => 't') } }));
 
 const base = { id: 'i1', name: 'corp-demo', role: 'DISPATCHER', status: 'RUNNING', parentId: 'm1', containerName: 'traefik-corp-demo', httpPort: 80, httpsPort: 443, domains: [], wafEnabled: false, autoUpdate: false, entryPoints: [] };
-const renderPage = () => render(
+const renderPage = (entry = '/containers/i1') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ConfirmProvider><MemoryRouter initialEntries={['/containers/i1']}>
+    <ConfirmProvider><MemoryRouter initialEntries={[entry]}>
       <Routes><Route path="/containers/:id" element={<InstanceDetail />} /><Route path="/containers" element={<div data-testid="list" />} /></Routes>
     </MemoryRouter></ConfirmProvider>
   </QueryClientProvider>
@@ -64,6 +64,12 @@ describe('InstanceDetail layout contract', () => {
     expect(screen.getByRole('button', { name: 'containers:start' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'containers:stop' })).toBeNull();
     expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advancedYaml', 'containers:tabs.advanced']);
+  });
+
+  it('Lot 3: `?tab=entrypoints` opens that tab (canvas deep link)', async () => {
+    renderPage('/containers/i1?tab=entrypoints');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('tab', { name: /entrypoints/i })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('clicking the Preview tab still loads the config preview; Back goes to the list', async () => {

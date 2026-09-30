@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -33,6 +33,7 @@ import type { AxiosError, AxiosResponse } from 'axios';
 import { deletionMessage } from '../../lib/deletionImpact';
 
 type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced' | 'customyaml';
+const TAB_KEYS: TabKey[] = ['config', 'entrypoints', 'waf', 'logs', 'preview', 'advanced', 'customyaml'];
 
 export default function InstanceDetail() {
   const { t } = useTranslation(['containers', 'common']);
@@ -41,7 +42,10 @@ export default function InstanceDetail() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { hasPermission } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<TabKey>('config');
+  const [searchParams] = useSearchParams();
+  // `?tab=` deep-links from the canvas (Lot 3); the B4 banner sits above every tab.
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(TAB_KEYS.includes(requestedTab as TabKey) ? requestedTab as TabKey : 'config');
   const [formData, setFormData] = useState<InstanceFormData>(INITIAL_FORM_DATA);
   const [isEditing, setIsEditing] = useState(false);
   const [configPreview, setConfigPreview] = useState<ConfigPreviewData | null>(null);

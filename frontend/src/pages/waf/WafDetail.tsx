@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -44,7 +44,10 @@ export default function WafDetail() {
   const confirm = useConfirm();
   const { t } = useTranslation(['waf', 'common']);
   const [dirty, setDirty] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>('config');
+  const [searchParams] = useSearchParams();
+  // `?tab=` deep-links from the canvas (Lot 3).
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(TABS.some(t => t.key === requestedTab) ? requestedTab as TabKey : 'config');
   useUnsavedChanges(dirty);
 
   const { data: instance, isLoading } = useQuery<TraefikInstance>({

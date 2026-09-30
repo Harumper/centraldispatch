@@ -24,6 +24,11 @@ import MasterBusEdge from '../components/edges/MasterBusEdge';
 import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasControls from './canvas/CanvasControls';
 import { useCanvasData } from './canvas/useCanvasData';
+import { useQueryClient } from '@tanstack/react-query';
+import { nodeDestination } from '../lib/canvasNavigation';
+import { wafRuntime } from '../lib/nodeState';
+import type { WafStatusData } from '../hooks/useWafStatus';
+import type { InstanceVersionInfo } from '../types/models';
 
 const nodeTypes = {
   traefikNode: TraefikNode,
@@ -57,6 +62,7 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
 
 export default function Canvas() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { fitView } = useReactFlow();
 
   const [selectedDomain, _setSelectedDomain] = useState(
@@ -89,13 +95,17 @@ export default function Canvas() {
     setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 200);
   }, [selectedDomain, fitView]);
 
+  // Lot 3: an alerting node opens the tab that fixes it (runtime states read from the
+  // react-query cache the nodes already filled); a healthy node opens the default view.
   const onNodeDoubleClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
-      if (node.type === 'traefikNode') navigate(`/containers/${node.data.id}`);
-      else if (node.type === 'domainNode' || node.type === 'domainBlockNode') navigate(`/domains/${node.data.id}`);
-      else if (node.type === 'serviceNode') navigate(`/services/${node.data.id}`);
+      const target = nodeDestination(node as { type?: string; data: Record<string, unknown> }, {
+        wafRuntime: (id) => { const q = queryClient.getQueryState(['waf-status', id]); return q ? wafRuntime({ data: q.data as WafStatusData | undefined, isError: q.status === 'error' }) : undefined; },
+        recreateRequired: (id) => (queryClient.getQueryData(['traefik-instance-version', id]) as InstanceVersionInfo | undefined)?.staticConfig?.recreateRequired ?? undefined,
+      });
+      if (target) navigate(target);
     },
-    [navigate]
+    [navigate, queryClient]
   );
 
   return (
