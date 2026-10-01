@@ -3,7 +3,7 @@
  * receives (WAF runtime query, backend reachability sweep B3, domain certMode).
  */
 import type { WafStatusData } from '../hooks/useWafStatus';
-import type { CertMode } from '../types/models';
+import type { CertMode, CertCheckStatus } from '../types/models';
 
 export type WafRuntime = 'running' | 'stopped' | 'missing' | 'error' | 'toDeploy' | 'loading';
 
@@ -39,4 +39,19 @@ export const CERT_MODE_LABEL: Record<CertMode, string> = { DNS_WILDCARD: 'wildca
 export function sslBadgeText(certificateType: string, certMode?: CertMode | null): string | null {
   if (certificateType !== 'LETSENCRYPT') return null;
   return certMode ? `SSL · ${CERT_MODE_LABEL[certMode]}` : 'SSL';
+}
+
+// ---- Lot 4: scheduled certificate sweep ----
+
+/** Statuses that call for action (opens the domain's Certificate tab from the canvas). */
+export const CERT_ALERTS: ReadonlySet<CertCheckStatus> = new Set<CertCheckStatus>(['EXPIRING', 'DEFAULT_CERT', 'STAGING']);
+
+export function isCertAlert(status: CertCheckStatus | null | undefined): boolean {
+  return !!status && CERT_ALERTS.has(status);
+}
+
+/** Whole days until `notAfter` (negative once expired); null without a date. */
+export function certDaysLeft(notAfter: string | null | undefined, now: () => Date = () => new Date()): number | null {
+  if (!notAfter) return null;
+  return Math.floor((new Date(notAfter).getTime() - now().getTime()) / 86_400_000);
 }

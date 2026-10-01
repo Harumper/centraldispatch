@@ -13,6 +13,10 @@ export interface FormState {
   // Split-DNS S4
   localDnsCheckEnabled: boolean;
   localDnsCheckSchedule: string;
+  // Canvas Lot 4: certificate sweep
+  certCheckEnabled: boolean;
+  certCheckSchedule: string;
+  certExpiryWarnDays: number;
   // Retention
   auditLogRetentionDays: number;
   notifLogRetentionDays: number;
@@ -29,6 +33,9 @@ export function emptyForm(s: AppSettings): FormState {
     maxSnapshots: s.maxSnapshots,
     localDnsCheckEnabled: s.localDnsCheckEnabled ?? true,
     localDnsCheckSchedule: s.localDnsCheckSchedule ?? '0 4 * * *',
+    certCheckEnabled: s.certCheckEnabled ?? true,
+    certCheckSchedule: s.certCheckSchedule ?? '0 5 * * *',
+    certExpiryWarnDays: s.certExpiryWarnDays ?? 14,
     auditLogRetentionDays: s.auditLogRetentionDays,
     notifLogRetentionDays: s.notifLogRetentionDays,
     archivedServicePurgeDays: s.archivedServicePurgeDays,
@@ -37,7 +44,7 @@ export function emptyForm(s: AppSettings): FormState {
   };
 }
 
-export type MaintGroup = 'backups' | 'localDns' | 'logs' | 'other';
+export type MaintGroup = 'backups' | 'localDns' | 'certs' | 'logs' | 'other';
 
 /**
  * Fields owned by each group. The Save button sends ONLY the fields of the groups
@@ -48,10 +55,11 @@ export type MaintGroup = 'backups' | 'localDns' | 'logs' | 'other';
 export const GROUP_FIELDS: Record<MaintGroup, ReadonlyArray<keyof FormState>> = {
   backups: ['autoBackupEnabled', 'autoBackupSchedule', 'maxSnapshots'],
   localDns: ['localDnsCheckEnabled', 'localDnsCheckSchedule'],
+  certs: ['certCheckEnabled', 'certCheckSchedule', 'certExpiryWarnDays'],
   logs: ['auditLogRetentionDays', 'notifLogRetentionDays', 'archivedServicePurgeDays'],
   other: ['emergencyAccessDurationMs', 'globalHealthCheckIntervalSec'],
 };
-export const ALL_GROUPS: MaintGroup[] = ['backups', 'localDns', 'logs', 'other'];
+export const ALL_GROUPS: MaintGroup[] = ['backups', 'localDns', 'certs', 'logs', 'other'];
 
 export function pickGroupFields(form: FormState, groups: MaintGroup[]): Partial<FormState> {
   const out: Partial<FormState> = {};

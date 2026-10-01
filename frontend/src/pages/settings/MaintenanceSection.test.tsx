@@ -10,6 +10,7 @@ import { pickGroupFields, GROUP_FIELDS, type FormState } from './maintenanceFiel
 const SETTINGS = {
   autoBackupEnabled: true, autoBackupSchedule: '0 2 * * *', maxSnapshots: 10,
   localDnsCheckEnabled: true, localDnsCheckSchedule: '0 4 * * *',
+  certCheckEnabled: true, certCheckSchedule: '0 5 * * *', certExpiryWarnDays: 14,
   auditLogRetentionDays: 90, notifLogRetentionDays: 30, archivedServicePurgeDays: 30,
   emergencyAccessDurationMs: 4 * 3_600_000, globalHealthCheckIntervalSec: 60,
 };

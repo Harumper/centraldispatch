@@ -28,5 +28,6 @@ export {
   notifySystemError,
   notifyLocalDnsBlockerMissing,
   notifyLocalDnsLeak,
-  notifyLocalDnsDown
+  notifyLocalDnsDown,
+  notifyCertificateDefaultServed
 } from './notification/eventNotifiers.js';

@@ -8,8 +8,8 @@ import {
   SignalSlashIcon,
 } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import type { CertificateType, CertMode, LocalCheckStatus } from '../../types/models';
-import { SslBadge, LocalCheckNodeBadge, NoRouteBadge } from './nodeBadges';
+import type { CertificateType, CertMode, LocalCheckStatus, CertCheckStatus } from '../../types/models';
+import { SslBadge, LocalCheckNodeBadge, NoRouteBadge, CertStateBadge } from './nodeBadges';
 
 interface DomainNodeRoute {
   id?: string;
@@ -25,6 +25,9 @@ interface DomainNodeData {
   certMode?: CertMode | null;
   localCheckStatus?: LocalCheckStatus | null;
   localCheckedAt?: string | null;
+  certCheckStatus?: CertCheckStatus | null;
+  certNotAfter?: string | null;
+  certError?: string | null;
   /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists) — the single 'Local' criterion. */
   localZone?: boolean;
   certificateType: CertificateType;
@@ -77,6 +80,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
             </span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
+          <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
           <NoRouteBadge routeCount={routeCount} />
         </div>
 

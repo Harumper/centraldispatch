@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { settingsApi } from '../../services/api';
 import {
-  ArchiveBoxIcon, ClockIcon, BoltIcon,
+  ArchiveBoxIcon, ClockIcon, BoltIcon, ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import type { AppSettings } from '../../types/models';
@@ -128,6 +128,30 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
           <input type="text" value={form.localDnsCheckSchedule}
             onChange={(e) => update('localDnsCheckSchedule', e.target.value)}
             placeholder="0 4 * * *" className={inputClass} />
+        </Field>
+      </Section>
+      )}
+
+      {show('certs') && (
+      <Section title="Certificate sweep" Icon={ShieldCheckIcon}
+        description="Probes the certificate really served by each Let's Encrypt domain: expiry, Traefik's default (self-signed) certificate when none was obtained, staging CA. Shown on the canvas and the dashboard; notifies once per transition (Certificate events).">
+        <Field label="Enabled">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.certCheckEnabled}
+              onChange={(e) => update('certCheckEnabled', e.target.checked)}
+              className="rounded border-border-secondary" />
+            <span className="text-sm text-content-primary">{form.certCheckEnabled ? 'On' : 'Off'}</span>
+          </label>
+        </Field>
+        <Field label="Schedule (cron)" hint="Default: daily at 5 AM.">
+          <input type="text" value={form.certCheckSchedule}
+            onChange={(e) => update('certCheckSchedule', e.target.value)}
+            placeholder="0 5 * * *" className={inputClass} />
+        </Field>
+        <Field label="Warn when expiring within (days)" hint="Let's Encrypt renews at 30 days left; 14 leaves time to react if renewal keeps failing.">
+          <input type="number" min={1} max={90} value={form.certExpiryWarnDays}
+            onChange={(e) => update('certExpiryWarnDays', parseInt(e.target.value) || 14)}
+            className={inputClass} />
         </Field>
       </Section>
       )}

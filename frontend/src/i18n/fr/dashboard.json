@@ -45,5 +45,20 @@
     "ok": "Surveillance OK",
     "alerts": "Alertes",
     "unchecked": "{{count}} pas encore vérifié(s) (surveillance planifiée)"
+  },
+  "certs": {
+    "title": "Certificats",
+    "viewDomains": "Voir les domaines",
+    "checked": "Vérifiés",
+    "ok": "Valides",
+    "expiring": "Expirent bientôt",
+    "issues": "Sans cert / staging / erreur",
+    "unchecked": "{{count}} pas encore sondé(s) (balayage planifié)",
+    "openCertificate": "Ouvrir l’onglet Certificat",
+    "EXPIRING": "expire dans {{days}} j",
+    "EXPIRED": "expiré",
+    "DEFAULT_CERT": "aucun certificat (cert par défaut servi)",
+    "STAGING": "certificat staging",
+    "ERROR": "sonde en échec"
   }
 }

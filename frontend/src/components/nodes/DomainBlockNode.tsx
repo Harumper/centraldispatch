@@ -2,8 +2,8 @@ import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { GlobeAltIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import type { CertMode, LocalCheckStatus } from '../../types/models';
-import { SslBadge, LocalCheckNodeBadge, NoRouteBadge } from './nodeBadges';
+import type { CertMode, LocalCheckStatus, CertCheckStatus } from '../../types/models';
+import { SslBadge, LocalCheckNodeBadge, NoRouteBadge, CertStateBadge } from './nodeBadges';
 
 interface DomainBlockData {
   id: string;
@@ -15,6 +15,9 @@ interface DomainBlockData {
   certMode?: CertMode | null;
   localCheckStatus?: LocalCheckStatus | null;
   localCheckedAt?: string | null;
+  certCheckStatus?: CertCheckStatus | null;
+  certNotAfter?: string | null;
+  certError?: string | null;
   routeCount?: number;
   serviceCount: number;
   onlineCount: number;
@@ -52,6 +55,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
+          <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
           <NoRouteBadge routeCount={data.routeCount} />
         </div>
 

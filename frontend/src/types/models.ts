@@ -40,7 +40,10 @@ export type NotificationEvent =
   | 'BACKUP_COMPLETED' | 'BACKUP_FAILED'
   | 'SERVICE_UNHEALTHY' | 'SERVICE_RECOVERED'
   | 'SYSTEM_ERROR'
-  | 'LOCAL_DNS_BLOCKER_MISSING' | 'LOCAL_DNS_LEAK' | 'LOCAL_DNS_DOWN';
+  | 'LOCAL_DNS_BLOCKER_MISSING' | 'LOCAL_DNS_LEAK' | 'LOCAL_DNS_DOWN'
+  | 'CERTIFICATE_DEFAULT_SERVED';
+/** Canvas Lot 4: outcome of the scheduled TLS certificate sweep. */
+export type CertCheckStatus = 'OK' | 'EXPIRING' | 'DEFAULT_CERT' | 'STAGING' | 'ERROR';
 /** Split-DNS S4: outcome of the scheduled local-resolution check. */
 export type LocalCheckStatus = 'OK' | 'TXT_MISSING' | 'CASCADE_LEAK' | 'DNS_DOWN' | 'ERROR';
 export type AcmeChallengeType = 'HTTP' | 'DNS';
@@ -140,6 +143,13 @@ export interface Domain {
   /** Split-DNS S4: last scheduled check (null = not monitored). */
   localCheckStatus?: LocalCheckStatus | null;
   localCheckedAt?: string | null;
+  /** Canvas Lot 4: what is really served on :443 (scheduled sweep). */
+  certCheckStatus?: CertCheckStatus | null;
+  certCheckedAt?: string | null;
+  certHost?: string | null;
+  certIssuer?: string | null;
+  certNotAfter?: string | null;
+  certError?: string | null;
   description?: string | null;
   syncStatus: DomainSyncStatus;
   traefikId?: string | null;
@@ -386,6 +396,10 @@ export interface AppSettings {
   /** Split-DNS S4: scheduled local-resolution check. */
   localDnsCheckEnabled: boolean;
   localDnsCheckSchedule: string;
+  /** Canvas Lot 4: TLS certificate sweep. */
+  certCheckEnabled: boolean;
+  certCheckSchedule: string;
+  certExpiryWarnDays: number;
   // Maintenance
   auditLogRetentionDays: number;
   notifLogRetentionDays: number;

@@ -12,6 +12,7 @@ import {
 } from './notificationService.js';
 import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
+import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runCertSweep } from './scheduler/certSweep.js';
 
 let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
 let backupTask: ReturnType<typeof cron.schedule> | null = null;
@@ -35,6 +36,7 @@ interface SchedulerStatus {
   backup: SchedulerTaskStatus;
   containerUpdate: SchedulerTaskStatus;
   localDnsCheck: SchedulerTaskStatus;
+  certCheck: SchedulerTaskStatus;
 }
 
 /**
@@ -69,6 +71,8 @@ async function applyDynamicSchedules(): Promise<void> {
 
   // Split-DNS S4: local-resolution surveillance
   applyLocalDnsMonitorSchedule(s);
+  // Canvas Lot 4: TLS certificate sweep
+  applyCertSweepSchedule(s);
 }
 
 /**
@@ -173,6 +177,7 @@ export function stopScheduler(): void {
     containerUpdateTask = null;
   }
   stopLocalDnsMonitor();
+  stopCertSweep();
   console.log('Scheduler stopped');
 }
 
@@ -209,6 +214,12 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
       lastCheckAt: containerUpdateConfig?.lastCheckAt || null,
       description: 'Check and optionally auto-update container images'
     },
+    certCheck: {
+      running: isCertSweepRunning(),
+      enabled: settings.certCheckEnabled,
+      schedule: settings.certCheckSchedule,
+      description: 'Probe the certificate really served by each Let\'s Encrypt domain (expiry, default cert, staging)'
+    },
     localDnsCheck: {
       running: isLocalDnsMonitorRunning(),
       enabled: settings.localDnsCheckEnabled,
@@ -219,6 +230,10 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
 }
 
 /** Manually trigger the split-DNS surveillance run (same as the scheduled one). */
+export async function triggerCertCheck(): Promise<Awaited<ReturnType<typeof runCertSweep>>> {
+  return runCertSweep();
+}
+
 export async function triggerLocalDnsCheck(): Promise<Awaited<ReturnType<typeof runLocalDnsMonitor>>> {
   return runLocalDnsMonitor();
 }

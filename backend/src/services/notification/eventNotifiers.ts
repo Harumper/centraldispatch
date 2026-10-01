@@ -54,6 +54,16 @@ async function notifyContainerStarted(instanceName: string): Promise<NotifyResul
   );
 }
 
+/** Canvas Lot 4: the sweep saw Traefik's self-signed default certificate on a domain — no certificate was obtained. */
+async function notifyCertificateDefaultServed(domainName: string, hostname: string): Promise<NotifyResult> {
+  return notify(
+    'CERTIFICATE_DEFAULT_SERVED',
+    `🔴 No certificate: ${domainName}`,
+    `${hostname} is served with Traefik's DEFAULT self-signed certificate: no Let's Encrypt certificate was obtained for "${domainName}".\n\n` +
+    `Check the domain's Certificate tab (ACME logs) — usual causes: no route, HTTP-01 port 80 unreachable, DNS-01 delegation missing, rate limit.`
+  );
+}
+
 async function notifyCertificateExpiring(domainName: string, expiresAt: Date): Promise<NotifyResult> {
   const daysLeft = Math.ceil((new Date(expiresAt).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
   return notify(
@@ -158,6 +168,7 @@ export {
   notifyContainerStopped,
   notifyContainerStarted,
   notifyCertificateExpiring,
+  notifyCertificateDefaultServed,
   notifyCertificateRenewed,
   notifyCertificateRenewalFailed,
   notifyBackupCompleted,

@@ -61,7 +61,7 @@ router.get('/domain/:domainId/live', async (req, res) => {
   try {
     const { domainId } = req.params;
     const { default: prisma } = await import('../config/database.js');
-    const tls = await import('tls');
+    const { probeCertificate } = await import('../services/certificates/tlsProbe.js');
 
     const domain = await prisma.domain.findUnique({
       where: { id: domainId },
@@ -76,45 +76,8 @@ router.get('/domain/:domainId/live', async (req, res) => {
       ? (route.subdomain === '@' ? domain.name : `${route.subdomain}.${domain.name}`)
       : domain.name;
 
-    const result = await new Promise<Record<string, unknown>>((resolve) => {
-      const socket = tls.connect({
-        host: hostname, port: 443,
-        servername: hostname,
-        rejectUnauthorized: false,
-        timeout: 5000,
-      }, () => {
-        const cert = socket.getPeerCertificate(true);
-        socket.end();
-        if (!cert || !cert.valid_from) {
-          resolve({ ok: false, error: 'No certificate presented', hostname });
-          return;
-        }
-        const validTo = new Date(cert.valid_to);
-        const validFrom = new Date(cert.valid_from);
-        const daysRemaining = Math.floor((validTo.getTime() - Date.now()) / 86_400_000);
-        const issuer = (cert.issuer?.O as string | undefined) || (cert.issuer?.CN as string | undefined) || 'unknown';
-        const subject = (cert.subject?.CN as string | undefined) || hostname;
-        const sans = (cert.subjectaltname || '').split(', ')
-          .map(s => s.replace(/^DNS:/, ''))
-          .filter(Boolean);
-        resolve({
-          ok: true, hostname, subject, issuer,
-          validFrom: validFrom.toISOString(),
-          validTo: validTo.toISOString(),
-          daysRemaining,
-          sans,
-          serialNumber: cert.serialNumber,
-        });
-      });
-      socket.on('error', (err: Error) => {
-        resolve({ ok: false, hostname, error: err.message });
-      });
-      socket.on('timeout', () => {
-        socket.destroy();
-        resolve({ ok: false, hostname, error: 'TLS handshake timed out (the route may not be deployed yet)' });
-      });
-    });
-
+    // Lot 4: same probe as the scheduled certificate sweep.
+    const result = await probeCertificate(hostname);
     res.json(result);
   } catch (error) {
     console.error('Error fetching live certificate:', error);

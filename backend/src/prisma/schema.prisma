@@ -199,6 +199,15 @@ enum WwwRedirect {
 }
 
 /** Split-DNS S4: outcome of the scheduled TXT-blocker / cascade / Technitium check */
+/** Canvas Lot 4: outcome of the scheduled TLS sweep. */
+enum CertCheckStatus {
+  OK
+  EXPIRING       // notAfter within certExpiryWarnDays
+  DEFAULT_CERT   // Traefik's self-signed default certificate is served: no cert was obtained
+  STAGING        // issued by the Let's Encrypt staging CA (browser-untrusted)
+  ERROR          // handshake failed (unreachable, timeout, no certificate)
+}
+
 enum LocalCheckStatus {
   OK
   TXT_MISSING
@@ -231,6 +240,13 @@ model Domain {
   // Split-DNS S4: last result of the scheduled local-resolution check (null = not monitored)
   localCheckStatus LocalCheckStatus?
   localCheckedAt   DateTime?
+  // Canvas Lot 4: scheduled TLS handshake sweep (what is REALLY served on 443).
+  certCheckStatus  CertCheckStatus?
+  certCheckedAt    DateTime?
+  certHost         String?    // host probed (apex, or the first enabled route)
+  certIssuer       String?    // e.g. "Let's Encrypt", "(STAGING) Let's Encrypt", "TRAEFIK DEFAULT CERT"
+  certNotAfter     DateTime?
+  certError        String?
 
   // WWW redirect configuration (apex ↔ www)
   wwwRedirect     WwwRedirect     @default(NONE)
@@ -827,6 +843,10 @@ model AppSettings {
   // Split-DNS S4: scheduled surveillance of the TXT blocker / cascade / Technitium health
   localDnsCheckEnabled  Boolean   @default(true)
   localDnsCheckSchedule String    @default("0 4 * * *")
+  // Canvas Lot 4: TLS certificate sweep (issuer / expiry / default cert served)
+  certCheckEnabled      Boolean   @default(true)
+  certCheckSchedule     String    @default("0 5 * * *")
+  certExpiryWarnDays    Int       @default(14)
 
   // -------------------------------------------------------------------
   // Backup / Snapshot
@@ -895,6 +915,8 @@ enum NotificationEvent {
   LOCAL_DNS_BLOCKER_MISSING
   LOCAL_DNS_LEAK
   LOCAL_DNS_DOWN
+  // Canvas Lot 4: the scheduled TLS sweep found Traefik's default certificate on a domain (no cert obtained)
+  CERTIFICATE_DEFAULT_SERVED
 }
 
 model NotificationChannel {

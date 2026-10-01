@@ -4,8 +4,8 @@
  * Pure: runtime states that live in the react-query cache (WAF status, static drift)
  * are handed in through `ctx` by the caller.
  */
-import { unreachableBackends, type WafRuntime, isWafDegraded } from './nodeState';
-import type { LocalCheckStatus } from '../types/models';
+import { unreachableBackends, isCertAlert, type WafRuntime, isWafDegraded } from './nodeState';
+import type { LocalCheckStatus, CertCheckStatus } from '../types/models';
 
 export interface NavContext {
   wafRuntime?: (dispatcherId: string) => WafRuntime | undefined;
@@ -23,6 +23,7 @@ function domainDestination(d: Record<string, unknown>): string {
   const count = d._count as { routes?: number } | undefined;
   const routeCount = (d.routeCount as number | undefined) ?? count?.routes ?? (d.routes as unknown[] | undefined)?.length;
   if (routeCount === 0) return `${base}?tab=routes`;
+  if (isCertAlert(d.certCheckStatus as CertCheckStatus | null | undefined)) return `${base}?tab=certificate`;
   return base;
 }
 

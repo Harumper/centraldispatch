@@ -21,6 +21,7 @@ const EVENT_META: Partial<Record<NotificationEventEnum, { label: string; categor
   CERTIFICATE_EXPIRING: { label: 'Certificate Expiring', category: 'Certificate' },
   CERTIFICATE_RENEWED: { label: 'Certificate Renewed', category: 'Certificate' },
   CERTIFICATE_RENEWAL_FAILED: { label: 'Certificate Renewal Failed', category: 'Certificate' },
+  CERTIFICATE_DEFAULT_SERVED: { label: 'Certificate: default (self-signed) cert served', category: 'Certificate' },
   BACKUP_COMPLETED: { label: 'Backup Completed', category: 'Backup' },
   BACKUP_FAILED: { label: 'Backup Failed', category: 'Backup' },
   SERVICE_UNHEALTHY: { label: 'Service Unhealthy', category: 'Health' },

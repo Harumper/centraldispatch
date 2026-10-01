@@ -1,0 +1,45 @@
+/** Canvas Lot 4: the certificates tile appears once the sweep has probed a domain; counts and alert list link to the Certificate tab. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import CertsTile from './CertsTile';
+
+const api = vi.hoisted(() => ({ getDomains: vi.fn(async (): Promise<{ data: unknown[] }> => ({ data: [] })) }));
+vi.mock('../../services/api', () => ({ domainApi: { getDomains: api.getDomains } }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }) }));
+
+const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><CertsTile /></MemoryRouter></QueryClientProvider>);
+const soon = new Date(Date.now() + 5 * 86_400_000).toISOString();
+
+describe('CertsTile', () => {
+  beforeEach(() => { api.getDomains.mockReset(); });
+
+  it('nothing probed yet → nothing rendered', async () => {
+    api.getDomains.mockResolvedValue({ data: [{ id: 'd1', name: 'a.fr', certificateType: 'LETSENCRYPT', certCheckStatus: null }, { id: 'd2', name: 'b.fr', certificateType: 'NONE' }] });
+    const { container } = renderIt();
+    await waitFor(() => expect(api.getDomains).toHaveBeenCalled());
+    await new Promise(r => setTimeout(r, 20));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('counts valid / expiring / issues, notes the unprobed ones, lists alerts linking to the Certificate tab', async () => {
+    api.getDomains.mockResolvedValue({ data: [
+      { id: 'd1', name: 'ok.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'OK' },
+      { id: 'd2', name: 'soon.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'EXPIRING', certNotAfter: soon },
+      { id: 'd3', name: 'nocert.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'DEFAULT_CERT' },
+      { id: 'd4', name: 'stage.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'STAGING' },
+      { id: 'd5', name: 'new.fr', certificateType: 'LETSENCRYPT', certCheckStatus: null },
+      { id: 'd6', name: 'plain.fr', certificateType: 'NONE' },
+    ] });
+    renderIt();
+    const tile = await screen.findByRole('region', { name: 'dashboard:certs.title' });
+    expect(Array.from(tile.querySelectorAll('.text-2xl')).map(c => c.textContent)).toEqual(['1', '1', '2']);
+    expect(screen.getByText('dashboard:certs.unchecked:{"count":1}')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'nocert.fr' })).toHaveAttribute('href', '/domains/d3?tab=certificate');
+    expect(screen.getByText('dashboard:certs.DEFAULT_CERT')).toBeInTheDocument();
+    expect(screen.getByText('dashboard:certs.STAGING')).toBeInTheDocument();
+    expect(screen.getByText(/dashboard:certs\.EXPIRING:\{"days":[45]\}/)).toBeInTheDocument();
+    expect(screen.queryByText('ok.fr')).toBeNull();
+  });
+});

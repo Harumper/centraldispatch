@@ -64,7 +64,12 @@ export default function Settings() {
       <div className="bg-surface-secondary rounded-xl border border-border p-5 sm:p-8">
         {activeTab === 'general' && <GeneralTab />}
 
-        {activeTab === 'certificates' && <AcmeSection />}
+        {activeTab === 'certificates' && (
+          <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
+            <AcmeSection />
+            <MaintenanceSection groups={['certs']} />
+          </div>
+        )}
 
         {activeTab === 'dns' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">

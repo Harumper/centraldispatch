@@ -45,5 +45,20 @@
     "ok": "Monitoring OK",
     "alerts": "Alerts",
     "unchecked": "{{count}} not checked yet (scheduled surveillance)"
+  },
+  "certs": {
+    "title": "Certificates",
+    "viewDomains": "View domains",
+    "checked": "Checked",
+    "ok": "Valid",
+    "expiring": "Expiring soon",
+    "issues": "No cert / staging / error",
+    "unchecked": "{{count}} not probed yet (scheduled sweep)",
+    "openCertificate": "Open the Certificate tab",
+    "EXPIRING": "expires in {{days}} d",
+    "EXPIRED": "expired",
+    "DEFAULT_CERT": "no certificate (default cert served)",
+    "STAGING": "staging certificate",
+    "ERROR": "probe failed"
   }
 }

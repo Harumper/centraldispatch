@@ -34,6 +34,7 @@ describe('Settings composition', () => {
     render(<Settings />);
     await user.click(tab('certificates'));
     expect(screen.getByTestId('acme')).toBeInTheDocument();
+    expect(screen.getByTestId('maintenance-certs')).toBeInTheDocument(); // Lot 4: sweep settings live with the certificates
     expect(screen.queryByTestId('dns-settings')).toBeNull();
     expect(screen.queryByTestId('maintenance-localDns')).toBeNull();
     expect(screen.queryByTestId('local-zones')).toBeNull();

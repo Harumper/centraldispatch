@@ -282,6 +282,7 @@ function buildGlobalView(
         certificateType: domain.certificateType, certMode: domain.certMode,
         // Lot 1 canvas: state the API already sends — S4 local check, route count (0 = inert domain)
         localCheckStatus: domain.localCheckStatus ?? null, localCheckedAt: domain.localCheckedAt ?? null,
+        certCheckStatus: domain.certCheckStatus ?? null, certNotAfter: domain.certNotAfter ?? null, certError: domain.certError ?? null,
         routeCount: domain._count?.routes ?? domain.routes?.length ?? 0,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
       },

@@ -61,6 +61,23 @@ describe('DomainBlockNode state', () => {
   });
 });
 
+describe('DomainBlockNode certificate state (Lot 4)', () => {
+  const base = { id: 'd1', name: 'x.example.test', certificateType: 'LETSENCRYPT', serviceCount: 0, onlineCount: 0, offlineCount: 0, routeCount: 1 };
+  it('DEFAULT_CERT → red "No certificate"; EXPIRING → amber with the days; STAGING amber; ERROR grey with the error; OK → nothing', () => {
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    let r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'DEFAULT_CERT' })} />);
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('No certificate'); expect(screen.getByTestId('cert-state')).toHaveClass('bg-red-500/20'); r.unmount();
+    r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'EXPIRING', certNotAfter: soon })} />);
+    expect(screen.getByTestId('cert-state')).toHaveTextContent(/Cert expires in [23] d/); expect(screen.getByTestId('cert-state')).toHaveClass('bg-amber-500/20'); r.unmount();
+    r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'STAGING' })} />);
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('Staging cert'); r.unmount();
+    r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'ERROR', certError: 'ECONNREFUSED' })} />);
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('Cert check failed'); expect(screen.getByTestId('cert-state')).toHaveAttribute('title', 'ECONNREFUSED'); r.unmount();
+    wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'OK' })} />);
+    expect(screen.queryByTestId('cert-state')).toBeNull();
+  });
+});
+
 describe('DomainNode state', () => {
   it('no red border for the dead SYNC_FAILED state; S4 + certMode + no-route badges rendered', () => {
     const r = wrap(<DomainNode {...props('domainNode', { name: 'nas.example.test', syncStatus: 'SYNC_FAILED', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', localZone: true, localCheckStatus: 'OK', traefikId: 'i1', routes: [], _count: { routes: 0 } })} />);

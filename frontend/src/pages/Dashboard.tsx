@@ -6,6 +6,7 @@ import type { TraefikInstance, AuditLog } from '../types/models';
 import { instancePortsSummary } from '../lib/instancePorts';
 import { formatTime } from '../utils/formatDate';
 import LocalDnsTile from './dashboard/LocalDnsTile';
+import CertsTile from './dashboard/CertsTile';
 import StatCard from './dashboard/StatCard';
 import WafStatTile from './dashboard/WafStatTile';
 import {
@@ -90,6 +91,8 @@ export default function Dashboard() {
 
       {/* Split-DNS S5: only when at least one domain is resolved locally */}
       <LocalDnsTile />
+      {/* Canvas Lot 4: what the scheduled TLS sweep really sees on :443 (only once it has run) */}
+      <CertsTile />
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
