@@ -31,5 +31,25 @@
     "healthy": "Healthy: the downstream node runs (animated)",
     "down": "Broken: downstream stopped, unreachable, offline or inert (grey, still)",
     "unknown": "Unknown: pending instance or unchecked service (still)"
+  },
+  "stats": {
+    "title": "Container stats",
+    "close": "Close stats panel",
+    "loading": "Loading…",
+    "error": "Could not read container stats.",
+    "notFound": "not found",
+    "unavailable": "Live stats unavailable",
+    "state": "State",
+    "image": "Image",
+    "uptime": "Uptime",
+    "ports": "Ports",
+    "cpu": "CPU",
+    "memory": "Memory",
+    "netIn": "Network in",
+    "netOut": "Network out",
+    "blockRead": "Disk read",
+    "blockWrite": "Disk write",
+    "refresh": "Refreshed every 5 s while open",
+    "pids": "{{count}} processes"
   }
 }

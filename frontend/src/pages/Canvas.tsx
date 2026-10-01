@@ -23,6 +23,8 @@ import SwitchEdge from '../components/edges/SwitchEdge';
 import MasterBusEdge from '../components/edges/MasterBusEdge';
 import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasLegend from './canvas/CanvasLegend';
+import NodeStatsPanel from './canvas/NodeStatsPanel';
+import { statsSelectionFor, type StatsSelection } from './canvas/nodeStats';
 import { useCanvasData } from './canvas/useCanvasData';
 import { useQueryClient } from '@tanstack/react-query';
 import { nodeDestination } from '../lib/canvasNavigation';
@@ -66,6 +68,13 @@ export default function Canvas() {
   const { fitView } = useReactFlow();
 
   const [legendOpen, setLegendOpen] = useState(false);
+  // Interactive Lot 2: single click on a container node → live stats side panel (double click still navigates).
+  const [statsSelection, setStatsSelection] = useState<StatsSelection | null>(null);
+  const onNodeClick = useCallback((_e: React.MouseEvent, node: Node) => {
+    const sel = statsSelectionFor(node as { type?: string; data: Record<string, unknown> });
+    setStatsSelection(sel);
+  }, []);
+  const closeStats = useCallback(() => setStatsSelection(null), []);
   const [selectedDomain, _setSelectedDomain] = useState(
     () => localStorage.getItem('canvas-selected-domain') || 'global'
   );
@@ -110,7 +119,7 @@ export default function Canvas() {
   );
 
   return (
-    <div className="h-screen w-full">
+    <div className="h-screen w-full relative">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -119,6 +128,8 @@ export default function Canvas() {
         onConnect={handleConnect}
         onNodeDragStop={onNodeDragStop}
         onNodeDoubleClick={onNodeDoubleClick}
+        onNodeClick={onNodeClick}
+        onPaneClick={closeStats}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
@@ -146,6 +157,7 @@ export default function Canvas() {
         />
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
+      <NodeStatsPanel selection={statsSelection} onClose={closeStats} />
     </div>
   );
 }

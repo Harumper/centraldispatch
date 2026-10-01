@@ -31,5 +31,25 @@
     "healthy": "Sain : le nœud aval tourne (animé)",
     "down": "Cassé : aval arrêté, injoignable, hors ligne ou inerte (gris, immobile)",
     "unknown": "Inconnu : instance en attente ou service non vérifié (immobile)"
+  },
+  "stats": {
+    "title": "Statistiques du conteneur",
+    "close": "Fermer le panneau",
+    "loading": "Chargement…",
+    "error": "Impossible de lire les statistiques du conteneur.",
+    "notFound": "introuvable",
+    "unavailable": "Statistiques en direct indisponibles",
+    "state": "État",
+    "image": "Image",
+    "uptime": "Uptime",
+    "ports": "Ports",
+    "cpu": "CPU",
+    "memory": "Mémoire",
+    "netIn": "Réseau entrant",
+    "netOut": "Réseau sortant",
+    "blockRead": "Disque lu",
+    "blockWrite": "Disque écrit",
+    "refresh": "Rafraîchi toutes les 5 s tant que le panneau est ouvert",
+    "pids": "{{count}} processus"
   }
 }

@@ -39,6 +39,8 @@ export const traefikApi = {
   /** B4: same image + current static config, no pull, rollback-protected (202 + jobId). */
   recreate: (id: string): Promise<AxiosResponse<{ jobId: string; message: string }>> => api.post(`/traefik/instances/${id}/recreate`),
   getVersion: (id: string) => api.get(`/traefik/instances/${id}/version`),
+  /** Canvas: live Docker stats of the instance's Traefik container, or of its WAF container. */
+  getStats: (id: string, target: 'traefik' | 'waf' = 'traefik') => api.get(`/traefik/instances/${id}/stats`, { params: { target } }),
   getAvailableVersions: () => api.get('/traefik/traefik-versions'),
   getHierarchy: () => api.get('/traefik/hierarchy'),
   // Entry Points
