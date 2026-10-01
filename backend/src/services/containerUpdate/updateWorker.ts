@@ -1,5 +1,5 @@
 import { updateProgressEmitter } from './updateProgressEmitter.js';
-import { updateInstanceWithProgress } from './updateOperations.js';
+import { updateInstanceWithProgress, recreateInstanceWithProgress } from './updateOperations.js';
 import type { UpdateStepName, UpdateStepStatus } from './updateProgressEmitter.js';
 
 interface StartUpdateResult {
@@ -12,38 +12,42 @@ interface StartUpdateResult {
  * Returns immediately with a jobId. The update runs in the background
  * and emits progress events via updateProgressEmitter.
  */
-export function startUpdateJob(instanceId: string, instanceName: string): StartUpdateResult {
+export type UpdateJobMode = 'update' | 'recreate';
+
+export function startUpdateJob(instanceId: string, instanceName: string, mode: UpdateJobMode = 'update'): StartUpdateResult {
+  const verb = mode === 'recreate' ? 'Recreate' : 'Update';
   // Check for already-running job
   const existingJobId = updateProgressEmitter.hasActiveJob(instanceId);
   if (existingJobId) {
     return {
       jobId: existingJobId,
-      message: `Update already in progress for ${instanceName}`,
+      message: `${verb} already in progress for ${instanceName}`,
     };
   }
 
   // Create the job
   const job = updateProgressEmitter.createJob(instanceId, instanceName);
   if (!job) {
-    throw new Error(`Cannot start update for ${instanceName}: concurrent update in progress`);
+    throw new Error(`Cannot start ${verb.toLowerCase()} for ${instanceName}: concurrent update in progress`);
   }
 
   const { jobId } = job;
 
   // Fire-and-forget: run the update async
-  runUpdate(jobId, instanceId).catch((error) => {
+  runUpdate(jobId, instanceId, mode).catch((error) => {
     console.error(`[UpdateWorker] Unhandled error in job ${jobId}:`, error);
   });
 
   return {
     jobId,
-    message: `Update started for ${instanceName}`,
+    message: `${verb} started for ${instanceName}`,
   };
 }
 
-async function runUpdate(jobId: string, instanceId: string): Promise<void> {
+async function runUpdate(jobId: string, instanceId: string, mode: UpdateJobMode): Promise<void> {
+  const run = mode === 'recreate' ? recreateInstanceWithProgress : updateInstanceWithProgress;
   try {
-    await updateInstanceWithProgress(instanceId, (step, status, message, detail) => {
+    await run(instanceId, (step, status, message, detail) => {
       updateProgressEmitter.emitProgress(
         jobId,
         step as UpdateStepName,

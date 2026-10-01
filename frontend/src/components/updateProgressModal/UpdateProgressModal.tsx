@@ -33,15 +33,18 @@ interface UpdateProgressModalProps {
   instanceId: string;
   instanceName: string;
   jobId: string;
+  /** 'recreate' = same image, no pull (B4); labels adapt. */
+  mode?: 'update' | 'recreate';
   onClose: () => void;
 }
 
-export default function UpdateProgressModal({ instanceId, instanceName, jobId, onClose }: UpdateProgressModalProps) {
+export default function UpdateProgressModal({ instanceId, instanceName, jobId, mode = 'update', onClose }: UpdateProgressModalProps) {
+  const recreate = mode === 'recreate';
   const { t } = useTranslation(['containers', 'common']);
   const queryClient = useQueryClient();
 
   const stepDefinitions: { name: StepName; label: string }[] = [
-    { name: 'pulling', label: t('containers:updateProgress.pulling') },
+    { name: 'pulling', label: recreate ? t('containers:updateProgress.imageKept') : t('containers:updateProgress.pulling') },
     { name: 'stopping', label: t('containers:updateProgress.stopping') },
     { name: 'removing', label: t('containers:updateProgress.removing') },
     { name: 'deploying', label: t('containers:updateProgress.deploying') },
@@ -155,9 +158,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, o
   const getStatusText = (): string => {
     if (connectionLost) return t('containers:updateProgress.connectionLost');
     if (alreadyUpToDate) return t('containers:updateProgress.alreadyUpToDate');
-    if (hasError) return t('containers:updateProgress.updateFailed');
-    if (finished) return t('containers:updateProgress.updateComplete', { elapsed: formatElapsed(elapsed) });
-    return t('containers:updateProgress.updating', { elapsed: formatElapsed(elapsed) });
+    if (hasError) return t(recreate ? 'containers:updateProgress.recreateFailed' : 'containers:updateProgress.updateFailed');
+    if (finished) return t(recreate ? 'containers:updateProgress.recreateComplete' : 'containers:updateProgress.updateComplete', { elapsed: formatElapsed(elapsed) });
+    return t(recreate ? 'containers:updateProgress.recreating' : 'containers:updateProgress.updating', { elapsed: formatElapsed(elapsed) });
   };
 
   const getStatusColor = (): string => {

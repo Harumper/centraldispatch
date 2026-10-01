@@ -50,7 +50,7 @@ export default function InstanceDetail() {
   const [isEditing, setIsEditing] = useState(false);
   const [configPreview, setConfigPreview] = useState<ConfigPreviewData | null>(null);
   const [configLoading, setConfigLoading] = useState(false);
-  const [updateJobInfo, setUpdateJobInfo] = useState<{ jobId: string } | null>(null);
+  const [updateJobInfo, setUpdateJobInfo] = useState<{ jobId: string; mode: 'update' | 'recreate' } | null>(null);
 
   const { data: instance, isLoading } = useQuery<TraefikInstance>({
     queryKey: ['traefik-instance', id],
@@ -166,9 +166,22 @@ export default function InstanceDetail() {
       try {
         const res = await containerUpdatesApi.updateInstance(id!);
         const { jobId } = res.data as { jobId: string };
-        setUpdateJobInfo({ jobId });
+        setUpdateJobInfo({ jobId, mode: 'update' });
       } catch (error) {
         toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to start update');
+      }
+    }
+  };
+
+  // B4: apply a static-config change — same image, no pull, rollback-protected swap.
+  const handleRecreate = async () => {
+    if (!instance) return;
+    if (await confirm({ title: t('containers:recreateTitle'), message: t('containers:recreateConfirm', { name: instance.name }), confirmLabel: t('containers:recreate'), variant: 'warning' })) {
+      try {
+        const res = await traefikApi.recreate(id!);
+        setUpdateJobInfo({ jobId: res.data.jobId, mode: 'recreate' });
+      } catch (error) {
+        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to start recreate');
       }
     }
   };
@@ -222,13 +235,17 @@ export default function InstanceDetail() {
               {startMutation.isPending ? 'Starting…' : t('containers:start')}
             </button>
           ) : null}
-          <button onClick={() => deployMutation.mutate(id!)} disabled={deployMutation.isPending}
+          <button onClick={() => deployMutation.mutate(id!)} disabled={deployMutation.isPending} title={t('containers:deployHint')}
             className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:opacity-50 transition-colors">
             <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} /> {t('containers:deploy')}
           </button>
-          <button onClick={handleUpdate} disabled={instance.status === 'PENDING'}
+          <button onClick={handleUpdate} disabled={instance.status === 'PENDING'} title={t('containers:updateHint')}
             className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 text-cyan-400 rounded-lg hover:bg-cyan-500/30 disabled:opacity-50 transition-colors">
             <ArrowUpCircleIcon className="h-4 w-4" /> {t('containers:update')}
+          </button>
+          <button onClick={handleRecreate} disabled={instance.status === 'PENDING'} title={t('containers:recreateHint')}
+            className="flex items-center gap-2 px-4 py-2 bg-amber-500/20 text-amber-300 rounded-lg hover:bg-amber-500/30 disabled:opacity-50 transition-colors">
+            <ArrowPathIcon className="h-4 w-4" /> {t('containers:recreate')}
           </button>
           <button onClick={() => autoUpdateMutation.mutate(!instance.autoUpdate)} disabled={autoUpdateMutation.isPending}
             title="Opt this instance in to the manual 'run auto-updates' action (master switch in Settings must also be on)"
@@ -238,9 +255,9 @@ export default function InstanceDetail() {
         </div>
       }
       belowHeader={<>
-        <StaticDriftBanner drift={versionInfo?.staticConfig} onRecreate={handleUpdate} disabled={instance.status === 'PENDING'} />
+        <StaticDriftBanner drift={versionInfo?.staticConfig} onRecreate={handleRecreate} disabled={instance.status === 'PENDING'} />
         {updateJobInfo && (
-          <UpdateProgressModal instanceId={id!} instanceName={instance.name} jobId={updateJobInfo.jobId}
+          <UpdateProgressModal instanceId={id!} instanceName={instance.name} jobId={updateJobInfo.jobId} mode={updateJobInfo.mode}
             onClose={() => { setUpdateJobInfo(null); queryClient.invalidateQueries({ queryKey: ['traefik-instance-version', id] }); }} />
         )}
       </>}

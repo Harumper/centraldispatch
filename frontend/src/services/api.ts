@@ -36,6 +36,8 @@ export const traefikApi = {
   start: (id: string) => api.post(`/traefik/instances/${id}/start`),
   stop: (id: string) => api.post(`/traefik/instances/${id}/stop`),
   update: (id: string) => api.post(`/traefik/instances/${id}/update`),
+  /** B4: same image + current static config, no pull, rollback-protected (202 + jobId). */
+  recreate: (id: string): Promise<AxiosResponse<{ jobId: string; message: string }>> => api.post(`/traefik/instances/${id}/recreate`),
   getVersion: (id: string) => api.get(`/traefik/instances/${id}/version`),
   getAvailableVersions: () => api.get('/traefik/traefik-versions'),
   getHierarchy: () => api.get('/traefik/hierarchy'),

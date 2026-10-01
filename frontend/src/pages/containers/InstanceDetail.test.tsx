@@ -1,13 +1,13 @@
 /** Layout contract of the instance detail page on DetailLayout: status icon, badges, lifecycle actions, conditional tabs, preview side effect. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import InstanceDetail from './InstanceDetail';
 
-const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, perms: [] as string[], drift: undefined as unknown, getConfigPreview: vi.fn(async () => ({ data: { staticConfig: 'a', dynamicConfig: 'b' } })) }));
+const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, perms: [] as string[], drift: undefined as unknown, getConfigPreview: vi.fn(async () => ({ data: { staticConfig: 'a', dynamicConfig: 'b' } })), recreate: vi.fn(async () => ({ data: { jobId: 'job-1', message: 'ok' } })), updateInstance: vi.fn(async () => ({ data: { jobId: 'job-u', message: 'ok' } })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstance: async () => ({ data: state.instance }),
@@ -15,10 +15,13 @@ vi.mock('../../services/api', () => ({
     getVersion: async () => ({ data: { version: 'v3.7.13', image: 'traefik:v3.7.13', status: 'RUNNING', networks: [], staticConfig: state.drift } }),
     getConfigPreview: state.getConfigPreview,
     getWafStatus: async () => ({ data: { status: 'RUNNING', network: null } }),
+    recreate: state.recreate,
   },
-  containerUpdatesApi: { getStatus: async () => ({ data: { pendingInstances: [] } }) },
+  containerUpdatesApi: { getStatus: async () => ({ data: { pendingInstances: [] } }), updateInstance: state.updateInstance },
   settingsApi: { getAcmeStatus: async () => ({ data: { configured: false } }) },
 }));
+// The progress modal opens an EventSource (absent from jsdom): stub it and assert the job mode it receives.
+vi.mock('../../components/updateProgressModal', () => ({ default: ({ mode, jobId }: { mode?: string; jobId: string }) => <div data-testid="update-modal" data-mode={mode} data-job={jobId} /> }));
 vi.mock('../../stores/authStore', () => ({ useAuthStore: () => ({ hasPermission: (p: string) => state.perms.includes(p) }) }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }),
@@ -90,6 +93,16 @@ describe('InstanceDetail layout contract', () => {
     expect(banner).toHaveTextContent('containers:staticDrift.title');
     expect(banner).toHaveTextContent('containers:staticDrift.reasonStatic, containers:staticDrift.reasonEnv');
     expect(screen.getByRole('button', { name: /containers:staticDrift.action/ })).toBeInTheDocument();
+    // The banner action is the RECREATE job (same image, no pull) — not the update job that refuses an up-to-date image.
+    await userEvent.click(screen.getByRole('button', { name: /containers:staticDrift.action/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('containers:recreateTitle');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'containers:recreate' }));
+    await waitFor(() => expect(state.recreate).toHaveBeenCalledWith('i1'));
+    expect(state.updateInstance).not.toHaveBeenCalled();
+    const modal = await screen.findByTestId('update-modal');
+    expect(modal).toHaveAttribute('data-mode', 'recreate');
+    expect(modal).toHaveAttribute('data-job', 'job-1');
     first.unmount();
     state.drift = { recreateRequired: false, reasons: [], detectedBy: 'labels' };
     renderPage();

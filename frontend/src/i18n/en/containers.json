@@ -155,7 +155,11 @@
     "stopping": "Stopping container",
     "removing": "Removing old container",
     "deploying": "Deploying new container",
-    "verifying": "Verifying health"
+    "verifying": "Verifying health",
+    "imageKept": "Image (kept, no pull)",
+    "recreating": "Recreating... {{elapsed}}",
+    "recreateComplete": "Recreate complete ({{elapsed}})",
+    "recreateFailed": "Recreate failed"
   },
   "acme": {
     "title": "Certificates (ACME)",
@@ -175,5 +179,11 @@
     "reasonEnv": "ACME credential injected into the container",
     "action": "Recreate now",
     "legacyHint": "Detected from the generated file being newer than the container start (container created before change tracking)."
-  }
+  },
+  "recreate": "Recreate",
+  "recreateTitle": "Recreate container",
+  "recreateConfirm": "Recreate \"{{name}}\" with the same image to apply the current static configuration (traefik.yml, injected ACME credential)?\n\nBrief interruption (a few seconds) while the container is swapped. The previous container is kept until the new one is confirmed healthy.",
+  "updateHint": "Update: pull the latest image, then recreate (change version)",
+  "recreateHint": "Recreate: same image + current configuration (apply a static-config change)",
+  "deployHint": "Deploy: create the container, or start it if stopped (never recreates a running one)"
 }

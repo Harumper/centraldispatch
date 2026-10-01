@@ -141,6 +141,91 @@ async function waitForHealthy(
   return false;
 }
 
+
+type InstanceRow = { id: string; name: string; containerName: string };
+
+/**
+ * Stop + preserve (rename -rollback) the running container, deploy a fresh one and
+ * verify it; on any failure restore the preserved container so the instance is never
+ * left down. Shared by Update (after a pull) and Recreate (same image, no pull).
+ */
+async function swapWithRollback(
+  instance: InstanceRow,
+  container: Docker.Container,
+  state: string,
+  isInternalDispatcher: boolean,
+  emit: ProgressCallback
+): Promise<void> {
+    const rollbackName = `${instance.containerName}-rollback`;
+    // Drop any stale rollback container left by a prior failed run.
+    await removeContainerByName(rollbackName);
+
+    // Step 2: Stop the old container
+    if (state === 'running') {
+      emit('stopping', 'in_progress', `Stopping container: ${instance.containerName}`);
+      await container.stop();
+      emit('stopping', 'done', 'Container stopped');
+    } else {
+      emit('stopping', 'done', 'Container was not running');
+    }
+
+    // Step 3: Preserve the old container (rename) instead of deleting it, so it
+    // can be restored if the new one fails. It is stopped, so it holds no host
+    // ports while the new container binds them.
+    emit('removing', 'in_progress', 'Preserving previous container for rollback');
+    await container.rename({ name: rollbackName });
+    emit('removing', 'done', 'Previous container preserved');
+
+    // Step 4 + 5: Deploy the new container and verify it runs. Any failure
+    // rolls back to the preserved container so the instance is never left down.
+    const traefikService = (await import('../traefikService.js')).default;
+    try {
+      emit('deploying', 'in_progress', `Re-deploying instance: ${instance.name}`);
+      await traefikService.deployInstance(instance.id);
+      emit('deploying', 'done', 'Instance redeployed');
+
+      emit('verifying', 'in_progress', 'Verifying container health...');
+      if (!(await waitForHealthy(instance.containerName, { expectPing: isInternalDispatcher }))) {
+        throw new Error('Verification failed: container did not become healthy after deploy');
+      }
+      emit('verifying', 'done', 'Container is healthy');
+    } catch (deployError) {
+      emit('rollback', 'in_progress', 'Deploy failed — restoring previous container…');
+      await removeContainerByName(instance.containerName);
+      try {
+        const old = docker.getContainer(rollbackName);
+        await old.rename({ name: instance.containerName });
+        await old.start();
+        // Confirm the restored container actually comes back (a resolved start()
+        // is not proof it stays up). Lighter than the deploy check: running +
+        // stability, no /ping — the old image was known-good.
+        if (!(await waitForHealthy(instance.containerName, { expectPing: false, timeoutMs: 30000 }))) {
+          throw new Error('restored container did not become healthy');
+        }
+        emit('rollback', 'done', 'Previous container restored — service preserved');
+      } catch (rbErr) {
+        // Restore failed → the instance may be DOWN. Persist a CRITICAL error (not
+        // just a transient SSE event) so the breakage is never silent.
+        const rbMsg = (rbErr as Error).message || String(rbErr);
+        emit('rollback', 'error', `Restore failed: ${rbMsg}`);
+        await logError({
+          service: 'containerUpdate',
+          operation: 'rollback',
+          error: rbErr,
+          severity: 'CRITICAL',
+          instanceId: instance.id,
+          instanceName: instance.name,
+          metadata: { containerName: instance.containerName, phase: 'restore-after-failed-deploy' }
+        });
+      }
+      throw new Error(`Deploy failed: ${(deployError as Error).message}`);
+    }
+
+    // Success — drop the preserved rollback container.
+    await removeContainerByName(rollbackName);
+
+}
+
 /**
  * Update a single Traefik instance with optional progress callbacks.
  * Includes rollback on deploy failure and health verification.
@@ -201,74 +286,7 @@ async function updateInstanceWithProgress(
     });
     emit('pulling', 'done', `Image pulled: ${targetImage}`);
 
-    const rollbackName = `${instance.containerName}-rollback`;
-    // Drop any stale rollback container left by a prior failed run.
-    await removeContainerByName(rollbackName);
-
-    // Step 2: Stop the old container
-    if (containerInfo.State === 'running') {
-      emit('stopping', 'in_progress', `Stopping container: ${instance.containerName}`);
-      await container.stop();
-      emit('stopping', 'done', 'Container stopped');
-    } else {
-      emit('stopping', 'done', 'Container was not running');
-    }
-
-    // Step 3: Preserve the old container (rename) instead of deleting it, so it
-    // can be restored if the new one fails. It is stopped, so it holds no host
-    // ports while the new container binds them.
-    emit('removing', 'in_progress', 'Preserving previous container for rollback');
-    await container.rename({ name: rollbackName });
-    emit('removing', 'done', 'Previous container preserved');
-
-    // Step 4 + 5: Deploy the new container and verify it runs. Any failure
-    // rolls back to the preserved container so the instance is never left down.
-    const traefikService = (await import('../traefikService.js')).default;
-    try {
-      emit('deploying', 'in_progress', `Re-deploying instance: ${instance.name}`);
-      await traefikService.deployInstance(instanceId);
-      emit('deploying', 'done', 'Instance redeployed');
-
-      emit('verifying', 'in_progress', 'Verifying container health...');
-      if (!(await waitForHealthy(instance.containerName, { expectPing: isInternalDispatcher }))) {
-        throw new Error('Verification failed: container did not become healthy after deploy');
-      }
-      emit('verifying', 'done', 'Container is healthy');
-    } catch (deployError) {
-      emit('rollback', 'in_progress', 'Deploy failed — restoring previous container…');
-      await removeContainerByName(instance.containerName);
-      try {
-        const old = docker.getContainer(rollbackName);
-        await old.rename({ name: instance.containerName });
-        await old.start();
-        // Confirm the restored container actually comes back (a resolved start()
-        // is not proof it stays up). Lighter than the deploy check: running +
-        // stability, no /ping — the old image was known-good.
-        if (!(await waitForHealthy(instance.containerName, { expectPing: false, timeoutMs: 30000 }))) {
-          throw new Error('restored container did not become healthy');
-        }
-        emit('rollback', 'done', 'Previous container restored — service preserved');
-      } catch (rbErr) {
-        // Restore failed → the instance may be DOWN. Persist a CRITICAL error (not
-        // just a transient SSE event) so the breakage is never silent.
-        const rbMsg = (rbErr as Error).message || String(rbErr);
-        emit('rollback', 'error', `Restore failed: ${rbMsg}`);
-        await logError({
-          service: 'containerUpdate',
-          operation: 'rollback',
-          error: rbErr,
-          severity: 'CRITICAL',
-          instanceId: instance.id,
-          instanceName: instance.name,
-          metadata: { containerName: instance.containerName, phase: 'restore-after-failed-deploy' }
-        });
-      }
-      throw new Error(`Deploy failed: ${(deployError as Error).message}`);
-    }
-
-    // Success — drop the preserved rollback container.
-    await removeContainerByName(rollbackName);
-
+    await swapWithRollback(instance, container, containerInfo.State, isInternalDispatcher, emit);
     // Log the update
     await logUpdateSuccess(instance, imageName);
 
@@ -281,6 +299,52 @@ async function updateInstanceWithProgress(
 
     console.error(`[ContainerUpdate] Failed to update instance ${instance.name}:`, error);
     await logUpdateFailure(instance, error);
+    throw error;
+  }
+}
+
+
+/**
+ * Recreate a Traefik instance with the SAME image and the current configuration — the
+ * action the B4 "static configuration changed" banner needs. Differences from Update:
+ * no pre-flight digest check (an up-to-date image must NOT prevent the recreate), no
+ * pull. Downtime is minimised: the config is regenerated and the image's local presence
+ * verified BEFORE the running container is touched, so the gap is only the swap itself.
+ */
+async function recreateInstanceWithProgress(
+  instanceId: string,
+  onProgress?: ProgressCallback
+): Promise<{ success: boolean }> {
+  const instance = await prisma.traefikInstance.findUnique({ where: { id: instanceId } });
+  if (!instance) throw new Error(`Instance ${instanceId} not found`);
+  const emit = onProgress || (() => {});
+  const isInternalDispatcher = instance.role === 'DISPATCHER' && !!instance.parentId;
+  console.log(`[ContainerUpdate] Recreating instance (same image): ${instance.name}`);
+  try {
+    const containerInfo = await findContainerByName(instance.containerName);
+    if (!containerInfo) throw new Error(`Container ${instance.containerName} not found — deploy it first`);
+    const container = docker.getContainer(containerInfo.Id);
+
+    // The image the recreate will use must already be local: never pull here.
+    const targetImage = (await resolveTargetImageOrNull()) ?? (await container.inspect()).Config?.Image ?? TRAEFIK_IMAGE;
+    emit('pulling', 'in_progress', `Checking local image ${targetImage}`);
+    try { await docker.getImage(targetImage).inspect(); } catch {
+      throw new Error(`Image ${targetImage} is not present locally — run Update to pull it first`);
+    }
+    emit('pulling', 'done', `Current image kept: ${targetImage} (no pull)`);
+
+    // Prepare everything that can be prepared while the old container still serves.
+    const traefikService = (await import('../traefikService.js')).default;
+    await traefikService.generateConfig(instanceId);
+
+    await swapWithRollback(instance, container, containerInfo.State, isInternalDispatcher, emit);
+    emit('complete', 'done', `Instance ${instance.name} recreated with the current configuration`);
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMsg = (error as Error).message || String(error);
+    emit('error', 'error', `Recreate failed: ${errorMsg}`);
+    console.error(`[ContainerUpdate] Failed to recreate instance ${instance.name}:`, error);
+    await logError({ service: 'containerUpdate', operation: 'recreate', error, severity: 'ERROR', instanceId: instance.id, instanceName: instance.name, metadata: { containerName: instance.containerName } }).catch(() => {});
     throw error;
   }
 }
@@ -352,4 +416,4 @@ async function logUpdateFailure(
   });
 }
 
-export { pullLatestImage, updateInstance, updateInstanceWithProgress, waitForHealthy };
+export { pullLatestImage, updateInstance, updateInstanceWithProgress, recreateInstanceWithProgress, waitForHealthy };

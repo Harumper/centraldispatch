@@ -170,6 +170,35 @@ router.post('/instances/:id/start', requirePermission('traefik:deploy'), async (
 });
 
 // Update instance (pull latest image, recreate container) — non-blocking
+/**
+ * B4: recreate the container with the SAME image and the current configuration, so a
+ * static-config change (traefik.yml, injected ACME credential) is applied. Unlike
+ * /update there is no pull and no "already up to date" refusal. Async job (202 + jobId),
+ * same progress stream as updates.
+ */
+router.post('/instances/:id/recreate', requirePermission('traefik:deploy'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const instance = await prisma.traefikInstance.findUnique({ where: { id } });
+    if (!instance) {
+      return res.status(404).json({ error: 'Instance not found' });
+    }
+    const result = startUpdateJob(id, instance.name, 'recreate');
+    await logAudit({
+      action: AuditAction.UPDATE,
+      category: AuditCategory.TRAEFIK,
+      resourceType: 'TraefikInstance',
+      resourceId: id,
+      message: 'Instance recreate started (same image, current static config)',
+      userId: req.session?.user?.id
+    });
+    res.status(202).json(result);
+  } catch (error) {
+    console.error('Error starting recreate:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to start recreate' });
+  }
+});
+
 router.post('/instances/:id/update', requirePermission('traefik:deploy'), async (req, res) => {
   try {
     const { id } = req.params;

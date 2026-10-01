@@ -155,7 +155,11 @@
     "stopping": "Arrêt du conteneur",
     "removing": "Suppression de l'ancien conteneur",
     "deploying": "Déploiement du nouveau conteneur",
-    "verifying": "Vérification de la santé"
+    "verifying": "Vérification de la santé",
+    "imageKept": "Image (conservée, pas de téléchargement)",
+    "recreating": "Recréation... {{elapsed}}",
+    "recreateComplete": "Recréation terminée ({{elapsed}})",
+    "recreateFailed": "Recréation échouée"
   },
   "acme": {
     "title": "Certificats (ACME)",
@@ -175,5 +179,11 @@
     "reasonEnv": "identifiant ACME injecté dans le conteneur",
     "action": "Recréer maintenant",
     "legacyHint": "Détecté par la date du fichier généré, plus récente que le démarrage du conteneur (conteneur créé avant le suivi des changements)."
-  }
+  },
+  "recreate": "Recréer",
+  "recreateTitle": "Recréer le conteneur",
+  "recreateConfirm": "Recréer « {{name}} » avec la même image pour appliquer la configuration statique actuelle (traefik.yml, credential ACME injecté) ?\n\nBrève interruption (quelques secondes) pendant le remplacement du conteneur. L’ancien conteneur est conservé jusqu’à ce que le nouveau soit confirmé sain.",
+  "updateHint": "Mettre à jour : télécharge la dernière image puis recrée (changer de version)",
+  "recreateHint": "Recréer : même image + configuration actuelle (appliquer un changement de config statique)",
+  "deployHint": "Déployer : crée le conteneur, ou le démarre s’il est arrêté (ne recrée jamais un conteneur en marche)"
 }
