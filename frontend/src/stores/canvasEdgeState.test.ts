@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, EDGE_DOWN_COLOR } from './canvasEdgeState';
+import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, EDGE_DOWN_COLOR, EDGE_HEALTHY_COLOR, EDGE_UNKNOWN_COLOR } from './canvasEdgeState';
 
 describe('canvasEdgeState', () => {
   it('instance: RUNNING healthy, STOPPED/ERROR down, PENDING/missing unknown', () => {
@@ -25,9 +25,10 @@ describe('canvasEdgeState', () => {
     expect(serviceGroupEdgeState([{ status: 'OFFLINE' }, { status: 'UNKNOWN' }])).toBe('unknown');
     expect(serviceGroupEdgeState([])).toBe('unknown');
   });
-  it('appearance: healthy animated in colour; down grey static; unknown colour static', () => {
-    expect(edgeAppearance('#0ea5e9', 'healthy')).toEqual({ stroke: '#0ea5e9', animated: true });
-    expect(edgeAppearance('#0ea5e9', 'down')).toEqual({ stroke: EDGE_DOWN_COLOR, animated: false });
-    expect(edgeAppearance('#0ea5e9', 'unknown')).toEqual({ stroke: '#0ea5e9', animated: false });
+  it('appearance (option B): one colour per state — healthy neutral animated; down grey static; unknown dim static', () => {
+    expect(edgeAppearance('healthy')).toEqual({ stroke: EDGE_HEALTHY_COLOR, animated: true });
+    expect(edgeAppearance('down')).toEqual({ stroke: EDGE_DOWN_COLOR, animated: false });
+    expect(edgeAppearance('unknown')).toEqual({ stroke: EDGE_UNKNOWN_COLOR, animated: false });
+    expect(new Set([EDGE_HEALTHY_COLOR, EDGE_DOWN_COLOR, EDGE_UNKNOWN_COLOR]).size).toBe(3);
   });
 });

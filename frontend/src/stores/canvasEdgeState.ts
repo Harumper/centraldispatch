@@ -13,6 +13,9 @@ import type { TraefikStatus, ServiceStatus } from '../types/models';
 import { unreachableBackends } from '../lib/nodeState';
 
 export type EdgeState = 'healthy' | 'down' | 'unknown';
+/** Option B: ONE colour per state, none per family — an edge is its state, nothing else. */
+export const EDGE_HEALTHY_COLOR = '#38bdf8';
+export const EDGE_UNKNOWN_COLOR = '#94a3b8';
 export const EDGE_DOWN_COLOR = '#6b7280';
 
 export function instanceEdgeState(instance: { status?: TraefikStatus | null } | undefined): EdgeState {
@@ -44,7 +47,8 @@ export function serviceGroupEdgeState(services: Array<Parameters<typeof serviceE
   return 'unknown';
 }
 
-export function edgeAppearance(color: string, state: EdgeState): { stroke: string; animated: boolean } {
+export function edgeAppearance(state: EdgeState): { stroke: string; animated: boolean } {
   if (state === 'down') return { stroke: EDGE_DOWN_COLOR, animated: false };
-  return { stroke: color, animated: state === 'healthy' };
+  if (state === 'unknown') return { stroke: EDGE_UNKNOWN_COLOR, animated: false };
+  return { stroke: EDGE_HEALTHY_COLOR, animated: true };
 }

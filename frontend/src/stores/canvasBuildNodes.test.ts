@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildCanvasFromApi, LAYER_Y, NODE_H, MASTER_BUS_OFFSET } from './canvasBuildNodes';
+import { EDGE_HEALTHY_COLOR } from './canvasEdgeState';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
 const master = { id: 'm', name: 'master', role: 'MASTER', parentId: null, status: 'RUNNING' } as unknown as TraefikInstance;
@@ -75,7 +76,7 @@ describe('buildCanvasFromApi — edge types', () => {
     expect(bus.sourceHandle).toBe('bottom');
     expect(bus.targetHandle).toBe('top');
     expect(bus.animated).toBe(true);
-    expect((bus.style as { stroke: string }).stroke).toBe('#10b981');
+    expect((bus.style as { stroke: string }).stroke).toBe(EDGE_HEALTHY_COLOR);
   });
 });
 
@@ -135,7 +136,7 @@ describe('Lot 2: edges carry the downstream state', () => {
   it('running dispatcher → animated coloured bus edge; stopped dispatcher → grey, static, state=down', async () => {
     const { edges } = await buildCanvasFromApi([master, directDispatcher, stopped], [], [], null, 'global', true);
     const ok = byId(edges, 'edge-t-m-js');
-    expect(ok.animated).toBe(true); expect(ok.style?.stroke).toBe('#10b981'); expect(ok.data?.state).toBe('healthy');
+    expect(ok.animated).toBe(true); expect(ok.style?.stroke).toBe(EDGE_HEALTHY_COLOR); expect(ok.data?.state).toBe('healthy');
     const dead = byId(edges, 'edge-t-m-dead');
     expect(dead.animated).toBe(false); expect(dead.style?.stroke).toBe('#6b7280'); expect(dead.data?.state).toBe('down');
   });
@@ -152,6 +153,17 @@ describe('Lot 2: edges carry the downstream state', () => {
     const { edges } = await buildCanvasFromApi([master, directDispatcher], [live], [svc('up', 'ONLINE'), svc('dn', 'OFFLINE')], null, 'd9', true);
     expect(byId(edges, 'edge-s-up-d-d9').animated).toBe(true);
     expect(byId(edges, 'edge-s-dn-d-d9').animated).toBe(false); expect(byId(edges, 'edge-s-dn-d-d9').style?.stroke).toBe('#6b7280');
+  });
+});
+
+describe('option B: no colour per family', () => {
+  it('every healthy edge shares ONE colour whatever the link type (internet, bus, WAF hops, domain, service)', async () => {
+    const live = { ...domain, id: 'd9', name: 'live.fr', traefikId: 'js', _count: { routes: 2 } } as unknown as Domain;
+    const svc = { id: 'up', name: 'up', status: 'ONLINE', backends: [], routes: [{ id: 'r-up', domainId: 'd9', subdomain: 'up' }] } as unknown as Service;
+    const { edges } = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [live], [svc], null, 'd9', true);
+    const strokes = new Set(edges.filter(e => e.animated).map(e => (e.style as { stroke: string }).stroke));
+    expect(strokes).toEqual(new Set([EDGE_HEALTHY_COLOR]));
+    expect(edges.length).toBeGreaterThanOrEqual(4);
   });
 });
 

@@ -2,28 +2,34 @@
   "allDomains": "All domains",
   "legend": "Legend",
   "hide": "Hide",
-  "connections": "Connections",
-  "nodeColors": {
-    "internet": "Internet",
-    "master": "Master Traefik",
-    "dispatcher": "Dispatcher Traefik",
-    "waf": "WAF (ModSecurity)",
-    "domain": "Domain / Domain Block",
-    "service": "Service",
-    "backend": "Backend"
-  },
-  "connectionColors": {
-    "internetTraefik": "Internet \u2192 Traefik",
-    "traefikDomain": "Traefik \u2192 Domain",
-    "domainService": "Domain \u2192 Service",
-    "traefikTraefik": "Traefik \u2192 Traefik",
-    "waf": "WAF Connection"
-  },
   "internet": "Internet",
   "internetToggle": "Show Internet node",
   "refresh": "Refresh",
   "configSynced": "Config synced",
   "applyChanges": "Apply Changes",
   "applying": "Applying...",
-  "pendingChanges": "Pending changes"
+  "pendingChanges": "Pending changes",
+  "legendOpen": "Show legend",
+  "legendClose": "Close legend",
+  "legendNodeStates": "Node states",
+  "legendEdgeStates": "Links",
+  "legendAnimation": "An animated link means traffic can flow through it right now. A still link carries no live flow.",
+  "nodeStates": {
+    "wafRunning": "WAF running",
+    "wafDegraded": "WAF stopped or missing (red border)",
+    "wafNotDeployed": "WAF not deployed (dashed border)",
+    "localDns": "Domain resolved by the internal DNS",
+    "localCheckFail": "Split-DNS check failing (TXT missing, leak, DNS down)",
+    "noRoute": "Domain without route (inert: nothing is generated for it)",
+    "certIssue": "Certificate expiring / default cert served / staging",
+    "backendUnreachable": "Service with an unreachable backend",
+    "recreateRequired": "Instance: static config changed, recreate required",
+    "configPending": "Instance: configuration change pending apply",
+    "notAssigned": "Domain not assigned to an instance"
+  },
+  "edgeStates": {
+    "healthy": "Healthy: the downstream node runs (animated)",
+    "down": "Broken: downstream stopped, unreachable, offline or inert (grey, still)",
+    "unknown": "Unknown: pending instance or unchecked service (still)"
+  }
 }

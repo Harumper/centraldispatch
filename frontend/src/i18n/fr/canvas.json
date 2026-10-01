@@ -2,28 +2,34 @@
   "allDomains": "Tous les domaines",
   "legend": "Légende",
   "hide": "Masquer",
-  "connections": "Connexions",
-  "nodeColors": {
-    "internet": "Internet",
-    "master": "Traefik Maître",
-    "dispatcher": "Traefik Répartiteur",
-    "waf": "WAF (ModSecurity)",
-    "domain": "Domaine / Bloc de domaine",
-    "service": "Service",
-    "backend": "Backend"
-  },
-  "connectionColors": {
-    "internetTraefik": "Internet \u2192 Traefik",
-    "traefikDomain": "Traefik \u2192 Domaine",
-    "domainService": "Domaine \u2192 Service",
-    "traefikTraefik": "Traefik \u2192 Traefik",
-    "waf": "Connexion WAF"
-  },
   "internet": "Internet",
   "internetToggle": "Afficher le nœud Internet",
   "refresh": "Actualiser",
   "configSynced": "Config synchronisée",
   "applyChanges": "Appliquer les modifications",
   "applying": "Application en cours...",
-  "pendingChanges": "Modifications en attente"
+  "pendingChanges": "Modifications en attente",
+  "legendOpen": "Afficher la légende",
+  "legendClose": "Fermer la légende",
+  "legendNodeStates": "États des nœuds",
+  "legendEdgeStates": "Liens",
+  "legendAnimation": "Un lien animé signifie que le trafic peut passer en ce moment. Un lien immobile ne porte aucun flux vivant.",
+  "nodeStates": {
+    "wafRunning": "WAF en marche",
+    "wafDegraded": "WAF arrêté ou manquant (bordure rouge)",
+    "wafNotDeployed": "WAF non déployé (bordure pointillée)",
+    "localDns": "Domaine résolu par le DNS interne",
+    "localCheckFail": "Contrôle split-DNS en échec (TXT manquant, fuite, DNS down)",
+    "noRoute": "Domaine sans route (inerte : rien n’est généré pour lui)",
+    "certIssue": "Certificat expirant / cert par défaut servi / staging",
+    "backendUnreachable": "Service avec un backend injoignable",
+    "recreateRequired": "Instance : config statique modifiée, recréation requise",
+    "configPending": "Instance : changement de configuration en attente d’application",
+    "notAssigned": "Domaine non assigné à une instance"
+  },
+  "edgeStates": {
+    "healthy": "Sain : le nœud aval tourne (animé)",
+    "down": "Cassé : aval arrêté, injoignable, hors ligne ou inerte (gris, immobile)",
+    "unknown": "Inconnu : instance en attente ou service non vérifié (immobile)"
+  }
 }

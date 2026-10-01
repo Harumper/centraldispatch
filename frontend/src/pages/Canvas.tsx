@@ -22,7 +22,7 @@ import WafNode from '../components/nodes/WafNode';
 import SwitchEdge from '../components/edges/SwitchEdge';
 import MasterBusEdge from '../components/edges/MasterBusEdge';
 import CanvasToolbar from './canvas/CanvasToolbar';
-import CanvasControls from './canvas/CanvasControls';
+import CanvasLegend from './canvas/CanvasLegend';
 import { useCanvasData } from './canvas/useCanvasData';
 import { useQueryClient } from '@tanstack/react-query';
 import { nodeDestination } from '../lib/canvasNavigation';
@@ -65,6 +65,7 @@ export default function Canvas() {
   const queryClient = useQueryClient();
   const { fitView } = useReactFlow();
 
+  const [legendOpen, setLegendOpen] = useState(false);
   const [selectedDomain, _setSelectedDomain] = useState(
     () => localStorage.getItem('canvas-selected-domain') || 'global'
   );
@@ -125,7 +126,7 @@ export default function Canvas() {
         snapGrid={[20, 20]}
         fitView
         className="bg-surface-primary"
-        defaultEdgeOptions={{ type: 'smoothstep', animated: true }}
+        defaultEdgeOptions={{ type: 'smoothstep' }}
       >
         <Background color="#374151" gap={20} size={1} variant={BackgroundVariant.Dots} />
         <Controls className="bg-surface-secondary border-border" />
@@ -140,9 +141,10 @@ export default function Canvas() {
           pendingChanges={pendingChanges}
           applyAllChanges={applyAllChanges}
           onRefresh={handleRefresh}
+          legendOpen={legendOpen}
+          onToggleLegend={() => setLegendOpen(o => !o)}
         />
-
-        <CanvasControls />
+        <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
     </div>
   );
