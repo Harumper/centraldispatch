@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import EdgeFlowPanel from './EdgeFlowPanel';
 import { computeRates, flowQueryOptions, FLOW_REFETCH_MS, formatRate, formatMs, percentOf, type FlowMetricsResponse } from './edgeFlow';
 
@@ -10,7 +11,7 @@ const api = vi.hoisted(() => ({ getMetrics: vi.fn(async (): Promise<{ data: unkn
 vi.mock('../../services/api', () => ({ traefikApi: { getMetrics: api.getMetrics } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }) }));
 
-const SEL = { instanceId: 'm1', instanceName: 'master', filter: { service: 'service-dispatcher-traefik-lab' }, title: '→ lab', subtitle: 'service-dispatcher-traefik-lab' };
+const SEL = { instanceId: 'm1', instanceName: 'master', filter: { service: 'service-dispatcher-traefik-lab' }, title: '→ lab', subtitle: 'service-dispatcher-traefik-lab', links: { instanceId: 'd1' } };
 const reading = (sampledAt: string, total: number, c2: number, c5: number): FlowMetricsResponse => ({
   instance: { id: 'm1', name: 'master' }, sampledAt, available: true,
   flow: { scope: 'service', names: ['service-dispatcher-traefik-lab'], found: true, requestsTotal: total, byClass: { '2xx': c2, '3xx': 0, '4xx': 0, '5xx': c5, other: 0 }, byCode: {}, durationCount: total, durationSumSec: total * 0.15, avgMs: 150, p95Ms: 800, openConnections: null },
@@ -20,7 +21,7 @@ const R2 = reading('2026-10-01T10:00:05.000Z', 1050, 1030, 20);
 
 const renderIt = (selection: typeof SEL | null, onClose = vi.fn()) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return { onClose, client, ...render(<QueryClientProvider client={client}><EdgeFlowPanel selection={selection} onClose={onClose} /></QueryClientProvider>) };
+  return { onClose, client, ...render(<MemoryRouter><QueryClientProvider client={client}><EdgeFlowPanel selection={selection} onClose={onClose} /></QueryClientProvider></MemoryRouter>) };
 };
 
 describe('edgeFlow helpers', () => {

@@ -15,10 +15,10 @@ describe('canvasEdgeFlow', () => {
     expect(routeSlug('Grafana UI')).toBe('grafana-ui');
   });
   it('Internet → Master = websecure entrypoint on the Master', () => {
-    expect(internetFlow(master)).toMatchObject({ instanceId: 'm1', filter: { entrypoint: 'websecure' } });
+    expect(internetFlow(master)).toMatchObject({ instanceId: 'm1', filter: { entrypoint: 'websecure' }, links: { instanceId: 'm1' } });
   });
   it('Master → dispatcher (direct or via WAF) = the Master\'s dispatcher service; a master has none', () => {
-    expect(dispatcherFlow(lab)).toMatchObject({ instanceId: 'm1', filter: { service: 'service-dispatcher-traefik-lab' }, title: '→ lab' });
+    expect(dispatcherFlow(lab)).toMatchObject({ instanceId: 'm1', filter: { service: 'service-dispatcher-traefik-lab' }, title: '→ lab', links: { instanceId: 'd1' } });
     expect(dispatcherFlow(master)).toBeNull();
   });
   it('Traefik → domain: dispatcher-owned → root/wildcard/host-* routers on the MASTER; standalone owner → the route routers; no owner/no routes → null', () => {
@@ -28,7 +28,7 @@ describe('canvasEdgeFlow', () => {
     expect(domainFlow(domain, undefined, [svc])).toBeNull();
   });
   it('domain → service = service-<routeSlug>-<id8> on the domain\'s instance; no route for that domain → null', () => {
-    expect(serviceFlow(svc, 'dom1', lab)).toMatchObject({ instanceId: 'd1', filter: { service: 'service-grafana-ui-abcdefgh' }, title: 'Grafana' });
+    expect(serviceFlow(svc, 'dom1', lab)).toMatchObject({ instanceId: 'd1', filter: { service: 'service-grafana-ui-abcdefgh' }, title: 'Grafana', links: { serviceId: 's1', domainId: 'dom1' } });
     expect(serviceFlow(svc, 'other', lab)).toBeNull();
   });
   it('withFlow stores the descriptor next to the edge state; flowSelectionFor reads it back (null when absent)', () => {

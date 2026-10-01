@@ -14,7 +14,9 @@ import type { Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
 export interface FlowFilter { service?: string; routers?: string[]; entrypoint?: string }
-export interface EdgeFlowSelection { instanceId: string; instanceName: string; filter: FlowFilter; title: string; subtitle: string }
+/** Entities the flow panel can link to (actionable panel lot): the instance carrying the hop, the domain, the service. */
+export interface FlowLinks { instanceId?: string; domainId?: string; serviceId?: string }
+export interface EdgeFlowSelection { instanceId: string; instanceName: string; filter: FlowFilter; title: string; subtitle: string; links: FlowLinks }
 
 /** Mirror of backend `domainSlug`: dashes doubled, dots → dashes (collision-free). */
 export const domainSlug = (name: string): string => name.replace(/-/g, '--').replace(/\./g, '-');
@@ -28,14 +30,14 @@ export function withFlow(edge: Edge, flow: EdgeFlowSelection | null): Edge {
 }
 
 export function internetFlow(master: TraefikInstance): EdgeFlowSelection {
-  return { instanceId: master.id, instanceName: master.name, filter: { entrypoint: 'websecure' }, title: `Internet → ${master.name}`, subtitle: 'entrypoint websecure' };
+  return { instanceId: master.id, instanceName: master.name, filter: { entrypoint: 'websecure' }, title: `Internet → ${master.name}`, subtitle: 'entrypoint websecure', links: { instanceId: master.id } };
 }
 
 /** Master → dispatcher hop (direct or through the WAF): the Master's dispatcher service. */
 export function dispatcherFlow(child: TraefikInstance): EdgeFlowSelection | null {
   if (!child.parentId) return null;
   const service = `service-dispatcher-${child.containerName}`;
-  return { instanceId: child.parentId, instanceName: child.name, filter: { service }, title: `→ ${child.name}`, subtitle: service };
+  return { instanceId: child.parentId, instanceName: child.name, filter: { service }, title: `→ ${child.name}`, subtitle: service, links: { instanceId: child.id } };
 }
 
 /** Traefik → domain: the routers carrying this domain, on the instance that evaluates them. */
@@ -43,11 +45,11 @@ export function domainFlow(domain: Domain, owner: TraefikInstance | undefined, s
   if (!owner) return null;
   if (owner.parentId) {
     const slug = domainSlug(domain.name);
-    return { instanceId: owner.parentId, instanceName: owner.name, filter: { routers: [`router-${slug}-root`, `router-${slug}-wildcard`, `router-${slug}-host-*`] }, title: domain.name, subtitle: `routers router-${slug}-*` };
+    return { instanceId: owner.parentId, instanceName: owner.name, filter: { routers: [`router-${slug}-root`, `router-${slug}-wildcard`, `router-${slug}-host-*`] }, title: domain.name, subtitle: `routers router-${slug}-*`, links: { domainId: domain.id, instanceId: owner.id } };
   }
   const routers = services.flatMap(s => (s.routes ?? []).filter(r => r.domainId === domain.id && r.name && r.id).map(r => `router-${routeSlug(r.name)}-${id8(r.id)}`));
   if (routers.length === 0) return null;
-  return { instanceId: owner.id, instanceName: owner.name, filter: { routers }, title: domain.name, subtitle: routers.length === 1 ? routers[0] : `${routers.length} routers` };
+  return { instanceId: owner.id, instanceName: owner.name, filter: { routers }, title: domain.name, subtitle: routers.length === 1 ? routers[0] : `${routers.length} routers`, links: { domainId: domain.id, instanceId: owner.id } };
 }
 
 /** Domain → service: the route's service on the domain's dispatcher. */
@@ -55,7 +57,7 @@ export function serviceFlow(service: Service, domainId: string, owner: TraefikIn
   const route = service.routes?.find(r => r.domainId === domainId);
   if (!route?.name || !route.id || !owner) return null;
   const name = `service-${routeSlug(route.name)}-${id8(route.id)}`;
-  return { instanceId: owner.id, instanceName: owner.name, filter: { service: name }, title: service.name, subtitle: name };
+  return { instanceId: owner.id, instanceName: owner.name, filter: { service: name }, title: service.name, subtitle: name, links: { serviceId: service.id, domainId } };
 }
 
 /** The flow a clicked edge stands for, if any (edges without a Traefik counterpart → null). */

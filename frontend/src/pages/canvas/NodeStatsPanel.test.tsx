@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import NodeStatsPanel from './NodeStatsPanel';
 import { statsSelectionFor, statsQueryOptions, STATS_REFETCH_MS, formatBytes, formatUptime } from './nodeStats';
 
@@ -14,7 +15,7 @@ const OK = { target: 'traefik', instance: { id: 'i1', name: 'master', role: 'MAS
   container: { name: 'traefik-master', image: 'traefik:v3.7.5', state: 'running', startedAt: '2026-09-30T10:00:00Z', uptimeSec: 90_000, ports: ['443/tcp → 0.0.0.0:443', '80/tcp → 0.0.0.0:80'] },
   stats: { cpuPercent: 12.5, memoryUsedBytes: 100 * 1024 * 1024, memoryLimitBytes: 512 * 1024 * 1024, memoryPercent: 19.5, netRxBytes: 2048, netTxBytes: 1536, blockReadBytes: 0, blockWriteBytes: 4096, pids: 12, sampledAt: 'x' } };
 const renderIt = (selection: Parameters<typeof NodeStatsPanel>[0]['selection'], onClose = vi.fn()) => ({ onClose, ...render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NodeStatsPanel selection={selection} onClose={onClose} /></QueryClientProvider>
+  <MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NodeStatsPanel selection={selection} onClose={onClose} /></QueryClientProvider></MemoryRouter>
 ) });
 
 describe('nodeStats helpers', () => {

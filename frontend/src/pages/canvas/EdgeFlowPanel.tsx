@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { XMarkIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 import { flowQueryOptions, useFlowRates, formatRate, formatMs, percentOf, HTTP_CLASSES, type HttpClass } from './edgeFlow';
+import { FlowLinks } from './PanelActions';
 
 interface Props { selection: EdgeFlowSelection | null; onClose: () => void }
 
@@ -77,6 +78,7 @@ export default function EdgeFlowPanel({ selection, onClose }: Props) {
           </div>
         )}
       </div>
+      <FlowLinks selection={selection} />
     </aside>
   );
 }

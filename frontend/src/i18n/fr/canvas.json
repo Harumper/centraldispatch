@@ -66,5 +66,14 @@
     "openConnections": "Connexions ouvertes",
     "refresh": "Rafraîchi toutes les 5 s tant que le panneau est ouvert",
     "window": "sur {{count}} s"
+  },
+  "actions": {
+    "title": "Actions",
+    "links": "Liens",
+    "openPage": "Voir la fiche",
+    "logs": "Logs",
+    "domain": "Routes du domaine",
+    "service": "Service",
+    "instance": "Instance"
   }
 }

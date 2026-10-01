@@ -27,6 +27,7 @@ import NodeStatsPanel from './canvas/NodeStatsPanel';
 import { statsSelectionFor, type StatsSelection } from './canvas/nodeStats';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
 import { flowSelectionFor, type EdgeFlowSelection } from '../stores/canvasEdgeFlow';
+import { useCanvasRecreate } from './canvas/useCanvasRecreate';
 import { useCanvasData } from './canvas/useCanvasData';
 import { useQueryClient } from '@tanstack/react-query';
 import { nodeDestination } from '../lib/canvasNavigation';
@@ -85,6 +86,8 @@ export default function Canvas() {
     if (sel) setStatsSelection(null);
   }, []);
   const closeStats = useCallback(() => { setStatsSelection(null); setFlowSelection(null); }, []);
+  // Actionable panel: Recreate from the canvas = the B4 action with its confirmation and progress modal.
+  const { recreate, pending: recreatePending, modal: recreateModal } = useCanvasRecreate();
   const [selectedDomain, _setSelectedDomain] = useState(
     () => localStorage.getItem('canvas-selected-domain') || 'global'
   );
@@ -168,7 +171,8 @@ export default function Canvas() {
         />
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
-      <NodeStatsPanel selection={statsSelection} onClose={closeStats} />
+      <NodeStatsPanel selection={statsSelection} onClose={closeStats} onRecreate={recreate} recreateDisabled={recreatePending} />
+      {recreateModal}
       <EdgeFlowPanel selection={flowSelection} onClose={closeStats} />
     </div>
   );

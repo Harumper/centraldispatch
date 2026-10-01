@@ -66,5 +66,14 @@
     "openConnections": "Open connections",
     "refresh": "Refreshed every 5 s while open",
     "window": "over {{count}} s"
+  },
+  "actions": {
+    "title": "Actions",
+    "links": "Links",
+    "openPage": "Open page",
+    "logs": "Logs",
+    "domain": "Domain routes",
+    "service": "Service",
+    "instance": "Instance"
   }
 }

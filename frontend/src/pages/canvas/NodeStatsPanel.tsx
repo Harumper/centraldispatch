@@ -2,17 +2,18 @@
  * Canvas interactive Lot 2 — side panel opened by a single click on a container node:
  * identity (image, state, uptime, ports) + live Docker stats (CPU, memory bar, network,
  * block I/O) refreshed every 5 s while open. Closes on X, Escape or a click on the pane
- * (owner). Read-only in this lot (actions come later).
+ * (owner). Actions bar at the bottom (page, logs, Recreate — see PanelActions).
  */
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, CpuChipIcon } from '@heroicons/react/24/outline';
 import { statsQueryOptions, formatBytes, formatUptime, type StatsSelection } from './nodeStats';
+import { ContainerActions } from './PanelActions';
 
-interface Props { selection: StatsSelection | null; onClose: () => void }
+interface Props { selection: StatsSelection | null; onClose: () => void; onRecreate?: (sel: StatsSelection) => void; recreateDisabled?: boolean }
 
-export default function NodeStatsPanel({ selection, onClose }: Props) {
+export default function NodeStatsPanel({ selection, onClose, onRecreate, recreateDisabled }: Props) {
   const { t } = useTranslation(['canvas']);
   const { data, isLoading, isError } = useQuery(statsQueryOptions(selection));
   useEffect(() => {
@@ -69,6 +70,7 @@ export default function NodeStatsPanel({ selection, onClose }: Props) {
           </>
         )}
       </div>
+      <ContainerActions selection={selection} onRecreate={onRecreate} recreateDisabled={recreateDisabled || c?.state === undefined} />
     </aside>
   );
 }
