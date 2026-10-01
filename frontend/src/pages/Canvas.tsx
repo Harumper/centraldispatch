@@ -8,7 +8,7 @@ import ReactFlow, {
   useReactFlow,
   BackgroundVariant,
 } from 'reactflow';
-import type { Node } from 'reactflow';
+import type { Node, Edge } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { useNavigate } from 'react-router-dom';
 import TraefikNode from '../components/nodes/TraefikNode';
@@ -25,6 +25,8 @@ import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasLegend from './canvas/CanvasLegend';
 import NodeStatsPanel from './canvas/NodeStatsPanel';
 import { statsSelectionFor, type StatsSelection } from './canvas/nodeStats';
+import EdgeFlowPanel from './canvas/EdgeFlowPanel';
+import { flowSelectionFor, type EdgeFlowSelection } from '../stores/canvasEdgeFlow';
 import { useCanvasData } from './canvas/useCanvasData';
 import { useQueryClient } from '@tanstack/react-query';
 import { nodeDestination } from '../lib/canvasNavigation';
@@ -70,11 +72,19 @@ export default function Canvas() {
   const [legendOpen, setLegendOpen] = useState(false);
   // Interactive Lot 2: single click on a container node → live stats side panel (double click still navigates).
   const [statsSelection, setStatsSelection] = useState<StatsSelection | null>(null);
+  // Interactive Lot 3: single click on an edge → the same panel in "flow" mode (Traefik metrics). One panel at a time.
+  const [flowSelection, setFlowSelection] = useState<EdgeFlowSelection | null>(null);
   const onNodeClick = useCallback((_e: React.MouseEvent, node: Node) => {
     const sel = statsSelectionFor(node as { type?: string; data: Record<string, unknown> });
     setStatsSelection(sel);
+    if (sel) setFlowSelection(null);
   }, []);
-  const closeStats = useCallback(() => setStatsSelection(null), []);
+  const onEdgeClick = useCallback((_e: React.MouseEvent, edge: Edge) => {
+    const sel = flowSelectionFor(edge);
+    setFlowSelection(sel);
+    if (sel) setStatsSelection(null);
+  }, []);
+  const closeStats = useCallback(() => { setStatsSelection(null); setFlowSelection(null); }, []);
   const [selectedDomain, _setSelectedDomain] = useState(
     () => localStorage.getItem('canvas-selected-domain') || 'global'
   );
@@ -129,6 +139,7 @@ export default function Canvas() {
         onNodeDragStop={onNodeDragStop}
         onNodeDoubleClick={onNodeDoubleClick}
         onNodeClick={onNodeClick}
+        onEdgeClick={onEdgeClick}
         onPaneClick={closeStats}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
@@ -158,6 +169,7 @@ export default function Canvas() {
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
       <NodeStatsPanel selection={statsSelection} onClose={closeStats} />
+      <EdgeFlowPanel selection={flowSelection} onClose={closeStats} />
     </div>
   );
 }

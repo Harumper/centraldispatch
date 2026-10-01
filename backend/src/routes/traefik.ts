@@ -9,6 +9,7 @@ import wafRouter from './traefik/waf.js';
 import versionsRouter from './traefik/versions.js';
 import acmeRouter from './traefik/acme.js'; // EXP02-ACME (B2 staging run)
 import statsRouter from './traefik/stats.js'; // canvas: live Docker stats per container
+import metricsRouter from './traefik/metrics.js'; // canvas: Traefik flow metrics per edge
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.use('/', instancesRouter);
 router.use('/', instanceActionsRouter);
 router.use('/', deploymentRouter);
 router.use('/', statsRouter);
+router.use('/', metricsRouter);
 router.use('/', entrypointsRouter);
 router.use('/', configRouter);
 router.use('/', discoveryRouter);

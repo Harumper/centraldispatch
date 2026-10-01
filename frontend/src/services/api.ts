@@ -41,6 +41,9 @@ export const traefikApi = {
   getVersion: (id: string) => api.get(`/traefik/instances/${id}/version`),
   /** Canvas: live Docker stats of the instance's Traefik container, or of its WAF container. */
   getStats: (id: string, target: 'traefik' | 'waf' = 'traefik') => api.get(`/traefik/instances/${id}/stats`, { params: { target } }),
+  /** Canvas: Traefik flow metrics (requests, codes, latency) of one service / router(s) / entry point, read from the container's /metrics. */
+  getMetrics: (id: string, filter: { service?: string; routers?: string[]; entrypoint?: string }) =>
+    api.get(`/traefik/instances/${id}/metrics`, { params: { service: filter.service, router: filter.routers?.join(','), entrypoint: filter.entrypoint } }),
   getAvailableVersions: () => api.get('/traefik/traefik-versions'),
   getHierarchy: () => api.get('/traefik/hierarchy'),
   // Entry Points

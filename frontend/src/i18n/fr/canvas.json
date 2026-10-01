@@ -51,5 +51,20 @@
     "blockWrite": "Disque écrit",
     "refresh": "Rafraîchi toutes les 5 s tant que le panneau est ouvert",
     "pids": "{{count}} processus"
+  },
+  "flow": {
+    "title": "Flux",
+    "error": "Impossible de lire les métriques Traefik.",
+    "unavailable": "Métriques de flux indisponibles",
+    "noData": "Aucune requête enregistrée sur ce flux (Traefik n'a pas encore de série pour lui).",
+    "rate": "Requêtes par seconde",
+    "measuring": "mesure…",
+    "total": "{{count}} requêtes depuis le démarrage",
+    "codes": "Répartition des codes HTTP",
+    "avgLatency": "Latence moyenne",
+    "p95Latency": "Latence p95",
+    "openConnections": "Connexions ouvertes",
+    "refresh": "Rafraîchi toutes les 5 s tant que le panneau est ouvert",
+    "window": "sur {{count}} s"
   }
 }

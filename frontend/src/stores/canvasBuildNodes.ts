@@ -1,6 +1,7 @@
 import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';
+import { withFlow, internetFlow, dispatcherFlow, domainFlow, serviceFlow } from './canvasEdgeFlow';
 
 export const NODE_W = 240;
 export const NODE_H = 120;
@@ -205,11 +206,11 @@ function addMasterOutputs(instances: TraefikInstance[], nodes: Node[], edges: Ed
       // corridor to descend, a plain smoothstep ran its horizontal segment across
       // the whole width, on top of the bus (the orange line that "crossed").
       // Both WAF hops take the protected dispatcher's state (the WAF runtime is not known here).
-      edges.push(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, undefined, 'masterBusEdge', instanceEdgeState(t)));
-      edges.push(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, undefined, 'smoothstep', instanceEdgeState(t)));
+      edges.push(withFlow(makeEdge(`edge-t-${t.parentId}-waf-${t.id}`, `traefik-${t.parentId}`, `waf-${t.id}`, undefined, 'masterBusEdge', instanceEdgeState(t)), dispatcherFlow(t)));
+      edges.push(withFlow(makeEdge(`edge-waf-${t.id}-t-${t.id}`, `waf-${t.id}`, `traefik-${t.id}`, undefined, 'smoothstep', instanceEdgeState(t)), dispatcherFlow(t)));
     } else {
       // Direct master → dispatcher: bus edge routed above the WAF row (see MasterBusEdge).
-      edges.push(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, undefined, 'masterBusEdge', instanceEdgeState(t)));
+      edges.push(withFlow(makeEdge(`edge-t-${t.parentId}-${t.id}`, `traefik-${t.parentId}`, `traefik-${t.id}`, undefined, 'masterBusEdge', instanceEdgeState(t)), dispatcherFlow(t)));
     }
   });
 }
@@ -260,7 +261,7 @@ function buildGlobalView(
     });
     const masters = instances.filter((t) => !t.parentId);
     masters.forEach((m) => {
-      edges.push(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, undefined, 'smoothstep', instanceEdgeState(m)));
+      edges.push(withFlow(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, undefined, 'smoothstep', instanceEdgeState(m)), internetFlow(m)));
     });
   }
 
@@ -289,7 +290,7 @@ function buildGlobalView(
 
     if (domain.traefikId) {
       const owner = instances.find((t) => t.id === domain.traefikId);
-      edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, undefined, 'smoothstep', domainEdgeState(domain, owner)));
+      edges.push(withFlow(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, undefined, 'smoothstep', domainEdgeState(domain, owner)), domainFlow(domain, owner, services)));
     }
   });
 
@@ -324,7 +325,7 @@ function buildDomainDetailView(
       id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 },
       data: { name: 'Internet', status: 'ONLINE' },
     });
-    edges.push(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, undefined, 'smoothstep', instanceEdgeState(topTraefik)));
+    edges.push(withFlow(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, undefined, 'smoothstep', instanceEdgeState(topTraefik)), internetFlow(topTraefik)));
   }
 
   relevant.forEach((t) => {
@@ -338,7 +339,7 @@ function buildDomainDetailView(
   });
 
   if (domain.traefikId) {
-    edges.push(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, undefined, 'smoothstep', domainEdgeState(domain, relevant.find((t) => t.id === domain.traefikId))));
+    edges.push(withFlow(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, undefined, 'smoothstep', domainEdgeState(domain, dispatcher)), domainFlow(domain, dispatcher, services)));
   }
 
   // Services: individual nodes if ≤4, grouped node if ≥5
@@ -367,7 +368,7 @@ function buildDomainDetailView(
       });
       const route = service.routes?.find((r) => r.domainId === domainId);
       const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;
-      edges.push(makeEdge(`edge-s-${service.id}-d-${domainId}`, `domain-${domainId}`, `service-${service.id}`, label, 'smoothstep', serviceEdgeState(service)));
+      edges.push(withFlow(makeEdge(`edge-s-${service.id}-d-${domainId}`, `domain-${domainId}`, `service-${service.id}`, label, 'smoothstep', serviceEdgeState(service)), serviceFlow(service, domainId, dispatcher)));
     });
   }
 

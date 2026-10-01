@@ -51,5 +51,20 @@
     "blockWrite": "Disk write",
     "refresh": "Refreshed every 5 s while open",
     "pids": "{{count}} processes"
+  },
+  "flow": {
+    "title": "Flow",
+    "error": "Could not read Traefik metrics.",
+    "unavailable": "Flow metrics unavailable",
+    "noData": "No request recorded yet on this flow (Traefik has no series for it).",
+    "rate": "Requests per second",
+    "measuring": "measuring…",
+    "total": "{{count}} requests since start",
+    "codes": "HTTP status split",
+    "avgLatency": "Avg latency",
+    "p95Latency": "p95 latency",
+    "openConnections": "Open connections",
+    "refresh": "Refreshed every 5 s while open",
+    "window": "over {{count}} s"
   }
 }
