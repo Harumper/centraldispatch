@@ -123,47 +123,60 @@ build-images:
   variables:
     DOCKER_HOST: unix:///var/run/docker.sock
     DOCKER_TLS_CERTDIR: ""
+    # Single-platform, plain image manifests. With BuildKit's default attestations the
+    # build exports a manifest LIST (image + provenance) even for one platform; pushing
+    # that list is where "blob unknown to registry" showed up on ui:latest. One target
+    # server, one architecture: no multi-arch, no attestation list.
+    BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
   before_script:
     - docker version
     - docker info
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - echo "Building Docker images for commit $CI_COMMIT_SHA"
-
-    # Build Backend API image
-    - echo "Building Backend API image..."
+    # One shell block, strict mode: ANY failing command (build, push, verification) ends
+    # the job with a non-zero exit. Before, each `docker push X && echo pushed` line let a
+    # failed push go unnoticed — the next lines printed "built and pushed", the job
+    # succeeded and deploy ran on a stale image, with no signal at all.
     - |
-      docker build -f backend/Dockerfile.prod \
-                   -t $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHORT_SHA \
-                   -t $CI_REGISTRY_IMAGE/api:latest \
-                   ./backend
-    - docker push $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHORT_SHA && echo "API SHA image pushed"
-    - docker push $CI_REGISTRY_IMAGE/api:latest && echo "API latest image pushed"
-    - echo "Backend API image built and pushed"
+      set -euo pipefail
+      echo "Building Docker images for commit $CI_COMMIT_SHA"
 
-    # Build Frontend UI image
-    - echo "Building Frontend UI image..."
-    - |
-      docker build -f frontend/Dockerfile.prod \
-                   -t $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHORT_SHA \
-                   -t $CI_REGISTRY_IMAGE/ui:latest \
-                   ./frontend
-    - docker push $CI_REGISTRY_IMAGE/ui:$CI_COMMIT_SHORT_SHA && echo "UI SHA image pushed"
-    - docker push $CI_REGISTRY_IMAGE/ui:latest && echo "UI latest image pushed"
-    - echo "Frontend UI image built and pushed"
+      # Push a tag and PROVE it landed: a push whose output shows a registry error can
+      # still exit 0, so the registry is asked back for the manifest. Three attempts
+      # absorb a transient registry hiccup; a persistent failure fails the job.
+      push_verified() {
+        ref="$1"
+        attempt=1
+        while [ "$attempt" -le 3 ]; do
+          if docker push "$ref" && docker manifest inspect "$ref" > /dev/null 2>&1; then
+            echo "pushed and verified in registry: $ref"
+            return 0
+          fi
+          echo "push of $ref not confirmed by the registry (attempt $attempt/3)"
+          attempt=$((attempt + 1))
+          sleep 5
+        done
+        echo "FATAL: $ref could not be pushed/verified — failing the build"
+        return 1
+      }
 
-    # Build WAF image (NGINX + ModSecurity v3 + OWASP CRS)
-    - echo "Building WAF image..."
-    - |
-      docker build -f docker/waf/Dockerfile \
-                   -t $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHORT_SHA \
-                   -t $CI_REGISTRY_IMAGE/waf:latest \
-                   ./docker/waf
-    - docker push $CI_REGISTRY_IMAGE/waf:$CI_COMMIT_SHORT_SHA && echo "WAF SHA image pushed"
-    - docker push $CI_REGISTRY_IMAGE/waf:latest && echo "WAF latest image pushed"
-    - echo "WAF image built and pushed"
+      build_and_push() {
+        name="$1"; dockerfile="$2"; context="$3"
+        echo "Building $name image..."
+        docker build -f "$dockerfile" \
+                     -t "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" \
+                     -t "$CI_REGISTRY_IMAGE/$name:latest" \
+                     "$context"
+        push_verified "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
+        push_verified "$CI_REGISTRY_IMAGE/$name:latest"
+        echo "$name image built, pushed and verified"
+      }
 
-    - echo "All images built successfully!"
+      build_and_push api backend/Dockerfile.prod ./backend
+      build_and_push ui  frontend/Dockerfile.prod ./frontend
+      build_and_push waf docker/waf/Dockerfile ./docker/waf
+
+      echo "All images built, pushed and verified in the registry"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
