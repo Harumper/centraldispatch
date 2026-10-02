@@ -4,7 +4,7 @@ import { DOMAIN_FORM_INITIAL, pickDomainFormFields } from '../domainFormDefaults
 
 export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
   domain: { ...DOMAIN_FORM_INITIAL },
-  options: { setupLocalDns: false, wantDynHost: false, ovhCredentialId: '' },
+  options: { setupLocalDns: false, wantDynHost: false, dnsCredentialId: '' },
   dynhost: { provider: 'OVH', hostname: '', username: '', checkInterval: 300, enabled: true },
   dynhostPassword: '',
   challenge: { result: null, acknowledged: false, blocker: { result: null, acknowledged: false } },
@@ -23,8 +23,8 @@ export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
 export function toCreateDomainPayload(v: DomainWizardValues): Record<string, unknown> {
   const payload: Record<string, unknown> = { ...pickDomainFormFields(v.domain), traefikId: v.domain.traefikId || null };
   delete payload.disableLanOnly;
-  if (v.options.wantDynHost && v.dynhost.provider === 'OVH_API' && v.options.ovhCredentialId) {
-    payload.ovhCredentialId = v.options.ovhCredentialId;
+  if (v.options.wantDynHost && v.dynhost.provider === 'OVH_API' && v.options.dnsCredentialId) {
+    payload.dnsCredentialId = v.options.dnsCredentialId;
   }
   return payload;
 }
@@ -48,7 +48,8 @@ export function toDynHostPayload(v: DomainWizardValues): Record<string, unknown>
 export function stepKeys(v: DomainWizardValues, localSuffixes?: string[]): StepKey[] {
   const keys: StepKey[] = ['domain', 'routing'];
   // No delegation to guide for a local suffix (no public zone) nor in HTTP-01 mode (no DNS at all).
-  if (!isLocalDomainName(v.domain.name, localSuffixes) && v.domain.certMode !== 'HTTP_PER_HOST') keys.push('challenge');
+  // L3: a domain issuing directly with its own credential has no CNAME to delegate either.
+  if (!isLocalDomainName(v.domain.name, localSuffixes) && v.domain.certMode !== 'HTTP_PER_HOST' && !v.domain.acmeCredentialId) keys.push('challenge');
   if (v.options.wantDynHost) keys.push('dynhost');
   keys.push('summary');
   return keys;

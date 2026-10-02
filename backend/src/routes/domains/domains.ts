@@ -9,6 +9,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
 import { resolveCertMode } from '../../services/acme/certMode.js';
+import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 
 const router = Router();
@@ -61,8 +62,12 @@ router.get('/:id', async (req, res) => {
         traefik: true,
         records: true,
         routes: true,
-        ovhCredential: {
-          select: { id: true, name: true, endpoint: true }
+        dnsCredential: {
+          select: { id: true, name: true, provider: true, endpoint: true }
+        },
+        // L3: direct-issuance credential (null = hub delegation)
+        acmeCredential: {
+          select: { id: true, name: true, provider: true }
         }
       }
     });
@@ -88,7 +93,8 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
       autoSync,
       certificateType,
       certMode,
-      ovhCredentialId,
+      dnsCredentialId,
+      acmeCredentialId,
       positionX,
       positionY,
       wildcardSans,
@@ -113,6 +119,9 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
     const effectiveCertType = certificateType || 'LETSENCRYPT';
     // Lot A1: HTTP_PER_HOST only for a public domain (local suffix → DNS_WILDCARD).
     const mode = await resolveCertMode(domainName, certMode);
+    // L3: direct issuance only for a public DNS_WILDCARD domain, with an existing active credential.
+    const direct = await validateDirectIssuance(acmeCredentialId, { certMode: mode.certMode, isLocal: isLocalDomain });
+    if (!direct.ok) return res.status(400).json({ error: direct.error });
 
     const domain = await prisma.domain.create({
       data: {
@@ -123,7 +132,8 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
         autoSync: autoSync || false,
         certificateType: effectiveCertType,
         certMode: mode.certMode,
-        ovhCredentialId,
+        dnsCredentialId,
+        acmeCredentialId: direct.acmeCredentialId,
         positionX: positionX || 0,
         positionY: positionY || 0,
         wildcardSans: wildcardSans || [],
@@ -196,6 +206,10 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
     }
     // Lot A1: an internally-resolved domain (local suffix / Technitium zone) stays DNS_WILDCARD.
     const mode = updates.certMode !== undefined ? await resolveCertMode(previous.name, updates.certMode, previous.certMode) : null;
+    // L3: direct issuance guard on the effective mode (an HTTP_PER_HOST or internal domain cannot issue directly).
+    const effectiveMode = mode?.certMode ?? previous.certMode;
+    const direct = await validateDirectIssuance(updates.acmeCredentialId !== undefined ? updates.acmeCredentialId : previous.acmeCredentialId, { certMode: effectiveMode, isLocal: await isInternalName(previous.name) });
+    if (!direct.ok) return res.status(400).json({ error: direct.error });
 
     const domain = await prisma.domain.update({
       where: { id },
@@ -205,7 +219,8 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
         autoSync: updates.autoSync,
         certificateType: updates.certificateType,
         certMode: mode?.certMode,
-        ovhCredentialId: updates.ovhCredentialId,
+        dnsCredentialId: updates.dnsCredentialId,
+        acmeCredentialId: updates.acmeCredentialId !== undefined || mode ? direct.acmeCredentialId : undefined,
         syncStatus: updates.syncStatus,
         positionX: updates.positionX,
         positionY: updates.positionY,

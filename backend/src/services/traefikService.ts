@@ -10,6 +10,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import yaml from 'js-yaml';
 import prisma from '../config/database.js';
+import { loadExtraCredentials } from './traefik/extraCredentials.js';
 import { CONFIG_BASE_PATH } from './traefik/dockerClient.js';
 import { generateStaticConfig } from './traefik/staticConfigGenerator.js';
 import { generateDynamicConfig } from './traefik/dynamicConfigGenerator.js';
@@ -31,12 +32,15 @@ class TraefikService {
   configBasePath: string;
   private _globalSettings: AppSettings | null;
   private _ovhCredential: DnsCredential | null;
+  /** L3: direct-emission credentials of the domains in scope (hub excluded). */
+  private _extraCredentials: DnsCredential[];
 
   constructor() {
     // Paths now come from dockerClient.js, but keep references for generateConfig
     this.configBasePath = CONFIG_BASE_PATH;
     this._globalSettings = null;
     this._ovhCredential = null;
+    this._extraCredentials = [];
   }
 
   /**
@@ -63,14 +67,16 @@ class TraefikService {
                   }
                 }
               },
-              records: { where: { traefikEnabled: true } }
+              records: { where: { traefikEnabled: true } },
+              acmeCredential: { select: { id: true, provider: true } }  // L3: direct issuance → resolver per domain
             }
           },
           children: {
             include: {
               domains: {
                 include: {
-                  routes: { where: LIVE_ROUTE_WHERE }  // Include routes to check if domain has active routes
+                  routes: { where: LIVE_ROUTE_WHERE },  // Include routes to check if domain has active routes
+                  acmeCredential: { select: { id: true, provider: true } }
                 }
               },
               entryPoints: true  // Include entry points to determine child's internal port
@@ -90,13 +96,16 @@ class TraefikService {
     this._globalSettings = globalSettings;
 
     // Load the hub credential (any provider since L2) when DNS-01 is configured
-    if (globalSettings?.acmeChallengeType === 'DNS' && globalSettings?.ovhCredentialId) {
+    if (globalSettings?.acmeChallengeType === 'DNS' && globalSettings?.acmeCredentialId) {
       this._ovhCredential = await prisma.dnsCredential.findUnique({
-        where: { id: globalSettings.ovhCredentialId }
+        where: { id: globalSettings.acmeCredentialId }
       });
     } else {
       this._ovhCredential = null;
     }
+
+    // L3: credentials of domains issuing directly (any provider), injected next to the hub's.
+    this._extraCredentials = instance ? await loadExtraCredentials(instance) : [];
 
     if (!instance) {
       throw new Error('Instance not found');
@@ -188,14 +197,15 @@ class TraefikService {
     return deployInstance(
       instanceId,
       this._generateConfigVoid.bind(this),
-      () => ({ globalSettings: this._globalSettings, ovhCredential: this._ovhCredential })
+      () => ({ globalSettings: this._globalSettings, ovhCredential: this._ovhCredential, extraCredentials: this._extraCredentials })
     );
   }
 
   async generateDockerCompose(instance: InstanceForDeploy, configPath: string): Promise<DockerComposeStructure> {
     const credentialContext: CredentialContext = {
       globalSettings: this._globalSettings,
-      ovhCredential: this._ovhCredential
+      ovhCredential: this._ovhCredential,
+      extraCredentials: this._extraCredentials
     };
     return generateDockerCompose(instance, configPath, credentialContext);
   }
@@ -203,7 +213,8 @@ class TraefikService {
   async createContainer(instance: InstanceForDeploy, configPath: string): ReturnType<typeof createContainer> {
     const credentialContext: CredentialContext = {
       globalSettings: this._globalSettings,
-      ovhCredential: this._ovhCredential
+      ovhCredential: this._ovhCredential,
+      extraCredentials: this._extraCredentials
     };
     return createContainer(instance, configPath, credentialContext);
   }

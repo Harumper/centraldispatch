@@ -13,8 +13,8 @@ import type { Domain, OvhCredential } from '../../types';
  */
 export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) {
   const queryClient = useQueryClient();
-  const [credentialId, setCredentialId] = useState(domain.ovhCredentialId || '');
-  useEffect(() => { setCredentialId(domain.ovhCredentialId || ''); }, [domain.ovhCredentialId]);
+  const [credentialId, setCredentialId] = useState(domain.dnsCredentialId || '');
+  useEffect(() => { setCredentialId(domain.dnsCredentialId || ''); }, [domain.dnsCredentialId]);
 
   const { data: credentials } = useQuery<OvhCredential[]>({
     queryKey: ['ovh-credentials'],
@@ -22,7 +22,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
   });
 
   const save = useMutation({
-    mutationFn: () => domainApi.updateDomain(domain.id, { ovhCredentialId: credentialId || null }),
+    mutationFn: () => domainApi.updateDomain(domain.id, { dnsCredentialId: credentialId || null }),
     onSuccess: () => {
       toast.success('OVH API credential saved for this domain');
       queryClient.invalidateQueries({ queryKey: ['domain', domain.id] });
@@ -31,11 +31,11 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
     onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to save the credential')),
   });
 
-  const changed = credentialId !== (domain.ovhCredentialId || '');
-  const linked = credentials?.find((c) => c.id === domain.ovhCredentialId);
+  const changed = credentialId !== (domain.dnsCredentialId || '');
+  const linked = credentials?.find((c) => c.id === domain.dnsCredentialId);
 
   return (
-    <div className={`p-4 rounded-lg border ${domain.ovhCredentialId ? 'bg-green-900/30 border-green-700' : 'bg-yellow-900/30 border-yellow-600'}`}>
+    <div className={`p-4 rounded-lg border ${domain.dnsCredentialId ? 'bg-green-900/30 border-green-700' : 'bg-yellow-900/30 border-yellow-600'}`}>
       <label className="block text-sm text-gray-300 mb-1" htmlFor="dynhost-ovh-credential">Credential OVH API (DynHost) <span className="text-red-400">*</span></label>
       <p className="text-xs text-gray-400 mb-2">
         Used only by this DynHost to create or update the A record through the OVH API. Certificates are issued with the global hub credential (Settings → Certificates).
@@ -52,7 +52,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
         </button>
       </div>
       {linked && !changed && <p className="text-xs text-green-300 mt-2">Linked: {linked.name} ({linked.endpoint})</p>}
-      {!domain.ovhCredentialId && <p className="text-xs text-yellow-200 mt-2">Required before saving an OVH_API DynHost.</p>}
+      {!domain.dnsCredentialId && <p className="text-xs text-yellow-200 mt-2">Required before saving an OVH_API DynHost.</p>}
     </div>
   );
 }

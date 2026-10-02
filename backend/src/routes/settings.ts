@@ -52,8 +52,8 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
       }
     }
     let credential = null;
-    if (body.ovhCredentialId) {
-      credential = await prisma.dnsCredential.findUnique({ where: { id: body.ovhCredentialId } });
+    if (body.acmeCredentialId) {
+      credential = await prisma.dnsCredential.findUnique({ where: { id: body.acmeCredentialId } });
       if (!credential) return res.status(400).json({ error: 'Invalid OVH credential' });
     }
 
@@ -64,8 +64,8 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     if (body.acmeDelegationZone) {
       if (!credential) {
         const existing = await prisma.appSettings.findUnique({ where: { id: 'default' } });
-        if (existing?.ovhCredentialId) {
-          credential = await prisma.dnsCredential.findUnique({ where: { id: existing.ovhCredentialId } });
+        if (existing?.acmeCredentialId) {
+          credential = await prisma.dnsCredential.findUnique({ where: { id: existing.acmeCredentialId } });
         }
       }
       if (!credential) {
@@ -104,8 +104,8 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     // A4: the global challenge radio is gone — the challenge is per domain (certMode).
     // The DNS-01 resolver of DNS_WILDCARD domains is "on" exactly when a hub credential
     // exists: saving one selects DNS/OVH, clearing it falls back to HTTP for that resolver.
-    if (body.ovhCredentialId !== undefined) {
-      update.acmeChallengeType = body.ovhCredentialId ? 'DNS' : 'HTTP';
+    if (body.acmeCredentialId !== undefined) {
+      update.acmeChallengeType = body.acmeCredentialId ? 'DNS' : 'HTTP';
       // L2: the DNS provider is the hub credential's (OVH, Cloudflare…), no longer forced to OVH.
       update.dnsProvider = credential ? (credential.provider ?? 'OVH') : null;
     }
@@ -200,19 +200,19 @@ router.get('/acme-status', async (req, res) => {
     let dnsConfigured = true;
     if (settings?.acmeChallengeType === 'DNS') {
       // L2: every DNS-01 provider needs the hub credential injected.
-      dnsConfigured = !!settings.dnsProvider && !!settings.ovhCredentialId;
+      dnsConfigured = !!settings.dnsProvider && !!settings.acmeCredentialId;
     }
 
     // Lot 2 ACME: name the emission credential and the hub zone so the UI can
     // show WHICH account issues every certificate (it was an opaque id).
-    const credential = settings?.ovhCredentialId
-      ? await prisma.dnsCredential.findUnique({ where: { id: settings.ovhCredentialId }, select: { name: true, endpoint: true, provider: true } })
+    const credential = settings?.acmeCredentialId
+      ? await prisma.dnsCredential.findUnique({ where: { id: settings.acmeCredentialId }, select: { name: true, endpoint: true, provider: true } })
       : null;
 
     // Lot A1: "is DNS-01 usable" (hub credential + delegation zone) and how many domains
     // sit in each ACME mode — the UI (A4) shows a coherent state from these, not from a
     // global challenge radio.
-    const dns01Configured = !!settings?.ovhCredentialId && !!settings?.acmeDelegationZone;
+    const dns01Configured = !!settings?.acmeCredentialId && !!settings?.acmeDelegationZone;
     const byMode = await prisma.domain.groupBy({ by: ['certMode'], _count: { _all: true } });
     const certModes = { DNS_WILDCARD: 0, HTTP_PER_HOST: 0 } as Record<'DNS_WILDCARD' | 'HTTP_PER_HOST', number>;
     for (const row of byMode) certModes[row.certMode] = row._count._all;
@@ -231,7 +231,7 @@ router.get('/acme-status', async (req, res) => {
       dnsProvider: settings?.dnsProvider || null,
       dnsDelayBeforeCheck: settings?.dnsDelayBeforeCheck || 30,
       dnsResolvers: settings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53'],
-      ovhCredentialId: settings?.ovhCredentialId || null,
+      acmeCredentialId: settings?.acmeCredentialId || null,
       message: !isConfigured
         ? 'Please configure an email address for Let\'s Encrypt certificates'
         : !dnsConfigured

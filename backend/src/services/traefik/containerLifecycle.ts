@@ -12,6 +12,7 @@ import { docker, CONFIG_BASE_PATH, TRAEFIK_IMAGE, findContainerByName } from './
 import type { InstanceForDeploy } from './composeGenerator.js';
 import { getSettings } from '../appSettingsService.js';
 import { evaluateStaticDrift, envFingerprint, hashText, type StaticDrift } from './staticDrift.js';
+import { loadExtraCredentials } from './extraCredentials.js';
 
 /** Result from stop/start operations */
 interface LifecycleResult {
@@ -36,10 +37,11 @@ async function computeStaticDrift(instance: { id: string; role: string; parentId
     fs.readFile(staticPath, 'utf-8').catch(() => null),
     fs.stat(staticPath).catch(() => null),
     getSettings().catch(() => null),
-    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true } }, children: { select: { domains: { select: { certMode: true } } } } } }),
+    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true, acmeCredentialId: true, acmeCredential: { select: { provider: true } } } }, children: { select: { domains: { select: { certMode: true, acmeCredentialId: true, acmeCredential: { select: { provider: true } } } } } } } }),
   ]);
-  const ovhCredential = settings?.ovhCredentialId ? await prisma.dnsCredential.findUnique({ where: { id: settings.ovhCredentialId } }).catch(() => null) : null;
-  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [], domains: withEps?.domains ?? [], children: withEps?.children ?? [] });
+  const ovhCredential = settings?.acmeCredentialId ? await prisma.dnsCredential.findUnique({ where: { id: settings.acmeCredentialId } }).catch(() => null) : null;
+  const extraCredentials = withEps ? await loadExtraCredentials(withEps).catch(() => []) : [];
+  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential, extraCredentials }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [], domains: withEps?.domains ?? [], children: withEps?.children ?? [] });
   return evaluateStaticDrift({
     labels: inspect.Config?.Labels,
     desiredStaticHash: content === null ? null : hashText(content),

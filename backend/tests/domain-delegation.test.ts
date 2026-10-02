@@ -86,7 +86,7 @@ describe('checkDelegation', () => {
 describe('GET /domains/check-delegation (route)', () => {
   it('validates the name and wires settings + credential', async () => {
     jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
-      appSettings: { findUnique: async () => ({ id: 'default', acmeDelegationZone: 'example.test', ovhCredentialId: null }) },
+      appSettings: { findUnique: async () => ({ id: 'default', acmeDelegationZone: 'example.test', acmeCredentialId: null }) },
       dnsCredential: { findUnique: async () => null },
     } }));
     jest.unstable_mockModule('../src/services/dnsService.js', () => ({ default: { isLocalDomain: (n: string) => n.endsWith('.lan') } }));

@@ -182,7 +182,7 @@
     "recommended": "recommended",
     "DNS_WILDCARD": {
       "name": "DNS-01 (wildcard)",
-      "desc": "One wildcard certificate covering the domain and all its sub-domains, obtained through the hub DNS credential (OVH). Works for internally-resolved domains. Needs the delegation CNAME."
+      "desc": "One wildcard certificate covering the domain and all its sub-domains, obtained through the hub DNS credential (or the domain's own credential in direct issuance). Works for internally-resolved domains. Needs the delegation CNAME."
     },
     "HTTP_PER_HOST": {
       "name": "HTTP-01 (per sub-domain)",
@@ -194,5 +194,27 @@
       "wildcardOnly": "All the routes of this domain are wildcards: in per-host mode only the root domain gets a certificate. Wildcard routes are not covered by HTTP-01.",
       "dnsWithoutHub": "DNS-01 needs a hub credential and a delegation zone. Configure them in Settings → Certificates, or switch this domain to HTTP-01."
     }
+  },
+  "issuance": {
+    "label": "Certificate issuance",
+    "hub": {
+      "name": "Hub delegation",
+      "desc": "Issued by the Master with the hub credential (Settings → Certificates). Needs the _acme-challenge CNAME to the hub zone. Default."
+    },
+    "direct": {
+      "name": "Direct issuance",
+      "desc": "This domain issues its own certificates with the credential below (OVH or Cloudflare). No CNAME: the zone must be in that account."
+    },
+    "credential": "Emission credential",
+    "selectCredential": "Select the emission credential…",
+    "noCredentials": "No DNS credential yet — add one in DNS Credentials.",
+    "notForPerHost": "HTTP-01 (per sub-domain) uses no DNS credential.",
+    "lockedInternal": "Internally-resolved domains issue through the hub.",
+    "verifyZone": "Check the zone",
+    "checking": "Checking…",
+    "zoneOk": "Zone {{zone}} is in the {{provider}} account — certificates can be issued directly.",
+    "zoneMissing": "Not in the account: {{warning}}",
+    "zoneFailed": "Zone check failed",
+    "notions": "Three distinct credentials: the hub (Settings) issues delegated domains, an emission credential issues this domain directly, the DynHost credential only updates the A record."
   }
 }

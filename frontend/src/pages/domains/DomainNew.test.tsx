@@ -34,7 +34,8 @@ vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.test', managedByHub: false, expectedCname: '_acme-challenge.example.test', foundCname: '_acme-challenge.example.test', delegated: true, nameservers: ['ns1'], warning: null };
 const MISSING = { ...DELEGATED, foundCname: null, delegated: false };
-const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
+// L3: acmeCredentialId null = hub delegation (the default), always on the wire.
+const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, acmeCredentialId: null };
 
 function renderPage(entry = '/domains/new') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -197,7 +198,7 @@ describe('DomainNew wizard', () => {
 
   it('regression: a draft saved before the provider removal creates the domain WITHOUT provider (strict backend)', async () => {
     api.checkDelegation.mockResolvedValue({ data: DELEGATED });
-    sessionStorage.setItem('domainNew.draft', JSON.stringify({ domain: { name: 'example.fr', description: '', provider: 'MANUAL', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true }, options: { setupLocalDns: false, wantDynHost: false, ovhCredentialId: '' } }));
+    sessionStorage.setItem('domainNew.draft', JSON.stringify({ domain: { name: 'example.fr', description: '', provider: 'MANUAL', traefikId: 'i1', certificateType: 'LETSENCRYPT', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true }, options: { setupLocalDns: false, wantDynHost: false, dnsCredentialId: '' } }));
     renderPage();
     await waitFor(() => expect((screen.getByLabelText('domains:wizard.name') as HTMLInputElement).value).toBe('example.fr'));
     await next(); await next(); expect(onStep('challenge')).toBe(true);

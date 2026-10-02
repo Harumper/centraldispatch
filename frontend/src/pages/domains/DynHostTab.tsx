@@ -117,7 +117,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
       toast.error('Username and password are required for new DynHost configuration');
       return;
     }
-    if (isOvhApi && !domain?.ovhCredentialId) {
+    if (isOvhApi && !domain?.dnsCredentialId) {
       toast.error('Select the OVH API credential of this domain first (below)');
       return;
     }

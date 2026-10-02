@@ -120,14 +120,14 @@ router.post('/sync/:domainId', requirePermission('dns:write'), async (req, res) 
 
     const domain = await prisma.domain.findUnique({
       where: { id: domainId },
-      include: { ovhCredential: true, records: true }
+      include: { dnsCredential: true, records: true }
     });
 
     if (!domain) {
       return res.status(404).json({ error: 'Domain not found' });
     }
 
-    if (!domain.ovhCredential) {
+    if (!domain.dnsCredential) {
       return res.status(400).json({ error: 'No OVH credential linked to this domain' });
     }
 

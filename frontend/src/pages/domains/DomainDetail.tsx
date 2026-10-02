@@ -93,6 +93,7 @@ export default function DomainDetail() {
         wwwRedirect: domain.wwwRedirect || 'NONE',
         forceHttps: domain.forceHttps !== false,
         disableLanOnly: domain.disableLanOnly === true,
+        acmeCredentialId: domain.acmeCredentialId || '',
       });
 
       routeApi.getRoutes({ domainId: domain.id })

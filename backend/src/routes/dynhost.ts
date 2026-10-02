@@ -44,7 +44,7 @@ router.get('/domain/:domainId', async (req, res) => {
     const config = await prisma.dynHostConfig.findUnique({
       where: { domainId },
       include: {
-        domain: { select: { id: true, name: true, ovhCredentialId: true } }
+        domain: { select: { id: true, name: true, dnsCredentialId: true } }
       }
     });
 
@@ -54,7 +54,7 @@ router.get('/domain/:domainId', async (req, res) => {
 
     // For OVH_API, hasCredentials is true if domain has OVH credentials linked
     const hasCredentials = config.provider === 'OVH_API'
-      ? !!config.domain?.ovhCredentialId
+      ? !!config.domain?.dnsCredentialId
       : !!(config.username && config.password);
 
     // Don't send encrypted credentials
@@ -123,7 +123,7 @@ router.post('/domain/:domainId', requirePermission('domains:write'), validateBod
           checkInterval: checkInterval || 300
         },
         include: {
-          domain: { select: { id: true, name: true, ovhCredentialId: true } }
+          domain: { select: { id: true, name: true, dnsCredentialId: true } }
         }
       });
 
@@ -146,7 +146,7 @@ router.post('/domain/:domainId', requirePermission('domains:write'), validateBod
       }
 
       // For OVH_API, verify domain has OVH credentials
-      if (isOvhApi && !domain.ovhCredentialId) {
+      if (isOvhApi && !domain.dnsCredentialId) {
         return res.status(400).json({ error: 'Domain must have OVH credentials linked to use OVH API mode' });
       }
 
@@ -169,7 +169,7 @@ router.post('/domain/:domainId', requirePermission('domains:write'), validateBod
           checkInterval: checkInterval || 300
         },
         include: {
-          domain: { select: { id: true, name: true, ovhCredentialId: true } }
+          domain: { select: { id: true, name: true, dnsCredentialId: true } }
         }
       });
 
@@ -269,7 +269,7 @@ router.get('/', async (req, res) => {
   try {
     const configs = await prisma.dynHostConfig.findMany({
       include: {
-        domain: { select: { id: true, name: true, ovhCredentialId: true } }
+        domain: { select: { id: true, name: true, dnsCredentialId: true } }
       },
       orderBy: { hostname: 'asc' }
     });
@@ -278,7 +278,7 @@ router.get('/', async (req, res) => {
     const safeConfigs = configs.map(c => {
       // For OVH_API, hasCredentials is true if domain has OVH credentials linked
       const hasCredentials = c.provider === 'OVH_API'
-        ? !!c.domain?.ovhCredentialId
+        ? !!c.domain?.dnsCredentialId
         : !!(c.username && c.password);
 
       return {

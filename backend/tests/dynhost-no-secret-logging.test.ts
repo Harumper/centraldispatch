@@ -10,10 +10,10 @@ import request from 'supertest';
 
 const created: Array<Record<string, unknown>> = [];
 const fakePrisma = {
-  domain: { findUnique: async () => ({ id: 'dom-1', name: 'lab.example.test', ovhCredentialId: null }), updateMany: async () => ({ count: 0 }) },
+  domain: { findUnique: async () => ({ id: 'dom-1', name: 'lab.example.test', dnsCredentialId: null }), updateMany: async () => ({ count: 0 }) },
   dynHostConfig: {
     findUnique: async () => null,
-    create: async (args: { data: Record<string, unknown> }) => { created.push(args.data); return { id: 'dh-1', ...args.data, domain: { id: 'dom-1', name: 'lab.example.test', ovhCredentialId: null } }; },
+    create: async (args: { data: Record<string, unknown> }) => { created.push(args.data); return { id: 'dh-1', ...args.data, domain: { id: 'dom-1', name: 'lab.example.test', dnsCredentialId: null } }; },
   },
 };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: fakePrisma, prisma: fakePrisma }));

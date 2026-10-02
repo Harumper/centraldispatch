@@ -15,6 +15,8 @@ export interface DomainFormData {
   wwwRedirect: WwwRedirect;
   forceHttps: boolean;
   disableLanOnly: boolean;
+  /** L3: '' = hub delegation (default), otherwise the id of the credential issuing this domain's certificates directly. */
+  acmeCredentialId: string;
 }
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';

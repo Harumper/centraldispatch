@@ -1,5 +1,5 @@
 /**
- * Phantom credential links — Domain.ovhCredentialId is only read by a DynHost in OVH_API
+ * Phantom credential links — Domain.dnsCredentialId is only read by a DynHost in OVH_API
  * mode. The DynHost handlers must not leave a link behind:
  *  - switching an existing DynHost away from OVH_API clears the domain's link;
  *  - deleting the DynHost clears it;
@@ -13,11 +13,11 @@ import request from 'supertest';
 const domainUpdateMany = jest.fn(async (_a: { where: Record<string, unknown>; data: Record<string, unknown> }) => ({ count: 1 }));
 let existing: Record<string, unknown> | null = null;
 const db = {
-  domain: { findUnique: async () => ({ id: 'd1', name: 'city-demo.com', ovhCredentialId: 'k1' }), updateMany: domainUpdateMany },
+  domain: { findUnique: async () => ({ id: 'd1', name: 'city-demo.com', dnsCredentialId: 'k1' }), updateMany: domainUpdateMany },
   dynHostConfig: {
     findUnique: async () => existing,
-    update: async (a: { data: Record<string, unknown> }) => ({ id: 'dh1', hostname: 'city-demo.com', ...a.data, domain: { id: 'd1', name: 'city-demo.com', ovhCredentialId: 'k1' } }),
-    create: async (a: { data: Record<string, unknown> }) => ({ id: 'dh1', ...a.data, domain: { id: 'd1', name: 'city-demo.com', ovhCredentialId: 'k1' } }),
+    update: async (a: { data: Record<string, unknown> }) => ({ id: 'dh1', hostname: 'city-demo.com', ...a.data, domain: { id: 'd1', name: 'city-demo.com', dnsCredentialId: 'k1' } }),
+    create: async (a: { data: Record<string, unknown> }) => ({ id: 'dh1', ...a.data, domain: { id: 'd1', name: 'city-demo.com', dnsCredentialId: 'k1' } }),
     delete: async () => ({}),
   },
 };
@@ -29,14 +29,14 @@ jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermis
 jest.unstable_mockModule('../src/middleware/validateBody.js', () => ({ validateBody: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
 
 const dynhost = (await import('../src/routes/dynhost.js')).default;
-const { realCredentialUsageWhere, PHANTOM_CREDENTIAL_LINK_WHERE } = await import('../src/utils/credentialUsage.js');
+const { realCredentialUsageWhere, dynHostCredentialUsageWhere, PHANTOM_CREDENTIAL_LINK_WHERE } = await import('../src/utils/credentialUsage.js');
 const app = express(); app.use(express.json()); app.use('/dynhost', dynhost);
-const CLEAR = { where: { id: 'd1', ovhCredentialId: { not: null } }, data: { ovhCredentialId: null } };
+const CLEAR = { where: { id: 'd1', dnsCredentialId: { not: null } }, data: { dnsCredentialId: null } };
 
 beforeEach(() => { domainUpdateMany.mockClear(); existing = { id: 'dh1', domainId: 'd1', provider: 'OVH_API', hostname: 'city-demo.com', username: 'OVH_API', password: 'OVH_API' }; });
 
 describe('DynHost handlers never leave a phantom credential link', () => {
-  it('switching from OVH_API to the native OVH DynHost clears Domain.ovhCredentialId', async () => {
+  it('switching from OVH_API to the native OVH DynHost clears Domain.dnsCredentialId', async () => {
     await request(app).post('/dynhost/domain/d1').send({ provider: 'OVH', hostname: 'city-demo.com', username: 'u', password: 'p' }).expect(200);
     expect(domainUpdateMany).toHaveBeenCalledWith(CLEAR);
   });
@@ -57,7 +57,9 @@ describe('DynHost handlers never leave a phantom credential link', () => {
 
 describe('credentialUsage filters', () => {
   it('real usage = link + DynHost OVH_API; phantom = link + (no DynHost | non-OVH_API DynHost)', () => {
-    expect(realCredentialUsageWhere('k1')).toEqual({ ovhCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } });
-    expect(PHANTOM_CREDENTIAL_LINK_WHERE).toEqual({ ovhCredentialId: { not: null }, OR: [{ dynHost: { is: null } }, { dynHost: { is: { provider: { not: 'OVH_API' } } } }] });
+    // L3: real usage = DynHost OVH_API link OR direct issuance; the DynHost-only predicate is kept apart.
+    expect(realCredentialUsageWhere('k1')).toEqual({ OR: [{ dnsCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } }, { acmeCredentialId: 'k1' }] });
+    expect(dynHostCredentialUsageWhere('k1')).toEqual({ dnsCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } });
+    expect(PHANTOM_CREDENTIAL_LINK_WHERE).toEqual({ dnsCredentialId: { not: null }, OR: [{ dynHost: { is: null } }, { dynHost: { is: { provider: { not: 'OVH_API' } } } }] });
   });
 });

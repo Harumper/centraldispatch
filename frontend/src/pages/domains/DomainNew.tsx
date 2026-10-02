@@ -100,7 +100,7 @@ export default function DomainNew() {
     }
     if (key === 'dynhost') {
       if (values.dynhost.provider === 'OVH_API') {
-        if (!values.options.ovhCredentialId) { toast.error(t('domains:wizard.dynhost.credentialRequired')); return false; }
+        if (!values.options.dnsCredentialId) { toast.error(t('domains:wizard.dynhost.credentialRequired')); return false; }
       } else if (!values.dynhost.username || !values.dynhostPassword) { toast.error(t('domains:wizard.dynhost.credentialsRequired')); return false; }
       return true;
     }

@@ -16,7 +16,7 @@ vi.mock('../../services/api', () => ({ settingsApi: { updateSettings: api.update
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
-const settings = { ovhCredentialId: 'c1', acmeDelegationZone: 'example.test', acmeChallengeType: 'DNS', dnsProvider: 'OVH' } as unknown as AppSettings;
+const settings = { acmeCredentialId: 'c1', acmeDelegationZone: 'example.test', acmeChallengeType: 'DNS', dnsProvider: 'OVH' } as unknown as AppSettings;
 const renderIt = (s = settings) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter><AcmeHubSettings appSettings={s} /></MemoryRouter>
@@ -45,7 +45,7 @@ describe('AcmeHubSettings', () => {
     await userEvent.selectOptions(select, 'c2');
     expect(screen.getByRole('alert')).toHaveTextContent(/redeployed/);
     await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ ovhCredentialId: 'c2', acmeDelegationZone: 'example.test' }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ acmeCredentialId: 'c2', acmeDelegationZone: 'example.test' }));
     expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/redeploy the Master/));
   });
 

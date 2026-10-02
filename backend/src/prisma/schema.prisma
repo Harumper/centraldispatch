@@ -268,14 +268,20 @@ model Domain {
   records         DnsRecord[]
   routes          Route[]
 
-  ovhCredentialId String?
-  ovhCredential   DnsCredential?  @relation(fields: [ovhCredentialId], references: [id])
+  // DynHost credential (OVH_API protocol) — L3: renamed from ovhCredentialId, same column (@map).
+  dnsCredentialId String?         @map("ovhCredentialId")
+  dnsCredential   DnsCredential?  @relation("DomainDnsCredential", fields: [dnsCredentialId], references: [id])
+  // L3 direct issuance: when set, this DNS_WILDCARD domain issues its own certificates with THIS
+  // credential (no _acme-challenge CNAME to the hub). Null = hub delegation (default).
+  acmeCredentialId String?
+  acmeCredential   DnsCredential? @relation("DomainAcmeCredential", fields: [acmeCredentialId], references: [id])
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   @@index([provider])
   @@index([syncStatus])
+  @@index([acmeCredentialId])
   @@index([traefikId])
   @@index([certificateType])
   @@index([name])
@@ -625,7 +631,10 @@ model DnsCredential {
   lastUsedAt      DateTime?
   lastError       String?
 
-  domains         Domain[]
+  /// Domains whose DynHost (OVH_API) uses it.
+  domains         Domain[]    @relation("DomainDnsCredential")
+  /// Domains issuing their certificates directly with it (L3).
+  acmeDomains     Domain[]    @relation("DomainAcmeCredential")
 
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -830,7 +839,8 @@ model AppSettings {
   // OVH Credential for DNS challenge (when dnsProvider = OVH). This is THE
   // emission credential: injected as OVH_* into every ACME emitter (Master),
   // so it must belong to the hub account.
-  ovhCredentialId     String?
+  // L3: the hub (emission) credential — renamed from ovhCredentialId, same column (@map). Any provider.
+  acmeCredentialId    String?     @map("ovhCredentialId")
   // Zone that receives the `_acme-challenge` CNAME delegations of every public
   // domain (the hub zone, managed by ovhCredentialId). Null = not configured.
   acmeDelegationZone  String?

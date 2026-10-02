@@ -11,7 +11,7 @@ const CRED = { id: '11111111-2222-4333-8444-555555555555', name: 'hub', provider
 const listDomains = jest.fn<() => Promise<string[]>>();
 jest.unstable_mockModule('../src/services/ovhService.js', () => ({ default: { listDomains } }));
 
-let stored: Record<string, unknown> = { id: 'default', ovhCredentialId: CRED.id, acmeChallengeType: 'DNS', dnsProvider: 'OVH', acmeEmail: 'a@b.fr' };
+let stored: Record<string, unknown> = { id: 'default', acmeCredentialId: CRED.id, acmeChallengeType: 'DNS', dnsProvider: 'OVH', acmeEmail: 'a@b.fr' };
 const upsert = jest.fn(async (args: { update: Record<string, unknown> }) => { stored = { ...stored, ...args.update }; return stored; });
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   appSettings: { upsert, findUnique: async () => stored, create: async () => stored },
@@ -28,7 +28,7 @@ const app = express();
 app.use(express.json());
 app.use('/settings', routes);
 
-beforeEach(() => { listDomains.mockReset(); upsert.mockClear(); stored = { id: 'default', ovhCredentialId: CRED.id, acmeChallengeType: 'DNS', dnsProvider: 'OVH', acmeEmail: 'a@b.fr' }; });
+beforeEach(() => { listDomains.mockReset(); upsert.mockClear(); stored = { id: 'default', acmeCredentialId: CRED.id, acmeChallengeType: 'DNS', dnsProvider: 'OVH', acmeEmail: 'a@b.fr' }; });
 
 describe('PUT /settings — acmeDelegationZone', () => {
   it('zone managed by the emission credential → saved (normalized), verification ok', async () => {
@@ -61,7 +61,7 @@ describe('PUT /settings — acmeDelegationZone', () => {
   });
 
   it('no emission credential at all → 400 asking to select it first', async () => {
-    stored = { ...stored, ovhCredentialId: null };
+    stored = { ...stored, acmeCredentialId: null };
     const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.test' }).expect(400);
     expect(res.body.error).toMatch(/Select the OVH emission credential/);
   });
@@ -79,9 +79,9 @@ describe('PUT /settings — acmeDelegationZone', () => {
 describe('A4 — DNS-01 emission follows the hub credential (no global radio)', () => {
   it('saving a hub credential selects DNS/OVH; clearing it falls back to HTTP', async () => {
     listDomains.mockResolvedValue(['example.test']);
-    await request(app).put('/settings').send({ ovhCredentialId: CRED.id, acmeDelegationZone: 'example.test' }).expect(200);
+    await request(app).put('/settings').send({ acmeCredentialId: CRED.id, acmeDelegationZone: 'example.test' }).expect(200);
     expect(upsert.mock.calls.at(-1)?.[0].update).toMatchObject({ acmeChallengeType: 'DNS', dnsProvider: 'OVH' });
-    await request(app).put('/settings').send({ ovhCredentialId: null }).expect(200);
+    await request(app).put('/settings').send({ acmeCredentialId: null }).expect(200);
     expect(upsert.mock.calls.at(-1)?.[0].update).toMatchObject({ acmeChallengeType: 'HTTP', dnsProvider: null });
     await request(app).put('/settings').send({ dnsDelayBeforeCheck: 45 }).expect(200);
     expect(upsert.mock.calls.at(-1)?.[0].update).not.toHaveProperty('acmeChallengeType'); // untouched when the credential is not in the body

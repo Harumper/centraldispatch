@@ -23,7 +23,7 @@ describe('DynHostOvhApiCredential', () => {
   beforeEach(() => api.updateDomain.mockClear());
 
   it('existing OVH_API link is preselected and shown; Save disabled until changed', async () => {
-    renderIt({ ovhCredentialId: 'c2' });
+    renderIt({ dnsCredentialId: 'c2' });
     const select = await screen.findByLabelText(/Credential OVH API \(DynHost\)/) as HTMLSelectElement;
     await waitFor(() => expect(select.value).toBe('c2'));
     expect(await screen.findByText(/Linked: frere \(ovh-ca\)/)).toBeInTheDocument();
@@ -31,13 +31,13 @@ describe('DynHostOvhApiCredential', () => {
     expect(api.updateDomain).not.toHaveBeenCalled();
   });
 
-  it('no link → required hint; choosing one saves ovhCredentialId on the domain', async () => {
-    renderIt({ ovhCredentialId: null });
+  it('no link → required hint; choosing one saves dnsCredentialId on the domain', async () => {
+    renderIt({ dnsCredentialId: null });
     expect(await screen.findByText(/Required before saving/)).toBeInTheDocument();
     const select = await screen.findByLabelText(/Credential OVH API/);
     await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(3));
     await userEvent.selectOptions(select, 'c1');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { ovhCredentialId: 'c1' }));
+    await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { dnsCredentialId: 'c1' }));
   });
 });

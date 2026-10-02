@@ -19,7 +19,7 @@ describe('GeneralTab (domain form)', () => {
     expect(screen.queryByText(/OVH Credential/)).toBeNull();
     expect(screen.queryByText(/DNS-01/)).toBeNull();
     expect('autoSync' in DOMAIN_FORM_INITIAL).toBe(false);
-    expect('ovhCredentialId' in DOMAIN_FORM_INITIAL).toBe(false);
+    expect('dnsCredentialId' in DOMAIN_FORM_INITIAL).toBe(false);
   });
 
   // Split-DNS S3: the lan-only opt-out only makes sense for a domain resolved by the internal DNS.

@@ -3,7 +3,7 @@
  *
  * The delegation zone is where every public domain's `_acme-challenge` CNAME
  * points; lego writes the challenge TXT there with the emission credential
- * (settings.ovhCredentialId). The only thing this verifies is that the zone
+ * (settings.acmeCredentialId). The only thing this verifies is that the zone
  * EXISTS in that credential's OVH account — whether it is the right zone is the
  * operator's call. OVH being slow or unreachable must not block saving the
  * settings: it degrades to `unverified` with the reason.

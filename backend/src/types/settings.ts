@@ -7,7 +7,7 @@ export interface UpdateSettingsDTO {
   dnsProvider?: DnsProvider;
   dnsDelayBeforeCheck?: number;
   dnsResolvers?: string[];
-  ovhCredentialId?: string;
+  acmeCredentialId?: string;
 }
 
 export interface ContainerUpdateConfigDTO {

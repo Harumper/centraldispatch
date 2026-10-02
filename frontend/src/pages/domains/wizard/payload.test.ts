@@ -8,8 +8,8 @@ import { DOMAIN_WIZARD_INITIAL, toCreateDomainPayload, toDynHostPayload, stepKey
 import type { DomainFormData } from '../GeneralTab';
 import type { DomainWizardValues } from './types';
 
-/** Verbatim legacy DomainNew.handleSubmit (pre-wizard); the form had no `disableLanOnly` (S3, update-only). */
-const legacyCreatePayload = ({ disableLanOnly: _s3UpdateOnly, ...formData }: DomainFormData) => ({ ...formData, traefikId: formData.traefikId || null });
+/** Verbatim legacy DomainNew.handleSubmit (pre-wizard); the form had no `disableLanOnly` (S3, update-only). L3 adds `acmeCredentialId` ('' in the form = null on the wire = hub delegation). */
+const legacyCreatePayload = ({ disableLanOnly: _s3UpdateOnly, ...formData }: DomainFormData) => ({ ...formData, traefikId: formData.traefikId || null, acmeCredentialId: formData.acmeCredentialId || null });
 
 const form = (over: Partial<DomainFormData>): DomainFormData => ({ ...DOMAIN_WIZARD_INITIAL.domain, ...over });
 const values = (domain: DomainFormData, over: Partial<DomainWizardValues> = {}): DomainWizardValues => ({ ...DOMAIN_WIZARD_INITIAL, domain, ...over });
@@ -26,12 +26,25 @@ describe('toCreateDomainPayload === legacy form payload', () => {
     expect(payload).toEqual(legacyCreatePayload(domain));
   });
 
-  it('adds ovhCredentialId ONLY for an OVH_API DynHost (optional field of the schema)', () => {
+  it('adds dnsCredentialId ONLY for an OVH_API DynHost (optional field of the schema)', () => {
     const domain = form({ name: 'example.net', traefikId: 'i1' });
-    const withApi = values(domain, { options: { setupLocalDns: false, wantDynHost: true, ovhCredentialId: 'c2' }, dynhost: { ...DOMAIN_WIZARD_INITIAL.dynhost, provider: 'OVH_API' } });
-    expect(toCreateDomainPayload(withApi)).toEqual({ ...legacyCreatePayload(domain), ovhCredentialId: 'c2' });
-    const classic = values(domain, { options: { setupLocalDns: false, wantDynHost: true, ovhCredentialId: 'c2' } });
+    const withApi = values(domain, { options: { setupLocalDns: false, wantDynHost: true, dnsCredentialId: 'c2' }, dynhost: { ...DOMAIN_WIZARD_INITIAL.dynhost, provider: 'OVH_API' } });
+    expect(toCreateDomainPayload(withApi)).toEqual({ ...legacyCreatePayload(domain), dnsCredentialId: 'c2' });
+    const classic = values(domain, { options: { setupLocalDns: false, wantDynHost: true, dnsCredentialId: 'c2' } });
     expect(toCreateDomainPayload(classic)).toEqual(legacyCreatePayload(domain));
+  });
+});
+
+describe('L3 — direct issuance in the wizard', () => {
+  it('a domain with an emission credential posts acmeCredentialId and skips the delegation step; hub domains keep it', () => {
+    const hub = form({ name: 'example.fr', traefikId: 'i1' });
+    const direct = form({ name: 'cf.example', traefikId: 'i1', acmeCredentialId: 'cf' });
+    expect(toCreateDomainPayload(values(hub)).acmeCredentialId).toBeNull();
+    expect(toCreateDomainPayload(values(direct)).acmeCredentialId).toBe('cf');
+    expect(stepKeys(values(hub))).toEqual(['domain', 'routing', 'challenge', 'summary']);
+    expect(stepKeys(values(direct))).toEqual(['domain', 'routing', 'summary']);
+    // HTTP_PER_HOST never has a challenge step, whatever the credential
+    expect(stepKeys(values(form({ name: 'x.fr', traefikId: 'i1', certMode: 'HTTP_PER_HOST', acmeCredentialId: 'cf' })))).toEqual(['domain', 'routing', 'summary']);
   });
 });
 
@@ -56,6 +69,6 @@ describe('toDynHostPayload / stepKeys', () => {
   it('steps: challenge skipped for a local name, dynhost only when asked', () => {
     expect(stepKeys(values(form({ name: 'example.fr' })))).toEqual(['domain', 'routing', 'challenge', 'summary']);
     expect(stepKeys(values(form({ name: 'nas.lan' })))).toEqual(['domain', 'routing', 'summary']);
-    expect(stepKeys(values(form({ name: 'example.fr' }), { options: { setupLocalDns: false, wantDynHost: true, ovhCredentialId: '' } }))).toEqual(['domain', 'routing', 'challenge', 'dynhost', 'summary']);
+    expect(stepKeys(values(form({ name: 'example.fr' }), { options: { setupLocalDns: false, wantDynHost: true, dnsCredentialId: '' } }))).toEqual(['domain', 'routing', 'challenge', 'dynhost', 'summary']);
   });
 });

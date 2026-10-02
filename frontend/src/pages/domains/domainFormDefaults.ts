@@ -5,18 +5,20 @@ import type { DomainFormData } from './GeneralTab';
  * The backend schema is strict: a stale key (e.g. `provider`, removed in c9045c9c) smuggled
  * in by an old sessionStorage draft or a whole-object spread must never reach the body.
  */
-export const DOMAIN_FORM_FIELDS = ['name', 'description', 'traefikId', 'certificateType', 'certMode', 'wildcardSans', 'wwwRedirect', 'forceHttps', 'disableLanOnly'] as const satisfies ReadonlyArray<keyof DomainFormData>;
+export const DOMAIN_FORM_FIELDS = ['name', 'description', 'traefikId', 'certificateType', 'certMode', 'wildcardSans', 'wwwRedirect', 'forceHttps', 'disableLanOnly', 'acmeCredentialId'] as const satisfies ReadonlyArray<keyof DomainFormData>;
 
 /** Copy only the known form fields (drops anything else). */
 export function pickDomainFormFields(form: object): Record<string, unknown> {
   const src = form as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const k of DOMAIN_FORM_FIELDS) if (k in src) out[k] = src[k];
+  // '' in the form = hub delegation = null on the wire (the schema wants a uuid or null)
+  if ('acmeCredentialId' in out && !out.acmeCredentialId) out.acmeCredentialId = null;
   return out;
 }
 
 export const DOMAIN_FORM_INITIAL: DomainFormData = {
   name: '', description: '', traefikId: '',
   certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD',
-  wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, disableLanOnly: false,
+  wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, disableLanOnly: false, acmeCredentialId: '',
 };

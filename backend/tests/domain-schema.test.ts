@@ -19,7 +19,7 @@ describe('CreateDomainSchema — cleaned DomainNew payload', () => {
     if (!r.success) expect(JSON.stringify(r.error.issues)).toMatch(/provider/);
   });
 
-  it('accepts the payload without autoSync / ovhCredentialId', () => {
+  it('accepts the payload without autoSync / dnsCredentialId', () => {
     const r = CreateDomainSchema.safeParse(createPayload);
     expect(r.success).toBe(true);
   });
@@ -32,7 +32,7 @@ describe('CreateDomainSchema — cleaned DomainNew payload', () => {
   });
 
   it('still tolerates the old optional fields (other clients, snapshots) — they are optional, not removed', () => {
-    expect(CreateDomainSchema.safeParse({ ...createPayload, autoSync: false, ovhCredentialId: null }).success).toBe(true);
+    expect(CreateDomainSchema.safeParse({ ...createPayload, autoSync: false, dnsCredentialId: null }).success).toBe(true);
   });
 });
 
@@ -55,9 +55,9 @@ describe('Lot A1 — certMode', () => {
 });
 
 describe('UpdateDomainSchema — DomainDetail payload', () => {
-  it('accepts the edit payload without ovhCredentialId (column left untouched by Prisma)', () => {
+  it('accepts the edit payload without dnsCredentialId (column left untouched by Prisma)', () => {
     const r = UpdateDomainSchema.safeParse({ ...createPayload, description: 'x' });
     expect(r.success).toBe(true);
-    if (r.success) expect('ovhCredentialId' in r.data).toBe(false);
+    if (r.success) expect('dnsCredentialId' in r.data).toBe(false);
   });
 });

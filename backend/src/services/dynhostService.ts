@@ -83,7 +83,7 @@ export async function checkAndUpdateConfig(configId: string, resolved?: Resolved
     include: {
       domain: {
         include: {
-          ovhCredential: true
+          dnsCredential: true
         }
       }
     }
@@ -119,7 +119,7 @@ export async function checkAndUpdateConfig(configId: string, resolved?: Resolved
     }
 
     // Get OVH credentials if using OVH_API provider
-    const ovhCredential = config.provider === 'OVH_API' ? config.domain?.ovhCredential : null;
+    const ovhCredential = config.provider === 'OVH_API' ? config.domain?.dnsCredential : null;
 
     // Update DynHost
     const result = await updateDynHost(config, currentIp, ovhCredential);

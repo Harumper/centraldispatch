@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { certificateApi, settingsApi } from '../../services/api';
 import CertModeSelector from './CertModeSelector';
+import IssuanceModeSelector from './IssuanceModeSelector';
 import { certModeWarnings, isCertModeLocked, perHostCertCount } from '../../lib/certMode';
 import { isLocalDomainName } from './wizard/localDomain';
 import { useAcmeStatus } from '../../hooks/useAcmeStatus';
@@ -90,6 +91,10 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
           {formData.certificateType === 'LETSENCRYPT' && (
             <CertModeSelector value={effectiveMode} locked={modeLocked} warnings={modeWarnings} certCount={perHostCertCount(routes)}
               onChange={(certMode) => setFormData({ ...formData, certMode })} />
+          )}
+          {formData.certificateType === 'LETSENCRYPT' && (
+            <IssuanceModeSelector domainName={domain.name} certMode={effectiveMode} locked={modeLocked} value={formData.acmeCredentialId}
+              onChange={(acmeCredentialId) => setFormData({ ...formData, acmeCredentialId })} />
           )}
           {formData.certificateType === 'LETSENCRYPT' && effectiveMode === 'DNS_WILDCARD' && (
             <WildcardSansSection formData={formData} setFormData={setFormData} editingDomain={domain}

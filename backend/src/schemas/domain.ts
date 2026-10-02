@@ -14,7 +14,15 @@ const CertTypeSchema = z.nativeEnum(CertificateType);
 const CertModeSchema = z.nativeEnum(CertMode);
 const WwwRedirectSchema = z.enum(['NONE', 'APEX_TO_WWW', 'WWW_TO_APEX']);
 
-export const CreateDomainSchema = z.object({
+const legacyCredentialKey = (v: unknown) => {
+  if (v && typeof v === 'object' && !Array.isArray(v) && 'ovhCredentialId' in v && !('dnsCredentialId' in v)) {
+    const { ovhCredentialId, ...rest } = v as Record<string, unknown>;
+    return { ...rest, dnsCredentialId: ovhCredentialId };
+  }
+  return v;
+};
+
+const CreateDomainBase = z.object({
   name: DomainName,
   description: Description,
   traefikId: z.string().uuid().nullable().optional(),
@@ -24,16 +32,21 @@ export const CreateDomainSchema = z.object({
   certificateType: CertTypeSchema.optional(),
   certMode: CertModeSchema.optional(),
   wildcardSans: z.array(DomainName.or(z.string().regex(/^\*\./))).max(16).optional(),
-  ovhCredentialId: z.string().uuid().nullable().optional(),
+  /** DynHost (OVH_API) credential — L3 name; `ovhCredentialId` still accepted (preprocessed). */
+  dnsCredentialId: z.string().uuid().nullable().optional(),
+  /** L3 direct issuance: this DNS_WILDCARD public domain issues its own certificates with this credential. */
+  acmeCredentialId: z.string().uuid().nullable().optional(),
   positionX: z.number().optional(),
   positionY: z.number().optional(),
 }).strict();
+export const CreateDomainSchema = z.preprocess(legacyCredentialKey, CreateDomainBase);
 
-export const UpdateDomainSchema = CreateDomainSchema.partial().extend({
+const UpdateDomainBase = CreateDomainBase.partial().extend({
   syncStatus: z.enum(['OK', 'SYNC_FAILED']).optional(),
   // Split-DNS S3: opt out of the automatic lan-only ipAllowList (existing localZone domain only)
   disableLanOnly: z.boolean().optional(),
 }).strict();
+export const UpdateDomainSchema = z.preprocess(legacyCredentialKey, UpdateDomainBase);
 
 export type CreateDomainInput = z.infer<typeof CreateDomainSchema>;
 export type UpdateDomainInput = z.infer<typeof UpdateDomainSchema>;

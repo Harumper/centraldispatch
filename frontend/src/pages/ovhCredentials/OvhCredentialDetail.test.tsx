@@ -9,7 +9,7 @@ import OvhCredentialDetail from './OvhCredentialDetail';
 
 const api = vi.hoisted(() => ({
   testConnection: vi.fn(async () => ({ data: { success: true, account: {} } })),
-  settings: { ovhCredentialId: null as string | null },
+  settings: { acmeCredentialId: null as string | null },
   credential: { id: 'k1', name: 'hub', endpoint: 'ovh-eu', isActive: true, domains: [{ id: 'd1', name: 'example.test' }, { id: 'd2', name: 'city-demo.com' }], _count: { domains: 2 } } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
@@ -62,7 +62,7 @@ describe('OvhCredentialDetail layout contract', () => {
   });
 
   it('U2: the ACME hub credential cannot be deleted — blocking notice and disabled button in Advanced', async () => {
-    api.settings.ovhCredentialId = 'k1';
+    api.settings.acmeCredentialId = 'k1';
     const previous = api.credential;
     api.credential = { ...api.credential, domains: [] };
     renderPage();
@@ -70,7 +70,7 @@ describe('OvhCredentialDetail layout contract', () => {
     await userEvent.click(screen.getByRole('tab', { name: /ovh:tabs.advanced/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ovh:advanced.hubBlocked');
     expect(screen.getByRole('button', { name: /common:delete/ })).toBeDisabled();
-    api.settings.ovhCredentialId = null;
+    api.settings.acmeCredentialId = null;
     api.credential = previous;
   });
 

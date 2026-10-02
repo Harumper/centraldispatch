@@ -26,7 +26,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
 
   useEffect(() => {
     if (!appSettings || dirty) return;
-    setCredentialId(appSettings.ovhCredentialId || '');
+    setCredentialId(appSettings.acmeCredentialId || '');
     setZone(appSettings.acmeDelegationZone || '');
   }, [appSettings, dirty]);
 
@@ -43,7 +43,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
   });
 
   const save = useMutation({
-    mutationFn: () => settingsApi.updateSettings({ ovhCredentialId: credentialId || null, acmeDelegationZone: zone.trim() }),
+    mutationFn: () => settingsApi.updateSettings({ acmeCredentialId: credentialId || null, acmeDelegationZone: zone.trim() }),
     onSuccess: (res) => {
       const verification = (res.data as { zoneVerification?: { status: string; reason?: string } }).zoneVerification;
       if (verification?.status === 'unverified') {
@@ -59,7 +59,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
   });
 
   const selected = credentials?.find((c) => c.id === credentialId);
-  const changed = credentialId !== (appSettings?.ovhCredentialId || '') || zone.trim() !== (appSettings?.acmeDelegationZone || '');
+  const changed = credentialId !== (appSettings?.acmeCredentialId || '') || zone.trim() !== (appSettings?.acmeDelegationZone || '');
 
   return (
     <div className="bg-surface-tertiary/50 rounded-lg p-4 space-y-4" data-testid="acme-hub-settings">

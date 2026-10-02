@@ -17,7 +17,7 @@ export interface CreateDomainDTO {
   wwwRedirect?: WwwRedirect;
   certificateType?: CertificateType;
   wildcardSans?: string[];
-  ovhCredentialId?: string;
+  dnsCredentialId?: string;
   autoSync?: boolean;
 }
 

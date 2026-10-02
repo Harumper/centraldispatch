@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AcmeSection from './AcmeSection';
 
 const api = vi.hoisted(() => ({
-  settings: { acmeEmail: 'ops@example.fr', ovhCredentialId: 'c1', acmeDelegationZone: 'example.test', dnsDelayBeforeCheck: 30, dnsResolvers: ['1.1.1.1:53'], acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' } as Record<string, unknown>,
+  settings: { acmeEmail: 'ops@example.fr', acmeCredentialId: 'c1', acmeDelegationZone: 'example.test', dnsDelayBeforeCheck: 30, dnsResolvers: ['1.1.1.1:53'], acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' } as Record<string, unknown>,
   updateSettings: vi.fn(async (d: Record<string, unknown>) => ({ data: d })),
   status: { configured: true, dns01Configured: true, certModes: { DNS_WILDCARD: 11, HTTP_PER_HOST: 2 }, email: 'ops@example.fr', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test', challengeType: 'DNS', dnsProvider: 'OVH' } as Record<string, unknown>,
 }));

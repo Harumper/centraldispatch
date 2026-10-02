@@ -9,7 +9,7 @@ import { CreateDnsCredentialBodySchema, UpdateDnsCredentialSchema, foreignFields
 import cloudflareService from '../../services/cloudflareService.js';
 import { getSettings } from '../../services/appSettingsService.js';
 import { dependencyConflict, type Dependency } from '../../utils/deletionGuard.js';
-import { realCredentialUsageWhere } from '../../utils/credentialUsage.js';
+import { realCredentialUsageWhere, dynHostCredentialUsageWhere } from '../../utils/credentialUsage.js';
 
 const router = Router();
 
@@ -148,15 +148,19 @@ router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, r
     const { id } = req.params;
 
     // U2: detach-first, on REAL usage only. Two readers exist: the ACME hub
-    // credential (AppSettings.ovhCredentialId — deleting it would break the DNS-01
+    // credential (AppSettings.acmeCredentialId — deleting it would break the DNS-01
     // challenge of EVERY certificate on the Master) and a domain's DynHost in OVH_API
-    // mode. A Domain.ovhCredentialId on a native/absent DynHost is a phantom link
+    // mode. A Domain.acmeCredentialId on a native/absent DynHost is a phantom link
     // (legacy domain form) and must not block anything.
-    const domains = await prisma.domain.findMany({ where: realCredentialUsageWhere(id), select: { id: true, name: true } });
+    const domains = await prisma.domain.findMany({ where: dynHostCredentialUsageWhere(id), select: { id: true, name: true } });
+    const issuing = await prisma.domain.findMany({ where: { acmeCredentialId: id }, select: { id: true, name: true } });
     const settings = await getSettings();
     const deps: Dependency[] = [];
-    if (settings.ovhCredentialId === id) {
+    if (settings.acmeCredentialId === id) {
       deps.push({ kind: 'ACME hub', count: 1, items: [{ name: 'Settings → ACME emission credential' }], hint: 'Select another emission credential in Settings → ACME first; deleting this one would stop every certificate issuance and renewal.' });
+    }
+    if (issuing.length > 0) {
+      deps.push({ kind: 'domains issuing their certificates with it', count: issuing.length, items: issuing, hint: 'Switch those domains back to hub delegation or pick another credential in their Certificate tab first.' });
     }
     if (domains.length > 0) {
       deps.push({ kind: 'domains using it for DynHost (OVH_API)', count: domains.length, items: domains, hint: 'Switch their DynHost to another mode or pick another credential in each domain\'s DynHost tab first.' });

@@ -182,7 +182,7 @@
     "recommended": "recommandé",
     "DNS_WILDCARD": {
       "name": "DNS-01 (wildcard)",
-      "desc": "Un certificat wildcard couvrant le domaine et tous ses sous-domaines, obtenu via le credential DNS hub (OVH). Fonctionne pour les domaines résolus en interne. Nécessite le CNAME de délégation."
+      "desc": "Un certificat wildcard couvrant le domaine et tous ses sous-domaines, obtenu via le credential DNS hub (ou le credential propre du domaine en émission directe). Fonctionne pour les domaines résolus en interne. Nécessite le CNAME de délégation."
     },
     "HTTP_PER_HOST": {
       "name": "HTTP-01 (par sous-domaine)",
@@ -194,5 +194,27 @@
       "wildcardOnly": "Toutes les routes de ce domaine sont des wildcards : en mode par sous-domaine, seul le domaine racine aura un certificat. Les routes wildcard ne sont pas couvertes par HTTP-01.",
       "dnsWithoutHub": "DNS-01 nécessite un credential hub et une zone de délégation. Configurez-les dans Réglages → Certificats, ou passez ce domaine en HTTP-01."
     }
+  },
+  "issuance": {
+    "label": "Émission du certificat",
+    "hub": {
+      "name": "Délégation vers le hub",
+      "desc": "Émis par le Master avec le credential hub (Paramètres → Certificats). Nécessite le CNAME _acme-challenge vers la zone hub. Par défaut."
+    },
+    "direct": {
+      "name": "Émission directe",
+      "desc": "Ce domaine émet ses propres certificats avec le credential ci-dessous (OVH ou Cloudflare). Pas de CNAME : la zone doit être dans ce compte."
+    },
+    "credential": "Credential d'émission",
+    "selectCredential": "Choisir le credential d'émission…",
+    "noCredentials": "Aucun credential DNS — ajoutez-en un dans Identifiants DNS.",
+    "notForPerHost": "HTTP-01 (par sous-domaine) n'utilise aucun credential DNS.",
+    "lockedInternal": "Un domaine résolu en interne émet via le hub.",
+    "verifyZone": "Vérifier la zone",
+    "checking": "Vérification…",
+    "zoneOk": "La zone {{zone}} est dans le compte {{provider}} : les certificats peuvent être émis directement.",
+    "zoneMissing": "Absente du compte : {{warning}}",
+    "zoneFailed": "Échec de la vérification de zone",
+    "notions": "Trois credentials distincts : le hub (Paramètres) émet les domaines délégués, un credential d'émission émet ce domaine directement, le credential DynHost ne met à jour que l'enregistrement A."
   }
 }

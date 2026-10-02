@@ -27,7 +27,7 @@ const pick = (row: Row, select?: Record<string, boolean>) => (select ? Object.fr
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: fakePrisma }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: { CREATE: 'CREATE', UPDATE: 'UPDATE', DELETE: 'DELETE' }, AuditCategory: { OVH: 'OVH' } }));
-jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ getSettings: async () => ({ ovhCredentialId: null }) }));
+jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ getSettings: async () => ({ acmeCredentialId: null }) }));
 const ovhTest = jest.fn(async () => ({ success: true, account: { nichandle: 'xx' } }));
 jest.unstable_mockModule('../src/services/ovhService.js', () => ({ default: { testConnection: ovhTest, listDomains: async () => ['ovh-zone.example'] } }));
 

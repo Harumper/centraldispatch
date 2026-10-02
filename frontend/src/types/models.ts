@@ -171,7 +171,11 @@ export interface Domain {
   routes?: Route[];
   /** GET /domains: counts of DNS records and routes (0 routes = inert domain). */
   _count?: { records?: number; routes?: number };
-  ovhCredentialId?: string | null;
+  /** DynHost (OVH_API) credential — L3 name (was ovhCredentialId). */
+  dnsCredentialId?: string | null;
+  /** L3 direct issuance: this domain issues its own certificates with this credential; null = hub delegation. */
+  acmeCredentialId?: string | null;
+  acmeCredential?: { id: string; name: string; provider: DnsProviderType } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -376,7 +380,8 @@ export interface AppSettings {
   dnsProvider?: DnsProviderType | null;
   dnsDelayBeforeCheck: number;
   dnsResolvers: string[];
-  ovhCredentialId?: string | null;
+  /** The hub (emission) credential — L3 name (was ovhCredentialId). */
+  acmeCredentialId?: string | null;
   /** Hub zone receiving the `_acme-challenge` CNAME delegations (lot 2 ACME). */
   acmeDelegationZone?: string | null;
   /** Split-DNS S2: Traefik LAN IP the local wildcard records point to. */

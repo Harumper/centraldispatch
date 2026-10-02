@@ -44,7 +44,7 @@ export interface DomainWizardValues {
   /** Exactly the legacy DomainFormData: the POST /domains payload is derived from it alone. */
   domain: DomainFormData;
   /** localSuffixAcknowledged (S6): the user accepted that a pure local suffix gets no publicly trusted certificate. Optional: older drafts lack it. */
-  options: { setupLocalDns: boolean; wantDynHost: boolean; ovhCredentialId: string; localSuffixAcknowledged?: boolean };
+  options: { setupLocalDns: boolean; wantDynHost: boolean; dnsCredentialId: string; localSuffixAcknowledged?: boolean };
   dynhost: DynHostDraft;
   /** Kept top-level so useFormDraft can strip it from sessionStorage. */
   dynhostPassword: string;

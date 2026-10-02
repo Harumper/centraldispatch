@@ -29,7 +29,7 @@ const IpRange = z.string().min(1).max(64).refine(v => {
   return Number(prefix) <= (family === 4 ? 32 : 128);
 }, 'must be an IP or CIDR range');
 
-export const UpdateAppSettingsSchema = z.object({
+const UpdateAppSettingsSchemaBase = z.object({
   // ACME
   acmeEmail: z.string().email().max(254).nullable().optional(),
   acmeServer: z.string().url().max(512).optional(),
@@ -52,7 +52,8 @@ export const UpdateAppSettingsSchema = z.object({
     z.array(z.string().max(128)).max(16),
     z.string().max(1024),
   ]).optional(),
-  ovhCredentialId: z.string().uuid().nullable().optional(),
+  /** L3: the hub (emission) credential. `ovhCredentialId` is still accepted as a legacy alias (preprocessed below). */
+  acmeCredentialId: z.string().uuid().nullable().optional(),
   // Hub zone receiving the `_acme-challenge` CNAME delegations (lot 2 ACME).
   // Trailing dot tolerated (normalized by the route); '' clears the zone.
   acmeDelegationZone: z.string().max(254).regex(
@@ -108,3 +109,12 @@ export const CleanupErrorsSchema = z.object({
 }).strict();
 
 export type UpdateAppSettingsInput = z.infer<typeof UpdateAppSettingsSchema>;
+
+/** Request body: a legacy `ovhCredentialId` (pre-L3 clients, stale drafts) is the hub credential. */
+export const UpdateAppSettingsSchema = z.preprocess((v) => {
+  if (v && typeof v === 'object' && !Array.isArray(v) && 'ovhCredentialId' in v && !('acmeCredentialId' in v)) {
+    const { ovhCredentialId, ...rest } = v as Record<string, unknown>;
+    return { ...rest, acmeCredentialId: ovhCredentialId };
+  }
+  return v;
+}, UpdateAppSettingsSchemaBase);

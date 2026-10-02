@@ -43,11 +43,11 @@ export default function OvhCredentialDetail() {
     enabled: !!id,
   });
   // U2: the ACME hub credential (Settings → ACME) must never be deleted — every cert issuance depends on it.
-  const { data: appSettings } = useQuery<{ ovhCredentialId?: string | null }>({
+  const { data: appSettings } = useQuery<{ acmeCredentialId?: string | null }>({
     queryKey: ['app-settings'],
     queryFn: () => settingsApi.getSettings().then((r: AxiosResponse) => r.data),
   });
-  const isHub = !!id && appSettings?.ovhCredentialId === id;
+  const isHub = !!id && appSettings?.acmeCredentialId === id;
 
   const refreshQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['ovh-credential', id] });

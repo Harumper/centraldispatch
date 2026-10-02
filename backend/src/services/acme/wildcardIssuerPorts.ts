@@ -166,8 +166,8 @@ export async function issueWildcardCertificate(): Promise<{ certificate: string;
     throw new Error('EXP02-EMITTER disabled (set EXP02_WILDCARD_ISSUER=1 to enable — B2)');
   }
   const settings = await prisma.appSettings.findUnique({ where: { id: 'default' } });
-  if (!settings?.ovhCredentialId) throw new Error('no OVH credential configured for ACME');
-  const credential = await prisma.dnsCredential.findUnique({ where: { id: settings.ovhCredentialId } });
+  if (!settings?.acmeCredentialId) throw new Error('no OVH credential configured for ACME');
+  const credential = await prisma.dnsCredential.findUnique({ where: { id: settings.acmeCredentialId } });
   if (!credential) throw new Error('OVH credential not found');
 
   // EXP02-ACME — B2 is STAGING-ONLY (hard guard): a prod run by mistake burns the

@@ -175,8 +175,8 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
   if (ctx.options.dryRun) { ctx.ids.domains.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
   // Both FKs resolved by name (instance / credential restored or matched in this
   // run), else by the snapshot id only if it still exists — never blindly.
-  const ovhCredentialId = await resolveRef(ctx, 'ovhCredentials',
-    (raw.ovhCredentialName as string | null) ?? null, (raw.ovhCredentialId as string | null) ?? null,
+  const dnsCredentialId = await resolveRef(ctx, 'ovhCredentials',
+    (raw.ovhCredentialName as string | null) ?? null, ((raw.dnsCredentialId ?? raw.ovhCredentialId) as string | null) ?? null,
     async id => !!(await db.dnsCredential.findUnique({ where: { id }, select: { id: true } })), `domain ${name}`);
   const traefikId = await resolveRef(ctx, 'instances',
     (raw.traefikName as string | null) ?? null, (raw.traefikId as string | null) ?? null,
@@ -194,7 +194,10 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
       wwwRedirect: (raw.wwwRedirect as WwwRedirect) || 'NONE',
       forceHttps: (raw.forceHttps as boolean) ?? true,
       autoSync: (raw.autoSync as boolean) ?? false,
-      ovhCredentialId,
+      dnsCredentialId,
+      // L3 direct issuance credential, resolved by name like the DynHost one.
+      acmeCredentialId: await resolveRef(ctx, 'ovhCredentials', (raw.acmeCredentialName as string | null) ?? null, (raw.acmeCredentialId as string | null) ?? null,
+        async id => !!(await db.dnsCredential.findUnique({ where: { id }, select: { id: true } })), `domain ${name} (acme)`),
       positionX: (raw.positionX as number) ?? 0,
       positionY: (raw.positionY as number) ?? 0,
     },

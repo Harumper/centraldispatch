@@ -38,8 +38,8 @@ export default function StepDynHost({ values, setValues }: Props) {
       {isOvhApi ? (
         <div>
           <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-dh-cred">{t('domains:wizard.dynhost.credential')}</label>
-          <select id="wz-dh-cred" value={values.options.ovhCredentialId} className={inputClass}
-            onChange={(e) => setValues((v) => ({ ...v, options: { ...v.options, ovhCredentialId: e.target.value } }))}>
+          <select id="wz-dh-cred" value={values.options.dnsCredentialId} className={inputClass}
+            onChange={(e) => setValues((v) => ({ ...v, options: { ...v.options, dnsCredentialId: e.target.value } }))}>
             <option value="">{t('domains:wizard.dynhost.selectCredential')}</option>
             {credentials?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint})</option>)}
           </select>
