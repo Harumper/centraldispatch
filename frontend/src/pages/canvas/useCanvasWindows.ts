@@ -17,7 +17,9 @@ const GAP = 12;
 const MARGIN = 8;
 
 export interface Rect { left: number; top: number; right: number; bottom: number; width: number; height: number }
-export interface CanvasWindowState { id: string; selection: PopoverSelection; x: number; y: number; z: number }
+/** What the window's leader line points at: a node (its DOM wrapper is read each time) or a fixed point in FLOW coordinates (edge click). */
+export type WindowSource = { kind: 'node'; nodeId: string } | { kind: 'flow'; x: number; y: number };
+export interface CanvasWindowState { id: string; selection: PopoverSelection; source: WindowSource; x: number; y: number; z: number }
 
 /** One window per element: same element → same id. */
 export function windowIdFor(sel: PopoverSelection): string {
@@ -46,7 +48,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 export interface CanvasWindowsApi {
   windows: CanvasWindowState[];
-  open: (sel: PopoverSelection, anchor: Anchor) => void;
+  open: (sel: PopoverSelection, anchor: Anchor, source: WindowSource) => void;
   close: (id: string) => void;
   closeLast: () => void;
   focus: (id: string) => void;
@@ -71,12 +73,12 @@ export function useCanvasWindows(): CanvasWindowsApi {
     });
   }, []);
 
-  const open = useCallback((sel: PopoverSelection, anchor: Anchor) => {
+  const open = useCallback((sel: PopoverSelection, anchor: Anchor, source: WindowSource) => {
     const id = windowIdFor(sel);
     setWindows(ws => {
-      if (ws.some(w => w.id === id)) return ws.map(w => (w.id === id ? { ...w, selection: sel, z: ++zSeq.current } : w));
+      if (ws.some(w => w.id === id)) return ws.map(w => (w.id === id ? { ...w, selection: sel, source, z: ++zSeq.current } : w));
       const { x, y } = initialPosition(anchor.getBoundingClientRect(), bounds());
-      const next = [...ws, { id, selection: sel, x, y, z: ++zSeq.current }];
+      const next = [...ws, { id, selection: sel, source, x, y, z: ++zSeq.current }];
       return next.length > MAX_WINDOWS ? next.slice(next.length - MAX_WINDOWS) : next; // FIFO
     });
   }, []);

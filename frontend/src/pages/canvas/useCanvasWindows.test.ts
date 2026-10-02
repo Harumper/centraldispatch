@@ -35,19 +35,20 @@ describe('pure helpers', () => {
 describe('useCanvasWindows', () => {
   it('opens several windows, re-opening an element brings it to front without duplicate, FIFO at 3', () => {
     const { result } = renderHook(() => useCanvasWindows());
-    act(() => { result.current.open(cont('a'), anchor(rect(0, 0))); result.current.open(cont('b'), anchor(rect(300, 0))); result.current.open(dom('c'), anchor(rect(600, 0))); });
+    act(() => { result.current.open(cont('a'), anchor(rect(0, 0)), { kind: 'node', nodeId: 'n-a' }); result.current.open(cont('b'), anchor(rect(300, 0)), { kind: 'node', nodeId: 'n-b' }); result.current.open(dom('c'), anchor(rect(600, 0)), { kind: 'node', nodeId: 'n-c' }); });
     expect(result.current.windows.map(w => w.id)).toEqual(['container:a:traefik', 'container:b:traefik', 'domain:c']);
+    expect(result.current.windows[0].source).toEqual({ kind: 'node', nodeId: 'n-a' });
     const zBefore = result.current.windows.map(w => w.z);
-    act(() => result.current.open(cont('a'), anchor(rect(0, 0))));
+    act(() => result.current.open(cont('a'), anchor(rect(0, 0)), { kind: 'node', nodeId: 'n-a' }));
     expect(result.current.windows).toHaveLength(3);
     expect(result.current.windows.find(w => w.id === 'container:a:traefik')!.z).toBeGreaterThan(Math.max(...zBefore));
-    act(() => result.current.open(dom('d'), anchor(rect(900, 0))));
+    act(() => result.current.open(dom('d'), anchor(rect(900, 0)), { kind: 'node', nodeId: 'n-d' }));
     expect(result.current.windows.map(w => w.id)).toEqual(['container:b:traefik', 'domain:c', 'domain:d']);
     expect(result.current.windows).toHaveLength(MAX_WINDOWS);
   });
   it('focus raises z only when needed; move clamps; close removes one; Esc closes the last; an outside click closes nothing', () => {
     const { result } = renderHook(() => useCanvasWindows());
-    act(() => { result.current.open(cont('a'), anchor(rect(0, 0))); result.current.open(cont('b'), anchor(rect(300, 0))); });
+    act(() => { result.current.open(cont('a'), anchor(rect(0, 0)), { kind: 'node', nodeId: 'n-a' }); result.current.open(cont('b'), anchor(rect(300, 0)), { kind: 'node', nodeId: 'n-b' }); });
     const zb = result.current.windows[1].z;
     act(() => result.current.focus('container:b:traefik'));
     expect(result.current.windows[1].z).toBe(zb); // already on top
@@ -59,7 +60,7 @@ describe('useCanvasWindows', () => {
     expect(result.current.windows).toHaveLength(2);
     act(() => result.current.close('container:a:traefik'));
     expect(result.current.windows.map(w => w.id)).toEqual(['container:b:traefik']);
-    act(() => result.current.open(cont('c'), anchor(rect(0, 0))));
+    act(() => result.current.open(cont('c'), anchor(rect(0, 0)), { kind: 'node', nodeId: 'n-c' }));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(result.current.windows.map(w => w.id)).toEqual(['container:b:traefik']);
     fireEvent.keyDown(window, { key: 'Escape' });

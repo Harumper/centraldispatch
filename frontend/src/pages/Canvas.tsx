@@ -6,6 +6,7 @@ import ReactFlow, {
   ConnectionMode,
   ReactFlowProvider,
   BackgroundVariant,
+  useReactFlow,
 } from 'reactflow';
 import type { Node, Edge } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -27,6 +28,7 @@ import EdgeFlowPanel from './canvas/EdgeFlowPanel';
 import { popoverSelectionFor, nodeAnchor, pointAnchor } from './canvas/canvasSelection';
 import { flowSelectionFor } from '../stores/canvasEdgeFlow';
 import { useCanvasWindows, CanvasWindowsContext } from './canvas/useCanvasWindows';
+import CanvasLeaderLines from './canvas/CanvasLeaderLines';
 import { useMeasuredLayout } from './canvas/useMeasuredLayout';
 import DomainPopover from './canvas/DomainPopover';
 import ServicePopover from './canvas/ServicePopover';
@@ -76,14 +78,16 @@ export default function Canvas() {
   // Interactive canvas (A1): single click → a draggable detail window next to the element (container
   // stats, domain / service details, edge flow). Several at once (max 3), Esc closes the last one.
   const win = useCanvasWindows();
+  const { screenToFlowPosition } = useReactFlow();
   const onNodeClick = useCallback((e: React.MouseEvent, node: Node) => {
     const sel = popoverSelectionFor(node as { type?: string; data: Record<string, unknown> });
-    if (sel) win.open(sel, nodeAnchor(e, node.id));
+    if (sel) win.open(sel, nodeAnchor(e, node.id), { kind: 'node', nodeId: node.id });
   }, [win]);
   const onEdgeClick = useCallback((e: React.MouseEvent, edge: Edge) => {
     const sel = flowSelectionFor(edge);
-    if (sel) win.open({ kind: 'flow', sel }, pointAnchor(e));
-  }, [win]);
+    // A2: the leader line keeps pointing at the CLICK point (an edge's box spans its whole path), kept in flow coords.
+    if (sel) win.open({ kind: 'flow', sel }, pointAnchor(e), { kind: 'flow', ...screenToFlowPosition({ x: e.clientX, y: e.clientY }) });
+  }, [win, screenToFlowPosition]);
   // Actionable panel: Recreate from the canvas = the B4 action with its confirmation and progress modal.
   const { recreate, pending: recreatePending, modal: recreateModal } = useCanvasRecreate();
   const [selectedDomain, _setSelectedDomain] = useState(
@@ -167,6 +171,7 @@ export default function Canvas() {
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
       <CanvasWindowsContext.Provider value={win}>
+        <CanvasLeaderLines />
         {win.windows.map((w) => {
           const close = () => win.close(w.id);
           switch (w.selection.kind) {
