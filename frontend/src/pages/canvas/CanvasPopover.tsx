@@ -45,7 +45,7 @@ export default function CanvasPopover({ anchor, onClose, label, testId, children
   return (
     <FloatingPortal>
       <div ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()} role="dialog" aria-label={label} data-testid={testId}
-        className="z-30 w-80 rounded-xl bg-surface-secondary/95 backdrop-blur border border-border shadow-2xl text-sm">
+        className="z-30 w-80 rounded-xl bg-surface-secondary/95 backdrop-blur border border-border shadow-2xl text-sm text-content-primary">
         <FloatingArrow ref={arrowRef} context={context} width={14} height={7} strokeWidth={1} fill="var(--bg-secondary)" stroke="var(--border-primary)" data-testid="popover-arrow" />
         <div className="max-h-[70vh] overflow-y-auto rounded-xl">{children}</div>
       </div>

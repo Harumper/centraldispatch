@@ -24,6 +24,8 @@ describe('CanvasPopover', () => {
     await waitFor(() => expect(pop.style.transform || pop.style.left).toBeTruthy());
     expect(pop.querySelector('[data-testid="popover-arrow"]')).not.toBeNull();
     expect(screen.getByTestId('canvas')).not.toContainElement(pop);
+    // Portaled to <body>, outside the app layout: the popover must set its own text colour.
+    expect(pop.className).toMatch(/text-content-primary/);
   });
   it('Escape closes; a short outside click closes; a drag (pointer moved ≥ 5 px) and an inside click do not', async () => {
     const onClose = vi.fn();

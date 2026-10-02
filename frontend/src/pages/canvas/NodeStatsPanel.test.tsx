@@ -54,6 +54,10 @@ describe('NodeStatsPanel', () => {
     expect(panel).toHaveTextContent('2 KiB'); // net in
     expect(panel).toHaveTextContent('canvas:stats.pids:{"count":12}');
     expect(screen.queryByTestId('stats-unavailable')).toBeNull();
+    // Info grid contrast: secondary labels, primary values (readable in both themes).
+    const grid = screen.getByTestId('container-info');
+    grid.querySelectorAll('dt').forEach(dt => expect(dt.className).toMatch(/text-content-secondary/));
+    expect(grid.querySelector('dd[title="traefik:v3.7.5"]')?.className).toMatch(/text-content-primary/);
   });
 
   it('stopped container → identity shown, "unavailable" notice with the reason, no live stats block', async () => {

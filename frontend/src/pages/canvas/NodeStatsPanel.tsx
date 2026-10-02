@@ -35,11 +35,11 @@ export default function NodeStatsPanel({ selection, anchor, onClose, onRecreate,
         {isError && <p className="text-red-300 text-xs" role="alert">{t('canvas:stats.error')}</p>}
         {data && (
           <>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-              <dt className="text-content-muted">{t('canvas:stats.state')}</dt><dd className={c?.state === 'running' ? 'text-green-300' : 'text-red-300'}>{c?.state ?? (data.found ? '?' : t('canvas:stats.notFound'))}</dd>
-              <dt className="text-content-muted">{t('canvas:stats.image')}</dt><dd className="font-mono truncate" title={c?.image ?? ''}>{c?.image ?? '—'}</dd>
-              <dt className="text-content-muted">{t('canvas:stats.uptime')}</dt><dd>{formatUptime(c?.uptimeSec)}</dd>
-              <dt className="text-content-muted">{t('canvas:stats.ports')}</dt><dd className="font-mono">{c?.ports?.length ? c.ports.join(', ') : '—'}</dd>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs" data-testid="container-info">
+              <dt className="text-content-secondary">{t('canvas:stats.state')}</dt><dd className={c?.state === 'running' ? 'text-green-300' : 'text-red-300'}>{c?.state ?? (data.found ? '?' : t('canvas:stats.notFound'))}</dd>
+              <dt className="text-content-secondary">{t('canvas:stats.image')}</dt><dd className="font-mono text-content-primary truncate" title={c?.image ?? ''}>{c?.image ?? '—'}</dd>
+              <dt className="text-content-secondary">{t('canvas:stats.uptime')}</dt><dd className="text-content-primary">{formatUptime(c?.uptimeSec)}</dd>
+              <dt className="text-content-secondary">{t('canvas:stats.ports')}</dt><dd className="font-mono text-content-primary">{c?.ports?.length ? c.ports.join(', ') : '—'}</dd>
             </dl>
             {!data.available && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded p-2" data-testid="stats-unavailable">{t('canvas:stats.unavailable')}{data.reason ? ` — ${data.reason}` : ''}</p>}
             {s && (
