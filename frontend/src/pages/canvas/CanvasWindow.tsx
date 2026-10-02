@@ -1,16 +1,16 @@
 /**
  * Canvas A1 — a free, draggable detail window (replaces the anchored popover). Absolute position
  * inside the canvas container, a grip bar on top to drag it (pointer capture), click anywhere to
- * bring it to front. The X button and the content belong to the panel inside. Without a windows
- * context (unit tests of the panels) it renders statically at the origin.
+ * bring it to front. The panel provides a FIXED header (title + X, never scrolled away) and a
+ * scrollable body. Without a windows context (unit tests of the panels) it renders statically.
  */
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCanvasWindowsApi, WINDOW_W } from './useCanvasWindows';
 
-interface Props { windowId: string; label: string; testId?: string; children: ReactNode }
+interface Props { windowId: string; label: string; testId?: string; header: ReactNode; children: ReactNode }
 
-export default function CanvasWindow({ windowId, label, testId, children }: Props) {
+export default function CanvasWindow({ windowId, label, testId, header, children }: Props) {
   const { t } = useTranslation(['canvas']);
   const api = useCanvasWindowsApi();
   const frame = api?.windows.find(w => w.id === windowId) ?? { x: 0, y: 0, z: 0 };
@@ -43,7 +43,8 @@ export default function CanvasWindow({ windowId, label, testId, children }: Prop
         className="h-3 cursor-grab active:cursor-grabbing rounded-t-xl bg-surface-tertiary/60 flex items-center justify-center touch-none select-none">
         <span aria-hidden="true" className="block h-1 w-10 rounded-full bg-content-muted/60" />
       </div>
-      <div className="max-h-[70vh] overflow-y-auto rounded-b-xl">{children}</div>
+      <div data-testid="window-header" className="shrink-0">{header}</div>
+      <div data-testid="window-body" className="max-h-[60vh] overflow-y-auto rounded-b-xl">{children}</div>
     </div>
   );
 }

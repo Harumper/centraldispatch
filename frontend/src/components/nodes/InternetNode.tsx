@@ -1,8 +1,27 @@
 import { memo, useState, useEffect } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { GlobeAltIcon, SignalIcon, SignalSlashIcon } from '@heroicons/react/24/solid';
+import { SignalIcon, SignalSlashIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import { systemApi } from '../../services/api';
+import { latencyTier, TIER_STYLE, type LatencyTier } from './internetPlanet';
+
+/** A small planet: ocean disc tinted by the latency tier, land masses slowly rotating while connected. */
+function Planet({ tier, spinning }: { tier: LatencyTier; spinning: boolean }) {
+  const c = TIER_STYLE[tier];
+  return (
+    <svg viewBox="0 0 32 32" className="h-8 w-8 mr-3" data-testid="internet-planet" data-tier={tier} data-spinning={spinning} aria-hidden="true">
+      <defs><clipPath id="planet-clip"><circle cx="16" cy="16" r="13" /></clipPath></defs>
+      <circle cx="16" cy="16" r="13" fill={c.ocean} />
+      <g clipPath="url(#planet-clip)" className={clsx(spinning && 'animate-spin')} style={{ transformOrigin: '16px 16px', animationDuration: '14s' }}>
+        <ellipse cx="10" cy="11" rx="5" ry="3.2" fill={c.land} />
+        <ellipse cx="22" cy="18" rx="4.5" ry="3" fill={c.land} />
+        <ellipse cx="12" cy="23" rx="3.5" ry="2" fill={c.land} />
+        <ellipse cx="26" cy="8" rx="2.2" ry="1.6" fill={c.land} />
+      </g>
+      <circle cx="16" cy="16" r="13" fill="none" stroke={c.land} strokeOpacity="0.5" strokeWidth="1" />
+    </svg>
+  );
+}
 
 interface InternetNodeData {
   label?: string;
@@ -11,12 +30,10 @@ interface InternetNodeData {
 function InternetNode({ selected }: NodeProps<InternetNodeData>) {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [latency, setLatency] = useState<number | null>(null);
-  const [checking, setChecking] = useState<boolean>(false);
 
   // Check internet connectivity periodically
   useEffect(() => {
     const checkConnectivity = async () => {
-      setChecking(true);
       const start = Date.now();
       try {
         // Lot 2: through the shared Axios client (interceptors, auth), not a raw fetch.
@@ -27,7 +44,6 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
         setIsOnline(false);
         setLatency(null);
       }
-      setChecking(false);
     };
 
     checkConnectivity();
@@ -36,6 +52,8 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
     return () => clearInterval(interval);
   }, []);
 
+  const tier = latencyTier(latency, isOnline);
+  const style = TIER_STYLE[tier];
   const handleClass = `w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-emerald-500`;
 
   return (
@@ -64,21 +82,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       {/* Header with globe */}
       <div className="flex items-center justify-between mb-3 relative">
         <div className="flex items-center">
-          <div className="relative">
-            <GlobeAltIcon
-              className={clsx(
-                'h-8 w-8 mr-3 transition-all',
-                isOnline ? 'text-emerald-400' : 'text-red-400',
-                checking && 'animate-spin'
-              )}
-            />
-            {/* Orbiting dot animation */}
-            {isOnline && !checking && (
-              <div className="absolute inset-0 animate-spin" style={{ animationDuration: '3s' }}>
-                <div className="absolute top-0 left-1/2 w-1.5 h-1.5 bg-emerald-400 rounded-full -translate-x-1/2 -translate-y-1" />
-              </div>
-            )}
-          </div>
+          <Planet tier={tier} spinning={isOnline} />
           <div>
             <span className="font-bold text-white text-lg">Internet</span>
             <div className="text-xs text-gray-400">World Wide Web</div>
@@ -94,22 +98,14 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
           ) : (
             <SignalSlashIcon className="h-4 w-4 text-red-400" />
           )}
-          <span className={clsx(
-            'text-sm font-medium',
-            isOnline ? 'text-emerald-400' : 'text-red-400'
-          )}>
+          <span className={clsx('text-sm font-medium', isOnline ? style.text : 'text-red-400')}>
             {isOnline ? 'Connected' : 'Offline'}
           </span>
         </div>
 
         {/* Latency display */}
         {isOnline && latency !== null && (
-          <span className={clsx(
-            'text-xs px-2 py-0.5 rounded-full',
-            latency < 100 ? 'bg-emerald-500/20 text-emerald-300' :
-            latency < 300 ? 'bg-yellow-500/20 text-yellow-300' :
-            'bg-orange-500/20 text-orange-300'
-          )}>
+          <span className={clsx('text-xs px-2 py-0.5 rounded-full', style.badge)} data-testid="internet-latency">
             {latency}ms
           </span>
         )}

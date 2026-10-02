@@ -22,7 +22,7 @@ export default function ServicePopover({ selection: s, windowId, onClose }: Prop
   const down = s.backends.filter(b => b.reachable === false);
   const target = s.loadBalancer ? `${(s.lbStrategy ?? 'ROUND_ROBIN').toLowerCase().replace(/_/g, ' ')} · ${t('canvas:entity.backendCount', { count: s.backends.length })}` : s.host ? `${s.host}${s.port ? `:${s.port}` : ''}` : '—';
   return (
-    <CanvasWindow windowId={windowId} label={t('canvas:entity.serviceTitle')} testId="service-popover">
+    <CanvasWindow windowId={windowId} label={t('canvas:entity.serviceTitle')} testId="service-popover" header={(
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><CubeIcon className="h-3.5 w-3.5" />{t('canvas:entity.serviceTitle')}</p>
@@ -30,6 +30,7 @@ export default function ServicePopover({ selection: s, windowId, onClose }: Prop
         </div>
         <button type="button" onClick={onClose} aria-label={t('canvas:stats.close')} className="text-content-secondary hover:text-content-primary p-1"><XMarkIcon className="h-4 w-4" /></button>
       </div>
+    )}>
       <div className="p-3 space-y-3 text-sm">
         <dl className="grid grid-cols-2 gap-2 text-xs" data-testid="service-info">
           <div className={ROW}><dt className={LABEL}>{t('canvas:entity.status')}</dt><dd className={`${VALUE} ${down.length ? 'text-red-300' : STATUS_COLOR[s.status] ?? ''}`}>{s.status}{down.length ? ` · ${t('canvas:entity.unreachableCount', { count: down.length })}` : ''}</dd></div>

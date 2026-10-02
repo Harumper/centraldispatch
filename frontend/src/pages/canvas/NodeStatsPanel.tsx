@@ -21,7 +21,7 @@ export default function NodeStatsPanel({ selection, windowId, onClose, onRecreat
   const c = data?.container; const s = data?.stats;
   const memPct = s?.memoryPercent ?? null;
   return (
-    <CanvasWindow windowId={windowId} label={t('canvas:stats.title')} testId="node-stats-panel">
+    <CanvasWindow windowId={windowId} label={t('canvas:stats.title')} testId="node-stats-panel" header={(
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted">{selection.subtitle}</p>
@@ -29,6 +29,7 @@ export default function NodeStatsPanel({ selection, windowId, onClose, onRecreat
         </div>
         <button type="button" onClick={onClose} aria-label={t('canvas:stats.close')} className="text-content-secondary hover:text-content-primary p-1"><XMarkIcon className="h-4 w-4" /></button>
       </div>
+    )}>
       <div className="p-3 space-y-3 text-sm">
         {isLoading && <p className="text-content-muted text-xs">{t('canvas:stats.loading')}</p>}
         {isError && <p className="text-red-300 text-xs" role="alert">{t('canvas:stats.error')}</p>}

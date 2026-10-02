@@ -15,10 +15,16 @@ const api = (): CanvasWindowsApi => ({
 describe('CanvasWindow', () => {
   it('positions from the state, drags by the grip (delta applied to the window origin), focuses on pointerdown', () => {
     const a = api();
-    render(<CanvasWindowsContext.Provider value={a}><CanvasWindow windowId="w1" label="win" testId="win"><p>content</p></CanvasWindow></CanvasWindowsContext.Provider>);
+    render(<CanvasWindowsContext.Provider value={a}><CanvasWindow windowId="w1" label="win" testId="win" header={<h3>title + X</h3>}><p>content</p></CanvasWindow></CanvasWindowsContext.Provider>);
     const win = screen.getByTestId('win');
     expect(win).toHaveStyle({ position: 'absolute', left: '100px', top: '40px', width: '320px', zIndex: '32' });
     expect(win).toHaveTextContent('content');
+    // Fixed header: title and X live outside the scrollable body, so they never scroll away.
+    const body = screen.getByTestId('window-body');
+    expect(body.className).toMatch(/overflow-y-auto/);
+    expect(body).not.toContainElement(screen.getByText('title + X'));
+    expect(screen.getByTestId('window-header')).toContainElement(screen.getByText('title + X'));
+    expect(body).toContainElement(screen.getByText('content'));
     fireEvent.pointerDown(win);
     expect(a.focus).toHaveBeenCalledWith('w1');
     const grip = screen.getByTestId('window-handle');
@@ -31,7 +37,7 @@ describe('CanvasWindow', () => {
     expect(a.move).toHaveBeenCalledTimes(1); // released: no more moves
   });
   it('without a windows context: static at the origin, no crash (panel unit tests)', () => {
-    render(<CanvasWindow windowId="x" label="win" testId="win"><p>c</p></CanvasWindow>);
+    render(<CanvasWindow windowId="x" label="win" testId="win" header={<span>h</span>}><p>c</p></CanvasWindow>);
     const win = screen.getByTestId('win');
     expect(win).toHaveStyle({ left: '0px', top: '0px' });
     fireEvent.pointerDown(screen.getByTestId('window-handle'), { clientX: 1, clientY: 1, pointerId: 1 });

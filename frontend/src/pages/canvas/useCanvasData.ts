@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Node, Connection } from 'reactflow';
+import type { Connection } from 'reactflow';
 import toast from 'react-hot-toast';
 import { useCanvasStore } from '../../stores/canvasStore';
 import { traefikApi, domainApi, canvasApi } from '../../services/api';
@@ -107,15 +107,6 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   // --- Event handlers ---
 
-  // The centered tree layout (canvasBuildNodes) owns all positioning — drag is
-  // for temporary adjustments only.
-  const onNodeDragStop = useCallback(
-    (_event: React.MouseEvent, _node: Node) => {
-      // No persistence needed — the layout recalculates on next load
-    },
-    []
-  );
-
   const handleConnect = useCallback(
     (params: Connection) => {
       if (params.source === 'internet-main' && params.target?.startsWith('traefik-')) {
@@ -170,7 +161,6 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
     // Mutations
     applyAllChanges,
     // Handlers
-    onNodeDragStop,
     handleConnect,
     handleRefresh,
   };

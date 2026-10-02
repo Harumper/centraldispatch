@@ -112,7 +112,7 @@ export default function Canvas() {
   const {
     nodes, edges, onNodesChange, onEdgesChange,
     domains, pendingChanges, applyAllChanges,
-    onNodeDragStop, handleConnect, handleRefresh,
+    handleConnect, handleRefresh,
   } = useCanvasData(showInternet, selectedDomain);
 
   // Layout Lot 2: measure → relayout → reveal; fitView once on the first reveal and on each domain change.
@@ -142,7 +142,7 @@ export default function Canvas() {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={handleConnect}
-        onNodeDragStop={onNodeDragStop}
+        nodesDraggable={false} // the measured auto-layout owns node positions; detail windows stay draggable
         onNodeDoubleClick={onNodeDoubleClick}
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}

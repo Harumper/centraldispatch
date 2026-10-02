@@ -23,7 +23,7 @@ export default function DomainPopover({ selection: d, windowId, onClose }: Props
   const certAlert = isCertAlert(d.certCheckStatus);
   const ssl = sslBadgeText(d.certificateType, d.certMode);
   return (
-    <CanvasWindow windowId={windowId} label={t('canvas:entity.domainTitle')} testId="domain-popover">
+    <CanvasWindow windowId={windowId} label={t('canvas:entity.domainTitle')} testId="domain-popover" header={(
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><GlobeAltIcon className="h-3.5 w-3.5" />{t('canvas:entity.domainTitle')}</p>
@@ -31,6 +31,7 @@ export default function DomainPopover({ selection: d, windowId, onClose }: Props
         </div>
         <button type="button" onClick={onClose} aria-label={t('canvas:stats.close')} className="text-content-secondary hover:text-content-primary p-1"><XMarkIcon className="h-4 w-4" /></button>
       </div>
+    )}>
       <div className="p-3 space-y-3 text-sm">
         <dl className="grid grid-cols-2 gap-2 text-xs" data-testid="domain-info">
           <div className={ROW}><dt className={LABEL}>{t('canvas:entity.ssl')}</dt><dd className={VALUE}>{ssl ?? '—'}</dd></div>
