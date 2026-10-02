@@ -1,38 +1,33 @@
 /**
- * Canvas interactive Lot 3 — side panel opened by a single click on an EDGE ("flow" mode of
- * the stats panel): requests/s derived from two consecutive readings (first one shows
+ * Canvas interactive Lot 3 — popover anchored at the click point on an EDGE ("flow" mode of
+ * the stats popover): requests/s derived from two consecutive readings (first one shows
  * "measuring…"), HTTP class split, average and p95 latency, open connections when Traefik
- * exposes them. Polled every 5 s while open; closes on X, Escape or a pane click (owner).
+ * exposes them. Polled every 5 s while open; dismissal (outside press, Escape) is CanvasPopover's,
+ * pan/zoom and pane click close it from the owner.
  */
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 import { flowQueryOptions, useFlowRates, formatRate, formatMs, percentOf, HTTP_CLASSES, type HttpClass } from './edgeFlow';
 import { FlowLinks } from './PanelActions';
+import CanvasPopover from './CanvasPopover';
+import type { ReferenceType } from '@floating-ui/react';
 
-interface Props { selection: EdgeFlowSelection | null; onClose: () => void }
+interface Props { selection: EdgeFlowSelection | null; anchor: ReferenceType | null; onClose: () => void }
 
 const CLASS_COLOR: Record<HttpClass, string> = { '2xx': 'bg-emerald-400', '3xx': 'bg-sky-400', '4xx': 'bg-amber-400', '5xx': 'bg-red-400', other: 'bg-gray-400' };
 
-export default function EdgeFlowPanel({ selection, onClose }: Props) {
+export default function EdgeFlowPanel({ selection, anchor, onClose }: Props) {
   const { t } = useTranslation(['canvas']);
   const { data, isLoading, isError } = useQuery(flowQueryOptions(selection));
   const rates = useFlowRates(data, selection ? `${selection.instanceId}:${JSON.stringify(selection.filter)}` : null);
-  useEffect(() => {
-    if (!selection) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selection, onClose]);
   if (!selection) return null;
 
   const flow = data?.flow;
   return (
-    <aside aria-label={t('canvas:flow.title')} data-testid="edge-flow-panel"
-      className="absolute top-14 right-0 bottom-0 w-80 z-20 bg-surface-secondary/95 backdrop-blur border-l border-border shadow-xl overflow-y-auto">
-      <div className="flex items-start justify-between p-4 border-b border-border">
+    <CanvasPopover anchor={anchor} onClose={onClose} label={t('canvas:flow.title')} testId="edge-flow-panel">
+      <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><ArrowsRightLeftIcon className="h-3.5 w-3.5" />{t('canvas:flow.title')} · {selection.instanceName}</p>
           <h3 className="text-content-primary font-semibold truncate" title={selection.title}>{selection.title}</h3>
@@ -40,7 +35,7 @@ export default function EdgeFlowPanel({ selection, onClose }: Props) {
         </div>
         <button type="button" onClick={onClose} aria-label={t('canvas:stats.close')} className="text-content-secondary hover:text-content-primary p-1"><XMarkIcon className="h-4 w-4" /></button>
       </div>
-      <div className="p-4 space-y-4 text-sm">
+      <div className="p-3 space-y-3 text-sm">
         {isLoading && <p className="text-content-muted text-xs">{t('canvas:stats.loading')}</p>}
         {isError && <p className="text-red-300 text-xs" role="alert">{t('canvas:flow.error')}</p>}
         {data && !data.available && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded p-2" data-testid="flow-unavailable">{t('canvas:flow.unavailable')}{data.reason ? ` — ${data.reason}` : ''}</p>}
@@ -79,6 +74,6 @@ export default function EdgeFlowPanel({ selection, onClose }: Props) {
         )}
       </div>
       <FlowLinks selection={selection} />
-    </aside>
+    </CanvasPopover>
   );
 }

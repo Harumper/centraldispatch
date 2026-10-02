@@ -21,7 +21,7 @@ const R2 = reading('2026-10-01T10:00:05.000Z', 1050, 1030, 20);
 
 const renderIt = (selection: typeof SEL | null, onClose = vi.fn()) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return { onClose, client, ...render(<MemoryRouter><QueryClientProvider client={client}><EdgeFlowPanel selection={selection} onClose={onClose} /></QueryClientProvider></MemoryRouter>) };
+  return { onClose, client, ...render(<MemoryRouter><QueryClientProvider client={client}><EdgeFlowPanel selection={selection} anchor={document.body} onClose={onClose} /></QueryClientProvider></MemoryRouter>) };
 };
 
 describe('edgeFlow helpers', () => {

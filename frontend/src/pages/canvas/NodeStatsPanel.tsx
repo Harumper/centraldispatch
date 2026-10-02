@@ -1,42 +1,36 @@
 /**
- * Canvas interactive Lot 2 — side panel opened by a single click on a container node:
- * identity (image, state, uptime, ports) + live Docker stats (CPU, memory bar, network,
- * block I/O) refreshed every 5 s while open. Closes on X, Escape or a click on the pane
- * (owner). Actions bar at the bottom (page, logs, Recreate — see PanelActions).
+ * Canvas interactive — popover anchored to a clicked container node: identity (image, state,
+ * uptime, ports) + live Docker stats (CPU, memory bar, network, block I/O) refreshed every 5 s
+ * while open, actions bar at the bottom (page, logs, Recreate — see PanelActions). Dismissal
+ * (outside press, Escape) is CanvasPopover's; pan/zoom and pane click close it from the owner.
  */
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, CpuChipIcon } from '@heroicons/react/24/outline';
 import { statsQueryOptions, formatBytes, formatUptime, type StatsSelection } from './nodeStats';
 import { ContainerActions } from './PanelActions';
+import CanvasPopover from './CanvasPopover';
+import type { ReferenceType } from '@floating-ui/react';
 
-interface Props { selection: StatsSelection | null; onClose: () => void; onRecreate?: (sel: StatsSelection) => void; recreateDisabled?: boolean }
+interface Props { selection: StatsSelection | null; anchor: ReferenceType | null; onClose: () => void; onRecreate?: (sel: StatsSelection) => void; recreateDisabled?: boolean }
 
-export default function NodeStatsPanel({ selection, onClose, onRecreate, recreateDisabled }: Props) {
+export default function NodeStatsPanel({ selection, anchor, onClose, onRecreate, recreateDisabled }: Props) {
   const { t } = useTranslation(['canvas']);
   const { data, isLoading, isError } = useQuery(statsQueryOptions(selection));
-  useEffect(() => {
-    if (!selection) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selection, onClose]);
   if (!selection) return null;
 
   const c = data?.container; const s = data?.stats;
   const memPct = s?.memoryPercent ?? null;
   return (
-    <aside aria-label={t('canvas:stats.title')} data-testid="node-stats-panel"
-      className="absolute top-14 right-0 bottom-0 w-80 z-20 bg-surface-secondary/95 backdrop-blur border-l border-border shadow-xl overflow-y-auto">
-      <div className="flex items-start justify-between p-4 border-b border-border">
+    <CanvasPopover anchor={anchor} onClose={onClose} label={t('canvas:stats.title')} testId="node-stats-panel">
+      <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted">{selection.subtitle}</p>
           <h3 className="text-content-primary font-semibold truncate" title={selection.title}>{selection.title}</h3>
         </div>
         <button type="button" onClick={onClose} aria-label={t('canvas:stats.close')} className="text-content-secondary hover:text-content-primary p-1"><XMarkIcon className="h-4 w-4" /></button>
       </div>
-      <div className="p-4 space-y-4 text-sm">
+      <div className="p-3 space-y-3 text-sm">
         {isLoading && <p className="text-content-muted text-xs">{t('canvas:stats.loading')}</p>}
         {isError && <p className="text-red-300 text-xs" role="alert">{t('canvas:stats.error')}</p>}
         {data && (
@@ -71,6 +65,6 @@ export default function NodeStatsPanel({ selection, onClose, onRecreate, recreat
         )}
       </div>
       <ContainerActions selection={selection} onRecreate={onRecreate} recreateDisabled={recreateDisabled || c?.state === undefined} />
-    </aside>
+    </CanvasPopover>
   );
 }

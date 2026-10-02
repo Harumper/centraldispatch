@@ -8,7 +8,7 @@ import ReactFlow, {
   useReactFlow,
   BackgroundVariant,
 } from 'reactflow';
-import type { Node, Edge } from 'reactflow';
+import type { Node } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { useNavigate } from 'react-router-dom';
 import TraefikNode from '../components/nodes/TraefikNode';
@@ -24,9 +24,8 @@ import MasterBusEdge from '../components/edges/MasterBusEdge';
 import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasLegend from './canvas/CanvasLegend';
 import NodeStatsPanel from './canvas/NodeStatsPanel';
-import { statsSelectionFor, type StatsSelection } from './canvas/nodeStats';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
-import { flowSelectionFor, type EdgeFlowSelection } from '../stores/canvasEdgeFlow';
+import { useCanvasSelection } from './canvas/useCanvasSelection';
 import { useCanvasRecreate } from './canvas/useCanvasRecreate';
 import { useCanvasData } from './canvas/useCanvasData';
 import { useQueryClient } from '@tanstack/react-query';
@@ -71,21 +70,9 @@ export default function Canvas() {
   const { fitView } = useReactFlow();
 
   const [legendOpen, setLegendOpen] = useState(false);
-  // Interactive Lot 2: single click on a container node → live stats side panel (double click still navigates).
-  const [statsSelection, setStatsSelection] = useState<StatsSelection | null>(null);
-  // Interactive Lot 3: single click on an edge → the same panel in "flow" mode (Traefik metrics). One panel at a time.
-  const [flowSelection, setFlowSelection] = useState<EdgeFlowSelection | null>(null);
-  const onNodeClick = useCallback((_e: React.MouseEvent, node: Node) => {
-    const sel = statsSelectionFor(node as { type?: string; data: Record<string, unknown> });
-    setStatsSelection(sel);
-    if (sel) setFlowSelection(null);
-  }, []);
-  const onEdgeClick = useCallback((_e: React.MouseEvent, edge: Edge) => {
-    const sel = flowSelectionFor(edge);
-    setFlowSelection(sel);
-    if (sel) setStatsSelection(null);
-  }, []);
-  const closeStats = useCallback(() => { setStatsSelection(null); setFlowSelection(null); }, []);
+  // Interactive canvas: single click on a container node → live stats popover anchored to it; on an
+  // edge → flow metrics popover at the click point. One at a time; pan/zoom and pane click close it.
+  const { stats, flow, onNodeClick, onEdgeClick, close: closeStats } = useCanvasSelection();
   // Actionable panel: Recreate from the canvas = the B4 action with its confirmation and progress modal.
   const { recreate, pending: recreatePending, modal: recreateModal } = useCanvasRecreate();
   const [selectedDomain, _setSelectedDomain] = useState(
@@ -144,6 +131,7 @@ export default function Canvas() {
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}
         onPaneClick={closeStats}
+        onMoveStart={closeStats}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
@@ -171,9 +159,9 @@ export default function Canvas() {
         />
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
-      <NodeStatsPanel selection={statsSelection} onClose={closeStats} onRecreate={recreate} recreateDisabled={recreatePending} />
+      <NodeStatsPanel selection={stats?.sel ?? null} anchor={stats?.anchor ?? null} onClose={closeStats} onRecreate={recreate} recreateDisabled={recreatePending} />
       {recreateModal}
-      <EdgeFlowPanel selection={flowSelection} onClose={closeStats} />
+      <EdgeFlowPanel selection={flow?.sel ?? null} anchor={flow?.anchor ?? null} onClose={closeStats} />
     </div>
   );
 }
