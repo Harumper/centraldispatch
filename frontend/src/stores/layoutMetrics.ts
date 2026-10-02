@@ -9,8 +9,12 @@
  */
 export const LAYER_COUNT = 6;
 
-/** Fallback height per layer (px). internet and service are estimates, to confirm in the inspector. */
-export const DEFAULT_ROW_HEIGHTS: readonly number[] = [110, 164, 201, 137, 227, 190];
+/**
+ * Fallback height per layer (px): master/WAF/dispatcher/domain measured in the inspector (recon C);
+ * internet and service derived from their card structure (Lot 3) — only the PROVISIONAL layout uses
+ * them, measurement takes over as soon as a node is rendered.
+ */
+export const DEFAULT_ROW_HEIGHTS: readonly number[] = [145, 164, 201, 137, 227, 200];
 
 /** Vertical gaps between consecutive rows (px), named so the geometry reads. */
 export const ROW_GAPS = {

@@ -11,7 +11,7 @@ const vis = (id: string) => (useCanvasStore.getState().nodes.find(n => n.id === 
 const y = (id: string) => useCanvasStore.getState().nodes.find(n => n.id === id)!.position.y;
 
 describe('canvasStore — measure dance', () => {
-  beforeEach(() => useCanvasStore.setState({ nodes: [], edges: [], measured: new Map(), pendingMeasure: new Set() }));
+  beforeEach(() => useCanvasStore.setState({ nodes: [], edges: [], measured: new Map(), pendingMeasure: new Set(), appliedRowHeights: null }));
 
   it('first load → hidden + pending; dimensions → cache; relayout → visible, rows from real heights; rebuild → no hiding', async () => {
     const s = useCanvasStore.getState();
@@ -48,5 +48,42 @@ describe('canvasStore — measure dance', () => {
     expect([...useCanvasStore.getState().pendingMeasure]).toEqual(['domain-d2']);
     expect(vis('domain-d2')).toBe('hidden');
     expect(vis('domain-d1')).toBeUndefined();
+  });
+
+  it('Lot 3: after the reveal, a dimensions change that alters a row moves the rows; equal sizes or a drag change nothing; no loop', async () => {
+    await useCanvasStore.getState().loadFromApi([master, disp], [domain], [], null, 'global', true);
+    const dims = (sizes: Record<string, number>) => useCanvasStore.getState().onNodesChange(Object.entries(sizes).map(([id, height]) => ({ type: 'dimensions' as const, id, dimensions: { width: 240, height } })));
+    dims({ 'internet-main': 145, 'traefik-m': 164, 'traefik-d': 137, 'domain-d1': 227 });
+    useCanvasStore.getState().relayout();
+    const before = useCanvasStore.getState();
+    expect(before.appliedRowHeights).toEqual([145, 164, DEFAULT_ROW_HEIGHTS[2], 137, 227, DEFAULT_ROW_HEIGHTS[5]]);
+    const dBefore = y('traefik-d');
+
+    // The master grows (a "Recreate required" badge): the dispatcher row moves down, the bus follows.
+    dims({ 'traefik-m': 220 });
+    const grown = useCanvasStore.getState();
+    expect(grown.appliedRowHeights![1]).toBe(220);
+    expect(y('traefik-d')).toBe(dBefore + 56);
+    expect(grown.nodes.every(n => (n.style as { visibility?: string } | undefined)?.visibility === undefined)).toBe(true); // no re-hide
+    expect((grown.edges.find(e => e.id === 'edge-t-m-d')!.data as { busCenterY: number }).busCenterY).toBe(layoutMetrics(grown.appliedRowHeights!).busCenterY);
+
+    // Same size reported again (ResizeObserver noise) → rows untouched, no relayout (same applied array).
+    dims({ 'traefik-m': 220 });
+    expect(useCanvasStore.getState().appliedRowHeights).toBe(grown.appliedRowHeights);
+    expect(y('traefik-d')).toBe(dBefore + 56);
+
+    // A drag (position change) never relayouts.
+    useCanvasStore.getState().onNodesChange([{ type: 'position', id: 'domain-d1', position: { x: 5, y: 5 } }]);
+    const dragged = useCanvasStore.getState();
+    expect(dragged.nodes.find(n => n.id === 'domain-d1')!.position).toEqual({ x: 5, y: 5 });
+    expect(dragged.appliedRowHeights).toBe(grown.appliedRowHeights);
+    expect(y('traefik-d')).toBe(dBefore + 56);
+
+    // Settle marks every node once (idempotent).
+    useCanvasStore.getState().settle();
+    expect(useCanvasStore.getState().nodes.every(n => n.className === 'canvas-settled')).toBe(true);
+    const settled = useCanvasStore.getState().nodes;
+    useCanvasStore.getState().settle();
+    expect(useCanvasStore.getState().nodes.map(n => n.className)).toEqual(settled.map(n => n.className));
   });
 });

@@ -10,7 +10,7 @@ import {
 } from 'reactflow';
 import { getBestHandles } from './canvasEdgeUtils';
 import { buildCanvasFromApi } from './canvasBuildNodes';
-import { seedFromCache, reveal, rememberSizes, type HeightCache } from './measuredLayout';
+import { seedFromCache, reveal, rememberSizes, relayoutIfRowsChanged, settle, type HeightCache } from './measuredLayout';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
 interface CanvasState {
@@ -19,8 +19,12 @@ interface CanvasState {
   /** Layout Lot 2: measured sizes by node id (survives rebuilds) and nodes still hidden, awaiting measurement. */
   measured: HeightCache;
   pendingMeasure: Set<string>;
+  /** Row heights the current positions were computed from (Lot 3 guard: relayout only when they change). */
+  appliedRowHeights: number[] | null;
   /** Relayout with the real heights and unhide, in one set(). */
   relayout: () => void;
+  /** One frame after a reveal: nodes may animate their next move (transition class). */
+  settle: () => void;
   selectedNode: Node | null;
   internetNode: Node | null;
   setNodes: (nodes: Node[]) => void;
@@ -57,10 +61,13 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   nodes: [],
   measured: new Map(),
   pendingMeasure: new Set(),
+  appliedRowHeights: null,
   relayout: () => {
     const { nodes, edges, measured } = get();
-    set({ ...reveal(nodes, edges, measured), pendingMeasure: new Set() });
+    const { nodes: shown, edges: shownEdges, rowHeights } = reveal(nodes, edges, measured);
+    set({ nodes: shown, edges: shownEdges, appliedRowHeights: rowHeights, pendingMeasure: new Set() });
   },
+  settle: () => set({ nodes: settle(get().nodes) }),
   edges: [],
   selectedNode: null,
   internetNode: null,
@@ -148,7 +155,16 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   onNodesChange: (changes) => {
     const newNodes = applyNodeChanges(changes, get().nodes);
     set({ nodes: newNodes });
-    if (changes.some((c) => c.type === 'dimensions')) rememberSizes(newNodes, get().measured);
+    if (changes.some((c) => c.type === 'dimensions')) {
+      const { measured, pendingMeasure, edges, appliedRowHeights } = get();
+      rememberSizes(newNodes, measured);
+      // Lot 3: a visible node grew/shrank (sizes come from the change itself, applied above — not a stale
+      // re-read). Rows follow only if their heights really changed; the initial dance keeps its own path.
+      if (pendingMeasure.size === 0) {
+        const moved = relayoutIfRowsChanged(newNodes, edges, appliedRowHeights);
+        if (moved) set({ nodes: moved.nodes, edges: moved.edges, appliedRowHeights: moved.rowHeights });
+      }
+    }
 
     const positionChanges = changes.filter(
       (c) => c.type === 'position' && 'position' in c && c.position
@@ -287,7 +303,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   loadFromApi: async (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global', showInternet = true) => {
     const built = await buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode, showInternet);
     // Lot 2: known nodes come back at their final size and place; only new ones are hidden until measured.
-    const { nodes, edges, pending } = seedFromCache(built.nodes, built.edges, get().measured);
-    set({ nodes, edges, pendingMeasure: pending });
+    const { nodes, edges, pending, rowHeights } = seedFromCache(built.nodes, built.edges, get().measured);
+    set({ nodes, edges, pendingMeasure: pending, appliedRowHeights: rowHeights });
   },
 }));

@@ -149,7 +149,7 @@ describe('C3 — WAF placement, global vs per-domain', () => {
 
 describe('layout Lot 1 — injected heights drive the rows', () => {
   it('taller measured rows push the rows below; the bus follows the real master bottom', async () => {
-    const tall = [110, 220, 201, 137, 227, 190]; // a master card with every badge
+    const tall = DEFAULT_ROW_HEIGHTS.map((h, i) => (i === 1 ? 220 : h)); // a master card with every badge
     const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'global', true, tall);
     const m = layoutMetrics(tall);
     expect(pos(nodes, 'traefik-m').y).toBe(m.rowY[1]);

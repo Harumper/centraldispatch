@@ -10,7 +10,7 @@ vi.mock('reactflow', async (orig) => ({ ...(await orig<typeof import('reactflow'
 const node = (id: string, type: string, height?: number) => ({ id, type, position: { x: 0, y: 0 }, data: { parentId: null }, width: height ? 240 : undefined, height, style: height ? undefined : { visibility: 'hidden' as const } });
 
 describe('useMeasuredLayout', () => {
-  beforeEach(() => { rf.fitView.mockReset(); rf.initialized = true; useCanvasStore.setState({ nodes: [], edges: [], measured: new Map(), pendingMeasure: new Set() }); });
+  beforeEach(() => { rf.fitView.mockReset(); rf.initialized = true; useCanvasStore.setState({ nodes: [], edges: [], measured: new Map(), pendingMeasure: new Set(), appliedRowHeights: null, settle: useCanvasStore.getInitialState().settle }); });
 
   it('pending + not all measured → nothing; all measured → relayout once; then fitView once', () => {
     const relayout = vi.fn(() => useCanvasStore.setState({ pendingMeasure: new Set(), nodes: [node('traefik-m', 'traefikNode', 170)] }));
@@ -41,5 +41,18 @@ describe('useMeasuredLayout', () => {
     expect(rf.fitView).toHaveBeenCalledTimes(1);
     rerender({ key: 'd1' });
     expect(rf.fitView).toHaveBeenCalledTimes(2);
+  });
+
+  it('settles the revealed nodes on the next animation frame (never in the reveal frame), once', () => {
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { frames.push(cb); return frames.length; });
+    useCanvasStore.setState({ nodes: [node('traefik-m', 'traefikNode', 170)], pendingMeasure: new Set() });
+    renderHook(() => useMeasuredLayout('global'));
+    expect(useCanvasStore.getState().nodes[0].className).toBeUndefined();
+    expect(frames).toHaveLength(1);
+    act(() => frames[0](0));
+    expect(useCanvasStore.getState().nodes[0].className).toBe('canvas-settled');
+    expect(frames).toHaveLength(1); // settled nodes do not request another frame
+    raf.mockRestore();
   });
 });

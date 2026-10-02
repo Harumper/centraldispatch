@@ -3,12 +3,13 @@
  * measured by React Flow 11 (node.height lands in the store through onNodesChange); once
  * useNodesInitialized() is true and every pending node has a height, relayout + reveal in one
  * store update. fitView runs once per request (first reveal, view/domain change) instead of
- * the old 200 ms timer.
+ * the old 200 ms timer. One frame after a reveal the nodes are "settled": they get the class
+ * that lets later row moves (Lot 3 dynamic relayout) slide instead of jump.
  */
 import { useEffect, useRef } from 'react';
 import { useNodesInitialized, useReactFlow } from 'reactflow';
 import { useCanvasStore } from '../../stores/canvasStore';
-import { allMeasured } from '../../stores/measuredLayout';
+import { allMeasured, allSettled } from '../../stores/measuredLayout';
 
 export const FIT_VIEW_OPTIONS = { padding: 0.2, duration: 300 } as const;
 
@@ -18,6 +19,7 @@ export function useMeasuredLayout(fitKey: string) {
   const nodes = useCanvasStore((s) => s.nodes);
   const pending = useCanvasStore((s) => s.pendingMeasure);
   const relayout = useCanvasStore((s) => s.relayout);
+  const settleNodes = useCanvasStore((s) => s.settle);
   const wantFit = useRef(true);
   const lastFitKey = useRef(fitKey);
 
@@ -34,5 +36,9 @@ export function useMeasuredLayout(fitKey: string) {
       wantFit.current = false;
       fitView(FIT_VIEW_OPTIONS);
     }
-  }, [initialized, nodes, pending, relayout, fitView, fitKey]);
+    if (!allSettled(nodes)) {
+      const frame = requestAnimationFrame(settleNodes); // next frame: the reveal itself must not animate
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [initialized, nodes, pending, relayout, settleNodes, fitView, fitKey]);
 }

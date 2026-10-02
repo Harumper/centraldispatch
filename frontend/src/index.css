@@ -79,6 +79,12 @@
   @apply rounded-lg shadow-lg;
 }
 
+/* Canvas layout Lot 3: a settled node slides to its new row when a neighbour grows (never while dragged,
+   never on the reveal itself — the class is added one frame after). */
+.react-flow__node.canvas-settled:not(.dragging) {
+  transition: transform 150ms ease-out;
+}
+
 .react-flow__edge-path {
   @apply stroke-2;
 }
