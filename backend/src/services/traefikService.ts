@@ -89,10 +89,8 @@ class TraefikService {
     // Store global settings for use in container operations
     this._globalSettings = globalSettings;
 
-    // Load OVH credentials if DNS challenge with OVH is configured
-    if (globalSettings?.acmeChallengeType === 'DNS' &&
-        globalSettings?.dnsProvider === 'OVH' &&
-        globalSettings?.ovhCredentialId) {
+    // Load the hub credential (any provider since L2) when DNS-01 is configured
+    if (globalSettings?.acmeChallengeType === 'DNS' && globalSettings?.ovhCredentialId) {
       this._ovhCredential = await prisma.dnsCredential.findUnique({
         where: { id: globalSettings.ovhCredentialId }
       });

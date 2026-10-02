@@ -7,7 +7,7 @@
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
-import { DNS_RESOLVER, HTTP_RESOLVER, isPerHostDomain, perHostTargets } from './acmeModes.js';
+import { HTTP_RESOLVER, isPerHostDomain, perHostTargets, resolverForDomain } from './acmeModes.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -31,6 +31,7 @@ interface DomainEmitContext {
   httpEntryPoints: string[];
   httpsEntryPoints: string[];
   lanOnly?: LanOnlyPolicy;
+  hubProvider?: string | null;
 }
 
 /** Child dispatcher instance */
@@ -65,7 +66,9 @@ export function generateMasterRouting(
   config: DynamicConfigMutable,
   instance: MasterInstance,
   { httpEntryPoints, httpsEntryPoints }: { httpEntryPoints: string[]; httpsEntryPoints: string[] },
-  lanOnly?: LanOnlyPolicy
+  lanOnly?: LanOnlyPolicy,
+  /** L2: provider of the hub credential (settings.dnsProvider) — resolver of domains without their own credential. */
+  hubProvider?: string | null
 ): void {
   if (instance.role !== 'MASTER' || !instance.children || instance.children.length === 0) {
     return;
@@ -117,7 +120,7 @@ export function generateMasterRouting(
         continue;
       }
 
-      const ctx: DomainEmitContext = { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly };
+      const ctx: DomainEmitContext = { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider };
       // A3: the domain's certMode decides HOW the Master issues its certificates.
       if (isPerHostDomain(domain)) emitPerHostDomain(config, domain, ctx);
       else emitWildcardDomain(config, domain, ctx);
@@ -129,12 +132,12 @@ export function generateMasterRouting(
  * DNS_WILDCARD (default, unchanged behaviour): root + anchored-regexp routers sharing
  * ONE wildcard certificate (main + *.domain + wildcardSans) on the DNS-01 resolver.
  */
-function emitWildcardDomain(config: DynamicConfigMutable, domain: ChildDomain, { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly }: DomainEmitContext): void {
+function emitWildcardDomain(config: DynamicConfigMutable, domain: ChildDomain, { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider }: DomainEmitContext): void {
   const domainSlug: string = domainSlugOf(domain.name);
 
   // Let's Encrypt wildcard covering root + all subdomains (+ wildcardSans for deeper levels)
   const tlsConfig: Record<string, unknown> = {
-    certResolver: DNS_RESOLVER,
+    certResolver: resolverForDomain(domain, hubProvider),
     domains: [{
       main: domain.name,
       sans: [
@@ -199,7 +202,7 @@ function emitWildcardDomain(config: DynamicConfigMutable, domain: ChildDomain, {
   }
 
   // Generate WWW redirect for this domain (Master mode)
-  generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName);
+  generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName, hubProvider);
 }
 
 /**
@@ -209,7 +212,7 @@ function emitWildcardDomain(config: DynamicConfigMutable, domain: ChildDomain, {
  * A regexp router is impossible here (no name to derive), so a wildcard route or a
  * sub-domain without a route simply has no router and no certificate.
  */
-function emitPerHostDomain(config: DynamicConfigMutable, domain: ChildDomain, { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly }: DomainEmitContext): void {
+function emitPerHostDomain(config: DynamicConfigMutable, domain: ChildDomain, { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider }: DomainEmitContext): void {
   const domainSlug: string = domainSlugOf(domain.name);
   const { hosts, skipped } = perHostTargets(domain);
   for (const name of skipped) {
@@ -244,5 +247,5 @@ function emitPerHostDomain(config: DynamicConfigMutable, domain: ChildDomain, { 
     }
   }
 
-  generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName);
+  generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, childServiceName, hubProvider);
 }

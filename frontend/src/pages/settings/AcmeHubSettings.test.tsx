@@ -9,7 +9,7 @@ import type { AppSettings } from '../../types/models';
 
 const api = vi.hoisted(() => ({
   updateSettings: vi.fn(async (d: Record<string, unknown>): Promise<{ data: Record<string, unknown> }> => ({ data: { ...d, zoneVerification: { status: 'ok' } } })),
-  getCredentials: vi.fn(async () => ({ data: [{ id: 'c1', name: 'hub', endpoint: 'ovh-eu' }, { id: 'c2', name: 'frere', endpoint: 'ovh-ca' }] })),
+  getCredentials: vi.fn(async () => ({ data: [{ id: 'c1', name: 'hub', provider: 'OVH', endpoint: 'ovh-eu' }, { id: 'c2', name: 'frere', provider: 'OVH', endpoint: 'ovh-ca' }, { id: 'c3', name: 'cf-hub', provider: 'CLOUDFLARE', endpoint: null }] })),
   listDomains: vi.fn(async () => ({ data: ['example.test', 'other.fr'] })),
 }));
 vi.mock('../../services/api', () => ({ settingsApi: { updateSettings: api.updateSettings }, ovhApi: { getCredentials: api.getCredentials, listDomains: api.listDomains } }));
@@ -29,8 +29,9 @@ describe('AcmeHubSettings', () => {
   it('shows the credentials with name + endpoint, the saved zone, no warning while unchanged', async () => {
     renderIt();
     const select = await screen.findByLabelText(/Emission credential/) as HTMLSelectElement;
-    await waitFor(() => expect(select.options.length).toBe(3));
+    await waitFor(() => expect(select.options.length).toBe(4));
     expect(screen.getByText('hub (ovh-eu)')).toBeInTheDocument();
+    expect(screen.getByText('cf-hub (Cloudflare)')).toBeInTheDocument(); // L2: a Cloudflare hub is selectable
     expect(select.value).toBe('c1');
     expect(screen.getByLabelText(/Hub zone/)).toHaveValue('example.test');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -40,7 +41,7 @@ describe('AcmeHubSettings', () => {
   it('changing the credential warns about the Master redeploy and saves both fields', async () => {
     renderIt();
     const select = await screen.findByLabelText(/Emission credential/);
-    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(3));
+    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(4));
     await userEvent.selectOptions(select, 'c2');
     expect(screen.getByRole('alert')).toHaveTextContent(/redeployed/);
     await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));

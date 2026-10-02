@@ -15,8 +15,9 @@
  * only when its content changed, so mtime means "static content changed").
  */
 import crypto from 'crypto';
-import { isAcmeEmitter, type AcmeEmitterInstance } from './acmeEmitter.js';
-import { needsDnsResolver, type InstanceCertScope } from './acmeModes.js';
+import type { AcmeEmitterInstance } from './acmeEmitter.js';
+import type { InstanceCertScope } from './acmeModes.js';
+import { emissionCredentials, emissionFingerprintMaterial } from './emissionCredentials.js';
 import type { CredentialContext } from './composeGenerator.js';
 
 export const STATIC_HASH_LABEL = 'traefik-manager.static-hash';
@@ -32,12 +33,8 @@ export function hashText(text: string): string {
  * receives no OVH_* (not an emitter, or HTTP challenge, or no credential).
  */
 export function envFingerprint(ctx: CredentialContext, instance: AcmeEmitterInstance & InstanceCertScope): string {
-  // Same predicate as composeGenerator.buildDnsEnvVars (A2: needs a DNS_WILDCARD domain).
-  const injected = isAcmeEmitter(instance) && ctx.globalSettings?.acmeChallengeType === 'DNS' && !!ctx.ovhCredential && needsDnsResolver(instance);
-  if (!injected || !ctx.ovhCredential) return hashText('none');
-  const cred = ctx.ovhCredential as { id?: string; updatedAt?: Date | string | null };
-  const updated = cred.updatedAt instanceof Date ? cred.updatedAt.toISOString() : String(cred.updatedAt ?? '');
-  return hashText(`${cred.id ?? ''}:${updated}`);
+  // Same credential set as composeGenerator.buildDnsEnvVars (L2: per provider, hub + domain-level).
+  return hashText(emissionFingerprintMaterial(emissionCredentials(ctx, instance)));
 }
 
 export type DriftReason = 'static-config' | 'credential-env';

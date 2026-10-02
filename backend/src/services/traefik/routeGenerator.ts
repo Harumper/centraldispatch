@@ -105,6 +105,8 @@ export interface RouteGenOptions {
   middlewarePresets?: Record<string, Record<string, unknown>>;
   /** Split-DNS S3: lan-only policy for localZone domains. */
   lanOnly?: LanOnlyPolicy;
+  /** L2: provider of the hub credential — resolver of domains without their own credential. */
+  hubProvider?: string | null;
 }
 
 export function generateDomainRoutes(
@@ -156,7 +158,7 @@ function generateHttpRoute(
   routerName: string,
   serviceName: string,
   entryPointSets: EntryPointSets,
-  { middlewarePresets = {}, lanOnly }: RouteGenOptions = {}
+  { middlewarePresets = {}, lanOnly, hubProvider }: RouteGenOptions = {}
 ): void {
   const { httpEntryPoints, httpsEntryPoints } = entryPointSets;
 
@@ -204,7 +206,7 @@ function generateHttpRoute(
     } else if (!route.certResolver || route.certResolver === DNS_RESOLVER) {
       // Let's Encrypt — resolver chosen by the domain's certMode (A3); the route's
       // legacy `letsencrypt` value is the "default" marker, not a resolver choice.
-      config.http.routers[routerName].tls = { certResolver: resolverForDomain(domain) };
+      config.http.routers[routerName].tls = { certResolver: resolverForDomain(domain, hubProvider) };
     } else {
       // Only `letsencrypt` exists in the static config: an unknown resolver
       // would fail TLS on the router. Emit TLS without resolver (default cert).

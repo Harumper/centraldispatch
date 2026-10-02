@@ -11,13 +11,19 @@
  *                         Declared only when a domain in scope is HTTP_PER_HOST.
  * A missing certMode (older payloads, tests) counts as DNS_WILDCARD, the DB default.
  * Routers only start using the HTTP resolver in Lot A3.
+ *
+ * Multi-provider L2: one DNS-01 resolver PER PROVIDER in use. The OVH one keeps the legacy
+ * name `letsencrypt` and acme.json (certificates stay valid, YAML byte-identical for an
+ * all-OVH setup); any other provider gets `letsencrypt-dns-<provider>` with its own storage.
+ * A domain's effective emission credential is its own (`acmeCredential`, wired in L3) or the
+ * hub's; its routers reference the resolver of that credential's provider.
  */
 export const DNS_RESOLVER = 'letsencrypt';
 export const HTTP_RESOLVER = 'letsencrypt-http';
 export const DEFAULT_ACME_STORAGE = '/letsencrypt/acme.json';
 export const HTTP_ACME_STORAGE = '/letsencrypt/acme-http.json';
 
-export interface DomainCertMode { certMode?: string | null }
+export interface DomainCertMode { certMode?: string | null; acmeCredential?: { provider?: string | null } | null }
 export interface InstanceCertScope {
   domains?: DomainCertMode[] | null;
   children?: Array<{ domains?: DomainCertMode[] | null }> | null;
@@ -45,13 +51,39 @@ export function needsHttpResolver(instance: InstanceCertScope): boolean {
   return certModesInScope(instance).httpPerHost > 0;
 }
 
+// ---- Multi-provider L2: resolver per DNS provider ----
+
+const isOvh = (provider?: string | null) => !provider || provider.toUpperCase() === 'OVH';
+
+/** `letsencrypt` for OVH (legacy name, acme.json untouched); `letsencrypt-dns-<provider>` otherwise. */
+export function dnsResolverName(provider?: string | null): string {
+  return isOvh(provider) ? DNS_RESOLVER : `letsencrypt-dns-${provider!.toLowerCase()}`;
+}
+/** One storage per resolver (Traefik constraint): acme.json for OVH, acme-<provider>.json otherwise. */
+export function dnsAcmeStorage(provider?: string | null): string {
+  return isOvh(provider) ? DEFAULT_ACME_STORAGE : `/letsencrypt/acme-${provider!.toLowerCase()}.json`;
+}
+/** Effective emission provider of a domain: its own credential's (L3) or the hub's. */
+export function emissionProviderOf(domain: DomainCertMode, hubProvider?: string | null): string {
+  return (domain.acmeCredential?.provider ?? hubProvider ?? 'OVH').toUpperCase();
+}
+/** Providers needing a DNS-01 resolver on this instance: hub first, then the others in scope (sorted). */
+export function dnsProvidersInScope(instance: InstanceCertScope, hubProvider?: string | null): string[] {
+  const hub = (hubProvider ?? 'OVH').toUpperCase();
+  const scope: DomainCertMode[] = [...(instance.domains ?? []), ...(instance.children ?? []).flatMap(c => c.domains ?? [])];
+  const wildcard = scope.filter(d => d.certMode !== 'HTTP_PER_HOST');
+  const others = new Set(wildcard.map(d => emissionProviderOf(d, hub)).filter(p => p !== hub));
+  const needHub = wildcard.length === 0 || wildcard.some(d => emissionProviderOf(d, hub) === hub);
+  return [...(needHub ? [hub] : []), ...[...others].sort()];
+}
+
 // ---- Lot A3: per-domain routing decisions ----
 
-export type ResolverName = typeof DNS_RESOLVER | typeof HTTP_RESOLVER;
+export type ResolverName = string;
 
-/** HTTP_PER_HOST → `letsencrypt-http`; anything else (DNS_WILDCARD, legacy rows) → `letsencrypt`. */
-export function resolverForDomain(domain: DomainCertMode): ResolverName {
-  return domain.certMode === 'HTTP_PER_HOST' ? HTTP_RESOLVER : DNS_RESOLVER;
+/** HTTP_PER_HOST → `letsencrypt-http`; otherwise the DNS-01 resolver of the domain's emission provider. */
+export function resolverForDomain(domain: DomainCertMode, hubProvider?: string | null): ResolverName {
+  return domain.certMode === 'HTTP_PER_HOST' ? HTTP_RESOLVER : dnsResolverName(emissionProviderOf(domain, hubProvider));
 }
 
 export function isPerHostDomain(domain: DomainCertMode): boolean {

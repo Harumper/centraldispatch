@@ -7,7 +7,7 @@
 
 import type { DynamicConfigMutable } from './dynamicConfigGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
-import { DNS_RESOLVER, HTTP_RESOLVER, isPerHostDomain } from './acmeModes.js';
+import { HTTP_RESOLVER, isPerHostDomain, resolverForDomain } from './acmeModes.js';
 
 /**
  * Priority of the www redirect routers. Content routers use `route.priority || 0`
@@ -43,7 +43,8 @@ export function generateWwwRedirect(
   domain: DomainForWwwRedirect,
   httpEntryPoints: string[],
   httpsEntryPoints: string[],
-  serviceName: string | null
+  serviceName: string | null,
+  hubProvider?: string | null
 ): void {
   if (!domain.wwwRedirect || domain.wwwRedirect === 'NONE') {
     return;
@@ -94,7 +95,7 @@ export function generateWwwRedirect(
   const tlsConfig: Record<string, unknown> = isPerHostDomain(domain)
     ? { certResolver: HTTP_RESOLVER }
     : {
-      certResolver: DNS_RESOLVER,
+      certResolver: resolverForDomain(domain, hubProvider),
       domains: [{
         main: domain.name,
         sans: [

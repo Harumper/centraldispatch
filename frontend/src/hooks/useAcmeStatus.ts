@@ -11,6 +11,8 @@ export interface AcmeStatus {
   dnsProvider: string | null;
   credentialName: string | null;
   credentialEndpoint: string | null;
+  /** L2: provider of the hub credential (OVH, CLOUDFLARE…). */
+  credentialProvider?: string | null;
   acmeDelegationZone: string | null;
   /** Lot A1: hub credential + delegation zone present → DNS-01 usable. */
   dns01Configured?: boolean;

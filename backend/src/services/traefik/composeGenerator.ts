@@ -7,11 +7,11 @@
 import path from 'path';
 import fs from 'fs/promises';
 import Docker from 'dockerode';
-import { decrypt } from '../../utils/encryption.js';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal, controlNetworkName } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
-import { isAcmeEmitter } from './acmeEmitter.js';
-import { needsDnsResolver, type InstanceCertScope } from './acmeModes.js';
+import type { InstanceCertScope } from './acmeModes.js';
+import { decrypt } from '../../utils/encryption.js';
+import { emissionCredentials, providerOf, type DnsCredentialLike } from './emissionCredentials.js';
 import { STATIC_HASH_LABEL, ENV_FINGERPRINT_LABEL, hashText, envFingerprint } from './staticDrift.js';
 
 // A3/NONROOT: UID/GID non-root des instances Traefik générées. Valeurs arbitraires
@@ -67,13 +67,8 @@ export interface InstanceForDeploy extends InstanceCertScope {
   }>;
 }
 
-/** OVH credential (decrypted fields) */
-export interface OvhCredential {
-  endpoint?: string | null;
-  appKey?: string | null;
-  appSecret?: string | null;
-  consumerKey?: string | null;
-}
+/** DNS credential row (any provider; secrets encrypted). Name kept for the existing call sites. */
+export type OvhCredential = DnsCredentialLike;
 
 /** Credential context for DNS challenge environment variables */
 export interface CredentialContext {
@@ -81,7 +76,10 @@ export interface CredentialContext {
     acmeChallengeType?: string;
     [key: string]: unknown;
   } | null;
+  /** Hub credential (settings) — any provider since L2. */
   ovhCredential?: OvhCredential | null;
+  /** Direct-emission credentials of domains in scope (L3). */
+  extraCredentials?: OvhCredential[] | null;
 }
 
 /** Docker compose service configuration */
@@ -105,31 +103,39 @@ export interface DockerComposeStructure {
 }
 
 /**
- * Build DNS challenge environment variables from credential context.
- * Decrypts OVH credentials before including them.
+ * Build the DNS-01 environment of an ACME emitter: the lego variables of every emission
+ * credential (hub, and domain-level ones in L3), dispatched on the credential's provider.
+ * EXP02-ACME: single point of guard — emissionCredentials() applies the SAME predicate as the
+ * certResolver gate (emitter + DNS challenge + a DNS_WILDCARD domain in scope), so an internal
+ * dispatcher can never receive a decrypted credential.
  */
-function buildDnsEnvVars(credentialContext: CredentialContext, instance: InstanceForDeploy): string[] {
-  // EXP02-ACME: single point of guard. Only an ACME EMITTER may ever receive the
-  // decrypted OVH creds — the SAME predicate as the certResolver gate. Internal
-  // dispatchers (HTTP-only) return early → no OVH_* in their env. Routing every
-  // callsite through this guard makes a non-emitter injection path impossible.
-  if (!isAcmeEmitter(instance)) return [];
-
-  const { globalSettings, ovhCredential } = credentialContext;
-  const env: string[] = [];
-
-  // A2: only the DNS-01 resolver needs OVH_*. An instance whose domains are all
-  // HTTP_PER_HOST declares no DNS-01 resolver → no credential in its env.
-  // Multi-provider L1: a non-OVH hub is refused by the settings route; the guard here keeps the
-  // OVH_* block OVH-only (Cloudflare injection arrives with L2).
-  if (globalSettings?.acmeChallengeType === 'DNS' && ovhCredential && ovhCredential.appKey && needsDnsResolver(instance)) {
-    env.push(`OVH_ENDPOINT=${ovhCredential.endpoint || 'ovh-eu'}`);
-    env.push(`OVH_APPLICATION_KEY=${decrypt(ovhCredential.appKey)}`);
-    env.push(`OVH_APPLICATION_SECRET=${decrypt(ovhCredential.appSecret)}`);
-    env.push(`OVH_CONSUMER_KEY=${decrypt(ovhCredential.consumerKey)}`);
+/**
+ * lego env vars of one credential, decrypted here, at the single injection point:
+ *  - OVH        → OVH_ENDPOINT / OVH_APPLICATION_KEY / OVH_APPLICATION_SECRET / OVH_CONSUMER_KEY (unchanged)
+ *  - CLOUDFLARE → CF_DNS_API_TOKEN (+ CF_ZONE_API_TOKEN when a separate Zone:Read token is set)
+ * lego reads both sets in the same process, so a Master can emit for several providers.
+ */
+export function envForCredential(cred: DnsCredentialLike): string[] {
+  const p = providerOf(cred);
+  if (p === 'OVH') {
+    return [
+      `OVH_ENDPOINT=${cred.endpoint || 'ovh-eu'}`,
+      `OVH_APPLICATION_KEY=${decrypt(cred.appKey)}`,
+      `OVH_APPLICATION_SECRET=${decrypt(cred.appSecret)}`,
+      `OVH_CONSUMER_KEY=${decrypt(cred.consumerKey)}`,
+    ];
   }
+  if (p === 'CLOUDFLARE') {
+    const env = [`CF_DNS_API_TOKEN=${decrypt(cred.apiToken)}`];
+    const zone = decrypt(cred.zoneApiToken);
+    if (zone) env.push(`CF_ZONE_API_TOKEN=${zone}`);
+    return env;
+  }
+  return [];
+}
 
-  return env;
+function buildDnsEnvVars(credentialContext: CredentialContext, instance: InstanceForDeploy): string[] {
+  return emissionCredentials(credentialContext, instance).flatMap(envForCredential);
 }
 
 /**

@@ -220,12 +220,13 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     .map(ep => ep.name) || [];
 
   // If this is a master, route to children based on their domains
-  generateMasterRouting(config, instance, { httpEntryPoints, httpsEntryPoints }, context.lanOnly);
+  const hubProvider = (context.globalSettings?.dnsProvider as string | null | undefined) ?? null;
+  generateMasterRouting(config, instance, { httpEntryPoints, httpsEntryPoints }, context.lanOnly, hubProvider);
 
   // Generate routes for domains
   const entryPointSets: EntryPointSets = { httpEntryPoints, httpsEntryPoints, tcpEntryPoints, udpEntryPoints };
   generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets, {
-    middlewarePresets: context.middlewarePresets ?? {}, lanOnly: context.lanOnly,
+    middlewarePresets: context.middlewarePresets ?? {}, lanOnly: context.lanOnly, hubProvider,
   });
 
   // Generate WWW redirects for direct domains (one per domain)
@@ -234,7 +235,7 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     const serviceName: string | null = firstRoute
       ? `service-${firstRoute.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${firstRoute.id.slice(0, 8)}`
       : null;
-    generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName);
+    generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName, hubProvider);
   }
 
   // If any service references the shared insecure transport, define it once.

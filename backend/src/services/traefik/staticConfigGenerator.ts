@@ -4,7 +4,7 @@
  * from an instance and global settings.
  */
 import { isAcmeEmitter } from './acmeEmitter.js';
-import { DNS_RESOLVER, HTTP_RESOLVER, DEFAULT_ACME_STORAGE, HTTP_ACME_STORAGE, needsDnsResolver, needsHttpResolver, type InstanceCertScope } from './acmeModes.js';
+import { DNS_RESOLVER, HTTP_RESOLVER, DEFAULT_ACME_STORAGE, HTTP_ACME_STORAGE, needsDnsResolver, needsHttpResolver, dnsProvidersInScope, dnsResolverName, dnsAcmeStorage, type InstanceCertScope } from './acmeModes.js';
 
 /** Instance with entryPoints, config, and hierarchy info from Prisma (+ domains' certMode, A2) */
 interface InstanceForStaticConfig extends InstanceCertScope {
@@ -125,32 +125,38 @@ function buildCertResolvers(instance: InstanceForStaticConfig, globalSettings: G
   const resolvers: Record<string, unknown> = {};
 
   if (needsDnsResolver(instance)) {
-    const acmeConfig: Record<string, unknown> = {
-      email: acmeEmail,
-      storage: instance.config?.acmeStorage || DEFAULT_ACME_STORAGE,
-      caServer: acmeServer,
-    };
-
     // Choose between HTTP and DNS challenge based on settings
     const challengeType: string = globalSettings?.acmeChallengeType || 'HTTP';
 
     if (challengeType === 'DNS' && globalSettings?.dnsProvider) {
-      // DNS-01 Challenge
-      const dnsProvider: string = globalSettings.dnsProvider.toLowerCase();
-      acmeConfig.dnsChallenge = {
-        provider: dnsProvider,
-        propagation: {
-          delayBeforeChecks: `${globalSettings?.dnsDelayBeforeCheck || 30}s`
-        },
-        resolvers: globalSettings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53']
-      };
+      // DNS-01: one resolver per provider in use (L2). OVH keeps `letsencrypt` + acme.json —
+      // an all-OVH setup produces exactly the pre-L2 block.
+      for (const provider of dnsProvidersInScope(instance, globalSettings.dnsProvider)) {
+        const legacy = dnsResolverName(provider) === DNS_RESOLVER;
+        resolvers[dnsResolverName(provider)] = { acme: {
+          email: acmeEmail,
+          storage: legacy ? (instance.config?.acmeStorage || DEFAULT_ACME_STORAGE) : dnsAcmeStorage(provider),
+          caServer: acmeServer,
+          dnsChallenge: {
+            provider: provider.toLowerCase(),
+            propagation: {
+              delayBeforeChecks: `${globalSettings?.dnsDelayBeforeCheck || 30}s`
+            },
+            resolvers: globalSettings?.dnsResolvers || ['8.8.8.8:53', '1.1.1.1:53']
+          },
+        } };
+      }
     } else {
       // HTTP-01 Challenge (default)
-      acmeConfig.httpChallenge = {
-        entryPoint: httpEntryPoint
-      };
+      resolvers[DNS_RESOLVER] = { acme: {
+        email: acmeEmail,
+        storage: instance.config?.acmeStorage || DEFAULT_ACME_STORAGE,
+        caServer: acmeServer,
+        httpChallenge: {
+          entryPoint: httpEntryPoint
+        },
+      } };
     }
-    resolvers[DNS_RESOLVER] = { acme: acmeConfig };
   }
 
   if (needsHttpResolver(instance)) {

@@ -69,16 +69,16 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
         </label>
         <p className="text-xs text-content-muted mb-2">
           This credential is injected into the Master and issues the certificates of <strong>every</strong> domain it routes.
-          It must be the OVH account of the hub zone that receives the <code>_acme-challenge</code> delegations.
+          It must be the DNS account (OVH or Cloudflare) of the hub zone that receives the <code>_acme-challenge</code> delegations.
         </p>
         <select id="acme-credential" value={credentialId} className={inputClass}
           onChange={(e) => { setCredentialId(e.target.value); setDirty(true); }}>
           <option value="">Select the emission credential…</option>
-          {/* L1: the emission hub stays OVH until L2 injects the other providers. */}
-          {credentials?.filter((c) => c.provider !== 'CLOUDFLARE').map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint ?? 'ovh-eu'})</option>)}
+          {/* L2: any provider can be the hub — its lego variables are injected into the emitter. */}
+          {credentials?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.provider === 'CLOUDFLARE' ? 'Cloudflare' : c.endpoint ?? 'ovh-eu'})</option>)}
         </select>
         {(!credentials || credentials.length === 0) && (
-          <p className="text-xs text-yellow-400 mt-1">No OVH credentials configured. Add one in the OVH Credentials page.</p>
+          <p className="text-xs text-yellow-400 mt-1">No DNS credentials configured. Add one in the DNS Credentials page.</p>
         )}
       </div>
 
