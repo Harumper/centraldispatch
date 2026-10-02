@@ -11,6 +11,7 @@ export interface SessionUser {
   role?: string;
   devMode?: boolean;
   emergencyAccess?: boolean;
+  localAuth?: boolean;
   dbUserId?: string;
   keycloakId?: string;
   roles?: string[];

@@ -142,7 +142,7 @@ const authLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.path === '/check' || req.path === '/me',
+  skip: (req) => req.path === '/check' || req.path === '/me' || req.path === '/providers',
   message: { error: 'Too many authentication attempts, please try again later' }
 });
 

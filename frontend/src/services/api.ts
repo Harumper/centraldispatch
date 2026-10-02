@@ -286,6 +286,18 @@ export const containerUpdatesApi = {
   getSchedules: () => api.get('/container-updates/schedules'),
 };
 
+export interface AuthProviders { keycloak: boolean; local: boolean }
+export interface LoginResponse { success: boolean; user: { email: string; name: string | null } }
+
+export const authApi = {
+  /** Public: which sign-in methods the server offers. */
+  providers: (): Promise<AuthProviders> => api.get('/auth/providers').then(r => r.data),
+  loginLocal: (email: string, password: string): Promise<LoginResponse> =>
+    api.post('/auth/login/local', { email, password }).then(r => r.data),
+  emergencyLogin: (email: string, password: string): Promise<LoginResponse> =>
+    api.post('/auth/emergency-login', { email, password }).then(r => r.data),
+};
+
 export const usersApi = {
   getMe: (): Promise<unknown> => api.get('/users/me').then(r => r.data),
   getRoles: (): Promise<unknown> => api.get('/users/roles').then(r => r.data),

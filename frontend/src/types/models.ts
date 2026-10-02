@@ -316,6 +316,8 @@ export interface User {
   lastLoginAt?: string | null;
   lastLoginIp?: string | null;
   loginCount: number;
+  failedLoginCount?: number;
+  lockedUntil?: string | null;
   createdBy?: string | null;
   notes?: string | null;
   createdAt: string;

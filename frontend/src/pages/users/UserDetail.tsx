@@ -204,6 +204,8 @@ function ReadView({ user }: { user: User }) {
       <Field label={t('users:status')} value={user.status} />
       <Field label={t('users:roleSource')} value={user.useKeycloakRole ? 'Keycloak' : 'Local'} />
       <Field label={t('users:lastLogin')} value={user.lastLoginAt ? `${formatDate(user.lastLoginAt)} (${user.loginCount} login${user.loginCount !== 1 ? 's' : ''})` : t('common:never')} />
+      {(user.failedLoginCount ?? 0) > 0 && <Field label={t('users:failedLogins')} value={String(user.failedLoginCount)} />}
+      {user.lockedUntil && new Date(user.lockedUntil) > new Date() && <Field label={t('users:lockedUntil')} value={formatDate(user.lockedUntil)} />}
       {user.notes && <div className="col-span-2"><dt className="text-sm text-content-secondary">{t('users:form.adminNotes')}</dt><dd className="text-content-primary mt-0.5 whitespace-pre-line">{user.notes}</dd></div>}
     </dl>
   );

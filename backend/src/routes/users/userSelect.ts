@@ -18,6 +18,8 @@ export const USER_PUBLIC_SELECT = {
   lastLoginAt: true,
   lastLoginIp: true,
   loginCount: true,
+  failedLoginCount: true,
+  lockedUntil: true,
   createdBy: true,
   notes: true,
   createdAt: true,

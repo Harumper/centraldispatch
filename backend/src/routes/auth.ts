@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import express, { Router } from 'express';
+import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import prisma from '../config/database.js';
 import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.js';
@@ -20,21 +20,13 @@ import { attemptEmergencyLogin } from '../services/emergencyAccess.js';
 import { isDevAutoLoginActive } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { EmergencyLoginSchema } from '../schemas/auth.js';
+import { establishSession } from './auth/session.js';
+import localAuthRoutes from './auth/local.js';
 
 const router = Router();
 
-/**
- * Anti session-fixation: after a successful authentication the pre-login
- * session (whose id an attacker may have planted) is discarded and a NEW id is
- * issued BEFORE the user is written. The explicit save() then guarantees the
- * PG store holds the new session before the browser follows the redirect —
- * without it the next request can race the store write and land unauthenticated.
- */
-async function establishSession(req: express.Request, apply: () => void): Promise<void> {
-  await new Promise<void>((resolve, reject) => req.session.regenerate(err => (err ? reject(err) : resolve())));
-  apply();
-  await new Promise<void>((resolve, reject) => req.session.save(err => (err ? reject(err) : resolve())));
-}
+// Local login (POST /login/local) + provider discovery (GET /providers)
+router.use(localAuthRoutes);
 
 // Strict rate limit for emergency login: 3 attempts per 15 minutes per IP
 const emergencyLimiter = rateLimit({
