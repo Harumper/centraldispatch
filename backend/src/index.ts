@@ -20,6 +20,7 @@ import { metricsAuth } from './middleware/metricsAuth.js';
 
 // Routes
 import authRoutes from './routes/auth.js';
+import setupRoutes from './routes/setup.js';
 import traefikRoutes from './routes/traefik.js';
 import domainRoutes from './routes/domains.js';
 import routeRoutes from './routes/routes.js';
@@ -181,6 +182,8 @@ app.use(session({
 
 // Auth routes - must be public for login/logout (stricter rate limit)
 app.use('/api/auth', authLimiter, authRoutes);
+// First-run setup: public status + token-guarded first admin (own limiter inside)
+app.use('/api/setup', setupRoutes);
 
 // Health check - for monitoring
 app.get('/api/health', (req, res) => {
@@ -263,6 +266,9 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // Split-DNS S6: local suffixes come from AppSettings.dnsLocalSuffixes (live-updated).
   const { initLocalSuffixes } = await import('./services/dns/localSuffixes.js');
   await initLocalSuffixes();
+  // First run: print the install token while no administrator exists (see services/setupService).
+  const { announceInstallToken } = await import('./services/setupService.js');
+  await announceInstallToken();
 
   // Initialize scheduled tasks (DynHost, etc.)
   await initScheduler();
