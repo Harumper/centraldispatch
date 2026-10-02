@@ -17,10 +17,10 @@ interface DynHostResult {
 }
 
 interface OvhCredential {
-  appKey: string;
-  appSecret: string;
-  consumerKey: string;
-  endpoint?: string;
+  appKey?: string | null;
+  appSecret?: string | null;
+  consumerKey?: string | null;
+  endpoint?: string | null;
 }
 
 interface CloudflareListResponse {

@@ -25,12 +25,12 @@ import { LIVE_ROUTE_WHERE } from './traefik/liveRoutes.js';
 import { localZoneNames } from './dns/localZoneMarker.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
 import type { CredentialContext, InstanceForDeploy, DockerComposeStructure } from './traefik/containerManager.js';
-import type { AppSettings, OvhCredential, Prisma } from '@prisma/client';
+import type { AppSettings, DnsCredential, Prisma } from '@prisma/client';
 
 class TraefikService {
   configBasePath: string;
   private _globalSettings: AppSettings | null;
-  private _ovhCredential: OvhCredential | null;
+  private _ovhCredential: DnsCredential | null;
 
   constructor() {
     // Paths now come from dockerClient.js, but keep references for generateConfig
@@ -93,7 +93,7 @@ class TraefikService {
     if (globalSettings?.acmeChallengeType === 'DNS' &&
         globalSettings?.dnsProvider === 'OVH' &&
         globalSettings?.ovhCredentialId) {
-      this._ovhCredential = await prisma.ovhCredential.findUnique({
+      this._ovhCredential = await prisma.dnsCredential.findUnique({
         where: { id: globalSettings.ovhCredentialId }
       });
     } else {

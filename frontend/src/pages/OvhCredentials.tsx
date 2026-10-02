@@ -25,7 +25,8 @@ export default function OvhCredentials() {
   const filtered = useMemo(() => {
     if (!credentials) return [];
     return credentials.filter((c) => {
-      if (search && !c.name.toLowerCase().includes(search.toLowerCase()) && !c.endpoint.toLowerCase().includes(search.toLowerCase())) return false;
+      const hay = `${c.name} ${c.provider ?? ''} ${c.endpoint ?? ''}`.toLowerCase();
+      if (search && !hay.includes(search.toLowerCase())) return false;
       if (statusFilter === 'active' && !c.isActive) return false;
       if (statusFilter === 'inactive' && c.isActive) return false;
       return true;

@@ -24,7 +24,7 @@ router.get('/check-delegation', async (req, res) => {
   try {
     const settings = await prisma.appSettings.findUnique({ where: { id: 'default' } });
     const credential = settings?.ovhCredentialId
-      ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId } })
+      ? await prisma.dnsCredential.findUnique({ where: { id: settings.ovhCredentialId } })
       : null;
     const result = await checkDelegation(parsed.data, {
       hubZone: settings?.acmeDelegationZone ?? null,

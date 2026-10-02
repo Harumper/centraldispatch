@@ -53,7 +53,9 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     }
     let credential = null;
     if (body.ovhCredentialId) {
-      credential = await prisma.ovhCredential.findUnique({ where: { id: body.ovhCredentialId } });
+      credential = await prisma.dnsCredential.findUnique({ where: { id: body.ovhCredentialId } });
+      // Multi-provider L1: only OVH can be the emission hub until L2 injects the other providers.
+      if (credential && credential.provider && credential.provider !== 'OVH') return res.status(400).json({ error: `A ${credential.provider} credential cannot be the ACME emission credential yet (OVH only)` });
       if (!credential) return res.status(400).json({ error: 'Invalid OVH credential' });
     }
 
@@ -65,7 +67,7 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
       if (!credential) {
         const existing = await prisma.appSettings.findUnique({ where: { id: 'default' } });
         if (existing?.ovhCredentialId) {
-          credential = await prisma.ovhCredential.findUnique({ where: { id: existing.ovhCredentialId } });
+          credential = await prisma.dnsCredential.findUnique({ where: { id: existing.ovhCredentialId } });
         }
       }
       if (!credential) {
@@ -207,7 +209,7 @@ router.get('/acme-status', async (req, res) => {
     // Lot 2 ACME: name the emission credential and the hub zone so the UI can
     // show WHICH account issues every certificate (it was an opaque id).
     const credential = settings?.ovhCredentialId
-      ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId }, select: { name: true, endpoint: true } })
+      ? await prisma.dnsCredential.findUnique({ where: { id: settings.ovhCredentialId }, select: { name: true, endpoint: true } })
       : null;
 
     // Lot A1: "is DNS-01 usable" (hub credential + delegation zone) and how many domains

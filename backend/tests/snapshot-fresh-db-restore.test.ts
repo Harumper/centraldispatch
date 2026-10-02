@@ -12,7 +12,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 type Row = Record<string, unknown>;
 const store: Record<string, Row[]> = {};
-const TABLES = ['traefikInstance', 'domain', 'ovhCredential', 'service', 'backend', 'route', 'user', 'middlewarePreset', 'dynHostConfig'];
+const TABLES = ['traefikInstance', 'domain', 'dnsCredential', 'service', 'backend', 'route', 'user', 'middlewarePreset', 'dynHostConfig'];
 let seq = 0;
 const newId = (t: string) => `${t}-new-${++seq}`;
 
@@ -70,7 +70,7 @@ describe('fresh database', () => {
 
     const master = byName('traefikInstance', 'master');
     const corp-demo = byName('traefikInstance', 'corp-demo');
-    const ovh = byName('ovhCredential', 'ovh-main');
+    const ovh = byName('dnsCredential', 'ovh-main');
     const domain = byName('domain', 'lab.example.test');
     const service = byName('service', 'pve');
     const route = byName('route', 'pve');
@@ -97,7 +97,7 @@ describe('fresh database', () => {
 describe('same database (ids still exist)', () => {
   it('skips existing records and keeps links through the existing ids', async () => {
     store.traefikInstance.push({ id: 'old-master-uuid', name: 'master' }, { id: 'old-corp-demo-uuid', name: 'corp-demo', parentId: 'old-master-uuid' });
-    store.ovhCredential.push({ id: 'old-ovh-uuid', name: 'ovh-main' });
+    store.dnsCredential.push({ id: 'old-ovh-uuid', name: 'ovh-main' });
     const stats = await restoreSnapshot(payload, { confirmed: true });
     expect(stats.instances.skipped).toBe(2);
     expect(byName('domain', 'lab.example.test')).toMatchObject({ traefikId: 'old-corp-demo-uuid', ovhCredentialId: 'old-ovh-uuid' });

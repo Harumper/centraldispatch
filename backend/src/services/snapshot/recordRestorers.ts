@@ -177,7 +177,7 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
   // run), else by the snapshot id only if it still exists — never blindly.
   const ovhCredentialId = await resolveRef(ctx, 'ovhCredentials',
     (raw.ovhCredentialName as string | null) ?? null, (raw.ovhCredentialId as string | null) ?? null,
-    async id => !!(await db.ovhCredential.findUnique({ where: { id }, select: { id: true } })), `domain ${name}`);
+    async id => !!(await db.dnsCredential.findUnique({ where: { id }, select: { id: true } })), `domain ${name}`);
   const traefikId = await resolveRef(ctx, 'instances',
     (raw.traefikName as string | null) ?? null, (raw.traefikId as string | null) ?? null,
     async id => !!(await db.traefikInstance.findUnique({ where: { id }, select: { id: true } })), `domain ${name}`)

@@ -21,7 +21,7 @@ const configUpdate = jest.fn(async () => ({}));
 const fakePrisma = {
   traefikInstance: { findUnique: async () => instance },
   appSettings: { findUnique: async () => null },
-  ovhCredential: { findUnique: async () => null },
+  dnsCredential: { findUnique: async () => null },
   traefikConfig: { update: configUpdate },
   middlewarePreset: { findMany: async () => [] },
 };

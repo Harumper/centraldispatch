@@ -269,7 +269,7 @@ model Domain {
   routes          Route[]
 
   ovhCredentialId String?
-  ovhCredential   OvhCredential?  @relation(fields: [ovhCredentialId], references: [id])
+  ovhCredential   DnsCredential?  @relation(fields: [ovhCredentialId], references: [id])
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -603,14 +603,23 @@ enum CertMode {
 // OVH Integration
 // ===========================================
 
-model OvhCredential {
+/// DNS provider credential (multi-provider L1). Physical table kept as "OvhCredential" (@@map):
+/// no data move. Typed columns per provider (cert-manager style), nullable, validated by Zod
+/// against `provider`; every secret is column-encrypted (utils/encryption AES-GCM).
+model DnsCredential {
   id              String      @id @default(uuid())
   name            String      @unique
+  provider        DnsProvider @default(OVH)
 
-  appKey          String
-  appSecret       String
-  consumerKey     String
-  endpoint        String      @default("ovh-eu")
+  // OVH (appKey/appSecret/consumerKey encrypted)
+  appKey          String?
+  appSecret       String?
+  consumerKey     String?
+  endpoint        String?     @default("ovh-eu")
+
+  // Cloudflare: scoped API token (Zone:Read + DNS:Edit), optional separate Zone:Read token. Encrypted.
+  apiToken        String?
+  zoneApiToken    String?
 
   isActive        Boolean     @default(true)
   lastUsedAt      DateTime?
@@ -620,6 +629,8 @@ model OvhCredential {
 
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+
+  @@map("OvhCredential")
 }
 
 // EXP02-ACME: in-flight ACME DNS-01 challenge TXT VALUES this emitter is about to

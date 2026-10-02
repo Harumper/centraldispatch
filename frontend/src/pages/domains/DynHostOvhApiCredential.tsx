@@ -44,7 +44,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
         <select id="dynhost-ovh-credential" value={credentialId} onChange={(e) => setCredentialId(e.target.value)}
           className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500">
           <option value="">Select a credential…</option>
-          {credentials?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint})</option>)}
+          {credentials?.filter((c) => c.provider !== 'CLOUDFLARE').map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint ?? 'ovh-eu'})</option>)}
         </select>
         <button type="button" onClick={() => save.mutate()} disabled={!changed || save.isPending}
           className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50 text-sm">

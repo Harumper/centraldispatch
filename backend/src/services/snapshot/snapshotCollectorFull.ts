@@ -16,7 +16,7 @@ export async function collectFullExtras(): Promise<Pick<SnapshotPayload,
   'users' | 'ovhCredentials' | 'dynhostConfigs'>> {
   const [users, creds, dyn] = await Promise.all([
     prisma.user.findMany(),
-    prisma.ovhCredential.findMany(),
+    prisma.dnsCredential.findMany(),
     prisma.dynHostConfig.findMany({ include: { domain: { select: { name: true } } } }),
   ]);
 
@@ -30,8 +30,12 @@ export async function collectFullExtras(): Promise<Pick<SnapshotPayload,
       keycloakRoles: u.keycloakRoles,
       useKeycloakRole: u.useKeycloakRole,
     })),
+    // Key kept as `ovhCredentials` so pre-L1 snapshots restore; rows may be any provider.
     ovhCredentials: creds.map(c => ({
       name: c.name,
+      provider: c.provider,
+      apiToken: c.apiToken,           // already column-level encrypted
+      zoneApiToken: c.zoneApiToken,   // already column-level encrypted
       appKey: c.appKey,
       appSecret: c.appSecret,        // already column-level encrypted
       consumerKey: c.consumerKey,    // already column-level encrypted

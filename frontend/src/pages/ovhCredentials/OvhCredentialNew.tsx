@@ -9,7 +9,8 @@ import { ovhApi } from '../../services/api';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
-import { endpoints } from './OvhCredentialForm';
+import { endpoints, PROVIDERS, CLOUDFLARE_TOKENS_URL, CLOUDFLARE_PERMISSIONS } from './OvhCredentialForm';
+import type { DnsProviderType } from '../../types/models';
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
@@ -19,18 +20,21 @@ const INPUT_ERR = 'border-red-500';
 const DRAFT_KEY = 'ovhCredentialNew.draft';
 
 interface DraftState {
+  provider: DnsProviderType;
   name: string;
   endpoint: string;
   appKey: string;
   appSecret: string;
   consumerKey: string;
+  apiToken: string;
+  zoneApiToken: string;
 }
 
 const INITIAL_DRAFT: DraftState = {
-  name: '', endpoint: 'ovh-eu', appKey: '', appSecret: '', consumerKey: '',
+  provider: 'OVH', name: '', endpoint: 'ovh-eu', appKey: '', appSecret: '', consumerKey: '', apiToken: '', zoneApiToken: '',
 };
 
-interface FieldErrors { name?: string; appKey?: string; appSecret?: string; consumerKey?: string }
+interface FieldErrors { name?: string; appKey?: string; appSecret?: string; consumerKey?: string; apiToken?: string }
 
 export default function OvhCredentialNew() {
   const { t } = useTranslation(['ovh', 'common']);
@@ -38,11 +42,12 @@ export default function OvhCredentialNew() {
   const queryClient = useQueryClient();
 
   const [draft, setDraft, clearDraft] = useFormDraft<DraftState>(DRAFT_KEY, INITIAL_DRAFT, {
-    sensitiveFields: ['appKey', 'appSecret', 'consumerKey'],
+    sensitiveFields: ['appKey', 'appSecret', 'consumerKey', 'apiToken', 'zoneApiToken'],
   });
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const isDirty = !!(draft.name || draft.appKey || draft.appSecret || draft.consumerKey);
+  const isCloudflare = draft.provider === 'CLOUDFLARE';
+  const isDirty = !!(draft.name || draft.appKey || draft.appSecret || draft.consumerKey || draft.apiToken || draft.zoneApiToken);
   const { confirmLeave } = useUnsavedChanges(isDirty);
 
   const createMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, Record<string, unknown>>({
@@ -60,6 +65,10 @@ export default function OvhCredentialNew() {
   const validate = (): FieldErrors => {
     const e: FieldErrors = {};
     if (!draft.name.trim()) e.name = t('ovh:form.nameRequired');
+    if (isCloudflare) {
+      if (!draft.apiToken.trim()) e.apiToken = t('ovh:cloudflare.tokenRequired');
+      return e;
+    }
     if (!draft.appKey.trim()) e.appKey = t('ovh:form.appKeyRequired');
     if (!draft.appSecret.trim()) e.appSecret = t('ovh:form.appSecretRequired');
     if (!draft.consumerKey.trim()) e.consumerKey = t('ovh:form.consumerKeyRequired');
@@ -71,13 +80,10 @@ export default function OvhCredentialNew() {
     const v = validate();
     setErrors(v);
     if (Object.keys(v).length > 0) return;
-    createMutation.mutate({
-      name: draft.name.trim(),
-      endpoint: draft.endpoint,
-      appKey: draft.appKey.trim(),
-      appSecret: draft.appSecret.trim(),
-      consumerKey: draft.consumerKey.trim(),
-    });
+    // Whitelisted payload per provider: never a field of the other provider (the API is strict).
+    createMutation.mutate(isCloudflare
+      ? { provider: 'CLOUDFLARE', name: draft.name.trim(), apiToken: draft.apiToken.trim(), ...(draft.zoneApiToken.trim() ? { zoneApiToken: draft.zoneApiToken.trim() } : {}) }
+      : { provider: 'OVH', name: draft.name.trim(), endpoint: draft.endpoint, appKey: draft.appKey.trim(), appSecret: draft.appSecret.trim(), consumerKey: draft.consumerKey.trim() });
   };
 
   const handleCancel = () => {
@@ -103,17 +109,39 @@ export default function OvhCredentialNew() {
           crumbs={[{ label: t('ovh:title'), to: '/ovh' }, { label: t('ovh:newCredential') }]}
         />
 
-        {/* How-to banner */}
-        <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">
-          <h3 className="text-blue-400 font-medium mb-2">{t('ovh:form.howToTitle')}</h3>
-          <ol className="text-sm text-content-secondary space-y-1 list-decimal list-inside">
-            <li>{t('ovh:form.howToStep1')}</li>
-            <li>{t('ovh:form.howToStep2')}</li>
-            <li>{t('ovh:form.howToStep3')}</li>
-          </ol>
-        </div>
+        {/* How-to banner, per provider */}
+        {isCloudflare ? (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-6" data-testid="cloudflare-help">
+            <h3 className="text-amber-300 font-medium mb-2">{t('ovh:cloudflare.howToTitle')}</h3>
+            <ol className="text-sm text-content-secondary space-y-1 list-decimal list-inside">
+              <li>{t('ovh:cloudflare.howToStep1')} <a href={CLOUDFLARE_TOKENS_URL} target="_blank" rel="noreferrer" className="text-primary-400 hover:underline">{CLOUDFLARE_TOKENS_URL}</a></li>
+              <li>{t('ovh:cloudflare.howToStep2')} <code className="font-mono text-content-primary">{CLOUDFLARE_PERMISSIONS.join(' + ')}</code></li>
+              <li>{t('ovh:cloudflare.howToStep3')}</li>
+            </ol>
+            <p className="text-xs text-amber-300 mt-2 font-medium">{t('ovh:cloudflare.neverGlobalKey')}</p>
+          </div>
+        ) : (
+          <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">
+            <h3 className="text-blue-400 font-medium mb-2">{t('ovh:form.howToTitle')}</h3>
+            <ol className="text-sm text-content-secondary space-y-1 list-decimal list-inside">
+              <li>{t('ovh:form.howToStep1')}</li>
+              <li>{t('ovh:form.howToStep2')}</li>
+              <li>{t('ovh:form.howToStep3')}</li>
+            </ol>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
+          {/* Provider */}
+          <div>
+            <label htmlFor="dns-provider" className="block text-sm text-content-secondary mb-1">{t('ovh:provider')}</label>
+            <select id="dns-provider" value={draft.provider}
+              onChange={(e) => { setDraft({ ...draft, provider: e.target.value as DnsProviderType }); setErrors({}); }}
+              className={`${INPUT_CLASS} ${INPUT_OK}`} disabled={busy}>
+              {PROVIDERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </select>
+          </div>
+
           {/* Name */}
           <div>
             <label htmlFor="ovh-name" className="block text-sm text-content-secondary mb-1">{t('ovh:general.name')} *</label>
@@ -124,6 +152,24 @@ export default function OvhCredentialNew() {
             {errors.name && <p id="ovh-name-error" className="text-xs text-red-400 mt-1">{errors.name}</p>}
           </div>
 
+          {isCloudflare ? (<>
+          <div>
+            <label htmlFor="cf-token" className="block text-sm text-content-secondary mb-1">{t('ovh:cloudflare.apiToken')} *</label>
+            <input id="cf-token" type="password" value={draft.apiToken} autoComplete="off"
+              onChange={(e) => set('apiToken', e.target.value)}
+              className={`${INPUT_CLASS} font-mono ${errors.apiToken ? INPUT_ERR : INPUT_OK}`} disabled={busy}
+              aria-invalid={!!errors.apiToken} />
+            {errors.apiToken && <p className="text-xs text-red-400 mt-1">{errors.apiToken}</p>}
+            <p className="text-xs text-content-muted mt-1">{t('ovh:cloudflare.apiTokenHint')}</p>
+          </div>
+          <div>
+            <label htmlFor="cf-zone-token" className="block text-sm text-content-secondary mb-1">{t('ovh:cloudflare.zoneApiToken')}</label>
+            <input id="cf-zone-token" type="password" value={draft.zoneApiToken} autoComplete="off"
+              onChange={(e) => set('zoneApiToken', e.target.value)}
+              className={`${INPUT_CLASS} font-mono ${INPUT_OK}`} disabled={busy} />
+            <p className="text-xs text-content-muted mt-1">{t('ovh:cloudflare.zoneApiTokenHint')}</p>
+          </div>
+          </>) : (<>
           {/* Endpoint */}
           <div>
             <label htmlFor="ovh-endpoint" className="block text-sm text-content-secondary mb-1">{t('ovh:general.endpoint')}</label>
@@ -163,6 +209,7 @@ export default function OvhCredentialNew() {
               aria-invalid={!!errors.consumerKey} />
             {errors.consumerKey && <p className="text-xs text-red-400 mt-1">{errors.consumerKey}</p>}
           </div>
+          </>)}
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-border">

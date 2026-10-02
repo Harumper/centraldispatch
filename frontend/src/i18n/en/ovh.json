@@ -52,5 +52,18 @@
     "deleteCredential": "Delete Credential",
     "unlinkDomainsFirst": "Used by the DynHost (OVH_API) of {{count}} domain(s): switch their DynHost or pick another credential in each domain’s DynHost tab before deleting.",
     "hubBlocked": "This credential is the ACME emission credential (hub): deleting it would stop every certificate issuance and renewal. Select another credential in Settings → ACME first."
+  },
+  "provider": "Provider",
+  "cloudflare": {
+    "howToTitle": "How to create a scoped Cloudflare API token",
+    "howToStep1": "Open",
+    "howToStep2": "Create a custom token with exactly these permissions on the zones you manage:",
+    "howToStep3": "Copy the token once: Cloudflare will not show it again.",
+    "neverGlobalKey": "Use a scoped API token — never the Global API Key.",
+    "apiToken": "API token",
+    "apiTokenHint": "Scoped token with Zone:Read + DNS:Edit on your zones. Stored encrypted.",
+    "zoneApiToken": "Zone API token (optional)",
+    "zoneApiTokenHint": "Only for two-token setups: a separate Zone:Read token used to list zones.",
+    "tokenRequired": "The Cloudflare API token is required"
   }
 }

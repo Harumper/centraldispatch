@@ -21,7 +21,7 @@ export default function OvhListItem({ credential: c }: { credential: OvhCredenti
       borderColor={c.isActive ? 'border-green-500/30' : 'border-red-500/30'}
       title={c.name}
       badges={[
-        { label: c.endpoint, className: 'bg-surface-tertiary text-content-secondary' },
+        { label: c.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${c.endpoint ?? 'ovh-eu'}`, className: 'bg-surface-tertiary text-content-secondary' },
         c.isActive
           ? { label: t('common:status.active'), className: 'bg-green-500/20 text-green-300' }
           : { label: t('common:status.inactive'), className: 'bg-red-500/20 text-red-300' },

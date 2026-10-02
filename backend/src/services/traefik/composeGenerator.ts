@@ -69,10 +69,10 @@ export interface InstanceForDeploy extends InstanceCertScope {
 
 /** OVH credential (decrypted fields) */
 export interface OvhCredential {
-  endpoint: string;
-  appKey: string;
-  appSecret: string;
-  consumerKey: string;
+  endpoint?: string | null;
+  appKey?: string | null;
+  appSecret?: string | null;
+  consumerKey?: string | null;
 }
 
 /** Credential context for DNS challenge environment variables */
@@ -120,7 +120,9 @@ function buildDnsEnvVars(credentialContext: CredentialContext, instance: Instanc
 
   // A2: only the DNS-01 resolver needs OVH_*. An instance whose domains are all
   // HTTP_PER_HOST declares no DNS-01 resolver → no credential in its env.
-  if (globalSettings?.acmeChallengeType === 'DNS' && ovhCredential && needsDnsResolver(instance)) {
+  // Multi-provider L1: a non-OVH hub is refused by the settings route; the guard here keeps the
+  // OVH_* block OVH-only (Cloudflare injection arrives with L2).
+  if (globalSettings?.acmeChallengeType === 'DNS' && ovhCredential && ovhCredential.appKey && needsDnsResolver(instance)) {
     env.push(`OVH_ENDPOINT=${ovhCredential.endpoint || 'ovh-eu'}`);
     env.push(`OVH_APPLICATION_KEY=${decrypt(ovhCredential.appKey)}`);
     env.push(`OVH_APPLICATION_SECRET=${decrypt(ovhCredential.appSecret)}`);

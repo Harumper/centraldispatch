@@ -7,7 +7,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
-const CRED = { id: '11111111-2222-4333-8444-555555555555', name: 'hub', endpoint: 'ovh-eu', appKey: 'k', appSecret: 's', consumerKey: 'c' };
+const CRED = { id: '11111111-2222-4333-8444-555555555555', name: 'hub', provider: 'OVH', endpoint: 'ovh-eu', appKey: 'k', appSecret: 's', consumerKey: 'c' };
 const listDomains = jest.fn<() => Promise<string[]>>();
 jest.unstable_mockModule('../src/services/ovhService.js', () => ({ default: { listDomains } }));
 
@@ -15,7 +15,7 @@ let stored: Record<string, unknown> = { id: 'default', ovhCredentialId: CRED.id,
 const upsert = jest.fn(async (args: { update: Record<string, unknown> }) => { stored = { ...stored, ...args.update }; return stored; });
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   appSettings: { upsert, findUnique: async () => stored, create: async () => stored },
-  ovhCredential: { findUnique: async ({ where }: { where: { id: string } }) => (where.id === CRED.id ? CRED : null) },
+  dnsCredential: { findUnique: async ({ where }: { where: { id: string } }) => (where.id === CRED.id ? CRED : null) },
   auditLog: { create: async () => ({}) },
   domain: { groupBy: async () => [{ certMode: 'DNS_WILDCARD', _count: { _all: 11 } }, { certMode: 'HTTP_PER_HOST', _count: { _all: 2 } }] },
 } }));

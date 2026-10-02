@@ -24,7 +24,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   traefikInstance: { findUnique: async () => db.instance, delete: instanceDelete },
   domain: { updateMany: async () => ({}), findMany: domainFindMany },
   traefikConfig: { deleteMany: async () => ({}) },
-  ovhCredential: { findUnique: async () => ({ id: 'k1', name: 'hub' }), delete: credentialDelete },
+  dnsCredential: { findUnique: async () => ({ id: 'k1', name: 'hub' }), delete: credentialDelete },
   middlewarePreset: { findUnique: async ({ where }: { where: { name: string } }) => ({ name: where.name, isSystem: false }), delete: presetDelete },
   route: { findMany: async () => db.routesUsingPreset },
 } }));

@@ -47,8 +47,8 @@ export type CertCheckStatus = 'OK' | 'EXPIRING' | 'DEFAULT_CERT' | 'STAGING' | '
 /** Split-DNS S4: outcome of the scheduled local-resolution check. */
 export type LocalCheckStatus = 'OK' | 'TXT_MISSING' | 'CASCADE_LEAK' | 'DNS_DOWN' | 'ERROR';
 export type AcmeChallengeType = 'HTTP' | 'DNS';
-/** Only OVH is wired end-to-end (A2): its credentials are injected into the ACME emitter. */
-export type DnsProviderType = 'OVH';
+/** DNS credential providers (multi-provider L1). Only OVH is injected into the ACME emitter until L2. */
+export type DnsProviderType = 'OVH' | 'CLOUDFLARE';
 export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
 
 // Models
@@ -317,13 +317,12 @@ export interface User {
   updatedAt: string;
 }
 
+/** A DNS provider credential (OVH keys or Cloudflare scoped token). Secrets never leave the API. */
 export interface OvhCredential {
   id: string;
   name: string;
-  appKey: string;
-  appSecret: string;
-  consumerKey: string;
-  endpoint: string;
+  provider: DnsProviderType;
+  endpoint?: string | null;
   isActive: boolean;
   lastUsedAt?: string | null;
   lastError?: string | null;

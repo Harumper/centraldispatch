@@ -38,7 +38,7 @@ async function computeStaticDrift(instance: { id: string; role: string; parentId
     getSettings().catch(() => null),
     prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true } }, children: { select: { domains: { select: { certMode: true } } } } } }),
   ]);
-  const ovhCredential = settings?.ovhCredentialId ? await prisma.ovhCredential.findUnique({ where: { id: settings.ovhCredentialId } }).catch(() => null) : null;
+  const ovhCredential = settings?.ovhCredentialId ? await prisma.dnsCredential.findUnique({ where: { id: settings.ovhCredentialId } }).catch(() => null) : null;
   const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [], domains: withEps?.domains ?? [], children: withEps?.children ?? [] });
   return evaluateStaticDrift({
     labels: inspect.Config?.Labels,

@@ -52,5 +52,18 @@
     "deleteCredential": "Supprimer l'identifiant",
     "unlinkDomainsFirst": "Utilisé par le DynHost (OVH_API) de {{count}} domaine(s) : changez leur DynHost ou choisissez un autre identifiant dans l’onglet DynHost de chaque domaine avant de supprimer.",
     "hubBlocked": "Cet identifiant est l'identifiant d'émission ACME (hub) : le supprimer arrêterait l'émission et le renouvellement de tous les certificats. Choisissez d'abord un autre identifiant dans Réglages → ACME."
+  },
+  "provider": "Fournisseur",
+  "cloudflare": {
+    "howToTitle": "Créer un jeton API Cloudflare à portée limitée",
+    "howToStep1": "Ouvrir",
+    "howToStep2": "Créer un jeton personnalisé avec exactement ces permissions sur vos zones :",
+    "howToStep3": "Copier le jeton une seule fois : Cloudflare ne le réaffiche pas.",
+    "neverGlobalKey": "Utilisez un jeton API à portée limitée, jamais la Global API Key.",
+    "apiToken": "Jeton API",
+    "apiTokenHint": "Jeton limité à Zone:Read + DNS:Edit sur vos zones. Stocké chiffré.",
+    "zoneApiToken": "Jeton API de zone (optionnel)",
+    "zoneApiTokenHint": "Seulement pour une configuration à deux jetons : un jeton Zone:Read séparé pour lister les zones.",
+    "tokenRequired": "Le jeton API Cloudflare est requis"
   }
 }

@@ -15,7 +15,8 @@ function InfoCard({ label, value }: InfoCardProps) {
 export interface CredentialDetail {
   id: string;
   name: string;
-  endpoint: string;
+  provider?: 'OVH' | 'CLOUDFLARE';
+  endpoint?: string | null;
   isActive: boolean;
   lastUsedAt?: string | null;
   lastError?: string | null;
@@ -66,7 +67,8 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
         {!isEditing ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <InfoCard label={t('ovh:general.name')} value={credential.name} />
-            <InfoCard label={t('ovh:general.endpoint')} value={credential.endpoint} />
+            <InfoCard label={t('ovh:provider')} value={credential.provider === 'CLOUDFLARE' ? 'Cloudflare' : 'OVH'} />
+            {credential.provider !== 'CLOUDFLARE' && <InfoCard label={t('ovh:general.endpoint')} value={credential.endpoint ?? 'ovh-eu'} />}
             <InfoCard label={t('ovh:general.status')} value={credential.isActive ? t('common:status.active') : t('common:status.inactive')} />
             <InfoCard label={t('ovh:general.created')} value={formatDate(credential.createdAt)} />
             <InfoCard label={t('ovh:general.lastUsed')} value={credential.lastUsedAt ? formatDate(credential.lastUsedAt) : t('common:never')} />

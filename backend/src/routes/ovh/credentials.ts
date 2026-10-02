@@ -5,20 +5,25 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import ovhService from '../../services/ovhService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
-import { CreateOvhCredentialSchema, UpdateOvhCredentialSchema } from '../../schemas/ovh.js';
+import { CreateDnsCredentialBodySchema, UpdateDnsCredentialSchema, foreignFields } from '../../schemas/ovh.js';
+import cloudflareService from '../../services/cloudflareService.js';
 import { getSettings } from '../../services/appSettingsService.js';
 import { dependencyConflict, type Dependency } from '../../utils/deletionGuard.js';
 import { realCredentialUsageWhere } from '../../utils/credentialUsage.js';
 
 const router = Router();
 
-// Get all OVH credentials
+/** Public shape: never a secret (appKey/appSecret/consumerKey/apiToken/zoneApiToken stay in the DB). */
+const PUBLIC_SELECT = { id: true, name: true, provider: true, endpoint: true, isActive: true, lastUsedAt: true, lastError: true, createdAt: true, updatedAt: true } as const;
+
+// Get all DNS credentials (any provider)
 router.get('/credentials', async (req, res) => {
   try {
-    const credentials = await prisma.ovhCredential.findMany({
+    const credentials = await prisma.dnsCredential.findMany({
       select: {
         id: true,
         name: true,
+        provider: true,
         endpoint: true,
         isActive: true,
         lastUsedAt: true,
@@ -38,11 +43,12 @@ router.get('/credentials', async (req, res) => {
 // Get credential by ID (without secrets)
 router.get('/credentials/:id', async (req, res) => {
   try {
-    const credential = await prisma.ovhCredential.findUnique({
+    const credential = await prisma.dnsCredential.findUnique({
       where: { id: req.params.id },
       select: {
         id: true,
         name: true,
+        provider: true,
         endpoint: true,
         isActive: true,
         lastUsedAt: true,
@@ -68,38 +74,20 @@ router.get('/credentials/:id', async (req, res) => {
   }
 });
 
-// Create OVH credential
-router.post('/credentials', requirePermission('ovh:write'), validateBody(CreateOvhCredentialSchema), async (req, res) => {
+// Create a DNS credential (OVH or Cloudflare; a body without `provider` is OVH)
+router.post('/credentials', requirePermission('ovh:write'), validateBody(CreateDnsCredentialBodySchema), async (req, res) => {
   try {
-    const { name, appKey, appSecret, consumerKey, endpoint } = req.body;
+    const body = req.body as import('../../schemas/ovh.js').CreateDnsCredentialInput;
+    const data = body.provider === 'CLOUDFLARE'
+      ? { name: body.name, provider: 'CLOUDFLARE' as const, apiToken: encrypt(body.apiToken), zoneApiToken: encrypt(body.zoneApiToken) ?? null, endpoint: null }
+      : { name: body.name, provider: 'OVH' as const, appKey: encrypt(body.appKey) ?? '', appSecret: encrypt(body.appSecret) ?? '', consumerKey: encrypt(body.consumerKey) ?? '', endpoint: body.endpoint || 'ovh-eu' };
 
-    if (!name || !appKey || !appSecret || !consumerKey) {
-      return res.status(400).json({
-        error: 'name, appKey, appSecret, and consumerKey are required'
-      });
-    }
-
-    const credential = await prisma.ovhCredential.create({
-      data: {
-        name,
-        appKey: encrypt(appKey) ?? '',
-        appSecret: encrypt(appSecret) ?? '',
-        consumerKey: encrypt(consumerKey) ?? '',
-        endpoint: endpoint || 'ovh-eu'
-      },
-      select: {
-        id: true,
-        name: true,
-        endpoint: true,
-        isActive: true,
-        createdAt: true
-      }
-    });
+    const credential = await prisma.dnsCredential.create({ data, select: PUBLIC_SELECT });
 
     await logAudit({
       action: AuditAction.CREATE,
       category: AuditCategory.OVH,
-      resourceType: 'OvhCredential',
+      resourceType: 'DnsCredential',
       resourceId: credential.id,
       resourceName: credential.name,
       userId: req.session?.user?.id
@@ -115,35 +103,33 @@ router.post('/credentials', requirePermission('ovh:write'), validateBody(CreateO
   }
 });
 
-// Update OVH credential
-router.put('/credentials/:id', requirePermission('ovh:write'), validateBody(UpdateOvhCredentialSchema), async (req, res) => {
+// Update a DNS credential: name/isActive, and the secrets of ITS provider only
+router.put('/credentials/:id', requirePermission('ovh:write'), validateBody(UpdateDnsCredentialSchema), async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, appKey, appSecret, consumerKey, endpoint, isActive } = req.body;
+    const body = req.body as import('../../schemas/ovh.js').UpdateDnsCredentialInput;
+    const existing = await prisma.dnsCredential.findUnique({ where: { id }, select: { provider: true } });
+    if (!existing) return res.status(404).json({ error: 'Credential not found' });
+    const foreign = foreignFields(existing.provider, body as Record<string, unknown>);
+    if (foreign.length > 0) return res.status(400).json({ error: `Field(s) ${foreign.join(', ')} do not belong to a ${existing.provider} credential` });
 
-    const updates: Record<string, unknown> = { name, endpoint, isActive };
+    const updates: Record<string, unknown> = { name: body.name, isActive: body.isActive };
+    if (existing.provider === 'OVH') {
+      updates.endpoint = body.endpoint;
+      if (body.appKey) updates.appKey = encrypt(body.appKey);
+      if (body.appSecret) updates.appSecret = encrypt(body.appSecret);
+      if (body.consumerKey) updates.consumerKey = encrypt(body.consumerKey);
+    } else {
+      if (body.apiToken) updates.apiToken = encrypt(body.apiToken);
+      if (body.zoneApiToken) updates.zoneApiToken = encrypt(body.zoneApiToken);
+    }
 
-    // Only update secrets if provided
-    if (appKey) updates.appKey = encrypt(appKey);
-    if (appSecret) updates.appSecret = encrypt(appSecret);
-    if (consumerKey) updates.consumerKey = encrypt(consumerKey);
-
-    const credential = await prisma.ovhCredential.update({
-      where: { id },
-      data: updates,
-      select: {
-        id: true,
-        name: true,
-        endpoint: true,
-        isActive: true,
-        updatedAt: true
-      }
-    });
+    const credential = await prisma.dnsCredential.update({ where: { id }, data: updates, select: PUBLIC_SELECT });
 
     await logAudit({
       action: AuditAction.UPDATE,
       category: AuditCategory.OVH,
-      resourceType: 'OvhCredential',
+      resourceType: 'DnsCredential',
       resourceId: credential.id,
       resourceName: credential.name,
       userId: req.session?.user?.id
@@ -156,7 +142,7 @@ router.put('/credentials/:id', requirePermission('ovh:write'), validateBody(Upda
   }
 });
 
-// Delete OVH credential
+// Delete a DNS credential
 router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, res) => {
   try {
     const { id } = req.params;
@@ -176,18 +162,18 @@ router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, r
       deps.push({ kind: 'domains using it for DynHost (OVH_API)', count: domains.length, items: domains, hint: 'Switch their DynHost to another mode or pick another credential in each domain\'s DynHost tab first.' });
     }
     if (deps.length > 0) {
-      const name = (await prisma.ovhCredential.findUnique({ where: { id }, select: { name: true } }))?.name ?? id;
+      const name = (await prisma.dnsCredential.findUnique({ where: { id }, select: { name: true } }))?.name ?? id;
       return dependencyConflict(res, `credential "${name}"`, deps);
     }
 
-    const credential = await prisma.ovhCredential.delete({
+    const credential = await prisma.dnsCredential.delete({
       where: { id }
     });
 
     await logAudit({
       action: AuditAction.DELETE,
       category: AuditCategory.OVH,
-      resourceType: 'OvhCredential',
+      resourceType: 'DnsCredential',
       resourceId: id,
       resourceName: credential.name,
       userId: req.session?.user?.id
@@ -200,12 +186,12 @@ router.delete('/credentials/:id', requirePermission('ovh:delete'), async (req, r
   }
 });
 
-// Test OVH connection
+// Test the credential against its provider (OVH: GET /domain/zone; Cloudflare: token verify)
 router.post('/credentials/:id/test', requirePermission('ovh:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
-    const credential = await prisma.ovhCredential.findUnique({
+    const credential = await prisma.dnsCredential.findUnique({
       where: { id }
     });
 
@@ -213,10 +199,10 @@ router.post('/credentials/:id/test', requirePermission('ovh:write'), async (req,
       return res.status(404).json({ error: 'Credential not found' });
     }
 
-    const result = await ovhService.testConnection(credential);
+    const result = credential.provider === 'CLOUDFLARE' ? await cloudflareService.verifyToken(credential) : await ovhService.testConnection(credential);
 
     // Update last used
-    await prisma.ovhCredential.update({
+    await prisma.dnsCredential.update({
       where: { id },
       data: {
         lastUsedAt: new Date(),
@@ -231,12 +217,12 @@ router.post('/credentials/:id/test', requirePermission('ovh:write'), async (req,
   }
 });
 
-// List domains from OVH
+// List the zones of the credential's account (OVH zones or Cloudflare zones)
 router.get('/credentials/:id/domains', async (req, res) => {
   try {
     const { id } = req.params;
 
-    const credential = await prisma.ovhCredential.findUnique({
+    const credential = await prisma.dnsCredential.findUnique({
       where: { id }
     });
 
@@ -244,9 +230,9 @@ router.get('/credentials/:id/domains', async (req, res) => {
       return res.status(404).json({ error: 'Credential not found' });
     }
 
-    const domains = await ovhService.listDomains(credential);
+    const domains = credential.provider === 'CLOUDFLARE' ? await cloudflareService.listZones(credential) : await ovhService.listDomains(credential);
 
-    await prisma.ovhCredential.update({
+    await prisma.dnsCredential.update({
       where: { id },
       data: { lastUsedAt: new Date() }
     });

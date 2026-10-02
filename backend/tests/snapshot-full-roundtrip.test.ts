@@ -46,7 +46,7 @@ const fakePrisma = {
   middlewarePreset: { findMany: async () => [] },
   dnsRecord: { findMany: async () => [] },
   traefikInstance: { findMany: async () => [], findUnique: async ({ where }: { where: { id: string } }) => (where.id === 'inst-1' ? { id: 'inst-1' } : null) },
-  ovhCredential: { findUnique: async () => ({ id: 'ovh-1' }) },
+  dnsCredential: { findUnique: async () => ({ id: 'ovh-1' }) },
 };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: fakePrisma, prisma: fakePrisma }));
 jest.unstable_mockModule('../src/services/snapshot/matching.js', () => ({

@@ -79,7 +79,7 @@ export default function OvhCredentialDetail() {
   const startEditing = () => {
     if (!credential) return;
     setEditName(credential.name);
-    setEditEndpoint(credential.endpoint);
+    setEditEndpoint(credential.endpoint ?? 'ovh-eu');
     setIsEditing(true);
   };
 

@@ -19,7 +19,7 @@ router.get('/domains/:domain/records', async (req, res) => {
       return res.status(400).json({ error: 'credentialId is required' });
     }
 
-    const credential = await prisma.ovhCredential.findUnique({
+    const credential = await prisma.dnsCredential.findUnique({
       where: { id: credentialId }
     });
 
@@ -45,7 +45,7 @@ router.post('/domains/:domain/records', requirePermission('dns:write'), validate
       return res.status(400).json({ error: 'credentialId is required' });
     }
 
-    const credential = await prisma.ovhCredential.findUnique({
+    const credential = await prisma.dnsCredential.findUnique({
       where: { id: credentialId }
     });
 
@@ -87,7 +87,7 @@ router.delete('/domains/:domain/records/:recordId', requirePermission('dns:delet
       return res.status(400).json({ error: 'credentialId is required' });
     }
 
-    const credential = await prisma.ovhCredential.findUnique({
+    const credential = await prisma.dnsCredential.findUnique({
       where: { id: credentialId }
     });
 

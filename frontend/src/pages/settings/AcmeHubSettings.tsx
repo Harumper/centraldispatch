@@ -74,7 +74,8 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
         <select id="acme-credential" value={credentialId} className={inputClass}
           onChange={(e) => { setCredentialId(e.target.value); setDirty(true); }}>
           <option value="">Select the emission credential…</option>
-          {credentials?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint})</option>)}
+          {/* L1: the emission hub stays OVH until L2 injects the other providers. */}
+          {credentials?.filter((c) => c.provider !== 'CLOUDFLARE').map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint ?? 'ovh-eu'})</option>)}
         </select>
         {(!credentials || credentials.length === 0) && (
           <p className="text-xs text-yellow-400 mt-1">No OVH credentials configured. Add one in the OVH Credentials page.</p>

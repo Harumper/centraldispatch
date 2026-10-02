@@ -3,10 +3,10 @@ import { decrypt } from '../utils/encryption.js';
 import prisma from '../config/database.js';
 
 interface OvhCredential {
-  endpoint?: string;
-  appKey: string;
-  appSecret: string;
-  consumerKey: string;
+  endpoint?: string | null;
+  appKey?: string | null;
+  appSecret?: string | null;
+  consumerKey?: string | null;
   name?: string;
 }
 
@@ -58,6 +58,8 @@ interface OvhClient {
 
 class OvhService {
   getClient(credential: OvhCredential): OvhClient {
+    // Multi-provider L1: the columns are nullable (a Cloudflare credential has none of them).
+    if (!credential.appKey || !credential.appSecret || !credential.consumerKey) throw new Error('Not an OVH credential (missing OVH API keys)');
     return new (Ovh as unknown as new (opts: Record<string, string>) => OvhClient)({
       endpoint: credential.endpoint || 'ovh-eu',
       appKey: decrypt(credential.appKey) || '',

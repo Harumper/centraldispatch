@@ -80,7 +80,7 @@ describe('checkBlocker', () => {
 describe('GET /domains/check-blocker (route)', () => {
   it('validates the name and returns the service result', async () => {
     const { jest } = await import('@jest/globals');
-    jest.unstable_mockModule('../src/config/database.js', () => ({ default: { appSettings: { findUnique: async () => null }, ovhCredential: { findUnique: async () => null } } }));
+    jest.unstable_mockModule('../src/config/database.js', () => ({ default: { appSettings: { findUnique: async () => null }, dnsCredential: { findUnique: async () => null } } }));
     jest.unstable_mockModule('../src/services/dnsService.js', () => ({ default: { isLocalDomain: () => false } }));
     jest.unstable_mockModule('../src/services/ovhService.js', () => ({ default: { listDomains: async () => [] } }));
     jest.unstable_mockModule('../src/services/acme/authoritativeResolver.js', () => ({

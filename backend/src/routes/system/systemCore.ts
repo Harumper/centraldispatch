@@ -91,7 +91,7 @@ router.get('/database', async (req, res) => {
       prisma.domain.count(),
       prisma.dnsRecord.count(),
       prisma.route.count(),
-      prisma.ovhCredential.count(),
+      prisma.dnsCredential.count(),
       prisma.auditLog.count(),
       prisma.userPreference.count()
     ]);

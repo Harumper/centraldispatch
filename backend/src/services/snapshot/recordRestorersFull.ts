@@ -40,16 +40,19 @@ export async function restoreOvhCredential(raw: Record<string, unknown>, ctx: Ct
   const name = raw.name as string;
   if (!name) { ctx.counter.skipped++; return; }
   const db = ctx.db ?? prisma;
-  const existing = await db.ovhCredential.findUnique({ where: { name } });
+  const existing = await db.dnsCredential.findUnique({ where: { name } });
   if (existing) { ctx.ids?.ovhCredentials.set(name, existing.id); ctx.counter.skipped++; return; }
   if (ctx.options.dryRun) { ctx.ids?.ovhCredentials.set(name, `dry-run:${name}`); ctx.counter.created++; return; }
-  const created = await db.ovhCredential.create({
+  const created = await db.dnsCredential.create({
     data: {
       name,
-      appKey: raw.appKey as string,
-      appSecret: raw.appSecret as string,
-      consumerKey: raw.consumerKey as string,
-      endpoint: (raw.endpoint as string) || 'ovh-eu',
+      provider: ((raw.provider as string) || 'OVH') as 'OVH' | 'CLOUDFLARE',
+      appKey: (raw.appKey as string | null) ?? null,
+      appSecret: (raw.appSecret as string | null) ?? null,
+      consumerKey: (raw.consumerKey as string | null) ?? null,
+      endpoint: raw.provider && raw.provider !== 'OVH' ? null : ((raw.endpoint as string) || 'ovh-eu'),
+      apiToken: (raw.apiToken as string | null) ?? null,
+      zoneApiToken: (raw.zoneApiToken as string | null) ?? null,
       isActive: (raw.isActive as boolean) ?? true,
     },
   });
