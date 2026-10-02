@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import ReactFlow, {
   Background,
   Controls,
@@ -117,6 +117,9 @@ export default function Canvas() {
 
   // Layout Lot 2: measure → relayout → reveal; fitView once on the first reveal and on each domain change.
   useMeasuredLayout(selectedDomain);
+
+  // A3: a window whose node/edge left the canvas (view or domain switch, deletion, SSE refetch) closes itself.
+  useEffect(() => { win.prune(nodes, edges); }, [nodes, edges, win]);
 
   // Lot 3: an alerting node opens the tab that fixes it (runtime states read from the
   // react-query cache the nodes already filled); a healthy node opens the default view.

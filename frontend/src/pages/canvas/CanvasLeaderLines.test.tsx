@@ -16,7 +16,7 @@ function setup(windows: CanvasWindowState[]) {
   node.getBoundingClientRect = () => rect(100, 100, 240, 160) as DOMRect;
   root.appendChild(node);
   document.body.appendChild(root);
-  const api: CanvasWindowsApi = { windows, open: vi.fn(), close: vi.fn(), closeLast: vi.fn(), focus: vi.fn(), move: vi.fn(), containerRef: { current: root } };
+  const api: CanvasWindowsApi = { windows, open: vi.fn(), close: vi.fn(), closeLast: vi.fn(), focus: vi.fn(), move: vi.fn(), prune: vi.fn(), containerRef: { current: root } };
   // React owns its own mount point: the fake node wrapper stays a sibling inside the container.
   const view = render(<CanvasWindowsContext.Provider value={api}><CanvasLeaderLines /></CanvasWindowsContext.Provider>, { container: root.appendChild(document.createElement('div')) });
   return { root, view, api };

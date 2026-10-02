@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
-import { useCanvasWindows, windowIdFor, initialPosition, clampPosition, MAX_WINDOWS, WINDOW_W } from './useCanvasWindows';
+import { useCanvasWindows, windowIdFor, initialPosition, clampPosition, pruneWindows, MAX_WINDOWS, WINDOW_W } from './useCanvasWindows';
 import type { PopoverSelection } from './canvasSelection';
 
 const container = { left: 100, top: 50, right: 1380, bottom: 850, width: 1280, height: 800 };
@@ -29,6 +29,41 @@ describe('pure helpers', () => {
   it('clampPosition keeps a dragged window inside the container', () => {
     expect(clampPosition(-50, -50, container)).toEqual({ x: 0, y: 0 });
     expect(clampPosition(5000, 5000, container)).toEqual({ x: 1280 - WINDOW_W, y: 800 - 48 });
+  });
+});
+
+describe('A3 — orphan cleanup', () => {
+  const flowSel = { instanceId: 'm', instanceName: 'm', filter: { service: 'service-dispatcher-x' }, title: '', subtitle: '', links: {} };
+  const windows = [
+    { id: 'container:a:traefik', selection: cont('a'), source: { kind: 'node' as const, nodeId: 'traefik-a' }, x: 10, y: 20, z: 1 },
+    { id: 'domain:d1', selection: dom('d1'), source: { kind: 'node' as const, nodeId: 'domain-d1' }, x: 300, y: 40, z: 2 },
+    { id: windowIdFor({ kind: 'flow', sel: flowSel }), selection: { kind: 'flow' as const, sel: flowSel }, source: { kind: 'flow' as const, x: 1, y: 2 }, x: 600, y: 60, z: 3 },
+  ];
+  it('pruneWindows keeps windows whose node / edge flow is still on the canvas, at the same position; drops the others', () => {
+    const all = pruneWindows(windows, [{ id: 'traefik-a' }, { id: 'domain-d1' }], [{ data: { flow: flowSel } }]);
+    expect(all.map(w => w.id)).toEqual(windows.map(w => w.id));
+    expect(all[1]).toMatchObject({ x: 300, y: 40 });
+    // domain view switch: the domain node is gone, the edge is rebuilt with the same flow → its window stays
+    expect(pruneWindows(windows, [{ id: 'traefik-a' }], [{ data: { flow: { ...flowSel } } }]).map(w => w.id)).toEqual(['container:a:traefik', windows[2].id]);
+    // the edge disappears too (no flow data) → flow window closed
+    expect(pruneWindows(windows, [{ id: 'traefik-a' }], [{ data: { state: 'healthy' } }]).map(w => w.id)).toEqual(['container:a:traefik']);
+    expect(pruneWindows(windows, [], [])).toEqual([]);
+  });
+  it('the hook closes orphaned windows when prune is called with the new canvas (SSE deletion, view change)', () => {
+    const { result } = renderHook(() => useCanvasWindows());
+    act(() => { result.current.open(cont('a'), anchor(rect(0, 0)), { kind: 'node', nodeId: 'traefik-a' }); result.current.open(dom('d1'), anchor(rect(300, 0)), { kind: 'node', nodeId: 'domain-d1' }); });
+    const before = result.current.windows;
+    act(() => result.current.prune([{ id: 'traefik-a' }, { id: 'domain-d1' }], []));
+    expect(result.current.windows).toBe(before); // nothing to do → same state object, no re-render storm
+    act(() => result.current.prune([{ id: 'traefik-a' }], []));
+    expect(result.current.windows.map(w => w.id)).toEqual(['container:a:traefik']);
+    expect(result.current.windows[0]).toMatchObject({ x: before[0].x, y: before[0].y });
+  });
+  it('FIFO is strict: five openings leave exactly the last three, in opening order', () => {
+    const { result } = renderHook(() => useCanvasWindows());
+    act(() => { for (const id of ['a', 'b', 'c', 'd', 'e']) result.current.open(cont(id), anchor(rect(0, 0)), { kind: 'node', nodeId: `n-${id}` }); });
+    expect(result.current.windows.map(w => w.id)).toEqual(['container:c:traefik', 'container:d:traefik', 'container:e:traefik']);
+    expect(result.current.windows).toHaveLength(MAX_WINDOWS);
   });
 });
 

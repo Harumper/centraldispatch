@@ -4,10 +4,13 @@
  * z-order. Opening an element already shown brings its window to front instead of duplicating;
  * at most MAX_WINDOWS are kept (oldest closed first). A window opens next to its element, then
  * the user drags it anywhere. Esc closes the most recently opened one; an outside click closes
- * nothing (that is what lets several stay open).
+ * nothing (that is what lets several stay open). A3: a window whose element left the canvas
+ * (view/domain switch, deletion, SSE-driven refetch) is closed automatically — no ghost window.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { Edge, Node } from 'reactflow';
 import type { PopoverSelection, Anchor } from './canvasSelection';
+import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 
 export const MAX_WINDOWS = 3;
 export const WINDOW_W = 320;
@@ -41,6 +44,18 @@ export function initialPosition(anchor: Rect, container: Rect): { x: number; y: 
   return { x: clamp(x, MARGIN, Math.max(MARGIN, maxX)), y: clamp(y, MARGIN, maxY) };
 }
 
+/** Windows whose source still exists on the canvas: a node by id, an edge flow by its window id. Positions untouched. */
+export function pruneWindows(windows: readonly CanvasWindowState[], nodes: readonly Pick<Node, 'id'>[], edges: readonly Pick<Edge, 'data'>[]): CanvasWindowState[] {
+  const nodeIds = new Set(nodes.map(n => n.id));
+  const flowIds = new Set<string>();
+  for (const e of edges) {
+    const flow = (e.data as { flow?: EdgeFlowSelection } | undefined)?.flow;
+    if (flow) flowIds.add(windowIdFor({ kind: 'flow', sel: flow }));
+  }
+  const kept = windows.filter(w => (w.source.kind === 'node' ? nodeIds.has(w.source.nodeId) : flowIds.has(w.id)));
+  return kept.length === windows.length ? [...windows] : kept;
+}
+
 export function clampPosition(x: number, y: number, container: Rect): { x: number; y: number } {
   return { x: clamp(x, 0, Math.max(0, container.width - WINDOW_W)), y: clamp(y, 0, Math.max(0, container.height - 48)) };
 }
@@ -53,6 +68,8 @@ export interface CanvasWindowsApi {
   closeLast: () => void;
   focus: (id: string) => void;
   move: (id: string, x: number, y: number) => void;
+  /** Close the windows whose element is no longer on the canvas (call when nodes/edges change). */
+  prune: (nodes: readonly Pick<Node, 'id'>[], edges: readonly Pick<Edge, 'data'>[]) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -90,13 +107,17 @@ export function useCanvasWindows(): CanvasWindowsApi {
     setWindows(ws => ws.map(w => (w.id === id ? { ...w, x: p.x, y: p.y } : w)));
   }, []);
 
+  const prune = useCallback((nodes: readonly Pick<Node, 'id'>[], edges: readonly Pick<Edge, 'data'>[]) => {
+    setWindows(ws => { const kept = pruneWindows(ws, nodes, edges); return kept.length === ws.length ? ws : kept; });
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeLast(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [closeLast]);
 
-  return { windows, open, close, closeLast, focus, move, containerRef };
+  return { windows, open, close, closeLast, focus, move, prune, containerRef };
 }
 
 export const CanvasWindowsContext = createContext<CanvasWindowsApi | null>(null);

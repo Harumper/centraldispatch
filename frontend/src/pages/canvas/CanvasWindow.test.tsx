@@ -8,7 +8,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 
 const api = (): CanvasWindowsApi => ({
   windows: [{ id: 'w1', selection: { kind: 'container', sel: { instanceId: 'i', target: 'traefik', title: 'i' } }, source: { kind: 'node', nodeId: 'traefik-i' }, x: 100, y: 40, z: 2 }],
-  open: vi.fn(), close: vi.fn(), closeLast: vi.fn(), focus: vi.fn(), move: vi.fn(),
+  open: vi.fn(), close: vi.fn(), closeLast: vi.fn(), focus: vi.fn(), move: vi.fn(), prune: vi.fn(),
   containerRef: { current: { getBoundingClientRect: () => ({ left: 10, top: 20 }) } as unknown as HTMLDivElement },
 });
 
