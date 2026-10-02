@@ -65,3 +65,6 @@ coverage/
 
 # Generated configs
 traefik-config/active/
+
+# Internal audits (real infrastructure details) — kept locally, never published
+docs/audit/

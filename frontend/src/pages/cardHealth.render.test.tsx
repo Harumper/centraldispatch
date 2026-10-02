@@ -26,8 +26,8 @@ const domain = (over: Partial<DomainWithCounts> = {}): DomainWithCounts => ({
 } as DomainWithCounts);
 
 const instance = (over: Partial<TraefikInstance> = {}): TraefikInstance => ({
-  id: 'i1', name: 'app-demo', role: 'DISPATCHER', status: 'RUNNING', configDirty: false,
-  containerName: 'traefik-app-demo', httpPort: 80, httpsPort: 443, domains: [], ...over,
+  id: 'i1', name: 'alpha', role: 'DISPATCHER', status: 'RUNNING', configDirty: false,
+  containerName: 'traefik-alpha', httpPort: 80, httpsPort: 443, domains: [], ...over,
 } as TraefikInstance);
 
 function card(el: React.ReactElement): HTMLElement {

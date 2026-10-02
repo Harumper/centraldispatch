@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
   checkBlocker: vi.fn(),
   saveConfig: vi.fn(async () => ({ data: {} })),
   setupLocal: vi.fn(async () => ({ data: {} })),
-  settings: { acmeDelegationZone: 'example.test' } as Record<string, unknown>,
+  settings: { acmeDelegationZone: 'example.net' } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
   domainApi: { createDomain: api.createDomain, checkDelegation: api.checkDelegation, checkBlocker: api.checkBlocker },
@@ -32,7 +32,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: st
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
-const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.test', managedByHub: false, expectedCname: '_acme-challenge.example.test', foundCname: '_acme-challenge.example.test', delegated: true, nameservers: ['ns1'], warning: null };
+const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.net', managedByHub: false, expectedCname: '_acme-challenge.example.net', foundCname: '_acme-challenge.example.net', delegated: true, nameservers: ['ns1'], warning: null };
 const MISSING = { ...DELEGATED, foundCname: null, delegated: false };
 // L3: acmeCredentialId null = hub delegation (the default), always on the wire.
 const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, acmeCredentialId: null };
@@ -62,7 +62,7 @@ async function fillStep1(name = 'example.fr') {
 }
 
 describe('DomainNew wizard', () => {
-  beforeEach(() => { sessionStorage.clear(); api.createDomain.mockClear(); api.saveConfig.mockClear(); api.setupLocal.mockClear(); api.checkDelegation.mockReset(); api.checkBlocker.mockReset(); toast.error.mockClear(); api.settings = { acmeDelegationZone: 'example.test' }; });
+  beforeEach(() => { sessionStorage.clear(); api.createDomain.mockClear(); api.saveConfig.mockClear(); api.setupLocal.mockClear(); api.checkDelegation.mockReset(); api.checkBlocker.mockReset(); toast.error.mockClear(); api.settings = { acmeDelegationZone: 'example.net' }; });
 
   it('happy path: delegation verified → creates with the legacy payload and opens the domain', async () => {
     api.checkDelegation.mockResolvedValue({ data: DELEGATED });
@@ -70,7 +70,7 @@ describe('DomainNew wizard', () => {
     await next(); expect(onStep('domain')).toBe(true); // name required
     await fillStep1(); await next(); expect(onStep('routing')).toBe(true);
     await next(); expect(onStep('challenge')).toBe(true);
-    expect(await screen.findByTestId('expected-cname')).toHaveTextContent('_acme-challenge.example.fr CNAME _acme-challenge.example.test');
+    expect(await screen.findByTestId('expected-cname')).toHaveTextContent('_acme-challenge.example.fr CNAME _acme-challenge.example.net');
     await next(); expect(onStep('challenge')).toBe(true); // verify first
     await userEvent.click(screen.getByRole('button', { name: /challenge.verify$/ }));
     await screen.findByRole('status');

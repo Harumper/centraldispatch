@@ -30,7 +30,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn(), loading: vi.fn(() => 't') } }));
 
-const base = { id: 'i1', name: 'corp-demo', role: 'DISPATCHER', status: 'RUNNING', parentId: 'm1', containerName: 'traefik-corp-demo', httpPort: 80, httpsPort: 443, domains: [], wafEnabled: false, autoUpdate: false, entryPoints: [] };
+const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', status: 'RUNNING', parentId: 'm1', containerName: 'traefik-beta', httpPort: 80, httpsPort: 443, domains: [], wafEnabled: false, autoUpdate: false, entryPoints: [] };
 const renderPage = (entry = '/containers/i1') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <ConfirmProvider><MemoryRouter initialEntries={[entry]}>
@@ -45,7 +45,7 @@ describe('InstanceDetail layout contract', () => {
 
   it('running dispatcher: green status icon, role + status badges, lifecycle actions, WAF tab, no YAML tab', async () => {
     const { container } = renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: 'corp-demo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'beta' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(container.querySelector('.p-3.rounded-xl.bg-green-500\\/20')).not.toBeNull();
     // Role/status also appear in the config card: take the header badges (spans with the badge classes).
@@ -62,7 +62,7 @@ describe('InstanceDetail layout contract', () => {
     state.instance = { ...base, role: 'MASTER', parentId: null, status: 'STOPPED' };
     state.perms = ['traefik:admin'];
     const { container } = renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     expect(container.querySelector('.p-3.rounded-xl.bg-surface-tertiary')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'containers:start' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'containers:stop' })).toBeNull();
@@ -77,7 +77,7 @@ describe('InstanceDetail layout contract', () => {
 
   it('clicking the Preview tab still loads the config preview; Back goes to the list', async () => {
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(screen.getByRole('tab', { name: 'containers:tabs.configPreview' }));
     await waitFor(() => expect(state.getConfigPreview).toHaveBeenCalledWith('i1'));
     expect(screen.getByRole('tab', { name: 'containers:tabs.configPreview' })).toHaveAttribute('aria-selected', 'true');
@@ -106,7 +106,7 @@ describe('InstanceDetail layout contract', () => {
     first.unmount();
     state.drift = { recreateRequired: false, reasons: [], detectedBy: 'labels' };
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     await waitFor(() => expect(screen.queryByTestId('static-drift')).toBeNull());
   });
 });

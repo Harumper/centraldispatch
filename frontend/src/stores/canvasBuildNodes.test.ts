@@ -1,6 +1,6 @@
 /**
  * Canvas builder: every master output (direct dispatcher or WAF branch) uses
- * the bus edge; every other layer keeps the default smoothstep. Checked on a app-demo-like topology
+ * the bus edge; every other layer keeps the default smoothstep. Checked on a alpha-like topology
  * (one dispatcher behind a WAF, one direct) and on a WAF-free topology.
  */
 import { describe, it, expect } from 'vitest';
@@ -11,11 +11,11 @@ import type { TraefikInstance, Domain, Service } from '../types/models';
 
 const master = { id: 'm', name: 'master', role: 'MASTER', parentId: null, status: 'RUNNING' } as unknown as TraefikInstance;
 const protectedDispatcher = {
-  id: 'pp', name: 'app-demo', role: 'DISPATCHER', parentId: 'm', status: 'RUNNING',
-  wafEnabled: true, wafContainerName: 'waf-app-demo', wafMode: 'BLOCK', wafLevel: 'MEDIUM',
+  id: 'pp', name: 'alpha', role: 'DISPATCHER', parentId: 'm', status: 'RUNNING',
+  wafEnabled: true, wafContainerName: 'waf-alpha', wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 } as unknown as TraefikInstance;
-const directDispatcher = { id: 'js', name: 'demo-site', role: 'DISPATCHER', parentId: 'm', status: 'RUNNING' } as unknown as TraefikInstance;
-const domain = { id: 'd1', name: 'app-demo.fr', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp' } as unknown as Domain;
+const directDispatcher = { id: 'js', name: 'main', role: 'DISPATCHER', parentId: 'm', status: 'RUNNING' } as unknown as TraefikInstance;
+const domain = { id: 'd1', name: 'alpha.example.test', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp' } as unknown as Domain;
 
 const typeOf = (edges: { id: string; type?: string }[], id: string) => edges.find(e => e.id === id)?.type;
 /** Default metrics: what the builder uses when no measured heights are injected (Lot 1). */
@@ -49,7 +49,7 @@ describe('buildCanvasFromApi — edge types', () => {
   it('domain block nodes carry their Traefik flow descriptor (master routers of the domain) for the domain popover', async () => {
     const { nodes } = await buildCanvasFromApi([master, directDispatcher], [{ ...domain, traefikId: 'js' } as Domain], [], null, 'global', false);
     const d = nodes.find(n => n.id === 'domain-d1')!;
-    expect(d.data.flow).toMatchObject({ instanceId: 'm', filter: { routers: ['router-app-demo-fr-root', 'router-app-demo-fr-wildcard', 'router-app-demo-fr-host-*'] }, links: { domainId: 'd1' } });
+    expect(d.data.flow).toMatchObject({ instanceId: 'm', filter: { routers: ['router-alpha-example-test-root', 'router-alpha-example-test-wildcard', 'router-alpha-example-test-host-*'] }, links: { domainId: 'd1' } });
   });
 
   it('domain block nodes carry the localZone flag (S2) for the Local DNS badge', async () => {

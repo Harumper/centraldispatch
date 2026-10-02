@@ -42,11 +42,11 @@ const { collectSnapshot } = await import('../src/services/snapshot/snapshotColle
 const { RestoreSnapshotSchema } = await import('../src/schemas/snapshot.js');
 
 const INSTANCE = {
-  id: 'old-i', name: 'corp-demo', description: 'Lab dispatcher', role: 'DISPATCHER', status: 'RUNNING', autoUpdate: true,
-  containerName: 'traefik-corp-demo', httpPort: 8080, httpsPort: 8443, dashboardPort: 9000, metricsPort: 8082,
+  id: 'old-i', name: 'beta', description: 'Lab dispatcher', role: 'DISPATCHER', status: 'RUNNING', autoUpdate: true,
+  containerName: 'traefik-beta', httpPort: 8080, httpsPort: 8443, dashboardPort: 9000, metricsPort: 8082,
   positionX: 640, positionY: 220, configDirty: true, lastConfigAppliedAt: NOW,
   dockerEnabled: true, dockerNetwork: 'traefik_network', dockerExposedByDefault: true,
-  wafEnabled: true, wafContainerName: 'waf-corp-demo', wafMode: 'DETECT', wafLevel: 'HIGH', wafPort: 8090,
+  wafEnabled: true, wafContainerName: 'waf-beta', wafMode: 'DETECT', wafLevel: 'HIGH', wafPort: 8090,
   wafExclusions: [{ path: '/api/upload', ruleIds: ['942100'], description: 'Upload', target: 'ARGS:payload' }],
   customConfig: 'http:\n  middlewares:\n    x:\n      headers: {}\n', externalNetworks: ['cd-ext-lan', 'cd-ext-dmz'],
   parentId: null, parent: null, config: null, createdAt: NOW, updatedAt: NOW,
@@ -56,7 +56,7 @@ const INSTANCE = {
     { id: 'e3', traefikId: 'old-i', name: 'ssh', port: 2222, transport: 'TCP', routingMode: 'TCP_PASSTHROUGH', tlsEnabled: false, certResolver: null, proxyProtocol: false, forwardedHeaders: true, readTimeoutSec: 0, writeTimeoutSec: 0, idleTimeoutSec: 0, description: 'sni passthrough', createdAt: NOW, updatedAt: NOW },
   ],
 };
-const DOMAIN = { id: 'old-d', name: 'lab.example.test', description: null, provider: 'OVH', syncStatus: 'OK', traefikId: 'old-i', traefik: { name: 'corp-demo' }, positionX: 0, positionY: 0, autoSync: false, lastSyncAt: null, syncError: null, forceHttps: true, wwwRedirect: 'NONE', certificateType: 'LETSENCRYPT', wildcardSans: [], ovhCredentialId: null, ovhCredential: null, createdAt: NOW, updatedAt: NOW };
+const DOMAIN = { id: 'old-d', name: 'lab.example.test', description: null, provider: 'OVH', syncStatus: 'OK', traefikId: 'old-i', traefik: { name: 'beta' }, positionX: 0, positionY: 0, autoSync: false, lastSyncAt: null, syncError: null, forceHttps: true, wwwRedirect: 'NONE', certificateType: 'LETSENCRYPT', wildcardSans: [], ovhCredentialId: null, ovhCredential: null, createdAt: NOW, updatedAt: NOW };
 const RECORDS = [
   { id: 'r1', domainId: 'old-d', domain: { name: 'lab.example.test' }, subdomain: 'pve', type: 'A', value: '203.0.113.10', ttl: 300, priority: null, ovhRecordId: '999', status: 'SYNCED', traefikEnabled: true, createdAt: NOW, updatedAt: NOW },
   { id: 'r2', domainId: 'old-d', domain: { name: 'lab.example.test' }, subdomain: '@', type: 'MX', value: 'mail.example.test.', ttl: 3600, priority: 10, ovhRecordId: null, status: 'LOCAL_ONLY', traefikEnabled: false, createdAt: NOW, updatedAt: NOW },
@@ -85,7 +85,7 @@ describe('complete instance round-trip on a fresh database', () => {
     expect(payload.dnsRecords[0]).not.toHaveProperty('ovhRecordId');
 
     const stats = await restoreSnapshot(payload);
-    const inst = byName('traefikInstance', 'corp-demo');
+    const inst = byName('traefikInstance', 'beta');
     const FIELDS = ['name', 'description', 'role', 'containerName', 'httpPort', 'httpsPort', 'dashboardPort', 'metricsPort', 'dockerEnabled', 'dockerNetwork',
       'dockerExposedByDefault', 'wafEnabled', 'wafMode', 'wafLevel', 'wafPort', 'wafExclusions', 'customConfig', 'externalNetworks', 'autoUpdate', 'positionX', 'positionY'];
     expect(pick(inst, FIELDS)).toEqual(pick(INSTANCE as unknown as Row, FIELDS));
@@ -107,7 +107,7 @@ describe('complete instance round-trip on a fresh database', () => {
 
   it('existing instance → skipped with its entry points untouched; existing DNS record identity → skipped', async () => {
     const { payload } = await captureFromSourceDb();
-    store.traefikInstance.push({ id: 'keep', name: 'corp-demo' }); store.entryPoint.push({ id: 'k1', traefikId: 'keep', name: 'web', port: 80, transport: 'TCP' });
+    store.traefikInstance.push({ id: 'keep', name: 'beta' }); store.entryPoint.push({ id: 'k1', traefikId: 'keep', name: 'web', port: 80, transport: 'TCP' });
     store.domain.push({ id: 'dkeep', name: 'lab.example.test' }); store.dnsRecord.push({ id: 'rk', domainId: 'dkeep', subdomain: 'pve', type: 'A', value: 'old' });
     const stats = await restoreSnapshot(payload, { confirmed: true });
     expect(stats.instances.skipped).toBe(1);

@@ -10,7 +10,7 @@ import express from 'express';
 import request from 'supertest';
 
 const db = {
-  instance: { id: 'i1', name: 'corp-demo', containerName: 'traefik-corp-demo', wafContainerName: null, domains: [] as Array<{ id: string; name: string }>, children: [] as Array<{ id: string; name: string }>, parent: null },
+  instance: { id: 'i1', name: 'beta', containerName: 'traefik-beta', wafContainerName: null, domains: [] as Array<{ id: string; name: string }>, children: [] as Array<{ id: string; name: string }>, parent: null },
   domainsOfCredential: [] as Array<{ id: string; name: string }>,
   domainsIssuing: [] as Array<{ id: string; name: string }>,
   routesUsingPreset: [] as Array<{ id: string; name: string }>,
@@ -77,9 +77,9 @@ describe('OVH credential deletion', () => {
     expect(credentialDelete).not.toHaveBeenCalled();
   });
   it('domain using it via DynHost OVH_API → 409 naming the real usage; another credential as hub + no real usage → deleted', async () => {
-    db.domainsOfCredential = [{ id: 'd1', name: 'city-demo.com' }];
+    db.domainsOfCredential = [{ id: 'd1', name: 'gamma.example.test' }];
     const r = await request(app).delete('/ovh/credentials/k1').expect(409);
-    expect(r.body.dependencies[0]).toMatchObject({ kind: 'domains using it for DynHost (OVH_API)', count: 1, items: [{ id: 'd1', name: 'city-demo.com' }] });
+    expect(r.body.dependencies[0]).toMatchObject({ kind: 'domains using it for DynHost (OVH_API)', count: 1, items: [{ id: 'd1', name: 'gamma.example.test' }] });
     expect(r.body.dependencies[0].hint).toMatch(/DynHost tab/);
     db.domainsOfCredential = []; settings = { acmeCredentialId: 'other' };
     await request(app).delete('/ovh/credentials/k1').expect(200);

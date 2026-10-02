@@ -32,37 +32,37 @@ beforeEach(() => { listDomains.mockReset(); upsert.mockClear(); stored = { id: '
 
 describe('PUT /settings — acmeDelegationZone', () => {
   it('zone managed by the emission credential → saved (normalized), verification ok', async () => {
-    listDomains.mockResolvedValue(['example.test', 'other.fr']);
-    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.com.' }).expect(200);
-    expect(res.body.acmeDelegationZone).toBe('example.test');
+    listDomains.mockResolvedValue(['example.net', 'other.fr']);
+    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'Example.NET.' }).expect(200);
+    expect(res.body.acmeDelegationZone).toBe('example.net');
     expect(res.body.zoneVerification).toEqual({ status: 'ok' });
-    expect(upsert.mock.calls[0][0].update.acmeDelegationZone).toBe('example.test');
+    expect(upsert.mock.calls[0][0].update.acmeDelegationZone).toBe('example.net');
   });
 
   it('zone outside the account → 400 naming the credential and its zones, nothing saved', async () => {
-    listDomains.mockResolvedValue(['example.test']);
-    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.net' }).expect(400);
+    listDomains.mockResolvedValue(['example.net']);
+    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'delta.example.test' }).expect(400);
     expect(res.body.error).toMatch(/not managed by credential "hub"/);
-    expect(res.body.error).toMatch(/example\.test/);
+    expect(res.body.error).toMatch(/example\.net/);
     expect(upsert).not.toHaveBeenCalled();
   });
 
   it('OVH unreachable → 200, settings saved, warning "unverified" carried to the UI', async () => {
     listDomains.mockRejectedValue(new Error('ECONNRESET'));
-    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.test' }).expect(200);
+    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.net' }).expect(200);
     expect(res.body.zoneVerification).toEqual({ status: 'unverified', reason: 'ECONNRESET' });
     expect(upsert).toHaveBeenCalledTimes(1);
   });
 
   it('OVH too slow → bounded timeout, saved with warning', async () => {
-    const v = await verifyDelegationZone('example.test', () => new Promise(() => {}), 20);
+    const v = await verifyDelegationZone('example.net', () => new Promise(() => {}), 20);
     expect(v.status).toBe('unverified');
     if (v.status === 'unverified') expect(v.reason).toMatch(/20ms/);
   });
 
   it('no emission credential at all → 400 asking to select it first', async () => {
     stored = { ...stored, acmeCredentialId: null };
-    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.test' }).expect(400);
+    const res = await request(app).put('/settings').send({ acmeDelegationZone: 'example.net' }).expect(400);
     expect(res.body.error).toMatch(/Select the OVH emission credential/);
   });
 
@@ -78,8 +78,8 @@ describe('PUT /settings — acmeDelegationZone', () => {
 
 describe('A4 — DNS-01 emission follows the hub credential (no global radio)', () => {
   it('saving a hub credential selects DNS/OVH; clearing it falls back to HTTP', async () => {
-    listDomains.mockResolvedValue(['example.test']);
-    await request(app).put('/settings').send({ acmeCredentialId: CRED.id, acmeDelegationZone: 'example.test' }).expect(200);
+    listDomains.mockResolvedValue(['example.net']);
+    await request(app).put('/settings').send({ acmeCredentialId: CRED.id, acmeDelegationZone: 'example.net' }).expect(200);
     expect(upsert.mock.calls.at(-1)?.[0].update).toMatchObject({ acmeChallengeType: 'DNS', dnsProvider: 'OVH' });
     await request(app).put('/settings').send({ acmeCredentialId: null }).expect(200);
     expect(upsert.mock.calls.at(-1)?.[0].update).toMatchObject({ acmeChallengeType: 'HTTP', dnsProvider: null });
@@ -90,12 +90,12 @@ describe('A4 — DNS-01 emission follows the hub credential (no global radio)', 
 
 describe('GET /settings/acme-status', () => {
   it('names the emission credential and the hub zone', async () => {
-    stored = { ...stored, acmeDelegationZone: 'example.test' };
+    stored = { ...stored, acmeDelegationZone: 'example.net' };
     const res = await request(app).get('/settings/acme-status').expect(200);
-    expect(res.body).toMatchObject({ configured: true, challengeType: 'DNS', dnsProvider: 'OVH', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test' });
+    expect(res.body).toMatchObject({ configured: true, challengeType: 'DNS', dnsProvider: 'OVH', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.net' });
   });
   it('Lot A1: exposes the DNS-01-configured state (hub credential + zone) and the per-mode domain counts', async () => {
-    stored = { ...stored, acmeDelegationZone: 'example.test' };
+    stored = { ...stored, acmeDelegationZone: 'example.net' };
     let res = await request(app).get('/settings/acme-status').expect(200);
     expect(res.body.dns01Configured).toBe(true);
     expect(res.body.certModes).toEqual({ DNS_WILDCARD: 11, HTTP_PER_HOST: 2 });

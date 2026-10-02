@@ -85,7 +85,7 @@ describe('HostRegexp anchoring', () => {
   });
 
   it('master wildcard + redirect wildcard routers', () => {
-    const master = { role: 'MASTER', parentId: null, entryPoints: eps, domains: [], children: [{ name: 'corp-demo', containerName: 'traefik-corp-demo', wafEnabled: false, wafContainerName: null, wafPort: 8080, entryPoints: [{ routingMode: 'HTTP', port: 80 }], domains: [domain] }] };
+    const master = { role: 'MASTER', parentId: null, entryPoints: eps, domains: [], children: [{ name: 'beta', containerName: 'traefik-beta', wafEnabled: false, wafContainerName: null, wafPort: 8080, entryPoints: [{ routingMode: 'HTTP', port: 80 }], domains: [domain] }] };
     const http = (dyn.generateDynamicConfig(master as never, { globalSettings: null }) as { http: { routers: Record<string, { rule: string }> } }).http;
     for (const name of ['router-example-test-wildcard', 'redirect-example-test-wildcard']) {
       const rule = http.routers[name].rule;

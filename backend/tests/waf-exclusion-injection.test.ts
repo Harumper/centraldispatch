@@ -25,7 +25,7 @@ const { UpdateWafExclusionsSchema } = await import('../src/schemas/traefikEntryP
 const { generateExclusionsConfig } = await import('../src/services/waf/wafConfigGenerator.js');
 
 const dispatcher = (exclusions: unknown[]) => ({
-  id: 'd1', name: 'corp-demo', containerName: 'traefik-corp-demo', wafLevel: 'MEDIUM', wafMode: 'BLOCK', wafExclusions: exclusions,
+  id: 'd1', name: 'beta', containerName: 'traefik-beta', wafLevel: 'MEDIUM', wafMode: 'BLOCK', wafExclusions: exclusions,
 });
 const parse = (exclusions: unknown[]) => UpdateWafExclusionsSchema.safeParse({ exclusions });
 const LEGIT = { path: '/api/upload', ruleIds: ['942100', 920420], description: 'Upload endpoint (JSON body)', target: 'ARGS:payload' };

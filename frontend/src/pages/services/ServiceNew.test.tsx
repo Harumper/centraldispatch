@@ -17,7 +17,7 @@ import {
 } from '../../test/legacyServicePayloads';
 
 const BE = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', host: '10.0.0.5', name: 'nas' };
-const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'app-demo.fr' };
+const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'alpha.example.test' };
 const BACKENDS = [BE] as unknown as Backend[];
 const DOMAINS = [DOM] as unknown as Domain[];
 
@@ -90,7 +90,7 @@ describe('regression: ONE click on Next must never submit the wizard', () => {
   it('the node that received the click on step 2 is NOT reused as the submit button: it stays type=button and leaves the DOM', async () => {
     sessionStorage.setItem('pendingBackendId', BE.id);
     renderPage();
-    await userEvent.type(nameInput(), 'app-demo');
+    await userEvent.type(nameInput(), 'alpha');
     setNumber(screen.getByPlaceholderText('Port'), '3000');
     await next();
     await pickDomain();
@@ -109,7 +109,7 @@ describe('regression: ONE click on Next must never submit the wizard', () => {
   it('a submit fired right after the step change (same gesture) is refused synchronously; Create works once settled', async () => {
     sessionStorage.setItem('pendingBackendId', BE.id);
     renderPage();
-    await userEvent.type(nameInput(), 'app-demo');
+    await userEvent.type(nameInput(), 'alpha');
     setNumber(screen.getByPlaceholderText('Port'), '3000');
     await next();
     await pickDomain();
@@ -131,7 +131,7 @@ describe('wizard walk-through — payload equality with the legacy page', () => 
     sessionStorage.setItem('pendingBackendId', BE.id);
     renderPage();
     expect(onStep(1)).toBe(true);
-    await userEvent.type(nameInput(), 'app-demo');
+    await userEvent.type(nameInput(), 'alpha');
     setNumber(screen.getByPlaceholderText('Port'), '3000');
     await next();
     await pickDomain();
@@ -140,7 +140,7 @@ describe('wizard walk-through — payload equality with the legacy page', () => 
     await create();
 
     await waitFor(() => expect(api.createRoute).toHaveBeenCalledTimes(1));
-    const form = legacy({ name: 'app-demo', domainId: DOM.id, backends: [{ backendId: BE.id, host: '', port: 3000, protocol: 'http', weight: 1, ephemeral: false }] });
+    const form = legacy({ name: 'alpha', domainId: DOM.id, backends: [{ backendId: BE.id, host: '', port: 3000, protocol: 'http', weight: 1, ephemeral: false }] });
     expect(api.createService).toHaveBeenCalledWith(legacyCreateService(form));
     expect(api.createRoute).toHaveBeenCalledWith(legacyCreateRoute(form, DOMAINS, 'svc-1', BACKENDS));
   });

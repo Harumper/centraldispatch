@@ -12,7 +12,7 @@ import type { TraefikInstance, InstanceVersionInfo } from '../../types/models';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 const instance = {
-  id: 'i1', name: 'corp-demo', role: 'DISPATCHER', status: 'RUNNING', containerName: 'traefik-corp-demo',
+  id: 'i1', name: 'beta', role: 'DISPATCHER', status: 'RUNNING', containerName: 'traefik-beta',
   parentId: 'm1', httpPort: 80, httpsPort: 443, domains: [{}, {}], dockerNetwork: null,
 } as unknown as TraefikInstance;
 const master = { id: 'm1', name: 'master' } as unknown as TraefikInstance;
@@ -27,7 +27,7 @@ function renderBlock(versionInfo?: InstanceVersionInfo, updateAvailable?: boolea
 
 const running: InstanceVersionInfo = {
   version: 'v3.7.13', image: 'traefik:v3.7.13', imageId: 'sha256:abcdef0123456789deadbeef', status: 'RUNNING',
-  networks: ['cd-ctrl-corp-demo', 'cd-ext-lan'],
+  networks: ['cd-ctrl-beta', 'cd-ext-lan'],
 };
 
 describe('ConfigSection', () => {
@@ -46,7 +46,7 @@ describe('ConfigSection', () => {
 
   it('lists the REAL networks instead of the dead Docker Network column', () => {
     renderBlock(running, false);
-    expect(screen.getByText('cd-ctrl-corp-demo, cd-ext-lan')).toBeInTheDocument();
+    expect(screen.getByText('cd-ctrl-beta, cd-ext-lan')).toBeInTheDocument();
     expect(screen.queryByText('containers:config.dockerNetwork')).toBeNull();
     expect(screen.queryByText('N/A')).toBeNull();
   });

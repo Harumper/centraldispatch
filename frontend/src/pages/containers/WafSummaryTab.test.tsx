@@ -6,13 +6,13 @@ import { MemoryRouter } from 'react-router-dom';
 import WafSummaryTab from './WafSummaryTab';
 import type { TraefikInstance } from '../../types/models';
 
-const api = vi.hoisted(() => ({ getWafStatus: vi.fn(async () => ({ data: { enabled: true, status: 'RUNNING', network: 'cd-ctrl-corp-demo' } })) }));
+const api = vi.hoisted(() => ({ getWafStatus: vi.fn(async () => ({ data: { enabled: true, status: 'RUNNING', network: 'cd-ctrl-beta' } })) }));
 vi.mock('../../services/api', () => ({ traefikApi: api }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 const base = {
-  id: 'i1', name: 'corp-demo', role: 'DISPATCHER', containerName: 'traefik-corp-demo',
-  wafEnabled: true, wafContainerName: 'waf-corp-demo', wafMode: 'DETECT', wafLevel: 'HIGH',
+  id: 'i1', name: 'beta', role: 'DISPATCHER', containerName: 'traefik-beta',
+  wafEnabled: true, wafContainerName: 'waf-beta', wafMode: 'DETECT', wafLevel: 'HIGH',
   entryPoints: [{ name: 'web', port: 80, routingMode: 'HTTP' }],
 } as unknown as TraefikInstance;
 
@@ -31,7 +31,7 @@ describe('WafSummaryTab', () => {
     expect(screen.getByLabelText('containers:waf.mode')).toBeDisabled();
     expect(screen.getByLabelText('containers:waf.mode')).toHaveValue('DETECT');
     expect(screen.getByLabelText('containers:waf.paranoiaLevel')).toHaveValue('HIGH');
-    expect(await screen.findByText('cd-ctrl-corp-demo')).toBeInTheDocument();
+    expect(await screen.findByText('cd-ctrl-beta')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /containers:waf.manageOnPage/ })).toHaveAttribute('href', '/waf/i1');
     // Nothing that mutates: no save, no deploy/redeploy/remove, no exclusions editor.
     expect(screen.queryByText('common:save')).toBeNull();

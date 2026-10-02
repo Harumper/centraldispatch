@@ -6,7 +6,7 @@ const UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 function valid() {
   const v = defaultValues();
-  v.service.name = 'app-demo';
+  v.service.name = 'alpha';
   v.service.backends = [{ backendId: UUID, host: '', port: 3000, protocol: 'http', weight: 1 }];
   return v;
 }

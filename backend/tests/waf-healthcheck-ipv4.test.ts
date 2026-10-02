@@ -25,8 +25,8 @@ const { createContainer } = await import('../src/services/waf/wafConfigGenerator
 describe('WAF container health check', () => {
   it('overrides the image HEALTHCHECK with an IPv4 probe on the configured wafPort', async () => {
     await createContainer(
-      { id: 'd1', name: 'corp-demo', containerName: 'traefik-corp-demo', wafLevel: 'MEDIUM', wafMode: 'BLOCK', wafPort: 8090 } as never,
-      'waf-corp-demo', 'cd-ctrl-traefik-corp-demo', 'http://traefik-corp-demo:80', '/app/traefik-instances/traefik-corp-demo/waf/exclusions.conf'
+      { id: 'd1', name: 'beta', containerName: 'traefik-beta', wafLevel: 'MEDIUM', wafMode: 'BLOCK', wafPort: 8090 } as never,
+      'waf-beta', 'cd-ctrl-traefik-beta', 'http://traefik-beta:80', '/app/traefik-instances/traefik-beta/waf/exclusions.conf'
     );
     const hc = created[0].Healthcheck as { Test: string[]; Interval: number; Timeout: number; StartPeriod: number; Retries: number };
     expect(hc.Test).toEqual(['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://127.0.0.1:8090/healthz || exit 1']);

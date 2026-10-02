@@ -15,7 +15,7 @@ vi.mock('../../services/api', () => ({ traefikApi: new Proxy({}, { get: (_t, pro
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
-const base = { id: 'i1', name: 'corp-demo', role: 'DISPATCHER', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'MEDIUM', domains: [{ id: 'd1', name: 'corp-demo.fr' }] } as unknown as TraefikInstance;
+const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'MEDIUM', domains: [{ id: 'd1', name: 'beta.example.test' }] } as unknown as TraefikInstance;
 const running = { data: { status: 'RUNNING', routesTotal: 2 }, isLoading: false, isError: false } as unknown as UseQueryResult<WafStatusData>;
 
 function Location() { const l = useLocation(); return <div data-testid="loc">{l.pathname}</div>; }
@@ -37,10 +37,10 @@ describe('WafDispatcherRow (U1)', () => {
 
   it('clicking the row (a domain sub-row) opens /waf/:id; the name link goes there too; the icon links to the instance page', async () => {
     renderRow();
-    expect(screen.getByRole('link', { name: /corp-demo$/ })).toHaveAttribute('href', '/waf/i1');
+    expect(screen.getByRole('link', { name: /beta$/ })).toHaveAttribute('href', '/waf/i1');
     expect(screen.getByRole('link', { name: 'waf:overview.openInstance' })).toHaveAttribute('href', '/containers/i1');
     expect(screen.getByTestId('waf-row-i1')).toHaveClass('cursor-pointer');
-    await userEvent.setup().click(screen.getByText('corp-demo.fr'));
+    await userEvent.setup().click(screen.getByText('beta.example.test'));
     expect(at()).toBe('/waf/i1');
   });
 

@@ -10,13 +10,13 @@ import type { AppSettings } from '../../types/models';
 const api = vi.hoisted(() => ({
   updateSettings: vi.fn(async (d: Record<string, unknown>): Promise<{ data: Record<string, unknown> }> => ({ data: { ...d, zoneVerification: { status: 'ok' } } })),
   getCredentials: vi.fn(async () => ({ data: [{ id: 'c1', name: 'hub', provider: 'OVH', endpoint: 'ovh-eu' }, { id: 'c2', name: 'frere', provider: 'OVH', endpoint: 'ovh-ca' }, { id: 'c3', name: 'cf-hub', provider: 'CLOUDFLARE', endpoint: null }] })),
-  listDomains: vi.fn(async () => ({ data: ['example.test', 'other.fr'] })),
+  listDomains: vi.fn(async () => ({ data: ['example.net', 'other.fr'] })),
 }));
 vi.mock('../../services/api', () => ({ settingsApi: { updateSettings: api.updateSettings }, ovhApi: { getCredentials: api.getCredentials, listDomains: api.listDomains } }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
-const settings = { acmeCredentialId: 'c1', acmeDelegationZone: 'example.test', acmeChallengeType: 'DNS', dnsProvider: 'OVH' } as unknown as AppSettings;
+const settings = { acmeCredentialId: 'c1', acmeDelegationZone: 'example.net', acmeChallengeType: 'DNS', dnsProvider: 'OVH' } as unknown as AppSettings;
 const renderIt = (s = settings) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter><AcmeHubSettings appSettings={s} /></MemoryRouter>
@@ -33,7 +33,7 @@ describe('AcmeHubSettings', () => {
     expect(screen.getByText('hub (ovh-eu)')).toBeInTheDocument();
     expect(screen.getByText('cf-hub (Cloudflare)')).toBeInTheDocument(); // L2: a Cloudflare hub is selectable
     expect(select.value).toBe('c1');
-    expect(screen.getByLabelText(/Hub zone/)).toHaveValue('example.test');
+    expect(screen.getByLabelText(/Hub zone/)).toHaveValue('example.net');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button', { name: /Save Emission Settings/ })).toBeDisabled();
   });
@@ -45,7 +45,7 @@ describe('AcmeHubSettings', () => {
     await userEvent.selectOptions(select, 'c2');
     expect(screen.getByRole('alert')).toHaveTextContent(/redeployed/);
     await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ acmeCredentialId: 'c2', acmeDelegationZone: 'example.test' }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ acmeCredentialId: 'c2', acmeDelegationZone: 'example.net' }));
     expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/redeploy the Master/));
   });
 

@@ -88,7 +88,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
           Public domains delegate with <code>_acme-challenge.&lt;domain&gt; CNAME _acme-challenge.&lt;hub zone&gt;</code>.
           Saving checks the zone exists in the credential&apos;s account, not that it is the right one.
         </p>
-        <input id="acme-zone" type="text" value={zone} list="acme-zone-suggestions" placeholder="example.test" className={inputClass}
+        <input id="acme-zone" type="text" value={zone} list="acme-zone-suggestions" placeholder="hub.example.com" className={inputClass}
           onChange={(e) => { setZone(e.target.value); setDirty(true); }} disabled={!credentialId} />
         <datalist id="acme-zone-suggestions">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
       </div>

@@ -1,0 +1,9 @@
+# Internal material never shipped in archives / exports (git archive, GitHub source zips).
+# The public history itself is cleaned with git filter-repo (see the publication plan).
+docs/audit/        export-ignore
+backend/backups/   export-ignore
+.claude/           export-ignore
+CLAUDE.md          export-ignore
+FEATURES_TODO.md   export-ignore
+*.bak              export-ignore
+.gitattributes     export-ignore

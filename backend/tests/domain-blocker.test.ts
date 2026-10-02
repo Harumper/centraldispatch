@@ -19,15 +19,15 @@ function fake(opts: { ns: Record<string, string[]>; txt?: Record<string, Record<
     resolve4On: async (ip, n) => { const v = opts.a?.[ip]?.[n]; if (!v) throw dnsErr('ENOTFOUND'); return v; },
   };
 }
-const NS = { 'example.test': ['dns1.ovh', 'ns1.ovh'] }; // ips 10.0.0.8 / 10.0.0.7
-const NAME = 'lab.example.test';
-const PROBE = 'probe-x.lab.example.test';
+const NS = { 'example.net': ['dns1.ovh', 'ns1.ovh'] }; // ips 10.0.0.8 / 10.0.0.7
+const NAME = 'lab.example.net';
+const PROBE = 'probe-x.lab.example.net';
 const deps = (resolver: ResolverPort) => ({ resolver, probeLabel: () => 'probe-x', publicResolvers: ['1.1.1.1', '8.8.8.8'] });
 
 describe('checkBlocker', () => {
   it('TXT on every authoritative NS + NXDOMAIN everywhere → ok, label/zone/expected TXT filled', async () => {
-    const r = await checkBlocker('LAB.example.test.', deps(fake({ ns: NS, txt: { '10.0.0.8': { [NAME]: [BLOCKER_TXT_VALUE] }, '10.0.0.7': { [NAME]: [BLOCKER_TXT_VALUE] } } })));
-    expect(r).toMatchObject({ name: NAME, label: 'lab', parentZone: 'example.test', expectedTxt: BLOCKER_TXT_VALUE, txtPresent: true, txtValue: BLOCKER_TXT_VALUE, cascadeAuthoritative: 'nxdomain', ok: true, warning: null });
+    const r = await checkBlocker('LAB.example.net.', deps(fake({ ns: NS, txt: { '10.0.0.8': { [NAME]: [BLOCKER_TXT_VALUE] }, '10.0.0.7': { [NAME]: [BLOCKER_TXT_VALUE] } } })));
+    expect(r).toMatchObject({ name: NAME, label: 'lab', parentZone: 'example.net', expectedTxt: BLOCKER_TXT_VALUE, txtPresent: true, txtValue: BLOCKER_TXT_VALUE, cascadeAuthoritative: 'nxdomain', ok: true, warning: null });
     expect(r.cascadePublic).toEqual([{ resolver: '1.1.1.1', result: 'nxdomain' }, { resolver: '8.8.8.8', result: 'nxdomain' }]);
     expect(r.nameservers).toEqual(['dns1.ovh', 'ns1.ovh']);
     expect(r.probeName).toBe(PROBE);
@@ -61,7 +61,7 @@ describe('checkBlocker', () => {
   });
 
   it('apex → explicit warning; unknown parent zone → authoritative lookup failed, public plane still probed', async () => {
-    const apex = await checkBlocker('example.test', deps(fake({ ns: NS })));
+    const apex = await checkBlocker('example.net', deps(fake({ ns: NS })));
     expect(apex.warning).toMatch(/apex/);
     const unknown = await checkBlocker('lab.unknown.example', deps(fake({ ns: {} })));
     expect(unknown.warning).toMatch(/authoritative lookup failed/);
@@ -88,13 +88,13 @@ describe('GET /domains/check-blocker (route)', () => {
       findAuthoritativeNameservers: async () => ({ zone: 'x', hosts: [], ips: [] }), resolveCnameAuthoritative: async () => ({ zone: 'x', nameservers: [], perNameserver: [], values: [] }),
     }));
     jest.unstable_mockModule('../src/services/dns/blockerCheck.js', () => ({
-      checkBlocker: async (name: string) => ({ name, label: 'lab', parentZone: 'example.test', txtPresent: true, ok: true, cascadeAuthoritative: 'nxdomain', cascadePublic: [{ resolver: '1.1.1.1', result: 'nxdomain' }, { resolver: '8.8.8.8', result: 'nxdomain' }] }),
+      checkBlocker: async (name: string) => ({ name, label: 'lab', parentZone: 'example.net', txtPresent: true, ok: true, cascadeAuthoritative: 'nxdomain', cascadePublic: [{ resolver: '1.1.1.1', result: 'nxdomain' }, { resolver: '8.8.8.8', result: 'nxdomain' }] }),
     }));
     const routes = (await import('../src/routes/domains/delegation.js')).default;
     const app = express(); app.use('/domains', routes);
     await request(app).get('/domains/check-blocker?name=bad%20name').expect(400);
-    const res = await request(app).get('/domains/check-blocker?name=LAB.example.test').expect(200);
-    expect(res.body).toMatchObject({ name: 'lab.example.test', label: 'lab', parentZone: 'example.test', txtPresent: true, ok: true });
+    const res = await request(app).get('/domains/check-blocker?name=LAB.example.net').expect(200);
+    expect(res.body).toMatchObject({ name: 'lab.example.net', label: 'lab', parentZone: 'example.net', txtPresent: true, ok: true });
     expect(res.body.cascadePublic.map((p: { resolver: string }) => p.resolver)).toEqual(['1.1.1.1', '8.8.8.8']);
   });
 });

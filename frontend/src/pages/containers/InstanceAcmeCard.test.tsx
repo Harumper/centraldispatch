@@ -18,13 +18,13 @@ const renderIt = (i: TraefikInstance) => render(
 
 describe('InstanceAcmeCard', () => {
   it('master, DNS-01 via the hub credential + zone, with a link to the settings', async () => {
-    status.current = { configured: true, challengeType: 'DNS', dnsProvider: 'OVH', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test' };
+    status.current = { configured: true, challengeType: 'DNS', dnsProvider: 'OVH', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.net' };
     renderIt(master);
     // The card first renders "not configured" until the status query answers: wait for the DNS text.
     await screen.findByText(/containers:acme\.dns:/);
     const card = screen.getByTestId('instance-acme-card');
     expect(card).toHaveTextContent('containers:acme.dns:{"credential":"hub","endpoint":"ovh-eu"}');
-    expect(card).toHaveTextContent('containers:acme.hubZone:{"zone":"example.test"}');
+    expect(card).toHaveTextContent('containers:acme.hubZone:{"zone":"example.net"}');
     expect(screen.getByRole('link', { name: /openSettings/ })).toHaveAttribute('href', '/settings');
   });
 
@@ -39,7 +39,7 @@ describe('InstanceAcmeCard', () => {
   });
 
   it('A4: DNS-01 hub + per-host domains → both resolvers named', async () => {
-    status.current = { configured: true, challengeType: 'DNS', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test', certModes: { DNS_WILDCARD: 10, HTTP_PER_HOST: 2 } };
+    status.current = { configured: true, challengeType: 'DNS', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.net', certModes: { DNS_WILDCARD: 10, HTTP_PER_HOST: 2 } };
     renderIt(master);
     const card = await screen.findByTestId('instance-acme-card');
     await screen.findByText(/containers:acme\.httpPerHost/);

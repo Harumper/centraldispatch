@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, updat
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstance: async () => ({ data: state.instance }),
-    getWafStatus: async () => ({ data: { enabled: true, status: 'RUNNING', network: 'cd-ctrl-corp-demo', routesTotal: 3 } }),
+    getWafStatus: async () => ({ data: { enabled: true, status: 'RUNNING', network: 'cd-ctrl-beta', routesTotal: 3 } }),
     getWafExclusions: async () => ({ data: { exclusions: [{ path: '/oauth/', ruleIds: ['930120'], description: 'OAuth' }] } }),
     getWafExclusionPresets: async () => ({ data: [] }),
     updateWafSettings: state.updateWafSettings,
@@ -28,8 +28,8 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: st
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 const base = {
-  id: 'i1', name: 'corp-demo', role: 'DISPATCHER', status: 'RUNNING', parentId: 'm1', containerName: 'traefik-corp-demo',
-  wafEnabled: true, wafContainerName: 'waf-corp-demo', wafMode: 'BLOCK', wafLevel: 'MEDIUM',
+  id: 'i1', name: 'beta', role: 'DISPATCHER', status: 'RUNNING', parentId: 'm1', containerName: 'traefik-beta',
+  wafEnabled: true, wafContainerName: 'waf-beta', wafMode: 'BLOCK', wafLevel: 'MEDIUM',
   entryPoints: [{ name: 'web', port: 80, routingMode: 'HTTP' }],
 } as unknown as TraefikInstance;
 
@@ -62,7 +62,7 @@ describe('WafDetail', () => {
 
   it('layout contract (DetailLayout, card=false): centered container, shared tab bar with the pattern classes, own cards, no single p-8 card', async () => {
     const { container } = renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
     expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50');
     expect(screen.getAllByRole('tab')[0].className).toContain('px-5 py-2.5 rounded-lg');
@@ -74,7 +74,7 @@ describe('WafDetail', () => {
 
   it('header owns ONE status badge and the actions; three tabs; config shown first', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: 'corp-demo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'beta' })).toBeInTheDocument();
     expect(await screen.findAllByText('waf.statusRunning')).toHaveLength(1);
     expect(screen.getByText('waf:overview.actionUndeploy')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
@@ -97,7 +97,7 @@ describe('WafDetail', () => {
 
   it('tabs switch panels; exclusions and events are there', async () => {
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(tab('exclusions'));
     expect(await screen.findByText(/Rule Exclusions \(1\)/)).toBeVisible();
     expect(screen.getByLabelText('containers:waf.mode')).not.toBeVisible();
@@ -115,14 +115,14 @@ describe('WafDetail', () => {
 
   it('instance link navigates immediately when nothing is dirty', async () => {
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(screen.getByText('waf:detail.openInstance'));
     expect(await screen.findByTestId('instance-page')).toBeInTheDocument();
   });
 
   it('unsaved exclusion edit survives a tab switch and guards leaving: cancel stays, confirm leaves', async () => {
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'corp-demo' });
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(tab('exclusions'));
     await userEvent.type(await screen.findByPlaceholderText(/URL Path/), '/api/');
     await userEvent.click(tab('config'));

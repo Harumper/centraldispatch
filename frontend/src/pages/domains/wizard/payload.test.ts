@@ -27,7 +27,7 @@ describe('toCreateDomainPayload === legacy form payload', () => {
   });
 
   it('adds dnsCredentialId ONLY for an OVH_API DynHost (optional field of the schema)', () => {
-    const domain = form({ name: 'example.net', traefikId: 'i1' });
+    const domain = form({ name: 'delta.example.test', traefikId: 'i1' });
     const withApi = values(domain, { options: { setupLocalDns: false, wantDynHost: true, dnsCredentialId: 'c2' }, dynhost: { ...DOMAIN_WIZARD_INITIAL.dynhost, provider: 'OVH_API' } });
     expect(toCreateDomainPayload(withApi)).toEqual({ ...legacyCreatePayload(domain), dnsCredentialId: 'c2' });
     const classic = values(domain, { options: { setupLocalDns: false, wantDynHost: true, dnsCredentialId: 'c2' } });

@@ -22,7 +22,7 @@ import {
 
 // ------------------------------------------------------------ fixtures
 const BE = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', host: '10.0.0.5' };
-const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'app-demo.fr' };
+const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'alpha.example.test' };
 const backendsList = [{ id: BE.id, host: BE.host, name: 'nas' }] as unknown as Backend[];
 const domains = [DOM] as unknown as Domain[];
 
@@ -39,7 +39,7 @@ const toWizard = (v: ServiceFormValues): LegacyWizardFormData => {
 
 const cases: Array<[string, (v: ServiceFormValues) => void]> = [
   ['service simple, route apex TLS', v => {
-    v.service.name = 'app-demo'; v.service.backends = [{ backendId: BE.id, host: '', port: 3000, protocol: 'http', weight: 1 }];
+    v.service.name = 'alpha'; v.service.backends = [{ backendId: BE.id, host: '', port: 3000, protocol: 'http', weight: 1 }];
     v.service.tags = 'web, prod node'; v.route.domainId = DOM.id;
   }],
   ['load balancer WEIGHTED, ligne incomplète ignorée, health path vide → lbHealthCheck false', v => {
@@ -153,7 +153,7 @@ describe('edition — reconciled behaviour (lot 1c)', () => {
       domainId: DOM.id, subdomain: '@', pathPrefix: '', type: 'HTTP', enabled: false, tlsEnabled: true, websocket: true,
       stripPrefix: true, passHostHeader: false,
       serviceUrl: 'https://10.0.0.5:8443', serviceName: 'Vaultwarden', serviceId: 'svc-10',
-      name: 'app-demo.fr -> Vaultwarden',
+      name: 'alpha.example.test -> Vaultwarden',
     });
     const update = toDetailRoutePayload(fromRoute(route), { service: full }, 'update');
     expect(update).not.toHaveProperty('name');
@@ -172,7 +172,7 @@ describe('derivations', () => {
     expect(parseTags('')).toEqual([]);
   });
   it('deriveRouteName matches the legacy copies', () => {
-    expect(deriveRouteName('@', 'app-demo.fr', 'app')).toBe('app-demo.fr -> app');
-    expect(deriveRouteName('api', 'app-demo.fr', 'app')).toBe('api.app-demo.fr -> app');
+    expect(deriveRouteName('@', 'alpha.example.test', 'app')).toBe('alpha.example.test -> app');
+    expect(deriveRouteName('api', 'alpha.example.test', 'app')).toBe('api.alpha.example.test -> app');
   });
 });

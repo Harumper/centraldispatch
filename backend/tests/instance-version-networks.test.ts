@@ -26,19 +26,19 @@ jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
   HOST_CERTS_PATH: '/certs',
 }));
 jest.unstable_mockModule('../src/config/database.js', () => ({
-  default: { traefikInstance: { findUnique: async () => ({ id: 'i1', name: 'corp-demo', containerName: 'traefik-corp-demo', dockerNetwork: null }) } },
+  default: { traefikInstance: { findUnique: async () => ({ id: 'i1', name: 'beta', containerName: 'traefik-beta', dockerNetwork: null }) } },
 }));
 
 const { getTraefikVersion, getInstanceStatus } = await import('../src/services/traefik/containerLifecycle.js');
 
 beforeEach(() => {
   containers = [{
-    Id: 'C1', Names: ['/traefik-corp-demo'], State: 'running', Created: 1700000000, Ports: [],
-    NetworkSettings: { Networks: { 'cd-ctrl-corp-demo': {}, 'cd-ext-lan': {} } },
+    Id: 'C1', Names: ['/traefik-beta'], State: 'running', Created: 1700000000, Ports: [],
+    NetworkSettings: { Networks: { 'cd-ctrl-beta': {}, 'cd-ext-lan': {} } },
   }];
   inspectResult = {
     Config: { Image: 'traefik:v3.7.13' }, Image: 'sha256:abcdef0123456789', Created: '2026-09-01T00:00:00Z',
-    NetworkSettings: { Networks: { 'cd-ctrl-corp-demo': {}, 'cd-ext-lan': {} } },
+    NetworkSettings: { Networks: { 'cd-ctrl-beta': {}, 'cd-ext-lan': {} } },
   };
 });
 
@@ -47,7 +47,7 @@ describe('getTraefikVersion', () => {
     const info = await getTraefikVersion('i1');
     expect(info).toMatchObject({
       version: 'v3.7.13', image: 'traefik:v3.7.13', imageId: 'sha256:abcdef0123456789', status: 'RUNNING',
-      networks: ['cd-ctrl-corp-demo', 'cd-ext-lan'],
+      networks: ['cd-ctrl-beta', 'cd-ext-lan'],
     });
   });
 
@@ -64,7 +64,7 @@ describe('getTraefikVersion', () => {
 
 describe('getInstanceStatus', () => {
   it('exposes the networks from the listed container (no extra inspect)', async () => {
-    expect(await getInstanceStatus('i1')).toMatchObject({ status: 'RUNNING', containerId: 'C1', networks: ['cd-ctrl-corp-demo', 'cd-ext-lan'] });
+    expect(await getInstanceStatus('i1')).toMatchObject({ status: 'RUNNING', containerId: 'C1', networks: ['cd-ctrl-beta', 'cd-ext-lan'] });
   });
 
   it('tolerates a container without NetworkSettings', async () => {

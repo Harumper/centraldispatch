@@ -49,12 +49,12 @@ const payload = {
   ovhCredentials: [{ name: 'ovh-main', appKey: 'k', appSecret: 's', consumerKey: 'c', endpoint: 'ovh-eu' }],
   instances: [
     // child listed BEFORE its parent on purpose
-    { name: 'corp-demo', role: 'DISPATCHER', containerName: 'traefik-corp-demo', parentId: 'old-master-uuid', parentName: 'master' },
+    { name: 'beta', role: 'DISPATCHER', containerName: 'traefik-beta', parentId: 'old-master-uuid', parentName: 'master' },
     { name: 'master', role: 'MASTER', containerName: 'traefik-master', parentId: null, parentName: null },
   ],
   domains: [{
     name: 'lab.example.test', provider: 'OVH', certificateType: 'LETSENCRYPT',
-    traefikId: 'old-corp-demo-uuid', traefikName: 'corp-demo', ovhCredentialId: 'old-ovh-uuid', ovhCredentialName: 'ovh-main',
+    traefikId: 'old-beta-uuid', traefikName: 'beta', ovhCredentialId: 'old-ovh-uuid', ovhCredentialName: 'ovh-main',
   }],
   services: [{ name: 'pve', type: 'HTTP', backends: [{ host: '10.0.0.50', port: 8006, protocol: 'https', weight: 1 }] }],
   routes: [{ name: 'pve', domainName: 'lab.example.test', serviceName: 'pve', subdomain: 'pve', serviceUrl: 'https://10.0.0.50:8006' }],
@@ -69,15 +69,15 @@ describe('fresh database', () => {
     const stats = await restoreSnapshot(payload);
 
     const master = byName('traefikInstance', 'master');
-    const corp-demo = byName('traefikInstance', 'corp-demo');
+    const beta = byName('traefikInstance', 'beta');
     const ovh = byName('dnsCredential', 'ovh-main');
     const domain = byName('domain', 'lab.example.test');
     const service = byName('service', 'pve');
     const route = byName('route', 'pve');
 
-    expect(corp-demo.parentId).toBe(master.id);                 // child created first, fixed up
-    expect(corp-demo.parentId).not.toBe('old-master-uuid');
-    expect(domain.traefikId).toBe(corp-demo.id);
+    expect(beta.parentId).toBe(master.id);                 // child created first, fixed up
+    expect(beta.parentId).not.toBe('old-master-uuid');
+    expect(domain.traefikId).toBe(beta.id);
     expect(domain.dnsCredentialId).toBe(ovh.id);
     expect(route.domainId).toBe(domain.id);
     expect(route.serviceId).toBe(service.id);
@@ -96,21 +96,21 @@ describe('fresh database', () => {
 
 describe('same database (ids still exist)', () => {
   it('skips existing records and keeps links through the existing ids', async () => {
-    store.traefikInstance.push({ id: 'old-master-uuid', name: 'master' }, { id: 'old-corp-demo-uuid', name: 'corp-demo', parentId: 'old-master-uuid' });
+    store.traefikInstance.push({ id: 'old-master-uuid', name: 'master' }, { id: 'old-beta-uuid', name: 'beta', parentId: 'old-master-uuid' });
     store.dnsCredential.push({ id: 'old-ovh-uuid', name: 'ovh-main' });
     const stats = await restoreSnapshot(payload, { confirmed: true });
     expect(stats.instances.skipped).toBe(2);
-    expect(byName('domain', 'lab.example.test')).toMatchObject({ traefikId: 'old-corp-demo-uuid', dnsCredentialId: 'old-ovh-uuid' });
+    expect(byName('domain', 'lab.example.test')).toMatchObject({ traefikId: 'old-beta-uuid', dnsCredentialId: 'old-ovh-uuid' });
   });
 
   it('legacy snapshot without names on a fresh DB: unresolvable ids become null with a warning, no exception', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const legacy = {
-      instances: [{ name: 'corp-demo', role: 'DISPATCHER', containerName: 'traefik-corp-demo', parentId: 'ghost-parent' }],
+      instances: [{ name: 'beta', role: 'DISPATCHER', containerName: 'traefik-beta', parentId: 'ghost-parent' }],
       domains: [{ name: 'lab.example.test', traefikId: 'ghost-instance', ovhCredentialId: 'ghost-ovh' }],
     };
     await expect(restoreSnapshot(legacy)).resolves.toBeDefined();
-    expect(byName('traefikInstance', 'corp-demo').parentId).toBeNull();
+    expect(byName('traefikInstance', 'beta').parentId).toBeNull();
     expect(byName('domain', 'lab.example.test')).toMatchObject({ traefikId: null, dnsCredentialId: null });
     expect(warn.mock.calls.map(c => String(c[0])).filter(m => m.includes('cannot resolve'))).toHaveLength(3);
     warn.mockRestore();

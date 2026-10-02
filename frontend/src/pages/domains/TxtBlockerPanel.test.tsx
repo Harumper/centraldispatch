@@ -10,9 +10,9 @@ vi.mock('../../services/api', () => ({ domainApi: { checkBlocker: api.checkBlock
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }) }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
-const OK = { name: 'lab.example.test', label: 'lab', parentZone: 'example.test', expectedTxt: BLOCKER_TXT_VALUE, txtPresent: true, txtValue: BLOCKER_TXT_VALUE, probeName: 'probe-x.lab.example.test', cascadeAuthoritative: 'nxdomain', cascadePublic: [{ resolver: '1.1.1.1', result: 'nxdomain' }, { resolver: '8.8.8.8', result: 'nxdomain' }], nameservers: ['dns1.ovh'], ok: true, warning: null };
+const OK = { name: 'lab.example.net', label: 'lab', parentZone: 'example.net', expectedTxt: BLOCKER_TXT_VALUE, txtPresent: true, txtValue: BLOCKER_TXT_VALUE, probeName: 'probe-x.lab.example.net', cascadeAuthoritative: 'nxdomain', cascadePublic: [{ resolver: '1.1.1.1', result: 'nxdomain' }, { resolver: '8.8.8.8', result: 'nxdomain' }], nameservers: ['dns1.ovh'], ok: true, warning: null };
 const LEAK = { ...OK, txtPresent: false, txtValue: null, cascadePublic: [{ resolver: '1.1.1.1', result: 'leaks' }, { resolver: '8.8.8.8', result: 'nxdomain' }], ok: false };
-const renderIt = () => render(<QueryClientProvider client={new QueryClient()}><TxtBlockerPanel domainName="lab.example.test" /></QueryClientProvider>);
+const renderIt = () => render(<QueryClientProvider client={new QueryClient()}><TxtBlockerPanel domainName="lab.example.net" /></QueryClientProvider>);
 
 describe('TxtBlockerPanel', () => {
   beforeEach(() => api.checkBlocker.mockReset());
@@ -23,7 +23,7 @@ describe('TxtBlockerPanel', () => {
     expect(screen.getByText('TXT')).toBeInTheDocument();
     expect(screen.getByText(BLOCKER_TXT_VALUE)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /domains:blocker.copy/ })).toHaveLength(3);
-    expect(screen.getByText(/domains:blocker.intro:.*"zone":"example.test".*"label":"lab"/)).toBeInTheDocument();
+    expect(screen.getByText(/domains:blocker.intro:.*"zone":"example.net".*"label":"lab"/)).toBeInTheDocument();
     expect(screen.queryByTestId('txt-blocker-result')).toBeNull();
   });
 
@@ -31,7 +31,7 @@ describe('TxtBlockerPanel', () => {
     api.checkBlocker.mockResolvedValue({ data: OK });
     renderIt();
     await userEvent.click(screen.getByRole('button', { name: /domains:blocker.verify$/ }));
-    await waitFor(() => expect(api.checkBlocker).toHaveBeenCalledWith('lab.example.test'));
+    await waitFor(() => expect(api.checkBlocker).toHaveBeenCalledWith('lab.example.net'));
     const res = await screen.findByTestId('txt-blocker-result');
     expect(res).toHaveTextContent('domains:blocker.txtPresent');
     expect(res).toHaveTextContent('domains:blocker.authoritative');

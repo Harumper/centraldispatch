@@ -37,7 +37,7 @@ jest.unstable_mockModule('../src/utils/encryption.js', () => ({ encrypt: (s: str
 
 // getPublicIp: first service is ipify (JSON). `ipLookupFails` makes every service throw.
 let ipLookupFails = false;
-const PUBLIC_IP = '203.0.113.10';
+const PUBLIC_IP = '203.0.113.128';
 globalThis.fetch = jest.fn(async () => {
   if (ipLookupFails) throw new Error('ENETUNREACH');
   return { ok: true, text: async () => JSON.stringify({ ip: PUBLIC_IP }) };
@@ -50,7 +50,7 @@ beforeEach(() => {
   updateDynHost.mockClear();
   ipLookupFails = false;
   config = {
-    id: 'dh1', hostname: 'corp-demo.fr', enabled: true, provider: 'OVH',
+    id: 'dh1', hostname: 'beta.example.test', enabled: true, provider: 'OVH',
     lastIp: PUBLIC_IP, lastError: null, domain: { ovhCredential: null },
   };
 });

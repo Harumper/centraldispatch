@@ -10,7 +10,7 @@ import OvhCredentialDetail from './OvhCredentialDetail';
 const api = vi.hoisted(() => ({
   testConnection: vi.fn(async () => ({ data: { success: true, account: {} } })),
   settings: { acmeCredentialId: null as string | null },
-  credential: { id: 'k1', name: 'hub', endpoint: 'ovh-eu', isActive: true, domains: [{ id: 'd1', name: 'example.test' }, { id: 'd2', name: 'city-demo.com' }], _count: { domains: 2 } } as Record<string, unknown>,
+  credential: { id: 'k1', name: 'hub', endpoint: 'ovh-eu', isActive: true, domains: [{ id: 'd1', name: 'example.net' }, { id: 'd2', name: 'gamma.example.test' }], _count: { domains: 2 } } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
   ovhApi: { getCredential: async () => ({ data: api.credential }), testConnection: api.testConnection, updateCredential: vi.fn(), deleteCredential: vi.fn() },
@@ -53,8 +53,8 @@ describe('OvhCredentialDetail layout contract', () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'hub' });
     await userEvent.click(screen.getByRole('tab', { name: 'ovh:tabs.domains' }));
-    expect(screen.getByText('example.test')).toBeInTheDocument();
-    expect(screen.getByText('city-demo.com')).toBeInTheDocument();
+    expect(screen.getByText('example.net')).toBeInTheDocument();
+    expect(screen.getByText('gamma.example.test')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /ovh:testConnection/ }));
     await waitFor(() => expect(api.testConnection).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('button', { name: /common:back/ }));

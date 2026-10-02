@@ -96,7 +96,7 @@ describe('bug 3 — www redirect priority off master', () => {
     const master = {
       role: 'MASTER', parentId: null, entryPoints: EPS, domains: [],
       children: [{
-        name: 'corp-demo', containerName: 'traefik-corp-demo', wafEnabled: false, wafContainerName: null, wafPort: 8080,
+        name: 'beta', containerName: 'traefik-beta', wafEnabled: false, wafContainerName: null, wafPort: 8080,
         entryPoints: [{ routingMode: 'HTTP', port: 80 }],
         domains: [domain('example.test', [route('99999999-7', 'site', '@')], { wwwRedirect: 'APEX_TO_WWW' })],
       }],
@@ -145,7 +145,7 @@ describe('www redirect on an internal dispatcher — no websecure / letsencrypt 
     const master = {
       role: 'MASTER', parentId: null, entryPoints: EPS, domains: [],
       children: [{
-        name: 'corp-demo', containerName: 'traefik-corp-demo', wafEnabled: false, wafContainerName: null, wafPort: 8080,
+        name: 'beta', containerName: 'traefik-beta', wafEnabled: false, wafContainerName: null, wafPort: 8080,
         entryPoints: [{ routingMode: 'HTTP', port: 80 }], domains: [wwwDomain()],
       }],
     };

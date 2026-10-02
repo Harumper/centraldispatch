@@ -9,8 +9,8 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 type Opts = { target?: string; onTargets?: (t: Array<{ instanceId: string; instanceName: string }>) => void | Promise<void> };
 let release: () => void = () => {};
 const runAutoUpdates = jest.fn(async (onProgress?: (p: number, t: number, n: string) => void, options?: Opts) => {
-  await options?.onTargets?.([{ instanceId: 'i1', instanceName: 'corp-demo' }, { instanceId: 'i2', instanceName: 'app-demo' }]);
-  onProgress?.(1, 2, 'corp-demo');
+  await options?.onTargets?.([{ instanceId: 'i1', instanceName: 'beta' }, { instanceId: 'i2', instanceName: 'alpha' }]);
+  onProgress?.(1, 2, 'beta');
   await new Promise<void>((r) => { release = r; });
   return { updated: 2, total: 2 };
 });
@@ -39,15 +39,15 @@ describe('startAutoUpdatesJob target all-available', () => {
     const job = getAutoUpdatesJob(jobId)!;
     expect(job.status).toBe('running');
     expect(job.target).toBe('all-available');
-    expect(job.targets).toEqual(['corp-demo', 'app-demo']);
-    expect(job.current).toBe('corp-demo');
+    expect(job.targets).toEqual(['beta', 'alpha']);
+    expect(job.current).toBe('beta');
     expect(runAutoUpdates.mock.calls[0][1]?.target).toBe('all-available');
 
     expect(logAudit).toHaveBeenCalledTimes(1);
     expect(logAudit.mock.calls[0][0]).toMatchObject({
       action: 'UPDATE', category: 'TRAEFIK', resourceType: 'CONTAINER_UPDATE_ALL', resourceId: jobId,
-      resourceName: 'corp-demo, app-demo', userId: 'u1',
-      newState: { target: 'all-available', instances: [{ instanceId: 'i1', instanceName: 'corp-demo' }, { instanceId: 'i2', instanceName: 'app-demo' }] }
+      resourceName: 'beta, alpha', userId: 'u1',
+      newState: { target: 'all-available', instances: [{ instanceId: 'i1', instanceName: 'beta' }, { instanceId: 'i2', instanceName: 'alpha' }] }
     });
 
     // Un second déclenchement (quelle que soit la cible) rejoint le run en cours.

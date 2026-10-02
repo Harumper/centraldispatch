@@ -15,7 +15,7 @@ import ServiceRoutes from './ServiceRoutes';
 import type { Service, Route } from '../../types/models';
 
 const BE = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', host: '10.0.0.5', name: 'nas' };
-const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'app-demo.fr' };
+const DOM = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'alpha.example.test' };
 
 const api = vi.hoisted(() => ({
   updateService: vi.fn(async (_id: string, data: Record<string, unknown>) => ({ data })),
@@ -38,7 +38,7 @@ const route = {
 } as unknown as Route;
 
 const service = {
-  id: 'svc-1', name: 'app-demo', description: '', type: 'TCP', environment: '', tags: [],
+  id: 'svc-1', name: 'alpha', description: '', type: 'TCP', environment: '', tags: [],
   loadBalancer: false, lbStrategy: 'ROUND_ROBIN', lbStickySessions: false, lbCookieName: null,
   lbHealthCheck: false, lbHealthPath: null, lbHealthInterval: undefined, lbHealthTimeout: undefined,
   lbPassHostHeader: true, insecureSkipVerify: false, healthEndpoint: null, healthCheckMethod: 'TCP', healthCheckInterval: 60,
@@ -71,8 +71,8 @@ describe('General tab', () => {
   it('PUTs identity + monitoring + LB settings with the derived type, never the health check', async () => {
     renderWith(<GeneralSection service={service} onRefresh={() => {}} />);
     await edit();
-    const name = screen.getByDisplayValue('app-demo');
-    setValue(name, 'app-demo-2');
+    const name = screen.getByDisplayValue('alpha');
+    setValue(name, 'alpha-2');
     await userEvent.selectOptions(screen.getByDisplayValue('services:monitoring.methodTcp'), 'GET');
     setValue(screen.getByPlaceholderText('/health'), '/status'); // endpoint appears only for HEAD/GET (decision 7)
     await userEvent.click(screen.getByRole('checkbox', { name: /services:general.skipTlsVerify/ }));
@@ -81,7 +81,7 @@ describe('General tab', () => {
     await waitFor(() => expect(api.updateService).toHaveBeenCalledTimes(1));
     const sent = api.updateService.mock.calls[0][1];
     expect(sent).toEqual({
-      name: 'app-demo-2', description: '', type: 'HTTP', environment: '',
+      name: 'alpha-2', description: '', type: 'HTTP', environment: '',
       healthEndpoint: '/status', healthCheckMethod: 'GET', healthCheckInterval: 60, tags: [],
       loadBalancer: false, lbStrategy: 'ROUND_ROBIN', lbStickySessions: false, lbCookieName: null,
       lbPassHostHeader: true, insecureSkipVerify: true,
@@ -92,7 +92,7 @@ describe('General tab', () => {
     renderWith(<GeneralSection service={service} onRefresh={() => {}} />);
     await edit();
     expect(screen.queryByPlaceholderText('/health')).toBeNull();
-    setValue(screen.getByDisplayValue('app-demo'), 'bad/name');
+    setValue(screen.getByDisplayValue('alpha'), 'bad/name');
     await save();
     expect(api.updateService).not.toHaveBeenCalled();
   });
@@ -146,7 +146,7 @@ describe('Routes tab', () => {
     expect(api.updateRoute.mock.calls[0][1]).toEqual({
       domainId: DOM.id, subdomain: 'api', pathPrefix: '/v1', type: 'HTTP', enabled: true, tlsEnabled: true, websocket: false,
       stripPrefix: true, passHostHeader: false,
-      serviceUrl: 'http://10.0.0.5:3000', serviceName: 'app-demo', serviceId: 'svc-1',
+      serviceUrl: 'http://10.0.0.5:3000', serviceName: 'alpha', serviceId: 'svc-1',
     });
   });
 
@@ -159,7 +159,7 @@ describe('Routes tab', () => {
     await save();
     await waitFor(() => expect(api.createRoute).toHaveBeenCalledTimes(1));
     expect(api.createRoute.mock.calls[0][0]).toMatchObject({
-      name: 'app-demo.fr -> app-demo', subdomain: '@', type: 'HTTP', stripPrefix: false, passHostHeader: true, enabled: true,
+      name: 'alpha.example.test -> alpha', subdomain: '@', type: 'HTTP', stripPrefix: false, passHostHeader: true, enabled: true,
     });
   });
 });

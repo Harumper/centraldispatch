@@ -7,13 +7,13 @@ import { MemoryRouter } from 'react-router-dom';
 import AcmeSection from './AcmeSection';
 
 const api = vi.hoisted(() => ({
-  settings: { acmeEmail: 'ops@example.fr', acmeCredentialId: 'c1', acmeDelegationZone: 'example.test', dnsDelayBeforeCheck: 30, dnsResolvers: ['1.1.1.1:53'], acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' } as Record<string, unknown>,
+  settings: { acmeEmail: 'ops@example.fr', acmeCredentialId: 'c1', acmeDelegationZone: 'example.net', dnsDelayBeforeCheck: 30, dnsResolvers: ['1.1.1.1:53'], acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' } as Record<string, unknown>,
   updateSettings: vi.fn(async (d: Record<string, unknown>) => ({ data: d })),
-  status: { configured: true, dns01Configured: true, certModes: { DNS_WILDCARD: 11, HTTP_PER_HOST: 2 }, email: 'ops@example.fr', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.test', challengeType: 'DNS', dnsProvider: 'OVH' } as Record<string, unknown>,
+  status: { configured: true, dns01Configured: true, certModes: { DNS_WILDCARD: 11, HTTP_PER_HOST: 2 }, email: 'ops@example.fr', credentialName: 'hub', credentialEndpoint: 'ovh-eu', acmeDelegationZone: 'example.net', challengeType: 'DNS', dnsProvider: 'OVH' } as Record<string, unknown>,
 }));
 vi.mock('../../services/api', () => ({
   settingsApi: { getSettings: async () => ({ data: api.settings }), getAcmeStatus: async () => ({ data: api.status }), updateSettings: api.updateSettings, updateAcmeEmail: vi.fn() },
-  ovhApi: { getCredentials: async () => ({ data: [{ id: 'c1', name: 'hub', endpoint: 'ovh-eu' }] }), listDomains: async () => ({ data: ['example.test'] }) },
+  ovhApi: { getCredentials: async () => ({ data: [{ id: 'c1', name: 'hub', endpoint: 'ovh-eu' }] }), listDomains: async () => ({ data: ['example.net'] }) },
 }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 

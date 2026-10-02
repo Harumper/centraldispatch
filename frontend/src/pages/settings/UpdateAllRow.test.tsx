@@ -11,8 +11,8 @@ import UpdateAllRow from './UpdateAllRow';
 
 const run = { mutate: vi.fn(), isPending: false, progressLabel: null as string | null };
 const pending = [
-  { instanceId: 'i1', instanceName: 'corp-demo' },
-  { instanceId: 'i2', instanceName: 'app-demo' },
+  { instanceId: 'i1', instanceName: 'beta' },
+  { instanceId: 'i2', instanceName: 'alpha' },
 ];
 
 function renderRow(list = pending, override: Partial<typeof run> = {}) {
@@ -35,8 +35,8 @@ describe('UpdateAllRow', () => {
     expect(within(dialog).getByText('Update all (2)')).toBeInTheDocument();
     const message = dialog.querySelector('#confirm-dialog-desc')!.textContent!;
     expect(message).toContain('update 2 instance(s)');
-    expect(message).toContain('• corp-demo');
-    expect(message).toContain('• app-demo');
+    expect(message).toContain('• beta');
+    expect(message).toContain('• alpha');
     expect(message).toMatch(/goes down briefly/);
     expect(message).toMatch(/ignores the master switch, per-instance opt-in and the maintenance window/);
     expect(message).toMatch(/WAF sidecars are not updated/);
@@ -62,7 +62,7 @@ describe('UpdateAllRow', () => {
   });
 
   it('shows the polled progress while the run is pending', () => {
-    renderRow(pending, { isPending: true, progressLabel: '1/2 · corp-demo' });
-    expect(screen.getByRole('button', { name: /1\/2 · corp-demo/ })).toBeInTheDocument();
+    renderRow(pending, { isPending: true, progressLabel: '1/2 · beta' });
+    expect(screen.getByRole('button', { name: /1\/2 · beta/ })).toBeInTheDocument();
   });
 });

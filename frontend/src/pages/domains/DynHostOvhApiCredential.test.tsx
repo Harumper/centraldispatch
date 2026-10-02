@@ -15,7 +15,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 const renderIt = (domain: Partial<Domain>) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <DynHostOvhApiCredential domain={{ id: 'd1', name: 'example.net', ...domain } as Domain} />
+    <DynHostOvhApiCredential domain={{ id: 'd1', name: 'delta.example.test', ...domain } as Domain} />
   </QueryClientProvider>
 );
 

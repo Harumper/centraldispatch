@@ -34,8 +34,8 @@ const { generateDynamicConfig } = await import('../src/services/traefik/dynamicC
 const { LIVE_ROUTE_WHERE } = await import('../src/services/traefik/liveRoutes.js');
 const app = express(); app.use(express.json()); app.use('/services', services);
 
-const SERVICE = { id: 's1', name: 'courier-demo', archivedAt: null, routes: [
-  { id: 'r1', domain: { traefikId: 'inst-demo-site' } }, { id: 'r2', domain: { traefikId: 'inst-demo-site' } }, { id: 'r3', domain: { traefikId: 'inst-lab' } },
+const SERVICE = { id: 's1', name: 'courier', archivedAt: null, routes: [
+  { id: 'r1', domain: { traefikId: 'inst-main' } }, { id: 'r2', domain: { traefikId: 'inst-main' } }, { id: 'r3', domain: { traefikId: 'inst-lab' } },
 ] };
 
 describe('1. schema — Route.service cascades', () => {
@@ -60,14 +60,14 @@ const route = (id: string, name: string, service: unknown) => ({
 });
 const standalone = (routes: unknown[]) => ({
   role: 'DISPATCHER', parentId: null, children: [], entryPoints: EPS,
-  domains: [{ name: 'example.test', certificateType: 'LETSENCRYPT', wwwRedirect: 'NONE', forceHttps: true, wildcardSans: [], routes }],
+  domains: [{ name: 'example.net', certificateType: 'LETSENCRYPT', wwwRedirect: 'NONE', forceHttps: true, wildcardSans: [], routes }],
 });
 
 describe('2. generator — no route without a live service', () => {
   it('orphan (service null) and archived-service routes are skipped; the live one is emitted', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const http = (generateDynamicConfig(standalone([
-      route('aaaaaaaa-1', 'courier-demo', null),                                  // ghost of a deleted service
+      route('aaaaaaaa-1', 'courier', null),                                  // ghost of a deleted service
       route('bbbbbbbb-2', 'mail', svc({ archivedAt: new Date() })),          // archived service
       route('cccccccc-3', 'app', svc()),
     ]) as never, { globalSettings: null }) as { http: { routers: Record<string, unknown>; services: Record<string, unknown> } }).http;
@@ -75,7 +75,7 @@ describe('2. generator — no route without a live service', () => {
     expect(routers).toEqual(['router-app-cccccccc']);
     expect(Object.keys(http.services)).toEqual(['service-app-cccccccc']);
     expect(JSON.stringify(http)).not.toContain('10.0.0.99'); // the dead target is nowhere
-    expect(warn.mock.calls.map(c => String(c[0]))).toEqual(expect.arrayContaining([expect.stringContaining('"courier-demo"'), expect.stringContaining('"mail"')]));
+    expect(warn.mock.calls.map(c => String(c[0]))).toEqual(expect.arrayContaining([expect.stringContaining('"courier"'), expect.stringContaining('"mail"')]));
     warn.mockRestore();
   });
 
@@ -96,7 +96,7 @@ describe('3. handlers', () => {
     expect(res.body).toEqual({ success: true, archived: true, routes: 3 });
     expect(db.route.updateMany).not.toHaveBeenCalled();
     expect(db.service.update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { archivedAt: expect.any(Date) } });
-    expect(autoApplyConfig.mock.calls.map(c => c[0]).sort()).toEqual(['inst-demo-site', 'inst-lab']);
+    expect(autoApplyConfig.mock.calls.map(c => c[0]).sort()).toEqual(['inst-lab', 'inst-main']);
   });
 
   it('permanent delete: a single service.delete (the FK cascades routes and junctions)', async () => {
@@ -111,6 +111,6 @@ describe('3. handlers', () => {
     const res = await request(app).post('/services/s1/restore').expect(200);
     expect(res.body.routes).toBe(3);
     expect(db.service.update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { archivedAt: null } });
-    expect(autoApplyConfig.mock.calls.map(c => c[0]).sort()).toEqual(['inst-demo-site', 'inst-lab']);
+    expect(autoApplyConfig.mock.calls.map(c => c[0]).sort()).toEqual(['inst-lab', 'inst-main']);
   });
 });
