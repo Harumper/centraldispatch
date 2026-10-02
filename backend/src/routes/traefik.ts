@@ -10,6 +10,7 @@ import versionsRouter from './traefik/versions.js';
 import acmeRouter from './traefik/acme.js'; // EXP02-ACME (B2 staging run)
 import statsRouter from './traefik/stats.js'; // canvas: live Docker stats per container
 import metricsRouter from './traefik/metrics.js'; // canvas: Traefik flow metrics per edge
+import eventsRouter from './traefik/events.js'; // SSE: topology change notifications
 
 const router = Router();
 
@@ -18,6 +19,7 @@ router.use('/', instanceActionsRouter);
 router.use('/', deploymentRouter);
 router.use('/', statsRouter);
 router.use('/', metricsRouter);
+router.use('/', eventsRouter);
 router.use('/', entrypointsRouter);
 router.use('/', configRouter);
 router.use('/', discoveryRouter);

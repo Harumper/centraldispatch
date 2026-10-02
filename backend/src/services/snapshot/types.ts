@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type prisma from '../../config/database.js';
 /**
  * Unified snapshot payload format.
  *
@@ -98,8 +98,12 @@ export interface RestoreOptions {
   defaultTraefikId?: string | null;
 }
 
-/** Prisma client or interactive-transaction client: every restorer/matcher runs on it. */
-export type Db = PrismaClient | Prisma.TransactionClient;
+/**
+ * Our (extended) Prisma client or its interactive-transaction client: every restorer/matcher runs on
+ * it. Derived from the real client so the topology-events extension type carries over; the omitted
+ * keys are Prisma's own ITX deny list (what a transaction client lacks).
+ */
+export type Db = Omit<typeof prisma, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>;
 
 /** Cross-record id maps, keyed by natural name — the ONLY way FKs are resolved. */
 export interface RestoreIdMaps {

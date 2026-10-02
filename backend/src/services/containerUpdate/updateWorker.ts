@@ -1,6 +1,7 @@
 import { updateProgressEmitter } from './updateProgressEmitter.js';
 import { updateInstanceWithProgress, recreateInstanceWithProgress } from './updateOperations.js';
 import type { UpdateStepName, UpdateStepStatus } from './updateProgressEmitter.js';
+import { topologyEvents } from '../topologyEvents.js';
 
 interface StartUpdateResult {
   jobId: string;
@@ -60,5 +61,8 @@ async function runUpdate(jobId: string, instanceId: string, mode: UpdateJobMode)
     // Error events are already emitted by updateInstanceWithProgress.
     // The job is marked as finished (error) by the emitter.
     // Nothing more to do here.
+  } finally {
+    // The container was swapped (or the swap rolled back) without a DB status write: notify the UI.
+    topologyEvents.touch('TraefikInstance');
   }
 }

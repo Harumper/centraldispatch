@@ -1,3 +1,4 @@
+import { topologyEvents } from '../services/topologyEvents.js';
 import express from 'express';
 import fs from 'fs/promises';
 import path from 'path';
@@ -47,6 +48,7 @@ async function readState() {
 async function writeState(state: Record<string, unknown>) {
   await ensureDir(CANVAS_STATE_PATH);
   await fs.writeFile(CANVAS_STATE_PATH, JSON.stringify(state, null, 2));
+  topologyEvents.touch('CanvasState'); // JSON file, not Prisma: tell the other clients to refetch
 }
 
 // GET /api/canvas/state - Get full canvas state
