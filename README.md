@@ -1,18 +1,33 @@
 # CentralDispatch
 
-**Multi-instance Traefik reverse proxy manager with visual drag-and-drop interface.**
+**Multi-instance Traefik manager with a live operational canvas, split-DNS Let's Encrypt and multi-provider ACME.**
 
-Manage multiple Traefik instances (Master + Dispatchers), domains, SSL certificates, services, and backends from a single web UI. Built for teams running microservices behind Traefik.
+Manage several Traefik instances (one Master, any number of Dispatchers), domains, certificates, services and backends from one web UI. Designed for homelabs and small teams that want publicly trusted certificates on LAN-only services without opening ports or running a private CA.
+
+<!-- Badges are added at publication time (CI status, license, release). -->
 
 ---
+
+## Why CentralDispatch
+
+- **Split-DNS Let's Encrypt** — the pillar: a domain served only on your LAN still gets a real Let's Encrypt wildcard certificate through DNS-01, resolved internally by the bundled Technitium DNS. No port 80/443 exposure, no private CA to distribute.
+- **Operational canvas** — the topology as it really is, live: Internet → Master → (WAF) → Dispatcher → domains → services. Node states (certificate, split-DNS check, unreachable backend, recreate required), edges coloured by downstream health, a click opens a window with live Docker stats or Traefik flow metrics (req/s, status codes, latency) and the actions that fix the problem. Up to three draggable windows, each linked to its element.
+- **Real time** — the backend pushes a topology event on every change (Server-Sent Events); canvas, dashboard and lists refresh within the second.
+- **Multi-provider ACME** — one DNS credential model: OVH and Cloudflare today, the hub/delegation model for domains outside your DNS account, or direct issuance per domain.
+- **WAF per dispatcher** — optional ModSecurity / OWASP CRS container in front of any dispatcher, with per-domain exclusions.
+
+<!-- screenshot: docs/images/canvas.png — the canvas with two open windows (example.test data only) -->
+<!-- screenshot: docs/images/domain-certificate.png — a domain's Certificate tab after issuance -->
+
 
 ## Features
 
 - **Multi-Traefik Architecture** -- Master entry point + unlimited Dispatcher instances
 - **Visual Canvas** -- Drag-and-drop topology view with React Flow
 - **Domain Management** -- Create, assign, and route domains across instances
-- **OVH DNS Integration** -- Sync DNS records automatically via OVH API
-- **Auto SSL** -- Let's Encrypt (ACME) with split-DNS for LAN-only services (no private CA)
+- **DNS providers** -- OVH and Cloudflare credentials (encrypted at rest), used for ACME DNS-01 and, for OVH, DynHost
+- **Auto SSL** -- Let's Encrypt (ACME) with split-DNS for LAN-only services (no private CA); DNS-01 wildcard or HTTP-01 per host, chosen per domain
+- **Live topology** -- real-time canvas with node states, container stats, Traefik flow metrics and actionable detail windows
 - **Shared Backends** -- Define servers once, attach to multiple services with different ports
 - **DynHost** -- Automatic dynamic DNS updates for home/dynamic IP setups
 - **Docker Native** -- Deploy and manage Traefik containers from the UI
@@ -21,6 +36,7 @@ Manage multiple Traefik instances (Master + Dispatchers), domains, SSL certifica
 - **RBAC** -- Role-based access control (Admin, Operator, Viewer) with optional Keycloak SSO
 - **Container Updates** -- Detect and apply Traefik image updates from the UI
 - **i18n** -- English and French out of the box
+- **Snapshots** -- export / import of the whole configuration (credentials stay encrypted)
 - **Dark Theme** -- Dark, dim, and light themes
 
 ## Architecture
@@ -43,6 +59,18 @@ Manage multiple Traefik instances (Master + Dispatchers), domains, SSL certifica
         |Service 2|   |Service 4|   (shared across services)
         +---------+   +---------+
 ```
+
+## Provider support (honest status)
+
+| Capability | OVH | Cloudflare | Route53 / DigitalOcean / others |
+|---|---|---|---|
+| ACME DNS-01 as the **hub** credential (delegation) | ✅ | ✅ | roadmap |
+| ACME DNS-01 **direct issuance** per domain | ✅ | ✅ | roadmap |
+| ACME HTTP-01 per host | ✅ (no DNS credential needed) | ✅ | ✅ |
+| Zone listing / credential test from the UI | ✅ | ✅ | roadmap |
+| DynHost (dynamic IP → A record) | ✅ native login + API | roadmap (the update code exists, the credential wiring does not) | roadmap |
+
+Anything marked *roadmap* is not wired yet. Traefik's ACME engine (lego) supports many more providers; adding one means a credential column set, its lego environment variables and a zone-listing call — the pattern is in place.
 
 ## Tech Stack
 
@@ -100,6 +128,68 @@ The setup script will:
 | PostgreSQL | 23002 | Database |
 | DNS Admin | 23080 | Technitium DNS UI |
 | DNS | 23053 | DNS Server |
+
+## First-run walkthrough: from zero to a domain serving HTTPS
+
+A linear path. Each step is a page of the UI; nothing here requires editing files after the setup script.
+
+### 1. Start and sign in
+
+```bash
+./setup.sh && docker compose up -d
+```
+
+CentralDispatch authenticates through **Keycloak SSO** (recommended, `KEYCLOAK_ENABLED=true`). Without Keycloak, the only way in is the **emergency account** (break glass), which is meant for bootstrap and recovery, not for daily use:
+
+```bash
+# once: create the emergency account (asks for a password, 16 characters minimum)
+docker exec -it traefik-manager-api node scripts/setup-emergency.js
+# activate it for a limited window (default 4 h), then sign in with "Emergency access" on the login page
+docker exec -it traefik-manager-api node scripts/enable-emergency.js
+```
+
+Then open `http://<SERVER_HOST>:23001`, sign in, and set up Keycloak or create your users in **Users** (roles: viewer, operator, admin — see the single-tenant note in [Security](#security)).
+
+### 2. Create the Master instance
+
+**Containers → New instance**: role *Master*, ports 80/443, your ACME email. Deploy it. The Master terminates TLS and issues every certificate; Dispatchers are optional and receive plain HTTP from the Master.
+
+### 3. Add a DNS credential
+
+**OVH Credentials → Add credential** (the page handles every provider; the menu label still says OVH):
+
+- **OVH**: application key, application secret, consumer key, endpoint — from `https://api.ovh.com/createToken/` with GET/POST/PUT/DELETE on `/domain/*`.
+- **Cloudflare**: a **scoped API token** with exactly `Zone:Read` + `DNS:Edit` on your zones, created at `https://dash.cloudflare.com/profile/api-tokens`. Never the Global API Key. A second Zone:Read token is optional.
+
+Use **Test connection**: it verifies the token and lists the zones the credential can see. Secrets are encrypted at rest with `ENCRYPTION_KEY`.
+
+### 4. Choose how certificates are issued
+
+Two models, both DNS-01, selectable per domain:
+
+- **Hub delegation (default)** — **Settings → Certificates**: pick the emission credential (the *hub*) and its hub zone. Domains outside that DNS account delegate their challenge with one CNAME, `_acme-challenge.<domain> → _acme-challenge.<hub zone>`, created once at their registrar. The domain wizard checks it for you.
+- **Direct issuance** — in the domain's Certificate tab (or the wizard), choose *Direct issuance* and a credential: the domain issues with its own account, no CNAME. The zone must be in that account; the UI checks it.
+
+A domain can also use **HTTP-01 per host** (one certificate per sub-domain, validated on port 80, no DNS credential) when it is publicly reachable.
+
+### 5. Create the first domain
+
+**Domains → New domain**: name, instance, certificate mode (DNS-01 wildcard, recommended; HTTP-01 per host), issuance (hub or direct), optional DynHost. For a LAN-only domain tick *internal DNS zone*: the bundled Technitium resolves it to your Traefik's LAN IP and the TXT blocker keeps the wildcard from leaking (**Settings → DNS** holds the LAN IP and ranges). Then add a **Service** (a backend host and port) and a route.
+
+### 6. Verify
+
+The domain's **Certificate** tab shows the live TLS handshake, the ACME logs of its instance and the certificate state from the daily sweep. In the browser, `https://app.<your domain>` serves your service with a Let's Encrypt certificate. On the **Canvas**, the domain node turns healthy and a click on it shows its routers' live metrics.
+
+<!-- screenshot: docs/images/first-run-wizard.png — the domain wizard, issuance step (example.test data only) -->
+
+## Operational canvas and real time
+
+- **States, not decorations** — WAF running / stopped, certificate expiring or default served, split-DNS check failing, unreachable backend, static config changed (recreate required), config pending apply. Edges take the colour of the downstream state and animate only when healthy.
+- **Click to inspect** — a container node opens a window with its live Docker stats (CPU, memory, network, disk) and actions (open page, logs, Recreate). An edge opens the Traefik flow it carries: requests/s, 2xx/3xx/4xx/5xx split, average and p95 latency. Domain and service nodes show their details and metrics. Windows are draggable, three at once, each linked to its element by a leader line.
+- **Double-click to fix** — a node in alert opens the tab that addresses it (DNS, routes, certificate, backends, config).
+- **Real time** — the API emits one coalesced `topology` event per batch of changes through SSE; every list and the canvas invalidate and refetch. Live stats keep a 5 s poll; a 5 min poll remains as a safety net.
+
+<!-- screenshot: docs/images/canvas-flow.png — an edge window with flow metrics (example.test data only) -->
 
 ## Configuration
 
@@ -299,10 +389,18 @@ docker compose -f docker-compose.prod.yml up -d
 - [ ] Set up regular database backups
 - [ ] Review the RBAC permissions for your team
 
+## Documentation
+
+The in-app **Documentation** page covers Traefik instances, domains, services and load balancing, backends, Docker, local DNS (split-DNS), WAF, notifications and container updates. [docs/dynhost-ovh.md](docs/dynhost-ovh.md) details the DynHost protocols.
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Opening a pull request means accepting the [Contributor License Agreement](CLA.md): you keep the copyright of your contribution and grant the maintainer the rights needed to distribute the project, including under other terms. Please read [SECURITY.md](SECURITY.md) before touching authentication, secrets or the Docker socket, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Development & AI assistance
+
+CentralDispatch was developed with AI assistance (Anthropic's Claude), under the direction and review of the maintainer: architecture, security decisions, code review and validation on real deployments are the maintainer's. See [NOTICE](NOTICE).
 
 ## License
 
-[MIT](LICENSE)
+CentralDispatch is licensed under the **GNU Affero General Public License v3.0 or later** — see [LICENSE](LICENSE). In plain words: you may use, study, modify and redistribute it; if you modify it and let others use it over a network (for example as a hosted service), you must publish your modified source under the same license. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
