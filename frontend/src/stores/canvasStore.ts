@@ -10,11 +10,17 @@ import {
 } from 'reactflow';
 import { getBestHandles } from './canvasEdgeUtils';
 import { buildCanvasFromApi } from './canvasBuildNodes';
+import { seedFromCache, reveal, rememberSizes, type HeightCache } from './measuredLayout';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
 interface CanvasState {
   nodes: Node[];
   edges: Edge[];
+  /** Layout Lot 2: measured sizes by node id (survives rebuilds) and nodes still hidden, awaiting measurement. */
+  measured: HeightCache;
+  pendingMeasure: Set<string>;
+  /** Relayout with the real heights and unhide, in one set(). */
+  relayout: () => void;
   selectedNode: Node | null;
   internetNode: Node | null;
   setNodes: (nodes: Node[]) => void;
@@ -49,6 +55,12 @@ interface CanvasState {
 
 export const useCanvasStore = create<CanvasState>((set, get) => ({
   nodes: [],
+  measured: new Map(),
+  pendingMeasure: new Set(),
+  relayout: () => {
+    const { nodes, edges, measured } = get();
+    set({ ...reveal(nodes, edges, measured), pendingMeasure: new Set() });
+  },
   edges: [],
   selectedNode: null,
   internetNode: null,
@@ -136,6 +148,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   onNodesChange: (changes) => {
     const newNodes = applyNodeChanges(changes, get().nodes);
     set({ nodes: newNodes });
+    if (changes.some((c) => c.type === 'dimensions')) rememberSizes(newNodes, get().measured);
 
     const positionChanges = changes.filter(
       (c) => c.type === 'position' && 'position' in c && c.position
@@ -272,7 +285,9 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   clearCanvas: () => set({ nodes: [], edges: [], selectedNode: null }),
 
   loadFromApi: async (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global', showInternet = true) => {
-    const { nodes, edges } = await buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode, showInternet);
-    set({ nodes, edges });
+    const built = await buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode, showInternet);
+    // Lot 2: known nodes come back at their final size and place; only new ones are hidden until measured.
+    const { nodes, edges, pending } = seedFromCache(built.nodes, built.edges, get().measured);
+    set({ nodes, edges, pendingMeasure: pending });
   },
 }));

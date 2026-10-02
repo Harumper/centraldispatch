@@ -1,11 +1,10 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import ReactFlow, {
   Background,
   Controls,
   MiniMap,
   ConnectionMode,
   ReactFlowProvider,
-  useReactFlow,
   BackgroundVariant,
 } from 'reactflow';
 import type { Node } from 'reactflow';
@@ -26,6 +25,7 @@ import CanvasLegend from './canvas/CanvasLegend';
 import NodeStatsPanel from './canvas/NodeStatsPanel';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
 import { useCanvasSelection } from './canvas/useCanvasSelection';
+import { useMeasuredLayout } from './canvas/useMeasuredLayout';
 import DomainPopover from './canvas/DomainPopover';
 import ServicePopover from './canvas/ServicePopover';
 import { useCanvasRecreate } from './canvas/useCanvasRecreate';
@@ -69,7 +69,6 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
 export default function Canvas() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { fitView } = useReactFlow();
 
   const [legendOpen, setLegendOpen] = useState(false);
   // Interactive canvas: single click → popover anchored to the node (container stats, domain or
@@ -103,10 +102,8 @@ export default function Canvas() {
     onNodeDragStop, handleConnect, handleRefresh,
   } = useCanvasData(showInternet, selectedDomain);
 
-  // Fit view when domain selection changes
-  useEffect(() => {
-    setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 200);
-  }, [selectedDomain, fitView]);
+  // Layout Lot 2: measure → relayout → reveal; fitView once on the first reveal and on each domain change.
+  useMeasuredLayout(selectedDomain);
 
   // Lot 3: an alerting node opens the tab that fixes it (runtime states read from the
   // react-query cache the nodes already filled); a healthy node opens the default view.
