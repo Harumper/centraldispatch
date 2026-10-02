@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
+import { useTopologyEvents } from '../hooks/useTopologyEvents';
 import ErrorBoundary from './ErrorBoundary';
 import {
   HomeIcon,
@@ -46,6 +47,8 @@ const navigation: NavItem[] = [
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
+  // SSE Lot 2: one topology stream per tab; every page under the layout refetches on change.
+  useTopologyEvents();
   const { t } = useTranslation('nav');
   const { pathname } = useLocation();
 
