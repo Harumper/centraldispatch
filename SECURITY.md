@@ -133,6 +133,15 @@ are never loaded by the production server. Re-reviewed on **2026-10-06** (~90 da
 | `js-yaml` (3.14.2) | moderate | GHSA-h67p-54hq-rp68 | Pulled **only** by the jest coverage toolchain (`ts-jest` → `@jest/transform` → `babel-plugin-istanbul` → `@istanbuljs/load-nyc-config`), which calls `yaml.safeLoad` (removed in js-yaml 4+), so it cannot be bumped. The production js-yaml (config generation, snapshots) is **4.3.0** and unaffected. | `load-nyc-config` migrates off js-yaml 3, or a ts-jest bump drops the path. |
 | `esbuild` | low | GHSA-g7r4-m6w7-qqqr | Dev-server arbitrary file read **on Windows only**; part of the Vite/tsx/vitest toolchain, never shipped. | Bumped in the post-v1 tooling pass. |
 
+#### Accepted advisories (runtime, exposure analysed)
+
+Unlike the table above these packages ARE loaded by the production server. Each entry
+documents why the vulnerable code path is not reachable, and expires like the others.
+
+| Package | Sev | Advisory | Why accepted | Lift condition |
+|---|---|---|---|---|
+| `node-forge` (1.4.0) | high | GHSA-86w9-cpqp-85rv | RSA PKCS#1 v1.5 **signature verification** flaw. Pulled by `acme-client` 5 for its legacy `acme.forge` module; our ACME code (`services/acme/`) uses `acme.crypto` (WebCrypto / `@peculiar/x509`) only, and an ACME client signs requests — it never verifies RSA signatures. 1.4.0 is the latest node-forge; npm's only proposed fix is a downgrade to acme-client 2.x, rejected. | `acme-client` drops node-forge, or node-forge ships a fix. Re-review 2026-12-31. |
+
 ## Security Headers
 
 The application sets security headers via Helmet:

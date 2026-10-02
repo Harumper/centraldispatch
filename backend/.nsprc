@@ -1,12 +1,17 @@
 {
   "GHSA-g7r4-m6w7-qqqr": {
     "active": true,
-    "notes": "esbuild — dev server arbitrary file read on Windows only, dev/build tooling. Deferred to the post-v1 tooling pass; re-review 2026-10-06.",
+    "notes": "esbuild \u2014 dev server arbitrary file read on Windows only, dev/build tooling. Deferred to the post-v1 tooling pass; re-review 2026-10-06.",
     "expiry": 1791244800000
   },
   "GHSA-ggr8-5vv4-36mx": {
     "active": true,
-    "notes": "deepmerge-ts 7.1.5 (stack exhaustion on recursive input) — pinned exactly by @prisma/config, only fixed in the 8.0.0 major that Prisma 7.x does not take. Reached solely through the prisma.config.ts loader (trusted local file) that runs `prisma db push` at prod boot; forcing an override on that path is riskier than the advisory. Re-review when Prisma 8 stable is adopted, no later than 2026-12-31.",
+    "notes": "deepmerge-ts 7.1.5 (stack exhaustion on recursive input) \u2014 pinned exactly by @prisma/config, only fixed in the 8.0.0 major that Prisma 7.x does not take. Reached solely through the prisma.config.ts loader (trusted local file) that runs `prisma db push` at prod boot; forcing an override on that path is riskier than the advisory. Re-review when Prisma 8 stable is adopted, no later than 2026-12-31.",
+    "expiry": 1798675200000
+  },
+  "GHSA-86w9-cpqp-85rv": {
+    "active": true,
+    "notes": "node-forge 1.4.0 (RSA PKCS#1 v1.5 signature verification accepts extra nested DigestAlgorithm elements) \u2014 latest release, no patched version; npm's only 'fix' is a downgrade to acme-client 2.x, rejected. Runtime dependency of acme-client 5, but our ACME code uses acme.crypto (WebCrypto/@peculiar) only, never acme.forge, and an ACME client never verifies RSA signatures (it signs; the CA verifies). Lift when acme-client drops node-forge or node-forge publishes a fix; re-review 2026-12-31.",
     "expiry": 1798675200000
   }
 }
