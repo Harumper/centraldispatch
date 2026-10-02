@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — lazy ACME account registration, keyed by ACME directory.
  *

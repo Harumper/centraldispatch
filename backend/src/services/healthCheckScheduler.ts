@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Health Check Scheduler
  * Runs every 30 seconds, checks services whose interval has elapsed.

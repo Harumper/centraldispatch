@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import net from 'net';
 import { lookup as dnsLookup } from 'dns/promises';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Keycloak Client Initialization and User Sync
  * Uses openid-client v6 functional API

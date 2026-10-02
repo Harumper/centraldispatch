@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Unified snapshot restorer — single entry point for every source of truth:
  * backup files, YAML/JSON imports, future encrypted tarballs.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * ACME modes (Lot A2) — which certificate resolvers an emitting instance declares,
  * from the certMode of the domains it issues certificates for: its own domains and,

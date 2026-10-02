@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** SSE Lot 2: the hook maps topology events to query-key invalidations, catches up with a full invalidation after a reconnect (not on the first open), retries a permanent close, and closes on unmount. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';

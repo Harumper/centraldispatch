@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S4: presentation of the per-domain scheduled local-resolution check
  * (TXT blocker + public cascade + Technitium health). Shared by list, grid and detail.

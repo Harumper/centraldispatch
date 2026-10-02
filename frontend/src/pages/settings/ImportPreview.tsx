@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline';
 
 interface PreviewDomain { name: string; wouldCreate?: boolean; created?: boolean; isLocal?: boolean; existing?: boolean; }

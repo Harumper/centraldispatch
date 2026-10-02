@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Instance Configuration block: shows the running image with an up-to-date /
  * update-available badge and the container's REAL networks, and no longer

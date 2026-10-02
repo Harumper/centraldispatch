@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { TraefikRole, TraefikStatus, WafMode, WafLevel, TransportProtocol, RoutingMode } from '@prisma/client';
 
 export interface CreateInstanceDTO {

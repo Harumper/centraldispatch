@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Pins the DetailLayout contract: the classes every migrated detail page relies on, and the tab a11y roles. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

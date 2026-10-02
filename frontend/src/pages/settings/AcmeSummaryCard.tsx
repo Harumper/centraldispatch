@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { AcmeStatus } from '../../hooks/useAcmeStatus';
 
 /** Read-only recap of how certificates are issued (settings page). */

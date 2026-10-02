@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { TraefikInstance, TraefikRole, WafMode, WafLevel } from '../../types/models';
 
 export interface InstanceFormData {

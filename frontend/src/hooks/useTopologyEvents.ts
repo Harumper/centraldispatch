@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * SSE Lot 2 — live topology: subscribe once to GET /api/traefik/events and invalidate the
  * React Query keys matching the touched models, so canvas, dashboard and lists refetch within

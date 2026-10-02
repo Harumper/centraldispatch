@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * FEAT-CUSTOMCFG-UI — admin-only editor for the Master's raw Traefik dynamic
  * config (custom.yml), merged with the generated config. Backend endpoint

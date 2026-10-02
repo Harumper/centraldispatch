@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * B4 static drift of one instance for the canvas — same cache entry as the instance
  * page (useInstanceVersion, key 'traefik-instance-version'), so no extra fetch when

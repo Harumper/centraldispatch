@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Split-DNS S4: the scheduled local-check status surfaces on the list, the grid and the detail header (with the last-check date). */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

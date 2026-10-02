@@ -2,6 +2,29 @@
 
 Thank you for your interest in contributing! This guide will help you get started.
 
+> **Workflow note.** GitHub is the public home of CentralDispatch; development and CI run
+> on an upstream GitLab. Your pull request is reviewed and integrated there, then mirrored
+> back to GitHub — so a merged contribution may land as a commit rather than a merged
+> GitHub PR. Your authorship is preserved.
+
+## Opening a PR means accepting the CLA
+
+Every pull request implies acceptance of the **Contributor License Agreement**
+([`CLA.md`](CLA.md)). In short: you keep ownership of your contributions, but you grant a
+broad license (including a relicensing right) that lets the project evolve, possibly toward
+a future dual license. Read [`CLA.md`](CLA.md) before your first contribution.
+
+## Before touching security: read SECURITY.md
+
+If your change touches authentication (Keycloak, the emergency account), secrets and their
+encryption, the Docker socket proxy, ACME credential injection into Traefik containers, or
+RBAC, read [`SECURITY.md`](SECURITY.md) first — it states the single-tenant model, what is
+protected and the invariants you must not break (for example: a decrypted DNS credential
+only ever reaches an ACME emitter, never an internal dispatcher).
+
+**Security vulnerabilities: never open a public issue.** See the reporting section of
+[`SECURITY.md`](SECURITY.md).
+
 ## Development Setup
 
 ```bash
@@ -88,7 +111,7 @@ cd frontend && npm run lint
 cd ../backend && npm run lint
 
 # Commit with a descriptive message
-git commit -m "Add feature: brief description of what and why"
+git commit -m "feat(scope): brief description of what and why"
 
 # Push and open a PR
 git push origin feature/my-feature
@@ -96,7 +119,7 @@ git push origin feature/my-feature
 
 ### Commit Messages
 
-- Use imperative mood: "Add feature" not "Added feature"
+- Conventional Commits (`feat(scope):`, `fix(...)`, `docs:`, `chore:`), imperative mood
 - First line: concise description of the "why" (under 72 characters)
 - Body (optional): details, context, breaking changes
 
@@ -185,4 +208,4 @@ If you're adding a new entity (e.g., "Widgets"):
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the MIT License.
+CentralDispatch is licensed under the AGPL-3.0-or-later ([LICENSE](LICENSE)). By contributing you accept the [CLA](CLA.md); your contributions remain available under the project's open-source license and you keep their copyright.

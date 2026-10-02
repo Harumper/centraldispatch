@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Master → dispatcher edge routing: the horizontal segment sits at the bus height the layout
  * computed from the real row heights (edge.data.busCenterY) — never inside the WAF band.

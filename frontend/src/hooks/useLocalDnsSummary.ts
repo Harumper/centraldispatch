@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S5/Settings Lot 2: the internal-DNS (Technitium) overview shared by the
  * dashboard tile and the Settings › DNS "Local zones" section — one place for the

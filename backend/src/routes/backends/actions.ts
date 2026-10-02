@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Backends Actions — manual host reachability check (the same probe runs
  * periodically, see services/backendReachability.ts).

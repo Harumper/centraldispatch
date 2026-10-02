@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * GET /traefik/instances/:id/stats[?target=traefik|waf]
  * Canvas interactive Lot 2 — live Docker stats of the instance's Traefik container, or of

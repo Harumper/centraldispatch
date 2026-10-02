@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Lot 2 ACME: the Master shows which challenge/credential issues its certificates; non-emitters show nothing. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

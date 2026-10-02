@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — persistent registry of the ACME DNS-01 challenge TXT records THIS
  * emitter created. It exists solely so a crashed run (process killed before the

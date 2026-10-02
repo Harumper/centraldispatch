@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Notification Service (Facade)
 // Re-exports all notification functionality from submodules

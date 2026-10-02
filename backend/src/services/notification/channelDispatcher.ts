@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Channel Dispatcher
 // Core logic for sending notifications to channels

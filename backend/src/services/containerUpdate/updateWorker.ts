@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { updateProgressEmitter } from './updateProgressEmitter.js';
 import { updateInstanceWithProgress, recreateInstanceWithProgress } from './updateOperations.js';
 import type { UpdateStepName, UpdateStepStatus } from './updateProgressEmitter.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Restorers for level=full records: users, OVH credentials, local certificates,
  * DynHost configs. All matched by their natural unique key.

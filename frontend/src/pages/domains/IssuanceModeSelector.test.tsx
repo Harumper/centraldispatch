@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** L3 issuance selector: hub by default, direct issuance shows the credential picker (any provider) and the zone check, hidden for HTTP_PER_HOST and internal domains, the three credential notions named. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

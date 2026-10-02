@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * B4 — "recreate required" detection for the STATIC part of an instance.
  *

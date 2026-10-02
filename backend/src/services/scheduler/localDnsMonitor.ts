@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S4 — continuous surveillance of the local-resolution setup.
  *

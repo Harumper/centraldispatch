@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Settings › DNS, Lot 2: overview of the internally-resolved zones — Technitium
  * health, zone count (GET /dns/zones) and every local domain with its S4 check,

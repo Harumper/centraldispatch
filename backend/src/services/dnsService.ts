@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * DNS Service - Technitium DNS Server Integration (Facade)
  * Manages local DNS zones and records for internal routing.

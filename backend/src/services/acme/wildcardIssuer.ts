@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME / EXP02-EMITTER — backend wildcard ACME issuer (DNS-01 over OVH).
  *

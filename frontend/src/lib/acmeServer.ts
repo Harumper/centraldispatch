@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** ACME directory presets. Staging issues browser-untrusted test certificates with generous rate limits. */
 export const ACME_PRODUCTION = 'https://acme-v02.api.letsencrypt.org/directory';
 export const ACME_STAGING = 'https://acme-staging-v02.api.letsencrypt.org/directory';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for user administration. Role/status changes are sensitive;
  * everything else is preferences.

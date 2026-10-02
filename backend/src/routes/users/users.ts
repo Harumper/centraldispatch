@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * User Routes — Public & Read/Create
  * Public endpoints (me, roles) and admin list/get/create

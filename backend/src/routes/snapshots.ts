@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Unified `/api/snapshots` REST surface — replaces the legacy `/api/system/backups`
  * endpoints. The old endpoints stay online as deprecated aliases but every

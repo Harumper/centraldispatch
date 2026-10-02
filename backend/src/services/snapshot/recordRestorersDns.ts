@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Restorers split out of recordRestorers.ts (max-lines): DNS records and
  * middleware presets. Same contract: match by identity, merge semantics,

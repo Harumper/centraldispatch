@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Progress modal — the false "Connection lost" bug and its fix:
  *  - complete then server close (EventSource error) → SUCCESS shown, never "Connection lost";

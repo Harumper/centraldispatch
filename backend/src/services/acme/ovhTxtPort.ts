@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — PURE OVH TXT port over injected low-level ops + a persistent id
  * store, so its targeted-purge behaviour is unit-testable without ovhService/prisma.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** V-fix — both event pickers render whatever the API lists, grouped by its category: the S4 Local DNS events are selectable. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';

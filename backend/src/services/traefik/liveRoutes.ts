@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Routes that may reach Traefik: enabled AND attached to a non-archived service.
  * A route whose service was deleted (serviceId NULL, formerly left by SET NULL) or

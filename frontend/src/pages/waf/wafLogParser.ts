@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Parser for GET /waf/logs — ModSecurity v3 JSON audit log (verified on the
  * real prod image, C7 v2): ONE JSON object per line, shape

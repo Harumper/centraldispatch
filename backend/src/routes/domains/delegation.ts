@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * GET /api/domains/check-delegation?name=<domain>   (lot 3 ACME)
  * GET /api/domains/check-blocker?name=<domain>      (split-DNS S1)

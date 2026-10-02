@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import domainsRouter from './domains/domains.js';
 import assignmentRouter from './domains/assignment.js';

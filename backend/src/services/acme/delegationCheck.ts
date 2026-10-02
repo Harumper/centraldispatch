@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 3 ACME — "is this domain's `_acme-challenge` delegated to the hub?"
  *

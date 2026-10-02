@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** U1: the dispatcher ROW opens /waf/:id like every other list; inline controls never navigate; the instance page keeps an explicit icon link. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';

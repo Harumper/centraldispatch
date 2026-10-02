@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Standardised icon box used by all list/grid items.
  * Ensures every row has the exact same icon size and padding.

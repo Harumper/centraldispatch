@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Creation wizard on the shared model. Driven through the DOM (real steps,
  * real BackendInput), API client mocked. The final POST /services (+ /routes)

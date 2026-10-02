@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Container Update Routes — Aggregator
 // Combines operations and logs/status sub-routes

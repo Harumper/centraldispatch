@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Shared wrapper for every grid-view card. Guarantees identical padding,
  * border radius, icon size, gap across all pages.

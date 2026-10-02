@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { create } from 'zustand';
 import api from '../services/api';
 import { registerAuthPurge } from '../services/apiInterceptors';

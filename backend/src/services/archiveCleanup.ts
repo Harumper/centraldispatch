@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Archive Cleanup Service
  * Purges archived services and old logs. Runs every 24 hours.

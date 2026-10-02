@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Container Lifecycle
  * Handles stopping, starting, updating Traefik instance containers,

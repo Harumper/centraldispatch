@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Shared helpers for the route CRUD/action handlers: service-URL
  * normalization, WAF auto-redeploy, and duplicate-address detection.

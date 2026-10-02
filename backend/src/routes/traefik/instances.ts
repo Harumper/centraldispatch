@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Instance Routes
  * Handles reading and deleting Traefik instances (GET / DELETE).

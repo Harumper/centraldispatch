@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Multi-provider L3 — direct issuance: a public DNS_WILDCARD domain may issue its own
  * certificates with its OWN DNS credential (any provider) instead of the hub + CNAME

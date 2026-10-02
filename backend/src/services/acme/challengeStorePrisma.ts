@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — Prisma-backed ChallengeStore (live). Survives a process death so a
  * crashed run's OVH challenge records can be purged by exact id at the next run.

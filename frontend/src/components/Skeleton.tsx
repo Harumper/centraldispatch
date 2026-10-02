@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Loading-state placeholders. The base `Skeleton` is a single grey block;
  * `SkeletonCard` composes it into a card shape used by DataView.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * C2 — one place that turns "every dispatcher + its real WAF runtime state" into
  * counters. Shared by the /waf overview banner and the dashboard tile so both

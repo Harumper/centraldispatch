@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ServerStackIcon, ArrowPathIcon, CommandLineIcon } from '@heroicons/react/24/outline';

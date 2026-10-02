@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout contract of the WAF overview: shared list header (DataViewHeader), counters banner kept, custom table kept with its per-row actions and links. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

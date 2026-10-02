@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas A1 window frame: positioned from the windows state, grip drag moves it (pointer capture), pointerdown brings it to front, content and X belong to the panel; without context it renders statically. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';

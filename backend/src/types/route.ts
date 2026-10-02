@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { RouteType } from '@prisma/client';
 
 export interface CreateRouteDTO {

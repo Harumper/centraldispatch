@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Local Domain Manager
 // Setup and teardown of local DNS domains

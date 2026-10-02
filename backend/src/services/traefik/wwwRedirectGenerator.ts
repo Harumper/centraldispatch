@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * WWW Redirect Generator
  * Generates WWW redirect routers and middleware for a domain.

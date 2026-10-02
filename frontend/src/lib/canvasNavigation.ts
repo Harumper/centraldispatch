@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas Lot 3 — where a (double-)clicked node leads. A node in an alert state goes
  * straight to the tab that fixes it; a healthy node opens the default view as before.

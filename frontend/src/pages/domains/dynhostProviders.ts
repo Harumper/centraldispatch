@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DynHostProvider } from '../../types/models';
 
 /** DynHost protocols offered by the UI (DynHostTab + creation wizard). Mirrors the Prisma enum. */

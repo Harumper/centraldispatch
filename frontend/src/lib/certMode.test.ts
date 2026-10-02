@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Lot A4: per-host cert counting, wildcard-only detection, warnings and the local lock. */
 import { describe, it, expect } from 'vitest';
 import { perHostCertCount, onlyWildcardRoutes, certModeWarnings, isCertModeLocked, HTTP_PER_HOST_RATE_LIMIT_THRESHOLD } from './certMode';

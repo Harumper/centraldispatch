@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Live TLS handshake against a host: what Traefik REALLY serves on :443. Shared by the
  * on-demand route (GET /certificates/domain/:id/live) and the scheduled sweep (Lot 4).

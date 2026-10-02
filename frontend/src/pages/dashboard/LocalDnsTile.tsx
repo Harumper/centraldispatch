@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S5: dashboard tile for the internal DNS (Technitium), rendered ONLY
  * when at least one domain is resolved locally (localZone, S2) — no noise for

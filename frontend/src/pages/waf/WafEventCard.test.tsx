@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** B2 — a WAF event is dated in the browser's local time from the UTC instant, never as the raw container-clock text. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas Lot 4: dashboard tile for the scheduled certificate sweep. Rendered only once
  * at least one domain has been probed (no noise before the first run). Counts valid /

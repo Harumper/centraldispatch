@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Multi-provider L3 — how a DNS_WILDCARD domain gets its certificate:
  *  - hub delegation (default): the Master issues it with the hub credential, CNAME needed;

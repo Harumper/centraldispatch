@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Role-Based Access Control (RBAC) Middleware
  * Checks user roles and permissions before allowing access

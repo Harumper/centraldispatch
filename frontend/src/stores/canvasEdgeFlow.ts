@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive Lot 3 — which Traefik metrics series an edge stands for.
  *

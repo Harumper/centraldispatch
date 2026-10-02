@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * U2 — one wording for every dependency-aware deletion.
  *

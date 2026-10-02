@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas A2 — the overlay drawing one leader line per detail window, from the window's nearest
  * border to its element. pointer-events:none, above the canvas and below the windows. Recomputed

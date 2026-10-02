@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas layout Lot 2 — the measure dance, React side. Nodes seeded hidden by the store are
  * measured by React Flow 11 (node.height lands in the store through onNodesChange); once

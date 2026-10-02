@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for canvas state. The state is UI positions and connection
  * toggles — arbitrary keys are normal, but we bound the structure shape so

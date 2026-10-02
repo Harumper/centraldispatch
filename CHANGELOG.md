@@ -6,9 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **License: relicensed from MIT to AGPL-3.0-or-later** (sole author). Contributions now go through the CLA (`CLA.md`, accepted by opening a PR).
+
 ### Added
-- Open source files: LICENSE (MIT), README, CONTRIBUTING, CHANGELOG, SECURITY
-- GitHub Actions CI workflow (lint, typecheck, tests)
+- Publication files: `NOTICE` (AI-assistance disclosure), `CLA.md`, `THIRD_PARTY.md` (dependency licenses), `CODE_OF_CONDUCT.md`, `.github` issue/PR templates, SPDX headers on every source file, `license` field in both `package.json`
+- README: first-run walkthrough, honest provider status, operational canvas and real-time sections
+- Multi-provider DNS credentials (OVH + Cloudflare): per-provider ACME injection and resolvers, hub delegation or per-domain direct issuance
+- Live operational canvas (states, container stats, Traefik flow metrics, draggable windows with leader lines), real-time topology events over SSE
 
 ---
 

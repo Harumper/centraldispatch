@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Config Applier
  * Handles auto-applying Traefik configuration after modifications,

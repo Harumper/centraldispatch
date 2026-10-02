@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas interactive Lot 3: edge → Traefik metrics filter mapping mirrors the backend's deterministic names. */
 import { describe, it, expect } from 'vitest';
 import { domainSlug, routeSlug, internetFlow, dispatcherFlow, domainFlow, serviceFlow, withFlow, flowSelectionFor } from './canvasEdgeFlow';

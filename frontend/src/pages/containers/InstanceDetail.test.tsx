@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout contract of the instance detail page on DetailLayout: status icon, badges, lifecycle actions, conditional tabs, preview side effect. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';

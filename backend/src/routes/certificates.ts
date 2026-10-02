@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 /**
  * Certificate diagnostics. Let's Encrypt is issued and renewed by Traefik (lego)

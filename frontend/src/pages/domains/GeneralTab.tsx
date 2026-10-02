@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Domain, TraefikInstance, WwwRedirect, CertMode } from '../../types/models';

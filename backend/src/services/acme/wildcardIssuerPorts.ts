@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME / EXP02-EMITTER — LIVE ports for the wildcard issuer (B2 wiring).
  *

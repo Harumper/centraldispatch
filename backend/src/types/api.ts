@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Request } from 'express';
 import { User } from '@prisma/client';
 

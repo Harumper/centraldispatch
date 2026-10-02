@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * DNS lookups on a zone's AUTHORITATIVE nameservers (lot 3 ACME, extracted from
  * the EXP-02 propagation probe, wildcardIssuerPorts.ts). A recursive resolver

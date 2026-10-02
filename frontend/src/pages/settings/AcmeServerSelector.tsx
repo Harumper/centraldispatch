@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * ACME directory (Production / Staging / custom CA). Staging = Let's Encrypt's test CA:
  * certificates are NOT trusted by browsers and, because the DNS-01 resolver shares the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Lot 2 ACME: the per-domain OVH credential lives with the OVH_API DynHost; an existing link is shown and preserved. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

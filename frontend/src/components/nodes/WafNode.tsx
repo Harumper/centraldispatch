@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { ShieldCheckIcon } from '@heroicons/react/24/solid';

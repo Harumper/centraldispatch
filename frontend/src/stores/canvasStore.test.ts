@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout Lot 2 in the store: first load hides everything; React Flow "dimensions" changes feed the cache; relayout reveals on real heights; a rebuild (60 s refetch) with the cache goes straight to the final, visible layout. */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useCanvasStore } from './canvasStore';

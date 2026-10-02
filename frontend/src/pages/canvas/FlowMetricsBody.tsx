@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas — the Traefik flow metrics block shared by the edge popover and the domain/service
  * popovers: polls the edge/node's series every 5 s while mounted, requests/s from two

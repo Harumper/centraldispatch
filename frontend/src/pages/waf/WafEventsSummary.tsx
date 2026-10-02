@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
 import { countByRule, countBySeverity } from './wafLogParser';
 import type { WafEvent } from './wafLogParser';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import servicesRouter from './services/services.js';
 import crudRouter from './services/crud.js';

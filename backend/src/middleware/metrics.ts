@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Prometheus HTTP Metrics Middleware
  * Records request duration and count for all Express routes.

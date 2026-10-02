@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * GET /traefik/events — Server-Sent Events: one `topology` event per coalesced batch of
  * topology writes (model names only; the client refetches). Permission traefik:read. A comment

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas A1 — a free, draggable detail window (replaces the anchored popover). Absolute position
  * inside the canvas container, a grip bar on top to drag it (pointer capture), click anywhere to

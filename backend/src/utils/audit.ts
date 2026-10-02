@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import prisma from '../config/database.js';
 import type { AuditAction as PrismaAuditAction, AuditCategory as PrismaAuditCategory } from '@prisma/client';
 import type { Prisma } from '@prisma/client';

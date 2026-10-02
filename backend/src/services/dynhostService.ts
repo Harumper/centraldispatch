@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import net from 'net';
 import { encrypt } from '../utils/encryption.js';
 import prisma from '../config/database.js';

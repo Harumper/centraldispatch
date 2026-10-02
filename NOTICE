@@ -1,0 +1,12 @@
+CentralDispatch — multi-instance Traefik manager with split-DNS Let's Encrypt
+Copyright (C) 2026  Jean-Sébastien Loiseau
+
+This software was developed with the assistance of AI tools (Anthropic's
+Claude). Its architecture, security design, code review, testing and
+validation on real deployments were directed by, and are the responsibility
+of, the maintainer. AI was used as a productivity tool, not as a substitute
+for engineering judgment.
+
+Licensed under the GNU Affero General Public License v3.0 or later
+(AGPL-3.0-or-later). See the LICENSE file for the full license text and
+THIRD_PARTY.md for the licenses of bundled third-party components.

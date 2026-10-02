@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import {
   KeyIcon, EyeIcon, WrenchScrewdriverIcon, CheckCircleIcon, XCircleIcon, ClockIcon,
 } from '@heroicons/react/24/outline';

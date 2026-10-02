@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive Lot 2 — which container a clicked node stands for, and the query that
  * polls its live Docker stats while the side panel is open (5 s; nothing when closed).

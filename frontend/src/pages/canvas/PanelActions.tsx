@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive, actionable panel — the action bar at the bottom of the side panels.
  * Container panel: open the page, open the logs, Recreate (B4 action, gated by traefik:deploy,

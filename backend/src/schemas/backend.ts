@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for Backend entity.
  * Backends hold a host (unique) that services reference via ServiceBackend.

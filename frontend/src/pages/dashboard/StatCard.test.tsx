@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** C2-fix — linked and bare stat tiles both fill their grid cell (equal heights), hint or not. */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';

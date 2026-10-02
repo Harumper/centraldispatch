@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { validateYamlSyntax, validateStaticConfig, validateDynamicConfig } from './validation/configValidators.js';
 import { detectRouteConflicts, detectRouteIssues, validateBeforeDeployment } from './validation/routeValidators.js';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Shared wrapper for every list-view row. Guarantees identical padding,
  * border radius, icon size, gap, font sizes across all pages.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Write a v3 snapshot archive: tar.gz containing `manifest.json`, `data.json`,
  * and optionally per-instance configs under `instances/<name>/`.

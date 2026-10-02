@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Dashboard WAF tile: same format as the other tiles (title + count + icon), counts RUNNING WAFs, red when one is degraded, links to /waf. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

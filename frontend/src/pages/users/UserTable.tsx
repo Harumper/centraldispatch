@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { UserIcon, ChevronRightIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import type { User } from '../../types/models';
 import { ROLE_BADGES, STATUS_BADGES, type BadgeConfig } from './userBadges';

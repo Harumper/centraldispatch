@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { AxiosResponse } from 'axios';
 
 export type ApiResponse<T = unknown> = AxiosResponse<{

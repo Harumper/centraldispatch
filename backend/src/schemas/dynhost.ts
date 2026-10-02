@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schema for DynHost config. Password/username are opaque secrets,
  * length-capped but not content-restricted.

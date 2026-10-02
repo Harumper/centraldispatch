@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * VERBATIM copy of the CREATION mapping code as it existed before the shared
  * model (ServiceNew.tsx before lot 1b; source lines cited). It is the "before"

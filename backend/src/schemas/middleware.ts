@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schema for MiddlewarePreset. The `config` is arbitrary Traefik JSON —
  * we only enforce outer bounds (object, size cap). Anything goes inside;

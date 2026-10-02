@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * FEAT-CUSTOMCFG — validate raw Traefik dynamic-config YAML before it is written
  * to custom.yml. A broken or out-of-shape document is rejected so the shared

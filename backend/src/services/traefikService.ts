@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Traefik Service — Facade
  * Delegates to sub-modules under ./traefik/ for config generation,

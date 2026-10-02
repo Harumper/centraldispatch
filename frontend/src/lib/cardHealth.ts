@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Card health — ONE rule for the domain / instance list and grid cards.
  *

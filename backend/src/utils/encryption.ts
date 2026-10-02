@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';

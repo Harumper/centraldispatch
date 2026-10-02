@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Instance Mutation Routes
  * Handles creating and updating Traefik instances (POST / PUT).

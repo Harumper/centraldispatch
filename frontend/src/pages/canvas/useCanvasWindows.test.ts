@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas A1: several windows at once (max 3, FIFO), one per element (re-open → front, no duplicate), free positions (open next to the element, clamped in the container), drag moves, X closes one, Esc closes the last, nothing closes on an outside click. */
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';

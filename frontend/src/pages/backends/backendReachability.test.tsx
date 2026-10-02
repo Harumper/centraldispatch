@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** B3 — list, grid and Health tab agree: a never-checked host is neutral, a checked one shows its real last-check time. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A4 — per-domain ACME mode: DNS-01 wildcard (default, recommended) or HTTP-01 per host.
  * Shared by the domain Certificate tab and the creation wizard. `locked` greys HTTP-01 with

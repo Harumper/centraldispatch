@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas A2 — leader line geometry, PURE. A line joins the border point of a detail window
  * nearest to its element with the element's screen position: the centre of a node's DOM wrapper

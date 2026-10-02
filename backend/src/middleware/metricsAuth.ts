@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Access gate for the scrape endpoints (/metrics, /prometheus-sd).
  *

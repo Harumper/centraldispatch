@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas interactive Lot 3: the flow panel polls one edge's metrics, shows "measuring…" on the first reading, req/s after the second, class split, latency, and the unavailable / no-data states. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

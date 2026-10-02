@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Channel Management Helpers
 // Event definitions and channel data encryption

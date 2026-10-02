@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Permissions & Role Definitions
  * Centralized permission constants and helper functions for RBAC

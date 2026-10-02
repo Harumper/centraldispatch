@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Fetches available Traefik image tags from Docker Hub so the UI can offer
  * a version picker. Results are cached in-memory to avoid hammering the API.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import middlewareService from '../services/middlewareService.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';

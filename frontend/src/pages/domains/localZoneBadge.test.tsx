@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Split-DNS S2: the "Local DNS" badge keys on the API's localZone flag — list, grid and canvas block node alike. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

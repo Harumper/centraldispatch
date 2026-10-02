@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive Lot 3 — detail window opened from an EDGE ("flow" mode): the edge's Traefik metrics (FlowMetricsBody, polled 5 s while open) and
  * contextual links. The window frame is CanvasWindow's; closing is the X or Esc.

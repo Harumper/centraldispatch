@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas selection helpers: node → container / domain / service selection with normalised details, flow descriptor and alert-aware destination; anchors = node wrapper or click point. */
 import { describe, it, expect } from 'vitest';
 import { nodeAnchor, pointAnchor, popoverSelectionFor } from './canvasSelection';

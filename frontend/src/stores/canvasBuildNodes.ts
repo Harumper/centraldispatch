@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';

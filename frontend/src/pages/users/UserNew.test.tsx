@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** V-clarté — in Keycloak mode the "New user" form says it PRE-APPROVES (banner + button label); dev mode unchanged; PENDING not offered. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

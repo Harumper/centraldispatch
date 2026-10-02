@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * WAF Container Operations
  * Deploy, undeploy, and redeploy WAF containers for dispatchers.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S4: detail-header indicator of the scheduled local-resolution check,
  * with the last-check date in its tooltip. A button when `onClick` is given

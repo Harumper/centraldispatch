@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas Lot 3: an alerting node opens the tab that fixes it; a healthy one opens the default view. */
 import { describe, it, expect } from 'vitest';
 import { nodeDestination } from './canvasNavigation';

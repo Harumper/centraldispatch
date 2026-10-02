@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive — detail window of a clicked container node: identity (image, state,
  * uptime, ports) + live Docker stats (CPU, memory bar, network, block I/O) refreshed every 5 s

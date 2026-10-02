@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Pure layout metrics: rows from heights + named gaps, row height = tallest node of the layer, bus mid-corridor. */
 import { describe, it, expect } from 'vitest';
 import { computeRowY, rowHeightsFrom, layoutMetrics, DEFAULT_ROW_HEIGHTS, GAPS, ROW_GAPS, LAYER_COUNT } from './layoutMetrics';

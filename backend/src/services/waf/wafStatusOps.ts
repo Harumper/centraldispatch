@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * WAF Status Operations
  * Status checks, logs retrieval, exclusion queries, and container listing.

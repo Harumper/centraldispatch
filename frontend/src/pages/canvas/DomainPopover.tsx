@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas — detail window of a clicked DOMAIN node: certificate mode and state (sweep), split-DNS
  * status when the zone is local, route count, then the domain's Traefik metrics (its routers,

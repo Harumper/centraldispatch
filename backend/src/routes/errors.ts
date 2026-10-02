@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import errorLogService from '../services/errorLogService.js';
 import { requirePermission } from '../middleware/roleAuth.js';

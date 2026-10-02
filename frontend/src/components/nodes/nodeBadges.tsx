@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Small state badges shared by the canvas domain nodes (block + detail views). */
 import { ShieldCheckIcon, ExclamationTriangleIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';

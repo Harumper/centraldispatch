@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Cloudflare API (multi-provider L1): token verification and zone listing, enough to test a
  * credential and to feed the hub-zone / direct-emission checks (L3). The token is a SCOPED API

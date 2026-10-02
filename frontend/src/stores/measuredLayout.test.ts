@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout Lot 2, pure part: seed hides only unknown nodes (and their edges), known ones get their cached size and final place; reveal relayouts on real heights and unhides; the cache remembers sizes. */
 import { describe, it, expect } from 'vitest';
 import type { Node, Edge } from 'reactflow';

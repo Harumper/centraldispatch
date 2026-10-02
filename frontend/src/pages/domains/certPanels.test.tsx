@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The two panels extracted from CertificateTab (pure code move). Pins their
  * rendering so the split cannot silently change what the tab shows.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Auto-update bulk job
 // runAutoUpdates() can recreate several containers sequentially (one per opt-in

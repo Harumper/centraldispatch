@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The instance update used to fail silently (no onError): a 400 "Invalid
  * request body" left the form open with no feedback. Every mutation of the

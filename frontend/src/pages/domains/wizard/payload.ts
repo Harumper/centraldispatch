@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DomainWizardValues, StepKey } from './types';
 import { isLocalDomainName } from './localDomain';
 import { DOMAIN_FORM_INITIAL, pickDomainFormFields } from '../domainFormDefaults';

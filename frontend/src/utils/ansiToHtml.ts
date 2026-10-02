@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ANSI escape code parser that maps color codes to Tailwind CSS classes.
 
 export interface AnsiSegment {

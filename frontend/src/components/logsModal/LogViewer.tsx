@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { type RefObject, type UIEvent } from 'react';
 import {
   PauseIcon,

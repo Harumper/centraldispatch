@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Multi-provider L1: the credential form switches fields per provider (OVH keys vs Cloudflare scoped token), shows the exact Cloudflare permissions and never the Global API Key advice, validates the token, and posts a whitelisted per-provider payload. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

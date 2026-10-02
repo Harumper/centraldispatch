@@ -13,15 +13,21 @@ If you discover a security vulnerability in CentralDispatch, please report it re
 
 **Do NOT open a public GitHub issue for security vulnerabilities.**
 
-Instead, please email: **security@centraldispatch.dev** (or contact the maintainers directly)
+Use GitHub's **private** channel: *Private Vulnerability Reporting* (**Security → Report a
+vulnerability** on the repository). It keeps the exchange private and tracked.
 
-Include:
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
+> Maintainer note: enable it in **Settings → Security → Private vulnerability reporting**
+> before the first public release. Until it is, open a Discussion asking for a private
+> contact — never post details publicly.
 
-We will acknowledge your report within 48 hours and aim to provide a fix within 7 days for critical issues.
+A good report contains:
+- a description of the vulnerability and the component involved;
+- steps to reproduce (a minimal configuration if possible);
+- the potential impact, and whether an authenticated account is required;
+- a suggested fix, if you have one.
+
+We will acknowledge your report within 48 hours and aim to provide a fix within 7 days for
+critical issues, with coordinated disclosure once a fixed release is available.
 
 ## Security model and scope
 

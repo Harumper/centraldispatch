@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas A1 — several detail WINDOWS at once (yWorks "MANUAL" popover rule): an array of windows,
  * each with its selection, a free screen position (relative to the canvas container) and a

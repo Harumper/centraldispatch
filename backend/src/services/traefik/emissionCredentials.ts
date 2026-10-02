@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Multi-provider L2 — which DNS credentials an ACME emitter receives, and the env vars lego
  * expects for each provider. ONE place for the predicate (emitter + DNS-01 + a DNS_WILDCARD

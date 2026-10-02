@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas: the Internet node probes /health through the shared Axios client (no raw fetch); the planet spins while connected and its colour follows the latency tier; offline → grey and stopped. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

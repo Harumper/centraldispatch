@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive, actionable panel — where the panel's links lead. Pure helpers so the
  * destinations are testable without rendering; the `?tab=` deep links are the ones the

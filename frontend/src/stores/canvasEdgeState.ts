@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas Lot 2 — edges carry the state of their DOWNSTREAM node.
  *

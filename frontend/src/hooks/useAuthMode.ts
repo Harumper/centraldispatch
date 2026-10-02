@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * V-clarté — which authentication backend the API runs: 'keycloak' (SSO, users are
  * provisioned at first login) or 'dev-mode'. Read from the public GET /api/health;

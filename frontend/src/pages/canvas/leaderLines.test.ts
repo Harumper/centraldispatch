@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas A2 geometry: element anchor (node wrapper centre or projected flow point) in container coords, nearest window border as start, no line when the window covers its element or the element is off-canvas. */
 import { describe, it, expect } from 'vitest';
 import { anchorPoint, nearestBorderPoint, leaderPath, computeLeaderLines, type GeometryDeps } from './leaderLines';

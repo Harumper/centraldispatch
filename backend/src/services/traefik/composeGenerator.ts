@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Compose Generator
  * Generates docker-compose.yml structures and creates Docker containers

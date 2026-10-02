@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { decrypt } from '../../utils/encryption.js';
 import ovhService from '../ovhService.js';
 

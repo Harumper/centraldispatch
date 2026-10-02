@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive, actionable panel — Recreate from the canvas, reusing the B4 action
  * end to end: the instance page's confirmation text, POST /traefik/instances/:id/recreate,

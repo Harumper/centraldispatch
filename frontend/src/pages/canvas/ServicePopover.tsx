@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas — detail window of a clicked SERVICE node: status, target (host:port or load balancer
  * strategy), backends with their B3 reachability, then the service's Traefik metrics

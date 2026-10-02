@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas layout metrics — PURE. Rows are derived from node heights instead of a fictitious
  * uniform NODE_H: the height of a row is the tallest node of its layer, and the next row starts

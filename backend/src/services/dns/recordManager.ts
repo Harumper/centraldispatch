@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // DNS Record Manager
 // Zone and record CRUD operations against Technitium DNS

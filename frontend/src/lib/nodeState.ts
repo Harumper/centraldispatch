@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas Lot 1 — pure state derivations for the nodes, from data the canvas already
  * receives (WAF runtime query, backend reachability sweep B3, domain certMode).

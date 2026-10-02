@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Maintenance settings model shared by the MaintenanceSection instances (one per
  * Settings tab). Kept apart from the component so the pure pieces stay testable

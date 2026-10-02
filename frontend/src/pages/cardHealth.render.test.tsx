@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Level-1 card colouring — renders the four real card components (domain and
  * instance, grid AND list) with list-payload fixtures and checks the stripe,

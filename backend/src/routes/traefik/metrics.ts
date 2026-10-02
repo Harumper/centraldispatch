@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * GET /traefik/instances/:id/metrics?service=…|router=a,b|entrypoint=…
  * Canvas interactive Lot 3 — flow metrics of one Traefik service / router(s) / entry point,

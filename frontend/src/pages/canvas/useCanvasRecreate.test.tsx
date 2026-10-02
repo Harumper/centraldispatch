@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Recreate from the canvas: the B4 confirmation, POST recreate, the progress modal in recreate mode, and on close the invalidation that clears the "Recreate required" badge. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

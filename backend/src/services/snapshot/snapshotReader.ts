@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Read snapshot archives from disk. Only the v3 tar.gz format is supported:
  * manifest.json + data.json (optionally AES-GCM encrypted for level=full).

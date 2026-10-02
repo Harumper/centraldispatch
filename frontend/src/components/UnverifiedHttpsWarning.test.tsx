@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Level-1 guard: warn (never block) when a backend row is https and
  * insecureSkipVerify is off. Rendered inside the creation wizard step, where the

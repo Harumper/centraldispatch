@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Builds the Prometheus http_sd target list for Traefik instances that have a
  * metricsPort. Prometheus polls this so new instances auto-appear without

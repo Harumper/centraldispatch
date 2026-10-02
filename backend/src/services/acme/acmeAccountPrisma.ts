@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — Prisma-backed AcmeAccountStore. The account private key is
  * encrypted at rest with the SAME AES-256-GCM helper that protects OvhCredential

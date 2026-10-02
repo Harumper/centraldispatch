@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S2 — the single "resolved internally" criterion: a Technitium zone
  * of that exact name exists. Provider LOCAL (local suffix) is a

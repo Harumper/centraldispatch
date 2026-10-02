@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Snapshot Service — single facade for the unified snapshot system.
  *

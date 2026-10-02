@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Internet node — latency tiers for the animated planet. Thresholds: a LAN-side /health round
  * trip is typically well under 50 ms; 50–150 ms means a slow link; above that something is wrong.

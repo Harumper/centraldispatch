@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 1c — the detail-page sections on the shared model, rendered and driven
  * through the DOM. These tests assert the RECONCILED behaviour (not the old

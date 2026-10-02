@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Non-regression net: the wizard's POST /domains body equals the legacy
  * DomainNew form's, on every fixture (simple / www + forceHttps / wildcards /

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S6 — the local suffixes (.lan, .local…) come from the
  * `AppSettings.dnsLocalSuffixes` setting (previously a dead setting: dnsService

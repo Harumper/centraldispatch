@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Interactive canvas Lot 1: the legend is a toolbar-opened top-right popover (not a bottom-left panel over the nodes) and explains node states, edge states and the animation. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

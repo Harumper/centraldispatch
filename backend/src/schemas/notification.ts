@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for notification channels. Secrets (smtpPass, webhook URLs)
  * are treated as opaque strings and capped in length.

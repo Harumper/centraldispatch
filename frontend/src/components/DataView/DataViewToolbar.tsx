@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { MagnifyingGlassIcon, Bars3Icon, Squares2X2Icon } from '@heroicons/react/24/outline';
 
 type ViewMode = 'list' | 'grid';

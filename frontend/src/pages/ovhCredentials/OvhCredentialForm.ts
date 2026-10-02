@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Shared constants for DNS credential forms (multi-provider L1): the provider list, the OVH
  * endpoints and the Cloudflare token guidance. The full-page form is OvhCredentialNew.tsx.

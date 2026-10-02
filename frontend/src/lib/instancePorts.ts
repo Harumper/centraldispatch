@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { EntryPoint } from '../types/models';
 
 /** The subset of an instance the port display needs. */

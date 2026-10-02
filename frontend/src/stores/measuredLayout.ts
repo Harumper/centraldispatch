@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas layout Lot 2 — the measure dance, PURE part. React Flow 11 measures a rendered node
  * and reports node.width / node.height through "dimensions" changes (applied by the store's

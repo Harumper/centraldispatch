@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Actionable canvas panel: container actions (page, logs, Recreate gated by traefik:deploy, Traefik only) and flow links (domain routes tab, service, instance). */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * User Action Routes — Update, Delete, Approve, Reject, Stats
  * Admin-only endpoints for user lifecycle management

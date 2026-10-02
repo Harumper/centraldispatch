@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Domain and service popovers: info rows from the node, the node's Traefik metrics through the shared flow block (polled), the no-descriptor message, and the link to the detail page. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';

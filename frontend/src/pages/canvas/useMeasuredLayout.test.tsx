@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout Lot 2 hook: waits for React Flow initialization + heights on every pending node, then relayouts once; fitView once on the first reveal and once per fitKey change, never while nodes are still hidden. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';

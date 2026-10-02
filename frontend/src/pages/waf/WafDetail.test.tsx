@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * W1/W2: the dedicated /waf/:instanceId page. Header owns the status badge and
  * the actions (no duplicate), content is tabbed, mode/level are edited inline

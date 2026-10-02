@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Technitium reachability pill (S5): grey while unknown, green online, red unreachable (error in the tooltip). */
 import { useTranslation } from 'react-i18next';
 import type { DnsStatus } from '../hooks/useLocalDnsSummary';

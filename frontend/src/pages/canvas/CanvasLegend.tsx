@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas legend (interactive canvas Lot 1). Opened from the toolbar, rendered as a
  * popover in the top-right corner BELOW the toolbar row — away from the tree's centre

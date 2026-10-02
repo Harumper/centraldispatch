@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useMemo, type ReactNode } from 'react';
 import DataViewHeader from './DataViewHeader';
 import DataViewToolbar, { type ViewMode } from './DataViewToolbar';

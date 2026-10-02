@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive Lot 3 — polling of one edge's Traefik flow metrics (5 s while the panel
  * is open) and the requests/s derivation: the API returns cumulative counters, the rate is the

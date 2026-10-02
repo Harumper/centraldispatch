@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import yaml from 'js-yaml';
 import { parseFilters, filtersToText, fetchDomainsWithRoutes, serviceSkipsVerify, type DomainWithRoutes, type ExportDetail } from './exportShared.js';

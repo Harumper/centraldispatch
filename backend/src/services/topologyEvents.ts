@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Topology events — one internal bus telling the UI "something in the topology changed, refetch".
  *

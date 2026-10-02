@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import systemCoreRouter from './system/systemCore.js';
 import systemServicesRouter from './system/systemServices.js';

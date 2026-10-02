@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Crypto Helpers for Notification Service
 // Encrypt/decrypt sensitive channel data

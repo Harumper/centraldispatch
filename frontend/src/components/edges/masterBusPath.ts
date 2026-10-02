@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { getSmoothStepPath, Position } from 'reactflow';
 import { ROW_GAPS } from '../../stores/layoutMetrics';
 

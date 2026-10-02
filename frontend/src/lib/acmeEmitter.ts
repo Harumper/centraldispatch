@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Mirror of backend `isAcmeEmitter` (services/traefik/acmeEmitter.ts): which
  * instances receive the certResolver + the OVH_* emission credential.

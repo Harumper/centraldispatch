@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Prometheus Metrics Endpoint
  * GET /metrics — returns metrics in Prometheus text format.

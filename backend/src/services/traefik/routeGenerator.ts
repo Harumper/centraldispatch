@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Route Generator
  * Generates HTTP, TCP, and UDP route configurations

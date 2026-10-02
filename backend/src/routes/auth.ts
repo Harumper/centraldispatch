@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import prisma from '../config/database.js';

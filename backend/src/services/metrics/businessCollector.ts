@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Business Metrics Collector
  * Queries Prisma to update gauge metrics on each Prometheus scrape.

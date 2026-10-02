@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — minimal type shim for the untyped-here `acme-client` module
  * (declared in package.json; installed at CI build). Same pattern as ovh.d.ts.

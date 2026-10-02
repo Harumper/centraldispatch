@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, useRef, useMemo, useCallback, type UIEvent } from 'react';
 import toast from 'react-hot-toast';
 import { parseAnsi } from '../../utils/ansiToHtml';

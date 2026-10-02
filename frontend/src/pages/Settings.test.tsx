@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Settings Lot 1 — six tabs, each section under the right one; Technitium out of Certificates; image/Prometheus out of General. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

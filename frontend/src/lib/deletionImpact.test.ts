@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** U2 — shared wording for dependency-aware deletion and for the API's standard 409 body. */
 import { describe, it, expect } from 'vitest';
 import { deletionMessage, describeDependencyError } from './deletionImpact';

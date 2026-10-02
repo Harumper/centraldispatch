@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Container Update Routes — Logs & Status
 // Logs, history, status, and schedule endpoints

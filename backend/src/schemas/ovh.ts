@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for DNS credentials (multi-provider L1) and OVH DNS record mutations.
  * Credentials are sensitive — kept length-capped and format-bounded but not

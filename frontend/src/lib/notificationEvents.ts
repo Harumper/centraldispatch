@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * V-fix — group the API's event list by its own `category`. The UI used to iterate a
  * hard-coded front constant and drop any event the API list lacked (or vice-versa),

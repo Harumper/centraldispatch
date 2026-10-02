@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Emergency Access (Break Glass) Service
  * Provides a local admin login when Keycloak/SSO is unavailable.

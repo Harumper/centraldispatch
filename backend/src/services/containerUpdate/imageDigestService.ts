@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Image Digest Service
 // Compares a container's local image digest against the registry in the SAME

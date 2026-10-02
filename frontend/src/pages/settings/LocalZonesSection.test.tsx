@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Settings Lot 2: the DNS tab's local-zones overview — health, Technitium zone count (listZones), local domains with S4 status linking to their DNS tab; explicit empty state. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

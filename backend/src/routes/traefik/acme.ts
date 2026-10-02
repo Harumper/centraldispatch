@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — B2 manual, admin-only STAGING run of the wildcard issuer.
  *

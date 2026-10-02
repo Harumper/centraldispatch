@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Internet planet tiers: green under 50 ms, amber under 150 ms, red above, grey when offline (and stopped). */
 import { describe, it, expect } from 'vitest';
 import { latencyTier, TIER_STYLE, LATENCY_GOOD_MS, LATENCY_FAIR_MS } from './internetPlanet';

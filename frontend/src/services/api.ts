@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { createResponseErrorHandler } from './apiInterceptors';
 

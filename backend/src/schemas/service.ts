@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for Service create/update. Services now always reference
  * backends via the junction table — the old host/port fields on Service

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Dynamic Config Generator
  * Generates the Traefik dynamic configuration (dynamic.yml)

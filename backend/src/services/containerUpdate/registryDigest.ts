@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // ===========================================
 // Registry Digest Resolution
 // Resolves remote image digests from a Docker/OCI registry:

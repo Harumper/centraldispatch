@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Prometheus http_sd endpoint — GET /prometheus-sd
  * Returns the Traefik scrape targets in Prometheus http_sd JSON format.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas Lot 2 — the three list queries behind the canvas. Since the SSE topology stream
  * (useTopologyEvents) invalidates them on every change, polling is only a SAFETY NET: every

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import cron from 'node-cron';
 import { checkAllDynHosts } from './dynhostService.js';
 import snapshotService from './snapshotService.js';

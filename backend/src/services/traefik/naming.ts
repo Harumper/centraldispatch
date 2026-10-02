@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Deterministic, collision-free slug for a domain name used in generated
  * router/middleware names. Plain `.`→`-` mapped `a-b.com` and `a.b.com` to the

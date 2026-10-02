@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * "Update all" button: the confirmation lists the targeted instances and their
  * count; confirming starts the all-available run, cancelling does not; nothing

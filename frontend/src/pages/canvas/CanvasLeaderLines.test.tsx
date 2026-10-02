@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas A2 overlay: one <path> + anchor dot per window, pointer-events none below the windows, recomputed when a window moves or the viewport changes; nothing rendered without windows. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';

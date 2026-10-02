@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Zod schemas for the /api/snapshots mutating endpoints.
  * Matches the SnapshotLevel / RestoreStrategy types in services/snapshot/types.

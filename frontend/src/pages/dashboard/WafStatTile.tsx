@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * C2 — WAF counter on the dashboard: number of dispatchers protected by a RUNNING
  * WAF, same format as the other stat tiles (title + count + icon). Red instead of

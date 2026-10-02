@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Static Config Generator
  * Generates the Traefik static configuration (traefik.yml)

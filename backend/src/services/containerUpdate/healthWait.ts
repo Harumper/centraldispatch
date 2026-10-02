@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Health wait after a container swap (recreate/update): genuinely HEALTHY, not merely "running".
  * Extracted from updateOperations.ts (file size), same semantics and same Docker client wiring

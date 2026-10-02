@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Canvas interactive Lot 2: the stats panel maps container nodes only, polls every 5 s while open, renders identity + live stats, handles unavailable containers, closes on Escape. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

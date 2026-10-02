@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Lot A4: per-domain cert mode in the Certificate tab — default DNS-01, writes certMode, locked for internal domains, warnings at the right thresholds. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * B3 — presentation of a backend's host reachability. A backend that was never
  * checked (`lastCheckedAt` null) is NEUTRAL: `reachable` defaults to true in the

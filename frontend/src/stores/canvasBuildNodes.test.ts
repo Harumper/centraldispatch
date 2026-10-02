@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas builder: every master output (direct dispatcher or WAF branch) uses
  * the bus edge; every other layer keeps the default smoothstep. Checked on a alpha-like topology

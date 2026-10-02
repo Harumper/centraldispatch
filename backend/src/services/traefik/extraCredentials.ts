@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Multi-provider L3 — direct-emission credentials of the domains an emitter issues for
  * (its own domains + its children's), loaded once per deploy / drift check and handed to

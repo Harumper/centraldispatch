@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * B4 — "recreate required": Traefik reads its static config (entrypoints, ACME
  * resolver/email/challenge) and the injected OVH_* credential only at container

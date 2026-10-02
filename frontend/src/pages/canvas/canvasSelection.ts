@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas — what a detail window shows (container node, edge flow, domain node or service node)
  * and WHERE it opens: the node's DOM wrapper (`.react-flow__node[data-id]`) or a virtual element

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** W2 single source: mode/level are NOT editable in the instance form — read-only + link in edition, defaults note at creation. */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

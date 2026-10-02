@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * ACME modes (Lot A4) — pure helpers behind the per-domain cert mode UI.
  *

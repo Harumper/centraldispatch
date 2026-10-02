@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 3 ACME — domain creation wizard, driven through the DOM with the API mocked.
  * Payload identity with the legacy form is pinned in wizard/payload.test.ts;

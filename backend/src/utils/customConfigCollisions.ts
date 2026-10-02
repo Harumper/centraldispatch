@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * FEAT-CUSTOMCFG — collision detection between a hand-written custom.yml and the
  * generated dynamic config.
