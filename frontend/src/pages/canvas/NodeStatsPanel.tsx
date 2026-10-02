@@ -53,10 +53,10 @@ export default function NodeStatsPanel({ selection, anchor, onClose, onRecreate,
                   <div className="h-1.5 rounded bg-surface-tertiary"><div className={`h-1.5 rounded ${memPct !== null && memPct > 85 ? 'bg-red-400' : 'bg-emerald-400'}`} style={{ width: `${memPct !== null ? Math.min(100, memPct) : 0}%` }} /></div>
                 </div>
                 <dl className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-muted">{t('canvas:stats.netIn')}</dt><dd className="font-mono text-content-primary">{formatBytes(s.netRxBytes)}</dd></div>
-                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-muted">{t('canvas:stats.netOut')}</dt><dd className="font-mono text-content-primary">{formatBytes(s.netTxBytes)}</dd></div>
-                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-muted">{t('canvas:stats.blockRead')}</dt><dd className="font-mono text-content-primary">{formatBytes(s.blockReadBytes)}</dd></div>
-                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-muted">{t('canvas:stats.blockWrite')}</dt><dd className="font-mono text-content-primary">{formatBytes(s.blockWriteBytes)}</dd></div>
+                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:stats.netIn')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatBytes(s.netRxBytes)}</dd></div>
+                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:stats.netOut')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatBytes(s.netTxBytes)}</dd></div>
+                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:stats.blockRead')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatBytes(s.blockReadBytes)}</dd></div>
+                  <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:stats.blockWrite')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatBytes(s.blockWriteBytes)}</dd></div>
                 </dl>
                 <p className="text-[11px] text-content-muted">{t('canvas:stats.refresh')}{s.pids !== null ? ` · ${t('canvas:stats.pids', { count: s.pids })}` : ''}</p>
               </div>

@@ -26,6 +26,8 @@ import CanvasLegend from './canvas/CanvasLegend';
 import NodeStatsPanel from './canvas/NodeStatsPanel';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
 import { useCanvasSelection } from './canvas/useCanvasSelection';
+import DomainPopover from './canvas/DomainPopover';
+import ServicePopover from './canvas/ServicePopover';
 import { useCanvasRecreate } from './canvas/useCanvasRecreate';
 import { useCanvasData } from './canvas/useCanvasData';
 import { useQueryClient } from '@tanstack/react-query';
@@ -70,9 +72,10 @@ export default function Canvas() {
   const { fitView } = useReactFlow();
 
   const [legendOpen, setLegendOpen] = useState(false);
-  // Interactive canvas: single click on a container node → live stats popover anchored to it; on an
-  // edge → flow metrics popover at the click point. One at a time; pan/zoom and pane click close it.
-  const { stats, flow, onNodeClick, onEdgeClick, close: closeStats } = useCanvasSelection();
+  // Interactive canvas: single click → popover anchored to the node (container stats, domain or
+  // service details) or at the click point on an edge (flow). One at a time; it follows the canvas
+  // and closes on Escape or a short click elsewhere (CanvasPopover), never on a pan/drag.
+  const { selection, onNodeClick, onEdgeClick, close: closeStats } = useCanvasSelection();
   // Actionable panel: Recreate from the canvas = the B4 action with its confirmation and progress modal.
   const { recreate, pending: recreatePending, modal: recreateModal } = useCanvasRecreate();
   const [selectedDomain, _setSelectedDomain] = useState(
@@ -130,8 +133,6 @@ export default function Canvas() {
         onNodeDoubleClick={onNodeDoubleClick}
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}
-        onPaneClick={closeStats}
-        onMoveStart={closeStats}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
@@ -159,9 +160,11 @@ export default function Canvas() {
         />
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
-      <NodeStatsPanel selection={stats?.sel ?? null} anchor={stats?.anchor ?? null} onClose={closeStats} onRecreate={recreate} recreateDisabled={recreatePending} />
+      {selection?.kind === 'container' && <NodeStatsPanel selection={selection.sel} anchor={selection.anchor} onClose={closeStats} onRecreate={recreate} recreateDisabled={recreatePending} />}
+      {selection?.kind === 'flow' && <EdgeFlowPanel selection={selection.sel} anchor={selection.anchor} onClose={closeStats} />}
+      {selection?.kind === 'domain' && <DomainPopover selection={selection.sel} anchor={selection.anchor} onClose={closeStats} />}
+      {selection?.kind === 'service' && <ServicePopover selection={selection.sel} anchor={selection.anchor} onClose={closeStats} />}
       {recreateModal}
-      <EdgeFlowPanel selection={flow?.sel ?? null} anchor={flow?.anchor ?? null} onClose={closeStats} />
     </div>
   );
 }

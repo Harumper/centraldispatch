@@ -40,6 +40,12 @@ describe('buildCanvasFromApi — edge types', () => {
     expect(busY).toBeLessThan(wafNode.position.y);
   });
 
+  it('domain block nodes carry their Traefik flow descriptor (master routers of the domain) for the domain popover', async () => {
+    const { nodes } = await buildCanvasFromApi([master, directDispatcher], [{ ...domain, traefikId: 'js' } as Domain], [], null, 'global', false);
+    const d = nodes.find(n => n.id === 'domain-d1')!;
+    expect(d.data.flow).toMatchObject({ instanceId: 'm', filter: { routers: ['router-app-demo-fr-root', 'router-app-demo-fr-wildcard', 'router-app-demo-fr-host-*'] }, links: { domainId: 'd1' } });
+  });
+
   it('domain block nodes carry the localZone flag (S2) for the Local DNS badge', async () => {
     const localDomain = { ...domain, id: 'd9', name: 'lab.example.fr', traefikId: 'js', localZone: true } as Domain;
     const { nodes } = await buildCanvasFromApi([master, directDispatcher], [localDomain, { ...domain, traefikId: 'js' } as Domain], [], null, 'global', false);

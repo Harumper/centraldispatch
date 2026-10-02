@@ -75,5 +75,26 @@
     "domain": "Routes du domaine",
     "service": "Service",
     "instance": "Instance"
+  },
+  "entity": {
+    "domainTitle": "Domaine",
+    "serviceTitle": "Service",
+    "ssl": "SSL",
+    "certState": "Certificat",
+    "splitDns": "Split-DNS",
+    "public": "DNS public",
+    "routes": "Routes",
+    "noRoute": "aucune (inerte)",
+    "daysLeft": "{{count}} j restants",
+    "unchecked": "non vérifié",
+    "metrics": "Métriques Traefik",
+    "noFlow": "Pas de métriques Traefik pour ce nœud : non rattaché à une instance, ou sans route.",
+    "status": "État",
+    "target": "Cible",
+    "loadBalancer": "Répartiteur",
+    "backendCount": "{{count}} backends",
+    "unreachableCount": "{{count}} injoignable(s)",
+    "reachable": "joignable",
+    "unreachable": "injoignable"
   }
 }

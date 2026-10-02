@@ -75,5 +75,26 @@
     "domain": "Domain routes",
     "service": "Service",
     "instance": "Instance"
+  },
+  "entity": {
+    "domainTitle": "Domain",
+    "serviceTitle": "Service",
+    "ssl": "SSL",
+    "certState": "Certificate",
+    "splitDns": "Split-DNS",
+    "public": "public DNS",
+    "routes": "Routes",
+    "noRoute": "none (inert)",
+    "daysLeft": "{{count}} d left",
+    "unchecked": "not checked",
+    "metrics": "Traefik metrics",
+    "noFlow": "No Traefik metrics for this node: not assigned to an instance, or no route.",
+    "status": "Status",
+    "target": "Target",
+    "loadBalancer": "Load balancer",
+    "backendCount": "{{count}} backends",
+    "unreachableCount": "{{count}} unreachable",
+    "reachable": "reachable",
+    "unreachable": "unreachable"
   }
 }

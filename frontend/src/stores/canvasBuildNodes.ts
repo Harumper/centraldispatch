@@ -274,6 +274,7 @@ function buildGlobalView(
   domains.forEach((domain) => {
     const linked = getServicesForDomain(services, domain.id);
     const onlineCount = linked.filter((s) => s.status === 'ONLINE').length;
+    const owner = instances.find((t) => t.id === domain.traefikId);
 
     nodes.push({
       id: `domain-${domain.id}`, type: 'domainBlockNode', position: { x: 0, y: 0 },
@@ -285,11 +286,12 @@ function buildGlobalView(
         certCheckStatus: domain.certCheckStatus ?? null, certNotAfter: domain.certNotAfter ?? null, certError: domain.certError ?? null,
         routeCount: domain._count?.routes ?? domain.routes?.length ?? 0,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
+        // Domain popover: the Traefik series of this domain (same descriptor as its edge).
+        flow: domainFlow(domain, owner, services),
       },
     });
 
     if (domain.traefikId) {
-      const owner = instances.find((t) => t.id === domain.traefikId);
       edges.push(withFlow(makeEdge(`edge-d-${domain.id}`, `traefik-${domain.traefikId}`, `domain-${domain.id}`, undefined, 'smoothstep', domainEdgeState(domain, owner)), domainFlow(domain, owner, services)));
     }
   });
@@ -335,7 +337,7 @@ function buildDomainDetailView(
   addMasterOutputs(relevant, nodes, edges);
 
   nodes.push({
-    id: `domain-${domain.id}`, type: 'domainNode', position: { x: 0, y: 0 }, data: domain,
+    id: `domain-${domain.id}`, type: 'domainNode', position: { x: 0, y: 0 }, data: { ...domain, flow: domainFlow(domain, dispatcher, services) },
   });
 
   if (domain.traefikId) {
@@ -364,7 +366,7 @@ function buildDomainDetailView(
   } else {
     linked.forEach((service) => {
       nodes.push({
-        id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 }, data: service,
+        id: `service-${service.id}`, type: 'serviceNode', position: { x: 0, y: 0 }, data: { ...service, flow: serviceFlow(service, domainId, dispatcher) },
       });
       const route = service.routes?.find((r) => r.domainId === domainId);
       const label = route ? (route.subdomain === '@' ? '/' : route.subdomain) : undefined;

@@ -1,14 +1,35 @@
-/** Canvas selection: node click → stats selection anchored to the node's DOM wrapper; edge click → flow selection anchored at the click point; exclusive; close clears both (pane click, pan/zoom). */
+/** Canvas selection: container node → stats anchored to the node wrapper; edge → flow at the click point; domain / service node → normalised details + their flow descriptor + destination; one at a time; close clears. */
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCanvasSelection, nodeAnchor, pointAnchor } from './useCanvasSelection';
+import { useCanvasSelection, nodeAnchor, pointAnchor, popoverSelectionFor } from './useCanvasSelection';
 
-const node = { id: 'traefik-i1', type: 'traefikNode', data: { id: 'i1', name: 'master', role: 'MASTER' }, position: { x: 0, y: 0 } };
-const edge = { id: 'e1', source: 'a', target: 'b', data: { state: 'healthy', flow: { instanceId: 'm1', instanceName: 'master', filter: { entrypoint: 'websecure' }, title: 'Internet → master', subtitle: 'websecure', links: {} } } };
+const flow = { instanceId: 'm1', instanceName: 'master', filter: { routers: ['router-x-root'] }, title: 'x', subtitle: 'x', links: {} };
+const traefik = { id: 'traefik-i1', type: 'traefikNode', data: { id: 'i1', name: 'master', role: 'MASTER' }, position: { x: 0, y: 0 } };
+const edge = { id: 'e1', source: 'a', target: 'b', data: { state: 'healthy', flow: { ...flow, filter: { entrypoint: 'websecure' } } } };
+const domainBlock = { type: 'domainBlockNode', data: { id: 'd1', name: 'lab.example.com', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', localZone: true, localCheckStatus: 'TXT_MISSING', certCheckStatus: 'EXPIRING', certNotAfter: '2026-10-10T00:00:00Z', routeCount: 2, flow } };
+const domainRaw = { type: 'domainNode', data: { id: 'd2', name: 'raw.example.com', certificateType: 'LETSENCRYPT', _count: { routes: 0 }, flow: null } };
+const service = { type: 'serviceNode', data: { id: 's1', name: 'Grafana', status: 'ONLINE', loadBalancer: true, lbStrategy: 'ROUND_ROBIN', backends: [{ port: 3000, weight: 1, backend: { host: '10.0.0.5', reachable: false, lastError: 'timeout' } }, { port: 3000, weight: 1, backend: { host: '10.0.0.6', reachable: true } }], flow } };
 const click = (x: number, y: number, target?: Element) => ({ clientX: x, clientY: y, currentTarget: target } as unknown as React.MouseEvent);
 
+describe('popoverSelectionFor', () => {
+  it('container node → container stats; internet / service group → null', () => {
+    expect(popoverSelectionFor(traefik)).toMatchObject({ kind: 'container', sel: { instanceId: 'i1', target: 'traefik' } });
+    expect(popoverSelectionFor({ type: 'internetNode', data: {} })).toBeNull();
+    expect(popoverSelectionFor({ type: 'serviceGroupNode', data: { name: 'g' } })).toBeNull();
+  });
+  it('domain node (block or raw) → cert mode/state, split-DNS, route count, flow, alert-aware destination', () => {
+    expect(popoverSelectionFor(domainBlock)).toMatchObject({ kind: 'domain', sel: { id: 'd1', certMode: 'DNS_WILDCARD', localZone: true, localCheckStatus: 'TXT_MISSING', certCheckStatus: 'EXPIRING', routeCount: 2, flow: { filter: { routers: ['router-x-root'] } }, destination: '/domains/d1?tab=dns' } });
+    expect(popoverSelectionFor(domainRaw)).toMatchObject({ kind: 'domain', sel: { id: 'd2', certMode: null, localZone: false, routeCount: 0, flow: null, destination: '/domains/d2?tab=routes' } });
+  });
+  it('service node → status, LB, backends with reachability, flow, destination (backends tab when one is down)', () => {
+    const s = popoverSelectionFor(service);
+    expect(s).toMatchObject({ kind: 'service', sel: { id: 's1', status: 'ONLINE', loadBalancer: true, lbStrategy: 'ROUND_ROBIN', destination: '/services/s1?tab=backends' } });
+    expect(s?.kind === 'service' && s.sel.backends).toEqual([{ host: '10.0.0.5', port: 3000, reachable: false, lastError: 'timeout', weight: 1 }, { host: '10.0.0.6', port: 3000, reachable: true, lastError: null, weight: 1 }]);
+  });
+});
+
 describe('anchors', () => {
-  it('nodeAnchor prefers the React Flow node wrapper, then the event target, then the click point', () => {
+  it('nodeAnchor prefers the React Flow node wrapper (moves with the canvas), then the event target, then the click point', () => {
     const wrapper = document.createElement('div'); wrapper.className = 'react-flow__node'; wrapper.setAttribute('data-id', 'traefik-i1'); document.body.appendChild(wrapper);
     expect(nodeAnchor(click(1, 2), 'traefik-i1')).toBe(wrapper);
     const other = document.createElement('div');
@@ -25,20 +46,19 @@ describe('anchors', () => {
 });
 
 describe('useCanvasSelection', () => {
-  it('node click → stats (anchored), edge click → flow (anchored) and clears stats, close clears both; non-container node → nothing', () => {
+  it('one selection at a time: node → container, edge → flow (replaces), domain → domain, close → null, non-mapped node → null', () => {
     const { result } = renderHook(() => useCanvasSelection());
-    act(() => result.current.onNodeClick(click(5, 5), node as never));
-    expect(result.current.stats?.sel).toMatchObject({ instanceId: 'i1', target: 'traefik' });
-    expect(result.current.stats?.anchor.getBoundingClientRect().left).toBe(5);
+    act(() => result.current.onNodeClick(click(5, 5), traefik as never));
+    expect(result.current.selection).toMatchObject({ kind: 'container', sel: { instanceId: 'i1' } });
+    expect(result.current.selection?.anchor.getBoundingClientRect().left).toBe(5);
     act(() => result.current.onEdgeClick(click(300, 200), edge as never));
-    expect(result.current.flow?.sel).toMatchObject({ filter: { entrypoint: 'websecure' } });
-    expect(result.current.flow?.anchor.getBoundingClientRect()).toMatchObject({ left: 300, top: 200 });
-    expect(result.current.stats).toBeNull();
-    act(() => result.current.onNodeClick(click(5, 5), node as never));
-    expect(result.current.flow).toBeNull();
+    expect(result.current.selection).toMatchObject({ kind: 'flow', sel: { filter: { entrypoint: 'websecure' } } });
+    expect(result.current.selection?.anchor.getBoundingClientRect()).toMatchObject({ left: 300, top: 200 });
+    act(() => result.current.onNodeClick(click(0, 0), { id: 'domain-d1', ...domainBlock } as never));
+    expect(result.current.selection).toMatchObject({ kind: 'domain', sel: { id: 'd1' } });
     act(() => result.current.close());
-    expect(result.current.stats).toBeNull(); expect(result.current.flow).toBeNull();
-    act(() => result.current.onNodeClick(click(0, 0), { ...node, type: 'domainNode' } as never));
-    expect(result.current.stats).toBeNull();
+    expect(result.current.selection).toBeNull();
+    act(() => result.current.onNodeClick(click(0, 0), { id: 'i', type: 'internetNode', data: {} } as never));
+    expect(result.current.selection).toBeNull();
   });
 });
