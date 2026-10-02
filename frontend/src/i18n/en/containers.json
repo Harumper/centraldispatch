@@ -159,7 +159,12 @@
     "imageKept": "Image (kept, no pull)",
     "recreating": "Recreating... {{elapsed}}",
     "recreateComplete": "Recreate complete ({{elapsed}})",
-    "recreateFailed": "Recreate failed"
+    "recreateFailed": "Recreate failed",
+    "reconnecting": "Reconnecting…",
+    "reconnectingDetail": "The connection to the progress stream dropped; reconnecting. The operation keeps running on the server.",
+    "verifiedRunning": "Operation finished — container running",
+    "verifiedNotRunning": "Stream lost — container is not running",
+    "finalCheckDetail": "The progress stream was lost, so the instance state was checked directly."
   },
   "acme": {
     "title": "Certificates (ACME)",

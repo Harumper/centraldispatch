@@ -159,7 +159,12 @@
     "imageKept": "Image (conservée, pas de téléchargement)",
     "recreating": "Recréation... {{elapsed}}",
     "recreateComplete": "Recréation terminée ({{elapsed}})",
-    "recreateFailed": "Recréation échouée"
+    "recreateFailed": "Recréation échouée",
+    "reconnecting": "Reconnexion…",
+    "reconnectingDetail": "La connexion au flux de progression a été coupée ; reconnexion en cours. L'opération continue côté serveur.",
+    "verifiedRunning": "Opération terminée — conteneur en marche",
+    "verifiedNotRunning": "Flux perdu — le conteneur n'est pas en marche",
+    "finalCheckDetail": "Le flux de progression a été perdu : l'état de l'instance a été vérifié directement."
   },
   "acme": {
     "title": "Certificats (ACME)",

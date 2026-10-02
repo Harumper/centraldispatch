@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
+import { traefikApi } from '../../services/api';
 import {
   CheckCircleIcon,
   XCircleIcon,
@@ -10,6 +11,11 @@ import {
 } from '@heroicons/react/24/outline';
 
 const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
+/** Transient errors tolerated (EventSource retries by itself, the server replays the job) before the stream is declared lost. */
+export const MAX_STREAM_ERRORS = 4;
+/** Delay before re-opening a stream the browser closed for good (HTTP error, job evicted). */
+export const REOPEN_DELAY_MS = 2_000;
+export type ConnectionState = 'live' | 'reconnecting' | 'lost';
 
 type StepName = 'pulling' | 'stopping' | 'removing' | 'deploying' | 'verifying' | 'complete' | 'error' | 'rollback';
 type StepStatus = 'pending' | 'in_progress' | 'done' | 'error';
@@ -59,7 +65,17 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
   const [errorMessage, setErrorMessage] = useState('');
   const [rollbackMessage, setRollbackMessage] = useState('');
   const [alreadyUpToDate, setAlreadyUpToDate] = useState(false);
-  const [connectionLost, setConnectionLost] = useState(false);
+  // Connection: 'reconnecting' while EventSource retries (never a false alarm), 'lost' only after
+  // MAX_STREAM_ERRORS without recovery — and even then the final instance state is checked.
+  const [connection, setConnection] = useState<ConnectionState>('live');
+  const connectionLost = connection === 'lost';
+  const [finalCheck, setFinalCheck] = useState<'running' | 'not-running' | null>(null);
+  // Refs, not closures: the native handlers below must read the CURRENT state (the old code read
+  // a `finished` captured at connect time — always false — and flagged every normal server close).
+  const finishedRef = useRef(false);
+  const endedRef = useRef(false);
+  const errorsRef = useRef(0);
+  const reopenRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [autoCloseIn, setAutoCloseIn] = useState(-1);
   const eventSourceRef = useRef<EventSource | null>(null);
@@ -85,12 +101,25 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
     return () => clearTimeout(timeout);
   }, [autoCloseIn]);
 
+  /** Stream truly lost: ask the API how the instance ended up instead of leaving a doubt. */
+  const verifyFinalState = async () => {
+    try {
+      const r = await traefikApi.getInstance(instanceId);
+      const status = (r.data as { status?: string })?.status;
+      setFinalCheck(status === 'RUNNING' ? 'running' : 'not-running');
+      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
+    } catch { setFinalCheck(null); }
+  };
+
   const connectSSE = () => {
-    setConnectionLost(false);
+    errorsRef.current = 0;
+    endedRef.current = false;
+    setConnection('live');
     const url = `${API_URL}/api/container-updates/update/${instanceId}/stream?jobId=${encodeURIComponent(jobId)}`;
     const es = new EventSource(url, { withCredentials: true });
     eventSourceRef.current = es;
 
+    es.onopen = () => { errorsRef.current = 0; setConnection('live'); };
     es.onmessage = (event: MessageEvent) => {
       try {
         const data: ProgressEvent = JSON.parse(event.data);
@@ -99,16 +128,31 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
         console.error('[UpdateModal] Failed to parse SSE event:', e);
       }
     };
+    // Explicit end of stream from the server: the only legitimate close. Everything after it is noise.
+    es.addEventListener('end', () => { endedRef.current = true; es.close(); });
 
     es.onerror = () => {
-      es.close();
-      if (!finished) setConnectionLost(true);
+      if (endedRef.current || finishedRef.current) { es.close(); return; } // normal close after the job finished
+      errorsRef.current += 1;
+      if (errorsRef.current >= MAX_STREAM_ERRORS) {
+        es.close();
+        setConnection('lost');
+        void verifyFinalState();
+        return;
+      }
+      setConnection('reconnecting');
+      if (es.readyState === EventSource.CLOSED) {
+        // The browser gave up (HTTP error): re-open ourselves; the server replays the job's events.
+        if (reopenRef.current) clearTimeout(reopenRef.current);
+        reopenRef.current = setTimeout(connectSSE, REOPEN_DELAY_MS);
+      }
+      // readyState CONNECTING: EventSource is already retrying on its own.
     };
   };
 
   useEffect(() => {
     connectSSE();
-    return () => { eventSourceRef.current?.close(); };
+    return () => { eventSourceRef.current?.close(); if (reopenRef.current) clearTimeout(reopenRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceId, jobId]);
 
@@ -116,7 +160,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
     const { step, status, message } = event;
 
     if (step === 'complete') {
+      finishedRef.current = true;
       setFinished(true);
+      setConnection('live');
       setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
       if (message.toLowerCase().includes('up to date')) setAlreadyUpToDate(true);
       setAutoCloseIn(5);
@@ -127,7 +173,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
     }
 
     if (step === 'error') {
+      finishedRef.current = true;
       setFinished(true);
+      setConnection('live');
       setHasError(true);
       setErrorMessage(message);
       setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
@@ -156,7 +204,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
   };
 
   const getStatusText = (): string => {
+    if (connectionLost && finalCheck === 'running') return t('containers:updateProgress.verifiedRunning');
     if (connectionLost) return t('containers:updateProgress.connectionLost');
+    if (connection === 'reconnecting' && !finished) return t('containers:updateProgress.reconnecting');
     if (alreadyUpToDate) return t('containers:updateProgress.alreadyUpToDate');
     if (hasError) return t(recreate ? 'containers:updateProgress.recreateFailed' : 'containers:updateProgress.updateFailed');
     if (finished) return t(recreate ? 'containers:updateProgress.recreateComplete' : 'containers:updateProgress.updateComplete', { elapsed: formatElapsed(elapsed) });
@@ -164,7 +214,8 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
   };
 
   const getStatusColor = (): string => {
-    if (connectionLost) return 'text-amber-400';
+    if (connectionLost && finalCheck === 'running') return 'text-green-400';
+    if (connectionLost || (connection === 'reconnecting' && !finished)) return 'text-amber-400';
     if (alreadyUpToDate) return 'text-blue-400';
     if (hasError) return 'text-red-400';
     if (finished) return 'text-green-400';
@@ -196,10 +247,10 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
               </div>
             </div>
           ) : connectionLost ? (
-            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-              <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />
-              <p className="text-content-primary font-medium">{t('containers:updateProgress.connectionLost')}</p>
-              <p className="text-sm text-content-secondary text-center">{t('containers:updateProgress.connectionLostDetail')}</p>
+            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg" data-testid="connection-lost">
+              {finalCheck === 'running' ? <CheckCircleIcon className="h-8 w-8 text-green-400" /> : <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />}
+              <p className="text-content-primary font-medium">{t(finalCheck === 'running' ? 'containers:updateProgress.verifiedRunning' : finalCheck === 'not-running' ? 'containers:updateProgress.verifiedNotRunning' : 'containers:updateProgress.connectionLost')}</p>
+              <p className="text-sm text-content-secondary text-center">{t(finalCheck ? 'containers:updateProgress.finalCheckDetail' : 'containers:updateProgress.connectionLostDetail')}</p>
               <button onClick={handleRetryConnection}
                 className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-content-primary rounded-lg text-sm transition-colors">
                 {t('containers:updateProgress.retryConnection')}
@@ -207,6 +258,9 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
             </div>
           ) : (
             <>
+              {connection === 'reconnecting' && !finished && (
+                <p className="text-xs text-amber-300 flex items-center gap-1" role="status" data-testid="reconnecting"><ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />{t('containers:updateProgress.reconnectingDetail')}</p>
+              )}
               {steps.map((step) => (
                 <StepRow key={step.name} step={step} />
               ))}
