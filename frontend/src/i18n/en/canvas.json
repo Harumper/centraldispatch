@@ -96,5 +96,8 @@
     "unreachableCount": "{{count}} unreachable",
     "reachable": "reachable",
     "unreachable": "unreachable"
+  },
+  "window": {
+    "drag": "Drag to move this window"
   }
 }

@@ -15,7 +15,7 @@ const OK = { target: 'traefik', instance: { id: 'i1', name: 'master', role: 'MAS
   container: { name: 'traefik-master', image: 'traefik:v3.7.5', state: 'running', startedAt: '2026-09-30T10:00:00Z', uptimeSec: 90_000, ports: ['443/tcp → 0.0.0.0:443', '80/tcp → 0.0.0.0:80'] },
   stats: { cpuPercent: 12.5, memoryUsedBytes: 100 * 1024 * 1024, memoryLimitBytes: 512 * 1024 * 1024, memoryPercent: 19.5, netRxBytes: 2048, netTxBytes: 1536, blockReadBytes: 0, blockWriteBytes: 4096, pids: 12, sampledAt: 'x' } };
 const renderIt = (selection: Parameters<typeof NodeStatsPanel>[0]['selection'], onClose = vi.fn()) => ({ onClose, ...render(
-  <MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NodeStatsPanel selection={selection} anchor={document.body} onClose={onClose} /></QueryClientProvider></MemoryRouter>
+  <MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NodeStatsPanel selection={selection} windowId="w1" onClose={onClose} /></QueryClientProvider></MemoryRouter>
 ) });
 
 describe('nodeStats helpers', () => {
@@ -68,12 +68,11 @@ describe('NodeStatsPanel', () => {
     expect(screen.getByTestId('node-stats-panel')).toHaveTextContent('exited');
   });
 
-  it('Escape and the close button call onClose', async () => {
+  it('the close button calls onClose (Escape is the windows hook\'s job, see useCanvasWindows.test)', async () => {
     api.getStats.mockResolvedValue({ data: OK });
     const { onClose } = renderIt({ instanceId: 'i1', target: 'traefik', title: 'master' });
     await screen.findByTestId('node-stats-panel');
-    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'canvas:stats.close' }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });

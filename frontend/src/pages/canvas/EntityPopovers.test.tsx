@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import DomainPopover from './DomainPopover';
 import ServicePopover from './ServicePopover';
-import type { DomainPopoverData, ServicePopoverData } from './useCanvasSelection';
+import type { DomainPopoverData, ServicePopoverData } from './canvasSelection';
 
 const api = vi.hoisted(() => ({ getMetrics: vi.fn(async (): Promise<{ data: unknown }> => ({ data: {} })) }));
 vi.mock('../../services/api', () => ({ traefikApi: { getMetrics: api.getMetrics } }));
@@ -21,7 +21,7 @@ describe('DomainPopover', () => {
   beforeEach(() => api.getMetrics.mockReset());
   it('shows SSL/cert mode, cert state with days left, split-DNS status, routes, the domain metrics (routers filter) and the detail link', async () => {
     api.getMetrics.mockResolvedValue({ data: metrics });
-    wrap(<DomainPopover selection={domain} anchor={document.body} onClose={vi.fn()} />);
+    wrap(<DomainPopover selection={domain} windowId="w1" onClose={vi.fn()} />);
     const pop = await screen.findByTestId('domain-popover');
     expect(screen.getByTestId('domain-info')).toHaveTextContent('SSL · wildcard');
     expect(pop).toHaveTextContent('EXPIRING · canvas:entity.daysLeft:{"count":9}');
@@ -33,7 +33,7 @@ describe('DomainPopover', () => {
     expect(screen.getByRole('link', { name: 'canvas:actions.openPage' })).toHaveAttribute('href', '/domains/d1?tab=certificate');
   });
   it('without a flow descriptor: info still shown, "no metrics" message, no request', async () => {
-    wrap(<DomainPopover selection={{ ...domain, flow: null, localZone: false, routeCount: 0 }} anchor={document.body} onClose={vi.fn()} />);
+    wrap(<DomainPopover selection={{ ...domain, flow: null, localZone: false, routeCount: 0 }} windowId="w1" onClose={vi.fn()} />);
     const pop = await screen.findByTestId('domain-popover');
     expect(screen.getByTestId('flow-none')).toBeInTheDocument();
     expect(pop).toHaveTextContent('canvas:entity.public');
@@ -46,7 +46,7 @@ describe('ServicePopover', () => {
   beforeEach(() => api.getMetrics.mockReset());
   it('shows status with unreachable count, LB strategy, backends with reachability, the service metrics and the detail link', async () => {
     api.getMetrics.mockResolvedValue({ data: metrics });
-    wrap(<ServicePopover selection={service} anchor={document.body} onClose={vi.fn()} />);
+    wrap(<ServicePopover selection={service} windowId="w1" onClose={vi.fn()} />);
     const pop = await screen.findByTestId('service-popover');
     expect(screen.getByTestId('service-info')).toHaveTextContent('ONLINE · canvas:entity.unreachableCount:{"count":1}');
     expect(screen.getByTestId('service-info')).toHaveTextContent('round robin · canvas:entity.backendCount:{"count":2}');

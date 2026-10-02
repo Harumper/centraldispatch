@@ -21,7 +21,7 @@ const R2 = reading('2026-10-01T10:00:05.000Z', 1050, 1030, 20);
 
 const renderIt = (selection: typeof SEL | null, onClose = vi.fn()) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return { onClose, client, ...render(<MemoryRouter><QueryClientProvider client={client}><EdgeFlowPanel selection={selection} anchor={document.body} onClose={onClose} /></QueryClientProvider></MemoryRouter>) };
+  return { onClose, client, ...render(<MemoryRouter><QueryClientProvider client={client}><EdgeFlowPanel selection={selection} windowId="w1" onClose={onClose} /></QueryClientProvider></MemoryRouter>) };
 };
 
 describe('edgeFlow helpers', () => {
@@ -78,12 +78,11 @@ describe('EdgeFlowPanel', () => {
     expect(screen.queryByTestId('flow-metrics')).toBeNull();
   });
 
-  it('Escape and the close button call onClose', async () => {
+  it('the close button calls onClose (Escape is the windows hook\'s job, see useCanvasWindows.test)', async () => {
     api.getMetrics.mockResolvedValue({ data: R1 });
     const { onClose } = renderIt(SEL);
     await screen.findByTestId('edge-flow-panel');
-    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'canvas:stats.close' }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });

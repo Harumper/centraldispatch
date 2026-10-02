@@ -1,14 +1,11 @@
 /**
- * Canvas — what the popover shows (ONE of: container node, edge flow, domain node, service
- * node) and the element it is anchored to: the node's DOM wrapper (`.react-flow__node[data-id]`,
- * which moves with the canvas so the popover follows), or a virtual element at the click point
- * for an edge (an edge's box spans its whole path). `close` is shared by every dismissal path.
+ * Canvas — what a detail window shows (container node, edge flow, domain node or service node)
+ * and WHERE it opens: the node's DOM wrapper (`.react-flow__node[data-id]`) or a virtual element
+ * at the click point for an edge (an edge's box spans its whole path). Pure helpers; the window
+ * state lives in useCanvasWindows.
  */
-import { useCallback, useState } from 'react';
-import type { Node, Edge } from 'reactflow';
-import type { ReferenceType, VirtualElement } from '@floating-ui/react';
 import { statsSelectionFor, type StatsSelection } from './nodeStats';
-import { flowSelectionFor, type EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
+import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 import { nodeDestination } from '../../lib/canvasNavigation';
 import type { CertMode, LocalCheckStatus, CertCheckStatus, ServiceStatus } from '../../types/models';
 
@@ -29,7 +26,8 @@ export type PopoverSelection =
   | { kind: 'flow'; sel: EdgeFlowSelection }
   | { kind: 'domain'; sel: DomainPopoverData }
   | { kind: 'service'; sel: ServicePopoverData };
-export type AnchoredSelection = PopoverSelection & { anchor: ReferenceType };
+/** Anything with a screen rectangle: a DOM element or a virtual click point. */
+export interface Anchor { getBoundingClientRect(): { left: number; top: number; right: number; bottom: number; width: number; height: number } }
 
 type NodeLike = { type?: string; data: Record<string, unknown> };
 type ClickLike = { clientX: number; clientY: number; currentTarget?: unknown };
@@ -64,30 +62,15 @@ export function popoverSelectionFor(node: NodeLike): PopoverSelection | null {
   return null;
 }
 
-export function pointAnchor(e: ClickLike): VirtualElement {
+export function pointAnchor(e: ClickLike): Anchor {
   const { clientX: x, clientY: y } = e;
-  const el = e.currentTarget instanceof Element ? e.currentTarget : undefined;
-  return { getBoundingClientRect: () => ({ x, y, width: 0, height: 0, top: y, left: x, right: x, bottom: y }), contextElement: el };
+  return { getBoundingClientRect: () => ({ x, y, width: 0, height: 0, top: y, left: x, right: x, bottom: y }) };
 }
 
 const escapeAttr = (id: string) => (typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&'));
 
-export function nodeAnchor(e: ClickLike, nodeId: string): ReferenceType {
+export function nodeAnchor(e: ClickLike, nodeId: string): Anchor {
   const wrapper = typeof document !== 'undefined' ? document.querySelector(`.react-flow__node[data-id="${escapeAttr(nodeId)}"]`) : null;
   if (wrapper) return wrapper;
   return e.currentTarget instanceof Element ? e.currentTarget : pointAnchor(e);
-}
-
-export function useCanvasSelection() {
-  const [selection, setSelection] = useState<AnchoredSelection | null>(null);
-  const onNodeClick = useCallback((e: React.MouseEvent, node: Node) => {
-    const sel = popoverSelectionFor(node as NodeLike);
-    setSelection(sel ? { ...sel, anchor: nodeAnchor(e, node.id) } : null);
-  }, []);
-  const onEdgeClick = useCallback((e: React.MouseEvent, edge: Edge) => {
-    const sel = flowSelectionFor(edge);
-    setSelection(sel ? { kind: 'flow', sel, anchor: pointAnchor(e) } : null);
-  }, []);
-  const close = useCallback(() => setSelection(null), []);
-  return { selection, onNodeClick, onEdgeClick, close };
 }

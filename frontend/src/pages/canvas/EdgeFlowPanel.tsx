@@ -1,23 +1,21 @@
 /**
- * Canvas interactive Lot 3 — popover anchored at the click point on an EDGE ("flow" mode of
- * the stats popover): the edge's Traefik metrics (FlowMetricsBody, polled 5 s while open) and
- * contextual links. Dismissal (short outside click, Escape) is CanvasPopover's.
+ * Canvas interactive Lot 3 — detail window opened from an EDGE ("flow" mode): the edge's Traefik metrics (FlowMetricsBody, polled 5 s while open) and
+ * contextual links. The window frame is CanvasWindow's; closing is the X or Esc.
  */
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
-import type { ReferenceType } from '@floating-ui/react';
 import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 import { FlowLinks } from './PanelActions';
-import CanvasPopover from './CanvasPopover';
+import CanvasWindow from './CanvasWindow';
 import FlowMetricsBody from './FlowMetricsBody';
 
-interface Props { selection: EdgeFlowSelection | null; anchor: ReferenceType | null; onClose: () => void }
+interface Props { selection: EdgeFlowSelection | null; windowId: string; onClose: () => void }
 
-export default function EdgeFlowPanel({ selection, anchor, onClose }: Props) {
+export default function EdgeFlowPanel({ selection, windowId, onClose }: Props) {
   const { t } = useTranslation(['canvas']);
   if (!selection) return null;
   return (
-    <CanvasPopover anchor={anchor} onClose={onClose} label={t('canvas:flow.title')} testId="edge-flow-panel">
+    <CanvasWindow windowId={windowId} label={t('canvas:flow.title')} testId="edge-flow-panel">
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><ArrowsRightLeftIcon className="h-3.5 w-3.5" />{t('canvas:flow.title')} · {selection.instanceName}</p>
@@ -30,6 +28,6 @@ export default function EdgeFlowPanel({ selection, anchor, onClose }: Props) {
         <FlowMetricsBody selection={selection} />
       </div>
       <FlowLinks selection={selection} />
-    </CanvasPopover>
+    </CanvasWindow>
   );
 }

@@ -96,5 +96,8 @@
     "unreachableCount": "{{count}} injoignable(s)",
     "reachable": "joignable",
     "unreachable": "injoignable"
+  },
+  "window": {
+    "drag": "Glisser pour déplacer cette fenêtre"
   }
 }

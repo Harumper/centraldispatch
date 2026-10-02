@@ -1,20 +1,19 @@
 /**
- * Canvas interactive — popover anchored to a clicked container node: identity (image, state,
+ * Canvas interactive — detail window of a clicked container node: identity (image, state,
  * uptime, ports) + live Docker stats (CPU, memory bar, network, block I/O) refreshed every 5 s
- * while open, actions bar at the bottom (page, logs, Recreate — see PanelActions). Dismissal
- * (outside press, Escape) is CanvasPopover's; pan/zoom and pane click close it from the owner.
+ * while open, actions bar at the bottom (page, logs, Recreate — see PanelActions). The window
+ * frame (position, drag, z-order) is CanvasWindow's; closing is the X or Esc (useCanvasWindows).
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, CpuChipIcon } from '@heroicons/react/24/outline';
 import { statsQueryOptions, formatBytes, formatUptime, type StatsSelection } from './nodeStats';
 import { ContainerActions } from './PanelActions';
-import CanvasPopover from './CanvasPopover';
-import type { ReferenceType } from '@floating-ui/react';
+import CanvasWindow from './CanvasWindow';
 
-interface Props { selection: StatsSelection | null; anchor: ReferenceType | null; onClose: () => void; onRecreate?: (sel: StatsSelection) => void; recreateDisabled?: boolean }
+interface Props { selection: StatsSelection | null; windowId: string; onClose: () => void; onRecreate?: (sel: StatsSelection) => void; recreateDisabled?: boolean }
 
-export default function NodeStatsPanel({ selection, anchor, onClose, onRecreate, recreateDisabled }: Props) {
+export default function NodeStatsPanel({ selection, windowId, onClose, onRecreate, recreateDisabled }: Props) {
   const { t } = useTranslation(['canvas']);
   const { data, isLoading, isError } = useQuery(statsQueryOptions(selection));
   if (!selection) return null;
@@ -22,7 +21,7 @@ export default function NodeStatsPanel({ selection, anchor, onClose, onRecreate,
   const c = data?.container; const s = data?.stats;
   const memPct = s?.memoryPercent ?? null;
   return (
-    <CanvasPopover anchor={anchor} onClose={onClose} label={t('canvas:stats.title')} testId="node-stats-panel">
+    <CanvasWindow windowId={windowId} label={t('canvas:stats.title')} testId="node-stats-panel">
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted">{selection.subtitle}</p>
@@ -65,6 +64,6 @@ export default function NodeStatsPanel({ selection, anchor, onClose, onRecreate,
         )}
       </div>
       <ContainerActions selection={selection} onRecreate={onRecreate} recreateDisabled={recreateDisabled || c?.state === undefined} />
-    </CanvasPopover>
+    </CanvasWindow>
   );
 }

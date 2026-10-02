@@ -1,30 +1,29 @@
 /**
- * Canvas — popover of a clicked DOMAIN node: certificate mode and state (sweep), split-DNS
+ * Canvas — detail window of a clicked DOMAIN node: certificate mode and state (sweep), split-DNS
  * status when the zone is local, route count, then the domain's Traefik metrics (its routers,
  * FlowMetricsBody) and a link to the domain page (the tab that matters, Lot 3 navigation).
  */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, GlobeAltIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
-import type { ReferenceType } from '@floating-ui/react';
-import CanvasPopover from './CanvasPopover';
+import CanvasWindow from './CanvasWindow';
 import FlowMetricsBody from './FlowMetricsBody';
-import type { DomainPopoverData } from './useCanvasSelection';
+import type { DomainPopoverData } from './canvasSelection';
 import { certDaysLeft, isCertAlert, sslBadgeText } from '../../lib/nodeState';
 
-interface Props { selection: DomainPopoverData; anchor: ReferenceType | null; onClose: () => void }
+interface Props { selection: DomainPopoverData; windowId: string; onClose: () => void }
 
 const ROW = 'bg-surface-tertiary/50 rounded p-2';
 const LABEL = 'text-content-secondary';
 const VALUE = 'font-semibold text-sm text-content-primary';
 
-export default function DomainPopover({ selection: d, anchor, onClose }: Props) {
+export default function DomainPopover({ selection: d, windowId, onClose }: Props) {
   const { t } = useTranslation(['canvas']);
   const days = certDaysLeft(d.certNotAfter);
   const certAlert = isCertAlert(d.certCheckStatus);
   const ssl = sslBadgeText(d.certificateType, d.certMode);
   return (
-    <CanvasPopover anchor={anchor} onClose={onClose} label={t('canvas:entity.domainTitle')} testId="domain-popover">
+    <CanvasWindow windowId={windowId} label={t('canvas:entity.domainTitle')} testId="domain-popover">
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><GlobeAltIcon className="h-3.5 w-3.5" />{t('canvas:entity.domainTitle')}</p>
@@ -50,6 +49,6 @@ export default function DomainPopover({ selection: d, anchor, onClose }: Props) 
       <div className="border-t border-border p-3" data-testid="panel-links">
         <Link to={d.destination} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-surface-tertiary text-content-secondary hover:text-content-primary transition-colors"><ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />{t('canvas:actions.openPage')}</Link>
       </div>
-    </CanvasPopover>
+    </CanvasWindow>
   );
 }

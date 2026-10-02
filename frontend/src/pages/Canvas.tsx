@@ -7,7 +7,7 @@ import ReactFlow, {
   ReactFlowProvider,
   BackgroundVariant,
 } from 'reactflow';
-import type { Node } from 'reactflow';
+import type { Node, Edge } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { useNavigate } from 'react-router-dom';
 import TraefikNode from '../components/nodes/TraefikNode';
@@ -24,7 +24,9 @@ import CanvasToolbar from './canvas/CanvasToolbar';
 import CanvasLegend from './canvas/CanvasLegend';
 import NodeStatsPanel from './canvas/NodeStatsPanel';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
-import { useCanvasSelection } from './canvas/useCanvasSelection';
+import { popoverSelectionFor, nodeAnchor, pointAnchor } from './canvas/canvasSelection';
+import { flowSelectionFor } from '../stores/canvasEdgeFlow';
+import { useCanvasWindows, CanvasWindowsContext } from './canvas/useCanvasWindows';
 import { useMeasuredLayout } from './canvas/useMeasuredLayout';
 import DomainPopover from './canvas/DomainPopover';
 import ServicePopover from './canvas/ServicePopover';
@@ -71,10 +73,17 @@ export default function Canvas() {
   const queryClient = useQueryClient();
 
   const [legendOpen, setLegendOpen] = useState(false);
-  // Interactive canvas: single click → popover anchored to the node (container stats, domain or
-  // service details) or at the click point on an edge (flow). One at a time; it follows the canvas
-  // and closes on Escape or a short click elsewhere (CanvasPopover), never on a pan/drag.
-  const { selection, onNodeClick, onEdgeClick, close: closeStats } = useCanvasSelection();
+  // Interactive canvas (A1): single click → a draggable detail window next to the element (container
+  // stats, domain / service details, edge flow). Several at once (max 3), Esc closes the last one.
+  const win = useCanvasWindows();
+  const onNodeClick = useCallback((e: React.MouseEvent, node: Node) => {
+    const sel = popoverSelectionFor(node as { type?: string; data: Record<string, unknown> });
+    if (sel) win.open(sel, nodeAnchor(e, node.id));
+  }, [win]);
+  const onEdgeClick = useCallback((e: React.MouseEvent, edge: Edge) => {
+    const sel = flowSelectionFor(edge);
+    if (sel) win.open({ kind: 'flow', sel }, pointAnchor(e));
+  }, [win]);
   // Actionable panel: Recreate from the canvas = the B4 action with its confirmation and progress modal.
   const { recreate, pending: recreatePending, modal: recreateModal } = useCanvasRecreate();
   const [selectedDomain, _setSelectedDomain] = useState(
@@ -119,7 +128,7 @@ export default function Canvas() {
   );
 
   return (
-    <div className="h-screen w-full relative">
+    <div className="h-screen w-full relative" ref={win.containerRef}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -157,10 +166,17 @@ export default function Canvas() {
         />
         <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
       </ReactFlow>
-      {selection?.kind === 'container' && <NodeStatsPanel selection={selection.sel} anchor={selection.anchor} onClose={closeStats} onRecreate={recreate} recreateDisabled={recreatePending} />}
-      {selection?.kind === 'flow' && <EdgeFlowPanel selection={selection.sel} anchor={selection.anchor} onClose={closeStats} />}
-      {selection?.kind === 'domain' && <DomainPopover selection={selection.sel} anchor={selection.anchor} onClose={closeStats} />}
-      {selection?.kind === 'service' && <ServicePopover selection={selection.sel} anchor={selection.anchor} onClose={closeStats} />}
+      <CanvasWindowsContext.Provider value={win}>
+        {win.windows.map((w) => {
+          const close = () => win.close(w.id);
+          switch (w.selection.kind) {
+            case 'container': return <NodeStatsPanel key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} onRecreate={recreate} recreateDisabled={recreatePending} />;
+            case 'flow': return <EdgeFlowPanel key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
+            case 'domain': return <DomainPopover key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
+            case 'service': return <ServicePopover key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
+          }
+        })}
+      </CanvasWindowsContext.Provider>
       {recreateModal}
     </div>
   );

@@ -1,29 +1,28 @@
 /**
- * Canvas — popover of a clicked SERVICE node: status, target (host:port or load balancer
+ * Canvas — detail window of a clicked SERVICE node: status, target (host:port or load balancer
  * strategy), backends with their B3 reachability, then the service's Traefik metrics
  * (service-<route>-<id8> on the dispatcher, FlowMetricsBody) and a link to the service page.
  */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon, CubeIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
-import type { ReferenceType } from '@floating-ui/react';
-import CanvasPopover from './CanvasPopover';
+import CanvasWindow from './CanvasWindow';
 import FlowMetricsBody from './FlowMetricsBody';
-import type { ServicePopoverData } from './useCanvasSelection';
+import type { ServicePopoverData } from './canvasSelection';
 
-interface Props { selection: ServicePopoverData; anchor: ReferenceType | null; onClose: () => void }
+interface Props { selection: ServicePopoverData; windowId: string; onClose: () => void }
 
 const ROW = 'bg-surface-tertiary/50 rounded p-2';
 const LABEL = 'text-content-secondary';
 const VALUE = 'font-semibold text-sm text-content-primary';
 const STATUS_COLOR: Record<string, string> = { ONLINE: 'text-green-300', OFFLINE: 'text-red-300', DEGRADED: 'text-amber-300' };
 
-export default function ServicePopover({ selection: s, anchor, onClose }: Props) {
+export default function ServicePopover({ selection: s, windowId, onClose }: Props) {
   const { t } = useTranslation(['canvas']);
   const down = s.backends.filter(b => b.reachable === false);
   const target = s.loadBalancer ? `${(s.lbStrategy ?? 'ROUND_ROBIN').toLowerCase().replace(/_/g, ' ')} · ${t('canvas:entity.backendCount', { count: s.backends.length })}` : s.host ? `${s.host}${s.port ? `:${s.port}` : ''}` : '—';
   return (
-    <CanvasPopover anchor={anchor} onClose={onClose} label={t('canvas:entity.serviceTitle')} testId="service-popover">
+    <CanvasWindow windowId={windowId} label={t('canvas:entity.serviceTitle')} testId="service-popover">
       <div className="flex items-start justify-between p-3 border-b border-border">
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><CubeIcon className="h-3.5 w-3.5" />{t('canvas:entity.serviceTitle')}</p>
@@ -54,6 +53,6 @@ export default function ServicePopover({ selection: s, anchor, onClose }: Props)
       <div className="border-t border-border p-3" data-testid="panel-links">
         <Link to={s.destination} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-surface-tertiary text-content-secondary hover:text-content-primary transition-colors"><ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />{t('canvas:actions.openPage')}</Link>
       </div>
-    </CanvasPopover>
+    </CanvasWindow>
   );
 }
