@@ -10,11 +10,13 @@ let keycloakConfig: client.Configuration | null = null;
 
 // Get URLs from environment
 const getServerHost = () => process.env.SERVER_HOST || 'localhost';
-const getApiPort = () => process.env.API_PORT || '3000';
 const getFrontendPort = () => process.env.FRONTEND_PORT || '23001';
 
-export const getApiUrl = () => process.env.VITE_API_URL || `http://${getServerHost()}:${getApiPort()}`;
 export const getFrontendUrl = () => process.env.FRONTEND_URL || `http://${getServerHost()}:${getFrontendPort()}`;
+// The API is served behind the UI's nginx at <frontend>/api (single entry point), so the
+// OIDC callback lives on the UI origin. VITE_API_URL stays as an override for setups that
+// still expose the API on its own origin (dev compose).
+export const getApiUrl = () => process.env.VITE_API_URL || getFrontendUrl();
 
 /**
  * Initialize Keycloak config (singleton)

@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import api from '../services/api';
 import { registerAuthPurge } from '../services/apiInterceptors';
+import { apiUrl } from '../services/apiBase';
 
 interface User {
   id: string;
@@ -60,7 +61,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   login: () => {
-    window.location.href = `${import.meta.env.VITE_API_URL || ''}/api/auth/login`;
+    window.location.href = apiUrl('/auth/login');
   },
 
   logout: async () => {

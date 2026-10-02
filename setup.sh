@@ -231,8 +231,8 @@ HOST_CONFIG_PATH=/var/lib/docker/volumes/traefik_manager_instances/_data
 # ===========================================
 # Frontend
 # ===========================================
-VITE_API_URL=http://$SERVER_HOST:$API_PORT
-VITE_APP_NAME=Traefik Manager
+# The UI calls the API through its own origin (/api via nginx); no VITE_API_URL needed.
+VITE_APP_NAME=CentralDispatch
 
 # ===========================================
 # Docker

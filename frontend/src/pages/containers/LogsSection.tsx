@@ -24,7 +24,7 @@ import {
   getLevelStyles,
 } from '../../components/logsModal/LogUtils';
 
-const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
+import { apiUrl } from '../../services/apiBase';
 const TAIL_OPTIONS = [100, 500, 1000] as const;
 
 interface LogsSectionProps {
@@ -63,7 +63,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
     setIsLoading(true);
     try {
       const res = await fetch(
-        `${API_URL}/api/traefik/instances/${instance.id}/logs?tail=${tailLines}`,
+        apiUrl(`/traefik/instances/${instance.id}/logs?tail=${tailLines}`),
         { credentials: 'include' }
       );
       if (res.ok) {
@@ -81,7 +81,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
   const startStream = useCallback(() => {
     eventSourceRef.current?.close();
     const es = new EventSource(
-      `${API_URL}/api/traefik/instances/${instance.id}/logs/stream`,
+      apiUrl(`/traefik/instances/${instance.id}/logs/stream`),
       { withCredentials: true }
     );
     es.onmessage = (event: MessageEvent) => {

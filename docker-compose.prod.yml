@@ -105,7 +105,8 @@ services:
       API_PORT: ${API_PORT:-23000}
       FRONTEND_PORT: ${FRONTEND_PORT:-23001}
       FRONTEND_URL: http://${SERVER_HOST:-localhost}:${FRONTEND_PORT:-23001}
-      VITE_API_URL: http://${SERVER_HOST:-localhost}:${API_PORT:-23000}
+      # Reverse-proxy hops in front of /api: the UI's nginx (1). Browsers never reach the API directly.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       TRAEFIK_CONFIG_PATH: /app/traefik-instances
       CERTS_DIR: /app/certs
       HOST_CONFIG_PATH: /var/lib/docker/volumes/traefik_manager_instances/_data
@@ -120,7 +121,9 @@ services:
       - traefik_instances:/app/traefik-instances
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
     ports:
-      - "${API_PORT:-23000}:3000"
+      # Localhost only (debugging): browsers and Prometheus reach the API through the
+      # UI's nginx (/api, /metrics, /prometheus-sd), so X-Forwarded-For can't be forged.
+      - "127.0.0.1:${API_PORT:-23000}:3000"
     networks:
       - traefik_manager_net
     depends_on:

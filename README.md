@@ -124,7 +124,7 @@ The setup script will:
 | Service | Port | Description |
 |---------|------|-------------|
 | Frontend | 23001 | Web Interface |
-| Backend API | 23000 | REST API |
+| Backend API | 23000 (localhost only) | REST API, reached through the UI at `/api` |
 | PostgreSQL | 23002 | Database |
 | DNS Admin | 23080 | Technitium DNS UI |
 | DNS | 23053 | DNS Server |

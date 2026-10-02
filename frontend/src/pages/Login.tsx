@@ -5,7 +5,7 @@ import { useAuthStore } from '../stores/authStore';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 
-const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
+import { apiUrl } from '../services/apiBase';
 
 // Set by the axios interceptor when the API answered 403 ACCOUNT_INACTIVE.
 const REASON_MESSAGES: Record<string, string> = {
@@ -30,7 +30,7 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/auth/emergency-login`, {
+      const res = await fetch(apiUrl('/auth/emergency-login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

@@ -7,7 +7,9 @@ import { ClipboardDocumentIcon, SignalIcon } from '@heroicons/react/24/outline';
 import { settingsApi, traefikApi } from '../../services/api';
 import type { AppSettings, TraefikInstance } from '../../types/models';
 
-const API_PORT = 23000; // host port of the API exposing /prometheus-sd
+// The API is only reachable through the UI's origin (nginx proxies /prometheus-sd and
+// /metrics), so Prometheus scrapes the UI port, not a separate API port.
+const uiPort = (): string => (window.location.port ? `:${window.location.port}` : '');
 const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
 
 export default function PrometheusSdSection() {
@@ -39,7 +41,8 @@ export default function PrometheusSdSection() {
   });
 
   const discovered = (instances || []).filter((i) => i.metricsPort).length;
-  const sdUrl = `http://${host.trim() || '<host>'}:${API_PORT}/prometheus-sd`;
+  const scrapeTarget = `${host.trim() || '<host>'}${uiPort()}`;
+  const sdUrl = `${window.location.protocol}//${scrapeTarget}/prometheus-sd`;
   // The API's scrape endpoints are token-gated (METRICS_TOKEN on the API side):
   // the same credentials block goes on this http_sd job and on the job that
   // scrapes the API's own /metrics.
@@ -52,7 +55,7 @@ export default function PrometheusSdSection() {
 
   - job_name: "centraldispatch"
     static_configs:
-      - targets: ["${host.trim() || '<host>'}:${API_PORT}"]
+      - targets: ["${scrapeTarget}"]
     authorization:
       credentials: "<METRICS_TOKEN>"`;
 

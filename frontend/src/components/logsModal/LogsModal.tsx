@@ -7,7 +7,7 @@ import { parseLogLevel, parseTimestamp, computeStats, filterLogs } from './LogUt
 import LogToolbar from './LogToolbar';
 import LogViewer from './LogViewer';
 
-const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
+import { apiUrl } from '../../services/apiBase';
 
 /** Maximum number of log entries retained in memory. */
 const MAX_LOG_ENTRIES = 1000;
@@ -70,7 +70,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
   const loadInitialLogs = useCallback(async () => {
     try {
       const response = await fetch(
-        `${API_URL}/api/traefik/instances/${instance.id}/logs?tail=500`,
+        apiUrl(`/traefik/instances/${instance.id}/logs?tail=500`),
         { credentials: 'include' }
       );
       if (response.ok) {
@@ -89,7 +89,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
     }
 
     const eventSource = new EventSource(
-      `${API_URL}/api/traefik/instances/${instance.id}/logs/stream`,
+      apiUrl(`/traefik/instances/${instance.id}/logs/stream`),
       { withCredentials: true }
     );
 

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { createResponseErrorHandler } from './apiInterceptors';
+import { API_BASE } from './apiBase';
 
 const api: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL
-    ? `${import.meta.env.VITE_API_URL}/api`
-    : '/api',
+  baseURL: API_BASE,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

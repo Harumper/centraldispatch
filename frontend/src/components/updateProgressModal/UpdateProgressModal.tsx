@@ -11,7 +11,7 @@ import {
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 
-const API_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:23000`;
+import { apiUrl } from '../../services/apiBase';
 /** Transient errors tolerated (EventSource retries by itself, the server replays the job) before the stream is declared lost. */
 export const MAX_STREAM_ERRORS = 4;
 /** Delay before re-opening a stream the browser closed for good (HTTP error, job evicted). */
@@ -116,7 +116,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
     errorsRef.current = 0;
     endedRef.current = false;
     setConnection('live');
-    const url = `${API_URL}/api/container-updates/update/${instanceId}/stream?jobId=${encodeURIComponent(jobId)}`;
+    const url = apiUrl(`/container-updates/update/${instanceId}/stream?jobId=${encodeURIComponent(jobId)}`);
     const es = new EventSource(url, { withCredentials: true });
     eventSourceRef.current = es;
 

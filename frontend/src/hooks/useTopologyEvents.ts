@@ -12,9 +12,9 @@
  */
 import { useEffect } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { apiUrl } from '../services/apiBase';
 
-const API_BASE = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api';
-export const TOPOLOGY_EVENTS_URL = `${API_BASE}/traefik/events`;
+export const TOPOLOGY_EVENTS_URL = apiUrl('/traefik/events');
 export const RETRY_AFTER_CLOSE_MS = 30_000;
 
 export const TOPOLOGY_KEYS: readonly string[][] = [['traefik-instances'], ['domains'], ['services'], ['canvas-state']];
