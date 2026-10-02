@@ -4,7 +4,8 @@
  * (one dispatcher behind a WAF, one direct) and on a WAF-free topology.
  */
 import { describe, it, expect } from 'vitest';
-import { buildCanvasFromApi, LAYER_Y, NODE_H, MASTER_BUS_OFFSET } from './canvasBuildNodes';
+import { buildCanvasFromApi, nodeLayer, NODE_W } from './canvasBuildNodes';
+import { layoutMetrics, DEFAULT_ROW_HEIGHTS, ROW_GAPS } from './layoutMetrics';
 import { EDGE_HEALTHY_COLOR } from './canvasEdgeState';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
@@ -17,6 +18,9 @@ const directDispatcher = { id: 'js', name: 'demo-site', role: 'DISPATCHER', pare
 const domain = { id: 'd1', name: 'app-demo.fr', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp' } as unknown as Domain;
 
 const typeOf = (edges: { id: string; type?: string }[], id: string) => edges.find(e => e.id === id)?.type;
+/** Default metrics: what the builder uses when no measured heights are injected (Lot 1). */
+const M = layoutMetrics(DEFAULT_ROW_HEIGHTS);
+const ROW_Y = M.rowY;
 
 describe('buildCanvasFromApi — edge types', () => {
   it('WAF topology: only the direct master→dispatcher edge is a bus edge', async () => {
@@ -31,13 +35,15 @@ describe('buildCanvasFromApi — edge types', () => {
     expect(typeOf(edges, 'edge-internet-m')).toBe('smoothstep');
     expect(typeOf(edges, 'edge-d-d1')).toBe('smoothstep');
 
-    // Geometry the bus relies on: master bottom, then the corridor, then the WAF row.
+    // Geometry the bus relies on: master bottom, then the corridor, then the WAF row — from REAL row heights.
     const masterNode = nodes.find(n => n.id === 'traefik-m')!;
     const wafNode = nodes.find(n => n.id === 'waf-pp')!;
-    const busY = masterNode.position.y + NODE_H + MASTER_BUS_OFFSET;
-    expect(masterNode.position.y).toBe(LAYER_Y[1]);
-    expect(wafNode.position.y).toBe(LAYER_Y[2]);
-    expect(busY).toBeLessThan(wafNode.position.y);
+    expect(masterNode.position.y).toBe(ROW_Y[1]);
+    expect(wafNode.position.y).toBe(ROW_Y[2]);
+    expect(M.busCenterY).toBeGreaterThan(masterNode.position.y + DEFAULT_ROW_HEIGHTS[1]);
+    expect(M.busCenterY).toBeLessThan(wafNode.position.y);
+    // Every bus edge carries the computed bus height for MasterBusEdge.
+    for (const e of edges.filter(e => e.type === 'masterBusEdge')) expect((e.data as { busCenterY: number }).busCenterY).toBe(M.busCenterY);
   });
 
   it('domain block nodes carry their Traefik flow descriptor (master routers of the domain) for the domain popover', async () => {
@@ -86,17 +92,19 @@ describe('buildCanvasFromApi — edge types', () => {
   });
 });
 
-/** C3 — placement proof: WAF above its dispatcher in both views, rows honoured, no card overlap, bus clear of every WAF card. */
-import { NODE_W } from './canvasBuildNodes';
+/** C3 / layout Lot 1 — placement proof on REAL per-row heights: WAF above its dispatcher in both views, rows honoured, no card overlap, bus clear of every WAF card. */
 type Pos = { x: number; y: number };
-const box = (p: Pos) => ({ x1: p.x, x2: p.x + NODE_W, y1: p.y, y2: p.y + NODE_H });
-const overlaps = (a: Pos, b: Pos) => { const A = box(a), B = box(b); return A.x1 < B.x2 && B.x1 < A.x2 && A.y1 < B.y2 && B.y1 < A.y2; };
-function assertNoOverlap(nodes: Array<{ id: string; position: Pos }>) {
+type Placed = { id: string; type?: string; position: Pos };
+/** A card's box uses the height of ITS row (the old test used a fictitious 120px for every card and passed while cards overlapped). */
+const box = (n: Placed, heights: readonly number[] = M.rowHeights) => ({ x1: n.position.x, x2: n.position.x + NODE_W, y1: n.position.y, y2: n.position.y + heights[nodeLayer(n)] });
+const overlaps = (a: Placed, b: Placed) => { const A = box(a), B = box(b); return A.x1 < B.x2 && B.x1 < A.x2 && A.y1 < B.y2 && B.y1 < A.y2; };
+function assertNoOverlap(nodes: Placed[]) {
   for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
-    expect(overlaps(nodes[i].position, nodes[j].position), `${nodes[i].id} overlaps ${nodes[j].id}`).toBe(false);
+    expect(overlaps(nodes[i], nodes[j]), `${nodes[i].id} overlaps ${nodes[j].id}`).toBe(false);
   }
 }
 const pos = (nodes: Array<{ id: string; position: Pos }>, id: string) => nodes.find(n => n.id === id)!.position;
+const placed = (nodes: Array<{ id: string; position: Pos }>, id: string) => nodes.find(n => n.id === id)! as Placed;
 
 describe('C3 — WAF placement, global vs per-domain', () => {
   const second = { ...protectedDispatcher, id: 'p2', name: 'second', wafContainerName: 'waf-second' } as TraefikInstance;
@@ -106,18 +114,21 @@ describe('C3 — WAF placement, global vs per-domain', () => {
     const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher, second], domains, [], null, 'global', true);
     for (const id of ['pp', 'p2']) {
       expect(pos(nodes, `waf-${id}`).x).toBe(pos(nodes, `traefik-${id}`).x);
-      expect(pos(nodes, `waf-${id}`).y).toBe(LAYER_Y[2]);
-      expect(pos(nodes, `traefik-${id}`).y).toBe(LAYER_Y[3]);
+      expect(pos(nodes, `waf-${id}`).y).toBe(ROW_Y[2]);
+      expect(pos(nodes, `traefik-${id}`).y).toBe(ROW_Y[3]);
+      // Real WAF card bottom → dispatcher top: a visible hop, not 8px.
+      expect(pos(nodes, `traefik-${id}`).y - (pos(nodes, `waf-${id}`).y + DEFAULT_ROW_HEIGHTS[2])).toBe(ROW_GAPS.wafToDispatcher);
     }
     assertNoOverlap(nodes as never);
     // The direct dispatcher's vertical drop from the bus must not pass through a WAF card.
     const jsX = pos(nodes, 'traefik-js').x + NODE_W / 2;
     for (const id of ['pp', 'p2']) {
-      const w = box(pos(nodes, `waf-${id}`));
+      const w = box(placed(nodes, `waf-${id}`));
       expect(jsX < w.x1 || jsX > w.x2).toBe(true);
     }
-    // Bus row strictly above the WAF row.
-    expect(pos(nodes, 'traefik-m').y + NODE_H + MASTER_BUS_OFFSET).toBeLessThan(LAYER_Y[2]);
+    // Bus row strictly above the WAF row, below the real master bottom.
+    expect(M.busCenterY).toBeGreaterThan(pos(nodes, 'traefik-m').y + DEFAULT_ROW_HEIGHTS[1]);
+    expect(M.busCenterY).toBeLessThan(ROW_Y[2]);
     expect(edges.filter(e => e.type === 'masterBusEdge')).toHaveLength(3); // pp via WAF, js direct, p2 via WAF
   });
 
@@ -128,11 +139,26 @@ describe('C3 — WAF placement, global vs per-domain', () => {
     ]);
     const col = ['internet-main', 'traefik-m', 'waf-pp', 'traefik-pp', 'domain-d1'].map(id => pos(detail.nodes, id));
     expect(new Set(col.map(p => p.x)).size).toBe(1);
-    expect(col.map(p => p.y)).toEqual([LAYER_Y[0], LAYER_Y[1], LAYER_Y[2], LAYER_Y[3], LAYER_Y[4]]);
+    expect(col.map(p => p.y)).toEqual([ROW_Y[0], ROW_Y[1], ROW_Y[2], ROW_Y[3], ROW_Y[4]]);
     expect(detail.nodes.find(n => n.id === 'traefik-js')).toBeUndefined(); // other dispatcher filtered out
     assertNoOverlap(detail.nodes as never);
     const wafEdges = (edges: typeof detail.edges) => edges.filter(e => e.id.includes('waf')).map(e => ({ id: e.id, type: e.type, stroke: (e.style as { stroke: string }).stroke, sh: e.sourceHandle, th: e.targetHandle }));
     expect(wafEdges(detail.edges)).toEqual(wafEdges(global.edges));
+  });
+});
+
+describe('layout Lot 1 — injected heights drive the rows', () => {
+  it('taller measured rows push the rows below; the bus follows the real master bottom', async () => {
+    const tall = [110, 220, 201, 137, 227, 190]; // a master card with every badge
+    const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'global', true, tall);
+    const m = layoutMetrics(tall);
+    expect(pos(nodes, 'traefik-m').y).toBe(m.rowY[1]);
+    expect(pos(nodes, 'waf-pp').y).toBe(m.rowY[2]);
+    expect(m.rowY[2]).toBe(ROW_Y[2] + (220 - DEFAULT_ROW_HEIGHTS[1]));
+    expect((edges.find(e => e.id === 'edge-t-m-waf-pp')!.data as { busCenterY: number }).busCenterY).toBe(m.busCenterY);
+    expect(m.busCenterY).toBeGreaterThan(m.rowY[1] + 220);
+    expect(m.busCenterY).toBeLessThan(m.rowY[2]);
+    assertNoOverlap(nodes as never);
   });
 });
 

@@ -2,27 +2,13 @@ import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';
 import { withFlow, internetFlow, dispatcherFlow, domainFlow, serviceFlow } from './canvasEdgeFlow';
+import { layoutMetrics, rowHeightsFrom, DEFAULT_ROW_HEIGHTS, type LayoutMetrics } from './layoutMetrics';
 
 export const NODE_W = 240;
-export const NODE_H = 120;
 
-// Y position of each layer — not uniform so we can breathe around internet
-// and give domains more room below their dispatcher.
-// Index matches nodeLayer(): 0=internet, 1=master, 2=waf, 3=dispatcher, 4=domain, 5=service
-// The master → WAF lane is 120px free (was 40px): the master bus runs mid-lane
-// and every output, WAF or dispatcher, drops vertically with room to read. Only
-// that gap changed; WAF → dispatcher stays 40px so the WAF hugs its dispatcher.
-export const LAYER_Y = [0, 280, 520, 680, 960, 1160];
-
-/**
- * Free vertical corridor between the bottom of the master row and the top of
- * the WAF row. Master → dispatcher edges run their horizontal segment this far
- * below the master's bottom handle (mid-corridor), so it never crosses a WAF
- * card. Derived from the rows above: move LAYER_Y and the bus follows.
- */
-export const MASTER_BUS_OFFSET = Math.floor((LAYER_Y[2] - (LAYER_Y[1] + NODE_H)) / 2);
-/** The bus never comes closer than this to the WAF row, whatever the real height of the master card (C3). */
-export const MASTER_BUS_CLEARANCE = 20;
+// Row Y positions are no longer hard-coded: layoutMetrics derives them from the row heights
+// (tallest node per layer — defaults for now, measured in Lot 2) and named gaps. Index matches
+// nodeLayer(): 0=internet, 1=master, 2=waf, 3=dispatcher, 4=domain, 5=service.
 
 /**
  * Horizontal gap between sibling subtrees, depending on the PARENT's layer.
@@ -44,7 +30,7 @@ type BuildResult = { nodes: Node[]; edges: Edge[] };
  * of the same kind end up on the same horizontal line, even when some
  * branches go through an extra WAF node and others don't.
  */
-function nodeLayer(node: Node): number {
+export function nodeLayer(node: { type?: string; data?: unknown }): number {
   const type = node.type || '';
   if (type === 'internetNode') return 0;
   if (type === 'traefikNode') {
@@ -65,10 +51,11 @@ function nodeLayer(node: Node): number {
  * 2. For each internal node, its subtree width = sum of children widths + gaps.
  * 3. Recursively place: a parent is centered horizontally over the block
  *    formed by its children.
- * 4. Y coordinates are fixed by node type (see `nodeLayer`), so dispatchers
- *    with vs. without WAF still line up on the same row.
+ * 4. Y coordinates come from the row of the node's layer (see `nodeLayer` and
+ *    `metrics.rowY`), so dispatchers with vs. without WAF line up on the same row
+ *    whatever the real card heights. Bus edges receive the computed bus height.
  */
-function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
+export function applyCenteredLayout(nodes: Node[], edges: Edge[], metrics: LayoutMetrics = layoutMetrics()): void {
   if (nodes.length === 0) return;
 
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
@@ -112,7 +99,7 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
     if (node) {
       node.position = {
         x: centerX - NODE_W / 2,
-        y: LAYER_Y[nodeLayer(node)] ?? 0,
+        y: metrics.rowY[nodeLayer(node)] ?? 0,
       };
     }
     const kids = children.get(id) || [];
@@ -147,14 +134,15 @@ function applyCenteredLayout(nodes: Node[], edges: Edge[]): void {
     }
     if (n.position === undefined) {
       n.position = { x: 0, y: orphanY };
-      orphanY += NODE_H + 20;
+      orphanY += (metrics.rowHeights[nodeLayer(n)] ?? 0) + 20;
     }
   }
 
-  // Align edge handles top/bottom for a clean vertical flow
+  // Align edge handles top/bottom for a clean vertical flow; bus edges learn where the bus is.
   for (const edge of edges) {
     edge.sourceHandle = 'bottom';
     edge.targetHandle = 'top';
+    if (edge.type === 'masterBusEdge') edge.data = { ...(edge.data ?? {}), busCenterY: metrics.busCenterY };
   }
 }
 
@@ -235,13 +223,15 @@ export async function buildCanvasFromApi(
   services: Service[] = [],
   _canvasState: unknown = null,
   viewMode: string = 'global',
-  showInternet: boolean = true
+  showInternet: boolean = true,
+  rowHeights?: readonly number[]
 ): Promise<BuildResult> {
   const result = viewMode === 'global'
     ? buildGlobalView(traefikInstances, domains, services, showInternet)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
 
-  applyCenteredLayout(result.nodes, result.edges);
+  // Lot 1: heights injected (defaults, or measured ones from the caller in Lot 2); row = tallest node of the layer.
+  applyCenteredLayout(result.nodes, result.edges, layoutMetrics(rowHeights ?? rowHeightsFrom(result.nodes, nodeLayer, DEFAULT_ROW_HEIGHTS)));
   return result;
 }
 
