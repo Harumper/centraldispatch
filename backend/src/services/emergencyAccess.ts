@@ -10,29 +10,16 @@
  * - Full audit logging
  */
 
-import crypto from 'crypto';
 import prisma from '../config/database.js';
 import { getSettings } from './appSettingsService.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
 
 const EMERGENCY_EMAIL = 'emergency@centraldispatch.local';
 const DEFAULT_EMERGENCY_DURATION_MS = 4 * 60 * 60 * 1000; // 4 hours (A2: AppSettings.emergencyAccessDurationMs overrides)
 
-/**
- * Hash a password with bcrypt-like approach using scrypt.
- * We use scrypt since bcrypt requires a native module.
- */
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
-export function verifyPassword(password: string, stored: string): boolean {
-  const [salt, hash] = stored.split(':');
-  if (!salt || !hash) return false;
-  const verify = crypto.scryptSync(password, salt, 64).toString('hex');
-  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(verify, 'hex'));
-}
+// Hashing lives in utils/password.ts (shared with local user accounts); re-exported
+// so existing importers of the emergency module keep working unchanged.
+export { hashPassword, verifyPassword };
 
 /**
  * Setup the emergency account (run once via CLI).

@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
-const { validateSecrets } = await import('../src/config/secrets.js');
+const { validateSecrets, isLocalAuthEnabled } = await import('../src/config/secrets.js');
 const STRONG = 'k'.repeat(48);
 const saved = { ...process.env };
 let exitCode: number | null; let errors: string[]; let warnings: string[];
@@ -42,5 +42,37 @@ describe('DNS_ADMIN_PASSWORD guard', () => {
     process.env.DNS_ADMIN_PASSWORD = 'admin';
     expect(() => validateSecrets()).not.toThrow();
     expect(warnings.join('\n')).toMatch(/DNS_ADMIN_PASSWORD/);
+  });
+});
+
+describe('LOCAL_AUTH_ENABLED (local-auth foundations)', () => {
+  it('unset → on when Keycloak is off, off when Keycloak is on', () => {
+    delete process.env.LOCAL_AUTH_ENABLED;
+    process.env.KEYCLOAK_ENABLED = 'false';
+    expect(isLocalAuthEnabled()).toBe(true);
+    process.env.KEYCLOAK_ENABLED = 'true';
+    expect(isLocalAuthEnabled()).toBe(false);
+    process.env.LOCAL_AUTH_ENABLED = '';
+    expect(isLocalAuthEnabled()).toBe(false);
+  });
+  it('explicit value wins over the Keycloak-derived default (coexistence allowed)', () => {
+    process.env.KEYCLOAK_ENABLED = 'true'; process.env.LOCAL_AUTH_ENABLED = 'true';
+    expect(isLocalAuthEnabled()).toBe(true);
+    process.env.KEYCLOAK_ENABLED = 'false'; process.env.LOCAL_AUTH_ENABLED = 'false';
+    expect(isLocalAuthEnabled()).toBe(false);
+  });
+  it('prod guard: local auth counts as a real backend → no "only the emergency account" warning', () => {
+    Object.assign(process.env, { KEYCLOAK_ENABLED: 'false', LOCAL_AUTH_ENABLED: 'true', DNS_ADMIN_PASSWORD: STRONG });
+    delete process.env.KEYCLOAK_CLIENT_SECRET;
+    expect(() => validateSecrets()).not.toThrow();
+    expect(warnings.some(w => /emergency account/.test(w))).toBe(false);
+  });
+  it('prod guard: both backends off → warns, names both flags, still boots (emergency account path)', () => {
+    Object.assign(process.env, { KEYCLOAK_ENABLED: 'false', LOCAL_AUTH_ENABLED: 'false', DNS_ADMIN_PASSWORD: STRONG });
+    delete process.env.KEYCLOAK_CLIENT_SECRET;
+    expect(() => validateSecrets()).not.toThrow();
+    const w = warnings.find(x => /emergency account/.test(x));
+    expect(w).toMatch(/LOCAL_AUTH_ENABLED/);
+    expect(w).toMatch(/KEYCLOAK_ENABLED/);
   });
 });

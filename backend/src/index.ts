@@ -56,6 +56,12 @@ dotenv.config();
 validateSecrets();
 
 const app = express();
+// Hops of reverse proxy in front of /api (nginx in the prod image = 1). Without this,
+// req.ip is the proxy's address: per-IP rate limits become global and lastLoginIp is
+// wrong. Set TRUST_PROXY_HOPS=0 when clients reach the API directly (a forged
+// X-Forwarded-For would otherwise be trusted).
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '1', 10);
+app.set('trust proxy', Number.isNaN(trustProxyHops) || trustProxyHops < 0 ? 1 : trustProxyHops);
 // Internal port (inside container) - different from API_PORT which is external
 const PORT = process.env.INTERNAL_PORT || 3000;
 const useSecureCookies = process.env.SECURE_COOKIES === 'true'; // Explicit opt-in for HTTPS

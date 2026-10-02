@@ -47,6 +47,18 @@ const RULES: SecretRule[] = [
   { env: 'DNS_ADMIN_PASSWORD', minLength: 12 },
 ];
 
+/**
+ * Local (password) authentication flag. Explicit LOCAL_AUTH_ENABLED wins; when
+ * unset it defaults to ON unless Keycloak is the configured backend, so a fresh
+ * install can log in without SSO while an SSO deployment keeps its single door.
+ * Both can be true at once (a User may carry keycloakId AND passwordHash).
+ */
+export function isLocalAuthEnabled(): boolean {
+  const raw = process.env.LOCAL_AUTH_ENABLED;
+  if (raw !== undefined && raw !== '') return raw === 'true';
+  return process.env.KEYCLOAK_ENABLED !== 'true';
+}
+
 function looksWeak(value: string): boolean {
   const v = value.trim();
   if (KNOWN_WEAK_SECRETS.has(v)) return true;
@@ -157,17 +169,16 @@ export function validateSecrets(): void {
 }
 
 /**
- * Production must have at least one real authentication backend. Without
- * Keycloak, the UI falls through to the emergency login flow; refusing to
- * start here prevents a silently-unauthenticated deployment.
+ * Production must have at least one real authentication backend: Keycloak or
+ * local password auth. With neither, the UI falls through to the emergency
+ * login flow only; warning here prevents a silently-unreachable deployment.
  */
 function validateProdAuthBackend(): void {
-  const keycloakEnabled = process.env.KEYCLOAK_ENABLED === 'true';
-  if (keycloakEnabled) return;
+  if (process.env.KEYCLOAK_ENABLED === 'true' || isLocalAuthEnabled()) return;
   console.warn(
-    '[secrets] KEYCLOAK_ENABLED is not true in production. Only the emergency ' +
-    'account will be able to log in. Set KEYCLOAK_ENABLED=true and configure ' +
-    'KEYCLOAK_URL / KEYCLOAK_REALM / KEYCLOAK_CLIENT_ID / KEYCLOAK_CLIENT_SECRET, ' +
-    'or confirm the emergency account is provisioned.'
+    '[secrets] Neither KEYCLOAK_ENABLED nor LOCAL_AUTH_ENABLED is true in production. ' +
+    'Only the emergency account will be able to log in. Set LOCAL_AUTH_ENABLED=true, or ' +
+    'KEYCLOAK_ENABLED=true with KEYCLOAK_URL / KEYCLOAK_REALM / KEYCLOAK_CLIENT_ID / ' +
+    'KEYCLOAK_CLIENT_SECRET, or confirm the emergency account is provisioned.'
   );
 }

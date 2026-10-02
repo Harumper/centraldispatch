@@ -76,7 +76,8 @@ export const AuditAction = {
   DEPLOY: 'DEPLOY',
   START: 'START',
   STOP: 'STOP',
-  ERROR: 'ERROR'
+  ERROR: 'ERROR',
+  LOGIN_FAILED: 'LOGIN_FAILED'
 } as const;
 
 export const AuditCategory = {

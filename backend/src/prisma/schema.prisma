@@ -684,6 +684,7 @@ enum AuditAction {
   START
   STOP
   ERROR
+  LOGIN_FAILED
 }
 
 enum AuditCategory {
@@ -774,6 +775,12 @@ model User {
   // Emergency access (break glass)
   emergencyPasswordHash String?  // Scrypt hash, only for emergency account
   emergencyExpiresAt    DateTime? // Auto-expires after activation
+
+  // Local authentication (password login, independent of Keycloak)
+  passwordHash      String?   // utils/password.ts scrypt salt:hash; null = no local password
+  passwordChangedAt DateTime?
+  failedLoginCount  Int       @default(0)  // consecutive failures, reset on success
+  lockedUntil       DateTime? // account lockout (DB-backed: survives restarts, visible to admins)
 
   // Metadata
   createdBy       String?     // Admin who approved/created this user
@@ -893,6 +900,9 @@ model AppSettings {
   notifLogRetentionDays      Int  @default(30)
   archivedServicePurgeDays   Int  @default(30)
   emergencyAccessDurationMs  Int  @default(14400000)  // 4 hours
+
+  // First-run setup wizard: null until the installer finishes it
+  setupCompletedAt   DateTime?
 
   // -------------------------------------------------------------------
   // Health
