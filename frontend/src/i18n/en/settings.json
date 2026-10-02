@@ -76,7 +76,24 @@
     "email": "Email",
     "role": "Role",
     "userId": "User ID",
-    "managedByKeycloak": "Account details are managed through your identity provider (Keycloak)."
+    "managedByKeycloak": "Account details are managed through your identity provider (Keycloak).",
+    "password": "Password",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "At least 12 characters. Long passphrases are fine; common passwords are refused.",
+    "passwordMismatch": "The two passwords do not match.",
+    "passwordChanged": "Password changed. Your other sessions have been signed out.",
+    "mustChangeBanner": "You signed in with a temporary password. Choose a new one now.",
+    "passwordLocalOnly": "Your password is managed here because you sign in with a local account.",
+    "keycloakPassword": "Your password is managed in Keycloak.",
+    "errors": {
+      "INVALID_CURRENT_PASSWORD": "The current password is incorrect.",
+      "WEAK_PASSWORD": "This password is too weak or too common.",
+      "NOT_LOCAL_ACCOUNT": "This account has no local password.",
+      "generic": "Could not change the password."
+    }
   },
   "traefikImage": {
     "title": "Traefik image",

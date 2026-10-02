@@ -3,6 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import Settings from './Settings';
 
 const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <div data-testid={id} /> }) }));
@@ -23,7 +24,7 @@ const tab = (key: string) => screen.getByRole('button', { name: `settings:tabs.$
 
 describe('Settings composition', () => {
   it('six tabs in order; General has nothing but its own tab', () => {
-    render(<Settings />);
+    render(<MemoryRouter><Settings /></MemoryRouter>);
     expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['general', 'certificates', 'dns', 'data', 'system', 'account'].map(k => `settings:tabs.${k}`));
     expect(screen.getByTestId('general')).toBeInTheDocument();
     expect(screen.queryByTestId('traefik-image')).toBeNull();
@@ -32,7 +33,7 @@ describe('Settings composition', () => {
 
   it('Certificates = ACME only; DNS = Technitium settings + split-DNS surveillance + Technitium link', async () => {
     const user = userEvent.setup();
-    render(<Settings />);
+    render(<MemoryRouter><Settings /></MemoryRouter>);
     await user.click(tab('certificates'));
     expect(screen.getByTestId('acme')).toBeInTheDocument();
     expect(screen.getByTestId('maintenance-certs')).toBeInTheDocument(); // Lot 4: sweep settings live with the certificates
@@ -49,7 +50,7 @@ describe('Settings composition', () => {
 
   it('Data = import/export + snapshots + backups; System = container updates + Traefik image + Prometheus + logs/other', async () => {
     const user = userEvent.setup();
-    render(<Settings />);
+    render(<MemoryRouter><Settings /></MemoryRouter>);
     await user.click(tab('data'));
     for (const id of ['import-export', 'snapshots', 'maintenance-backups']) expect(screen.getByTestId(id)).toBeInTheDocument();
     await user.click(tab('system'));

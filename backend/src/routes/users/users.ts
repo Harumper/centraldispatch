@@ -126,14 +126,16 @@ router.get('/:id', requirePermission('users:read'), async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.params.id },
-      select: USER_PUBLIC_SELECT
+      select: { ...USER_PUBLIC_SELECT, passwordHash: true }
     });
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    res.json(user);
+    // Only the FACT of a local password leaves the server, never the hash.
+    const { passwordHash, ...safe } = user;
+    res.json({ ...safe, hasLocalPassword: !!passwordHash });
   } catch (error) {
     console.error('Get user error:', error);
     res.status(500).json({ error: 'Failed to get user' });

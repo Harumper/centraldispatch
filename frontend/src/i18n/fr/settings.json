@@ -76,7 +76,24 @@
     "email": "Email",
     "role": "Rôle",
     "userId": "Identifiant utilisateur",
-    "managedByKeycloak": "Les informations du compte sont gérées par votre fournisseur d'identité (Keycloak)."
+    "managedByKeycloak": "Les informations du compte sont gérées par votre fournisseur d'identité (Keycloak).",
+    "password": "Mot de passe",
+    "changePassword": "Changer le mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "passwordHint": "12 caractères minimum. Les longues phrases de passe conviennent ; les mots de passe courants sont refusés.",
+    "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
+    "passwordChanged": "Mot de passe changé. Vos autres sessions ont été déconnectées.",
+    "mustChangeBanner": "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez-en un nouveau maintenant.",
+    "passwordLocalOnly": "Votre mot de passe se gère ici car vous vous connectez avec un compte local.",
+    "keycloakPassword": "Votre mot de passe se gère dans Keycloak.",
+    "errors": {
+      "INVALID_CURRENT_PASSWORD": "Le mot de passe actuel est incorrect.",
+      "WEAK_PASSWORD": "Ce mot de passe est trop faible ou trop courant.",
+      "NOT_LOCAL_ACCOUNT": "Ce compte n'a pas de mot de passe local.",
+      "generic": "Impossible de changer le mot de passe."
+    }
   },
   "traefikImage": {
     "title": "Image Traefik",

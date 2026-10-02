@@ -77,7 +77,10 @@ export const AuditAction = {
   START: 'START',
   STOP: 'STOP',
   ERROR: 'ERROR',
-  LOGIN_FAILED: 'LOGIN_FAILED'
+  LOGIN_FAILED: 'LOGIN_FAILED',
+  PASSWORD_CHANGE: 'PASSWORD_CHANGE',
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  ACCOUNT_UNLOCK: 'ACCOUNT_UNLOCK'
 } as const;
 
 export const AuditCategory = {

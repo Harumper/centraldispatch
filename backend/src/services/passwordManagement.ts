@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Password lifecycle for LOCAL accounts (User.passwordHash):
+ *  - self-change (current password verified, strength rules, other sessions revoked);
+ *  - admin reset (temporary or chosen password, forces a change at next login, every
+ *    session of the target revoked);
+ *  - admin unlock (clears the lockout counters).
+ * The hash never leaves this module except into the database.
+ */
+
+import crypto from 'crypto';
+import prisma from '../config/database.js';
+import { hashPassword, verifyPassword, passwordRejection } from '../utils/password.js';
+import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
+
+export type PasswordFailure = 'NOT_FOUND' | 'NOT_LOCAL_ACCOUNT' | 'INVALID_CURRENT_PASSWORD' | 'WEAK_PASSWORD' | 'SELF_RESET';
+export type PasswordResult<T = unknown> = ({ ok: true } & T) | { ok: false; code: PasswordFailure; message?: string };
+
+export interface Actor { id: string; email: string; ip?: string }
+
+/** A purely local account must not look for Keycloak roles it will never have. */
+export const LOCAL_ACCOUNT_DEFAULTS = { useKeycloakRole: false } as const;
+
+/** 20 chars from a URL-safe alphabet (~119 bits), easy to copy, no ambiguous look-alikes removed on purpose: it is shown once. */
+export function generateTemporaryPassword(): string {
+  return crypto.randomBytes(15).toString('base64url');
+}
+
+/**
+ * Drop the express-session rows of a user (UserSession = connect-pg-simple table),
+ * optionally keeping the caller's own. Best effort: a store hiccup must not fail the
+ * password operation itself (the new hash is already written).
+ */
+export async function revokeUserSessions(userId: string, keepSid?: string): Promise<void> {
+  try {
+    await prisma.userSession.deleteMany({
+      where: { sess: { path: ['user', 'dbUserId'], equals: userId }, ...(keepSid ? { sid: { not: keepSid } } : {}) },
+    });
+  } catch (error) {
+    console.error('[Password] Session revocation failed:', (error as Error).message);
+  }
+}
+
+export async function changeOwnPassword(actor: Actor, currentPassword: string, newPassword: string, keepSid?: string): Promise<PasswordResult> {
+  const user = await prisma.user.findUnique({ where: { id: actor.id } });
+  if (!user) return { ok: false, code: 'NOT_FOUND' };
+  if (!user.passwordHash) return { ok: false, code: 'NOT_LOCAL_ACCOUNT' };
+  if (!verifyPassword(currentPassword, user.passwordHash)) {
+    await logAudit({ action: AuditAction.LOGIN_FAILED, category: AuditCategory.AUTH, resourceType: 'Password', resourceId: user.id, resourceName: user.email,
+      userId: user.id, userEmail: user.email, userIp: actor.ip ?? null, message: 'Password change refused: wrong current password' });
+    return { ok: false, code: 'INVALID_CURRENT_PASSWORD' };
+  }
+  const rejection = passwordRejection(newPassword);
+  if (rejection) return { ok: false, code: 'WEAK_PASSWORD', message: rejection };
+  if (newPassword === currentPassword) return { ok: false, code: 'WEAK_PASSWORD', message: 'New password must differ from the current one' };
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: hashPassword(newPassword), passwordChangedAt: new Date(), mustChangePassword: false },
+  });
+  await revokeUserSessions(user.id, keepSid);
+  await logAudit({ action: AuditAction.PASSWORD_CHANGE, category: AuditCategory.AUTH, resourceType: 'Password', resourceId: user.id, resourceName: user.email,
+    userId: user.id, userEmail: user.email, userIp: actor.ip ?? null, message: 'Password changed by the user' });
+  return { ok: true };
+}
+
+export async function adminResetPassword(targetId: string, admin: Actor, chosen?: string): Promise<PasswordResult<{ temporaryPassword?: string }>> {
+  const target = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!target) return { ok: false, code: 'NOT_FOUND' };
+  if (target.id === admin.id) return { ok: false, code: 'SELF_RESET', message: 'Change your own password from the account tab' };
+  if (!target.passwordHash) return { ok: false, code: 'NOT_LOCAL_ACCOUNT', message: 'This account has no local password (Keycloak)' };
+  if (chosen !== undefined) {
+    const rejection = passwordRejection(chosen);
+    if (rejection) return { ok: false, code: 'WEAK_PASSWORD', message: rejection };
+  }
+  const temporaryPassword = chosen === undefined ? generateTemporaryPassword() : undefined;
+  await prisma.user.update({
+    where: { id: target.id },
+    data: {
+      passwordHash: hashPassword(chosen ?? temporaryPassword!), passwordChangedAt: new Date(), mustChangePassword: true,
+      failedLoginCount: 0, lockedUntil: null,
+      ...(target.keycloakId ? {} : LOCAL_ACCOUNT_DEFAULTS),
+    },
+  });
+  await revokeUserSessions(target.id);
+  await logAudit({ action: AuditAction.PASSWORD_RESET, category: AuditCategory.AUTH, resourceType: 'Password', resourceId: target.id, resourceName: target.email,
+    userId: admin.id, userEmail: admin.email, userIp: admin.ip ?? null,
+    message: `Password reset by admin ${admin.email} (${temporaryPassword ? 'temporary password issued' : 'password set by admin'}); user must change it at next login` });
+  return { ok: true, ...(temporaryPassword ? { temporaryPassword } : {}) };
+}
+
+export async function unlockAccount(targetId: string, admin: Actor): Promise<PasswordResult> {
+  const target = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!target) return { ok: false, code: 'NOT_FOUND' };
+  await prisma.user.update({ where: { id: target.id }, data: { failedLoginCount: 0, lockedUntil: null } });
+  await logAudit({ action: AuditAction.ACCOUNT_UNLOCK, category: AuditCategory.AUTH, resourceType: 'User', resourceId: target.id, resourceName: target.email,
+    userId: admin.id, userEmail: admin.email, userIp: admin.ip ?? null,
+    message: `Account unlocked by admin ${admin.email} (${target.failedLoginCount} failed attempts cleared)` });
+  return { ok: true };
+}

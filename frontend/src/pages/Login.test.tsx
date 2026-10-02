@@ -12,9 +12,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from './Login';
 
 const api = vi.hoisted(() => ({ providers: vi.fn(), loginLocal: vi.fn(), emergencyLogin: vi.fn() }));
-const store = vi.hoisted(() => ({ isAuthenticated: false, login: vi.fn(), checkAuth: vi.fn(async () => {}) }));
+const store = vi.hoisted(() => ({ isAuthenticated: false, user: null as null | { mustChangePassword?: boolean }, login: vi.fn(), checkAuth: vi.fn(async () => {}) }));
 vi.mock('../services/api', () => ({ authApi: api }));
-vi.mock('../stores/authStore', () => ({ useAuthStore: () => store }));
+vi.mock('../stores/authStore', () => ({ useAuthStore: Object.assign(() => store, { getState: () => store }) }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, p?: Record<string, string>) => (p?.until ? `${k}:${p.until}` : k) }),
   initReactI18next: { type: '3rdParty', init: () => {} },
@@ -29,6 +29,7 @@ function renderLogin(path = '/login') {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<div>home</div>} />
+          <Route path="/settings" element={<div>account-tab</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -36,7 +37,7 @@ function renderLogin(path = '/login') {
 }
 const reject = (status: number, data: Record<string, unknown>) => Promise.reject({ response: { status, data } });
 
-beforeEach(() => { vi.clearAllMocks(); store.isAuthenticated = false; });
+beforeEach(() => { vi.resetAllMocks(); store.checkAuth.mockImplementation(async () => {}); store.isAuthenticated = false; store.user = null; });
 
 describe('providers drive the layout', () => {
   it('local only → password form, no Keycloak button', async () => {
@@ -84,12 +85,19 @@ describe('local login', () => {
   }
 
   it('success → calls the API client with the trimmed email, re-checks auth and lands on /', async () => {
-    api.loginLocal.mockResolvedValue({ success: true, user: { email: 'alice@example.test', name: 'Alice' } });
+    // the store flips to authenticated once the login call succeeded (checkAuth itself stays a no-op: it also runs on mount)
+    api.loginLocal.mockImplementation(async () => { store.isAuthenticated = true; return { success: true, user: { email: 'alice@example.test', name: 'Alice' } }; });
     renderLogin();
     await fillAndSubmit(' alice@example.test ');
     await waitFor(() => expect(api.loginLocal).toHaveBeenCalledWith('alice@example.test', 'correct horse battery staple'));
     await waitFor(() => expect(store.checkAuth).toHaveBeenCalled());
     expect(await screen.findByText('home')).toBeInTheDocument();
+  });
+  it('a temporary password (mustChangePassword) lands on the account tab instead of home', async () => {
+    api.loginLocal.mockImplementation(async () => { store.isAuthenticated = true; store.user = { mustChangePassword: true }; return { success: true, user: { email: 'alice@example.test', name: 'Alice' } }; });
+    renderLogin();
+    await fillAndSubmit();
+    expect(await screen.findByText('account-tab')).toBeInTheDocument();
   });
   it('401 INVALID_CREDENTIALS → inline alert, password cleared, email kept', async () => {
     api.loginLocal.mockImplementation(() => reject(401, { error: 'Authentication failed', code: 'INVALID_CREDENTIALS' }));

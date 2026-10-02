@@ -318,6 +318,10 @@ export interface User {
   loginCount: number;
   failedLoginCount?: number;
   lockedUntil?: string | null;
+  passwordChangedAt?: string | null;
+  mustChangePassword?: boolean;
+  /** Computed by GET /users/:id (the hash itself never leaves the server). */
+  hasLocalPassword?: boolean;
   createdBy?: string | null;
   notes?: string | null;
   createdAt: string;

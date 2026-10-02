@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import {
   Cog6ToothIcon,
   ShieldCheckIcon,
@@ -35,7 +36,9 @@ const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i1
 
 export default function Settings() {
   const { t } = useTranslation(['settings']);
-  const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(TABS.some((tab) => tab.key === requested) ? (requested as TabKey) : 'general');
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">

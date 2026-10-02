@@ -6,11 +6,13 @@
 import { Router } from 'express';
 import usersRouter from './users/users.js';
 import userActionsRouter from './users/userActions.js';
+import userPasswordRouter from './users/password.js';
 
 const router = Router();
 
 // Public endpoints (me, roles) + admin read/create (list, get, create)
 router.use('/', usersRouter);
+router.use('/', userPasswordRouter);
 
 // Admin actions: update, delete, approve, reject, stats
 router.use('/', userActionsRouter);

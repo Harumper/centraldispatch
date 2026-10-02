@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useAuthStore } from '../../stores/authStore';
+import PasswordChangeForm from './PasswordChangeForm';
 
 export default function AccountTab() {
   const { t } = useTranslation(['settings']);
   const { user } = useAuthStore();
+  const local = user?.hasLocalPassword === true;
 
   return (
     <div className="space-y-8">
       <div>
         <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:account.accountInfo')}</h3>
-        <p className="text-xs text-content-muted mb-4">{t('settings:account.managedByKeycloak')}</p>
+        <p className="text-xs text-content-muted mb-4">{local ? t('settings:account.passwordLocalOnly') : t('settings:account.managedByKeycloak')}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="p-4 bg-surface-tertiary rounded-lg">
             <p className="text-xs text-content-secondary mb-1">{t('settings:account.name')}</p>
@@ -29,6 +32,23 @@ export default function AccountTab() {
             <p className="text-content-primary font-mono text-xs truncate">{user?.id || 'N/A'}</p>
           </div>
         </div>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:account.password')}</h3>
+        {local ? (
+          <>
+            {user?.mustChangePassword && (
+              <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300 max-w-md">
+                <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
+                <span>{t('settings:account.mustChangeBanner')}</span>
+              </div>
+            )}
+            <PasswordChangeForm />
+          </>
+        ) : (
+          <p className="text-xs text-content-muted">{t('settings:account.keycloakPassword')}</p>
+        )}
       </div>
     </div>
   );

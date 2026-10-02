@@ -20,6 +20,8 @@ export const USER_PUBLIC_SELECT = {
   loginCount: true,
   failedLoginCount: true,
   lockedUntil: true,
+  passwordChangedAt: true,
+  mustChangePassword: true,
   createdBy: true,
   notes: true,
   createdAt: true,

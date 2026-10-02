@@ -61,5 +61,29 @@
     "rejected": "User rejected",
     "approveFailed": "Failed to approve user",
     "rejectFailed": "Failed to reject user"
+  },
+  "security": {
+    "title": "Security",
+    "localAccount": "Local password account",
+    "keycloakOnly": "Signs in with Keycloak (no local password)",
+    "mustChange": "Must change password at next sign-in",
+    "passwordChangedAt": "Password changed",
+    "resetPassword": "Reset password",
+    "resetHint": "A temporary password is generated and shown once; the user must change it at next sign-in. All their sessions are signed out.",
+    "customPassword": "Or set a specific password (optional)",
+    "confirmReset": "Generate and reset",
+    "cancel": "Cancel",
+    "temporaryPassword": "Temporary password",
+    "shownOnce": "Copy it now: it will not be shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "resetDone": "Password reset",
+    "resetFailed": "Could not reset the password",
+    "unlock": "Unlock account",
+    "unlocked": "Account unlocked",
+    "unlockFailed": "Could not unlock the account",
+    "notLocked": "Not locked",
+    "done": "Done",
+    "signIn": "Sign-in"
   }
 }

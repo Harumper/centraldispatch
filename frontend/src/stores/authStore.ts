@@ -11,6 +11,9 @@ interface User {
   email?: string;
   role: string;
   permissions?: string[];
+  /** Local account facts from /auth/check (never the hash). */
+  hasLocalPassword?: boolean;
+  mustChangePassword?: boolean;
 }
 
 interface AuthState {

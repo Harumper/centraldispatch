@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** Admin security panel: reset shows the temporary password once, unlock only when locked, no reset on oneself or a Keycloak-only account. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import UserSecurityPanel from './UserSecurityPanel';
+import type { User } from '../../types/models';
+
+const api = vi.hoisted(() => ({ resetPassword: vi.fn(), unlock: vi.fn() }));
+vi.mock('../../services/api', () => ({ usersApi: api }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+const base: User = { id: 'bob', email: 'bob@example.test', name: 'Bob', role: 'VIEWER', status: 'ACTIVE', keycloakRoles: [], useKeycloakRole: false, loginCount: 3, createdAt: '', updatedAt: '', hasLocalPassword: true };
+const renderPanel = (user: Partial<User>, isSelf = false) =>
+  render(<QueryClientProvider client={new QueryClient()}><UserSecurityPanel user={{ ...base, ...user }} isSelf={isSelf} /></QueryClientProvider>);
+beforeEach(() => vi.clearAllMocks());
+
+describe('UserSecurityPanel', () => {
+  it('local, not locked → reset available, no unlock button', () => {
+    renderPanel({});
+    expect(screen.getByText('users:security.resetPassword')).toBeInTheDocument();
+    expect(screen.queryByText('users:security.unlock')).not.toBeInTheDocument();
+    expect(screen.getByText('users:security.localAccount')).toBeInTheDocument();
+  });
+  it('locked account → unlock button calls the API', async () => {
+    api.unlock.mockResolvedValue({ success: true });
+    renderPanel({ lockedUntil: new Date(Date.now() + 600_000).toISOString(), failedLoginCount: 5 });
+    await userEvent.click(screen.getByText('users:security.unlock'));
+    await waitFor(() => expect(api.unlock).toHaveBeenCalledWith('bob'));
+    expect(screen.getByText('5')).toBeInTheDocument();
+  });
+  it('reset → confirm form → temporary password displayed once with a copy button; a chosen password is sent instead when typed', async () => {
+    api.resetPassword.mockResolvedValueOnce({ success: true, temporaryPassword: 'tmp-ABC123xyz_-456789' });
+    renderPanel({});
+    await userEvent.click(screen.getByText('users:security.resetPassword'));
+    await userEvent.click(screen.getByText('users:security.confirmReset'));
+    expect(await screen.findByTestId('temporary-password')).toHaveTextContent('tmp-ABC123xyz_-456789');
+    expect(api.resetPassword).toHaveBeenCalledWith('bob', undefined);
+    await userEvent.click(screen.getByText('users:security.done'));
+    expect(screen.queryByTestId('temporary-password')).not.toBeInTheDocument();
+
+    api.resetPassword.mockResolvedValueOnce({ success: true });
+    await userEvent.click(screen.getByText('users:security.resetPassword'));
+    await userEvent.type(screen.getByLabelText('users:security.customPassword'), 'chosen-by-admin-xyz');
+    await userEvent.click(screen.getByText('users:security.confirmReset'));
+    await waitFor(() => expect(api.resetPassword).toHaveBeenLastCalledWith('bob', 'chosen-by-admin-xyz'));
+    expect(screen.queryByTestId('temporary-password')).not.toBeInTheDocument();
+  });
+  it('no reset button for oneself or for a Keycloak-only account', () => {
+    renderPanel({}, true);
+    expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
+    renderPanel({ hasLocalPassword: false });
+    expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
+    expect(screen.getByText('users:security.keycloakOnly')).toBeInTheDocument();
+  });
+});

@@ -61,5 +61,29 @@
     "rejected": "Utilisateur rejeté",
     "approveFailed": "Échec de l'approbation",
     "rejectFailed": "Échec du rejet"
+  },
+  "security": {
+    "title": "Sécurité",
+    "localAccount": "Compte avec mot de passe local",
+    "keycloakOnly": "Se connecte avec Keycloak (pas de mot de passe local)",
+    "mustChange": "Doit changer son mot de passe à la prochaine connexion",
+    "passwordChangedAt": "Mot de passe changé le",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "resetHint": "Un mot de passe temporaire est généré et affiché une seule fois ; l'utilisateur devra le changer à sa prochaine connexion. Toutes ses sessions sont déconnectées.",
+    "customPassword": "Ou définir un mot de passe précis (optionnel)",
+    "confirmReset": "Générer et réinitialiser",
+    "cancel": "Annuler",
+    "temporaryPassword": "Mot de passe temporaire",
+    "shownOnce": "Copiez-le maintenant : il ne sera plus affiché.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "resetDone": "Mot de passe réinitialisé",
+    "resetFailed": "Impossible de réinitialiser le mot de passe",
+    "unlock": "Déverrouiller le compte",
+    "unlocked": "Compte déverrouillé",
+    "unlockFailed": "Impossible de déverrouiller le compte",
+    "notLocked": "Non verrouillé",
+    "done": "Terminé",
+    "signIn": "Connexion"
   }
 }

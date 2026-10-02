@@ -309,4 +309,9 @@ export const usersApi = {
   approve: (id: string, role: string): Promise<unknown> => api.post(`/users/${id}/approve`, { role }).then(r => r.data),
   reject: (id: string): Promise<unknown> => api.post(`/users/${id}/reject`).then(r => r.data),
   getStats: (): Promise<unknown> => api.get('/users/stats/summary').then(r => r.data),
+  changeMyPassword: (currentPassword: string, newPassword: string): Promise<{ success: boolean }> =>
+    api.post('/users/me/password', { currentPassword, newPassword }).then(r => r.data),
+  resetPassword: (id: string, password?: string): Promise<{ success: boolean; temporaryPassword?: string }> =>
+    api.post(`/users/${id}/reset-password`, password ? { password } : {}).then(r => r.data),
+  unlock: (id: string): Promise<{ success: boolean }> => api.post(`/users/${id}/unlock`).then(r => r.data),
 };

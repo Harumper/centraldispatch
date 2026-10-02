@@ -25,7 +25,7 @@ function KeycloakIcon() {
  */
 export default function Login() {
   const { t } = useTranslation(['auth']);
-  const { isAuthenticated, login, checkAuth } = useAuthStore();
+  const { isAuthenticated, user, login, checkAuth } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const bannerKey = reasonKey(searchParams.get('reason')) ?? callbackErrorKey(searchParams.get('error'));
@@ -34,9 +34,13 @@ export default function Login() {
   const providers = useQuery({ queryKey: ['auth-providers'], queryFn: authApi.providers, retry: 1, staleTime: 60_000 });
 
   useEffect(() => { checkAuth(); }, [checkAuth]); // store action: stable identity, runs once
-  useEffect(() => { if (isAuthenticated) navigate('/'); }, [isAuthenticated, navigate]);
+  // A temporary password (admin reset) must be changed first: land on the account tab.
+  useEffect(() => { if (isAuthenticated) navigate(user?.mustChangePassword ? '/settings?tab=account' : '/'); }, [isAuthenticated, user, navigate]);
 
-  const afterLogin = async () => { await checkAuth(); navigate('/'); };
+  const afterLogin = async () => {
+    await checkAuth();
+    navigate(useAuthStore.getState().user?.mustChangePassword ? '/settings?tab=account' : '/');
+  };
   const local = providers.data?.local === true;
   const keycloak = providers.data?.keycloak === true;
 

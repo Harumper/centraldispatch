@@ -685,6 +685,9 @@ enum AuditAction {
   STOP
   ERROR
   LOGIN_FAILED
+  PASSWORD_CHANGE
+  PASSWORD_RESET
+  ACCOUNT_UNLOCK
 }
 
 enum AuditCategory {
@@ -781,6 +784,7 @@ model User {
   passwordChangedAt DateTime?
   failedLoginCount  Int       @default(0)  // consecutive failures, reset on success
   lockedUntil       DateTime? // account lockout (DB-backed: survives restarts, visible to admins)
+  mustChangePassword Boolean  @default(false) // set by an admin reset (temporary password), cleared on self-change
 
   // Metadata
   createdBy       String?     // Admin who approved/created this user
@@ -826,6 +830,18 @@ enum DnsProvider {
   ROUTE53
   DIGITALOCEAN
   GANDI
+}
+
+/// express-session store table owned by connect-pg-simple (index.ts). Declared here so
+/// `prisma db push` never drops it (it would log everyone out) and so sessions can be
+/// revoked with the typed client. Names map onto what the store creates itself.
+model UserSession {
+  sid    String   @id(map: "session_pkey") @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+  @@map("user_sessions")
 }
 
 model AppSettings {

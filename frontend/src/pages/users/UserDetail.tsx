@@ -14,6 +14,7 @@ import DetailLayout from '../../components/DetailLayout';
 import { useAuthStore } from '../../stores/authStore';
 import { formatDate } from '../../utils/formatDate';
 import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
+import UserSecurityPanel from './UserSecurityPanel';
 import type { User, UserRole, UserStatus } from '../../types/models';
 
 const INPUT_CLASS =
@@ -170,6 +171,8 @@ export default function UserDetail() {
       </div>
 
       {/* Danger zone */}
+      <UserSecurityPanel user={user} isSelf={isSelf} />
+
       {!isSelf && (
         <div className="mt-6 bg-surface-secondary rounded-xl border border-red-500/30 p-6">
           <h3 className="text-sm font-semibold text-red-400 uppercase mb-3">{t('common:dangerZone')}</h3>
@@ -204,8 +207,6 @@ function ReadView({ user }: { user: User }) {
       <Field label={t('users:status')} value={user.status} />
       <Field label={t('users:roleSource')} value={user.useKeycloakRole ? 'Keycloak' : 'Local'} />
       <Field label={t('users:lastLogin')} value={user.lastLoginAt ? `${formatDate(user.lastLoginAt)} (${user.loginCount} login${user.loginCount !== 1 ? 's' : ''})` : t('common:never')} />
-      {(user.failedLoginCount ?? 0) > 0 && <Field label={t('users:failedLogins')} value={String(user.failedLoginCount)} />}
-      {user.lockedUntil && new Date(user.lockedUntil) > new Date() && <Field label={t('users:lockedUntil')} value={formatDate(user.lockedUntil)} />}
       {user.notes && <div className="col-span-2"><dt className="text-sm text-content-secondary">{t('users:form.adminNotes')}</dt><dd className="text-content-primary mt-0.5 whitespace-pre-line">{user.notes}</dd></div>}
     </dl>
   );

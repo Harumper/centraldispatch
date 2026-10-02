@@ -22,5 +22,16 @@ export const UpdateUserSchema = CreateUserSchema.partial().extend({
   keycloakRoles: z.array(z.string().max(64)).max(32).optional(),
 }).strict();
 
+/** Self-service password change (Settings → Account). Strength is checked server-side (utils/password). */
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(256),
+  newPassword: z.string().min(1).max(256),
+}).strict();
+
+/** Admin reset: omit `password` to get a generated temporary one (returned once). */
+export const ResetPasswordSchema = z.object({
+  password: z.string().min(1).max(256).optional(),
+}).strict();
+
 export type CreateUserInput = z.infer<typeof CreateUserSchema>;
 export type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
