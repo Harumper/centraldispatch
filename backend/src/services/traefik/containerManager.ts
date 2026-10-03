@@ -16,6 +16,7 @@ import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH, findContainerByName } from './dockerClient.js';
 import { preflightInstanceTopology } from './networkPreflight.js';
 import { provisionInstanceNetworks } from './networkLifecycle.js';
+import { bindingsMatch, dockerPortConfig } from './portBindings.js';
 import {
   generateDockerCompose,
   createContainer,
@@ -29,6 +30,9 @@ import {
 // from containerManager still get these symbols.
 export { generateDockerCompose, createContainer };
 export type { CredentialContext, InstanceForDeploy, OvhCredential, DockerComposeStructure };
+
+/** States where the container is not running and can be replaced without interrupting traffic. */
+const DEAD_STATES = new Set(['created', 'exited']);
 
 /** Deploy result */
 interface DeployInstanceResult {
@@ -103,7 +107,17 @@ export async function deployInstance(
     if (existing) {
       const container: Docker.Container = docker.getContainer(existing.Id);
       if (existing.State !== 'running') {
-        await container.start();
+        // A container that never started (Created) or stopped (Exited) keeps the bindings it
+        // was created with: if the ports changed since, start() would replay the old ones.
+        const stale = DEAD_STATES.has(existing.State)
+          && !bindingsMatch((await container.inspect()).HostConfig?.PortBindings, dockerPortConfig(instance).PortBindings);
+        if (stale) {
+          console.log(`[ContainerManager] ${instance.containerName}: ports changed since creation, recreating`);
+          await container.remove({ force: true });
+          await createContainer(instance as InstanceForDeploy, configPath, credentialContext, networks);
+        } else {
+          await container.start();
+        }
       }
     } else {
       await createContainer(instance as InstanceForDeploy, configPath, credentialContext, networks);

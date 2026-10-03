@@ -10,6 +10,7 @@ import fs from 'fs/promises';
 import Docker from 'dockerode';
 import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal, controlNetworkName } from './dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
+import { composePorts, dockerPortConfig } from './portBindings.js';
 import type { InstanceCertScope } from './acmeModes.js';
 import { decrypt } from '../../utils/encryption.js';
 import { emissionCredentials, providerOf, type DnsCredentialLike } from './emissionCredentials.js';
@@ -162,35 +163,8 @@ export async function generateDockerCompose(
     ? `${hostPath}/dynamic:/etc/traefik/dynamic`
     : `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`;
 
-  // Generate ports from entry points
-  const ports: string[] = [];
-
-  if (!isInternalOnly) {
-    if (instance.entryPoints && instance.entryPoints.length > 0) {
-      for (const ep of instance.entryPoints) {
-        if (ep.transport === 'UDP') {
-          ports.push(`${ep.port}:${ep.port}/udp`);
-        } else {
-          ports.push(`${ep.port}:${ep.port}`);
-        }
-      }
-    } else {
-      ports.push(`${instance.httpPort}:80`);
-      ports.push(`${instance.httpsPort}:443`);
-    }
-
-    if (instance.dashboardPort) {
-      // Dashboard/API (api.insecure) is bound to the host loopback only: reach it
-      // through an SSH tunnel, never from the LAN/Internet (it has no auth).
-      ports.push(`127.0.0.1:${instance.dashboardPort}:8080`);
-    }
-  }
-
-  // Publish the Prometheus metrics port (internal :8082) — also for internal
-  // dispatchers, so the monitoring host can scrape each instance.
-  if (instance.metricsPort) {
-    ports.push(`${instance.metricsPort}:8082`);
-  }
+  // Host port N → container port N, where the static config makes Traefik listen (portBindings).
+  const ports: string[] = composePorts(instance);
 
   const environment: string[] = buildDnsEnvVars(credentialContext, instance);
 
@@ -265,43 +239,13 @@ export async function createContainer(
 
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
-  const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
   // FEAT-CUSTOMCFG: Master mounts the dynamic DIRECTORY; dispatchers the file.
   const dynamicMount: string = instance.role === 'MASTER'
     ? `${hostPath}/dynamic:/etc/traefik/dynamic`
     : `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`;
 
-  // Build exposed ports and port bindings
-  const ExposedPorts: Record<string, Record<string, never>> = {};
-  const PortBindings: Record<string, Array<{ HostIp?: string; HostPort: string }>> = {};
-
-  if (isInternalOnly) {
-    ExposedPorts['80/tcp'] = {};
-  } else if (instance.entryPoints && instance.entryPoints.length > 0) {
-    for (const ep of instance.entryPoints) {
-      const protocol: string = ep.transport === 'UDP' ? 'udp' : 'tcp';
-      const portKey: string = `${ep.port}/${protocol}`;
-      ExposedPorts[portKey] = {};
-      PortBindings[portKey] = [{ HostPort: ep.port.toString() }];
-    }
-  } else {
-    ExposedPorts['80/tcp'] = {};
-    ExposedPorts['443/tcp'] = {};
-    PortBindings['80/tcp'] = [{ HostPort: instance.httpPort.toString() }];
-    PortBindings['443/tcp'] = [{ HostPort: instance.httpsPort.toString() }];
-  }
-
-  if (instance.dashboardPort && !isInternalOnly) {
-    ExposedPorts['8080/tcp'] = {};
-    // Loopback only (no auth on the dashboard) — SSH tunnel to reach it.
-    PortBindings['8080/tcp'] = [{ HostIp: '127.0.0.1', HostPort: instance.dashboardPort.toString() }];
-  }
-
-  // Prometheus metrics port (also for internal dispatchers).
-  if (instance.metricsPort) {
-    ExposedPorts['8082/tcp'] = {};
-    PortBindings['8082/tcp'] = [{ HostPort: instance.metricsPort.toString() }];
-  }
+  // Same mappings as the compose preview, and as the stale-container check in deployInstance.
+  const { ExposedPorts, PortBindings } = dockerPortConfig(instance);
 
   const Env: string[] = buildDnsEnvVars(credentialContext, instance);
 

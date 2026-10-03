@@ -7,6 +7,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateEntryPointSchema, UpdateEntryPointSchema } from '../../schemas/traefikEntryPoint.js';
 import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
+import { defaultEntryPointRows } from '../../services/traefik/portBindings.js';
 
 const router = Router();
 
@@ -254,28 +255,11 @@ router.post('/instances/:id/entrypoints/defaults', requirePermission('traefik:wr
     }
 
     // Create default HTTP and HTTPS entry points
-    await prisma.entryPoint.createMany({
-      data: [
-        {
-          traefikId: id,
-          name: 'web',
-          port: instance.httpPort || 80,
-          transport: 'TCP',
-          routingMode: 'HTTP',
-          description: 'HTTP traffic'
-        },
-        {
-          traefikId: id,
-          name: 'websecure',
-          port: instance.httpsPort || 443,
-          transport: 'TCP',
-          routingMode: 'HTTPS',
-          tlsEnabled: true,
-          certResolver: 'letsencrypt',
-          description: 'HTTPS traffic with TLS'
-        }
-      ]
-    });
+    const rows = defaultEntryPointRows(
+      { httpPort: instance.httpPort || 80, httpsPort: instance.httpsPort || 443 },
+      { certResolver: 'letsencrypt', forwardedHeaders: true },
+    );
+    await prisma.entryPoint.createMany({ data: rows.map((r) => ({ ...r, traefikId: id })) });
 
     const entryPoints = await prisma.entryPoint.findMany({
       where: { traefikId: id },

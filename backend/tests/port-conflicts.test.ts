@@ -13,6 +13,7 @@ let instances: Inst[] = [];
 const created: Array<Record<string, unknown>> = [];
 const epCreated: Array<Record<string, unknown>> = [];
 const db = {
+  $transaction: async (ops: Array<Promise<unknown>>) => Promise.all(ops),
   traefikInstance: {
     findMany: async ({ where }: { where: { id?: { not: string } } }) => instances.filter(i => !where.id || i.id !== where.id.not),
     findUnique: async ({ where }: { where: { id: string } }) => { const i = instances.find(x => x.id === where.id); return i ? { ...i, children: i.children ?? [], parent: null } : null; },

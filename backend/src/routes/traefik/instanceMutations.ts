@@ -13,6 +13,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../schemas/traefikInstance.js';
 import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
+import { defaultEntryPointRows, followedEntryPointPorts } from '../../services/traefik/portBindings.js';
 
 const router = Router();
 
@@ -137,9 +138,17 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
               { name: 'websecure', address: ':443' }
             ]
           }
-        }
+        },
+        // Parentless (Master / standalone): real web + websecure on the form's ports, so Traefik
+        // listens on them and Docker publishes port:port. Same static config as the former
+        // fallback (no forwarded headers); only a Master binds a resolver (a standalone keeps
+        // not emitting ACME, as before).
+        ...(!parentId ? { entryPoints: { create: defaultEntryPointRows(
+          { httpPort: httpPort || 80, httpsPort: httpsPort || 443 },
+          { certResolver: (role || 'DISPATCHER') === 'MASTER' ? 'letsencrypt' : null, forwardedHeaders: false },
+        ) } } : {})
       },
-      include: { config: true }
+      include: { config: true, entryPoints: true }
     });
 
     await logAudit({
@@ -174,12 +183,15 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
 
     const previous = await prisma.traefikInstance.findUnique({
       where: { id },
-      include: { children: true, entryPoints: { select: { port: true, transport: true } } }
+      include: { children: true, entryPoints: { select: { id: true, name: true, port: true, transport: true } } }
     });
 
     if (!previous) {
       return res.status(404).json({ error: 'Instance not found' });
     }
+    // web / websecure that follow httpPort / httpsPort move with them (else the change never applies).
+    const followed = followedEntryPointPorts(previous, updates);
+    const nextEntryPoints = previous.entryPoints.map((ep) => ({ ...ep, port: followed.find((f) => f.id === ep.id)?.port ?? ep.port }));
 
     if (updates.httpPort) validatePort(updates.httpPort, 'HTTP port');
     if (updates.httpsPort) validatePort(updates.httpsPort, 'HTTPS port');
@@ -215,12 +227,13 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
         role: pick(updates.role, previous.role), parentId: pick(updates.parentId, previous.parentId),
         httpPort: pick(updates.httpPort, previous.httpPort), httpsPort: pick(updates.httpsPort, previous.httpsPort),
         dashboardPort: pick(updates.dashboardPort, previous.dashboardPort), metricsPort: pick(updates.metricsPort, previous.metricsPort),
-        entryPoints: previous.entryPoints,
+        entryPoints: nextEntryPoints,
       }, id);
       if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
     }
 
-    const instance = await prisma.traefikInstance.update({
+    const moves = followed.map((f) => prisma.entryPoint.update({ where: { id: f.id }, data: { port: f.port } }));
+    const updated = await prisma.$transaction([...moves, prisma.traefikInstance.update({
       where: { id },
       data: {
         name: updates.name,
@@ -240,7 +253,8 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
         wafLevel: updates.wafLevel
       },
       include: { config: true }
-    });
+    })]);
+    const instance = updated[updated.length - 1] as Awaited<ReturnType<typeof prisma.traefikInstance.update>>;
 
     await logAudit({
       action: AuditAction.UPDATE,

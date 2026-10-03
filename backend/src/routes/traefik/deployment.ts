@@ -6,6 +6,7 @@ import traefikService from '../../services/traefikService.js';
 import validationService from '../../services/validationService.js';
 import { startUpdateJob } from '../../services/containerUpdateService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { parsePortInUse, portInUseBody } from '../../services/traefik/portBindings.js';
 
 const router = Router();
 
@@ -114,6 +115,9 @@ router.post('/instances/:id/deploy', requirePermission('traefik:deploy'), async 
     res.json(result);
   } catch (error) {
     console.error('Error deploying instance:', error);
+    // A host port already taken is the user's to fix: say which one, instead of a bare 500.
+    const portInUse = parsePortInUse((error as Error)?.message ?? '');
+    if (portInUse) return res.status(409).json(portInUseBody(portInUse));
     res.status(500).json({ error: 'Failed to deploy instance' });
   }
 });
