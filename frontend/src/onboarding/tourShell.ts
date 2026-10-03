@@ -33,6 +33,8 @@ export function tourDriverConfig(t: T): Config {
 export interface ShellActions {
   skipLabel: string;
   onSkip: () => void;
+  /** "Don't show again": ends the tour AND records it as done for this user. */
+  dismiss?: { label: string; onDismiss: () => void };
   /** Present when the anchor is missing: a "Go there" button instead of a dead end. */
   go?: { label: string; onGo: () => void };
 }
@@ -48,6 +50,7 @@ export function decoratePopover(popover: Pick<PopoverDOM, 'footerButtons'>, acti
     b.addEventListener('click', onClick);
     return b;
   };
+  if (actions.dismiss) popover.footerButtons.prepend(make(actions.dismiss.label, 'cd-tour-skip', actions.dismiss.onDismiss, 'tour-dismiss'));
   popover.footerButtons.prepend(make(actions.skipLabel, 'cd-tour-skip', actions.onSkip, 'tour-skip'));
   if (actions.go) popover.footerButtons.append(make(actions.go.label, 'cd-tour-go', actions.go.onGo, 'tour-go'));
 }

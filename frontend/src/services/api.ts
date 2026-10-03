@@ -328,4 +328,6 @@ export const usersApi = {
   resetPassword: (id: string, password?: string): Promise<{ success: boolean; temporaryPassword?: string }> =>
     api.post(`/users/${id}/reset-password`, password ? { password } : {}).then(r => r.data),
   unlock: (id: string): Promise<{ success: boolean }> => api.post(`/users/${id}/unlock`).then(r => r.data),
+  /** Guided tour finished or "Don't show again" (per user; Skip never calls it). */
+  markOnboardingDone: (): Promise<{ success: boolean }> => api.post('/users/me/onboarding-done').then(r => r.data),
 };

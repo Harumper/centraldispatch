@@ -49,5 +49,11 @@
       "title": "Here it is",
       "body": "Internet → Master → your domain → your service. Next steps: start the Master if it is not running, and point your domain's DNS at this host."
     }
+  },
+  "dismiss": "Don't show again",
+  "offer": {
+    "title": "New here? Take the guided tour",
+    "body": "It walks you through your first domain and service on the real interface, then shows them on the canvas.",
+    "start": "Take the guided tour"
   }
 }

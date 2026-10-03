@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { authApi } from '../../services/api';
+import { useTourStore } from '../../onboarding/tourStore';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useAuthStore } from '../../stores/authStore';
 import PasswordChangeForm from './PasswordChangeForm';
@@ -9,6 +11,10 @@ import PasswordChangeForm from './PasswordChangeForm';
 export default function AccountTab() {
   const { t } = useTranslation(['settings']);
   const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const startTour = useTourStore((s) => s.start);
+  // Replay restarts the tour from the beginning; it never clears the per-user "done" flag.
+  const replay = () => { startTour(); navigate('/'); };
   const { data: providers } = useQuery({ queryKey: ['auth-providers'], queryFn: authApi.providers, staleTime: 60_000 });
   const localOff = providers?.local === false;
   // No password controls that lead nowhere: a local password is useless while local auth is off.
@@ -57,6 +63,13 @@ export default function AccountTab() {
           <p className="text-xs text-content-muted">{t(`settings:account.noPasswordForm.${kind}`)}</p>
         )}
       </div>
+      {user?.role !== 'VIEWER' && (
+        <div>
+          <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-2">{t('settings:account.tourTitle')}</h3>
+          <p className="text-xs text-content-muted mb-3">{t('settings:account.tourHint')}</p>
+          <button type="button" onClick={replay} className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg hover:bg-surface-primary text-content-primary text-sm">{t('settings:account.replayTour')}</button>
+        </div>
+      )}
     </div>
   );
 }

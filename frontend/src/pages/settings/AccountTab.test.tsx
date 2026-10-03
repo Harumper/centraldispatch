@@ -4,7 +4,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import AccountTab from './AccountTab';
+import { useTourStore } from '../../onboarding/tourStore';
 
 const api = vi.hoisted(() => ({ changeMyPassword: vi.fn() }));
 const providers = vi.hoisted(() => ({ value: { keycloak: true, local: true } }));
@@ -15,7 +17,7 @@ vi.mock('../../stores/authStore', () => ({ useAuthStore: (sel?: (s: typeof store
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
-const renderTab = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AccountTab /></QueryClientProvider>);
+const renderTab = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={['/settings']}><Routes><Route path="/settings" element={<AccountTab />} /><Route path="/" element={<div>home</div>} /></Routes></MemoryRouter></QueryClientProvider>);
 beforeEach(() => { vi.clearAllMocks(); providers.value = { keycloak: true, local: true }; });
 
 describe('AccountTab', () => {
@@ -89,5 +91,20 @@ describe('AccountTab', () => {
     expect(await screen.findByText('settings:account.kind.localDisabled')).toBeInTheDocument();
     expect(screen.getByText('settings:account.noPasswordForm.localDisabled')).toBeInTheDocument();
     expect(screen.queryByLabelText('settings:account.currentPassword')).not.toBeInTheDocument();
+  });
+
+  it('"Replay the guided tour" restarts it from the beginning and goes home, without clearing the done flag; hidden for viewers', async () => {
+    store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true, onboardingDone: true };
+    useTourStore.setState({ active: false, acknowledged: ['dashboard'], skippedThisSession: true });
+    const a = renderTab();
+    await userEvent.click(await screen.findByText('settings:account.replayTour'));
+    expect(useTourStore.getState()).toMatchObject({ active: true, acknowledged: [], skippedThisSession: false });
+    expect(await screen.findByText('home')).toBeInTheDocument();
+    expect(store.user.onboardingDone).toBe(true);
+    a.unmount();
+    store.user = { id: 'u2', email: 'v@example.test', role: 'VIEWER', hasLocalPassword: true };
+    renderTab();
+    await screen.findByText('settings:account.accountInfo');
+    expect(screen.queryByText('settings:account.replayTour')).not.toBeInTheDocument();
   });
 });

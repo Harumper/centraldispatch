@@ -786,6 +786,9 @@ model User {
   lockedUntil       DateTime? // account lockout (DB-backed: survives restarts, visible to admins)
   mustChangePassword Boolean  @default(false) // set by an admin reset (temporary password), cleared on self-change
 
+  // Guided tour: set by "Finish" or "Don't show again" only (per user; replay never clears it)
+  onboardingDoneAt  DateTime?
+
   // Metadata
   createdBy       String?     // Admin who approved/created this user
   notes           String?     // Admin notes about the user

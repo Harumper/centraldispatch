@@ -16,6 +16,8 @@ interface User {
   hasKeycloak?: boolean;
   emergencyAccess?: boolean;
   mustChangePassword?: boolean;
+  /** Guided tour finished or dismissed for good (per user). */
+  onboardingDone?: boolean;
 }
 
 interface AuthState {

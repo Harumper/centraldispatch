@@ -10,6 +10,7 @@ import LocalDnsTile from './dashboard/LocalDnsTile';
 import CertsTile from './dashboard/CertsTile';
 import StatCard from './dashboard/StatCard';
 import WafStatTile from './dashboard/WafStatTile';
+import TourOffer from '../onboarding/TourOffer';
 import {
   ServerStackIcon,
   GlobeAltIcon,
@@ -53,6 +54,7 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 sm:p-8" data-tour="dashboard">
+      <TourOffer />
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-content-primary">{t('dashboard:title')}</h1>
         <p className="text-content-secondary mt-1">{t('dashboard:subtitle')}</p>

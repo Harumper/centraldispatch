@@ -106,7 +106,10 @@
       "none": "No local password is set for this account. An administrator can create local accounts.",
       "local": "",
       "localDisabled": "Password changes are unavailable while password sign-in is disabled."
-    }
+    },
+    "tourTitle": "Guided tour",
+    "tourHint": "Walk through creating a domain and a service again, on the real interface.",
+    "replayTour": "Replay the guided tour"
   },
   "traefikImage": {
     "title": "Traefik image",

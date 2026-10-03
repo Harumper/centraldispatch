@@ -49,5 +49,11 @@
       "title": "Le voilà",
       "body": "Internet → Master → votre domaine → votre service. Prochaines étapes : démarrez le Master s'il ne tourne pas, et pointez le DNS de votre domaine vers cet hôte."
     }
+  },
+  "dismiss": "Ne plus afficher",
+  "offer": {
+    "title": "Première visite ? Suivez la visite guidée",
+    "body": "Elle vous accompagne sur l'interface réelle pour votre premier domaine et son service, puis vous les montre sur le canvas.",
+    "start": "Faire la visite guidée"
   }
 }

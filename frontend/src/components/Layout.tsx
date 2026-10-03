@@ -122,8 +122,8 @@ export default function Layout() {
       <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           <Outlet />
-          {/* Guided tour: inert until started (T2); per-user completion arrives in T3. */}
-          <TourController done={false} />
+          {/* Guided tour: inert until started (wizard, dashboard offer or Settings replay). */}
+          <TourController />
         </ErrorBoundary>
       </main>
     </div>

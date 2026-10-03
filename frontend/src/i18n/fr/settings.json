@@ -106,7 +106,10 @@
       "none": "Aucun mot de passe local n'est défini pour ce compte. Un administrateur peut créer des comptes locaux.",
       "local": "",
       "localDisabled": "Le changement de mot de passe est indisponible tant que la connexion par mot de passe est désactivée."
-    }
+    },
+    "tourTitle": "Visite guidée",
+    "tourHint": "Refaire le parcours de création d'un domaine et d'un service, sur l'interface réelle.",
+    "replayTour": "Revoir la visite guidée"
   },
   "traefikImage": {
     "title": "Image Traefik",

@@ -15,7 +15,10 @@ type DriverOpts = { onNextClick: () => void; onDestroyStarted: () => void; onPop
 const loader = vi.hoisted(() => ({ load: vi.fn() }));
 const api = vi.hoisted(() => ({ domains: [] as unknown[], services: [] as unknown[] }));
 vi.mock('./loadDriver', () => ({ loadDriver: loader.load }));
-vi.mock('../services/api', () => ({ domainApi: { getDomains: async () => ({ data: api.domains }) }, serviceApi: { getServices: async () => ({ data: api.services }) } }));
+const users = vi.hoisted(() => ({ markOnboardingDone: vi.fn(async () => ({ success: true })) }));
+vi.mock('../services/api', () => ({ domainApi: { getDomains: async () => ({ data: api.domains }) }, serviceApi: { getServices: async () => ({ data: api.services }) }, usersApi: users }));
+const checkAuth = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../stores/authStore', () => ({ useAuthStore: (sel: (s: { checkAuth: () => Promise<void> }) => unknown) => sel({ checkAuth }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
 let opts: DriverOpts[] = [];
@@ -25,7 +28,7 @@ function NavProbe() { nav.go = useNavigate(); return null; }
 const anchor = (name: string) => { const d = document.createElement('div'); d.dataset.tour = name; document.body.append(d); return d; };
 const lastCall = () => highlight.mock.calls[highlight.mock.calls.length - 1][0];
 const renderAt = (path: string) => render(
-  <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><NavProbe /><TourController done={false} /></MemoryRouter></QueryClientProvider>,
+  <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><NavProbe /><TourController /></MemoryRouter></QueryClientProvider>,
 );
 
 beforeEach(() => {
@@ -84,6 +87,27 @@ describe('TourController', () => {
     expect(lastCall().popover.nextBtnText).toBe('tour:finish');
     act(() => opts[opts.length - 1].onNextClick());
     await waitFor(() => expect(useTourStore.getState().active).toBe(false));
+    // T3: only Finish (and "Don't show again") record the tour as done for this user
+    await waitFor(() => expect(users.markOnboardingDone).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(checkAuth).toHaveBeenCalled());
+  });
+  it('"Don\'t show again" ends the run AND records it as done; Skip ends it without recording', async () => {
+    anchor('dashboard');
+    renderAt('/');
+    act(() => useTourStore.getState().start());
+    await waitFor(() => expect(highlight).toHaveBeenCalled());
+    const footer = document.createElement('div');
+    opts[opts.length - 1].onPopoverRender({ footerButtons: footer });
+    (footer.querySelector('[data-testid="tour-skip"]') as HTMLButtonElement).click();
+    expect(useTourStore.getState()).toMatchObject({ active: false, skippedThisSession: true });
+    expect(users.markOnboardingDone).not.toHaveBeenCalled();
+    act(() => useTourStore.getState().start());
+    await waitFor(() => expect(highlight).toHaveBeenCalledTimes(2));
+    const footer2 = document.createElement('div');
+    opts[opts.length - 1].onPopoverRender({ footerButtons: footer2 });
+    (footer2.querySelector('[data-testid="tour-dismiss"]') as HTMLButtonElement).click();
+    expect(useTourStore.getState().active).toBe(false);
+    await waitFor(() => expect(users.markOnboardingDone).toHaveBeenCalledTimes(1));
   });
   it('anchor missing → centred popover with "Go there" leading to the step route', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -108,6 +132,7 @@ describe('TourController', () => {
     act(() => opts[opts.length - 1].onDestroyStarted());
     expect(destroy).toHaveBeenCalled();
     expect(useTourStore.getState()).toMatchObject({ active: false, skippedThisSession: true });
+    expect(users.markOnboardingDone).not.toHaveBeenCalled(); // Esc keeps the tour re-offerable
     // relaunching from the wizard starts afresh
     act(() => useTourStore.getState().start());
     expect(useTourStore.getState()).toMatchObject({ active: true, skippedThisSession: false, acknowledged: [] });

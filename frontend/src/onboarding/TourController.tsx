@@ -4,16 +4,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
-import { domainApi, serviceApi } from '../services/api';
+import { domainApi, serviceApi, usersApi } from '../services/api';
+import { useAuthStore } from '../stores/authStore';
 import { useTourStore } from './tourStore';
 import { nextStep } from './tourLogic';
 import { decoratePopover, tourDriverConfig } from './tourShell';
 import { loadDriver } from './loadDriver';
 import { waitForAnchor } from './waitForAnchor';
 
-/** `done`: the tour is finished for this user (persisted in T3). */
-interface Props { done: boolean }
-
+export const TOUR_DOMAIN_COUNT_KEY = ['tour', 'domain-count'] as const;
 const count = (r: AxiosResponse) => (Array.isArray(r.data) ? r.data.length : 0);
 
 /**
@@ -22,22 +21,27 @@ const count = (r: AxiosResponse) => (Array.isArray(r.data) ? r.data.length : 0);
  * centred popover with "Go there" — never a dead end. Inactive (the default) it renders
  * nothing and never loads Driver.js. The wizard's final step starts it (T2).
  */
-export default function TourController({ done }: Props) {
+export default function TourController() {
   const { t } = useTranslation(['tour']);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { active, acknowledged, skippedThisSession, acknowledge, skip, stop } = useTourStore();
   // Facts, fetched only while a tour runs (polled: the user creates the domain/service meanwhile).
-  const domains = useQuery({ queryKey: ['tour', 'domain-count'], enabled: active, refetchInterval: active ? 3000 : false, queryFn: () => domainApi.getDomains().then(count) });
+  const domains = useQuery({ queryKey: TOUR_DOMAIN_COUNT_KEY, enabled: active, refetchInterval: active ? 3000 : false, queryFn: () => domainApi.getDomains().then(count) });
   const services = useQuery({ queryKey: ['tour', 'service-count'], enabled: active, refetchInterval: active ? 3000 : false, queryFn: () => serviceApi.getServices().then(count) });
   const domainCount = domains.data ?? 0;
   const serviceCount = services.data ?? 0;
   const factsReady = domains.isSuccess && services.isSuccess;
+  const checkAuth = useAuthStore((st) => st.checkAuth);
+  /** Only "Finish" and "Don't show again" persist the tour as done (Skip / Esc / reload do not). */
+  const recordDone = () => { void usersApi.markOnboardingDone().then(() => checkAuth()).catch(() => {}); };
 
   useEffect(() => {
     if (!active || !factsReady) return;
-    const decision = nextStep({ path: pathname, domainCount, serviceCount, done, skippedThisSession, acknowledged });
-    if (decision.kind === 'finished' || decision.kind === 'off') { stop(); return; }
+    // A run was explicitly started (wizard, offer, replay): the persisted "done" flag only governs the OFFER.
+    const decision = nextStep({ path: pathname, domainCount, serviceCount, done: false, skippedThisSession, acknowledged });
+    if (decision.kind === 'finished') { stop(); recordDone(); return; }
+    if (decision.kind === 'off') { stop(); return; }
     if (decision.kind === 'idle') return;
     const { step } = decision;
     let cancelled = false;
@@ -49,6 +53,7 @@ export default function TourController({ done }: Props) {
         ...tourDriverConfig(t),
         onPopoverRender: (popover) => decoratePopover(popover, {
           skipLabel: t('tour:skip'), onSkip: () => { d.destroy(); skip(); },
+          dismiss: { label: t('tour:dismiss'), onDismiss: () => { d.destroy(); stop(); recordDone(); } },
           go: el ? undefined : { label: t('tour:goThere'), onGo: () => { d.destroy(); navigate(step.route); } },
         }),
         onNextClick: () => { d.destroy(); acknowledge(step.id); },
@@ -67,7 +72,7 @@ export default function TourController({ done }: Props) {
       });
     })();
     return () => { cancelled = true; instance?.destroy(); };
-  }, [active, factsReady, pathname, domainCount, serviceCount, done, skippedThisSession, acknowledged, t, navigate, acknowledge, skip, stop]);
+  }, [active, factsReady, pathname, domainCount, serviceCount, skippedThisSession, acknowledged, t, navigate, acknowledge, skip, stop]); // eslint-disable-line react-hooks/exhaustive-deps -- recordDone is stable in effect
 
   return null;
 }
