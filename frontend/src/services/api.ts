@@ -330,4 +330,6 @@ export const usersApi = {
   unlock: (id: string): Promise<{ success: boolean }> => api.post(`/users/${id}/unlock`).then(r => r.data),
   /** Guided tour finished or "Don't show again" (per user; Skip never calls it). */
   markOnboardingDone: (): Promise<{ success: boolean }> => api.post('/users/me/onboarding-done').then(r => r.data),
+  /** Hide the first-steps checklist for this user (separate from the tour). */
+  hideChecklist: (): Promise<{ success: boolean }> => api.post('/users/me/checklist-hidden').then(r => r.data),
 };

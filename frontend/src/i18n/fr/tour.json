@@ -55,5 +55,16 @@
     "title": "Première visite ? Suivez la visite guidée",
     "body": "Elle vous accompagne sur l'interface réelle pour votre premier domaine et son service, puis vous les montre sur le canvas.",
     "start": "Faire la visite guidée"
+  },
+  "checklist": {
+    "title": "Premiers pas",
+    "hide": "Masquer",
+    "items": {
+      "admin": "Administrateur créé",
+      "master": "Créer le premier Master",
+      "masterStarted": "Démarrer le Master",
+      "domain": "Créer votre premier domaine",
+      "service": "Créer votre premier service"
+    }
   }
 }

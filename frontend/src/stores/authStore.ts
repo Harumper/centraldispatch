@@ -18,6 +18,8 @@ interface User {
   mustChangePassword?: boolean;
   /** Guided tour finished or dismissed for good (per user). */
   onboardingDone?: boolean;
+  /** First-steps checklist hidden by the user. */
+  checklistHidden?: boolean;
 }
 
 interface AuthState {

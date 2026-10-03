@@ -788,6 +788,8 @@ model User {
 
   // Guided tour: set by "Finish" or "Don't show again" only (per user; replay never clears it)
   onboardingDoneAt  DateTime?
+  // First-steps checklist hidden by the user (independent from the tour: hiding one never finishes the other)
+  checklistHiddenAt DateTime?
 
   // Metadata
   createdBy       String?     // Admin who approved/created this user

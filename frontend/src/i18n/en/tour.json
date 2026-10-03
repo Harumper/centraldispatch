@@ -55,5 +55,16 @@
     "title": "New here? Take the guided tour",
     "body": "It walks you through your first domain and service on the real interface, then shows them on the canvas.",
     "start": "Take the guided tour"
+  },
+  "checklist": {
+    "title": "First steps",
+    "hide": "Hide",
+    "items": {
+      "admin": "Administrator created",
+      "master": "Create the first Master",
+      "masterStarted": "Start the Master",
+      "domain": "Create your first domain",
+      "service": "Create your first service"
+    }
   }
 }
