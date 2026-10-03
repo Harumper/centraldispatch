@@ -50,6 +50,8 @@ export default function SetupWizard() {
   // reload after the admin step) → the admin step is behind us. Later auth changes (the admin
   // just created) must not move the wizard: the step actions do that themselves.
   const resumed = useRef(false);
+  // Set while finish() runs: it chooses the destination itself, the "setup complete → /" redirect must not race it.
+  const finishing = useRef(false);
   useEffect(() => {
     if (authLoading || resumed.current) return;
     resumed.current = true;
@@ -71,7 +73,7 @@ export default function SetupWizard() {
 
   // Leave only when the wizard is marked complete, or when this visitor cannot run it.
   if (status.isSuccess) {
-    if (status.data.setupCompleted) return <Navigate to="/" replace />;
+    if (status.data.setupCompleted) return finishing.current ? null : <Navigate to="/" replace />;
     if (!status.data.needsSetup && !authLoading && !isAuthenticated) return <Navigate to="/login" replace />;
     if (!status.data.needsSetup && isAuthenticated && user?.role !== 'ADMIN') return <Navigate to="/" replace />;
   }
@@ -129,6 +131,7 @@ export default function SetupWizard() {
   const finish = async (target: string) => {
     try {
       await setupApi.complete();
+      finishing.current = true;
       markDone();
       toast.success(t('setup:done.completed'));
       navigate(target);
