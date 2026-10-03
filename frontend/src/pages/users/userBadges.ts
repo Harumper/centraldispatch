@@ -22,3 +22,13 @@ export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
   INACTIVE: { label: 'Inactive', color: 'bg-gray-600 text-content-primary', icon: XCircleIcon },
   PENDING: { label: 'Pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
 };
+
+/** Colour of the "how this user signs in" badge (derived authProvider). */
+export const PROVIDER_BADGE: Record<NonNullable<import('../../types/models').User['authProvider']>, string> = {
+  local: 'bg-cyan-500/20 text-cyan-300',
+  sso: 'bg-blue-500/20 text-blue-300',
+  linked: 'bg-primary-500/20 text-primary-300',
+  pending_sso: 'bg-yellow-500/20 text-yellow-300',
+  none: 'bg-red-500/20 text-red-300',
+  emergency: 'bg-amber-500/20 text-amber-300',
+};

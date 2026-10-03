@@ -39,9 +39,10 @@ describe('channel types', () => {
 
 describe('manual user creation', () => {
   it('defaults useKeycloakRole to true (same as SSO provisioning); explicit false still honoured', async () => {
-    await request(app).post('/users').send({ email: 'a@ex.com' }).expect(201);
+    process.env.KEYCLOAK_ENABLED = 'true'; // SSO pre-approval needs Keycloak on (Lot A)
+    await request(app).post('/users').send({ provider: 'sso', email: 'a@ex.com' }).expect(201);
     expect(created[0]).toMatchObject({ email: 'a@ex.com', useKeycloakRole: true, status: 'ACTIVE', role: 'VIEWER' });
-    await request(app).post('/users').send({ email: 'b@ex.com', useKeycloakRole: false }).expect(201);
+    await request(app).post('/users').send({ provider: 'sso', email: 'b@ex.com', useKeycloakRole: false }).expect(201);
     expect(created[1]).toMatchObject({ useKeycloakRole: false });
   });
 });

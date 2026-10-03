@@ -41,7 +41,17 @@
     "createUser": "Create User",
     "keycloakModeTitle": "Access is handled by Keycloak — this form pre-approves a user",
     "keycloakModeDesc": "The email must be exactly the one of their Keycloak account: at their first SSO login the account is matched by email and linked to this record. Without a Keycloak account the user cannot sign in.",
-    "preapproveUser": "Pre-approve user"
+    "preapproveUser": "Pre-approve user",
+    "provider": {
+      "label": "How will this user sign in?",
+      "local": "Local account (password)",
+      "localHint": "A temporary password is generated now; the user must change it at the first sign-in.",
+      "sso": "SSO only (Keycloak, no password)",
+      "ssoHint": "Pre-approval: the account is bound at the first Keycloak sign-in with a verified email.",
+      "none": "No sign-in method is enabled on this server: enable local auth or Keycloak first."
+    },
+    "tempPasswordTitle": "Account {{email}} created — temporary password",
+    "tempPasswordHint": "Give it to the user through a safe channel. They must change it at their first sign-in; until then they can do nothing else."
   },
   "detail": {
     "information": "User Information",
@@ -92,5 +102,6 @@
       "emergency": "Emergency access (break glass)"
     },
     "rolesDiffer": "Different roles by sign-in method: {{sso}} through Keycloak, {{db}} with the password (password sessions always get the role stored here)."
-  }
+  },
+  "roleSourceLocal": "Local"
 }

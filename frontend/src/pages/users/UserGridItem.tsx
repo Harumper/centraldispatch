@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { UserIcon } from '@heroicons/react/24/outline';
-import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
+import { ROLE_BADGES, STATUS_BADGES, PROVIDER_BADGE } from './userBadges';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { User } from '../../types/models';
 
@@ -12,6 +13,7 @@ interface UserGridItemProps {
 
 export default function UserGridItem({ user: u, currentUserEmail }: UserGridItemProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation(['users']);
   const roleBadge = ROLE_BADGES[u.role];
   const statusBadge = STATUS_BADGES[u.status];
 
@@ -22,6 +24,7 @@ export default function UserGridItem({ user: u, currentUserEmail }: UserGridItem
   const badges = [
     { label: roleBadge.label, className: roleBadge.color, icon: roleBadge.icon },
     { label: statusBadge.label, className: statusBadge.color },
+    ...(u.authProvider ? [{ label: t(`users:security.provider.${u.authProvider}`), className: PROVIDER_BADGE[u.authProvider] }] : []),
   ];
 
   return (

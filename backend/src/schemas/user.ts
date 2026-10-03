@@ -8,7 +8,7 @@ import { z } from 'zod';
 export const UserRoleSchema = z.enum(['ADMIN', 'OPERATOR', 'VIEWER']);
 export const UserStatusSchema = z.enum(['ACTIVE', 'INACTIVE', 'PENDING']);
 
-export const CreateUserSchema = z.object({
+const UserFieldsSchema = z.object({
   email: z.string().email().max(254),
   name: z.string().max(120).nullable().optional(),
   role: UserRoleSchema.optional(),
@@ -18,7 +18,12 @@ export const CreateUserSchema = z.object({
   notes: z.string().max(2000).nullable().optional(),
 }).strict();
 
-export const UpdateUserSchema = CreateUserSchema.partial().extend({
+/** Admin creation: `provider` decides local (temporary password) vs SSO pre-approval. */
+export const CreateUserSchema = UserFieldsSchema.extend({
+  provider: z.enum(['local', 'sso']),
+}).strict();
+
+export const UpdateUserSchema = UserFieldsSchema.partial().extend({
   keycloakRoles: z.array(z.string().max(64)).max(32).optional(),
 }).strict();
 

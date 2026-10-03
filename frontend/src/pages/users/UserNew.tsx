@@ -2,15 +2,17 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { UserPlusIcon, KeyIcon } from '@heroicons/react/24/outline';
 import type { AxiosError } from 'axios';
-import { usersApi } from '../../services/api';
+import { usersApi, authApi } from '../../services/api';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
-import { useAuthMode } from '../../hooks/useAuthMode';
+import ProviderChoice from './ProviderChoice';
+import TemporaryPasswordNotice from './TemporaryPasswordNotice';
+import { availableProviders, type NewUserProvider } from './userProviders';
 import type { UserRole, UserStatus } from '../../types/models';
 
 const INPUT_CLASS =
@@ -23,6 +25,7 @@ const SELECT_CLASS =
 const DRAFT_KEY = 'userNew.draft';
 
 interface DraftState {
+  provider: NewUserProvider | '';
   email: string;
   name: string;
   role: UserRole;
@@ -32,7 +35,7 @@ interface DraftState {
 }
 
 const INITIAL_DRAFT: DraftState = {
-  email: '', name: '', role: 'VIEWER', status: 'ACTIVE',
+  provider: '', email: '', name: '', role: 'VIEWER', status: 'ACTIVE',
   useKeycloakRole: true, notes: '',
 };
 
@@ -44,8 +47,13 @@ export default function UserNew() {
   const queryClient = useQueryClient();
 
   const [draft, setDraft, clearDraft] = useFormDraft<DraftState>(DRAFT_KEY, INITIAL_DRAFT);
-  // V-clarté: in Keycloak mode this form PRE-APPROVES a user (matched by email at first SSO login)
-  const keycloakMode = useAuthMode() === 'keycloak';
+  // Offer only the sign-in methods enabled on the server (GET /auth/providers, which knows local auth).
+  const { data: providers, isPending: providersLoading } = useQuery({ queryKey: ['auth-providers'], queryFn: authApi.providers, staleTime: 60_000 });
+  const available = availableProviders(providers);
+  const provider: NewUserProvider | undefined = draft.provider && available.includes(draft.provider) ? draft.provider : available[0];
+  // V-clarté: an SSO account is a PRE-APPROVAL, matched by verified email at the first Keycloak sign-in
+  const keycloakMode = provider === 'sso';
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const isDirty = !!(draft.email || draft.name || draft.notes);
@@ -53,11 +61,13 @@ export default function UserNew() {
 
   const createMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => usersApi.create(data),
-    onSuccess: () => {
+    onSuccess: (user) => {
       toast.success(t('users:toasts.created'));
       queryClient.invalidateQueries({ queryKey: ['users'] });
       clearDraft();
-      navigate('/users');
+      // Local account: show the temporary password once before leaving; SSO: nothing to hand over.
+      if (user.temporaryPassword) setCreated({ email: user.email, password: user.temporaryPassword });
+      else navigate('/users');
     },
     onError: (e: AxiosError<{ error?: string }>) =>
       toast.error(e.response?.data?.error || t('users:toasts.createFailed')),
@@ -74,13 +84,15 @@ export default function UserNew() {
     e.preventDefault();
     const v = validate();
     setErrors(v);
-    if (Object.keys(v).length > 0) return;
+    if (Object.keys(v).length > 0 || !provider) return;
     createMutation.mutate({
+      provider,
       email: draft.email.trim(),
       name: draft.name.trim() || undefined,
       role: draft.role,
       status: draft.status,
-      useKeycloakRole: draft.useKeycloakRole,
+      // a local account's role is always managed here (the server forces it too)
+      ...(provider === 'sso' ? { useKeycloakRole: draft.useKeycloakRole } : {}),
       notes: draft.notes.trim() || undefined,
     });
   };
@@ -103,7 +115,10 @@ export default function UserNew() {
           crumbs={[{ label: t('users:title'), to: '/users' }, { label: t('users:newUser') }]}
         />
 
+        {created ? <TemporaryPasswordNotice email={created.email} password={created.password} onDone={() => navigate('/users')} /> : (
         <form onSubmit={handleSubmit} className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
+          {!providersLoading && available.length === 0 && <p role="alert" className="text-sm text-amber-300">{t('users:form.provider.none')}</p>}
+          <ProviderChoice available={available} value={provider ?? 'local'} onChange={(p) => setDraft({ ...draft, provider: p })} disabled={busy} />
           {keycloakMode && (
             <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30">
               <KeyIcon className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
@@ -165,8 +180,8 @@ export default function UserNew() {
             </div>
           </div>
 
-          {/* Keycloak toggle */}
-          <div className="space-y-1">
+          {/* Keycloak toggle (SSO accounts only: a local account's role is managed here) */}
+          {keycloakMode && <div className="space-y-1">
             <div className="flex items-center gap-3">
               <input type="checkbox" id="user-keycloak" checked={draft.useKeycloakRole}
                 onChange={(e) => setDraft({ ...draft, useKeycloakRole: e.target.checked })}
@@ -176,7 +191,7 @@ export default function UserNew() {
               </label>
             </div>
             <p className="text-xs text-content-muted ml-7">{t('users:form.keycloakHint')}</p>
-          </div>
+          </div>}
 
           {/* Notes */}
           <div>
@@ -195,12 +210,13 @@ export default function UserNew() {
               className="px-4 py-2 text-content-secondary hover:text-content-primary disabled:opacity-50">
               {t('common:cancel')}
             </button>
-            <button type="submit" disabled={busy}
+            <button type="submit" disabled={busy || !provider}
               className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
               {busy ? t('common:creating') : keycloakMode ? t('users:form.preapproveUser') : t('users:form.createUser')}
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

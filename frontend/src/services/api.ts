@@ -314,7 +314,8 @@ export const usersApi = {
   getRoles: (): Promise<unknown> => api.get('/users/roles').then(r => r.data),
   list: (params?: Record<string, unknown>): Promise<unknown> => api.get('/users', { params }).then(r => r.data),
   get: (id: string): Promise<unknown> => api.get(`/users/${id}`).then(r => r.data),
-  create: (data: Record<string, unknown>): Promise<unknown> => api.post('/users', data).then(r => r.data),
+  /** Local accounts come back with `temporaryPassword` — the only time it is ever sent. */
+  create: (data: Record<string, unknown>): Promise<{ id: string; email: string; temporaryPassword?: string }> => api.post('/users', data).then(r => r.data),
   update: (id: string, data: Record<string, unknown>): Promise<unknown> => api.put(`/users/${id}`, data).then(r => r.data),
   delete: (id: string): Promise<unknown> => api.delete(`/users/${id}`).then(r => r.data),
   approve: (id: string, role: string): Promise<unknown> => api.post(`/users/${id}/approve`, { role }).then(r => r.data),

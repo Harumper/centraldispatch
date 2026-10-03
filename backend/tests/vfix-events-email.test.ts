@@ -44,7 +44,8 @@ describe('bug 1 — available events derive from the enum', () => {
 
 describe('bug 2 — email normalization', () => {
   it('manual create stores lower-case; SSO login with another case matches the same row (no duplicate)', async () => {
-    const created = await request(app).post('/users').send({ email: 'User@Ex.com', name: 'U', role: 'OPERATOR' }).expect(201);
+    process.env.KEYCLOAK_ENABLED = 'true'; // SSO pre-approval needs Keycloak on (Lot A)
+    const created = await request(app).post('/users').send({ provider: 'sso', email: 'User@Ex.com', name: 'U', role: 'OPERATOR' }).expect(201);
     expect(created.body.email).toBe('user@ex.com');
     expect(rows).toHaveLength(1);
     // Lot B: linking the pre-approved row requires the IdP to vouch for the email
@@ -52,7 +53,7 @@ describe('bug 2 — email normalization', () => {
     expect(rows).toHaveLength(1);
     expect(user).toMatchObject({ id: 'u1', keycloakId: 'kc-1', role: 'OPERATOR' });
     // a second manual create with a different case is refused as a duplicate
-    await request(app).post('/users').send({ email: 'user@EX.com' }).expect(400);
+    await request(app).post('/users').send({ provider: 'sso', email: 'user@EX.com' }).expect(400);
   });
 });
 

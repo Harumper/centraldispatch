@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { USER_PUBLIC_SELECT } from './userSelect.js';
 import { toPublicUser } from '../../utils/authProvider.js';
+import { createUserByAdmin, type CreateUserInput } from '../../services/userCreation.js';
 import {
   requirePermission,
   getEffectiveRole,
@@ -148,41 +149,20 @@ router.get('/:id', requirePermission('users:read'), async (req, res) => {
  */
 router.post('/', requirePermission('users:write'), validateBody(CreateUserSchema), async (req, res) => {
   try {
-    const { name, role, status, useKeycloakRole, notes } = req.body;
-    // V-fix: emails are stored lower-cased so a manual pre-approval always matches
-    // the (lower-cased) Keycloak email at first SSO login — no orphan/duplicate row.
-    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
+    const me = req.session!.user!;
+    const result = await createUserByAdmin(req.body as CreateUserInput, { id: me.dbUserId ?? me.id, email: me.email, ip: req.ip });
+    if (!result.ok) {
+      const message: Record<typeof result.code, string> = {
+        LOCAL_AUTH_DISABLED: 'Local password accounts are disabled on this server (LOCAL_AUTH_ENABLED)',
+        KEYCLOAK_DISABLED: 'SSO-only accounts need Keycloak, which is disabled on this server (KEYCLOAK_ENABLED)',
+        EMAIL_TAKEN: 'User with this email already exists',
+      };
+      return res.status(400).json({ error: message[result.code], code: result.code });
     }
-
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email }
-    });
-
-    if (existingUser) {
-      return res.status(400).json({ error: 'User with this email already exists' });
-    }
-
-    const user = await prisma.user.create({
-      data: {
-        email,
-        name,
-        role: role || 'VIEWER',
-        status: status || 'ACTIVE',
-        // V-clarté: same default as SSO provisioning (keycloak.ts) — a pre-approved user follows Keycloak roles too
-        useKeycloakRole: useKeycloakRole ?? true,
-        notes,
-        createdBy: req.session!.user!.email
-      },
-      select: USER_PUBLIC_SELECT
-    });
-
-    res.status(201).json(user);
+    // The temporary password leaves the server here, once; the hash never does.
+    res.status(201).json({ ...toPublicUser(result.user), ...(result.temporaryPassword ? { temporaryPassword: result.temporaryPassword } : {}) });
   } catch (error) {
-    console.error('Create user error:', error);
+    console.error('Create user error:', (error as Error).message);
     res.status(500).json({ error: 'Failed to create user' });
   }
 });
