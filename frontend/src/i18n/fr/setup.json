@@ -4,21 +4,20 @@
   "breadcrumb": "Première installation",
   "steps": {
     "admin": "Administrateur",
-    "network": "Réseau et hub",
     "acme": "Certificats",
     "master": "Premier Master",
     "done": "Prêt"
   },
   "actions": {
     "admin": "Créer l'administrateur",
-    "network": "Enregistrer et continuer",
+    "claim": "Devenir administrateur",
     "acme": "Enregistrer et continuer",
     "master": "Créer le Master",
-    "done": "Aller au tableau de bord",
-    "claim": "Devenir administrateur"
+    "continue": "Continuer",
+    "done": "Aller au tableau de bord"
   },
   "common": {
-    "later": "Configurer plus tard",
+    "previous": "Précédent",
     "settingsLink": "Ouvrir les Réglages",
     "saveFailed": "Impossible d'enregistrer ces réglages."
   },
@@ -57,17 +56,6 @@
     "claimTitle": "Connecté avec Keycloak",
     "claimInfo": "Vous êtes connecté en tant que {{email}}. Ce compte est en attente : collez le jeton d'installation pour en faire le premier administrateur. Sans le jeton, personne — pas même le premier à se connecter — ne devient administrateur."
   },
-  "network": {
-    "infoTitle": "Comment le trafic atteint vos services",
-    "info1": "CentralDispatch pilote des instances Traefik qui tournent sur cet hôte Docker. Les appareils de votre LAN peuvent résoudre vos domaines directement vers l'hôte (split-DNS, serveur Technitium intégré) : le trafic interne ne sort jamais de votre réseau.",
-    "info2": "Ces trois valeurs indiquent à CentralDispatch où se trouve cet hôte. Laissez-les vides en cas de doute : elles se règlent plus tard dans Réglages → DNS.",
-    "scrapeHost": "Adresse de l'hôte pour la supervision",
-    "scrapeHostHint": "IP ou nom de cet hôte Docker tel que le voient Prometheus et les contrôles de santé LAN.",
-    "lanIp": "IP LAN servie par le DNS local",
-    "lanIpHint": "L'adresse que vos clients LAN doivent utiliser pour vos domaines (en général l'IP LAN de cet hôte).",
-    "lanRanges": "Plages LAN",
-    "lanRangesHint": "Réseaux considérés comme internes, séparés par des virgules. Les valeurs par défaut couvrent les plages privées."
-  },
   "acme": {
     "infoTitle": "Certificats",
     "info1": "Traefik obtient automatiquement des certificats Let's Encrypt. Chaque domaine choisit son défi : HTTP (ports 80/443 joignables depuis Internet), ou DNS via l'API d'un fournisseur (OVH, Cloudflare), qui permet aussi les wildcards et les services réservés au LAN.",
@@ -79,16 +67,15 @@
     "productionHint": "Vrais certificats reconnus. Limité en fréquence : à utiliser une fois l'installation validée.",
     "staging": "Staging",
     "stagingHint": "Certificats de test non reconnus, limites généreuses. Idéal pour un premier essai.",
-    "later": "Les identifiants DNS et le hub ACME peuvent attendre :",
+    "later": "Les identifiants du fournisseur DNS et le hub ACME (nécessaires pour les wildcards et les services réservés au LAN) se configurent après l'installation, dans Réglages → Certificats.",
     "errors": {
-      "emailRequired": "Un e-mail de contact est requis pour Let's Encrypt (ou passez cette étape)."
+      "emailRequired": "Un e-mail de contact valide est obligatoire : sans lui, Let's Encrypt n'est pas configuré et aucun certificat HTTPS n'est émis."
     }
   },
   "master": {
     "infoTitle": "Master et dispatchers",
     "info1": "Un Master est l'instance Traefik qui reçoit le trafic d'Internet ou du LAN en HTTP/HTTPS et termine le TLS. Un seul Master suffit à la plupart des installations.",
     "info2": "Les dispatchers sont des instances Traefik supplémentaires et optionnelles derrière le Master, une par réseau ou zone de confiance, chacune avec son propre WAF. Ils se créent plus tard depuis Conteneurs.",
-    "info3": "Le Master est créé en base maintenant ; son conteneur se démarre depuis la page Conteneurs une fois sa configuration relue.",
     "name": "Nom de l'instance",
     "nameHint": "Lettres, chiffres, tirets et tirets bas.",
     "httpPort": "Port HTTP",
@@ -97,25 +84,34 @@
     "errors": {
       "nameInvalid": "Nom : lettres, chiffres, tirets et tirets bas uniquement.",
       "ports": "Les ports doivent être compris entre 1 et 65535 et différents.",
-      "createFailed": "Impossible de créer l'instance Master."
+      "createFailed": "Impossible de créer l'instance Master.",
+      "startFailed": "Le Master a été créé mais n'a pas pu démarrer."
     },
-    "networkNote": "Pas de réseau Docker à choisir : CentralDispatch crée et relie lui-même les réseaux entre le Master, ses dispatchers et vos services."
+    "networkNote": "Pas de réseau Docker à choisir : CentralDispatch crée et relie lui-même les réseaux entre le Master, ses dispatchers et vos services.",
+    "startNow": "Démarrer le Master maintenant",
+    "startNowHint": "Crée et démarre son conteneur tout de suite. Décochez pour relire d'abord sa configuration et le démarrer depuis Conteneurs.",
+    "created": "Master « {{name}} » créé."
   },
   "done": {
     "title": "Installation terminée",
-    "masterCreated": "Le Master « {{name}} » est prêt à être démarré depuis Conteneurs. Ajoutez votre premier domaine et CentralDispatch générera la configuration Traefik correspondante.",
     "noMaster": "Aucun Master n'a été créé ; ajoutez-en un depuis Conteneurs avant de créer des domaines.",
     "nextTitle": "La suite",
     "next1": "Créez un domaine, pointez son DNS vers cet hôte (ou utilisez le split-DNS pour un service réservé au LAN), rattachez un service, et Traefik le route avec un certificat.",
     "next2": "Le canvas montre toute la topologie en direct : Internet → Master → dispatchers → services.",
     "laterTitle": "À configurer plus tard, depuis les Réglages :",
-    "laterNetwork": "Valeurs réseau et hub (Réglages → DNS)",
-    "laterAcme": "Certificats : e-mail de contact et environnement (Réglages → Certificats)",
+    "laterNetwork": "Réseau et hub : hôte de supervision, IP du DNS local, plages LAN (Réglages → DNS)",
     "laterDns": "Identifiants du fournisseur DNS et hub ACME",
     "laterNotifications": "Canaux de notification",
     "laterWaf": "WAF : ajoutez un dispatcher derrière le Master",
     "firstDomain": "Créer mon premier domaine",
     "completed": "Installation terminée — bienvenue !",
-    "laterSnapshots": "Instantanés et sauvegardes (Réglages → Données)"
+    "laterSnapshots": "Instantanés et sauvegardes (Réglages → Données)",
+    "masterReady": "Votre Master « {{name}} » est en place. Créez votre premier domaine : CentralDispatch génère la configuration Traefik correspondante.",
+    "toDashboard": "Tableau de bord",
+    "start": {
+      "started": "Le Master est démarré.",
+      "failed": "Le Master n'a pas pu démarrer ({{message}}). Démarrez-le depuis Conteneurs une fois la cause corrigée.",
+      "notRequested": "Le Master n'est pas encore démarré : démarrez-le depuis Conteneurs."
+    }
   }
 }

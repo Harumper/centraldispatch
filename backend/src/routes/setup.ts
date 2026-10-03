@@ -18,6 +18,7 @@ import { validateBody } from '../middleware/validateBody.js';
 import { SetupAdminSchema, SetupClaimSchema } from '../schemas/setup.js';
 import { needsSetup, isSetupCompleted, createFirstAdmin, completeSetup, claimableAccount, claimAdminWithToken, type SetupFailure, type ClaimFailure } from '../services/setupService.js';
 import { hasUsableAdmin } from '../utils/adminUsable.js';
+import { getSettings } from '../services/appSettingsService.js';
 import { establishSession } from './auth/session.js';
 
 /** 5 first-admin attempts per 15 min per IP: a token is 32 random chars, brute force is hopeless anyway. */
@@ -91,6 +92,8 @@ router.post('/complete', devModeAuth, requirePermission('settings:write'), async
   try {
     // Never close the setup without an administrator able to sign in (Lot C notion).
     if (!(await hasUsableAdmin())) return res.status(409).json({ error: 'No administrator can sign in with the current login settings', code: 'NO_USABLE_ADMIN' });
+    // Without an ACME email no Let's Encrypt resolver is generated: HTTPS would fail silently.
+    if (!(await getSettings()).acmeEmail) return res.status(409).json({ error: 'Set the ACME contact email first (certificates step)', code: 'ACME_EMAIL_REQUIRED' });
     const me = req.session!.user!;
     const at = await completeSetup({ id: me.dbUserId ?? me.id, email: me.email, ip: req.ip });
     res.json({ success: true, setupCompletedAt: at.toISOString() });

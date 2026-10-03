@@ -172,6 +172,10 @@ describe('POST /setup/complete', () => {
     await request(app).post('/setup/complete').expect(401);
     await request(app).post('/setup/complete').set('x-me', '1').expect(403);
     users = [{ id: 'adm', email: 'adm@example.test', name: null, role: 'ADMIN', status: 'ACTIVE', passwordHash: 's:h' }];
+    // Lot A1: no ACME email → refused (HTTPS would silently fail)
+    expect((await request(app).post('/setup/complete').set('x-me', '1').set('x-perms', 'settings:write').expect(409)).body.code).toBe('ACME_EMAIL_REQUIRED');
+    expect(settingsWrites).toEqual([]);
+    settings = { setupCompletedAt: null, acmeEmail: 'ops@example.test' };
     const r = await request(app).post('/setup/complete').set('x-me', '1').set('x-perms', 'settings:write').expect(200);
     expect(r.body.success).toBe(true);
     expect(settingsWrites[0]).toMatchObject({ where: { id: 'default' } });

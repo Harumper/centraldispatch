@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import SetupInfo, { Field, StepError } from './SetupInfo';
 import { INPUT_CLASS, type StepProps } from './setupTypes';
 
-/** ACME basics: contact email + Let's Encrypt environment. DNS credential / hub are deferred to Settings. */
+/**
+ * Certificates: the ACME contact email is MANDATORY (prefilled with the admin's) — without it no
+ * Let's Encrypt resolver is generated and HTTPS silently fails. DNS credentials / hub come later.
+ */
 export default function StepAcme({ values, onChange, error }: StepProps<'acme'>) {
   const { t } = useTranslation(['setup']);
   return (
@@ -14,8 +16,8 @@ export default function StepAcme({ values, onChange, error }: StepProps<'acme'>)
         <p>{t('setup:acme.info2')}</p>
       </SetupInfo>
       <StepError message={error} />
-      <Field id="setup-acme-email" label={t('setup:acme.email')} hint={t('setup:acme.emailHint')}>
-        <input id="setup-acme-email" type="email" value={values.acmeEmail} onChange={(e) => onChange({ acmeEmail: e.target.value })} className={INPUT_CLASS} />
+      <Field id="setup-acme-email" label={`${t('setup:acme.email')} *`} hint={t('setup:acme.emailHint')}>
+        <input id="setup-acme-email" type="email" required value={values.acmeEmail} onChange={(e) => onChange({ acmeEmail: e.target.value })} className={INPUT_CLASS} />
       </Field>
       <fieldset>
         <legend className="block text-sm text-content-secondary mb-2">{t('setup:acme.server')}</legend>
@@ -29,7 +31,7 @@ export default function StepAcme({ values, onChange, error }: StepProps<'acme'>)
           ))}
         </div>
       </fieldset>
-      <p className="text-xs text-content-muted">{t('setup:acme.later')} <Link to="/settings?tab=certificates" className="text-primary-400 hover:text-primary-300 underline">{t('setup:common.settingsLink')}</Link></p>
+      <p className="text-xs text-content-muted">{t('setup:acme.later')}</p>
     </div>
   );
 }

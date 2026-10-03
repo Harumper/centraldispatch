@@ -4,21 +4,20 @@
   "breadcrumb": "First-run setup",
   "steps": {
     "admin": "Administrator",
-    "network": "Network & hub",
     "acme": "Certificates",
     "master": "First Master",
     "done": "Ready"
   },
   "actions": {
     "admin": "Create the administrator",
-    "network": "Save and continue",
+    "claim": "Become administrator",
     "acme": "Save and continue",
     "master": "Create the Master",
-    "done": "Go to the dashboard",
-    "claim": "Become administrator"
+    "continue": "Continue",
+    "done": "Go to the dashboard"
   },
   "common": {
-    "later": "Configure later",
+    "previous": "Previous",
     "settingsLink": "Open Settings",
     "saveFailed": "Could not save these settings."
   },
@@ -57,17 +56,6 @@
     "claimTitle": "Signed in with Keycloak",
     "claimInfo": "You are signed in as {{email}}. This account is pending: paste the install token to make it the first administrator. Without the token, nobody — not even the first person to sign in — becomes administrator."
   },
-  "network": {
-    "infoTitle": "How traffic reaches your services",
-    "info1": "CentralDispatch manages Traefik instances running on this Docker host. Devices on your LAN can resolve your domains to the host directly (split-DNS, built-in Technitium server), so internal traffic never leaves your network.",
-    "info2": "These three values tell CentralDispatch where this host is. Leave them empty if you are not sure: they can be set later in Settings → DNS.",
-    "scrapeHost": "Host address for monitoring",
-    "scrapeHostHint": "IP or hostname of this Docker host as seen by Prometheus and by the LAN health checks.",
-    "lanIp": "LAN IP served by the local DNS",
-    "lanIpHint": "The address your LAN clients should use for your domains (usually this host's LAN IP).",
-    "lanRanges": "LAN ranges",
-    "lanRangesHint": "Networks considered internal, comma separated. Defaults cover the private ranges."
-  },
   "acme": {
     "infoTitle": "Certificates",
     "info1": "Traefik obtains Let's Encrypt certificates automatically. Each domain chooses its challenge: HTTP (ports 80/443 reachable from the internet), or DNS through a provider API (OVH, Cloudflare) which also allows wildcards and LAN-only services.",
@@ -79,16 +67,15 @@
     "productionHint": "Real, trusted certificates. Rate-limited: use it once your setup works.",
     "staging": "Staging",
     "stagingHint": "Untrusted test certificates, generous limits. Good for a first try.",
-    "later": "DNS credentials and the ACME hub can wait:",
+    "later": "DNS provider credentials and the ACME hub (needed for wildcards and LAN-only services) are configured after the setup, in Settings → Certificates.",
     "errors": {
-      "emailRequired": "A contact email is required for Let's Encrypt (or skip this step)."
+      "emailRequired": "A valid contact email is required: without it Let's Encrypt is not configured and no HTTPS certificate is issued."
     }
   },
   "master": {
     "infoTitle": "Master and dispatchers",
     "info1": "A Master is the Traefik instance that receives traffic from the internet or the LAN on HTTP/HTTPS and terminates TLS. One Master is enough for most installations.",
     "info2": "Dispatchers are optional extra Traefik instances behind the Master, one per network or trust zone, each with its own WAF. They are created later from Containers.",
-    "info3": "The Master is created in the database now; its container is started from the Containers page once you have reviewed its configuration.",
     "name": "Instance name",
     "nameHint": "Letters, digits, hyphens and underscores.",
     "httpPort": "HTTP port",
@@ -97,25 +84,34 @@
     "errors": {
       "nameInvalid": "Name: letters, digits, hyphens and underscores only.",
       "ports": "Ports must be between 1 and 65535 and different.",
-      "createFailed": "Could not create the Master instance."
+      "createFailed": "Could not create the Master instance.",
+      "startFailed": "The Master was created but could not be started."
     },
-    "networkNote": "No Docker network to choose: CentralDispatch creates and wires the networks between the Master, its dispatchers and your services itself."
+    "networkNote": "No Docker network to choose: CentralDispatch creates and wires the networks between the Master, its dispatchers and your services itself.",
+    "startNow": "Start the Master now",
+    "startNowHint": "Creates and starts its container right away. Untick to review its configuration first and start it from Containers.",
+    "created": "Master \"{{name}}\" created."
   },
   "done": {
     "title": "Setup complete",
-    "masterCreated": "The Master \"{{name}}\" is ready to be started from Containers. Add your first domain and CentralDispatch will generate the Traefik configuration for it.",
     "noMaster": "No Master was created; add one from Containers before creating domains.",
     "nextTitle": "What happens next",
     "next1": "Create a domain, point its DNS at this host (or use split-DNS for LAN-only), attach a service, and Traefik routes it with a certificate.",
     "next2": "The canvas shows the whole topology live: Internet → Master → dispatchers → services.",
     "laterTitle": "Configured later, from Settings:",
-    "laterNetwork": "Network & hub values (Settings → DNS)",
-    "laterAcme": "Certificates: contact email and environment (Settings → Certificates)",
+    "laterNetwork": "Network & hub: monitoring host, local DNS IP, LAN ranges (Settings → DNS)",
     "laterDns": "DNS provider credentials and the ACME hub",
     "laterNotifications": "Notification channels",
     "laterWaf": "WAF: add a dispatcher behind the Master",
     "firstDomain": "Create my first domain",
     "completed": "Installation complete — welcome!",
-    "laterSnapshots": "Snapshots and backups (Settings → Data)"
+    "laterSnapshots": "Snapshots and backups (Settings → Data)",
+    "masterReady": "Your Master \"{{name}}\" is in place. Create your first domain: CentralDispatch generates the Traefik configuration for it.",
+    "toDashboard": "Dashboard",
+    "start": {
+      "started": "The Master is started.",
+      "failed": "The Master could not be started ({{message}}). Start it from Containers once the cause is fixed.",
+      "notRequested": "The Master is not started yet: start it from Containers."
+    }
   }
 }
