@@ -53,6 +53,11 @@ export async function removesLastUsableAdmin(target: AdminCandidate, change: { r
   return (await usableAdmins(flags)).every((a) => a.id === target.id);
 }
 
+/** At least one admin can sign in under the current flags (setup completion guard). */
+export async function hasUsableAdmin(): Promise<boolean> {
+  return (await usableAdmins(currentAuthFlags())).length > 0;
+}
+
 /** Boot check: warn (never block) when no admin can sign in, or when flags lock users out. */
 export async function warnAboutLockout(log: (line: string) => void = console.warn): Promise<void> {
   const flags = currentAuthFlags();

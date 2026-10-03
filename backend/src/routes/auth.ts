@@ -22,6 +22,7 @@ import { validateBody } from '../middleware/validateBody.js';
 import { EmergencyLoginSchema } from '../schemas/auth.js';
 import { establishSession } from './auth/session.js';
 import localAuthRoutes from './auth/local.js';
+import { needsSetup } from '../services/setupService.js';
 
 const router = Router();
 
@@ -153,7 +154,9 @@ router.get('/callback', async (req, res) => {
     if (dbUser && dbUser.status === 'INACTIVE') {
       return res.redirect(`${getFrontendUrl()}/login?error=account_inactive`);
     }
-    if (dbUser && dbUser.status === 'PENDING') {
+    // First run: a pending account gets a session that can do nothing but claim admin with the install token.
+    const claimSetup = dbUser?.status === 'PENDING' && await needsSetup();
+    if (dbUser && dbUser.status === 'PENDING' && !claimSetup) {
       return res.redirect(`${getFrontendUrl()}/login?error=pending_approval`);
     }
 
@@ -174,7 +177,7 @@ router.get('/callback', async (req, res) => {
       };
     });
 
-    res.redirect(getFrontendUrl());
+    res.redirect(claimSetup ? `${getFrontendUrl()}/setup` : getFrontendUrl());
   } catch (error: unknown) {
     const err = error as Record<string, string>;
     console.error('[Auth Callback] Error:', err.message || error);

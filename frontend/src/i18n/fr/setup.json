@@ -14,7 +14,8 @@
     "network": "Enregistrer et continuer",
     "acme": "Enregistrer et continuer",
     "master": "Créer le Master",
-    "done": "Aller au tableau de bord"
+    "done": "Aller au tableau de bord",
+    "claim": "Devenir administrateur"
   },
   "common": {
     "later": "Configurer plus tard",
@@ -34,7 +35,7 @@
     "tokenHelp": "Pour prouver que vous administrez ce serveur, collez le jeton d'installation que l'API a affiché dans ses logs au démarrage. Récupérez-le avec :",
     "token": "Jeton d'installation",
     "keycloakTitle": "Keycloak gère la connexion",
-    "keycloakOnly": "La connexion par mot de passe est désactivée sur ce serveur. Connectez-vous avec Keycloak : le premier compte qui se connecte devient administrateur, puis revenez ici pour terminer l'installation.",
+    "keycloakOnly": "La connexion par mot de passe est désactivée sur ce serveur. Connectez-vous avec Keycloak, puis revenez ici coller le jeton d'installation pour devenir le premier administrateur.",
     "keycloakButton": "Se connecter avec Keycloak",
     "keycloakAlso": "Keycloak est aussi activé : vous pouvez plutôt",
     "errors": {
@@ -50,8 +51,11 @@
       "LOCAL_AUTH_DISABLED": "La connexion par mot de passe est désactivée ici : utilisez Keycloak.",
       "RATE_LIMITED": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
       "generic": "Impossible de créer l'administrateur.",
-      "required": "L'e-mail et le nom sont obligatoires."
-    }
+      "required": "L'e-mail et le nom sont obligatoires.",
+      "NOT_CLAIMABLE": "Ce compte ne peut pas revendiquer le rôle d'administrateur."
+    },
+    "claimTitle": "Connecté avec Keycloak",
+    "claimInfo": "Vous êtes connecté en tant que {{email}}. Ce compte est en attente : collez le jeton d'installation pour en faire le premier administrateur. Sans le jeton, personne — pas même le premier à se connecter — ne devient administrateur."
   },
   "network": {
     "infoTitle": "Comment le trafic atteint vos services",

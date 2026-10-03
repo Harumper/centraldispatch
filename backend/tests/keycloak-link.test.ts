@@ -70,9 +70,9 @@ describe('syncUserFromKeycloak — linking rules', () => {
     expect(audits[0].message).toMatch(/already linked to another Keycloak identity/);
   });
 
-  it('4. unknown email → new VIEWER pending approval (verified or not); first user of an empty install → ADMIN', async () => {
-    const first = await sync({ sub: 'kc-a', email: 'first@example.test' });
-    expect(first.user).toMatchObject({ role: 'ADMIN', status: 'ACTIVE', keycloakId: 'kc-a' });
+  it('4 + TAKEOVER (Lot S): on an EMPTY install the first realm user is NOT promoted — pending like everyone, claim needs the token', async () => {
+    const first = await sync({ sub: 'kc-a', email: 'first@example.test', email_verified: true });
+    expect(first.user).toMatchObject({ role: 'VIEWER', status: 'PENDING', keycloakId: 'kc-a' });
     const second = await sync({ sub: 'kc-b', email: 'second@example.test', email_verified: false });
     expect(second.user).toMatchObject({ role: 'VIEWER', status: 'PENDING', keycloakId: 'kc-b', useKeycloakRole: true });
   });

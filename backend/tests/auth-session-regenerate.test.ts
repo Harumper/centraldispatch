@@ -27,6 +27,8 @@ jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({
   fetchUserInfo: async () => ({ sub: 'kc-sub', email: 'kc@example.test', name: 'KC' }),
   revokeToken: async () => {},
 }));
+const setupState = { needed: false };
+jest.unstable_mockModule('../src/services/setupService.js', () => ({ needsSetup: async () => setupState.needed }));
 const authRoutes = (await import('../src/routes/auth.js')).default;
 
 /** Fake express-session: regenerate() swaps the object for a fresh one (like the real thing). */
@@ -92,6 +94,20 @@ describe('Keycloak callback — refused link (Lot B)', () => {
       expect(calls).toEqual([]);
       expect(sessions.every(s => !s.user)).toBe(true);
     }
+  });
+});
+
+describe('Keycloak callback — pending account during first-run setup (Lot S)', () => {
+  it('setup needed → restricted session (claim only) and redirect to /setup; setup done → pending_approval as before', async () => {
+    syncResult.value = { user: { id: 'u-p', status: 'PENDING' }, keycloakRoles: [] };
+    setupState.needed = true;
+    const a = await request(app(makeSession('old', { codeVerifier: 'v' }))).get('/auth/callback?code=abc').expect(302);
+    expect(a.headers.location).toBe('http://front/setup');
+    expect(holder.current!.user).toMatchObject({ dbUserId: 'u-p' });
+    setupState.needed = false; calls.length = 0;
+    const b = await request(app(makeSession('old2', { codeVerifier: 'v' }))).get('/auth/callback?code=abc').expect(302);
+    expect(b.headers.location).toBe('http://front/login?error=pending_approval');
+    expect(calls).toEqual([]);
   });
 });
 

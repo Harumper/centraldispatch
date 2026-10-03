@@ -10,7 +10,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
-type DbUser = { id: string; email: string; name: string | null; role: string; status: string; passwordHash?: string | null; useKeycloakRole?: boolean };
+type DbUser = { id: string; email: string; name: string | null; role: string; status: string; passwordHash?: string | null; keycloakId?: string | null; useKeycloakRole?: boolean; createdBy?: string };
 let users: DbUser[] = [];
 let settings: Record<string, unknown> = { setupCompletedAt: null };
 const audits: Array<Record<string, unknown>> = [];
@@ -20,7 +20,10 @@ const model = {
   count: async ({ where }: { where: { role?: string; status?: string; createdBy?: string } }) => where.createdBy
     ? users.filter(u => (u as unknown as { createdBy?: string }).createdBy === where.createdBy).length
     : users.filter(u => u.status === where.status && (!where.role || u.role === where.role) && u.email !== 'emergency@centraldispatch.local').length,
-  findUnique: async ({ where }: { where: { email: string } }) => users.find(u => u.email === where.email) ?? null,
+  findUnique: async ({ where }: { where: { email?: string; id?: string } }) => users.find(u => (where.id ? u.id === where.id : u.email === where.email)) ?? null,
+  findMany: async ({ where }: { where: { role?: string; status?: string; email?: { not: string } } }) =>
+    users.filter(u => (!where.role || u.role === where.role) && (!where.status || u.status === where.status) && (!where.email || u.email !== where.email.not)).map(u => ({ passwordHash: null, keycloakId: null, ...u })),
+  update: async ({ where, data }: { where: { id: string }; data: Partial<DbUser> }) => { const u = users.find(x => x.id === where.id)!; Object.assign(u, data); return u; },
   create: async ({ data }: { data: Record<string, unknown> }) => { const u = { id: `u${users.length + 1}`, ...data } as unknown as DbUser; users.push(u); return u; },
 };
 const db = {
@@ -60,7 +63,7 @@ function makeSession(id: string): FakeSession {
 const app = express(); app.use(express.json());
 app.use((req, _res, next) => {
   Object.defineProperty(req, 'session', { get: () => holder.current, configurable: true });
-  if (req.headers['x-me']) holder.current!.user = { id: 'adm', email: 'adm@example.test', dbUserId: 'adm' };
+  if (req.headers['x-me']) holder.current!.user = { id: String(req.headers['x-me']), email: 'adm@example.test', dbUserId: String(req.headers['x-me']) };
   next();
 });
 app.use('/setup', setupRoutes);
@@ -76,7 +79,7 @@ describe('GET /setup/status', () => {
   it('empty DB → needsSetup true with the auth flags, and never the token', async () => {
     const token = setup.issueInstallToken();
     const r = await request(app).get('/setup/status').expect(200);
-    expect(r.body).toEqual({ needsSetup: true, setupCompleted: false, auth: { keycloak: false, local: true } });
+    expect(r.body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: false, local: true } });
     expect(JSON.stringify(r.body)).not.toContain(token);
   });
   it('an active user (migrated install) → false even with setupCompletedAt null; emergency account alone does not count', async () => {
@@ -136,7 +139,7 @@ describe('POST /setup/admin', () => {
   });
   it('Keycloak only (local off) → status says so and the local path answers 403 LOCAL_AUTH_DISABLED', async () => {
     process.env.KEYCLOAK_ENABLED = 'true'; delete process.env.LOCAL_AUTH_ENABLED;
-    expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, setupCompleted: false, auth: { keycloak: true, local: false } });
+    expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: true, local: false } });
     const token = setup.issueInstallToken();
     expect((await request(app).post('/setup/admin').send(body(token)).expect(403)).body.code).toBe('LOCAL_AUTH_DISABLED');
     expect(users).toEqual([]);
@@ -144,7 +147,7 @@ describe('POST /setup/admin', () => {
 });
 
 describe('announceInstallToken', () => {
-  it('prints a 32-char token while setup is needed, the Keycloak hint when local is off, nothing once set up', async () => {
+  it('prints a 32-char token while setup is needed — Keycloak-only installs too (it guards the SSO claim); nothing once set up', async () => {
     const lines: string[] = [];
     await setup.announceInstallToken(l => lines.push(l));
     expect(lines.join('\n')).toMatch(/FIRST-RUN SETUP/);
@@ -152,10 +155,15 @@ describe('announceInstallToken', () => {
     expect(setup.verifyInstallToken(printed)).toBe(true);
     lines.length = 0; delete process.env.LOCAL_AUTH_ENABLED; process.env.KEYCLOAK_ENABLED = 'true';
     await setup.announceInstallToken(l => lines.push(l));
-    expect(lines.join('\n')).toMatch(/Keycloak/);
+    expect(lines.join('\n')).toMatch(/claim/);
+    expect(lines.join('\n')).toMatch(/\n║\s+[A-Za-z0-9_-]{32}\s+║/);
     lines.length = 0; users = [{ id: 'k', email: 'kc@example.test', name: null, role: 'VIEWER', status: 'ACTIVE' }];
     await setup.announceInstallToken(l => lines.push(l));
     expect(lines).toEqual([]);
+  });
+  it('the emergency account alone does not count: setup is still needed', async () => {
+    users = [{ id: 'e', email: 'emergency@centraldispatch.local', name: null, role: 'ADMIN', status: 'ACTIVE' }];
+    expect(await setup.needsSetup()).toBe(true);
   });
 });
 
@@ -163,6 +171,7 @@ describe('POST /setup/complete', () => {
   it('401 without session, 403 without settings:write, 200 sets setupCompletedAt and audits', async () => {
     await request(app).post('/setup/complete').expect(401);
     await request(app).post('/setup/complete').set('x-me', '1').expect(403);
+    users = [{ id: 'adm', email: 'adm@example.test', name: null, role: 'ADMIN', status: 'ACTIVE', passwordHash: 's:h' }];
     const r = await request(app).post('/setup/complete').set('x-me', '1').set('x-perms', 'settings:write').expect(200);
     expect(r.body.success).toBe(true);
     expect(settingsWrites[0]).toMatchObject({ where: { id: 'default' } });
@@ -192,5 +201,59 @@ describe('stampExistingInstall (boot protection of pre-wizard installs)', () => 
     users = [{ id: 'k', email: 'kc@example.test', name: null, role: 'ADMIN', status: 'ACTIVE' }]; settings = { setupCompletedAt: new Date() };
     expect((await run()).stamped).toBe(false);
     expect(settingsWrites).toEqual([]);
+  });
+});
+
+describe('POST /setup/complete — usable admin required', () => {
+  it('409 NO_USABLE_ADMIN when no admin can sign in (e.g. SSO-only admin with Keycloak off); nothing stamped', async () => {
+    users = [{ id: 'adm', email: 'adm@example.test', name: null, role: 'ADMIN', status: 'ACTIVE', keycloakId: 'kc-1', passwordHash: null }];
+    const r = await request(app).post('/setup/complete').set('x-me', 'adm').set('x-perms', 'settings:write').expect(409);
+    expect(r.body.code).toBe('NO_USABLE_ADMIN');
+    expect(settingsWrites).toEqual([]);
+  });
+});
+
+describe('POST /setup/claim — SSO first admin, guarded by the install token', () => {
+  const pendingSso = (): DbUser => ({ id: 'kcu', email: 'realm.user@example.test', name: 'Realm User', role: 'VIEWER', status: 'PENDING', keycloakId: 'kc-sub', useKeycloakRole: true });
+  beforeEach(() => { process.env.KEYCLOAK_ENABLED = 'true'; users = [pendingSso()]; holder.current!.user = { id: 'kc-sub', email: 'realm.user@example.test', dbUserId: 'kcu' }; });
+
+  it('status tells the signed-in pending SSO account it may claim (its own email only), never the token', async () => {
+    const token = setup.issueInstallToken();
+    const r = await request(app).get('/setup/status').expect(200);
+    expect(r.body).toMatchObject({ needsSetup: true, claim: { email: 'realm.user@example.test' } });
+    expect(JSON.stringify(r.body)).not.toContain(token);
+  });
+  it('wrong or missing token → 403, account stays pending; no session → 401', async () => {
+    setup.issueInstallToken();
+    expect((await request(app).post('/setup/claim').send({ token: 'nope' }).expect(403)).body.code).toBe('INVALID_TOKEN');
+    expect(users[0]).toMatchObject({ role: 'VIEWER', status: 'PENDING' });
+    holder.current!.user = undefined;
+    await request(app).post('/setup/claim').send({ token: 'x' }).expect(401);
+  });
+  it('right token → ADMIN ACTIVE, DB-managed role, marked as setup-created, token consumed, session regenerated with the same identity', async () => {
+    const token = setup.issueInstallToken();
+    const r = await request(app).post('/setup/claim').send({ token }).expect(200);
+    expect(r.body).toEqual({ success: true, user: { email: 'realm.user@example.test' } });
+    expect(users[0]).toMatchObject({ role: 'ADMIN', status: 'ACTIVE', useKeycloakRole: false, createdBy: 'setup' });
+    expect(txLog).toEqual(['lock']);
+    expect(setup.hasInstallToken()).toBe(false);
+    expect(calls).toEqual(['regenerate:pre', 'save:pre-new:with-user']);
+    expect(holder.current!.user).toMatchObject({ dbUserId: 'kcu' });
+    expect(audits.at(-1)).toMatchObject({ action: 'CREATE', resourceType: 'Setup', userId: 'kcu' });
+    // replay: the install now has an admin
+    expect((await request(app).post('/setup/claim').send({ token }).expect(409)).body.code).toBe('SETUP_DONE');
+  });
+  it('anti-race: an admin appearing inside the transaction → 409 ADMIN_EXISTS, token kept', async () => {
+    const token = setup.issueInstallToken();
+    db.$transaction = async (fn) => { users.push({ id: 'race', email: 'race@example.test', name: null, role: 'ADMIN', status: 'ACTIVE' }); return fn({ user: model, $executeRaw: async () => 1 }); };
+    expect((await request(app).post('/setup/claim').send({ token }).expect(409)).body.code).toBe('ADMIN_EXISTS');
+    expect(users[0].status).toBe('PENDING');
+    expect(setup.hasInstallToken()).toBe(true);
+    db.$transaction = async (fn) => fn({ user: model, $executeRaw: async () => { txLog.push('lock'); return 1; } });
+  });
+  it('a local or emergency account cannot claim through this path', async () => {
+    const token = setup.issueInstallToken();
+    users = [{ ...pendingSso(), keycloakId: null }];
+    expect((await request(app).post('/setup/claim').send({ token }).expect(403)).body.code).toBe('NOT_CLAIMABLE');
   });
 });

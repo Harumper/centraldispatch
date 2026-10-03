@@ -5,14 +5,24 @@ import SetupInfo, { Field, StepError } from './SetupInfo';
 import { INPUT_CLASS, type StepProps } from './setupTypes';
 import type { AuthProviders } from '../../services/api';
 
-interface Props extends StepProps<'admin'> { auth: AuthProviders; onKeycloakLogin: () => void }
+interface Props extends StepProps<'admin'> { auth: AuthProviders; onKeycloakLogin: () => void; claimEmail?: string | null }
 
 /**
  * First administrator. Local auth on: email / name / password / install token (pasted from
  * the API container logs). Keycloak only: no form, the first SSO account becomes admin.
  */
-export default function StepAdmin({ values, onChange, error, auth, onKeycloakLogin }: Props) {
+export default function StepAdmin({ values, onChange, error, auth, onKeycloakLogin, claimEmail }: Props) {
   const { t } = useTranslation(['setup']);
+  // Signed in through Keycloak, still pending: the install token turns this account into the first admin.
+  if (claimEmail) {
+    return (
+      <div className="space-y-5">
+        <SetupInfo title={t('setup:admin.claimTitle')}><p>{t('setup:admin.claimInfo', { email: claimEmail })}</p></SetupInfo>
+        <StepError message={error} />
+        <TokenField value={values.token} onChange={(token) => onChange({ token })} />
+      </div>
+    );
+  }
   if (!auth.local) {
     return (
       <div className="space-y-5">
@@ -42,17 +52,25 @@ export default function StepAdmin({ values, onChange, error, auth, onKeycloakLog
           <input id="setup-confirm" type="password" required minLength={12} autoComplete="new-password" value={values.confirm} onChange={(e) => onChange({ confirm: e.target.value })} className={INPUT_CLASS} />
         </Field>
       </div>
-      <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
-        <p className="flex items-center gap-2 text-sm font-medium text-amber-300"><KeyIcon className="h-4 w-4" /> {t('setup:admin.tokenTitle')}</p>
-        <p className="text-xs text-content-secondary">{t('setup:admin.tokenHelp')}</p>
-        <pre className="text-xs bg-surface-tertiary rounded px-3 py-2 text-content-primary overflow-x-auto">docker logs traefik-manager-api 2&gt;&amp;1 | grep -A 3 FIRST-RUN</pre>
-        <Field id="setup-token" label={t('setup:admin.token')}>
-          <input id="setup-token" type="text" required autoComplete="off" spellCheck={false} value={values.token} onChange={(e) => onChange({ token: e.target.value.trim() })} className={`${INPUT_CLASS} font-mono`} />
-        </Field>
-      </div>
+      <TokenField value={values.token} onChange={(token) => onChange({ token })} />
       {auth.keycloak && (
         <p className="text-xs text-content-muted">{t('setup:admin.keycloakAlso')} <button type="button" onClick={onKeycloakLogin} className="text-primary-400 hover:text-primary-300 underline">{t('setup:admin.keycloakButton')}</button></p>
       )}
+    </div>
+  );
+}
+
+/** The install token box (pasted from the API container logs), shared by the local and Keycloak paths. */
+function TokenField({ value, onChange }: { value: string; onChange: (token: string) => void }) {
+  const { t } = useTranslation(['setup']);
+  return (
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+      <p className="flex items-center gap-2 text-sm font-medium text-amber-300"><KeyIcon className="h-4 w-4" /> {t('setup:admin.tokenTitle')}</p>
+      <p className="text-xs text-content-secondary">{t('setup:admin.tokenHelp')}</p>
+      <pre className="text-xs bg-surface-tertiary rounded px-3 py-2 text-content-primary overflow-x-auto">docker logs traefik-manager-api 2&gt;&amp;1 | grep -A 4 FIRST-RUN</pre>
+      <Field id="setup-token" label={t('setup:admin.token')}>
+        <input id="setup-token" type="text" required autoComplete="off" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value.trim())} className={`${INPUT_CLASS} font-mono`} />
+      </Field>
     </div>
   );
 }

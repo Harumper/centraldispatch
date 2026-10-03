@@ -17,7 +17,7 @@ const ADMIN = { id: 'u1', username: 'owner', role: 'ADMIN' };
 const signedIn = (role = 'ADMIN') => useAuthStore.setState({ isAuthenticated: true, isLoading: false, user: { ...ADMIN, role } } as never);
 
 const api = vi.hoisted(() => ({
-  setupApi: { status: vi.fn(), createAdmin: vi.fn(), complete: vi.fn() },
+  setupApi: { status: vi.fn(), createAdmin: vi.fn(), complete: vi.fn(), claim: vi.fn() },
   settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn() },
   traefikApi: { createInstance: vi.fn() },
 }));
@@ -115,6 +115,28 @@ describe('admin step', () => {
     expect(screen.queryByRole('button', { name: 'setup:actions.admin' })).not.toBeInTheDocument();
     await userEvent.click(btn);
     expect(login).toHaveBeenCalled();
+  });
+  it('Keycloak return on a fresh install (Lot S): the pending account is asked for the install token, claim → network step', async () => {
+    api.setupApi.status.mockResolvedValue({ needsSetup: true, setupCompleted: false, claim: { email: 'realm.user@x.test' }, auth: { keycloak: true, local: false } });
+    api.setupApi.claim.mockResolvedValue({ success: true, user: { email: 'realm.user@x.test' } });
+    renderWizard();
+    expect(await screen.findByText('setup:admin.claimTitle')).toBeInTheDocument();
+    expect(screen.queryByText('setup:admin.keycloakButton')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'setup:actions.claim' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('setup:admin.errors.tokenRequired');
+    expect(api.setupApi.claim).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText('setup:admin.token'), TOKEN);
+    await userEvent.click(screen.getByRole('button', { name: 'setup:actions.claim' }));
+    await waitFor(() => expect(api.setupApi.claim).toHaveBeenCalledWith(TOKEN));
+    expect(await screen.findByLabelText('setup:network.scrapeHost')).toBeInTheDocument();
+  });
+  it('claim refused (wrong token) → explicit error, still on the claim step', async () => {
+    api.setupApi.status.mockResolvedValue({ needsSetup: true, setupCompleted: false, claim: { email: 'realm.user@x.test' }, auth: { keycloak: true, local: false } });
+    api.setupApi.claim.mockImplementation(() => reject(403, { code: 'INVALID_TOKEN' }));
+    renderWizard();
+    await userEvent.type(await screen.findByLabelText('setup:admin.token'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'setup:actions.claim' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('setup:admin.errors.INVALID_TOKEN');
   });
   it('RESUME after a reload: admin exists (needsSetup false), setup not complete, admin signed in → network step', async () => {
     api.setupApi.status.mockResolvedValue({ needsSetup: false, setupCompleted: false, auth: { keycloak: false, local: true } });

@@ -9,8 +9,9 @@
  *     password / data preserved, audited;
  *  3. same email but unverified, or the account is already linked to ANOTHER
  *     Keycloak id                                           → REFUSE, audited, never rewrite;
- *  4. unknown email                                         → new user pending approval
- *     (the very first user of an empty install becomes admin, as before).
+ *  4. unknown email                                         → new user pending approval,
+ *     ALWAYS (no automatic promotion: on a fresh install the first admin is claimed with
+ *     the install token, POST /setup/claim — the token guards the SSO path too).
  * Linking on an unverified email would let anyone holding a Keycloak account with an
  * admin's address inherit that admin's row (account takeover).
  */
@@ -110,16 +111,15 @@ export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenInfo
       return { user, keycloakRoles };
     }
 
-    // 4. Unknown email: new account, pending approval (first user of an empty install = admin).
-    const isFirstUser = (await prisma.user.count()) === 0;
+    // 4. Unknown email: new account, pending approval — never promoted automatically.
     const user = await prisma.user.create({
       data: {
         keycloakId: sub, email, name: displayName,
-        role: isFirstUser ? 'ADMIN' : 'VIEWER', status: isFirstUser ? 'ACTIVE' : 'PENDING',
+        role: 'VIEWER', status: 'PENDING',
         keycloakRoles, useKeycloakRole: true, lastLoginAt: new Date(), lastLoginIp: clientIp, loginCount: 1,
       },
     });
-    console.log(`[Auth] New user created: ${user.email} (role: ${user.role}, status: ${user.status}, first: ${isFirstUser})`);
+    console.log(`[Auth] New user created: ${user.email} (role: ${user.role}, status: ${user.status})`);
     return { user, keycloakRoles };
   } catch (error) {
     console.error('[Auth] User sync error:', error);

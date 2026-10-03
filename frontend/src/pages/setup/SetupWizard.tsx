@@ -83,7 +83,21 @@ export default function SetupWizard() {
   // Target-based (never s + 1): a re-render triggered meanwhile by the auth store cannot skip a step.
   const advance = () => { const target = Math.min(step + 1, SETUP_STEPS.length - 1); setError(null); setBusy(false); setStep((s) => Math.max(s, target)); };
 
+  const runClaim = async () => {
+    if (!values.admin.token) return fail(t('setup:admin.errors.tokenRequired'));
+    try {
+      await setupApi.claim(values.admin.token);
+      await checkAuth();
+      setValues((v) => ({ ...v, admin: { ...v.admin, token: '' } }));
+      advance();
+    } catch (e: unknown) {
+      const r = (e as { response?: { status?: number; data?: { code?: string } } }).response;
+      const code = r?.status === 429 ? 'RATE_LIMITED' : r?.data?.code ?? '';
+      fail(['RATE_LIMITED', 'INVALID_TOKEN', 'NOT_CLAIMABLE', 'ADMIN_EXISTS', 'SETUP_DONE'].includes(code) ? t(`setup:admin.errors.${code}`) : getApiErrorMessage(e, t('setup:admin.errors.generic')));
+    }
+  };
   const runAdmin = async () => {
+    if (status.data?.claim) return runClaim();
     const a = values.admin;
     if (!a.email.trim() || !a.name.trim()) return fail(t('setup:admin.errors.required'));
     if (a.password !== a.confirm) return fail(t('setup:admin.errors.mismatch'));
@@ -154,14 +168,14 @@ export default function SetupWizard() {
   if (status.isPending || authLoading) return <div className="min-h-screen flex items-center justify-center bg-surface-primary" role="status"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500" /></div>;
   const auth = status.data?.auth ?? { keycloak: false, local: true };
   const content: Record<SetupStepKey, ReactElement> = {
-    admin: <StepAdmin values={values.admin} onChange={patch('admin')} error={error} auth={auth} onKeycloakLogin={login} />,
+    admin: <StepAdmin values={values.admin} onChange={patch('admin')} error={error} auth={auth} onKeycloakLogin={login} claimEmail={status.data?.claim?.email ?? null} />,
     network: <StepNetwork values={values.network} onChange={patch('network')} error={error} />,
     acme: <StepAcme values={values.acme} onChange={patch('acme')} error={error} />,
     master: <StepMaster values={values.master} onChange={patch('master')} error={error} />,
     done: <StepDone masterName={masterName} skipped={skipped} onGo={(target) => { if (!busy && !isSettling()) { setBusy(true); void finish(target); } }} />,
   };
   const skippable = current === 'network' || current === 'acme';
-  const keycloakOnlyAdmin = current === 'admin' && !auth.local;
+  const keycloakOnlyAdmin = current === 'admin' && !auth.local && !status.data?.claim;
 
   return (
     <div className="min-h-screen bg-surface-primary p-4 sm:p-8">
@@ -180,7 +194,7 @@ export default function SetupWizard() {
               )}
               {!keycloakOnlyAdmin && (
                 <button key={current} type="submit" disabled={busy || settling} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
-                  {busy ? t('common:saving') : t(`setup:actions.${current}`)}
+                  {busy ? t('common:saving') : t(current === 'admin' && status.data?.claim ? 'setup:actions.claim' : `setup:actions.${current}`)}
                 </button>
               )}
             </div>

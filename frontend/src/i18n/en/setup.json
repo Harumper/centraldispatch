@@ -14,7 +14,8 @@
     "network": "Save and continue",
     "acme": "Save and continue",
     "master": "Create the Master",
-    "done": "Go to the dashboard"
+    "done": "Go to the dashboard",
+    "claim": "Become administrator"
   },
   "common": {
     "later": "Configure later",
@@ -34,7 +35,7 @@
     "tokenHelp": "To prove you operate this server, paste the install token the API printed in its logs at startup. Retrieve it with:",
     "token": "Install token",
     "keycloakTitle": "Keycloak handles sign-in",
-    "keycloakOnly": "Local password login is disabled on this server. Sign in with Keycloak: the first account that signs in becomes the administrator, then come back here to finish the setup.",
+    "keycloakOnly": "Local password login is disabled on this server. Sign in with Keycloak, then come back here and paste the install token to become the first administrator.",
     "keycloakButton": "Sign in with Keycloak",
     "keycloakAlso": "Keycloak is also enabled: you can instead",
     "errors": {
@@ -50,8 +51,11 @@
       "LOCAL_AUTH_DISABLED": "Password login is disabled here: use Keycloak.",
       "RATE_LIMITED": "Too many attempts. Wait a few minutes and try again.",
       "generic": "Could not create the administrator.",
-      "required": "Email and name are required."
-    }
+      "required": "Email and name are required.",
+      "NOT_CLAIMABLE": "This account cannot claim the administrator role."
+    },
+    "claimTitle": "Signed in with Keycloak",
+    "claimInfo": "You are signed in as {{email}}. This account is pending: paste the install token to make it the first administrator. Without the token, nobody — not even the first person to sign in — becomes administrator."
   },
   "network": {
     "infoTitle": "How traffic reaches your services",

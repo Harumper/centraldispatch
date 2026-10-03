@@ -15,8 +15,9 @@ import { isLocalAuthEnabled } from '../config/secrets.js';
 import { devModeAuth } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
-import { SetupAdminSchema } from '../schemas/setup.js';
-import { needsSetup, isSetupCompleted, createFirstAdmin, completeSetup, type SetupFailure } from '../services/setupService.js';
+import { SetupAdminSchema, SetupClaimSchema } from '../schemas/setup.js';
+import { needsSetup, isSetupCompleted, createFirstAdmin, completeSetup, claimableAccount, claimAdminWithToken, type SetupFailure, type ClaimFailure } from '../services/setupService.js';
+import { hasUsableAdmin } from '../utils/adminUsable.js';
 import { establishSession } from './auth/session.js';
 
 /** 5 first-admin attempts per 15 min per IP: a token is 32 random chars, brute force is hopeless anyway. */
@@ -35,10 +36,11 @@ const MESSAGE: Record<SetupFailure, string> = {
 export function createSetupRouter({ adminLimiter = setupAdminLimiter }: { adminLimiter?: RequestHandler } = {}) {
 const router = Router();
 
-router.get('/status', async (_req, res) => {
+router.get('/status', async (req, res) => {
   try {
-    const [pending, completed] = await Promise.all([needsSetup(), isSetupCompleted()]);
-    res.json({ needsSetup: pending, setupCompleted: completed, auth: { keycloak: process.env.KEYCLOAK_ENABLED === 'true', local: isLocalAuthEnabled() } });
+    const [pending, completed, claimable] = await Promise.all([needsSetup(), isSetupCompleted(), claimableAccount(req.session?.user?.dbUserId)]);
+    // claim: the caller is a signed-in pending Keycloak account that may claim admin with the token (its own email only).
+    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: process.env.KEYCLOAK_ENABLED === 'true', local: isLocalAuthEnabled() } });
   } catch (error) {
     console.error('[setup] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read setup status' });
@@ -47,7 +49,7 @@ router.get('/status', async (_req, res) => {
 
 router.post('/admin', adminLimiter, validateBody(SetupAdminSchema), async (req, res) => {
   try {
-    if (!isLocalAuthEnabled()) return res.status(403).json({ error: 'Local login is disabled: the first Keycloak account becomes administrator', code: 'LOCAL_AUTH_DISABLED' });
+    if (!isLocalAuthEnabled()) return res.status(403).json({ error: 'Local login is disabled: sign in with Keycloak, then claim admin with the install token', code: 'LOCAL_AUTH_DISABLED' });
     if (!(await needsSetup())) return res.status(409).json({ error: 'Setup already done', code: 'SETUP_DONE' });
     const { email, name, password, token } = req.body as { email: string; name: string; password: string; token: string };
     const result = await createFirstAdmin({ email, name, password, token }, req.ip);
@@ -63,8 +65,32 @@ router.post('/admin', adminLimiter, validateBody(SetupAdminSchema), async (req, 
   }
 });
 
+router.post('/claim', adminLimiter, validateBody(SetupClaimSchema), async (req, res) => {
+  try {
+    const dbUserId = req.session?.user?.dbUserId;
+    if (!dbUserId) return res.status(401).json({ error: 'Sign in with Keycloak first', code: 'AUTH_REQUIRED' });
+    if (!(await needsSetup())) return res.status(409).json({ error: 'Setup already done', code: 'SETUP_DONE' });
+    const result = await claimAdminWithToken(dbUserId, (req.body as { token: string }).token, req.ip);
+    if (!result.ok) {
+      const map: Record<ClaimFailure, [number, string]> = {
+        INVALID_TOKEN: [403, 'Invalid install token (see the API container logs)'], NOT_CLAIMABLE: [403, 'This account cannot claim the administrator role'], ADMIN_EXISTS: [409, 'An administrator already exists'],
+      };
+      return res.status(map[result.code][0]).json({ error: map[result.code][1], code: result.code });
+    }
+    // Privilege change: new session id, same identity and Keycloak tokens.
+    const prev = { user: req.session.user!, tokens: req.session.tokens };
+    await establishSession(req, () => { req.session.user = prev.user; req.session.tokens = prev.tokens; });
+    res.json({ success: true, user: { email: result.user.email } });
+  } catch (error) {
+    console.error('[setup] admin claim failed:', (error as Error).message);
+    res.status(500).json({ error: 'Failed to claim the administrator role' });
+  }
+});
+
 router.post('/complete', devModeAuth, requirePermission('settings:write'), async (req, res) => {
   try {
+    // Never close the setup without an administrator able to sign in (Lot C notion).
+    if (!(await hasUsableAdmin())) return res.status(409).json({ error: 'No administrator can sign in with the current login settings', code: 'NO_USABLE_ADMIN' });
     const me = req.session!.user!;
     const at = await completeSetup({ id: me.dbUserId ?? me.id, email: me.email, ip: req.ip });
     res.json({ success: true, setupCompletedAt: at.toISOString() });

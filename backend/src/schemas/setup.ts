@@ -10,3 +10,8 @@ export const SetupAdminSchema = z.object({
 }).strict();
 
 export type SetupAdminInput = z.infer<typeof SetupAdminSchema>;
+
+/** A signed-in pending Keycloak account claims the first-admin role with the install token. */
+export const SetupClaimSchema = z.object({
+  token: z.string().trim().min(1).max(256),
+}).strict();

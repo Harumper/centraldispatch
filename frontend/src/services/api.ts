@@ -299,13 +299,15 @@ export const authApi = {
 };
 
 /** needsSetup = no admin yet; setupCompleted = wizard finished (an admin may exist mid-wizard). */
-export interface SetupStatus { needsSetup: boolean; setupCompleted: boolean; auth: AuthProviders }
+/** claim: set when the caller is a signed-in pending Keycloak account that may claim admin with the install token. */
+export interface SetupStatus { needsSetup: boolean; setupCompleted: boolean; claim?: { email: string } | null; auth: AuthProviders }
 export interface SetupAdminInput { email: string; name: string; password: string; token: string }
 
 export const setupApi = {
   /** Public: whether the first-run wizard must run. */
   status: (): Promise<SetupStatus> => api.get('/setup/status').then(r => r.data),
   createAdmin: (data: SetupAdminInput): Promise<LoginResponse> => api.post('/setup/admin', data).then(r => r.data),
+  claim: (token: string): Promise<{ success: boolean; user: { email: string } }> => api.post('/setup/claim', { token }).then(r => r.data),
   complete: (): Promise<{ success: boolean; setupCompletedAt: string }> => api.post('/setup/complete').then(r => r.data),
 };
 

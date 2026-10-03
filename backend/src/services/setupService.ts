@@ -15,10 +15,9 @@
 import crypto from 'crypto';
 import prisma from '../config/database.js';
 import { getSettings, refreshSettings } from './appSettingsService.js';
-import { EMERGENCY_EMAIL } from './emergencyAccess.js';
+import { EMERGENCY_EMAIL } from '../config/emergencyAccount.js';
 import { hashPassword, passwordRejection } from '../utils/password.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
-import { isLocalAuthEnabled } from '../config/secrets.js';
 
 export type SetupFailure = 'INVALID_TOKEN' | 'WEAK_PASSWORD' | 'ADMIN_EXISTS' | 'EMAIL_TAKEN';
 export type SetupResult =
@@ -88,20 +87,17 @@ export function clearInstallToken(): void {
   tokenHash = null;
 }
 
-/** Boot hook: print the token (or the Keycloak hint) while setup is needed. */
+/** Boot hook: print the token while setup is needed — it guards BOTH first-admin paths (local and SSO). */
 export async function announceInstallToken(log: (line: string) => void = console.log): Promise<void> {
   try {
     if (!(await needsSetup())) return;
-    if (!isLocalAuthEnabled()) {
-      log('[setup] FIRST RUN — no administrator yet. Local login is disabled: sign in with Keycloak, the first account becomes administrator.');
-      return;
-    }
     const token = issueInstallToken();
     log([
       '',
       '╔══════════════════════════════════════════════════════════════════════╗',
       '║  FIRST-RUN SETUP — no administrator exists yet.                      ║',
-      '║  Open the UI and create the first administrator with this token:     ║',
+      '║  Open the UI and create (or, after a Keycloak sign-in, claim) the    ║',
+      '║  first administrator with this token:                                ║',
       `║    ${token.padEnd(66)}║`,
       '║  Single use. A restart prints a new one until an admin is created.   ║',
       '╚══════════════════════════════════════════════════════════════════════╝',
@@ -150,6 +146,45 @@ export async function createFirstAdmin(input: FirstAdminInput, ip?: string): Pro
   await logAudit({ action: AuditAction.CREATE, category: AuditCategory.AUTH, resourceType: 'Setup', resourceId: outcome.user.id, resourceName: outcome.user.email,
     userId: outcome.user.id, userEmail: outcome.user.email, userIp: ip ?? null, message: 'First administrator created with the install token' });
   console.log(`[setup] First administrator created: ${outcome.user.email}`);
+  return outcome;
+}
+
+/** A signed-in Keycloak account still pending while setup is needed: it may claim admin with the token. */
+export async function claimableAccount(dbUserId: string | undefined): Promise<{ id: string; email: string } | null> {
+  if (!dbUserId || !(await needsSetup())) return null;
+  const u = await prisma.user.findUnique({ where: { id: dbUserId } });
+  if (!u || u.status !== 'PENDING' || !u.keycloakId || u.email === EMERGENCY_EMAIL) return null;
+  return { id: u.id, email: u.email };
+}
+
+export type ClaimFailure = 'INVALID_TOKEN' | 'NOT_CLAIMABLE' | 'ADMIN_EXISTS';
+
+/**
+ * Promote the signed-in pending Keycloak account to the first administrator: token first,
+ * then a transaction serialized with createFirstAdmin (same advisory lock) that refuses when
+ * an active admin exists. The role is managed in the database (useKeycloakRole=false) so a
+ * realm role can never silently demote the only admin. Token consumed on success.
+ */
+export async function claimAdminWithToken(dbUserId: string, token: string, ip?: string): Promise<{ ok: true; user: { id: string; email: string } } | { ok: false; code: ClaimFailure }> {
+  if (!verifyInstallToken(token)) {
+    await logAudit({ action: AuditAction.LOGIN_FAILED, category: AuditCategory.AUTH, resourceType: 'Setup', resourceId: dbUserId,
+      userId: dbUserId, userIp: ip ?? null, message: 'First-admin claim refused: invalid install token' });
+    return { ok: false, code: 'INVALID_TOKEN' };
+  }
+  const outcome = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${FIRST_ADMIN_LOCK})`;
+    const admins = await tx.user.count({ where: { role: 'ADMIN', status: 'ACTIVE', email: { not: EMERGENCY_EMAIL } } });
+    if (admins > 0) return { ok: false as const, code: 'ADMIN_EXISTS' as const };
+    const u = await tx.user.findUnique({ where: { id: dbUserId } });
+    if (!u || u.status !== 'PENDING' || !u.keycloakId || u.email === EMERGENCY_EMAIL) return { ok: false as const, code: 'NOT_CLAIMABLE' as const };
+    const user = await tx.user.update({ where: { id: u.id }, data: { role: 'ADMIN', status: 'ACTIVE', useKeycloakRole: false, createdBy: SETUP_CREATOR } });
+    return { ok: true as const, user: { id: user.id, email: user.email } };
+  });
+  if (!outcome.ok) return outcome;
+  clearInstallToken();
+  await logAudit({ action: AuditAction.CREATE, category: AuditCategory.AUTH, resourceType: 'Setup', resourceId: outcome.user.id, resourceName: outcome.user.email,
+    userId: outcome.user.id, userEmail: outcome.user.email, userIp: ip ?? null, message: 'First administrator claimed through Keycloak with the install token' });
+  console.log(`[setup] First administrator claimed via Keycloak: ${outcome.user.email}`);
   return outcome;
 }
 
