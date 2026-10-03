@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon } from '@heroicons/react/24/outline';
 import SetupInfo, { Field, StepError } from './SetupInfo';
 import TopologyDiagram from '../../components/topology/TopologyDiagram';
+import HostPortWarning from '../../components/HostPortWarning';
+import useHostPortConflicts from '../../hooks/useHostPortConflicts';
 import { INPUT_CLASS, type CreatedMaster, type StepProps } from './setupTypes';
 
 interface Props extends StepProps<'master'> { created: CreatedMaster | null }
@@ -10,6 +12,7 @@ interface Props extends StepProps<'master'> { created: CreatedMaster | null }
 /** First Traefik instance: always a Master (the entry point, it can serve domains alone); dispatchers come later. */
 export default function StepMaster({ values, onChange, error, created }: Props) {
   const { t } = useTranslation(['setup']);
+  const hostConflicts = useHostPortConflicts([values.httpPort, values.httpsPort], { enabled: !created });
   return (
     <div className="space-y-5">
       <SetupInfo title={t('setup:master.infoTitle')}>
@@ -32,6 +35,7 @@ export default function StepMaster({ values, onChange, error, created }: Props) 
               <input id="setup-https" type="number" min={1} max={65535} required value={values.httpsPort} onChange={(e) => onChange({ httpsPort: e.target.value })} className={INPUT_CLASS} />
             </Field>
           </div>
+          <HostPortWarning conflicts={hostConflicts} />
           <p className="text-xs text-content-muted">{t('setup:master.portsHint')}</p>
           <p className="text-xs text-content-muted">{t('setup:master.networkNote')}</p>
           <label className="flex items-start gap-2 cursor-pointer">

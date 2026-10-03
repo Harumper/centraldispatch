@@ -84,7 +84,8 @@
       "nameInvalid": "Nom : lettres, chiffres, tirets et tirets bas uniquement.",
       "ports": "Les ports doivent être compris entre 1 et 65535 et différents.",
       "createFailed": "Impossible de créer l'instance Master.",
-      "startFailed": "Le Master a été créé mais n'a pas pu démarrer."
+      "startFailed": "Le Master a été créé mais n'a pas pu démarrer.",
+      "portsTaken": "Port(s) {{ports}} déjà utilisé(s) sur cet hôte par {{owners}}. Choisissez d'autres ports, ou décochez « Démarrer le Master maintenant »."
     },
     "networkNote": "Pas de réseau Docker à choisir : CentralDispatch crée et relie lui-même les réseaux entre le Master, ses dispatchers et vos services.",
     "startNow": "Démarrer le Master maintenant",

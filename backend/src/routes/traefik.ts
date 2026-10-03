@@ -12,6 +12,7 @@ import acmeRouter from './traefik/acme.js'; // EXP02-ACME (B2 staging run)
 import statsRouter from './traefik/stats.js'; // canvas: live Docker stats per container
 import metricsRouter from './traefik/metrics.js'; // canvas: Traefik flow metrics per edge
 import eventsRouter from './traefik/events.js'; // SSE: topology change notifications
+import hostPortsRouter from './traefik/hostPorts.js'; // ports taken on the Docker host (all containers)
 
 const router = Router();
 
@@ -26,6 +27,7 @@ router.use('/', configRouter);
 router.use('/', discoveryRouter);
 router.use('/', wafRouter);
 router.use('/', versionsRouter);
+router.use('/', hostPortsRouter);
 router.use('/', acmeRouter); // EXP02-ACME
 
 export default router;

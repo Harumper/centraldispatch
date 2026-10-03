@@ -7,7 +7,13 @@ import { getApiErrorMessage } from '../../lib/apiError';
 import { ACME_PRODUCTION, ACME_STAGING } from '../../lib/acmeServer';
 import { passwordProblem } from '../../lib/passwordStrength';
 import { useTourStore } from '../../onboarding/tourStore';
+import { takenHostPorts, type HostPortUse } from '../../lib/hostPorts';
 import { INSTANCE_NAME_RE, type CreatedMaster, type SetupValues, type StartResult } from './setupTypes';
+
+/** Fresh lookup of the host ports already in use; a failed lookup never blocks (the deploy re-checks). */
+async function hostPortsTaken(ports: number[]): Promise<HostPortUse[]> {
+  try { return takenHostPorts(((await traefikApi.getHostPorts()).data as { ports: HostPortUse[] }).ports, ports); } catch { return []; }
+}
 
 const ADMIN_ERROR_CODES = new Set(['INVALID_TOKEN', 'WEAK_PASSWORD', 'ADMIN_EXISTS', 'EMAIL_TAKEN', 'SETUP_DONE', 'LOCAL_AUTH_DISABLED', 'NOT_CLAIMABLE', 'RATE_LIMITED']);
 
@@ -73,6 +79,11 @@ export function useSetupActions(d: Deps) {
     if (!INSTANCE_NAME_RE.test(m.name.trim())) return d.fail(t('setup:master.errors.nameInvalid'));
     const httpPort = Number(m.httpPort), httpsPort = Number(m.httpsPort);
     if (!(httpPort >= 1 && httpPort <= 65535 && httpsPort >= 1 && httpsPort <= 65535) || httpPort === httpsPort) return d.fail(t('setup:master.errors.ports'));
+    // Starting now on a port another container holds would fail: say so before creating anything.
+    if (m.startNow) {
+      const taken = await hostPortsTaken([httpPort, httpsPort]);
+      if (taken.length > 0) return d.fail(t('setup:master.errors.portsTaken', { ports: taken.map((p) => p.port).join(', '), owners: [...new Set(taken.map((p) => p.instance ?? p.container))].join(', ') }));
+    }
     let id: string;
     try {
       const r = await traefikApi.createInstance({ name: m.name.trim(), role: 'MASTER', parentId: null, httpPort, httpsPort, dockerEnabled: false });

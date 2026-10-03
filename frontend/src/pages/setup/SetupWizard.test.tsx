@@ -21,7 +21,7 @@ const signedIn = (role = 'ADMIN') => useAuthStore.setState({ isAuthenticated: tr
 const api = vi.hoisted(() => ({
   setupApi: { status: vi.fn(), createAdmin: vi.fn(), complete: vi.fn(), claim: vi.fn() },
   settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn() },
-  traefikApi: { createInstance: vi.fn(), getInstances: vi.fn(), deploy: vi.fn() },
+  traefikApi: { createInstance: vi.fn(), getInstances: vi.fn(), deploy: vi.fn(), getHostPorts: vi.fn() },
 }));
 vi.mock('../../services/api', () => api);
 vi.mock('../../stores/authStore', async () => {
@@ -78,6 +78,7 @@ beforeEach(() => {
   api.traefikApi.getInstances.mockResolvedValue({ data: [] });
   api.traefikApi.createInstance.mockResolvedValue({ data: { id: 'm1' } });
   api.traefikApi.deploy.mockResolvedValue({ data: {} });
+  api.traefikApi.getHostPorts.mockResolvedValue({ data: { ports: [] } });
   api.setupApi.complete.mockResolvedValue({ success: true, setupCompletedAt: 'now' });
 });
 
@@ -183,6 +184,18 @@ describe('Master step, back-navigation, start option, completion', () => {
     renderWizard(); await toMaster();
     await next('setup:actions.master');
     expect(await screen.findByTestId('start-result')).toHaveTextContent(/setup:done.start.failed:/);
+  });
+  it('a port held by another container: warned on the step, start ticked → refused before creating; unticked → created', async () => {
+    api.traefikApi.getHostPorts.mockResolvedValue({ data: { ports: [{ port: 80, proto: 'tcp', container: 'other-proxy', instance: null }] } });
+    renderWizard(); await toMaster();
+    expect(await screen.findByTestId('host-port-warning')).toBeInTheDocument();
+    await next('setup:actions.master');
+    expect(await screen.findByText('setup:master.errors.portsTaken')).toBeInTheDocument();
+    expect(api.traefikApi.createInstance).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByLabelText(/setup:master.startNow/));
+    await next('setup:actions.master');
+    expect(await screen.findByTestId('start-result')).toHaveTextContent('setup:done.start.notRequested');
+    expect(api.traefikApi.createInstance).toHaveBeenCalledTimes(1);
   });
   it('back from done → Master shows the created one, "Continue" never creates a second; back → certificates keeps the email', async () => {
     renderWizard(); await toMaster();

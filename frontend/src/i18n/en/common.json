@@ -125,5 +125,11 @@
       "full": "Full",
       "fullDesc": "all metadata (TLS, certs, backends...)"
     }
+  },
+  "hostPorts": {
+    "taken": "Port {{port}} is already used on this host by {{owner}}.",
+    "ownerInstance": "the instance \"{{name}}\"",
+    "ownerContainer": "the container \"{{name}}\"",
+    "hint": "Choose other ports, or free this one, before deploying."
   }
 }

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { TraefikInstance, InstanceVersionInfo } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
 import WafFormFields from './WafFormFields';
+import HostPortWarning from '../../components/HostPortWarning';
+import useHostPortConflicts from '../../hooks/useHostPortConflicts';
 
 interface ConfigSectionProps {
   instance: TraefikInstance;
@@ -39,6 +41,8 @@ export default function ConfigSection({
   instance, formData, setFormData, isEditing, onStartEdit, onCancel, onSubmit, masterInstances, isPending, versionInfo, updateAvailable,
 }: ConfigSectionProps) {
   const { t } = useTranslation(['containers', 'common']);
+  // Its own container is excluded: keeping its current ports is never a conflict.
+  const hostConflicts = useHostPortConflicts([formData.httpPort, formData.httpsPort, formData.dashboardPort], { excludeInstanceId: instance.id, enabled: isEditing && formData.role === 'MASTER' });
   const parentName = instance.parentId ? masterInstances.find(m => m.id === instance.parentId)?.name || 'Unknown' : 'Standalone';
 
   const deployed = !!versionInfo?.image;
@@ -104,6 +108,7 @@ export default function ConfigSection({
                 <input type="number" value={formData.dashboardPort} onChange={e => setFormData({ ...formData, dashboardPort: e.target.value })} className={inputCls} /></div>
             </div>
           )}
+          {formData.role === 'MASTER' && <HostPortWarning conflicts={hostConflicts} />}
           {/* C1/W2: only the WAF enable flag is written here (PATCH /waf/settings in
               InstanceDetail.handleSubmit); mode/level are edited on /waf/:id. */}
           {formData.role === 'DISPATCHER' && (

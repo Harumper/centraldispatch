@@ -5,6 +5,8 @@ import type { TraefikInstance, TraefikRole } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
 import WafFormFields from './WafFormFields';
 import DockerProviderFields from './DockerProviderFields';
+import HostPortWarning from '../../components/HostPortWarning';
+import useHostPortConflicts from '../../hooks/useHostPortConflicts';
 
 interface InstanceFormFieldsProps {
   formData: InstanceFormData;
@@ -25,6 +27,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
   const isDispatcher = formData.role === 'DISPATCHER';
   const internal = isDispatcher && !formData.standalone;
   const exposed = formData.role === 'MASTER' || (isDispatcher && formData.standalone);
+  const hostConflicts = useHostPortConflicts([formData.httpPort, formData.httpsPort, formData.dashboardPort], { enabled: exposed });
 
   return (
     <div className="space-y-4">
@@ -91,6 +94,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
           </div>
         </div>
       )}
+      {exposed && <HostPortWarning conflicts={hostConflicts} />}
 
       <DockerProviderFields formData={formData} setFormData={setFormData} />
 

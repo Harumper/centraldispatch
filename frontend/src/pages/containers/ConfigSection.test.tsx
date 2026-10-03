@@ -11,6 +11,8 @@ import { INITIAL_FORM_DATA } from './instanceFormTypes';
 import type { TraefikInstance, InstanceVersionInfo } from '../../types/models';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+// Host-port lookup (React Query) is covered by HostPortWarning tests; not this block's concern.
+vi.mock('../../hooks/useHostPortConflicts', () => ({ default: () => [] }));
 
 const instance = {
   id: 'i1', name: 'beta', role: 'DISPATCHER', status: 'RUNNING', containerName: 'traefik-beta',

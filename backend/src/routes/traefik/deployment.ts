@@ -7,6 +7,7 @@ import validationService from '../../services/validationService.js';
 import { startUpdateJob } from '../../services/containerUpdateService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { parsePortInUse, portInUseBody } from '../../services/traefik/portBindings.js';
+import { hostPortPrecheck } from '../../services/traefik/hostPorts.js';
 
 const router = Router();
 
@@ -95,6 +96,10 @@ router.post('/instances/:id/deploy', requirePermission('traefik:deploy'), async 
         console.log(`[Deploy] Warnings for instance ${id}:`, validation.warnings);
       }
     }
+
+    // Before trying the bind: a port held by ANY running container (ours or foreign) → readable 409.
+    const hostConflict = await hostPortPrecheck(instance);
+    if (hostConflict) return res.status(409).json(hostConflict);
 
     const result = await traefikService.deployInstance(id);
 
