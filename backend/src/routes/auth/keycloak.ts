@@ -4,7 +4,6 @@
  * Uses openid-client v6 functional API
  */
 import * as client from 'openid-client';
-import prisma from '../../config/database.js';
 
 let keycloakConfig: client.Configuration | null = null;
 
@@ -99,99 +98,5 @@ export async function revokeToken(
   }
 }
 
-/**
- * Sync user from Keycloak to local database
- */
-interface KeycloakUserInfo {
-  sub: string;
-  email?: string;
-  name?: string;
-  preferred_username?: string;
-  [key: string]: unknown;
-}
-
-interface TokenInfo {
-  access_token?: string;
-  refresh_token?: string;
-  id_token?: string;
-  expires_at?: number;
-  [key: string]: unknown;
-}
-
-export async function syncUserFromKeycloak(userinfo: KeycloakUserInfo, tokenInfo: TokenInfo, clientIp: string) {
-  try {
-    let keycloakRoles: string[] = [];
-
-    if (tokenInfo?.access_token) {
-      try {
-        const tokenPayload = JSON.parse(
-          Buffer.from(tokenInfo.access_token.split('.')[1], 'base64').toString()
-        );
-
-        if (tokenPayload.realm_access?.roles) {
-          keycloakRoles = [...tokenPayload.realm_access.roles];
-        }
-
-        const clientId = process.env.KEYCLOAK_CLIENT_ID || '';
-        if (clientId && tokenPayload.resource_access?.[clientId]?.roles) {
-          keycloakRoles = [...keycloakRoles, ...tokenPayload.resource_access[clientId].roles];
-        }
-      } catch (e) {
-        console.error('[Auth] Failed to decode token for roles:', (e as Error).message);
-      }
-    }
-
-    // V-fix: lower-cased to match manually pre-approved rows whatever the case typed
-    const email = String(userinfo.email ?? '').trim().toLowerCase();
-    const sub = userinfo.sub;
-    const displayName = (userinfo.name || userinfo.preferred_username) as string | undefined;
-
-    let user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { keycloakId: sub },
-          { email }
-        ]
-      }
-    });
-
-    if (user) {
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          keycloakId: sub,
-          name: displayName || user.name,
-          keycloakRoles,
-          lastLoginAt: new Date(),
-          lastLoginIp: clientIp,
-          loginCount: { increment: 1 }
-        }
-      });
-      console.log(`[Auth] User updated: ${user.email} (role: ${user.role}, status: ${user.status})`);
-    } else {
-      const userCount = await prisma.user.count();
-      const isFirstUser = userCount === 0;
-
-      user = await prisma.user.create({
-        data: {
-          keycloakId: sub,
-          email,
-          name: displayName,
-          role: isFirstUser ? 'ADMIN' : 'VIEWER',
-          status: isFirstUser ? 'ACTIVE' : 'PENDING',
-          keycloakRoles,
-          useKeycloakRole: true,
-          lastLoginAt: new Date(),
-          lastLoginIp: clientIp,
-          loginCount: 1
-        }
-      });
-      console.log(`[Auth] New user created: ${user.email} (role: ${user.role}, status: ${user.status}, first: ${isFirstUser})`);
-    }
-
-    return { user, keycloakRoles };
-  } catch (error) {
-    console.error('[Auth] User sync error:', error);
-    return { user: null, keycloakRoles: [] };
-  }
-}
+// The Keycloak → user mapping (with the verified-email linking rules) lives in its own service.
+export { syncUserFromKeycloak } from '../../services/keycloakUserSync.js';

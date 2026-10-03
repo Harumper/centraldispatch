@@ -9,6 +9,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
+const syncResult: { value: Record<string, unknown> } = { value: {} };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: { user: { findFirst: async () => null, findUnique: async () => null } } }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: { CREATE: 'CREATE' }, AuditCategory: { AUTH: 'AUTH' } }));
 jest.unstable_mockModule('../src/middleware/validateBody.js', () => ({ validateBody: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
@@ -19,7 +20,7 @@ jest.unstable_mockModule('../src/services/emergencyAccess.js', () => ({
 }));
 jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({
   getKeycloakConfig: async () => ({ issuer: 'x' }),
-  syncUserFromKeycloak: async () => ({ user: { id: 'u-kc', status: 'ACTIVE' }, keycloakRoles: ['traefik-admin'] }),
+  syncUserFromKeycloak: async () => syncResult.value,
   getApiUrl: () => 'http://api', getFrontendUrl: () => 'http://front',
   generateCodeVerifier: () => 'v', generateCodeChallenge: async () => 'c', buildAuthorizationUrl: () => 'http://kc',
   handleCallback: async () => ({ access_token: 'at', refresh_token: 'rt', expires_in: 60 }),
@@ -53,7 +54,7 @@ function app(initial: FakeSession) {
   return a;
 }
 
-beforeEach(() => { calls.length = 0; regenerateFails = false; });
+beforeEach(() => { calls.length = 0; regenerateFails = false; syncResult.value = { user: { id: 'u-kc', status: 'ACTIVE' }, keycloakRoles: ['traefik-admin'] }; });
 
 describe('Keycloak callback', () => {
   it('regenerates, writes user+tokens on the NEW session, saves, then redirects', async () => {
@@ -77,6 +78,20 @@ describe('Keycloak callback', () => {
     expect(res.headers.location).toMatch(/^http:\/\/front\/login\?error=/);
     expect(old.user).toBeUndefined();
     expect(calls).toEqual(['regenerate:sid-old']);
+  });
+});
+
+describe('Keycloak callback — refused link (Lot B)', () => {
+  it('unverified email / account conflict → redirect to /login?error=<reason>, session never regenerated nor written', async () => {
+    for (const refused of ['email_unverified', 'account_conflict']) {
+      calls.length = 0;
+      syncResult.value = { user: null, keycloakRoles: ['traefik-admin'], refused };
+      const old = makeSession('old', { codeVerifier: 'v' });
+      const res = await request(app(old)).get('/auth/callback?code=abc').expect(302);
+      expect(res.headers.location).toBe(`http://front/login?error=${refused}`);
+      expect(calls).toEqual([]);
+      expect(sessions.every(s => !s.user)).toBe(true);
+    }
   });
 });
 

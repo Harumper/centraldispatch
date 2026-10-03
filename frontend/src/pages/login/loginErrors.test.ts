@@ -27,6 +27,8 @@ describe('loginErrorMessage', () => {
 describe('query-param banners', () => {
   it('callback errors: known → own key, unknown → default, absent → null', () => {
     expect(callbackErrorKey('session_lost')).toBe('auth:callbackErrors.session_lost');
+    // Lot B refusals each get their own explanation
+    for (const c of ['email_unverified', 'account_conflict', 'email_missing']) expect(callbackErrorKey(c)).toBe(`auth:callbackErrors.${c}`);
     expect(callbackErrorKey('auth_failed')).toBe('auth:callbackErrors.default');
     expect(callbackErrorKey(null)).toBeNull();
   });

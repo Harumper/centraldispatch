@@ -322,6 +322,10 @@ export interface User {
   mustChangePassword?: boolean;
   /** Computed by GET /users/:id (the hash itself never leaves the server). */
   hasLocalPassword?: boolean;
+  /** Derived from the credentials the account carries (never stored). */
+  authProvider?: 'local' | 'sso' | 'linked' | 'pending_sso' | 'none' | 'emergency';
+  /** Role an SSO session gets (Keycloak roles when useKeycloakRole); a password session always gets `role`. */
+  ssoRole?: UserRole;
   createdBy?: string | null;
   notes?: string | null;
   createdAt: string;

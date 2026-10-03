@@ -50,20 +50,25 @@ export async function getEffectiveRole(user: SessionUser): Promise<string | null
 export async function getEffectiveAccess(user: SessionUser): Promise<EffectiveAccess> {
   if (!user) return { role: null, status: null };
 
-  // Try to find user in database
-  const dbUser = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { keycloakId: user.id },
-        { email: user.email?.toLowerCase() }
-      ]
-    }
-  });
+  // The session's own row first (every login path sets dbUserId); legacy sessions fall back to sub / email.
+  const dbUser = user.dbUserId
+    ? await prisma.user.findUnique({ where: { id: user.dbUserId } })
+    : await prisma.user.findFirst({
+      where: {
+        OR: [
+          { keycloakId: user.id },
+          { email: user.email?.toLowerCase() }
+        ]
+      }
+    });
   const status: UserStatus | null = dbUser?.status ?? null;
   return { role: resolveRole(user, dbUser), status };
 }
 
 function resolveRole(user: SessionUser, dbUser: { role: string; useKeycloakRole: boolean } | null): string | null {
+  // A password (or break-glass) session never takes Keycloak roles, whatever the session carries:
+  // it gets the role stored in the database, nothing else.
+  if (user.localAuth || user.emergencyAccess) return dbUser ? dbUser.role : null;
 
   // If user doesn't exist in DB or useKeycloakRole is true, derive from Keycloak
   if (!dbUser || dbUser.useKeycloakRole) {

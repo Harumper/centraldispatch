@@ -64,8 +64,6 @@
   },
   "security": {
     "title": "Sécurité",
-    "localAccount": "Compte avec mot de passe local",
-    "keycloakOnly": "Se connecte avec Keycloak (pas de mot de passe local)",
     "mustChange": "Doit changer son mot de passe à la prochaine connexion",
     "passwordChangedAt": "Mot de passe changé le",
     "resetPassword": "Réinitialiser le mot de passe",
@@ -84,6 +82,15 @@
     "unlockFailed": "Impossible de déverrouiller le compte",
     "notLocked": "Non verrouillé",
     "done": "Terminé",
-    "signIn": "Connexion"
+    "signIn": "Connexion",
+    "provider": {
+      "local": "Mot de passe local",
+      "sso": "Keycloak (SSO)",
+      "linked": "Mot de passe local + Keycloak",
+      "pending_sso": "Keycloak — premier login attendu",
+      "none": "Aucun moyen de connexion",
+      "emergency": "Accès d'urgence (break glass)"
+    },
+    "rolesDiffer": "Rôles différents selon la connexion : {{sso}} via Keycloak, {{db}} avec le mot de passe (une session par mot de passe obtient toujours le rôle enregistré ici)."
   }
 }

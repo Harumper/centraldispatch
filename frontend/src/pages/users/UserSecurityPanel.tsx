@@ -38,7 +38,12 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
     <section className="bg-surface-secondary rounded-xl border border-border p-8 space-y-4" aria-label={t('users:security.title')}>
       <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('users:security.title')}</h3>
       <dl className="grid grid-cols-2 gap-5 text-sm">
-        <div><dt className="text-content-secondary">{t('users:security.signIn')}</dt><dd className="text-content-primary mt-0.5">{hasLocal ? t('users:security.localAccount') : t('users:security.keycloakOnly')}</dd></div>
+        <div><dt className="text-content-secondary">{t('users:security.signIn')}</dt><dd className="text-content-primary mt-0.5" data-testid="auth-provider">{t(`users:security.provider.${user.authProvider ?? (hasLocal ? 'local' : 'sso')}`)}</dd></div>
+        {user.ssoRole && user.ssoRole !== user.role && (
+          <div className="col-span-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-300" data-testid="roles-differ">
+            {t('users:security.rolesDiffer', { sso: user.ssoRole, db: user.role })}
+          </div>
+        )}
         <div><dt className="text-content-secondary">{t('users:lockedUntil')}</dt><dd className={`mt-0.5 ${locked ? 'text-red-300' : 'text-content-primary'}`}>{locked ? formatDate(user.lockedUntil!) : t('users:security.notLocked')}</dd></div>
         {(user.failedLoginCount ?? 0) > 0 && <div><dt className="text-content-secondary">{t('users:failedLogins')}</dt><dd className="text-content-primary mt-0.5">{user.failedLoginCount}</dd></div>}
         {user.passwordChangedAt && <div><dt className="text-content-secondary">{t('users:security.passwordChangedAt')}</dt><dd className="text-content-primary mt-0.5">{formatDate(user.passwordChangedAt)}</dd></div>}

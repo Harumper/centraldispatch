@@ -64,8 +64,6 @@
   },
   "security": {
     "title": "Security",
-    "localAccount": "Local password account",
-    "keycloakOnly": "Signs in with Keycloak (no local password)",
     "mustChange": "Must change password at next sign-in",
     "passwordChangedAt": "Password changed",
     "resetPassword": "Reset password",
@@ -84,6 +82,15 @@
     "unlockFailed": "Could not unlock the account",
     "notLocked": "Not locked",
     "done": "Done",
-    "signIn": "Sign-in"
+    "signIn": "Sign-in",
+    "provider": {
+      "local": "Local password",
+      "sso": "Keycloak (SSO)",
+      "linked": "Local password + Keycloak",
+      "pending_sso": "Keycloak — awaiting first sign-in",
+      "none": "No sign-in method",
+      "emergency": "Emergency access (break glass)"
+    },
+    "rolesDiffer": "Different roles by sign-in method: {{sso}} through Keycloak, {{db}} with the password (password sessions always get the role stored here)."
   }
 }

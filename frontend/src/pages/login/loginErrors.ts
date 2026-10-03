@@ -21,7 +21,7 @@ export function loginErrorMessage(error: unknown): LoginErrorMessage {
   return { key: 'auth:errors.generic' };
 }
 
-const CALLBACK_ERRORS = new Set(['auth_not_configured', 'session_lost', 'account_inactive', 'pending_approval']);
+const CALLBACK_ERRORS = new Set(['auth_not_configured', 'session_lost', 'account_inactive', 'pending_approval', 'email_unverified', 'account_conflict', 'email_missing']);
 
 /** Key for the `?error=` query param set by the Keycloak callback, null when absent. */
 export function callbackErrorKey(error: string | null): string | null {

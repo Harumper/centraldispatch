@@ -7,6 +7,7 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { USER_PUBLIC_SELECT } from './userSelect.js';
+import { toPublicUser } from '../../utils/authProvider.js';
 import {
   requirePermission,
   getEffectiveRole,
@@ -108,10 +109,10 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
     const users = await prisma.user.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      select: USER_PUBLIC_SELECT
+      select: { ...USER_PUBLIC_SELECT, passwordHash: true }
     });
 
-    res.json(users);
+    res.json(users.map(toPublicUser));
   } catch (error) {
     console.error('List users error:', error);
     res.status(500).json({ error: 'Failed to list users' });
@@ -133,9 +134,8 @@ router.get('/:id', requirePermission('users:read'), async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Only the FACT of a local password leaves the server, never the hash.
-    const { passwordHash, ...safe } = user;
-    res.json({ ...safe, hasLocalPassword: !!passwordHash });
+    // Only derived facts about the password leave the server, never the hash.
+    res.json(toPublicUser(user));
   } catch (error) {
     console.error('Get user error:', error);
     res.status(500).json({ error: 'Failed to get user' });

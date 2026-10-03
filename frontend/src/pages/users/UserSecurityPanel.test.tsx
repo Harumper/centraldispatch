@@ -22,7 +22,7 @@ describe('UserSecurityPanel', () => {
     renderPanel({});
     expect(screen.getByText('users:security.resetPassword')).toBeInTheDocument();
     expect(screen.queryByText('users:security.unlock')).not.toBeInTheDocument();
-    expect(screen.getByText('users:security.localAccount')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-provider')).toHaveTextContent('users:security.provider.local');
   });
   it('locked account → unlock button calls the API', async () => {
     api.unlock.mockResolvedValue({ success: true });
@@ -51,8 +51,17 @@ describe('UserSecurityPanel', () => {
   it('no reset button for oneself or for a Keycloak-only account', () => {
     renderPanel({}, true);
     expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
-    renderPanel({ hasLocalPassword: false });
+    renderPanel({ hasLocalPassword: false, authProvider: 'sso' });
     expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
-    expect(screen.getByText('users:security.keycloakOnly')).toBeInTheDocument();
+    expect(screen.getAllByTestId('auth-provider').slice(-1)[0]).toHaveTextContent('users:security.provider.sso');
+  });
+
+  it('shows the derived provider and BOTH roles only when the SSO role differs from the stored one', () => {
+    const a = renderPanel({ authProvider: 'linked', role: 'VIEWER', ssoRole: 'ADMIN' });
+    expect(screen.getByTestId('auth-provider')).toHaveTextContent('users:security.provider.linked');
+    expect(screen.getByTestId('roles-differ')).toHaveTextContent('users:security.rolesDiffer');
+    a.unmount();
+    renderPanel({ authProvider: 'linked', role: 'ADMIN', ssoRole: 'ADMIN' });
+    expect(screen.queryByTestId('roles-differ')).not.toBeInTheDocument();
   });
 });

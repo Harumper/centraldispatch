@@ -47,7 +47,8 @@ describe('bug 2 — email normalization', () => {
     const created = await request(app).post('/users').send({ email: 'User@Ex.com', name: 'U', role: 'OPERATOR' }).expect(201);
     expect(created.body.email).toBe('user@ex.com');
     expect(rows).toHaveLength(1);
-    const { user } = await syncUserFromKeycloak({ sub: 'kc-1', email: 'USER@EX.COM', name: 'U' } as never, { access_token: 'a.b.c' }, '10.0.0.1');
+    // Lot B: linking the pre-approved row requires the IdP to vouch for the email
+    const { user } = await syncUserFromKeycloak({ sub: 'kc-1', email: 'USER@EX.COM', email_verified: true, name: 'U' } as never, { access_token: 'a.b.c' }, '10.0.0.1');
     expect(rows).toHaveLength(1);
     expect(user).toMatchObject({ id: 'u1', keycloakId: 'kc-1', role: 'OPERATOR' });
     // a second manual create with a different case is refused as a duplicate

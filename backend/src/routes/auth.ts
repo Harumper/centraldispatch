@@ -138,7 +138,7 @@ router.get('/callback', async (req, res) => {
     // req.ip only: the API is reached directly (no trust proxy), so a hand-read
     // X-Forwarded-For would be attacker-controlled.
     const clientIp = req.ip || 'unknown';
-    const { user: dbUser, keycloakRoles } = await syncUserFromKeycloak(
+    const { user: dbUser, keycloakRoles, refused } = await syncUserFromKeycloak(
       userinfo as Record<string, unknown> & { sub: string },
       {
         access_token: tokenResponse.access_token,
@@ -148,6 +148,8 @@ router.get('/callback', async (req, res) => {
       clientIp,
     );
 
+    // Unsafe link (unverified email / account owned by another identity): no session at all.
+    if (refused) return res.redirect(`${getFrontendUrl()}/login?error=${refused}`);
     if (dbUser && dbUser.status === 'INACTIVE') {
       return res.redirect(`${getFrontendUrl()}/login?error=account_inactive`);
     }
