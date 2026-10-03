@@ -1,0 +1,117 @@
+{
+  "title": "Welcome to CentralDispatch",
+  "description": "A few steps to go from an empty install to your first domain. Everything here can be changed later in Settings.",
+  "breadcrumb": "First-run setup",
+  "steps": {
+    "admin": "Administrator",
+    "network": "Network & hub",
+    "acme": "Certificates",
+    "master": "First Master",
+    "done": "Ready"
+  },
+  "actions": {
+    "admin": "Create the administrator",
+    "network": "Save and continue",
+    "acme": "Save and continue",
+    "master": "Create the Master",
+    "done": "Go to the dashboard"
+  },
+  "common": {
+    "later": "Configure later",
+    "settingsLink": "Open Settings",
+    "saveFailed": "Could not save these settings."
+  },
+  "admin": {
+    "infoTitle": "Your account",
+    "info1": "CentralDispatch keeps its own user accounts. This first one is the administrator: it can create other users, approve Keycloak sign-ins and change every setting.",
+    "info2": "The password is stored hashed (scrypt) and never leaves the server. Sign-ins are rate-limited and the account locks after repeated failures.",
+    "email": "Email",
+    "name": "Name",
+    "password": "Password",
+    "passwordHint": "At least 12 characters. A long passphrase is fine; common passwords are refused.",
+    "confirm": "Confirm password",
+    "tokenTitle": "Install token",
+    "tokenHelp": "To prove you operate this server, paste the install token the API printed in its logs at startup. Retrieve it with:",
+    "token": "Install token",
+    "keycloakTitle": "Keycloak handles sign-in",
+    "keycloakOnly": "Local password login is disabled on this server. Sign in with Keycloak: the first account that signs in becomes the administrator, then come back here to finish the setup.",
+    "keycloakButton": "Sign in with Keycloak",
+    "keycloakAlso": "Keycloak is also enabled: you can instead",
+    "errors": {
+      "mismatch": "The two passwords do not match.",
+      "short": "The password must be at least 12 characters.",
+      "weak": "This password is too common or predictable.",
+      "tokenRequired": "The install token is required (see the API logs).",
+      "INVALID_TOKEN": "Invalid install token. Copy it again from the API container logs (a restart prints a new one).",
+      "WEAK_PASSWORD": "The server refused this password as too weak.",
+      "ADMIN_EXISTS": "An administrator already exists. Sign in instead.",
+      "EMAIL_TAKEN": "This email is already registered.",
+      "SETUP_DONE": "Setup is already done on this server. Sign in instead.",
+      "LOCAL_AUTH_DISABLED": "Password login is disabled here: use Keycloak.",
+      "RATE_LIMITED": "Too many attempts. Wait a few minutes and try again.",
+      "generic": "Could not create the administrator.",
+      "required": "Email and name are required."
+    }
+  },
+  "network": {
+    "infoTitle": "How traffic reaches your services",
+    "info1": "CentralDispatch manages Traefik instances running on this Docker host. Devices on your LAN can resolve your domains to the host directly (split-DNS, built-in Technitium server), so internal traffic never leaves your network.",
+    "info2": "These three values tell CentralDispatch where this host is. Leave them empty if you are not sure: they can be set later in Settings → DNS.",
+    "scrapeHost": "Host address for monitoring",
+    "scrapeHostHint": "IP or hostname of this Docker host as seen by Prometheus and by the LAN health checks.",
+    "lanIp": "LAN IP served by the local DNS",
+    "lanIpHint": "The address your LAN clients should use for your domains (usually this host's LAN IP).",
+    "lanRanges": "LAN ranges",
+    "lanRangesHint": "Networks considered internal, comma separated. Defaults cover the private ranges."
+  },
+  "acme": {
+    "infoTitle": "Certificates",
+    "info1": "Traefik obtains Let's Encrypt certificates automatically. Each domain chooses its challenge: HTTP (ports 80/443 reachable from the internet), or DNS through a provider API (OVH, Cloudflare) which also allows wildcards and LAN-only services.",
+    "info2": "Only the contact email and the environment are needed now. DNS provider credentials and the ACME hub (one DNS zone delegated to validate every domain) are configured later in Settings → Certificates.",
+    "email": "Contact email",
+    "emailHint": "Let's Encrypt sends expiry notices here.",
+    "server": "Let's Encrypt environment",
+    "production": "Production",
+    "productionHint": "Real, trusted certificates. Rate-limited: use it once your setup works.",
+    "staging": "Staging",
+    "stagingHint": "Untrusted test certificates, generous limits. Good for a first try.",
+    "later": "DNS credentials and the ACME hub can wait:",
+    "errors": {
+      "emailRequired": "A contact email is required for Let's Encrypt (or skip this step)."
+    }
+  },
+  "master": {
+    "infoTitle": "Master and dispatchers",
+    "info1": "A Master is the Traefik instance that receives traffic from the internet or the LAN on HTTP/HTTPS and terminates TLS. One Master is enough for most installations.",
+    "info2": "Dispatchers are optional extra Traefik instances behind the Master, one per network or trust zone, each with its own WAF. They are created later from Containers.",
+    "info3": "The Master is created in the database now; its container is started from the Containers page once you have reviewed its configuration.",
+    "name": "Instance name",
+    "nameHint": "Letters, digits, hyphens and underscores.",
+    "httpPort": "HTTP port",
+    "httpsPort": "HTTPS port",
+    "portsHint": "Host ports published by the Master container. Keep 80/443 unless another service already uses them.",
+    "errors": {
+      "nameInvalid": "Name: letters, digits, hyphens and underscores only.",
+      "ports": "Ports must be between 1 and 65535 and different.",
+      "createFailed": "Could not create the Master instance."
+    },
+    "networkNote": "No Docker network to choose: CentralDispatch creates and wires the networks between the Master, its dispatchers and your services itself."
+  },
+  "done": {
+    "title": "Setup complete",
+    "masterCreated": "The Master \"{{name}}\" is ready to be started from Containers. Add your first domain and CentralDispatch will generate the Traefik configuration for it.",
+    "noMaster": "No Master was created; add one from Containers before creating domains.",
+    "nextTitle": "What happens next",
+    "next1": "Create a domain, point its DNS at this host (or use split-DNS for LAN-only), attach a service, and Traefik routes it with a certificate.",
+    "next2": "The canvas shows the whole topology live: Internet → Master → dispatchers → services.",
+    "laterTitle": "Configured later, from Settings:",
+    "laterNetwork": "Network & hub values (Settings → DNS)",
+    "laterAcme": "Certificates: contact email and environment (Settings → Certificates)",
+    "laterDns": "DNS provider credentials and the ACME hub",
+    "laterNotifications": "Notification channels",
+    "laterWaf": "WAF per instance",
+    "firstDomain": "Create my first domain",
+    "completed": "Installation complete — welcome!",
+    "laterSnapshots": "Snapshots and backups (Settings → Data)"
+  }
+}

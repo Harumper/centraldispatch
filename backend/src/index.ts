@@ -266,8 +266,10 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // Split-DNS S6: local suffixes come from AppSettings.dnsLocalSuffixes (live-updated).
   const { initLocalSuffixes } = await import('./services/dns/localSuffixes.js');
   await initLocalSuffixes();
-  // First run: print the install token while no administrator exists (see services/setupService).
-  const { announceInstallToken } = await import('./services/setupService.js');
+  // First run: mark pre-wizard installs as set up, then print the install token while no
+  // administrator exists (see services/setupService).
+  const { announceInstallToken, stampExistingInstall } = await import('./services/setupService.js');
+  try { await stampExistingInstall(); } catch (error) { console.error('[setup] Existing-install check failed:', (error as Error).message); }
   await announceInstallToken();
 
   // Initialize scheduled tasks (DynHost, etc.)

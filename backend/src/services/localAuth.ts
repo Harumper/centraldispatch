@@ -59,17 +59,29 @@ async function auditFailure(email: string, ip: string | undefined, reason: strin
   });
 }
 
-async function recordFailure(user: { id: string; email: string; failedLoginCount: number }, ip: string | undefined): Promise<LocalLoginResult> {
+/**
+ * One wrong password against an existing account (login OR password-change check): count it,
+ * lock every LOCKOUT_THRESHOLD failures, audit LOGIN_FAILED with the context.
+ */
+export async function registerFailedAttempt(
+  user: { id: string; email: string; failedLoginCount: number }, ip: string | undefined, context: string,
+): Promise<{ locked: boolean; lockedUntil: Date | null }> {
   const failed = user.failedLoginCount + 1;
   const locksNow = failed % LOCKOUT_THRESHOLD === 0;
   const lockedUntil = locksNow ? new Date(Date.now() + lockoutDurationMs(failed)) : null;
   await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: failed, lockedUntil } });
-  await auditFailure(user.email, ip, locksNow ? `wrong password, account locked until ${lockedUntil!.toISOString()} (${failed} failures)` : `wrong password (${failed} failures)`, user.id);
-  if (locksNow) {
-    console.warn(`[LocalAuth] Account ${user.email} locked until ${lockedUntil!.toISOString()} after ${failed} failures`);
-    return { ok: false, code: 'ACCOUNT_LOCKED', lockedUntil: lockedUntil! };
-  }
-  return { ok: false, code: 'INVALID_CREDENTIALS' };
+  await logAudit({
+    action: AuditAction.LOGIN_FAILED, category: AuditCategory.AUTH, resourceType: 'LocalLogin', resourceId: user.id, resourceName: user.email,
+    userId: user.id, userEmail: user.email, userIp: ip ?? null,
+    message: locksNow ? `${context}, account locked until ${lockedUntil!.toISOString()} (${failed} failures)` : `${context} (${failed} failures)`,
+  });
+  if (locksNow) console.warn(`[LocalAuth] Account ${user.email} locked until ${lockedUntil!.toISOString()} after ${failed} failures`);
+  return { locked: locksNow, lockedUntil };
+}
+
+async function recordFailure(user: { id: string; email: string; failedLoginCount: number }, ip: string | undefined): Promise<LocalLoginResult> {
+  const r = await registerFailedAttempt(user, ip, 'Local login failed: wrong password');
+  return r.locked ? { ok: false, code: 'ACCOUNT_LOCKED', lockedUntil: r.lockedUntil! } : { ok: false, code: 'INVALID_CREDENTIALS' };
 }
 
 export async function attemptLocalLogin(rawEmail: string, password: string, ip?: string): Promise<LocalLoginResult> {

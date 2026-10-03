@@ -12,9 +12,10 @@ import crypto from 'crypto';
 import prisma from '../config/database.js';
 import { hashPassword, verifyPassword, passwordRejection } from '../utils/password.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
+import { isLocked, registerFailedAttempt } from './localAuth.js';
 
-export type PasswordFailure = 'NOT_FOUND' | 'NOT_LOCAL_ACCOUNT' | 'INVALID_CURRENT_PASSWORD' | 'WEAK_PASSWORD' | 'SELF_RESET';
-export type PasswordResult<T = unknown> = ({ ok: true } & T) | { ok: false; code: PasswordFailure; message?: string };
+export type PasswordFailure = 'NOT_FOUND' | 'NOT_LOCAL_ACCOUNT' | 'INVALID_CURRENT_PASSWORD' | 'WEAK_PASSWORD' | 'SELF_RESET' | 'ACCOUNT_LOCKED';
+export type PasswordResult<T = unknown> = ({ ok: true } & T) | { ok: false; code: PasswordFailure; message?: string; lockedUntil?: Date };
 
 export interface Actor { id: string; email: string; ip?: string }
 
@@ -45,9 +46,14 @@ export async function changeOwnPassword(actor: Actor, currentPassword: string, n
   const user = await prisma.user.findUnique({ where: { id: actor.id } });
   if (!user) return { ok: false, code: 'NOT_FOUND' };
   if (!user.passwordHash) return { ok: false, code: 'NOT_LOCAL_ACCOUNT' };
+  if (isLocked(user)) return { ok: false, code: 'ACCOUNT_LOCKED', lockedUntil: user.lockedUntil! };
   if (!verifyPassword(currentPassword, user.passwordHash)) {
-    await logAudit({ action: AuditAction.LOGIN_FAILED, category: AuditCategory.AUTH, resourceType: 'Password', resourceId: user.id, resourceName: user.email,
-      userId: user.id, userEmail: user.email, userIp: actor.ip ?? null, message: 'Password change refused: wrong current password' });
+    // Same counter as the login: a stolen session must not be a free password-guessing oracle.
+    const r = await registerFailedAttempt(user, actor.ip, 'Password change refused: wrong current password');
+    if (r.locked) {
+      await revokeUserSessions(user.id); // every session, the guessing one included
+      return { ok: false, code: 'ACCOUNT_LOCKED', lockedUntil: r.lockedUntil! };
+    }
     return { ok: false, code: 'INVALID_CURRENT_PASSWORD' };
   }
   const rejection = passwordRejection(newPassword);
@@ -56,7 +62,7 @@ export async function changeOwnPassword(actor: Actor, currentPassword: string, n
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash: hashPassword(newPassword), passwordChangedAt: new Date(), mustChangePassword: false },
+    data: { passwordHash: hashPassword(newPassword), passwordChangedAt: new Date(), mustChangePassword: false, failedLoginCount: 0, lockedUntil: null },
   });
   await revokeUserSessions(user.id, keepSid);
   await logAudit({ action: AuditAction.PASSWORD_CHANGE, category: AuditCategory.AUTH, resourceType: 'Password', resourceId: user.id, resourceName: user.email,
@@ -92,9 +98,10 @@ export async function adminResetPassword(targetId: string, admin: Actor, chosen?
 export async function unlockAccount(targetId: string, admin: Actor): Promise<PasswordResult> {
   const target = await prisma.user.findUnique({ where: { id: targetId } });
   if (!target) return { ok: false, code: 'NOT_FOUND' };
+  const cleared = target.failedLoginCount;
   await prisma.user.update({ where: { id: target.id }, data: { failedLoginCount: 0, lockedUntil: null } });
   await logAudit({ action: AuditAction.ACCOUNT_UNLOCK, category: AuditCategory.AUTH, resourceType: 'User', resourceId: target.id, resourceName: target.email,
     userId: admin.id, userEmail: admin.email, userIp: admin.ip ?? null,
-    message: `Account unlocked by admin ${admin.email} (${target.failedLoginCount} failed attempts cleared)` });
+    message: `Account unlocked by admin ${admin.email} (${cleared} failed attempts cleared)` });
   return { ok: true };
 }

@@ -17,7 +17,12 @@ const audits: Array<Record<string, unknown>> = [];
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   user: {
     findUnique: async ({ where }: { where: { id: string } }) => users.find(u => u.id === where.id) ?? null,
-    update: async (a: { where: { id: string }; data: Record<string, unknown> }) => { updates.push(a); return users.find(u => u.id === a.where.id); },
+    update: async (a: { where: { id: string }; data: Record<string, unknown> }) => {
+      updates.push(a);
+      const u = users.find(x => x.id === a.where.id)!;
+      for (const [k, v] of Object.entries(a.data)) if (k !== 'passwordHash' || typeof v === 'string') (u as unknown as Record<string, unknown>)[k] = v;
+      return u;
+    },
   },
   userSession: { deleteMany: async (a: { where: Record<string, unknown> }) => { sessionDeletes.push(a.where); return { count: 1 }; } },
 } }));
@@ -37,7 +42,8 @@ jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
 }));
 jest.unstable_mockModule('../src/middleware/validateBody.js', () => ({ validateBody: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
 
-const passwordRoutes = (await import('../src/routes/users/password.js')).default;
+const { createPasswordRouter, changePasswordLimiter } = await import('../src/routes/users/password.js');
+const passwordRoutes = createPasswordRouter({ changeLimiter: (_r, _s, next) => next() });
 const { generateTemporaryPassword, LOCAL_ACCOUNT_DEFAULTS } = await import('../src/services/passwordManagement.js');
 
 const app = express(); app.use(express.json());
@@ -54,7 +60,7 @@ const asAdmin = (r: request.Test) => r.set('x-me', 'admin').set('x-perms', 'user
 beforeEach(() => {
   users = [
     { id: 'admin', email: 'admin@example.test', keycloakId: null, passwordHash: 'h:admin-current-pass', useKeycloakRole: false, failedLoginCount: 0, lockedUntil: null, mustChangePassword: false },
-    { id: 'bob', email: 'bob@example.test', keycloakId: null, passwordHash: 'h:bob-current-pass!', useKeycloakRole: true, failedLoginCount: 5, lockedUntil: new Date(Date.now() + 600_000), mustChangePassword: false },
+    { id: 'bob', email: 'bob@example.test', keycloakId: null, passwordHash: 'h:bob-current-pass!', useKeycloakRole: true, failedLoginCount: 0, lockedUntil: null, mustChangePassword: false },
     { id: 'kc', email: 'kc@example.test', keycloakId: 'sub-kc', passwordHash: null, useKeycloakRole: true, failedLoginCount: 0, lockedUntil: null, mustChangePassword: false },
   ];
   updates.length = 0; sessionDeletes.length = 0; audits.length = 0;
@@ -64,16 +70,35 @@ describe('POST /users/me/password (self-change)', () => {
   it('right current password + strong new one → hash replaced, passwordChangedAt set, mustChangePassword cleared, other sessions revoked, audited', async () => {
     const r = await request(app).post('/users/me/password').set('x-me', 'bob').send({ currentPassword: 'bob-current-pass!', newPassword: 'mauve-teapot-orbit-47' }).expect(200);
     expect(r.body).toEqual({ success: true });
-    expect(updates[0]).toMatchObject({ where: { id: 'bob' }, data: { passwordHash: 'h:mauve-teapot-orbit-47', mustChangePassword: false } });
+    expect(updates[0]).toMatchObject({ where: { id: 'bob' }, data: { passwordHash: 'h:mauve-teapot-orbit-47', mustChangePassword: false, failedLoginCount: 0, lockedUntil: null } });
     expect(updates[0].data.passwordChangedAt).toBeInstanceOf(Date);
     expect(sessionDeletes[0]).toEqual({ sess: { path: ['user', 'dbUserId'], equals: 'bob' }, sid: { not: 'sid-current' } });
     expect(audits.at(-1)).toMatchObject({ action: 'PASSWORD_CHANGE', userId: 'bob' });
   });
-  it('wrong current password → 401 INVALID_CURRENT_PASSWORD, nothing written, audited as a failure', async () => {
+  it('wrong current password → 401 INVALID_CURRENT_PASSWORD, counted like a failed login, password untouched', async () => {
     const r = await request(app).post('/users/me/password').set('x-me', 'bob').send({ currentPassword: 'nope', newPassword: 'mauve-teapot-orbit-47' }).expect(401);
     expect(r.body.code).toBe('INVALID_CURRENT_PASSWORD');
-    expect(updates).toEqual([]);
+    expect(updates).toEqual([{ where: { id: 'bob' }, data: { failedLoginCount: 1, lockedUntil: null } }]);
     expect(audits[0]).toMatchObject({ action: 'LOGIN_FAILED', userId: 'bob' });
+    expect(audits[0].message).toMatch(/Password change refused/);
+  });
+  it('5th wrong current password → 423 ACCOUNT_LOCKED and EVERY session of the user revoked; then even the right one is refused', async () => {
+    for (let i = 0; i < 4; i++) await request(app).post('/users/me/password').set('x-me', 'bob').send({ currentPassword: `nope-${i}`, newPassword: 'mauve-teapot-orbit-47' }).expect(401);
+    const r = await request(app).post('/users/me/password').set('x-me', 'bob').send({ currentPassword: 'nope-5', newPassword: 'mauve-teapot-orbit-47' }).expect(423);
+    expect(r.body.code).toBe('ACCOUNT_LOCKED');
+    expect(new Date(r.body.lockedUntil).getTime()).toBeGreaterThan(Date.now());
+    expect(sessionDeletes).toEqual([{ sess: { path: ['user', 'dbUserId'], equals: 'bob' } }]);
+    updates.length = 0;
+    await request(app).post('/users/me/password').set('x-me', 'bob').send({ currentPassword: 'bob-current-pass!', newPassword: 'mauve-teapot-orbit-47' }).expect(423);
+    expect(updates).toEqual([]);
+  });
+  it('dedicated limiter: 10 attempts per 15 min per ACCOUNT, other accounts unaffected', async () => {
+    const lim = express();
+    lim.use((req, _res, next) => { Object.defineProperty(req, 'session', { value: { user: { dbUserId: String(req.headers['x-me']) } }, configurable: true }); next(); });
+    lim.post('/x', changePasswordLimiter, (_req, res) => { res.json({ ok: true }); });
+    for (let i = 0; i < 10; i++) await request(lim).post('/x').set('x-me', 'carol').expect(200);
+    expect((await request(lim).post('/x').set('x-me', 'carol').expect(429)).body.code).toBe('RATE_LIMITED');
+    await request(lim).post('/x').set('x-me', 'dave').expect(200);
   });
   it('weak new password → 400 WEAK_PASSWORD with the reason; same as current → refused too', async () => {
     const weak = await request(app).post('/users/me/password').set('x-me', 'bob').send({ currentPassword: 'bob-current-pass!', newPassword: 'short' }).expect(400);
@@ -123,6 +148,7 @@ describe('POST /users/:id/reset-password (admin)', () => {
 
 describe('POST /users/:id/unlock (admin)', () => {
   it('clears failedLoginCount and lockedUntil and audits; 403 without permission; 404 unknown', async () => {
+    Object.assign(users[1], { failedLoginCount: 5, lockedUntil: new Date(Date.now() + 600_000) });
     await asAdmin(request(app).post('/users/bob/unlock')).expect(200);
     expect(updates[0]).toEqual({ where: { id: 'bob' }, data: { failedLoginCount: 0, lockedUntil: null } });
     expect(audits.at(-1)).toMatchObject({ action: 'ACCOUNT_UNLOCK', userId: 'admin', resourceId: 'bob' });

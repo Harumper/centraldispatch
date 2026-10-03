@@ -18,11 +18,28 @@ const renderTab = () => render(<QueryClientProvider client={new QueryClient({ de
 beforeEach(() => { vi.clearAllMocks(); });
 
 describe('AccountTab', () => {
-  it('Keycloak-only user → no password form, "managed in Keycloak" note', () => {
-    store.user = { id: 'u1', email: 'kc@example.test', role: 'ADMIN', hasLocalPassword: false };
+  it('no local password: the text says WHY (Keycloak, emergency, or none) and no form is shown', () => {
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ hasKeycloak: true }, 'keycloak'], [{ emergencyAccess: true }, 'emergency'], [{}, 'none'],
+    ];
+    for (const [extra, kind] of cases) {
+      store.user = { id: 'u1', email: 'x@example.test', role: 'ADMIN', hasLocalPassword: false, ...extra };
+      const { unmount } = renderTab();
+      expect(screen.getByText(`settings:account.kind.${kind}`)).toBeInTheDocument();
+      expect(screen.getByText(`settings:account.noPasswordForm.${kind}`)).toBeInTheDocument();
+      expect(screen.queryByLabelText('settings:account.currentPassword')).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+  it('423 ACCOUNT_LOCKED and 429 are explained', async () => {
+    store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true };
+    api.changeMyPassword.mockRejectedValueOnce({ response: { status: 423, data: { code: 'ACCOUNT_LOCKED' } } });
     renderTab();
-    expect(screen.getByText('settings:account.keycloakPassword')).toBeInTheDocument();
-    expect(screen.queryByLabelText('settings:account.currentPassword')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('settings:account.currentPassword'), 'wrong-again-here');
+    await userEvent.type(screen.getByLabelText('settings:account.newPassword'), 'mauve-teapot-orbit-47');
+    await userEvent.type(screen.getByLabelText('settings:account.confirmPassword'), 'mauve-teapot-orbit-47');
+    await userEvent.click(screen.getByRole('button', { name: 'settings:account.changePassword' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('settings:account.errors.ACCOUNT_LOCKED');
   });
   it('local user → form; mustChangePassword → banner', () => {
     store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true, mustChangePassword: true };

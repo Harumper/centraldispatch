@@ -13,6 +13,8 @@ interface User {
   permissions?: string[];
   /** Local account facts from /auth/check (never the hash). */
   hasLocalPassword?: boolean;
+  hasKeycloak?: boolean;
+  emergencyAccess?: boolean;
   mustChangePassword?: boolean;
 }
 

@@ -1,0 +1,117 @@
+{
+  "title": "Bienvenue dans CentralDispatch",
+  "description": "Quelques étapes pour passer d'une installation vide à votre premier domaine. Tout ce qui est saisi ici se modifie ensuite dans les Réglages.",
+  "breadcrumb": "Première installation",
+  "steps": {
+    "admin": "Administrateur",
+    "network": "Réseau et hub",
+    "acme": "Certificats",
+    "master": "Premier Master",
+    "done": "Prêt"
+  },
+  "actions": {
+    "admin": "Créer l'administrateur",
+    "network": "Enregistrer et continuer",
+    "acme": "Enregistrer et continuer",
+    "master": "Créer le Master",
+    "done": "Aller au tableau de bord"
+  },
+  "common": {
+    "later": "Configurer plus tard",
+    "settingsLink": "Ouvrir les Réglages",
+    "saveFailed": "Impossible d'enregistrer ces réglages."
+  },
+  "admin": {
+    "infoTitle": "Votre compte",
+    "info1": "CentralDispatch gère ses propres comptes utilisateurs. Ce premier compte est l'administrateur : il peut créer d'autres utilisateurs, approuver les connexions Keycloak et modifier tous les réglages.",
+    "info2": "Le mot de passe est stocké haché (scrypt) et ne quitte jamais le serveur. Les connexions sont limitées en fréquence et le compte se verrouille après des échecs répétés.",
+    "email": "E-mail",
+    "name": "Nom",
+    "password": "Mot de passe",
+    "passwordHint": "12 caractères minimum. Une longue phrase de passe convient ; les mots de passe courants sont refusés.",
+    "confirm": "Confirmer le mot de passe",
+    "tokenTitle": "Jeton d'installation",
+    "tokenHelp": "Pour prouver que vous administrez ce serveur, collez le jeton d'installation que l'API a affiché dans ses logs au démarrage. Récupérez-le avec :",
+    "token": "Jeton d'installation",
+    "keycloakTitle": "Keycloak gère la connexion",
+    "keycloakOnly": "La connexion par mot de passe est désactivée sur ce serveur. Connectez-vous avec Keycloak : le premier compte qui se connecte devient administrateur, puis revenez ici pour terminer l'installation.",
+    "keycloakButton": "Se connecter avec Keycloak",
+    "keycloakAlso": "Keycloak est aussi activé : vous pouvez plutôt",
+    "errors": {
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "short": "Le mot de passe doit faire au moins 12 caractères.",
+      "weak": "Ce mot de passe est trop courant ou prévisible.",
+      "tokenRequired": "Le jeton d'installation est obligatoire (voir les logs de l'API).",
+      "INVALID_TOKEN": "Jeton d'installation invalide. Recopiez-le depuis les logs du conteneur API (un redémarrage en affiche un nouveau).",
+      "WEAK_PASSWORD": "Le serveur a refusé ce mot de passe comme trop faible.",
+      "ADMIN_EXISTS": "Un administrateur existe déjà. Connectez-vous.",
+      "EMAIL_TAKEN": "Cet e-mail est déjà enregistré.",
+      "SETUP_DONE": "L'installation est déjà terminée sur ce serveur. Connectez-vous.",
+      "LOCAL_AUTH_DISABLED": "La connexion par mot de passe est désactivée ici : utilisez Keycloak.",
+      "RATE_LIMITED": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
+      "generic": "Impossible de créer l'administrateur.",
+      "required": "L'e-mail et le nom sont obligatoires."
+    }
+  },
+  "network": {
+    "infoTitle": "Comment le trafic atteint vos services",
+    "info1": "CentralDispatch pilote des instances Traefik qui tournent sur cet hôte Docker. Les appareils de votre LAN peuvent résoudre vos domaines directement vers l'hôte (split-DNS, serveur Technitium intégré) : le trafic interne ne sort jamais de votre réseau.",
+    "info2": "Ces trois valeurs indiquent à CentralDispatch où se trouve cet hôte. Laissez-les vides en cas de doute : elles se règlent plus tard dans Réglages → DNS.",
+    "scrapeHost": "Adresse de l'hôte pour la supervision",
+    "scrapeHostHint": "IP ou nom de cet hôte Docker tel que le voient Prometheus et les contrôles de santé LAN.",
+    "lanIp": "IP LAN servie par le DNS local",
+    "lanIpHint": "L'adresse que vos clients LAN doivent utiliser pour vos domaines (en général l'IP LAN de cet hôte).",
+    "lanRanges": "Plages LAN",
+    "lanRangesHint": "Réseaux considérés comme internes, séparés par des virgules. Les valeurs par défaut couvrent les plages privées."
+  },
+  "acme": {
+    "infoTitle": "Certificats",
+    "info1": "Traefik obtient automatiquement des certificats Let's Encrypt. Chaque domaine choisit son défi : HTTP (ports 80/443 joignables depuis Internet), ou DNS via l'API d'un fournisseur (OVH, Cloudflare), qui permet aussi les wildcards et les services réservés au LAN.",
+    "info2": "Seuls l'e-mail de contact et l'environnement sont nécessaires maintenant. Les identifiants du fournisseur DNS et le hub ACME (une zone DNS déléguée pour valider tous les domaines) se configurent plus tard dans Réglages → Certificats.",
+    "email": "E-mail de contact",
+    "emailHint": "Let's Encrypt y envoie les avis d'expiration.",
+    "server": "Environnement Let's Encrypt",
+    "production": "Production",
+    "productionHint": "Vrais certificats reconnus. Limité en fréquence : à utiliser une fois l'installation validée.",
+    "staging": "Staging",
+    "stagingHint": "Certificats de test non reconnus, limites généreuses. Idéal pour un premier essai.",
+    "later": "Les identifiants DNS et le hub ACME peuvent attendre :",
+    "errors": {
+      "emailRequired": "Un e-mail de contact est requis pour Let's Encrypt (ou passez cette étape)."
+    }
+  },
+  "master": {
+    "infoTitle": "Master et dispatchers",
+    "info1": "Un Master est l'instance Traefik qui reçoit le trafic d'Internet ou du LAN en HTTP/HTTPS et termine le TLS. Un seul Master suffit à la plupart des installations.",
+    "info2": "Les dispatchers sont des instances Traefik supplémentaires et optionnelles derrière le Master, une par réseau ou zone de confiance, chacune avec son propre WAF. Ils se créent plus tard depuis Conteneurs.",
+    "info3": "Le Master est créé en base maintenant ; son conteneur se démarre depuis la page Conteneurs une fois sa configuration relue.",
+    "name": "Nom de l'instance",
+    "nameHint": "Lettres, chiffres, tirets et tirets bas.",
+    "httpPort": "Port HTTP",
+    "httpsPort": "Port HTTPS",
+    "portsHint": "Ports de l'hôte publiés par le conteneur Master. Gardez 80/443 sauf si un autre service les occupe déjà.",
+    "errors": {
+      "nameInvalid": "Nom : lettres, chiffres, tirets et tirets bas uniquement.",
+      "ports": "Les ports doivent être compris entre 1 et 65535 et différents.",
+      "createFailed": "Impossible de créer l'instance Master."
+    },
+    "networkNote": "Pas de réseau Docker à choisir : CentralDispatch crée et relie lui-même les réseaux entre le Master, ses dispatchers et vos services."
+  },
+  "done": {
+    "title": "Installation terminée",
+    "masterCreated": "Le Master « {{name}} » est prêt à être démarré depuis Conteneurs. Ajoutez votre premier domaine et CentralDispatch générera la configuration Traefik correspondante.",
+    "noMaster": "Aucun Master n'a été créé ; ajoutez-en un depuis Conteneurs avant de créer des domaines.",
+    "nextTitle": "La suite",
+    "next1": "Créez un domaine, pointez son DNS vers cet hôte (ou utilisez le split-DNS pour un service réservé au LAN), rattachez un service, et Traefik le route avec un certificat.",
+    "next2": "Le canvas montre toute la topologie en direct : Internet → Master → dispatchers → services.",
+    "laterTitle": "À configurer plus tard, depuis les Réglages :",
+    "laterNetwork": "Valeurs réseau et hub (Réglages → DNS)",
+    "laterAcme": "Certificats : e-mail de contact et environnement (Réglages → Certificats)",
+    "laterDns": "Identifiants du fournisseur DNS et hub ACME",
+    "laterNotifications": "Canaux de notification",
+    "laterWaf": "WAF par instance",
+    "firstDomain": "Créer mon premier domaine",
+    "completed": "Installation terminée — bienvenue !",
+    "laterSnapshots": "Instantanés et sauvegardes (Réglages → Données)"
+  }
+}

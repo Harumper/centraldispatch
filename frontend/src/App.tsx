@@ -27,6 +27,8 @@ import ContainerNew from './pages/containers/ContainerNew';
 import WafOverview from './pages/waf/WafOverview';
 import WafDetail from './pages/waf/WafDetail';
 import Login from './pages/Login';
+import SetupWizard from './pages/setup/SetupWizard';
+import SetupGate from './components/SetupGate';
 import Documentation from './pages/Documentation';
 import Notifications from './pages/Notifications';
 import ChannelDetail from './pages/notifications/ChannelDetail';
@@ -78,7 +80,10 @@ function App() {
 
   return (
     <ConfirmProvider>
+    <SetupGate>
     <Routes>
+      {/* First-run onboarding: full page, outside the Layout, reachable only while setup is needed */}
+      <Route path="/setup" element={<SetupWizard />} />
       <Route path="/login" element={<Login />} />
       <Route
         path="/"
@@ -117,6 +122,7 @@ function App() {
         <Route path="docs" element={<Documentation />} />
       </Route>
     </Routes>
+    </SetupGate>
     </ConfirmProvider>
   );
 }

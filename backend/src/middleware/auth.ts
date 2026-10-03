@@ -11,6 +11,13 @@ import { respondIfInactive } from './roleAuth.js';
  * Require authentication for a route
  * Returns 401 if user is not authenticated
  */
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+
+/** The only protected call a user with a temporary password may make. */
+export function isPasswordChangeRequest(req: Request): boolean {
+  return req.method === 'POST' && req.originalUrl.split('?')[0] === '/api/users/me/password';
+}
+
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   // Check if user session exists
   if (!req.session?.user) {
@@ -26,8 +33,14 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   const dbUserId = req.session.user.dbUserId;
   if (dbUserId) {
     try {
-      const dbUser = await prisma.user.findUnique({ where: { id: dbUserId }, select: { status: true } });
+      const dbUser = await prisma.user.findUnique({ where: { id: dbUserId }, select: { status: true, mustChangePassword: true } });
       if (dbUser && respondIfInactive(res, dbUser.status)) return;
+      // Temporary password (admin reset): nothing but the password change until it is replaced.
+      // Sign-out and the auth probes live under /api/auth, which this gate does not cover.
+      if (dbUser?.mustChangePassword && !isPasswordChangeRequest(req)) {
+        res.status(403).json({ error: 'Password change required', code: PASSWORD_CHANGE_REQUIRED });
+        return;
+      }
     } catch (error: unknown) {
       console.error('[requireAuth] status check failed:', error);
       res.status(500).json({ error: 'Authentication check failed', code: 'AUTH_CHECK_ERROR' });

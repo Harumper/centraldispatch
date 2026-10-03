@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * First-run setup endpoints (mounted at /api/setup):
- *   GET  /status    public — { needsSetup, auth: { keycloak, local } }, nothing sensitive
+ *   GET  /status    public — { needsSetup, setupCompleted, auth: { keycloak, local } }, nothing sensitive.
+ *                   needsSetup = no admin yet (first-admin form); setupCompleted = wizard finished.
+ *                   An admin with setupCompleted=false is resumed into the wizard by the UI.
  *   POST /admin     public, rate-limited, requires the install token printed in the logs;
  *                   creates the first admin once and opens its session
  *   POST /complete  protected (settings:write) — records the end of the wizard
@@ -14,7 +16,7 @@ import { devModeAuth } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { SetupAdminSchema } from '../schemas/setup.js';
-import { needsSetup, createFirstAdmin, completeSetup, type SetupFailure } from '../services/setupService.js';
+import { needsSetup, isSetupCompleted, createFirstAdmin, completeSetup, type SetupFailure } from '../services/setupService.js';
 import { establishSession } from './auth/session.js';
 
 /** 5 first-admin attempts per 15 min per IP: a token is 32 random chars, brute force is hopeless anyway. */
@@ -35,7 +37,8 @@ const router = Router();
 
 router.get('/status', async (_req, res) => {
   try {
-    res.json({ needsSetup: await needsSetup(), auth: { keycloak: process.env.KEYCLOAK_ENABLED === 'true', local: isLocalAuthEnabled() } });
+    const [pending, completed] = await Promise.all([needsSetup(), isSetupCompleted()]);
+    res.json({ needsSetup: pending, setupCompleted: completed, auth: { keycloak: process.env.KEYCLOAK_ENABLED === 'true', local: isLocalAuthEnabled() } });
   } catch (error) {
     console.error('[setup] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read setup status' });

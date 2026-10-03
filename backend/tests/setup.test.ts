@@ -17,7 +17,9 @@ const audits: Array<Record<string, unknown>> = [];
 const settingsWrites: Array<Record<string, unknown>> = [];
 const txLog: string[] = [];
 const model = {
-  count: async ({ where }: { where: { role?: string; status: string } }) => users.filter(u => u.status === where.status && (!where.role || u.role === where.role) && u.email !== 'emergency@centraldispatch.local').length,
+  count: async ({ where }: { where: { role?: string; status?: string; createdBy?: string } }) => where.createdBy
+    ? users.filter(u => (u as unknown as { createdBy?: string }).createdBy === where.createdBy).length
+    : users.filter(u => u.status === where.status && (!where.role || u.role === where.role) && u.email !== 'emergency@centraldispatch.local').length,
   findUnique: async ({ where }: { where: { email: string } }) => users.find(u => u.email === where.email) ?? null,
   create: async ({ data }: { data: Record<string, unknown> }) => { const u = { id: `u${users.length + 1}`, ...data } as unknown as DbUser; users.push(u); return u; },
 };
@@ -74,7 +76,7 @@ describe('GET /setup/status', () => {
   it('empty DB → needsSetup true with the auth flags, and never the token', async () => {
     const token = setup.issueInstallToken();
     const r = await request(app).get('/setup/status').expect(200);
-    expect(r.body).toEqual({ needsSetup: true, auth: { keycloak: false, local: true } });
+    expect(r.body).toEqual({ needsSetup: true, setupCompleted: false, auth: { keycloak: false, local: true } });
     expect(JSON.stringify(r.body)).not.toContain(token);
   });
   it('an active user (migrated install) → false even with setupCompletedAt null; emergency account alone does not count', async () => {
@@ -83,9 +85,13 @@ describe('GET /setup/status', () => {
     users.push({ id: 'k', email: 'kc@example.test', name: null, role: 'VIEWER', status: 'ACTIVE' });
     expect((await request(app).get('/setup/status')).body.needsSetup).toBe(false);
   });
-  it('setupCompletedAt set → false', async () => {
+  it('setupCompletedAt set → needsSetup false, setupCompleted true', async () => {
     settings = { setupCompletedAt: new Date() };
-    expect((await request(app).get('/setup/status')).body.needsSetup).toBe(false);
+    expect((await request(app).get('/setup/status')).body).toMatchObject({ needsSetup: false, setupCompleted: true });
+  });
+  it('mid-wizard (admin exists, not completed) → needsSetup false but setupCompleted false: the UI resumes the wizard', async () => {
+    users = [{ id: 'a', email: 'owner@example.test', name: null, role: 'ADMIN', status: 'ACTIVE', createdBy: 'setup' } as DbUser];
+    expect((await request(app).get('/setup/status')).body).toMatchObject({ needsSetup: false, setupCompleted: false });
   });
 });
 
@@ -130,7 +136,7 @@ describe('POST /setup/admin', () => {
   });
   it('Keycloak only (local off) → status says so and the local path answers 403 LOCAL_AUTH_DISABLED', async () => {
     process.env.KEYCLOAK_ENABLED = 'true'; delete process.env.LOCAL_AUTH_ENABLED;
-    expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, auth: { keycloak: true, local: false } });
+    expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, setupCompleted: false, auth: { keycloak: true, local: false } });
     const token = setup.issueInstallToken();
     expect((await request(app).post('/setup/admin').send(body(token)).expect(403)).body.code).toBe('LOCAL_AUTH_DISABLED');
     expect(users).toEqual([]);
@@ -162,5 +168,29 @@ describe('POST /setup/complete', () => {
     expect(settingsWrites[0]).toMatchObject({ where: { id: 'default' } });
     expect((settingsWrites[0].update as { setupCompletedAt: Date }).setupCompletedAt).toBeInstanceOf(Date);
     expect(audits.at(-1)).toMatchObject({ action: 'UPDATE', category: 'SYSTEM', userEmail: 'adm@example.test' });
+  });
+});
+
+describe('stampExistingInstall (boot protection of pre-wizard installs)', () => {
+  const run = async () => { const lines: string[] = []; const stamped = await setup.stampExistingInstall(l => lines.push(l)); return { stamped, lines }; };
+  it('active users, none created by the setup, not completed → setupCompletedAt stamped once and logged', async () => {
+    users = [{ id: 'k', email: 'kc@example.test', name: null, role: 'ADMIN', status: 'ACTIVE' }];
+    const { stamped, lines } = await run();
+    expect(stamped).toBe(true);
+    expect((settingsWrites[0].update as { setupCompletedAt: Date }).setupCompletedAt).toBeInstanceOf(Date);
+    expect(lines[0]).toMatch(/Existing installation \(1 active user/);
+  });
+  it('a setup-created admin (fresh install mid-wizard) → left alone, the wizard resumes', async () => {
+    users = [{ id: 'a', email: 'owner@example.test', name: null, role: 'ADMIN', status: 'ACTIVE', createdBy: 'setup' } as DbUser];
+    expect((await run()).stamped).toBe(false);
+    expect(settingsWrites).toEqual([]);
+  });
+  it('empty install, emergency-only, or already completed → nothing', async () => {
+    expect((await run()).stamped).toBe(false);
+    users = [{ id: 'e', email: 'emergency@centraldispatch.local', name: null, role: 'ADMIN', status: 'ACTIVE' }];
+    expect((await run()).stamped).toBe(false);
+    users = [{ id: 'k', email: 'kc@example.test', name: null, role: 'ADMIN', status: 'ACTIVE' }]; settings = { setupCompletedAt: new Date() };
+    expect((await run()).stamped).toBe(false);
+    expect(settingsWrites).toEqual([]);
   });
 });

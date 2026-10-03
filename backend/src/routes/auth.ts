@@ -188,7 +188,7 @@ router.get('/check', async (req, res) => {
       const role = await getEffectiveRole(req.session.user);
       const permissions = getPermissionsForRole(role || 'VIEWER');
 
-      let account: { hasLocalPassword?: boolean; mustChangePassword?: boolean } = {};
+      let account: { hasLocalPassword?: boolean; hasKeycloak?: boolean; mustChangePassword?: boolean } = {};
       if (req.session.user.dbUserId) {
         const dbUser = await prisma.user.findUnique({ where: { id: req.session.user.dbUserId } });
         if (dbUser && dbUser.status !== 'ACTIVE') {
@@ -198,7 +198,7 @@ router.get('/check', async (req, res) => {
           });
         }
         // Local-account facts for the UI (password form / forced change); the hash itself never leaves.
-        if (dbUser) account = { hasLocalPassword: !!dbUser.passwordHash, mustChangePassword: dbUser.mustChangePassword };
+        if (dbUser) account = { hasLocalPassword: !!dbUser.passwordHash, hasKeycloak: !!dbUser.keycloakId, mustChangePassword: dbUser.mustChangePassword };
       }
 
       res.json({ authenticated: true, user: { ...req.session.user, role, permissions, ...account } });

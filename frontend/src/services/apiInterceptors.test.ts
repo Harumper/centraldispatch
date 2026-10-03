@@ -60,4 +60,15 @@ describe('createResponseErrorHandler', () => {
     expect(b.navigate).not.toHaveBeenCalled();
     expect(b.purge).not.toHaveBeenCalled();
   });
+
+  it('403 PASSWORD_CHANGE_REQUIRED → account tab, no purge, still rejects; no loop when already on /settings', async () => {
+    const a = setup();
+    const e = err(403, { code: 'PASSWORD_CHANGE_REQUIRED' });
+    await expect(a.handler(e)).rejects.toBe(e);
+    expect(a.navigate).toHaveBeenCalledWith('/settings?tab=account');
+    expect(a.purge).not.toHaveBeenCalled();
+    const b = setup('/settings');
+    await expect(b.handler(e)).rejects.toBe(e);
+    expect(b.navigate).not.toHaveBeenCalled();
+  });
 });

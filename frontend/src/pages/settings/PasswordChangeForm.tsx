@@ -7,7 +7,7 @@ import { usersApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 
 const inputClass = 'w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
-const KNOWN = new Set(['INVALID_CURRENT_PASSWORD', 'WEAK_PASSWORD', 'NOT_LOCAL_ACCOUNT']);
+const KNOWN = new Set(['INVALID_CURRENT_PASSWORD', 'WEAK_PASSWORD', 'NOT_LOCAL_ACCOUNT', 'ACCOUNT_LOCKED', 'RATE_LIMITED']);
 
 /** Self-service password change for a LOCAL account (Settings → Account). */
 export default function PasswordChangeForm() {
@@ -25,9 +25,9 @@ export default function PasswordChangeForm() {
       toast.success(t('settings:account.passwordChanged'));
       await checkAuth(); // clears mustChangePassword in the store
     },
-    onError: (err: { response?: { data?: { code?: string; error?: string } } }) => {
+    onError: (err: { response?: { status?: number; data?: { code?: string; error?: string } } }) => {
       setCurrent('');
-      const code = err.response?.data?.code ?? '';
+      const code = err.response?.status === 429 ? 'RATE_LIMITED' : err.response?.data?.code ?? '';
       setError(KNOWN.has(code) ? t(`settings:account.errors.${code}`) : t('settings:account.errors.generic'));
     },
   });

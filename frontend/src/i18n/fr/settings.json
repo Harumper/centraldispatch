@@ -76,7 +76,6 @@
     "email": "Email",
     "role": "Rôle",
     "userId": "Identifiant utilisateur",
-    "managedByKeycloak": "Les informations du compte sont gérées par votre fournisseur d'identité (Keycloak).",
     "password": "Mot de passe",
     "changePassword": "Changer le mot de passe",
     "currentPassword": "Mot de passe actuel",
@@ -86,13 +85,25 @@
     "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
     "passwordChanged": "Mot de passe changé. Vos autres sessions ont été déconnectées.",
     "mustChangeBanner": "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez-en un nouveau maintenant.",
-    "passwordLocalOnly": "Votre mot de passe se gère ici car vous vous connectez avec un compte local.",
-    "keycloakPassword": "Votre mot de passe se gère dans Keycloak.",
     "errors": {
       "INVALID_CURRENT_PASSWORD": "Le mot de passe actuel est incorrect.",
       "WEAK_PASSWORD": "Ce mot de passe est trop faible ou trop courant.",
       "NOT_LOCAL_ACCOUNT": "Ce compte n'a pas de mot de passe local.",
-      "generic": "Impossible de changer le mot de passe."
+      "generic": "Impossible de changer le mot de passe.",
+      "ACCOUNT_LOCKED": "Trop de mots de passe actuels erronés : le compte est verrouillé et toutes les sessions ont été déconnectées.",
+      "RATE_LIMITED": "Trop de tentatives. Réessayez dans quelques minutes."
+    },
+    "kind": {
+      "local": "Vous vous connectez avec un mot de passe local géré ici.",
+      "keycloak": "Les informations du compte sont gérées par votre fournisseur d'identité (Keycloak).",
+      "emergency": "Compte d'urgence (break glass) : son mot de passe se gère avec les scripts côté serveur, pas ici.",
+      "none": "Ce compte n'a pas de mot de passe local."
+    },
+    "noPasswordForm": {
+      "keycloak": "Votre mot de passe se gère dans Keycloak.",
+      "emergency": "Définissez-le avec scripts/setup-emergency.js dans le conteneur API.",
+      "none": "Aucun mot de passe local n'est défini pour ce compte. Un administrateur peut créer des comptes locaux.",
+      "local": ""
     }
   },
   "traefikImage": {

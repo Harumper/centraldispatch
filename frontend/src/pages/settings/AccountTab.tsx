@@ -8,12 +8,14 @@ export default function AccountTab() {
   const { t } = useTranslation(['settings']);
   const { user } = useAuthStore();
   const local = user?.hasLocalPassword === true;
+  // Why there is no local password: emergency account, Keycloak account, or none at all (dev/legacy).
+  const kind = local ? 'local' : user?.emergencyAccess ? 'emergency' : user?.hasKeycloak ? 'keycloak' : 'none';
 
   return (
     <div className="space-y-8">
       <div>
         <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:account.accountInfo')}</h3>
-        <p className="text-xs text-content-muted mb-4">{local ? t('settings:account.passwordLocalOnly') : t('settings:account.managedByKeycloak')}</p>
+        <p className="text-xs text-content-muted mb-4">{t(`settings:account.kind.${kind}`)}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="p-4 bg-surface-tertiary rounded-lg">
             <p className="text-xs text-content-secondary mb-1">{t('settings:account.name')}</p>
@@ -47,7 +49,7 @@ export default function AccountTab() {
             <PasswordChangeForm />
           </>
         ) : (
-          <p className="text-xs text-content-muted">{t('settings:account.keycloakPassword')}</p>
+          <p className="text-xs text-content-muted">{t(`settings:account.noPasswordForm.${kind}`)}</p>
         )}
       </div>
     </div>

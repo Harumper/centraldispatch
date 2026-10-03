@@ -298,6 +298,17 @@ export const authApi = {
     api.post('/auth/emergency-login', { email, password }).then(r => r.data),
 };
 
+/** needsSetup = no admin yet; setupCompleted = wizard finished (an admin may exist mid-wizard). */
+export interface SetupStatus { needsSetup: boolean; setupCompleted: boolean; auth: AuthProviders }
+export interface SetupAdminInput { email: string; name: string; password: string; token: string }
+
+export const setupApi = {
+  /** Public: whether the first-run wizard must run. */
+  status: (): Promise<SetupStatus> => api.get('/setup/status').then(r => r.data),
+  createAdmin: (data: SetupAdminInput): Promise<LoginResponse> => api.post('/setup/admin', data).then(r => r.data),
+  complete: (): Promise<{ success: boolean; setupCompletedAt: string }> => api.post('/setup/complete').then(r => r.data),
+};
+
 export const usersApi = {
   getMe: (): Promise<unknown> => api.get('/users/me').then(r => r.data),
   getRoles: (): Promise<unknown> => api.get('/users/roles').then(r => r.data),

@@ -25,6 +25,9 @@ export type SetupResult =
   | { ok: true; user: { id: string; email: string; name: string | null } }
   | { ok: false; code: SetupFailure; message?: string };
 
+/** `User.createdBy` of the first admin created by the wizard (tells a mid-wizard install from a pre-wizard one). */
+export const SETUP_CREATOR = 'setup';
+
 /** Postgres advisory lock key serializing first-admin creation across concurrent requests. */
 const FIRST_ADMIN_LOCK = 72_001_001;
 
@@ -38,6 +41,31 @@ export async function needsSetup(): Promise<boolean> {
   if (active > 0) return false;
   const settings = await getSettings();
   return !settings.setupCompletedAt;
+}
+
+/** The wizard was finished (or the install predates it). Distinct from needsSetup: an admin can exist mid-wizard. */
+export async function isSetupCompleted(): Promise<boolean> {
+  return !!(await getSettings()).setupCompletedAt;
+}
+
+/**
+ * Boot hook protecting installs that predate the wizard: active users exist, none was
+ * created by the setup, and setupCompletedAt is null → stamp it once, so their admins are
+ * never sent into /setup. A fresh install mid-wizard is recognised by its setup-created
+ * admin and left alone. Known limit: a fresh Keycloak-only install restarted before the
+ * wizard ends gets stamped too (its admin finishes from Settings).
+ */
+export async function stampExistingInstall(log: (line: string) => void = console.log): Promise<boolean> {
+  if (await isSetupCompleted()) return false;
+  const active = await prisma.user.count({ where: { status: 'ACTIVE', email: { not: EMERGENCY_EMAIL } } });
+  if (active === 0) return false;
+  const fromSetup = await prisma.user.count({ where: { createdBy: SETUP_CREATOR } });
+  if (fromSetup > 0) return false;
+  const now = new Date();
+  await prisma.appSettings.upsert({ where: { id: 'default' }, update: { setupCompletedAt: now }, create: { id: 'default', setupCompletedAt: now } });
+  await refreshSettings();
+  log(`[setup] Existing installation (${active} active user(s), none created by the setup wizard): first-run setup marked complete.`);
+  return true;
 }
 
 /** Generate (or regenerate) the install token; returns the plaintext exactly once, for the logs. */
@@ -110,7 +138,7 @@ export async function createFirstAdmin(input: FirstAdminInput, ip?: string): Pro
     const user = await tx.user.create({
       data: {
         email, name, role: 'ADMIN', status: 'ACTIVE', useKeycloakRole: false,
-        passwordHash: hashPassword(input.password), passwordChangedAt: new Date(), createdBy: 'setup',
+        passwordHash: hashPassword(input.password), passwordChangedAt: new Date(), createdBy: SETUP_CREATOR,
         lastLoginAt: new Date(), lastLoginIp: ip ?? null, loginCount: 1,
       },
     });
