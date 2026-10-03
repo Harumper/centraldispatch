@@ -24,12 +24,13 @@ export const changePasswordLimiter: RequestHandler = rateLimit({
 });
 
 const STATUS: Record<PasswordFailure, number> = {
-  NOT_FOUND: 404, NOT_LOCAL_ACCOUNT: 409, INVALID_CURRENT_PASSWORD: 401, WEAK_PASSWORD: 400, SELF_RESET: 400, ACCOUNT_LOCKED: 423,
+  NOT_FOUND: 404, NOT_LOCAL_ACCOUNT: 409, INVALID_CURRENT_PASSWORD: 401, WEAK_PASSWORD: 400, SELF_RESET: 400, ACCOUNT_LOCKED: 423, LOCAL_AUTH_DISABLED: 403,
 };
 const DEFAULT_MESSAGE: Record<PasswordFailure, string> = {
   NOT_FOUND: 'User not found', NOT_LOCAL_ACCOUNT: 'This account has no local password',
   INVALID_CURRENT_PASSWORD: 'Current password is incorrect', WEAK_PASSWORD: 'Password rejected', SELF_RESET: 'Use the account tab to change your own password',
   ACCOUNT_LOCKED: 'Too many failed attempts: account temporarily locked',
+  LOCAL_AUTH_DISABLED: 'Password sign-in is disabled on this server',
 };
 function refuse(res: import('express').Response, code: PasswordFailure, message?: string, lockedUntil?: Date) {
   return res.status(STATUS[code]).json({ error: message ?? DEFAULT_MESSAGE[code], code, ...(lockedUntil ? { lockedUntil: lockedUntil.toISOString() } : {}) });

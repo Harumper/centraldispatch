@@ -22,6 +22,9 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
   // Password controls (reset, unlock) only while password sign-in is enabled.
   const localOff = providers?.local === false;
   const hasLocal = user.hasLocalPassword === true;
+  // SSO-only account: the same action sets an INITIAL password (the account becomes linked: SSO + local).
+  const initial = !hasLocal && user.authProvider === 'sso';
+  const canPassword = (hasLocal || initial) && !isSelf && !localOff;
   const locked = !!user.lockedUntil && new Date(user.lockedUntil) > new Date();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['users'] });
 
@@ -67,30 +70,30 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
       )}
 
       <div className="flex flex-wrap gap-3">
-        {localOff && hasLocal && <p className="text-xs text-content-muted" data-testid="local-off-note">{t('users:access.localOffNote')}</p>}
+        {localOff && (hasLocal || initial) && <p className="text-xs text-content-muted" data-testid="local-off-note">{t('users:access.localOffNote')}</p>}
         {locked && !localOff && (
           <button type="button" onClick={() => unlock.mutate()} disabled={unlock.isPending}
             className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white inline-flex items-center gap-2 disabled:opacity-50">
             <LockOpenIcon className="h-4 w-4" /> {t('users:security.unlock')}
           </button>
         )}
-        {hasLocal && !isSelf && !resetting && !localOff && (
+        {canPassword && !resetting && (
           <button type="button" onClick={() => setResetting(true)}
             className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg hover:bg-surface-primary transition-colors text-content-primary inline-flex items-center gap-2">
-            <KeyIcon className="h-4 w-4" /> {t('users:security.resetPassword')}
+            <KeyIcon className="h-4 w-4" /> {t(initial ? 'users:security.setPassword' : 'users:security.resetPassword')}
           </button>
         )}
       </div>
 
       {resetting && (
         <form onSubmit={(e) => { e.preventDefault(); if (!reset.isPending) reset.mutate(); }} className="space-y-3 max-w-md" aria-label={t('users:security.resetPassword')}>
-          <p className="text-xs text-content-muted">{t('users:security.resetHint')}</p>
+          <p className="text-xs text-content-muted">{t(initial ? 'users:security.setHint' : 'users:security.resetHint')}</p>
           <div>
             <label htmlFor="reset-custom" className="block text-xs text-content-secondary mb-1">{t('users:security.customPassword')}</label>
             <input id="reset-custom" type="text" value={custom} onChange={(e) => setCustom(e.target.value)} autoComplete="off" className={INPUT} />
           </div>
           <div className="flex gap-3">
-            <button type="submit" disabled={reset.isPending} className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white disabled:opacity-50">{t('users:security.confirmReset')}</button>
+            <button type="submit" disabled={reset.isPending} className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white disabled:opacity-50">{t(initial ? 'users:security.confirmSet' : 'users:security.confirmReset')}</button>
             <button type="button" onClick={() => { setResetting(false); setCustom(''); }} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('users:security.cancel')}</button>
           </div>
         </form>

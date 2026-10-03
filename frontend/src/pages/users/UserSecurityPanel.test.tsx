@@ -73,4 +73,29 @@ describe('UserSecurityPanel', () => {
     expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
     expect(screen.queryByText('users:security.unlock')).not.toBeInTheDocument();
   });
+
+  it('SSO-only account → "Set a password" (initial), explained, temporary password shown once; never for oneself, hidden when local auth is off', async () => {
+    api.resetPassword.mockResolvedValueOnce({ success: true, temporaryPassword: 'tmp-INITIALxyz_-45678' });
+    const a = renderPanel({ hasLocalPassword: false, authProvider: 'sso' });
+    await userEvent.click(await screen.findByText('users:security.setPassword'));
+    expect(screen.getByText('users:security.setHint')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('users:security.confirmSet'));
+    expect(await screen.findByTestId('temporary-password')).toHaveTextContent('tmp-INITIALxyz_-45678');
+    expect(api.resetPassword).toHaveBeenCalledWith('bob', undefined);
+    a.unmount();
+    const b = renderPanel({ hasLocalPassword: false, authProvider: 'sso' }, true);
+    await screen.findByTestId('auth-provider');
+    expect(screen.queryByText('users:security.setPassword')).not.toBeInTheDocument();
+    b.unmount();
+    providers.value = { keycloak: true, local: false };
+    renderPanel({ hasLocalPassword: false, authProvider: 'sso' });
+    expect(await screen.findByTestId('local-off-note')).toBeInTheDocument();
+    expect(screen.queryByText('users:security.setPassword')).not.toBeInTheDocument();
+  });
+  it('pending SSO (never signed in) and none → no password action at all', async () => {
+    renderPanel({ hasLocalPassword: false, authProvider: 'pending_sso' });
+    await screen.findByTestId('auth-provider');
+    expect(screen.queryByText('users:security.setPassword')).not.toBeInTheDocument();
+    expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
+  });
 });

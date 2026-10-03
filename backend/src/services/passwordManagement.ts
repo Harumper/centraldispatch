@@ -13,8 +13,9 @@ import prisma from '../config/database.js';
 import { hashPassword, verifyPassword, passwordRejection } from '../utils/password.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import { isLocked, registerFailedAttempt } from './localAuth.js';
+import { isLocalAuthEnabled } from '../config/secrets.js';
 
-export type PasswordFailure = 'NOT_FOUND' | 'NOT_LOCAL_ACCOUNT' | 'INVALID_CURRENT_PASSWORD' | 'WEAK_PASSWORD' | 'SELF_RESET' | 'ACCOUNT_LOCKED';
+export type PasswordFailure = 'NOT_FOUND' | 'NOT_LOCAL_ACCOUNT' | 'INVALID_CURRENT_PASSWORD' | 'WEAK_PASSWORD' | 'SELF_RESET' | 'ACCOUNT_LOCKED' | 'LOCAL_AUTH_DISABLED';
 export type PasswordResult<T = unknown> = ({ ok: true } & T) | { ok: false; code: PasswordFailure; message?: string; lockedUntil?: Date };
 
 export interface Actor { id: string; email: string; ip?: string }
@@ -74,7 +75,11 @@ export async function adminResetPassword(targetId: string, admin: Actor, chosen?
   const target = await prisma.user.findUnique({ where: { id: targetId } });
   if (!target) return { ok: false, code: 'NOT_FOUND' };
   if (target.id === admin.id) return { ok: false, code: 'SELF_RESET', message: 'Change your own password from the account tab' };
-  if (!target.passwordHash) return { ok: false, code: 'NOT_LOCAL_ACCOUNT', message: 'This account has no local password (Keycloak)' };
+  // A password only makes sense while password sign-in is enabled.
+  if (!isLocalAuthEnabled()) return { ok: false, code: 'LOCAL_AUTH_DISABLED', message: 'Password sign-in is disabled on this server' };
+  // No password yet: only an SSO account can get an INITIAL one (it becomes linked: SSO + local).
+  const initial = !target.passwordHash;
+  if (initial && !target.keycloakId) return { ok: false, code: 'NOT_LOCAL_ACCOUNT', message: 'This account has no sign-in method to extend' };
   if (chosen !== undefined) {
     const rejection = passwordRejection(chosen);
     if (rejection) return { ok: false, code: 'WEAK_PASSWORD', message: rejection };
@@ -88,10 +93,14 @@ export async function adminResetPassword(targetId: string, admin: Actor, chosen?
       ...(target.keycloakId ? {} : LOCAL_ACCOUNT_DEFAULTS),
     },
   });
-  await revokeUserSessions(target.id);
+  // A reset rotates a credential the user had: sign every session out. An INITIAL password only adds a
+  // way in to an SSO account, its Keycloak sessions stay valid (useKeycloakRole untouched too).
+  if (!initial) await revokeUserSessions(target.id);
   await logAudit({ action: AuditAction.PASSWORD_RESET, category: AuditCategory.AUTH, resourceType: 'Password', resourceId: target.id, resourceName: target.email,
     userId: admin.id, userEmail: admin.email, userIp: admin.ip ?? null,
-    message: `Password reset by admin ${admin.email} (${temporaryPassword ? 'temporary password issued' : 'password set by admin'}); user must change it at next login` });
+    message: initial
+      ? `Initial local password set by admin ${admin.email} on an SSO account (now linked: SSO + local); must be changed at the first password sign-in`
+      : `Password reset by admin ${admin.email} (${temporaryPassword ? 'temporary password issued' : 'password set by admin'}); user must change it at next login` });
   return { ok: true, ...(temporaryPassword ? { temporaryPassword } : {}) };
 }
 

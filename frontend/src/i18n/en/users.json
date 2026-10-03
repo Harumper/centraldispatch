@@ -101,14 +101,17 @@
       "none": "No sign-in method",
       "emergency": "Emergency access (break glass)"
     },
-    "rolesDiffer": "Different roles by sign-in method: {{sso}} through Keycloak, {{db}} with the password (password sessions always get the role stored here)."
+    "rolesDiffer": "Different roles by sign-in method: {{sso}} through Keycloak, {{db}} with the password (password sessions always get the role stored here).",
+    "setPassword": "Set a password",
+    "setHint": "A temporary password is generated and shown once. This account will then sign in with Keycloak AND with this password; it must be changed at the first password sign-in. Its Keycloak sessions stay open.",
+    "confirmSet": "Generate and set"
   },
   "roleSourceLocal": "Local",
   "access": {
     "none": "No access",
     "lockedOut": "{{count}} active account(s) cannot sign in with the current login settings ({{admins}} admin(s)). Give them a working login method, or re-enable theirs.",
     "transitionsTitle": "Before changing the login methods (environment variables, applied at restart)",
-    "ifKeycloakOff": "Turning Keycloak off would cut {{count}} account(s) without a local password ({{admins}} admin(s)).",
+    "ifKeycloakOff": "Turning Keycloak off would cut {{count}} account(s) without a local password ({{admins}} admin(s)). Beforehand, give them one from their user page (Security → Set a password).",
     "ifLocalOff": "Turning local login off would cut {{count}} password-only account(s) ({{admins}} admin(s)).",
     "restartNote": "The interface can only warn: the change takes effect when the API restarts. The emergency account (break glass) stays available whatever the settings.",
     "localOffNote": "Password sign-in is disabled on this server: password reset and unlock are unavailable."

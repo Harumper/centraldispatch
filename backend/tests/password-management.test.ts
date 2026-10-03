@@ -58,6 +58,7 @@ app.use('/users', passwordRoutes);
 const asAdmin = (r: request.Test) => r.set('x-me', 'admin').set('x-perms', 'users:write');
 
 beforeEach(() => {
+  process.env.LOCAL_AUTH_ENABLED = 'true';
   users = [
     { id: 'admin', email: 'admin@example.test', keycloakId: null, passwordHash: 'h:admin-current-pass', useKeycloakRole: false, failedLoginCount: 0, lockedUntil: null, mustChangePassword: false },
     { id: 'bob', email: 'bob@example.test', keycloakId: null, passwordHash: 'h:bob-current-pass!', useKeycloakRole: true, failedLoginCount: 0, lockedUntil: null, mustChangePassword: false },
@@ -134,10 +135,27 @@ describe('POST /users/:id/reset-password (admin)', () => {
     expect(updates[0].data.passwordHash).toBe('h:chosen-by-admin-xyz');
     expect((await asAdmin(request(app).post('/users/bob/reset-password')).send({ password: 'password1234' }).expect(400)).body.code).toBe('WEAK_PASSWORD');
   });
-  it('refuses oneself (400 SELF_RESET), a Keycloak-only account (409) and an unknown id (404)', async () => {
+  it('refuses oneself (400 SELF_RESET), an account with no credential at all (409) and an unknown id (404)', async () => {
     expect((await asAdmin(request(app).post('/users/admin/reset-password')).send({}).expect(400)).body.code).toBe('SELF_RESET');
-    expect((await asAdmin(request(app).post('/users/kc/reset-password')).send({}).expect(409)).body.code).toBe('NOT_LOCAL_ACCOUNT');
+    users.push({ id: 'bare', email: 'bare@example.test', keycloakId: null, passwordHash: null, useKeycloakRole: true, failedLoginCount: 0, lockedUntil: null, mustChangePassword: false });
+    expect((await asAdmin(request(app).post('/users/bare/reset-password')).send({}).expect(409)).body.code).toBe('NOT_LOCAL_ACCOUNT');
     await asAdmin(request(app).post('/users/ghost/reset-password')).send({}).expect(404);
+    expect(updates).toEqual([]);
+  });
+  it('SSO-only account → INITIAL password: temporary one returned once, account linked, must-change, useKeycloakRole unchanged, its SSO sessions kept, audited as initial', async () => {
+    const r = await asAdmin(request(app).post('/users/kc/reset-password')).send({}).expect(200);
+    const temp = r.body.temporaryPassword as string;
+    expect(temp).toMatch(/^[A-Za-z0-9_-]{20}$/);
+    expect(updates[0].data).toMatchObject({ passwordHash: `h:${temp}`, mustChangePassword: true });
+    expect(updates[0].data).not.toHaveProperty('useKeycloakRole');
+    expect(users.find(u => u.id === 'kc')).toMatchObject({ keycloakId: 'sub-kc', useKeycloakRole: true, passwordHash: `h:${temp}` });
+    expect(sessionDeletes).toEqual([]);
+    expect(String(audits.at(-1)!.message)).toMatch(/Initial local password.*linked/);
+  });
+  it('local auth OFF → 403 LOCAL_AUTH_DISABLED for both the initial password and a reset', async () => {
+    process.env.LOCAL_AUTH_ENABLED = 'false';
+    expect((await asAdmin(request(app).post('/users/kc/reset-password')).send({}).expect(403)).body.code).toBe('LOCAL_AUTH_DISABLED');
+    expect((await asAdmin(request(app).post('/users/bob/reset-password')).send({}).expect(403)).body.code).toBe('LOCAL_AUTH_DISABLED');
     expect(updates).toEqual([]);
   });
   it('generateTemporaryPassword is random and long enough', () => {

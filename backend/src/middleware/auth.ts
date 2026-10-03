@@ -35,9 +35,10 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     try {
       const dbUser = await prisma.user.findUnique({ where: { id: dbUserId }, select: { status: true, mustChangePassword: true } });
       if (dbUser && respondIfInactive(res, dbUser.status)) return;
-      // Temporary password (admin reset): nothing but the password change until it is replaced.
+      // Temporary password (admin reset / initial password): a PASSWORD session can do nothing but change it.
+      // An SSO session of a linked account does not use that password and is not blocked.
       // Sign-out and the auth probes live under /api/auth, which this gate does not cover.
-      if (dbUser?.mustChangePassword && !isPasswordChangeRequest(req)) {
+      if (dbUser?.mustChangePassword && req.session.user.localAuth && !isPasswordChangeRequest(req)) {
         res.status(403).json({ error: 'Password change required', code: PASSWORD_CHANGE_REQUIRED });
         return;
       }
