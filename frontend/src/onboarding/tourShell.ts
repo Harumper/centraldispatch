@@ -15,6 +15,8 @@ export function tourDriverConfig(t: T): Config {
   return {
     animate: true,
     allowClose: true,
+    // A stray click on the dimmed page must not end the tour (Skip / Esc / × do).
+    overlayClickBehavior: 'none',
     overlayColor: '#030712',
     overlayOpacity: 0.7,
     stagePadding: 6,

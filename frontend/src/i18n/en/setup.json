@@ -95,25 +95,25 @@
     "title": "Setup complete",
     "noMaster": "No Master was created; add one from Containers before creating domains.",
     "nextTitle": "What happens next",
-    "next1": "Create a domain, point its DNS at this host (or use split-DNS for LAN-only), attach a service, and Traefik routes it with a certificate.",
+    "next1": "The guided tour takes you through creating your first domain and its service on the real interface, then shows them on the canvas. You do the clicks, it points the way; skip it whenever you like.",
     "next2": "The canvas shows the whole topology live: Internet → Master → dispatchers → services.",
     "laterTitle": "Configured later, from Settings:",
     "laterNetwork": "Network & hub: monitoring host, local DNS IP, LAN ranges (Settings → DNS)",
     "laterDns": "DNS provider credentials and the ACME hub",
     "laterNotifications": "Notification channels",
     "laterWaf": "WAF: add a dispatcher behind the Master",
-    "firstDomain": "Create my first domain",
     "completed": "Installation complete — welcome!",
     "laterSnapshots": "Snapshots and backups (Settings → Data)",
     "masterReady": "Your Master \"{{name}}\" is in place. Create your first domain: CentralDispatch generates the Traefik configuration for it.",
-    "toDashboard": "Dashboard",
     "start": {
       "started": "The Master is started.",
       "failed": "The Master could not be started ({{message}}). Start it from Containers once the cause is fixed.",
       "notRequested": "The Master is not started yet: start it from Containers."
     },
     "dispatchersTitle": "Going further: dispatchers",
-    "dispatchersInfo": "A dispatcher is an instance behind the Master, with its own network and its WAF. Add one to isolate or protect some domains."
+    "dispatchersInfo": "A dispatcher is an instance behind the Master, with its own network and its WAF. Add one to isolate or protect some domains.",
+    "takeTour": "Take the guided tour",
+    "exploreAlone": "Explore on my own"
   },
   "diagram": {
     "internet": "Internet",

@@ -6,6 +6,7 @@ import { setupApi, settingsApi, traefikApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { ACME_PRODUCTION, ACME_STAGING } from '../../lib/acmeServer';
 import { passwordProblem } from '../../lib/passwordStrength';
+import { useTourStore } from '../../onboarding/tourStore';
 import { INSTANCE_NAME_RE, type CreatedMaster, type SetupValues, type StartResult } from './setupTypes';
 
 const ADMIN_ERROR_CODES = new Set(['INVALID_TOKEN', 'WEAK_PASSWORD', 'ADMIN_EXISTS', 'EMAIL_TAKEN', 'SETUP_DONE', 'LOCAL_AUTH_DISABLED', 'NOT_CLAIMABLE', 'RATE_LIMITED']);
@@ -87,12 +88,14 @@ export function useSetupActions(d: Deps) {
     d.advance();
   };
 
-  const finish = async (target: string) => {
+  /** Completes the setup, then goes to `target`; `tour` starts the guided tour on the real interface. */
+  const finish = async (target: string, tour = false) => {
     try {
       await setupApi.complete();
       d.finishing.current = true;
       d.markDone();
       toast.success(t('setup:done.completed'));
+      if (tour) useTourStore.getState().start();
       navigate(target);
     } catch (e) { d.fail(getApiErrorMessage(e, t('setup:common.saveFailed'))); }
   };

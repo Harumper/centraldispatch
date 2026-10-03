@@ -29,6 +29,11 @@ export interface TourStep {
   route: string;
   /** Pure relevance predicate on the facts (path already normalized). */
   when: (f: TourFacts & { path: string }) => boolean;
+  /**
+   * 'click': the user clicks the highlighted element (no Next button; the route change moves
+   * the tour on). 'next': an explanation acknowledged with Next.
+   */
+  action: 'click' | 'next';
   /** The canvas step ends the tour. */
   last?: boolean;
 }
@@ -40,15 +45,16 @@ const domainNoService = (f: TourFacts) => f.domainCount > 0 && f.serviceCount ==
 const both = (f: TourFacts) => f.domainCount > 0 && f.serviceCount > 0;
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { id: 'dashboard', anchor: 'dashboard', route: '/', when: (f) => at(f.path, '/') },
-  { id: 'nav-domains', anchor: 'nav-domains', route: '/', when: (f) => noDomain(f) && !under(f.path, '/domains') },
-  { id: 'domains-add', anchor: 'domains-add', route: '/domains', when: (f) => noDomain(f) && at(f.path, '/domains') },
-  { id: 'domain-name', anchor: 'domain-name', route: '/domains/new', when: (f) => noDomain(f) && at(f.path, '/domains/new') },
-  { id: 'domain-instance', anchor: 'domain-instance', route: '/domains/new', when: (f) => noDomain(f) && at(f.path, '/domains/new') },
-  { id: 'nav-services', anchor: 'nav-services', route: '/', when: (f) => domainNoService(f) && !under(f.path, '/services') },
-  { id: 'services-add', anchor: 'services-add', route: '/services', when: (f) => domainNoService(f) && at(f.path, '/services') },
-  { id: 'service-name', anchor: 'service-name', route: '/services/new', when: (f) => f.serviceCount === 0 && at(f.path, '/services/new') },
-  { id: 'service-backend', anchor: 'service-backend', route: '/services/new', when: (f) => f.serviceCount === 0 && at(f.path, '/services/new') },
-  { id: 'nav-canvas', anchor: 'nav-canvas', route: '/', when: (f) => both(f) && !at(f.path, '/canvas') },
-  { id: 'canvas', anchor: 'canvas', route: '/canvas', when: (f) => both(f) && at(f.path, '/canvas'), last: true },
+  // `route` of a nav step is the page it opens: "Go there" (anchor hidden, e.g. collapsed sidebar) does the click.
+  { id: 'dashboard', anchor: 'dashboard', route: '/', action: 'next', when: (f) => at(f.path, '/') },
+  { id: 'nav-domains', anchor: 'nav-domains', route: '/domains', action: 'click', when: (f) => noDomain(f) && !under(f.path, '/domains') },
+  { id: 'domains-add', anchor: 'domains-add', route: '/domains/new', action: 'click', when: (f) => noDomain(f) && at(f.path, '/domains') },
+  { id: 'domain-name', anchor: 'domain-name', route: '/domains/new', action: 'next', when: (f) => noDomain(f) && at(f.path, '/domains/new') },
+  { id: 'domain-instance', anchor: 'domain-instance', route: '/domains/new', action: 'next', when: (f) => noDomain(f) && at(f.path, '/domains/new') },
+  { id: 'nav-services', anchor: 'nav-services', route: '/services', action: 'click', when: (f) => domainNoService(f) && !under(f.path, '/services') },
+  { id: 'services-add', anchor: 'services-add', route: '/services/new', action: 'click', when: (f) => domainNoService(f) && at(f.path, '/services') },
+  { id: 'service-name', anchor: 'service-name', route: '/services/new', action: 'next', when: (f) => f.serviceCount === 0 && at(f.path, '/services/new') },
+  { id: 'service-backend', anchor: 'service-backend', route: '/services/new', action: 'next', when: (f) => f.serviceCount === 0 && at(f.path, '/services/new') },
+  { id: 'nav-canvas', anchor: 'nav-canvas', route: '/canvas', action: 'click', when: (f) => both(f) && !at(f.path, '/canvas') },
+  { id: 'canvas', anchor: 'canvas', route: '/canvas', action: 'next', when: (f) => both(f) && at(f.path, '/canvas'), last: true },
 ];

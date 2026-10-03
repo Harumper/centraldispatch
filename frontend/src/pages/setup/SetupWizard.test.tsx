@@ -13,6 +13,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SetupWizard from './SetupWizard';
 import { useAuthStore } from '../../stores/authStore';
+import { useTourStore } from '../../onboarding/tourStore';
 
 const ADMIN = { id: 'u1', username: 'owner', role: 'ADMIN', email: 'owner@example.test' };
 const signedIn = (role = 'ADMIN') => useAuthStore.setState({ isAuthenticated: true, isLoading: false, user: { ...ADMIN, role } } as never);
@@ -68,6 +69,7 @@ async function fillAdmin(password = 'correct horse battery staple', confirm = pa
 
 beforeEach(() => {
   vi.clearAllMocks(); settleMs.value = 0;
+  useTourStore.setState({ active: false, acknowledged: [], skippedThisSession: false });
   useAuthStore.setState({ isAuthenticated: false, isLoading: false, user: null, login: vi.fn(),
     checkAuth: async () => { useAuthStore.setState({ isAuthenticated: true, user: ADMIN } as never); } } as never);
   api.setupApi.status.mockResolvedValue({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: false, local: true } });
@@ -148,15 +150,26 @@ describe('Master step, back-navigation, start option, completion', () => {
   beforeEach(() => { signedIn(); });
   const toMaster = async () => { await screen.findByLabelText('setup:acme.email *'); await next('setup:actions.acme'); await screen.findByLabelText('setup:master.name'); };
 
-  it('start ticked (default) → created then deployed; done shows "started"; first domain completes and navigates', async () => {
+  it('start ticked (default) → created then deployed; done shows "started"; "take the tour" completes, starts the tour and goes home', async () => {
     renderWizard(); await toMaster();
     await next('setup:actions.master');
     await waitFor(() => expect(api.traefikApi.createInstance).toHaveBeenCalledWith({ name: 'master', role: 'MASTER', parentId: null, httpPort: 80, httpsPort: 443, dockerEnabled: false }));
     expect(api.traefikApi.deploy).toHaveBeenCalledWith('m1');
     expect(await screen.findByTestId('start-result')).toHaveTextContent('setup:done.start.started');
-    await next('setup:done.firstDomain');
+    expect(useTourStore.getState().active).toBe(false);
+    await next('setup:done.takeTour');
     await waitFor(() => expect(api.setupApi.complete).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('domain-new')).toBeInTheDocument();
+    expect(await screen.findByText('dashboard')).toBeInTheDocument();
+    expect(useTourStore.getState().active).toBe(true);
+  });
+  it('"explore on my own" completes the setup without starting the tour', async () => {
+    renderWizard(); await toMaster();
+    await next('setup:actions.master');
+    await screen.findByTestId('start-result');
+    await next('setup:done.exploreAlone');
+    await waitFor(() => expect(api.setupApi.complete).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('dashboard')).toBeInTheDocument();
+    expect(useTourStore.getState().active).toBe(false);
   });
   it('start unticked → created, NOT deployed, done says to start it from Containers', async () => {
     renderWizard(); await toMaster();
