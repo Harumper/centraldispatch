@@ -35,7 +35,7 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
     <div className="space-y-4">
       <div>
         <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-name">{t('domains:wizard.name')}</label>
-        <input id="wz-name" type="text" value={d.name} onChange={(e) => setDomain({ name: e.target.value })} placeholder="example.com" className={inputClass} required />
+        <input id="wz-name" data-tour="domain-name" type="text" value={d.name} onChange={(e) => setDomain({ name: e.target.value })} placeholder="example.com" className={inputClass} required />
       </div>
       {local && (
         <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-lg space-y-3">
@@ -57,7 +57,7 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-instance">{t('domains:general.traefikInstance')}</label>
-          <select id="wz-instance" value={d.traefikId} onChange={(e) => setDomain({ traefikId: e.target.value })} className={inputClass}>
+          <select id="wz-instance" data-tour="domain-instance" value={d.traefikId} onChange={(e) => setDomain({ traefikId: e.target.value })} className={inputClass}>
             <option value="">{t('domains:wizard.selectInstance')}</option>
             {instances?.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.role})</option>)}
           </select>

@@ -6,7 +6,8 @@ interface DataViewHeaderProps {
   title: string;
   subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
-  addButton?: { label: string; to: string };
+  /** `tourId`: stable data-tour anchor for the guided tour (never a CSS selector). */
+  addButton?: { label: string; to: string; tourId?: string };
   extra?: React.ReactNode;
 }
 
@@ -31,6 +32,7 @@ export default function DataViewHeader({ title, subtitle, icon: Icon, addButton,
         {addButton && (
           <button
             onClick={() => navigate(addButton.to)}
+            data-tour={addButton.tourId}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
             <PlusIcon className="h-5 w-5" />

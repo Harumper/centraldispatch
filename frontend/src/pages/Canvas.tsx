@@ -136,7 +136,7 @@ export default function Canvas() {
   );
 
   return (
-    <div className="h-screen w-full relative" ref={win.containerRef}>
+    <div className="h-screen w-full relative" ref={win.containerRef} data-tour="canvas">
       <ReactFlow
         nodes={nodes}
         edges={edges}

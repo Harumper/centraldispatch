@@ -3,6 +3,7 @@ import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { useTopologyEvents } from '../hooks/useTopologyEvents';
+import TourController from '../onboarding/TourController';
 import ErrorBoundary from './ErrorBoundary';
 import {
   HomeIcon,
@@ -77,6 +78,7 @@ export default function Layout() {
             <NavLink
               key={item.key}
               to={item.href}
+              data-tour={`nav-${item.key}`}
               end={item.href === '/'}
               className={({ isActive }: { isActive: boolean }) =>
                 `flex items-center px-4 py-2 rounded-lg transition-colors ${
@@ -120,6 +122,8 @@ export default function Layout() {
       <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           <Outlet />
+          {/* Guided tour: inert until started (T2); per-user completion arrives in T3. */}
+          <TourController done={false} />
         </ErrorBoundary>
       </main>
     </div>

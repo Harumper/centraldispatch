@@ -36,7 +36,8 @@ interface DataViewProps<T> {
   title: string;
   subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
-  addButton?: { label: string; to: string };
+  /** `tourId`: stable data-tour anchor for the guided tour (never a CSS selector). */
+  addButton?: { label: string; to: string; tourId?: string };
 
   data: T[];
   isLoading: boolean;

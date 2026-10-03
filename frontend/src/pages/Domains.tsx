@@ -35,7 +35,7 @@ export default function Domains() {
       title={t('domains:title')}
       subtitle={t('domains:subtitle')}
       icon={GlobeAltIcon}
-      addButton={{ label: t('domains:addDomain'), to: '/domains/new' }}
+      addButton={{ label: t('domains:addDomain'), to: '/domains/new', tourId: 'domains-add' }}
       data={filtered}
       isLoading={isLoading}
       keyExtractor={(d) => d.id}

@@ -26,11 +26,11 @@ after a dependency bump (method at the end).
 | MIT-0 | 1 |
 | 0BSD | 1 |
 
-## npm dependencies — frontend (442 packages, production + development)
+## npm dependencies — frontend (443 packages, production + development)
 
 | License | Packages |
 |---|---|
-| MIT | 381 |
+| MIT | 382 |
 | Apache-2.0 | 17 |
 | ISC | 17 |
 | BSD-2-Clause | 9 |

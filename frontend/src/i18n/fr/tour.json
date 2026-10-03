@@ -1,0 +1,53 @@
+{
+  "next": "Suivant",
+  "previous": "Précédent",
+  "finish": "Terminer",
+  "skip": "Passer la visite",
+  "goThere": "Y aller",
+  "steps": {
+    "dashboard": {
+      "title": "Votre tableau de bord",
+      "body": "L'état de votre installation d'un coup d'œil : instances, domaines, routes. Mettons votre premier site en ligne."
+    },
+    "nav-domains": {
+      "title": "Domaines",
+      "body": "Tout commence par un domaine : le nom que vos visiteurs tapent. Ouvrez Domaines."
+    },
+    "domains-add": {
+      "title": "Ajouter un domaine",
+      "body": "Cliquez ici pour créer votre premier domaine."
+    },
+    "domain-name": {
+      "title": "Nom du domaine",
+      "body": "Saisissez le domaine que vous possédez, par exemple example.com."
+    },
+    "domain-instance": {
+      "title": "Quelle instance le sert",
+      "body": "Choisissez votre Master : il reçoit le trafic et obtient le certificat. Puis suivez le wizard jusqu'au bout."
+    },
+    "nav-services": {
+      "title": "Services",
+      "body": "Un service est l'application derrière le domaine (une adresse et un port sur votre réseau). Ouvrez Services."
+    },
+    "services-add": {
+      "title": "Ajouter un service",
+      "body": "Créez le service qui répond sur votre domaine."
+    },
+    "service-name": {
+      "title": "Nom du service",
+      "body": "Un nom que vous reconnaîtrez sur le canvas."
+    },
+    "service-backend": {
+      "title": "Où tourne l'application",
+      "body": "L'adresse et le port de votre application sur le réseau. L'étape suivante la rattache à votre domaine."
+    },
+    "nav-canvas": {
+      "title": "Le canvas",
+      "body": "Voyez toute votre topologie en direct. Ouvrez le canvas."
+    },
+    "canvas": {
+      "title": "Le voilà",
+      "body": "Internet → Master → votre domaine → votre service. Prochaines étapes : démarrez le Master s'il ne tourne pas, et pointez le DNS de votre domaine vers cet hôte."
+    }
+  }
+}

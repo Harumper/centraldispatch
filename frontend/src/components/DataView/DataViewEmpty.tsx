@@ -5,7 +5,8 @@ interface DataViewEmptyProps {
   icon?: React.ComponentType<{ className?: string }>;
   text: string;
   hint?: string;
-  addButton?: { label: string; to: string };
+  /** `tourId`: stable data-tour anchor for the guided tour (never a CSS selector). */
+  addButton?: { label: string; to: string; tourId?: string };
 }
 
 export default function DataViewEmpty({ icon: Icon, text, hint, addButton }: DataViewEmptyProps) {
@@ -19,6 +20,7 @@ export default function DataViewEmpty({ icon: Icon, text, hint, addButton }: Dat
       {addButton && (
         <button
           onClick={() => navigate(addButton.to)}
+            data-tour={addButton.tourId}
           className="mt-4 text-primary-400 hover:text-primary-300 transition-colors"
         >
           {addButton.label}

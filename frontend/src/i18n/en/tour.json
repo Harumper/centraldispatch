@@ -1,0 +1,53 @@
+{
+  "next": "Next",
+  "previous": "Previous",
+  "finish": "Finish",
+  "skip": "Skip the tour",
+  "goThere": "Go there",
+  "steps": {
+    "dashboard": {
+      "title": "Your dashboard",
+      "body": "The state of your installation at a glance: instances, domains, routes. Let's put your first site online."
+    },
+    "nav-domains": {
+      "title": "Domains",
+      "body": "Everything starts with a domain: the name your visitors type. Open Domains."
+    },
+    "domains-add": {
+      "title": "Add a domain",
+      "body": "Click here to create your first domain."
+    },
+    "domain-name": {
+      "title": "Domain name",
+      "body": "Type the domain you own, for example example.com."
+    },
+    "domain-instance": {
+      "title": "Which instance serves it",
+      "body": "Pick your Master: it receives the traffic and obtains the certificate. Then follow the wizard to the end."
+    },
+    "nav-services": {
+      "title": "Services",
+      "body": "A service is the application behind the domain (an address and a port on your network). Open Services."
+    },
+    "services-add": {
+      "title": "Add a service",
+      "body": "Create the service that answers on your domain."
+    },
+    "service-name": {
+      "title": "Service name",
+      "body": "A name you will recognise on the canvas."
+    },
+    "service-backend": {
+      "title": "Where the application runs",
+      "body": "The address and port of your application on the network. The next step attaches it to your domain."
+    },
+    "nav-canvas": {
+      "title": "The canvas",
+      "body": "See your whole topology live. Open the canvas."
+    },
+    "canvas": {
+      "title": "Here it is",
+      "body": "Internet → Master → your domain → your service. Next steps: start the Master if it is not running, and point your domain's DNS at this host."
+    }
+  }
+}

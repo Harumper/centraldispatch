@@ -20,6 +20,7 @@ import enDocs from './en/docs.json';
 import enWaf from './en/waf.json';
 import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
+import enTour from './en/tour.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -38,6 +39,7 @@ import frDocs from './fr/docs.json';
 import frWaf from './fr/waf.json';
 import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
+import frTour from './fr/tour.json';
 
 i18n
   .use(LanguageDetector)
@@ -61,6 +63,7 @@ i18n
         waf: enWaf,
         auth: enAuth,
         setup: enSetup,
+        tour: enTour,
       },
       fr: {
         common: frCommon,
@@ -79,6 +82,7 @@ i18n
         waf: frWaf,
         auth: frAuth,
         setup: frSetup,
+        tour: frTour,
       },
     },
     defaultNS: 'common',

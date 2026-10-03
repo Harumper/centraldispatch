@@ -40,6 +40,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
         <label className="block text-sm text-content-secondary mb-1">{t('services:general.name')} *</label>
         <input
           type="text"
+          data-tour="service-name"
           value={service.name}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ name: e.target.value })}
           placeholder={t('services:wizardInfo.namePlaceholder')}
@@ -79,7 +80,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
 
       {/* Single Backend Mode */}
       {!service.loadBalancer && (
-        <div>
+        <div data-tour="service-backend">
           <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.backendServers')} *</label>
           <div className="grid grid-cols-[1fr_100px_120px] gap-2 items-center">
             <BackendInput
@@ -109,7 +110,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
 
       {/* Load Balancer Configuration */}
       {service.loadBalancer && (
-        <div className="space-y-4 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg">
+        <div className="space-y-4 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg" data-tour="service-backend">
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('services:backends.strategy')}</label>
             <select

@@ -110,7 +110,7 @@ export default function Services() {
         title={t('services:title')}
         subtitle={t('services:subtitle')}
         icon={ServerIcon}
-        addButton={{ label: t('services:addService'), to: '/services/new' }}
+        addButton={{ label: t('services:addService'), to: '/services/new', tourId: 'services-add' }}
         data={filtered}
         isLoading={isLoading}
         keyExtractor={(s) => s.id}
