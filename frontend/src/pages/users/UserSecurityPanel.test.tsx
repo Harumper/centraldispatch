@@ -8,33 +8,34 @@ import UserSecurityPanel from './UserSecurityPanel';
 import type { User } from '../../types/models';
 
 const api = vi.hoisted(() => ({ resetPassword: vi.fn(), unlock: vi.fn() }));
-vi.mock('../../services/api', () => ({ usersApi: api }));
+const providers = vi.hoisted(() => ({ value: { keycloak: true, local: true } }));
+vi.mock('../../services/api', () => ({ usersApi: api, authApi: { providers: async () => providers.value } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 const base: User = { id: 'bob', email: 'bob@example.test', name: 'Bob', role: 'VIEWER', status: 'ACTIVE', keycloakRoles: [], useKeycloakRole: false, loginCount: 3, createdAt: '', updatedAt: '', hasLocalPassword: true };
 const renderPanel = (user: Partial<User>, isSelf = false) =>
   render(<QueryClientProvider client={new QueryClient()}><UserSecurityPanel user={{ ...base, ...user }} isSelf={isSelf} /></QueryClientProvider>);
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); providers.value = { keycloak: true, local: true }; });
 
 describe('UserSecurityPanel', () => {
-  it('local, not locked → reset available, no unlock button', () => {
+  it('local, not locked → reset available, no unlock button', async () => {
     renderPanel({});
-    expect(screen.getByText('users:security.resetPassword')).toBeInTheDocument();
+    expect(await screen.findByText('users:security.resetPassword')).toBeInTheDocument();
     expect(screen.queryByText('users:security.unlock')).not.toBeInTheDocument();
     expect(screen.getByTestId('auth-provider')).toHaveTextContent('users:security.provider.local');
   });
   it('locked account → unlock button calls the API', async () => {
     api.unlock.mockResolvedValue({ success: true });
     renderPanel({ lockedUntil: new Date(Date.now() + 600_000).toISOString(), failedLoginCount: 5 });
-    await userEvent.click(screen.getByText('users:security.unlock'));
+    await userEvent.click(await screen.findByText('users:security.unlock'));
     await waitFor(() => expect(api.unlock).toHaveBeenCalledWith('bob'));
     expect(screen.getByText('5')).toBeInTheDocument();
   });
   it('reset → confirm form → temporary password displayed once with a copy button; a chosen password is sent instead when typed', async () => {
     api.resetPassword.mockResolvedValueOnce({ success: true, temporaryPassword: 'tmp-ABC123xyz_-456789' });
     renderPanel({});
-    await userEvent.click(screen.getByText('users:security.resetPassword'));
+    await userEvent.click(await screen.findByText('users:security.resetPassword'));
     await userEvent.click(screen.getByText('users:security.confirmReset'));
     expect(await screen.findByTestId('temporary-password')).toHaveTextContent('tmp-ABC123xyz_-456789');
     expect(api.resetPassword).toHaveBeenCalledWith('bob', undefined);
@@ -63,5 +64,13 @@ describe('UserSecurityPanel', () => {
     a.unmount();
     renderPanel({ authProvider: 'linked', role: 'ADMIN', ssoRole: 'ADMIN' });
     expect(screen.queryByTestId('roles-differ')).not.toBeInTheDocument();
+  });
+
+  it('local auth OFF: no reset nor unlock, a note explains why', async () => {
+    providers.value = { keycloak: true, local: false };
+    renderPanel({ lockedUntil: new Date(Date.now() + 600_000).toISOString(), failedLoginCount: 5 });
+    expect(await screen.findByTestId('local-off-note')).toHaveTextContent('users:access.localOffNote');
+    expect(screen.queryByText('users:security.resetPassword')).not.toBeInTheDocument();
+    expect(screen.queryByText('users:security.unlock')).not.toBeInTheDocument();
   });
 });

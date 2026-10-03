@@ -103,5 +103,14 @@
     },
     "rolesDiffer": "Rôles différents selon la connexion : {{sso}} via Keycloak, {{db}} avec le mot de passe (une session par mot de passe obtient toujours le rôle enregistré ici)."
   },
-  "roleSourceLocal": "Locale"
+  "roleSourceLocal": "Locale",
+  "access": {
+    "none": "Aucun accès",
+    "lockedOut": "{{count}} compte(s) actif(s) ne peuvent pas se connecter avec les réglages de connexion actuels ({{admins}} admin(s)). Donnez-leur un moyen de connexion valide, ou réactivez le leur.",
+    "transitionsTitle": "Avant de changer les méthodes de connexion (variables d'environnement, appliquées au redémarrage)",
+    "ifKeycloakOff": "Couper Keycloak priverait d'accès {{count}} compte(s) sans mot de passe local ({{admins}} admin(s)).",
+    "ifLocalOff": "Couper la connexion locale priverait d'accès {{count}} compte(s) à mot de passe uniquement ({{admins}} admin(s)).",
+    "restartNote": "L'interface ne peut que prévenir : le changement s'applique au redémarrage de l'API. Le compte d'urgence (break glass) reste disponible quels que soient les réglages.",
+    "localOffNote": "La connexion par mot de passe est désactivée sur ce serveur : réinitialisation et déverrouillage indisponibles."
+  }
 }

@@ -326,6 +326,8 @@ export interface User {
   authProvider?: 'local' | 'sso' | 'linked' | 'pending_sso' | 'none' | 'emergency';
   /** Role an SSO session gets (Keycloak roles when useKeycloakRole); a password session always gets `role`. */
   ssoRole?: UserRole;
+  /** False when no login method is valid under the CURRENT flags (locked out). */
+  hasAccess?: boolean;
   createdBy?: string | null;
   notes?: string | null;
   createdAt: string;

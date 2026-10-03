@@ -9,6 +9,10 @@ import { USER_PUBLIC_SELECT } from './userSelect.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateUserSchema } from '../../schemas/user.js';
+import { removesLastUsableAdmin } from '../../utils/adminUsable.js';
+
+/** 400 body when a change would leave no administrator able to sign in. */
+const LAST_USABLE_ADMIN = { error: 'This is the last administrator who can sign in with the current login settings', code: 'LAST_USABLE_ADMIN' };
 
 const router = Router();
 
@@ -32,17 +36,9 @@ router.put('/:id', requirePermission('users:write'), validateBody(UpdateUserSche
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Prevent demoting the last admin
-    if (existingUser.role === 'ADMIN' && role && role !== 'ADMIN') {
-      const adminCount = await prisma.user.count({
-        where: { role: 'ADMIN', status: 'ACTIVE' }
-      });
-
-      if (adminCount <= 1) {
-        return res.status(400).json({
-          error: 'Cannot demote the last admin user'
-        });
-      }
+    // Never demote / deactivate the last admin who can actually sign in (usable admin)
+    if ((role !== undefined || status !== undefined) && await removesLastUsableAdmin(existingUser, { ...(role !== undefined && { role }), ...(status !== undefined && { status }) })) {
+      return res.status(400).json(LAST_USABLE_ADMIN);
     }
 
     const user = await prisma.user.update({
@@ -78,17 +74,9 @@ router.delete('/:id', requirePermission('users:delete'), async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Prevent deleting the last admin
-    if (existingUser.role === 'ADMIN') {
-      const adminCount = await prisma.user.count({
-        where: { role: 'ADMIN', status: 'ACTIVE' }
-      });
-
-      if (adminCount <= 1) {
-        return res.status(400).json({
-          error: 'Cannot delete the last admin user'
-        });
-      }
+    // Never delete the last admin who can actually sign in (usable admin)
+    if (await removesLastUsableAdmin(existingUser, 'delete')) {
+      return res.status(400).json(LAST_USABLE_ADMIN);
     }
 
     // Prevent self-deletion
@@ -169,6 +157,10 @@ router.post('/:id/reject', requirePermission('users:write'), async (req, res) =>
       return res.status(400).json({
         error: 'Cannot deactivate your own account'
       });
+    }
+
+    if (await removesLastUsableAdmin(user, { status: 'INACTIVE' })) {
+      return res.status(400).json(LAST_USABLE_ADMIN);
     }
 
     const updatedUser = await prisma.user.update({

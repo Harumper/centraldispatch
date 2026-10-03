@@ -17,7 +17,7 @@
 import type { User } from '@prisma/client';
 import prisma from '../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
-import { EMERGENCY_EMAIL } from './emergencyAccess.js';
+import { EMERGENCY_EMAIL } from '../config/emergencyAccount.js';
 
 export interface KeycloakUserInfo {
   sub: string;

@@ -14,7 +14,7 @@ import prisma from '../config/database.js';
 import { getSettings } from './appSettingsService.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 
-const EMERGENCY_EMAIL = 'emergency@centraldispatch.local';
+import { EMERGENCY_EMAIL } from '../config/emergencyAccount.js';
 const DEFAULT_EMERGENCY_DURATION_MS = 4 * 60 * 60 * 1000; // 4 hours (A2: AppSettings.emergencyAccessDurationMs overrides)
 
 // Hashing lives in utils/password.ts (shared with local user accounts); re-exported

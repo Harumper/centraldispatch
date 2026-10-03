@@ -9,6 +9,7 @@ import { useAuthStore } from '../stores/authStore';
 import UserProfile from './users/UserProfile';
 import UserListItem from './users/UserListItem';
 import UserGridItem from './users/UserGridItem';
+import UserAccessAlerts from './users/UserAccessAlerts';
 import { DataView } from '../components/DataView';
 import type { User, UserRole, UserStatus } from '../types/models';
 
@@ -87,7 +88,9 @@ export default function Users() {
           </>
         }
         alertSlot={
-          pendingUsers.length > 0 ? (
+          <>
+          <UserAccessAlerts users={users} />
+          {pendingUsers.length > 0 ? (
             <div className="bg-orange-900/30 border border-orange-600 rounded-lg p-3 flex items-center gap-3">
               <ClockIcon className="h-5 w-5 text-orange-500 flex-shrink-0" />
               <span className="text-sm text-orange-300 font-medium">{pendingUsers.length} {t('users:detail.awaitingApproval')}</span>
@@ -100,7 +103,8 @@ export default function Users() {
                 ))}
               </div>
             </div>
-          ) : undefined
+          ) : null}
+          </>
         }
         emptyIcon={UsersIcon}
         emptyText={t('users:noUsers')}

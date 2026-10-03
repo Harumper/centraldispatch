@@ -97,13 +97,15 @@
       "local": "You sign in with a local password managed here.",
       "keycloak": "Account details are managed through your identity provider (Keycloak).",
       "emergency": "Emergency (break-glass) account: its password is managed with the server-side scripts, not here.",
-      "none": "This account has no local password."
+      "none": "This account has no local password.",
+      "localDisabled": "Your account has a local password, but password sign-in is disabled on this server."
     },
     "noPasswordForm": {
       "keycloak": "Your password is managed in Keycloak.",
       "emergency": "Set it with scripts/setup-emergency.js inside the API container.",
       "none": "No local password is set for this account. An administrator can create local accounts.",
-      "local": ""
+      "local": "",
+      "localDisabled": "Password changes are unavailable while password sign-in is disabled."
     }
   },
   "traefikImage": {

@@ -7,25 +7,26 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AccountTab from './AccountTab';
 
 const api = vi.hoisted(() => ({ changeMyPassword: vi.fn() }));
+const providers = vi.hoisted(() => ({ value: { keycloak: true, local: true } }));
 const store = vi.hoisted(() => ({ user: null as null | Record<string, unknown>, checkAuth: vi.fn(async () => {}) }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock('../../services/api', () => ({ usersApi: api }));
+vi.mock('../../services/api', () => ({ usersApi: api, authApi: { providers: async () => providers.value } }));
 vi.mock('../../stores/authStore', () => ({ useAuthStore: (sel?: (s: typeof store) => unknown) => (sel ? sel(store) : store) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const renderTab = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AccountTab /></QueryClientProvider>);
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => { vi.clearAllMocks(); providers.value = { keycloak: true, local: true }; });
 
 describe('AccountTab', () => {
-  it('no local password: the text says WHY (Keycloak, emergency, or none) and no form is shown', () => {
+  it('no local password: the text says WHY (Keycloak, emergency, or none) and no form is shown', async () => {
     const cases: Array<[Record<string, unknown>, string]> = [
       [{ hasKeycloak: true }, 'keycloak'], [{ emergencyAccess: true }, 'emergency'], [{}, 'none'],
     ];
     for (const [extra, kind] of cases) {
       store.user = { id: 'u1', email: 'x@example.test', role: 'ADMIN', hasLocalPassword: false, ...extra };
       const { unmount } = renderTab();
-      expect(screen.getByText(`settings:account.kind.${kind}`)).toBeInTheDocument();
+      expect(await screen.findByText(`settings:account.kind.${kind}`)).toBeInTheDocument();
       expect(screen.getByText(`settings:account.noPasswordForm.${kind}`)).toBeInTheDocument();
       expect(screen.queryByLabelText('settings:account.currentPassword')).not.toBeInTheDocument();
       unmount();
@@ -35,22 +36,22 @@ describe('AccountTab', () => {
     store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true };
     api.changeMyPassword.mockRejectedValueOnce({ response: { status: 423, data: { code: 'ACCOUNT_LOCKED' } } });
     renderTab();
-    await userEvent.type(screen.getByLabelText('settings:account.currentPassword'), 'wrong-again-here');
+    await userEvent.type(await screen.findByLabelText('settings:account.currentPassword'), 'wrong-again-here');
     await userEvent.type(screen.getByLabelText('settings:account.newPassword'), 'mauve-teapot-orbit-47');
     await userEvent.type(screen.getByLabelText('settings:account.confirmPassword'), 'mauve-teapot-orbit-47');
     await userEvent.click(screen.getByRole('button', { name: 'settings:account.changePassword' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('settings:account.errors.ACCOUNT_LOCKED');
   });
-  it('local user → form; mustChangePassword → banner', () => {
+  it('local user → form; mustChangePassword → banner', async () => {
     store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true, mustChangePassword: true };
     renderTab();
-    expect(screen.getByLabelText('settings:account.currentPassword')).toBeInTheDocument();
+    expect(await screen.findByLabelText('settings:account.currentPassword')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('settings:account.mustChangeBanner');
   });
   it('mismatching confirmation is refused client-side, nothing sent', async () => {
     store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true };
     renderTab();
-    await userEvent.type(screen.getByLabelText('settings:account.currentPassword'), 'old-password-here');
+    await userEvent.type(await screen.findByLabelText('settings:account.currentPassword'), 'old-password-here');
     await userEvent.type(screen.getByLabelText('settings:account.newPassword'), 'mauve-teapot-orbit-47');
     await userEvent.type(screen.getByLabelText('settings:account.confirmPassword'), 'mauve-teapot-orbit-48');
     await userEvent.click(screen.getByRole('button', { name: 'settings:account.changePassword' }));
@@ -62,7 +63,7 @@ describe('AccountTab', () => {
     api.changeMyPassword.mockRejectedValueOnce({ response: { status: 401, data: { code: 'INVALID_CURRENT_PASSWORD' } } });
     renderTab();
     const fill = async (current: string) => {
-      await userEvent.type(screen.getByLabelText('settings:account.currentPassword'), current);
+      await userEvent.type(await screen.findByLabelText('settings:account.currentPassword'), current);
       await userEvent.type(screen.getByLabelText('settings:account.newPassword'), 'mauve-teapot-orbit-47');
       await userEvent.type(screen.getByLabelText('settings:account.confirmPassword'), 'mauve-teapot-orbit-47');
       await userEvent.click(screen.getByRole('button', { name: 'settings:account.changePassword' }));
@@ -79,5 +80,14 @@ describe('AccountTab', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('settings:account.passwordChanged'));
     expect(store.checkAuth).toHaveBeenCalled();
     expect(screen.getByLabelText('settings:account.newPassword')).toHaveValue('');
+  });
+
+  it('local auth OFF: a local password account gets no form, the text says password sign-in is disabled', async () => {
+    providers.value = { keycloak: true, local: false };
+    store.user = { id: 'u1', email: 'a@example.test', role: 'ADMIN', hasLocalPassword: true };
+    renderTab();
+    expect(await screen.findByText('settings:account.kind.localDisabled')).toBeInTheDocument();
+    expect(screen.getByText('settings:account.noPasswordForm.localDisabled')).toBeInTheDocument();
+    expect(screen.queryByLabelText('settings:account.currentPassword')).not.toBeInTheDocument();
   });
 });

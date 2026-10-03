@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { authApi } from '../../services/api';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useAuthStore } from '../../stores/authStore';
 import PasswordChangeForm from './PasswordChangeForm';
@@ -7,9 +9,12 @@ import PasswordChangeForm from './PasswordChangeForm';
 export default function AccountTab() {
   const { t } = useTranslation(['settings']);
   const { user } = useAuthStore();
-  const local = user?.hasLocalPassword === true;
-  // Why there is no local password: emergency account, Keycloak account, or none at all (dev/legacy).
-  const kind = local ? 'local' : user?.emergencyAccess ? 'emergency' : user?.hasKeycloak ? 'keycloak' : 'none';
+  const { data: providers } = useQuery({ queryKey: ['auth-providers'], queryFn: authApi.providers, staleTime: 60_000 });
+  const localOff = providers?.local === false;
+  // No password controls that lead nowhere: a local password is useless while local auth is off.
+  const local = user?.hasLocalPassword === true && !localOff;
+  // Why there is no password form: local auth off, emergency account, Keycloak account, or none at all.
+  const kind = local ? 'local' : user?.hasLocalPassword && localOff ? 'localDisabled' : user?.emergencyAccess ? 'emergency' : user?.hasKeycloak ? 'keycloak' : 'none';
 
   return (
     <div className="space-y-8">

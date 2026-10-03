@@ -18,6 +18,7 @@ vi.mock('../../services/api', () => ({
     update: state.updateUser, delete: vi.fn(async () => ({ data: {} })),
     approve: vi.fn(async () => ({ data: {} })), reject: vi.fn(async () => ({ data: {} })),
   },
+  authApi: { providers: async () => ({ keycloak: true, local: true }) },
 }));
 vi.mock('../../stores/authStore', () => ({ useAuthStore: () => ({ user: { email: 'me@example.fr' } }) }));
 vi.mock('react-i18next', () => ({

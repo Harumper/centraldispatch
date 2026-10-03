@@ -23,6 +23,9 @@ export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
   PENDING: { label: 'Pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
 };
 
+/** Locked out by the current login settings. */
+export const NO_ACCESS_BADGE = 'bg-red-600/30 text-red-200 border border-red-500/50';
+
 /** Colour of the "how this user signs in" badge (derived authProvider). */
 export const PROVIDER_BADGE: Record<NonNullable<import('../../types/models').User['authProvider']>, string> = {
   local: 'bg-cyan-500/20 text-cyan-300',

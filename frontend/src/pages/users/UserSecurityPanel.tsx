@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { KeyIcon, LockOpenIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
-import { usersApi } from '../../services/api';
+import { usersApi, authApi } from '../../services/api';
 import { formatDate } from '../../utils/formatDate';
 import type { User } from '../../types/models';
 
@@ -18,6 +18,9 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
   const [resetting, setResetting] = useState(false);
   const [custom, setCustom] = useState('');
   const [temporary, setTemporary] = useState<string | null>(null);
+  const { data: providers } = useQuery({ queryKey: ['auth-providers'], queryFn: authApi.providers, staleTime: 60_000 });
+  // Password controls (reset, unlock) only while password sign-in is enabled.
+  const localOff = providers?.local === false;
   const hasLocal = user.hasLocalPassword === true;
   const locked = !!user.lockedUntil && new Date(user.lockedUntil) > new Date();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -64,13 +67,14 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
       )}
 
       <div className="flex flex-wrap gap-3">
-        {locked && (
+        {localOff && hasLocal && <p className="text-xs text-content-muted" data-testid="local-off-note">{t('users:access.localOffNote')}</p>}
+        {locked && !localOff && (
           <button type="button" onClick={() => unlock.mutate()} disabled={unlock.isPending}
             className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white inline-flex items-center gap-2 disabled:opacity-50">
             <LockOpenIcon className="h-4 w-4" /> {t('users:security.unlock')}
           </button>
         )}
-        {hasLocal && !isSelf && !resetting && (
+        {hasLocal && !isSelf && !resetting && !localOff && (
           <button type="button" onClick={() => setResetting(true)}
             className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg hover:bg-surface-primary transition-colors text-content-primary inline-flex items-center gap-2">
             <KeyIcon className="h-4 w-4" /> {t('users:security.resetPassword')}

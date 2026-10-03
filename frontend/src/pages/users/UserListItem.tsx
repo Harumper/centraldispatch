@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { UserIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
-import { ROLE_BADGES, STATUS_BADGES, PROVIDER_BADGE } from './userBadges';
+import { ROLE_BADGES, STATUS_BADGES, PROVIDER_BADGE, NO_ACCESS_BADGE } from './userBadges';
 import type { User } from '../../types/models';
 
 interface Props { user: User; currentUserEmail?: string }
@@ -27,6 +27,7 @@ export default function UserListItem({ user: u, currentUserEmail }: Props) {
         { label: roleBadge.label, className: roleBadge.color, icon: roleBadge.icon },
         { label: statusBadge.label, className: statusBadge.color, icon: statusBadge.icon },
         ...(u.authProvider ? [{ label: t(`users:security.provider.${u.authProvider}`), className: PROVIDER_BADGE[u.authProvider] }] : []),
+        ...(u.hasAccess === false ? [{ label: t('users:access.none'), className: NO_ACCESS_BADGE }] : []),
       ]}
       meta={[
         ...(u.name ? [u.email] : []),

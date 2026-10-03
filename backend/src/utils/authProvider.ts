@@ -4,7 +4,8 @@
  * the row carries: a column would duplicate keycloakId / passwordHash and could drift.
  */
 import { KEYCLOAK_ROLE_MAPPING } from '../middleware/permissions.js';
-import { EMERGENCY_EMAIL } from '../services/emergencyAccess.js';
+import { EMERGENCY_EMAIL } from '../config/emergencyAccount.js';
+import { hasLoginPath } from './adminUsable.js';
 
 export type AuthProvider = 'local' | 'sso' | 'linked' | 'pending_sso' | 'none' | 'emergency';
 
@@ -38,7 +39,9 @@ export function ssoRoleOf(u: { role: string; useKeycloakRole: boolean; keycloakR
 }
 
 /** Strip the hash and add the derived fields; the only shape a user row may leave the API in. */
-export function toPublicUser<T extends { passwordHash: string | null; keycloakId: string | null; role: string; useKeycloakRole: boolean; keycloakRoles: string[] }>(row: T) {
+export function toPublicUser<T extends { email: string; passwordHash: string | null; keycloakId: string | null; role: string; useKeycloakRole: boolean; keycloakRoles: string[] }>(row: T) {
   const { passwordHash, ...rest } = row;
-  return { ...rest, hasLocalPassword: !!passwordHash, authProvider: deriveAuthProvider(row), ssoRole: ssoRoleOf(row) };
+  const authProvider = deriveAuthProvider(row);
+  // hasAccess: a way in exists under the CURRENT flags (the break-glass row is outside this notion).
+  return { ...rest, hasLocalPassword: !!passwordHash, authProvider, ssoRole: ssoRoleOf(row), hasAccess: authProvider === 'emergency' || hasLoginPath(row) };
 }

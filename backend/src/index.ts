@@ -270,6 +270,8 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // administrator exists (see services/setupService).
   const { announceInstallToken, stampExistingInstall } = await import('./services/setupService.js');
   try { await stampExistingInstall(); } catch (error) { console.error('[setup] Existing-install check failed:', (error as Error).message); }
+  // Lockout safety: warn (never block) when no admin can sign in with the current flags.
+  try { await (await import('./utils/adminUsable.js')).warnAboutLockout(); } catch (error) { console.error('[lockout] check failed:', (error as Error).message); }
   await announceInstallToken();
 
   // Initialize scheduled tasks (DynHost, etc.)
