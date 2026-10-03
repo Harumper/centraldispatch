@@ -4,25 +4,8 @@ import { Handle, Position, NodeProps } from 'reactflow';
 import { SignalIcon, SignalSlashIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import { systemApi } from '../../services/api';
-import { latencyTier, TIER_STYLE, type LatencyTier } from './internetPlanet';
-
-/** A small planet: ocean disc tinted by the latency tier, land masses slowly rotating while connected. */
-function Planet({ tier, spinning }: { tier: LatencyTier; spinning: boolean }) {
-  const c = TIER_STYLE[tier];
-  return (
-    <svg viewBox="0 0 32 32" className="h-8 w-8 mr-3" data-testid="internet-planet" data-tier={tier} data-spinning={spinning} aria-hidden="true">
-      <defs><clipPath id="planet-clip"><circle cx="16" cy="16" r="13" /></clipPath></defs>
-      <circle cx="16" cy="16" r="13" fill={c.ocean} />
-      <g clipPath="url(#planet-clip)" className={clsx(spinning && 'animate-spin')} style={{ transformOrigin: '16px 16px', animationDuration: '14s' }}>
-        <ellipse cx="10" cy="11" rx="5" ry="3.2" fill={c.land} />
-        <ellipse cx="22" cy="18" rx="4.5" ry="3" fill={c.land} />
-        <ellipse cx="12" cy="23" rx="3.5" ry="2" fill={c.land} />
-        <ellipse cx="26" cy="8" rx="2.2" ry="1.6" fill={c.land} />
-      </g>
-      <circle cx="16" cy="16" r="13" fill="none" stroke={c.land} strokeOpacity="0.5" strokeWidth="1" />
-    </svg>
-  );
-}
+import { latencyTier, TIER_STYLE } from './internetPlanet';
+import InternetPlanet from '../InternetPlanet';
 
 interface InternetNodeData {
   label?: string;
@@ -83,7 +66,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       {/* Header with globe */}
       <div className="flex items-center justify-between mb-3 relative">
         <div className="flex items-center">
-          <Planet tier={tier} spinning={isOnline} />
+          <InternetPlanet tier={tier} spinning={isOnline} />
           <div>
             <span className="font-bold text-white text-lg">Internet</span>
             <div className="text-xs text-gray-400">World Wide Web</div>

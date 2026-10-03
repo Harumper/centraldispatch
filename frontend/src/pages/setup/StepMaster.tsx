@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon } from '@heroicons/react/24/outline';
 import SetupInfo, { Field, StepError } from './SetupInfo';
+import TopologyDiagram from '../../components/topology/TopologyDiagram';
 import { INPUT_CLASS, type CreatedMaster, type StepProps } from './setupTypes';
 
 interface Props extends StepProps<'master'> { created: CreatedMaster | null }
@@ -13,9 +14,8 @@ export default function StepMaster({ values, onChange, error, created }: Props) 
     <div className="space-y-5">
       <SetupInfo title={t('setup:master.infoTitle')}>
         <p>{t('setup:master.info1')}</p>
-        <p>{t('setup:master.info2')}</p>
       </SetupInfo>
-      {/* Lot A2: topology diagram goes here */}
+      <TopologyDiagram variant="master" />
       <StepError message={error} />
       {created ? (
         <p className="flex items-center gap-2 text-sm text-green-300" data-testid="master-created"><CheckCircleIcon className="h-5 w-5" /> {t('setup:master.created', { name: created.name })}</p>

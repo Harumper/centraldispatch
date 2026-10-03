@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, ExclamationTriangleIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import SetupInfo, { StepError } from './SetupInfo';
+import TopologyDiagram from '../../components/topology/TopologyDiagram';
 import type { CreatedMaster, StartResult } from './setupTypes';
 
 interface Props {
@@ -37,7 +38,8 @@ export default function StepDone({ master, startResult, error, onGo }: Props) {
         <p>{t('setup:done.next1')}</p>
         <p>{t('setup:done.next2')}</p>
       </SetupInfo>
-      {/* Lot A2: topology diagram (Master + dispatchers) goes here */}
+      <SetupInfo title={t('setup:done.dispatchersTitle')}><p>{t('setup:done.dispatchersInfo')}</p></SetupInfo>
+      <TopologyDiagram variant="dispatchers" />
       <div>
         <p className="text-sm text-content-secondary mb-2">{t('setup:done.laterTitle')}</p>
         <ul className="space-y-1">

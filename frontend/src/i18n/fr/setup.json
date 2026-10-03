@@ -73,9 +73,8 @@
     }
   },
   "master": {
-    "infoTitle": "Master et dispatchers",
-    "info1": "Un Master est l'instance Traefik qui reçoit le trafic d'Internet ou du LAN en HTTP/HTTPS et termine le TLS. Un seul Master suffit à la plupart des installations.",
-    "info2": "Les dispatchers sont des instances Traefik supplémentaires et optionnelles derrière le Master, une par réseau ou zone de confiance, chacune avec son propre WAF. Ils se créent plus tard depuis Conteneurs.",
+    "infoTitle": "Le Master",
+    "info1": "Le Master est la porte d'entrée : il reçoit le trafic, obtient les certificats et peut servir vos domaines lui-même. Un Master suffit pour démarrer.",
     "name": "Nom de l'instance",
     "nameHint": "Lettres, chiffres, tirets et tirets bas.",
     "httpPort": "Port HTTP",
@@ -112,6 +111,15 @@
       "started": "Le Master est démarré.",
       "failed": "Le Master n'a pas pu démarrer ({{message}}). Démarrez-le depuis Conteneurs une fois la cause corrigée.",
       "notRequested": "Le Master n'est pas encore démarré : démarrez-le depuis Conteneurs."
-    }
+    },
+    "dispatchersTitle": "Pour aller plus loin : les dispatchers",
+    "dispatchersInfo": "Un dispatcher est une instance derrière le Master, avec son propre réseau et son WAF. Ajoutez-en un pour isoler ou protéger certains domaines."
+  },
+  "diagram": {
+    "internet": "Internet",
+    "master": "Master",
+    "dispatcher": "Dispatcher {{name}}",
+    "masterCaption": "Master seul : il termine le TLS et sert ses domaines directement.",
+    "dispatchersCaption": "Master + dispatchers : le Master achemine le trafic des domaines isolés vers leur dispatcher, à travers son WAF."
   }
 }

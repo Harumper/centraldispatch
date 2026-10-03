@@ -73,9 +73,8 @@
     }
   },
   "master": {
-    "infoTitle": "Master and dispatchers",
-    "info1": "A Master is the Traefik instance that receives traffic from the internet or the LAN on HTTP/HTTPS and terminates TLS. One Master is enough for most installations.",
-    "info2": "Dispatchers are optional extra Traefik instances behind the Master, one per network or trust zone, each with its own WAF. They are created later from Containers.",
+    "infoTitle": "The Master",
+    "info1": "The Master is the entry point: it receives the traffic, obtains the certificates and can serve your domains itself. One Master is enough to get started.",
     "name": "Instance name",
     "nameHint": "Letters, digits, hyphens and underscores.",
     "httpPort": "HTTP port",
@@ -112,6 +111,15 @@
       "started": "The Master is started.",
       "failed": "The Master could not be started ({{message}}). Start it from Containers once the cause is fixed.",
       "notRequested": "The Master is not started yet: start it from Containers."
-    }
+    },
+    "dispatchersTitle": "Going further: dispatchers",
+    "dispatchersInfo": "A dispatcher is an instance behind the Master, with its own network and its WAF. Add one to isolate or protect some domains."
+  },
+  "diagram": {
+    "internet": "Internet",
+    "master": "Master",
+    "dispatcher": "Dispatcher {{name}}",
+    "masterCaption": "Master only: it terminates TLS and serves its domains directly.",
+    "dispatchersCaption": "Master + dispatchers: the Master routes the traffic of isolated domains to their dispatcher, through its WAF."
   }
 }
