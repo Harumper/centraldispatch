@@ -33,7 +33,9 @@ Manage several Traefik instances (one Master, any number of Dispatchers), domain
 - **Docker Native** -- Deploy and manage Traefik containers from the UI
 - **WAF** -- Optional ModSecurity/OWASP CRS integration per instance
 - **Notifications** -- Email, Discord, Signal alerts for service health, certificate expiry, updates
-- **RBAC** -- Role-based access control (Admin, Operator, Viewer) with optional Keycloak SSO
+- **Authentication** -- local accounts (email + password) and/or Keycloak SSO, plus a break-glass emergency account
+- **RBAC** -- Role-based access control (Admin, Operator, Viewer)
+- **Guided first run** -- install-token setup wizard, guided tour and first-steps checklist
 - **Container Updates** -- Detect and apply Traefik image updates from the UI
 - **i18n** -- English and French out of the box
 - **Snapshots** -- export / import of the whole configuration (credentials stay encrypted)
@@ -60,6 +62,11 @@ Manage several Traefik instances (one Master, any number of Dispatchers), domain
         +---------+   +---------+
 ```
 
+**A Master alone is enough.** It terminates TLS, issues every certificate and can route
+domains straight to your services. **Dispatchers are optional**: add one when you want to
+isolate a group of domains (its own Traefik process and config, reached by the Master over
+the Docker network in plain HTTP) or to put a WAF in front of that group only.
+
 ## Provider support (honest status)
 
 | Capability | OVH | Cloudflare | Route53 / DigitalOcean / others |
@@ -82,7 +89,7 @@ Anything marked *roadmap* is not wired yet. Traefik's ACME engine (lego) support
 | Backend | Node.js 20, Express 5, TypeScript 6 |
 | ORM | Prisma 7 (PostgreSQL) |
 | Database | PostgreSQL 16 |
-| Auth | Keycloak SSO (optional) + session-based |
+| Auth | Local accounts (scrypt) and/or Keycloak SSO, server-side sessions |
 | Containers | Docker + Dockerode |
 | CI/CD | GitLab CI |
 
@@ -133,28 +140,43 @@ The setup script will:
 
 A linear path. Each step is a page of the UI; nothing here requires editing files after the setup script.
 
-### 1. Start and sign in
+### 1. Start the stack and read the install token
 
 ```bash
 ./setup.sh && docker compose up -d
+docker logs traefik-manager-api
 ```
 
-CentralDispatch authenticates through **Keycloak SSO** (recommended, `KEYCLOAK_ENABLED=true`). Without Keycloak, the only way in is the **emergency account** (break glass), which is meant for bootstrap and recovery, not for daily use:
+As long as no administrator exists, the API prints a **FIRST-RUN SETUP** box with a
+single-use **install token** at every start. Reading it requires access to the server's
+logs, so whoever holds it is the operator of the machine. A restart prints a new one until
+an administrator is created.
 
-```bash
-# once: create the emergency account (asks for a password, 16 characters minimum)
-docker exec -it traefik-manager-api node scripts/setup-emergency.js
-# activate it for a limited window (default 4 h), then sign in with "Emergency access" on the login page
-docker exec -it traefik-manager-api node scripts/enable-emergency.js
-```
+### 2. Run the setup wizard
 
-Then open `http://<SERVER_HOST>:23001`, sign in, and set up Keycloak or create your users in **Users** (roles: viewer, operator, admin — see the single-tenant note in [Security](#security)).
+Open `http://<SERVER_HOST>:23001`. A fresh install lands on the setup wizard:
 
-### 2. Create the Master instance
+1. **Administrator** — with local login (the default without Keycloak): email, name,
+   password (12 characters minimum, common passwords refused) and the install token.
+   With Keycloak: sign in through SSO first, then **claim** the administrator role with
+   the install token. No SSO user is ever promoted automatically.
+2. **Certificates** — the ACME (Let's Encrypt) email. It is mandatory: setup cannot be
+   completed without it.
+3. **First Master** — name and ports (80/443 by default). The wizard checks port
+   conflicts with your other instances; deploying it right away is optional.
+4. **Done** — you land on the dashboard.
 
-**Containers → New instance**: role *Master*, ports 80/443, your ACME email. Deploy it. The Master terminates TLS and issues every certificate; Dispatchers are optional and receive plain HTTP from the Master.
+The wizard can be resumed: going back is possible and the Master is never created twice.
 
-### 3. Add a DNS credential
+### 3. Follow the guided tour and the checklist
+
+On first sign-in the dashboard offers a **guided tour** that walks through creating a
+domain and a service on the real interface. It can be skipped and replayed later from
+**Settings → Account**. The dashboard also shows a **First steps** checklist (Master
+created, Master started, first domain, first service) whose items link to the right page;
+it disappears when everything is done or when you hide it. Both are remembered per user.
+
+### 4. Add a DNS credential
 
 **OVH Credentials → Add credential** (the page handles every provider; the menu label still says OVH):
 
@@ -163,7 +185,7 @@ Then open `http://<SERVER_HOST>:23001`, sign in, and set up Keycloak or create y
 
 Use **Test connection**: it verifies the token and lists the zones the credential can see. Secrets are encrypted at rest with `ENCRYPTION_KEY`.
 
-### 4. Choose how certificates are issued
+### 5. Choose how certificates are issued
 
 Two models, both DNS-01, selectable per domain:
 
@@ -172,15 +194,46 @@ Two models, both DNS-01, selectable per domain:
 
 A domain can also use **HTTP-01 per host** (one certificate per sub-domain, validated on port 80, no DNS credential) when it is publicly reachable.
 
-### 5. Create the first domain
+### 6. Create the first domain
 
 **Domains → New domain**: name, instance, certificate mode (DNS-01 wildcard, recommended; HTTP-01 per host), issuance (hub or direct), optional DynHost. For a LAN-only domain tick *internal DNS zone*: the bundled Technitium resolves it to your Traefik's LAN IP and the TXT blocker keeps the wildcard from leaking (**Settings → DNS** holds the LAN IP and ranges). Then add a **Service** (a backend host and port) and a route.
 
-### 6. Verify
+### 7. Verify
 
 The domain's **Certificate** tab shows the live TLS handshake, the ACME logs of its instance and the certificate state from the daily sweep. In the browser, `https://app.<your domain>` serves your service with a Let's Encrypt certificate. On the **Canvas**, the domain node turns healthy and a click on it shows its routers' live metrics.
 
 <!-- screenshot: docs/images/first-run-wizard.png — the domain wizard, issuance step (example.test data only) -->
+
+## Authentication and users
+
+Three ways in, which can coexist:
+
+- **Local accounts** — email + password, hashed with scrypt, with a lockout after repeated
+  failures. On by default when Keycloak is off; `LOCAL_AUTH_ENABLED=true` keeps them next
+  to Keycloak, `false` makes SSO the only door.
+- **Keycloak SSO** (`KEYCLOAK_ENABLED=true`) — an SSO identity is linked to an existing
+  account only when Keycloak reports the email as **verified**.
+- **Emergency account** (break glass) — for recovery only, enabled from the server for a
+  limited window (default 4 h), whatever the other settings:
+
+```bash
+# once: create the emergency account (asks for a password, 16 characters minimum)
+docker exec -it traefik-manager-api node scripts/setup-emergency.js
+# activate it, then sign in with "Emergency access" on the login page
+docker exec -it traefik-manager-api node scripts/enable-emergency.js
+```
+
+**Users** (administrators only) creates accounts in one of two forms:
+
+- **Local** — the server generates a **temporary password**, shown once; the user must
+  change it at first sign-in.
+- **SSO-only** — no password; the user signs in through Keycloak. An administrator can
+  later give such an account an initial password if local login is on.
+
+Roles: **viewer** (read-only), **operator** (view, deploy, start, stop — no deletion, no
+user management), **admin** (everything). The app refuses changes that would leave no
+usable administrator, and warns at boot when the configured login methods lock every admin
+out. Roles set the *level* of action, not the *scope*: see [Security](#security).
 
 ## Operational canvas and real time
 
@@ -203,11 +256,18 @@ cp .env.example .env
 
 | Variable | Description |
 |----------|-------------|
-| `SERVER_HOST` | Server IP or hostname |
+| `SERVER_HOST` | Server IP or hostname, as your browser reaches it |
 | `POSTGRES_PASSWORD` | Database password |
 | `JWT_SECRET` | JWT signing key (`openssl rand -base64 32`) |
 | `ENCRYPTION_KEY` | Data encryption key (32 characters) |
 | `SESSION_SECRET` | Session signing key (`openssl rand -base64 32`) |
+| `DNS_ADMIN_PASSWORD` | Bundled Technitium admin password (12 characters minimum) |
+| `CI_REGISTRY_IMAGE` | **Production only**: registry path of your `api` / `ui` images, read by `docker-compose.prod.yml`. Leaving the placeholder makes the pull fail, or silently keeps an old local image running |
+
+`SERVER_HOST` must be the address your browser reaches; with a wrong value the UI loads
+forever. The first administrator, the ACME email and the first Master are **not** set in
+`.env`: the setup wizard asks for them. `.env.example` marks every variable as required or
+optional.
 
 ### Optional: Keycloak SSO
 
@@ -234,7 +294,10 @@ Configure via the web UI at **Notifications > Add Channel**:
 |----------|---------|-------------|
 | `ALLOW_DEV_AUTOLOGIN` | `false` | **Local development only.** When `true` (and Keycloak is off and `NODE_ENV` is not `production`), grants an admin session with no login. A fresh clone is fail-closed (requires a real login). **Never set this on a production or exposed instance** — it is an unauthenticated admin bypass. |
 | `HEALTHCHECK_BLOCK_PRIVATE_IPS` | `false` | When `true`, the backend health-check refuses targets on private/ULA ranges in addition to loopback / link-local / cloud-metadata (always blocked). Leave `false` if your backends are on a private network (the common case for a reverse proxy). |
-| `KEYCLOAK_ENABLED` | `false` | Set `true` to use Keycloak SSO as the real auth backend in production. |
+| `KEYCLOAK_ENABLED` | `false` | Set `true` to sign in through Keycloak SSO. |
+| `LOCAL_AUTH_ENABLED` | on unless Keycloak is on | Local password login. `true` keeps it next to Keycloak, `false` disables it. Read at start: check **Users** before turning a method off. |
+| `TRUST_PROXY_HOPS` | `1` | Reverse-proxy hops in front of the API, used for the client IP (rate limits, lockout, audit). `1` = the UI's nginx, the shipped setup. Add one per extra proxy in front; never more than you really have. |
+| `SECURE_COOKIES` | `false` | Set `true` when the UI is served over HTTPS. |
 
 > **Startup secret guard:** in production the app **refuses to boot** if `ENCRYPTION_KEY`,
 > `SESSION_SECRET`, `JWT_SECRET`, the Keycloak client secret, or the database password is
@@ -375,8 +438,11 @@ The included GitLab CI pipeline builds Docker images and deploys via SSH:
 # Build production images
 docker compose -f docker-compose.prod.yml build
 
-# Start in production mode
+# Start in production mode (CI_REGISTRY_IMAGE and IMAGE_TAG come from .env)
 docker compose -f docker-compose.prod.yml up -d
+
+# First start only: the install token for the setup wizard
+docker logs traefik-manager-api
 ```
 
 ### Security Checklist
@@ -384,7 +450,9 @@ docker compose -f docker-compose.prod.yml up -d
 - [ ] Change all default passwords in `.env`
 - [ ] Set `NODE_ENV=production`
 - [ ] Set `SECURE_COOKIES=true` (requires HTTPS)
-- [ ] Enable Keycloak SSO for real authentication
+- [ ] Set `CI_REGISTRY_IMAGE` (and preferably a commit SHA as `IMAGE_TAG`), then check the running image is the one you built
+- [ ] Choose the login methods (`LOCAL_AUTH_ENABLED`, `KEYCLOAK_ENABLED`) and keep `ALLOW_DEV_AUTOLOGIN=false`
+- [ ] Create the emergency account and store its password offline
 - [ ] Configure a firewall -- only expose ports 80/443 to the internet
 - [ ] Set up regular database backups
 - [ ] Review the RBAC permissions for your team
