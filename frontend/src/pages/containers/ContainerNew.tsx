@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, FormEvent } from 'react';
+import { useEffect, useRef, useState, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { traefikApi } from '../../services/api';
 import type { TraefikInstance } from '../../types/models';
 import InstanceFormFields from './InstanceFormFields';
 import { INITIAL_FORM_DATA, type InstanceFormData } from './instanceFormTypes';
+import { portClashes } from '../../lib/publishedPorts';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
@@ -43,6 +44,22 @@ export default function ContainerNew() {
   });
 
   const masterInstances = instances?.filter((i) => i.role === 'MASTER') || [];
+  // Sensible default once instances are known (untouched form only): the first instance is a Master;
+  // after that, a dispatcher behind the (only) Master. Never a standalone dispatcher by default.
+  const roleInitialized = useRef(false);
+  useEffect(() => {
+    if (!instances || roleInitialized.current) return;
+    roleInitialized.current = true;
+    if (isDirty) return;
+    const masters = instances.filter((i) => i.role === 'MASTER');
+    setFormData({ ...formData, role: masters.length === 0 ? 'MASTER' : 'DISPATCHER', parentId: masters.length === 1 ? masters[0].id : '', standalone: false });
+  }, [instances]); // eslint-disable-line react-hooks/exhaustive-deps -- one-shot default, must not fight later edits
+  const toPort = (v: number | string) => parseInt(String(v));
+  const candidate = {
+    role: formData.role, parentId: formData.role === 'DISPATCHER' && !formData.standalone ? formData.parentId || 'pending' : null,
+    httpPort: toPort(formData.httpPort), httpsPort: toPort(formData.httpsPort), dashboardPort: formData.dashboardPort ? toPort(formData.dashboardPort) : null,
+  };
+  const clashes = portClashes(candidate, instances);
 
   const createMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, Record<string, unknown>>({
     mutationFn: (data) => traefikApi.createInstance(data),
@@ -64,13 +81,22 @@ export default function ContainerNew() {
       setError(t('containers:newPage.nameRequired'));
       return;
     }
+    if (formData.role === 'DISPATCHER' && !formData.standalone && !formData.parentId) {
+      setError(t(masterInstances.length === 0 ? 'containers:form.noMasterYet' : 'containers:form.parentRequired'));
+      return;
+    }
+    if (clashes.length > 0) {
+      setError(t('containers:form.portClash', { list: clashes.map((c) => `${c.port}/${c.proto} (${c.instance})`).join(', ') }));
+      return;
+    }
     setError(null);
+    const { standalone, ...fields } = formData;
     createMutation.mutate({
-      ...formData,
+      ...fields,
       httpPort: parseInt(String(formData.httpPort)),
       httpsPort: parseInt(String(formData.httpsPort)),
       dashboardPort: formData.dashboardPort ? parseInt(String(formData.dashboardPort)) : null,
-      parentId: formData.parentId || null,
+      parentId: formData.role === 'DISPATCHER' && !standalone ? formData.parentId || null : null,
     });
   };
 
@@ -103,6 +129,12 @@ export default function ContainerNew() {
             setFormData={setFormData}
             masterInstances={masterInstances}
           />
+
+          {clashes.length > 0 && (
+            <div role="alert" data-testid="port-clash" className="mt-4 p-3 bg-amber-500/10 border border-amber-500/40 rounded-lg text-sm text-amber-300">
+              {t('containers:form.portClash', { list: clashes.map((c) => `${c.port}/${c.proto} (${c.instance})`).join(', ') })}
+            </div>
+          )}
 
           {error && (
             <div className="mt-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">

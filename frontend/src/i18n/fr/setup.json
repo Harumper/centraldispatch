@@ -113,7 +113,7 @@
     "laterAcme": "Certificats : e-mail de contact et environnement (Réglages → Certificats)",
     "laterDns": "Identifiants du fournisseur DNS et hub ACME",
     "laterNotifications": "Canaux de notification",
-    "laterWaf": "WAF par instance",
+    "laterWaf": "WAF : ajoutez un dispatcher derrière le Master",
     "firstDomain": "Créer mon premier domaine",
     "completed": "Installation terminée — bienvenue !",
     "laterSnapshots": "Instantanés et sauvegardes (Réglages → Données)"

@@ -43,7 +43,14 @@
     "wafLevelParanoid": "Paranoid (PL4)",
     "wafEditHint": "Saving redeploys the WAF if it is running",
     "wafEditOnPage": "Edit on the WAF page",
-    "wafCreateDefaults": "Starts in Block mode, paranoia level 2 (Medium). Adjust on the WAF page after creation."
+    "wafCreateDefaults": "Starts in Block mode, paranoia level 2 (Medium). Adjust on the WAF page after creation.",
+    "parentChoose": "Choose the Master in front of it",
+    "parentRequired": "A dispatcher sits behind a Master: choose its parent.",
+    "noMasterYet": "There is no Master yet: create the Master first (it receives the traffic and can serve your domains on its own), then add dispatchers behind it.",
+    "standaloneAdvanced": "Advanced: standalone dispatcher (no Master in front)",
+    "standaloneWarning": "A standalone dispatcher publishes its own HTTP/HTTPS ports (it clashes with a Master on the same host), only gets certificates once you create its entry points, and has no WAF. In most cases a Master does the same job better.",
+    "wafOnlyInternal": "The WAF protects the domains of a dispatcher placed behind a Master: it is available on internal dispatchers only.",
+    "portClash": "Port already published on this host by another instance: {{list}}. Pick free ports."
   },
   "details": "Instance Details",
   "deploy": "Deploy",

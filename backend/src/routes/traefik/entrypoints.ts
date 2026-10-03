@@ -6,6 +6,7 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateEntryPointSchema, UpdateEntryPointSchema } from '../../schemas/traefikEntryPoint.js';
+import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
 
 const router = Router();
 
@@ -56,7 +57,7 @@ router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), va
     // Check if instance exists
     const instance = await prisma.traefikInstance.findUnique({
       where: { id },
-      include: { parent: true }
+      include: { parent: true, entryPoints: { select: { port: true, transport: true } } }
     });
 
     if (!instance) {
@@ -70,6 +71,10 @@ router.post('/instances/:id/entrypoints', requirePermission('traefik:write'), va
                'Entry points are managed by the parent Master instance, which handles TLS termination and routing.'
       });
     }
+
+    // The new entry point becomes a published host port: refuse a clash with another instance.
+    const conflicts = await findPortConflicts({ ...instance, entryPoints: [...instance.entryPoints, { port: portNum, transport: transport || 'TCP' }] }, instance.id);
+    if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
 
     const entryPoint = await prisma.entryPoint.create({
       data: {
@@ -125,6 +130,14 @@ router.put('/instances/:id/entrypoints/:epId', requirePermission('traefik:write'
 
     if (!previous) {
       return res.status(404).json({ error: 'Entry point not found' });
+    }
+    if (updates.port !== undefined || updates.transport !== undefined) {
+      const owner = await prisma.traefikInstance.findUnique({ where: { id: previous.traefikId }, include: { entryPoints: { select: { id: true, port: true, transport: true } } } });
+      if (owner) {
+        const eps = owner.entryPoints.map((ep) => (ep.id === epId ? { port: updates.port ? parseInt(updates.port) : ep.port, transport: updates.transport ?? ep.transport } : ep));
+        const conflicts = await findPortConflicts({ ...owner, entryPoints: eps }, owner.id);
+        if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
+      }
     }
 
     const entryPoint = await prisma.entryPoint.update({

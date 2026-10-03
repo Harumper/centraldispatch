@@ -43,7 +43,14 @@
     "wafLevelParanoid": "Paranoïaque (PL4)",
     "wafEditHint": "Enregistrer redéploie le WAF s'il est actif",
     "wafEditOnPage": "Modifier sur la page WAF",
-    "wafCreateDefaults": "Démarre en mode Block, niveau de paranoïa 2 (Medium). Ajustable sur la page WAF après création."
+    "wafCreateDefaults": "Démarre en mode Block, niveau de paranoïa 2 (Medium). Ajustable sur la page WAF après création.",
+    "parentChoose": "Choisissez le Master placé devant",
+    "parentRequired": "Un dispatcher se place derrière un Master : choisissez son parent.",
+    "noMasterYet": "Il n'y a pas encore de Master : créez d'abord le Master (il reçoit le trafic et peut servir vos domaines seul), puis ajoutez des dispatchers derrière lui.",
+    "standaloneAdvanced": "Avancé : dispatcher autonome (sans Master devant)",
+    "standaloneWarning": "Un dispatcher autonome publie ses propres ports HTTP/HTTPS (conflit avec un Master sur le même hôte), n'obtient de certificats qu'après création de ses entry points, et n'a pas de WAF. Dans la plupart des cas, un Master fait mieux le même travail.",
+    "wafOnlyInternal": "Le WAF protège les domaines d'un dispatcher placé derrière un Master : il n'est disponible que sur les dispatchers internes.",
+    "portClash": "Port déjà publié sur cet hôte par une autre instance : {{list}}. Choisissez des ports libres."
   },
   "details": "Détails de l'instance",
   "deploy": "Déployer",

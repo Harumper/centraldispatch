@@ -103,7 +103,9 @@ export default function InstanceDetail() {
     // D1(b): waf* fields are written via PATCH /waf/settings (which redeploys a
     // live WAF), NOT via PUT /instances. TODO post-v1: drop waf* handling from
     // PUT /instances backend-side — until then two write paths exist in the API.
-    const { wafEnabled, wafMode, wafLevel, ...instanceFields } = formData;
+    // `standalone` is a UI-only flag of the shared form type: never part of the payload.
+    const { wafEnabled, wafMode, wafLevel, standalone, ...instanceFields } = formData;
+    void standalone;
     try {
       await updateMutation.mutateAsync({
         ...instanceFields,

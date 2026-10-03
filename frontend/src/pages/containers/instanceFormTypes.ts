@@ -6,6 +6,8 @@ export interface InstanceFormData {
   description: string;
   role: TraefikRole;
   parentId: string;
+  /** UI only (never sent): explicit advanced choice of a dispatcher without a parent Master. */
+  standalone: boolean;
   httpPort: number | string;
   httpsPort: number | string;
   dashboardPort: number | string;
@@ -19,8 +21,10 @@ export interface InstanceFormData {
 export const INITIAL_FORM_DATA: InstanceFormData = {
   name: '',
   description: '',
-  role: 'DISPATCHER',
+  // Safe default while instances load: a Master (ContainerNew switches to a dispatcher behind it when one exists).
+  role: 'MASTER',
   parentId: '',
+  standalone: false,
   httpPort: 80,
   httpsPort: 443,
   dashboardPort: '',
@@ -37,6 +41,7 @@ export function instanceToFormData(instance: TraefikInstance): InstanceFormData 
     description: instance.description || '',
     role: instance.role,
     parentId: instance.parentId || '',
+    standalone: instance.role === 'DISPATCHER' && !instance.parentId,
     httpPort: instance.httpPort,
     httpsPort: instance.httpsPort,
     dashboardPort: instance.dashboardPort || '',

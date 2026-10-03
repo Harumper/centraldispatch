@@ -12,6 +12,7 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../schemas/traefikInstance.js';
+import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
 
 const router = Router();
 
@@ -105,6 +106,9 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
     // Auto-assign the next free metrics port if none was provided, so new
     // instances are scraped by Prometheus (http_sd) without manual setup.
     const resolvedMetricsPort = metricsPort ?? await nextFreeMetricsPort();
+    // Single Docker host: a port already published by another instance would break this deployment.
+    const conflicts = await findPortConflicts({ role: role || 'DISPATCHER', parentId: parentId ?? null, httpPort: httpPort || 80, httpsPort: httpsPort || 443, dashboardPort: dashboardPort ?? null, metricsPort: resolvedMetricsPort ?? null, entryPoints: [] });
+    if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
 
     const instance = await prisma.traefikInstance.create({
       data: {
@@ -170,7 +174,7 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
 
     const previous = await prisma.traefikInstance.findUnique({
       where: { id },
-      include: { children: true }
+      include: { children: true, entryPoints: { select: { port: true, transport: true } } }
     });
 
     if (!previous) {
@@ -202,6 +206,18 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
       if (parentError) {
         return res.status(parentError.status).json({ error: parentError.error });
       }
+    }
+
+    // Port conflicts, only when something that changes the published ports is touched (legacy data never blocks a rename).
+    if (['httpPort', 'httpsPort', 'dashboardPort', 'metricsPort', 'role', 'parentId'].some((k) => updates[k] !== undefined)) {
+      const pick = <T,>(v: T | undefined, fallback: T): T => (v === undefined ? fallback : v);
+      const conflicts = await findPortConflicts({
+        role: pick(updates.role, previous.role), parentId: pick(updates.parentId, previous.parentId),
+        httpPort: pick(updates.httpPort, previous.httpPort), httpsPort: pick(updates.httpsPort, previous.httpsPort),
+        dashboardPort: pick(updates.dashboardPort, previous.dashboardPort), metricsPort: pick(updates.metricsPort, previous.metricsPort),
+        entryPoints: previous.entryPoints,
+      }, id);
+      if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
     }
 
     const instance = await prisma.traefikInstance.update({
