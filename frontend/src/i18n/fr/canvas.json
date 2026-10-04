@@ -99,5 +99,8 @@
   },
   "window": {
     "drag": "Glisser pour déplacer cette fenêtre"
+  },
+  "internetNode": {
+    "latencyHint": "Aller-retour de votre navigateur au serveur CentralDispatch — pas la latence Internet du serveur."
   }
 }

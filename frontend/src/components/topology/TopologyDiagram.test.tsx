@@ -15,7 +15,7 @@ describe('TopologyDiagram', () => {
   it('"Master only": Internet (shared planet) → purple Master → domains, no dispatcher', () => {
     render(<TopologyDiagram variant="master" />);
     expect(screen.getByTestId('diagram-internet').className).toMatch(/border-emerald-500/);
-    expect(screen.getByTestId('diagram-planet')).toHaveAttribute('data-spinning', 'false');
+    expect(screen.getByTestId('diagram-planet').innerHTML).not.toContain('animate-spin'); // the shared globe is static (lot A)
     expect(screen.getByTestId('diagram-master').className).toMatch(/border-purple-500 bg-purple-500\/10/);
     expect(screen.getAllByTestId('diagram-domain')).toHaveLength(2);
     expect(screen.queryByTestId('diagram-dispatcher')).not.toBeInTheDocument();

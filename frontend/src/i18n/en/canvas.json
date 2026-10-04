@@ -99,5 +99,8 @@
   },
   "window": {
     "drag": "Drag to move this window"
+  },
+  "internetNode": {
+    "latencyHint": "Round trip from your browser to the CentralDispatch server — not the server’s internet latency."
   }
 }

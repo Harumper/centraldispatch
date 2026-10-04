@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { memo, useState, useEffect } from 'react';
+import { memo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { SignalIcon, SignalSlashIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
-import { systemApi } from '../../services/api';
-import { latencyTier, TIER_STYLE } from './internetPlanet';
+import { latencyTier, measureApiLatency, TIER_STYLE, type LocalLatency } from './internetPlanet';
 import InternetPlanet from '../InternetPlanet';
 
 interface InternetNodeData {
@@ -12,29 +13,19 @@ interface InternetNodeData {
 }
 
 function InternetNode({ selected }: NodeProps<InternetNodeData>) {
-  const [isOnline, setIsOnline] = useState<boolean>(true);
-  const [latency, setLatency] = useState<number | null>(null);
-
-  // Check internet connectivity periodically
-  useEffect(() => {
-    const checkConnectivity = async () => {
-      const start = Date.now();
-      try {
-        // Lot 2: through the shared Axios client (interceptors, auth), not a raw fetch.
-        await systemApi.getHealth();
-        setLatency(Date.now() - start);
-        setIsOnline(true);
-      } catch {
-        setIsOnline(false);
-        setLatency(null);
-      }
-    };
-
-    checkConnectivity();
-    const interval = setInterval(checkConnectivity, 30000); // Check every 30s
-
-    return () => clearInterval(interval);
-  }, []);
+  const { t } = useTranslation(['canvas']);
+  // Lot A: React Query owns the 30 s polling — the interval and the value survive any
+  // React Flow node churn, and every new measurement re-renders the badge (the previous
+  // setInterval-in-effect version could go stale). measureApiLatency never throws.
+  const { data } = useQuery<LocalLatency>({
+    queryKey: ['internet-latency'],
+    queryFn: measureApiLatency,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: true,
+    retry: false,
+  });
+  const isOnline = data ? data.online : true; // optimistic before the first measurement
+  const latency = data?.latencyMs ?? null;
 
   const tier = latencyTier(latency, isOnline);
   const style = TIER_STYLE[tier];
@@ -66,7 +57,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       {/* Header with globe */}
       <div className="flex items-center justify-between mb-3 relative">
         <div className="flex items-center">
-          <InternetPlanet tier={tier} spinning={isOnline} />
+          <InternetPlanet tier={tier} />
           <div>
             <span className="font-bold text-white text-lg">Internet</span>
             <div className="text-xs text-gray-400">World Wide Web</div>
@@ -89,7 +80,9 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
 
         {/* Latency display */}
         {isOnline && latency !== null && (
-          <span className={clsx('text-xs px-2 py-0.5 rounded-full', style.badge)} data-testid="internet-latency">
+          // Honest label: this is the BROWSER → SERVER round trip, not "internet latency".
+          <span className={clsx('text-xs px-2 py-0.5 rounded-full', style.badge)} data-testid="internet-latency"
+            title={t('canvas:internetNode.latencyHint')}>
             {latency}ms
           </span>
         )}

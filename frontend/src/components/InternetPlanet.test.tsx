@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** The Internet node is a meridian globe: a grid of longitudes/latitudes, no more land blobs. */
+/** The Internet globe: a STATIC meridian grid (no rotation), tinted by the latency tier. */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import InternetPlanet from './InternetPlanet';
@@ -23,12 +23,13 @@ describe('InternetPlanet', () => {
     expect(svg.querySelector(`circle[fill="${TIER_STYLE.poor.ocean}"]`)).not.toBeNull();
     expect(svg.querySelector('g[clip-path]')?.getAttribute('stroke')).toBe(TIER_STYLE.poor.land);
   });
-  it('spins only the meridians when connected, nothing when offline', () => {
-    render(<InternetPlanet spinning testId="on" />);
+  it('the globe is STATIC: no rotation anywhere, whatever the tier (lot A: no clock-hand effect)', () => {
+    render(<InternetPlanet testId="on" />);
     render(<InternetPlanet tier="offline" testId="off" />);
-    expect(screen.getByTestId('on-meridians').getAttribute('class')).toContain('animate-spin');
-    expect(screen.getByTestId('off-meridians').getAttribute('class') ?? '').not.toContain('animate-spin');
-    expect(screen.getByTestId('off')).toHaveAttribute('data-spinning', 'false');
+    for (const id of ['on', 'off']) {
+      expect(screen.getByTestId(id).innerHTML).not.toContain('animate-spin');
+      expect(screen.getByTestId(`${id}-meridians`).getAttribute('class')).toBeNull();
+    }
   });
   it('keeps a unique clip id per instance (several globes on one page)', () => {
     render(<><InternetPlanet testId="a" /><InternetPlanet testId="b" /></>);
