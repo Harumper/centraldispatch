@@ -9,6 +9,7 @@ import { checkContainerUpdate } from './imageDigestService.js';
 import { updateInstance } from './updateOperations.js';
 import { TRAEFIK_IMAGE, findContainerByName } from '../traefik/dockerClient.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
+import { isInMaintenanceWindow, mapWithConcurrency } from './scanUtils.js';
 import type { TraefikInstance } from '@prisma/client';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -34,28 +35,11 @@ interface CheckAllResult {
 }
 
 /**
- * Check if we're within the maintenance window.
+ * Resolve a single instance's digest and log the check. Handles its own errors
+ * exactly as the previous inline loop did (console.error + skip), returning a
+ * discriminated outcome. Side-effects (notify / auto-update) are deferred to a
+ * sequential phase so they keep a stable order and never run recreates in parallel.
  */
-function isInMaintenanceWindow(config: UpdateConfig): boolean {
-  if (!config.maintenanceWindowEnabled) {
-    return true;
-  }
-
-  const now = new Date();
-  const currentHour = now.getHours();
-
-  const start = config.maintenanceWindowStart!;
-  const end = config.maintenanceWindowEnd!;
-
-  // Handle overnight window (e.g., 22:00 - 05:00)
-  if (start > end) {
-    return currentHour >= start || currentHour < end;
-  }
-
-  // Normal window (e.g., 02:00 - 05:00)
-  return currentHour >= start && currentHour < end;
-}
-
 /**
  * Check all running instances for available updates.
  * Optionally auto-updates if configured and within maintenance window.
@@ -74,39 +58,6 @@ type CheckOutcome =
   | { status: 'notfound' }
   | { status: 'error' };
 
-/**
- * Run `fn` over `items` with bounded concurrency, preserving INPUT ORDER in the
- * returned array. `fn` handles its own errors; a thrown value is mapped via
- * `onThrow` so one item never rejects the whole batch (allSettled semantics).
- */
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-  onThrow: (item: T, error: unknown) => R
-): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const i = next++;
-      try {
-        out[i] = await fn(items[i]);
-      } catch (error) {
-        out[i] = onThrow(items[i], error);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
-}
-
-/**
- * Resolve a single instance's digest and log the check. Handles its own errors
- * exactly as the previous inline loop did (console.error + skip), returning a
- * discriminated outcome. Side-effects (notify / auto-update) are deferred to a
- * sequential phase so they keep a stable order and never run recreates in parallel.
- */
 /**
  * The image a recreate would actually deploy (AppSettings.traefikImage, else the
  * env default). Null when settings cannot be read: callers then compare against
