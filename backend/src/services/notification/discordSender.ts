@@ -5,6 +5,7 @@
 // ===========================================
 
 import axios from 'axios';
+import { assertPublicWebhookUrl } from '../ssrfGuard.js';
 import { decrypt } from './cryptoHelpers.js';
 
 interface DiscordChannel {
@@ -46,6 +47,7 @@ async function sendDiscord(channel: DiscordChannel, subject: string, message: st
   };
 
   try {
+    await assertPublicWebhookUrl(webhookUrl, 'Discord webhook');
     await axios.post(webhookUrl, {
       username: channel.discordUsername || 'Traefik Manager',
       avatar_url: channel.discordAvatarUrl || undefined,

@@ -83,6 +83,11 @@ export async function isKeycloakUsable(opts: DiscoveryOpts = {}): Promise<boolea
   return (await getKeycloakConfig(opts)) !== null;
 }
 
+/** OIDC `state`: anti-CSRF nonce, stored in the session at /login and verified at the callback. */
+export function generateState(): string {
+  return client.randomState();
+}
+
 /** PKCE code verifier (replaces generators.codeVerifier) */
 export function generateCodeVerifier(): string {
   return client.randomPKCECodeVerifier();
@@ -97,12 +102,14 @@ export async function generateCodeChallenge(verifier: string): Promise<string> {
 export function buildAuthorizationUrl(
   config: client.Configuration,
   codeChallenge: string,
+  state: string,
 ): URL {
   return client.buildAuthorizationUrl(config, {
     redirect_uri: `${getApiUrl()}/api/auth/callback`,
     scope: 'openid email profile',
     code_challenge: codeChallenge,
     code_challenge_method: 'S256',
+    state,
   });
 }
 
@@ -111,10 +118,13 @@ export async function handleCallback(
   config: client.Configuration,
   callbackUrl: URL,
   codeVerifier: string,
+  expectedState: string,
 ): Promise<client.TokenEndpointResponse> {
+  // The library compares the state returned by Keycloak to the one this session issued
+  // at /login and throws on any mismatch (CSRF defense, alongside PKCE).
   return client.authorizationCodeGrant(config, callbackUrl, {
     pkceCodeVerifier: codeVerifier,
-    expectedState: client.skipStateCheck,
+    expectedState,
   });
 }
 

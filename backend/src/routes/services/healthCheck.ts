@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import net from 'net';
-import { lookup as dnsLookup } from 'dns/promises';
 import { execFile } from 'child_process';
+import { buildSsrfBlocklist, resolveGuardedIp as guardIp } from '../../services/ssrfGuard.js';
 import { ServiceStatus, Service, Prisma } from '@prisma/client';
 
 type JunctionWithBackend = Prisma.ServiceBackendGetPayload<{ include: { backend: true } }>;
@@ -63,53 +63,11 @@ const VALID_HOST_REGEX = /^[a-zA-Z0-9.-]+$/;
  */
 const BLOCK_PRIVATE_IPS = process.env.HEALTHCHECK_BLOCK_PRIVATE_IPS === 'true';
 
-const SSRF_BLOCKLIST = (() => {
-  const bl = new net.BlockList();
-  // Loopback
-  bl.addSubnet('127.0.0.0', 8, 'ipv4');
-  bl.addAddress('::1', 'ipv6');
-  // Link-local — covers 169.254.169.254 (AWS/GCP/Azure IMDS)
-  bl.addSubnet('169.254.0.0', 16, 'ipv4');
-  bl.addSubnet('fe80::', 10, 'ipv6');
-  // Other cloud metadata endpoints
-  bl.addAddress('100.100.100.200', 'ipv4'); // Alibaba
-  bl.addAddress('192.0.0.192', 'ipv4');      // Oracle
-  // Unspecified / "this host"
-  bl.addSubnet('0.0.0.0', 8, 'ipv4');
-  bl.addAddress('::', 'ipv6');
-  if (BLOCK_PRIVATE_IPS) {
-    bl.addSubnet('10.0.0.0', 8, 'ipv4');
-    bl.addSubnet('172.16.0.0', 12, 'ipv4');
-    bl.addSubnet('192.168.0.0', 16, 'ipv4');
-    bl.addSubnet('fc00::', 7, 'ipv6'); // IPv6 ULA
-  }
-  return bl;
-})();
+const SSRF_BLOCKLIST = buildSsrfBlocklist({ blockPrivate: BLOCK_PRIVATE_IPS });
 
-/**
- * Resolve `host` and return an IP safe to connect to, or null if it (or ANY of
- * its resolved addresses) falls in the SSRF denylist. Resolving here and
- * connecting to the returned IP pins the target for TCP/ICMP, closing the
- * DNS-rebinding window between check and connect. (The HTTP path keeps the
- * hostname for correct Host header / TLS SNI, so undici re-resolves it — a
- * narrow residual rebinding risk, documented; the primary vectors are closed.)
- */
+/** See services/ssrfGuard.ts — same resolve-then-pin contract as before the extraction. */
 async function resolveGuardedIp(host: string): Promise<string | null> {
-  let addrs: { address: string; family: number }[];
-  try {
-    addrs = await dnsLookup(host, { all: true });
-  } catch {
-    return null; // unresolvable → unreachable
-  }
-  if (addrs.length === 0) return null;
-  for (const a of addrs) {
-    const type = a.family === 6 ? 'ipv6' : 'ipv4';
-    if (SSRF_BLOCKLIST.check(a.address, type)) {
-      console.warn(`[HealthCheck] Blocked SSRF attempt: ${host} → ${a.address}`);
-      return null;
-    }
-  }
-  return addrs[0].address;
+  return guardIp(host, SSRF_BLOCKLIST, 'HealthCheck');
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   getApiUrl,
   getFrontendUrl,
   generateCodeVerifier,
+  generateState,
   generateCodeChallenge,
   buildAuthorizationUrl,
   handleCallback,
@@ -92,8 +93,10 @@ router.get('/login', async (req, res) => {
 
     const codeVerifier = generateCodeVerifier();
     const codeChallenge = await generateCodeChallenge(codeVerifier);
+    const state = generateState();
 
     req.session.codeVerifier = codeVerifier;
+    req.session.oauthState = state;
 
     await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
@@ -101,7 +104,7 @@ router.get('/login', async (req, res) => {
       });
     });
 
-    const authUrl = buildAuthorizationUrl(config, codeChallenge);
+    const authUrl = buildAuthorizationUrl(config, codeChallenge, state);
 
     console.log('[Auth Login] Redirecting to Keycloak...');
     res.redirect(authUrl.href);
@@ -122,8 +125,8 @@ router.get('/callback', async (req, res) => {
       return res.redirect(getFrontendUrl());
     }
 
-    if (!req.session?.codeVerifier) {
-      console.error('[Auth Callback] No codeVerifier in session!');
+    if (!req.session?.codeVerifier || !req.session?.oauthState) {
+      console.error('[Auth Callback] No codeVerifier/state in session!');
       return res.redirect(`${getFrontendUrl()}/login?error=session_lost`);
     }
 
@@ -133,7 +136,10 @@ router.get('/callback', async (req, res) => {
       if (val) callbackUrl.searchParams.set(key, String(val));
     }
 
-    const tokenResponse = await handleCallback(config, callbackUrl, req.session.codeVerifier);
+    const tokenResponse = await handleCallback(config, callbackUrl, req.session.codeVerifier, req.session.oauthState);
+    // Both are single-use: consumed, whatever happens next.
+    delete req.session.codeVerifier;
+    delete req.session.oauthState;
 
     console.log('[Auth Callback] Token received, fetching user info...');
     const userinfo = await fetchUserInfo(config, tokenResponse.access_token);

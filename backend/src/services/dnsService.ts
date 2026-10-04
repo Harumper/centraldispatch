@@ -69,10 +69,14 @@ class DnsService implements DnsApiClient {
     }
 
     try {
-      const response = await fetch(
-        `${DNS_SERVER_URL}/api/user/login?user=admin&pass=${encodeURIComponent(DNS_ADMIN_PASSWORD)}&includeInfo=false`,
-        { method: 'GET', signal: AbortSignal.timeout(10000) }
-      );
+      // POST body (verified: Technitium accepts form-encoded credentials) — the password
+      // must not travel in the query string, where the DNS server's access logs keep it.
+      const response = await fetch(`${DNS_SERVER_URL}/api/user/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ user: 'admin', pass: DNS_ADMIN_PASSWORD, includeInfo: 'false' }),
+        signal: AbortSignal.timeout(10000),
+      });
 
       const data: DnsApiResponse = await response.json() as DnsApiResponse;
 

@@ -5,6 +5,7 @@
 // ===========================================
 
 import axios from 'axios';
+import { assertPublicWebhookUrl } from '../ssrfGuard.js';
 
 interface SignalChannel {
   signalApiUrl?: string;
@@ -28,7 +29,8 @@ async function sendSignal(channel: SignalChannel, subject: string, message: stri
 
   for (const recipient of channel.signalRecipients) {
     try {
-      // signal-cli-rest-api endpoint
+      // signal-cli-rest-api endpoint (guarded: an admin typo must never hit loopback/metadata)
+      await assertPublicWebhookUrl(channel.signalApiUrl, 'Signal API URL');
       await axios.post(`${channel.signalApiUrl}/v2/send`, {
         number: channel.signalSenderNumber,
         recipients: [recipient],

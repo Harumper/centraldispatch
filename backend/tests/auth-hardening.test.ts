@@ -42,7 +42,7 @@ jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({
   isKeycloakUsable: async () => true,
   syncUserFromKeycloak,
   getApiUrl: () => 'http://api', getFrontendUrl: () => 'http://front',
-  generateCodeVerifier: () => 'v', generateCodeChallenge: async () => 'c', buildAuthorizationUrl: () => 'http://kc',
+  generateCodeVerifier: () => 'v', generateCodeChallenge: async () => 'c', generateState: () => 'st', buildAuthorizationUrl: () => 'http://kc',
   handleCallback: async () => ({ access_token: 'at', expires_in: 60 }),
   fetchUserInfo: async () => ({ sub: 'kc-sub', email: 'kc@example.test', name: 'KC' }),
   revokeToken: async () => {},
@@ -136,7 +136,7 @@ describe('3. User responses never carry emergencyPasswordHash', () => {
 
 describe('5a. lastLoginIp comes from req.ip, not X-Forwarded-For', () => {
   it('a forged X-Forwarded-For header does not reach syncUserFromKeycloak', async () => {
-    const app = appWith({ codeVerifier: 'v' });
+    const app = appWith({ codeVerifier: 'v', oauthState: 'st' });
     await request(app).get('/auth/callback?code=abc&state=s').set('X-Forwarded-For', '203.0.113.99').expect(302);
     const ip = syncUserFromKeycloak.mock.calls[0][2];
     expect(ip).not.toBe('203.0.113.99');

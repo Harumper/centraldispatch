@@ -23,6 +23,8 @@ declare module 'express-session' {
   interface SessionData {
     user?: SessionUser;
     codeVerifier?: string;
+    /** OIDC state issued at /auth/login, verified at the callback (CSRF). */
+    oauthState?: string;
     tokens?: {
       access_token?: string;
       refresh_token?: string;
