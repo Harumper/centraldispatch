@@ -40,7 +40,11 @@ interface ProbeResult {
 
 function headers(token: string | null): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) h.Authorization = `Bearer ${token}`; // raises the quota; never logged
+  // Authorization ONLY with a real token: an empty/whitespace value would go out as
+  // "Bearer " and Globalping answers 401 — anonymous requests must carry NO header at
+  // all (a tokenless request is accepted, 250/h per IP).
+  const t = token?.trim();
+  if (t) h.Authorization = `Bearer ${t}`; // raises the quota; never logged
   return h;
 }
 

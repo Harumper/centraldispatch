@@ -110,7 +110,7 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     if (body.localDnsTargetIp === '') update.localDnsTargetIp = null;
     if (body.globalpingTarget === '') update.globalpingTarget = null;
     // Token: write-only, encrypted at rest like the DNS credentials; '' clears it.
-    if (body.globalpingToken !== undefined) update.globalpingToken = body.globalpingToken ? encrypt(body.globalpingToken) : null;
+    if (body.globalpingToken !== undefined) update.globalpingToken = body.globalpingToken?.trim() ? encrypt(body.globalpingToken.trim()) : null;
     if (body.acmeDelegationZone) update.acmeDelegationZone = normalizeZone(body.acmeDelegationZone);
     if (body.acmeDelegationZone === '') update.acmeDelegationZone = null;
     // A4: the global challenge radio is gone — the challenge is per domain (certMode).

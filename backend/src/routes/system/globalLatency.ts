@@ -19,7 +19,13 @@ router.post('/global-latency', requirePermission('traefik:read'), async (_req, r
     if (!settings.globalpingEnabled) return res.json({ status: 'disabled' });
     const target = settings.globalpingTarget?.trim();
     if (!target) return res.json({ status: 'no_target' });
-    const token = settings.globalpingToken ? decrypt(settings.globalpingToken) : null;
+    // Decrypted before use; a corrupt/undecryptable stored token (changed ENCRYPTION_KEY…)
+    // degrades to an ANONYMOUS measurement instead of a broken Authorization header.
+    let token: string | null = null;
+    if (settings.globalpingToken) {
+      try { token = decrypt(settings.globalpingToken) || null; }
+      catch (error) { console.warn('[GlobalLatency] stored token cannot be decrypted — measuring anonymously:', (error as Error).message); }
+    }
     res.json(await measureGlobalLatency(target, token));
   } catch (error) {
     console.error('[GlobalLatency] failed:', (error as Error).message);

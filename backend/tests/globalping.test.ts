@@ -47,12 +47,20 @@ describe('globalpingService', () => {
     expect(r2.status).toBe('ok');
     expect(calls.length).toBe(before);
   });
-  it('token → sent as Bearer on the create call; absent otherwise', async () => {
-    await measureGlobalLatency('tokened.example', 'gp_secret', { fetchFn: fakeFetch(healthy) });
+  it('token → sent as Bearer (trimmed) on the create call; absent otherwise', async () => {
+    await measureGlobalLatency('tokened.example', '  gp_secret\n', { fetchFn: fakeFetch(healthy) });
     const h = calls[0].init?.headers as Record<string, string>;
     expect(h.Authorization).toBe('Bearer gp_secret');
     const anon = JSON.stringify(calls.filter(c => String(c.url).endsWith('/measurements') && !c.init?.method));
     expect(anon).not.toContain('gp_secret');
+  });
+  it('401 fix: no token, empty or whitespace token → NO Authorization header at all (anonymous, like the working wget)', async () => {
+    for (const bad of [null, '', '   '] as const) {
+      calls.length = 0;
+      await measureGlobalLatency(`anon-${String(bad).length}.example`, bad as string | null, { fetchFn: fakeFetch(healthy) });
+      const h = calls[0].init?.headers as Record<string, string>;
+      expect(Object.keys(h)).not.toContain('Authorization');
+    }
   });
   it('quota (429) → unavailable naming the quota; network down → unavailable; both cached', async () => {
     const q = await measureGlobalLatency('quota.example', null, { fetchFn: fakeFetch(() => ({ status: 429, json: {} })) });
@@ -77,7 +85,7 @@ describe('globalpingService', () => {
 const state = { settings: {} as Record<string, unknown> };
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ getSettings: async () => state.settings, refreshSettings: async () => state.settings }));
 jest.unstable_mockModule('../src/services/globalpingService.js', () => ({ measureGlobalLatency: async (target: string, token: string | null) => ({ status: 'ok', target, token, regions: [] }) }));
-jest.unstable_mockModule('../src/utils/encryption.js', () => ({ decrypt: (v: string) => v.replace('enc:', ''), encrypt: (v: string) => 'enc:' + v }));
+jest.unstable_mockModule('../src/utils/encryption.js', () => ({ decrypt: (v: string) => { if (v === 'enc:CORRUPT') throw new Error('bad ciphertext'); return v.replace('enc:', ''); }, encrypt: (v: string) => 'enc:' + v }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
   requirePermission: (perm: string) => (req: express.Request, res: express.Response, next: express.NextFunction) =>
     (perm === 'traefik:read' && req.headers['x-user'] === '1') ? next() : res.status(403).json({ error: 'forbidden' }),
@@ -97,5 +105,13 @@ describe('POST /system/global-latency', () => {
     state.settings = { globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingToken: 'enc:gp_secret' };
     const r = await request(app).post('/system/global-latency').set('x-user', '1').expect(200);
     expect(r.body).toMatchObject({ status: 'ok', target: 'cd.example', token: 'gp_secret' });
+  });
+  it('401 fix: an undecryptable stored token degrades to an ANONYMOUS measurement (token null), never a broken header', async () => {
+    state.settings = { globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingToken: 'enc:CORRUPT' };
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await request(app).post('/system/global-latency').set('x-user', '1').expect(200);
+    expect(r.body).toMatchObject({ status: 'ok', target: 'cd.example', token: null });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
