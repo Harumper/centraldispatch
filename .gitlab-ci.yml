@@ -187,9 +187,13 @@ build-images:
 # ===========================================
 # Deploy Development
 # ===========================================
+# Example deploy job — ADAPT TO YOUR INFRA: every target comes from CI/CD variables
+# (DEV_SERVER_HOST/USER, DEV_SSH_PRIVATE_KEY, DEPLOY_PATH). Nothing is hardcoded.
 deploy_dev:
   stage: deploy
   image: alpine:latest
+  variables:
+    DEPLOY_PATH: /opt/centraldispatch   # override in CI/CD settings to match your server
   environment:
     name: development
     url: http://${DEV_SERVER_HOST}:23001
@@ -221,28 +225,27 @@ deploy_dev:
   script:
     - echo "Deploying to development server..."
     - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
-    - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
-    - echo "Copying infrastructure configs (Prometheus, Grafana)..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/docker/prometheus /docker_server/traefik_manager/docker/grafana/provisioning/datasources /docker_server/traefik_manager/docker/grafana/provisioning/dashboards"
-    - scp -r docker/ $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/
+    - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/docker-compose.yaml
+    - echo "Copying docker/ (WAF build context)..."
+    - scp -r docker/ $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/
     - echo "Copying backend scripts..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
-    - scp -r backend/scripts/ $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/backend/
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p $DEPLOY_PATH/backend/scripts"
+    - scp -r backend/scripts/ $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/backend/
     - echo "Copying ops scripts..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p /docker_server/traefik_manager/scripts"
-    - scp scripts/*.py $DEV_SERVER_USER@$DEV_SERVER_HOST:/docker_server/traefik_manager/scripts/
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p $DEPLOY_PATH/scripts"
+    - scp scripts/*.py $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/scripts/
     - echo "Logging into registry..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose pull"
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd $DEPLOY_PATH && docker compose pull"
     - echo "Pulling WAF image..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "docker pull $CI_REGISTRY_IMAGE/waf:latest || true"
     - echo "Creating traefik network if not exists..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "docker network create traefik_network || true"
     - echo "Stopping containers..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose down || true"
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd $DEPLOY_PATH && docker compose down || true"
     - echo "Starting containers..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd /docker_server/traefik_manager && docker compose up -d"
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd $DEPLOY_PATH && docker compose up -d"
     - echo "Deployment complete!"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
@@ -255,9 +258,12 @@ deploy_dev:
 # ===========================================
 # Deploy Production
 # ===========================================
+# Example deploy job — ADAPT TO YOUR INFRA (same variables as deploy_dev).
 deploy_prod:
   stage: deploy
   image: alpine:latest
+  variables:
+    DEPLOY_PATH: /opt/centraldispatch   # override in CI/CD settings to match your server
   environment:
     name: production
     url: http://${PROD_SERVER_HOST}:23001
@@ -283,25 +289,25 @@ deploy_prod:
   script:
     - echo "Deploying to production server..."
     - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
-    - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/docker-compose.yaml
+    - scp docker-compose.prod.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:$DEPLOY_PATH/docker-compose.yaml
     - echo "Copying backend scripts..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/backend/scripts"
-    - scp backend/scripts/*.js $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/backend/scripts/
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p $DEPLOY_PATH/backend/scripts"
+    - scp backend/scripts/*.js $PROD_SERVER_USER@$PROD_SERVER_HOST:$DEPLOY_PATH/backend/scripts/
     - echo "Copying ops scripts..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/traefik_manager/scripts"
-    - scp scripts/*.py $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/traefik_manager/scripts/
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p $DEPLOY_PATH/scripts"
+    - scp scripts/*.py $PROD_SERVER_USER@$PROD_SERVER_HOST:$DEPLOY_PATH/scripts/
     - echo "Logging into registry..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose pull"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd $DEPLOY_PATH && docker compose pull"
     - echo "Pulling WAF image..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker pull $CI_REGISTRY_IMAGE/waf:latest || true"
     - echo "Creating traefik network if not exists..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker network create traefik_network || true"
     - echo "Stopping containers..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose down || true"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd $DEPLOY_PATH && docker compose down || true"
     - echo "Starting containers..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/traefik_manager && docker compose up -d"
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd $DEPLOY_PATH && docker compose up -d"
     - echo "Updating WAF containers if running..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker ps -q --filter 'label=traefik-manager=waf' | xargs -r docker restart || true"
     - echo "Production deployment complete!"

@@ -1,0 +1,154 @@
+# Installation & first run
+
+From `docker compose up` to a domain serving HTTPS. (Back to the [README](../README.md).)
+
+## Quick Start
+
+### Prerequisites
+
+- Docker and Docker Compose
+- Git
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/centraldispatch.git
+cd centraldispatch
+
+# Run the setup script (generates secure .env)
+chmod +x setup.sh
+./setup.sh
+
+# Start the stack
+docker compose up -d
+
+# Open the interface
+open http://localhost:23001
+```
+
+The setup script will:
+- Generate secure random secrets (JWT, encryption keys, session secret)
+- Create the `.env` file with strong passwords
+- Create necessary directories (certs, traefik-instances)
+- Set up the Docker network
+
+> **Save the credentials displayed after setup -- they won't be shown again.**
+
+### Default Ports
+
+| Service | Port | Description |
+|---------|------|-------------|
+| Frontend | 23001 | Web Interface |
+| Backend API | 23000 (localhost only) | REST API, reached through the UI at `/api` |
+| PostgreSQL | 23002 | Database |
+| DNS Admin | 23080 | Technitium DNS UI |
+| DNS | 23053 | DNS Server |
+
+## First-run walkthrough: from zero to a domain serving HTTPS
+
+A linear path. Each step is a page of the UI; nothing here requires editing files after the setup script.
+
+### 1. Start the stack and read the install token
+
+```bash
+./setup.sh && docker compose up -d
+docker logs traefik-manager-api
+```
+
+As long as no administrator exists, the API prints a **FIRST-RUN SETUP** box with a
+single-use **install token** at every start. Reading it requires access to the server's
+logs, so whoever holds it is the operator of the machine. A restart prints a new one until
+an administrator is created.
+
+### 2. Run the setup wizard
+
+Open `http://<SERVER_HOST>:23001`. A fresh install lands on the setup wizard:
+
+1. **Administrator** — with local login (the default without Keycloak): email, name,
+   password (12 characters minimum, common passwords refused) and the install token.
+   With Keycloak: sign in through SSO first, then **claim** the administrator role with
+   the install token. No SSO user is ever promoted automatically.
+2. **Certificates** — the ACME (Let's Encrypt) email. It is mandatory: setup cannot be
+   completed without it.
+3. **First Master** — name and ports (80/443 by default). The wizard checks port
+   conflicts with your other instances; deploying it right away is optional.
+4. **Done** — you land on the dashboard.
+
+The wizard can be resumed: going back is possible and the Master is never created twice.
+
+![Containers](../img_read_me/containers.png)
+
+### 3. Follow the guided tour and the checklist
+
+On first sign-in the dashboard offers a **guided tour** that walks through creating a
+domain and a service on the real interface. It can be skipped and replayed later from
+**Settings → Account**. The dashboard also shows a **First steps** checklist (Master
+created, Master started, first domain, first service) whose items link to the right page;
+it disappears when everything is done or when you hide it. Both are remembered per user.
+
+### 4. Add a DNS credential
+
+**OVH Credentials → Add credential** (the page handles every provider; the menu label still says OVH):
+
+- **OVH**: application key, application secret, consumer key, endpoint — from `https://api.ovh.com/createToken/` with GET/POST/PUT/DELETE on `/domain/*`.
+- **Cloudflare**: a **scoped API token** with exactly `Zone:Read` + `DNS:Edit` on your zones, created at `https://dash.cloudflare.com/profile/api-tokens`. Never the Global API Key. A second Zone:Read token is optional.
+
+Use **Test connection**: it verifies the token and lists the zones the credential can see. Secrets are encrypted at rest with `ENCRYPTION_KEY`.
+
+### 5. Choose how certificates are issued
+
+Two models, both DNS-01, selectable per domain:
+
+- **Hub delegation (default)** — **Settings → Certificates**: pick the emission credential (the *hub*) and its hub zone. Domains outside that DNS account delegate their challenge with one CNAME, `_acme-challenge.<domain> → _acme-challenge.<hub zone>`, created once at their registrar. The domain wizard checks it for you.
+- **Direct issuance** — in the domain's Certificate tab (or the wizard), choose *Direct issuance* and a credential: the domain issues with its own account, no CNAME. The zone must be in that account; the UI checks it.
+
+A domain can also use **HTTP-01 per host** (one certificate per sub-domain, validated on port 80, no DNS credential) when it is publicly reachable.
+
+### 6. Create the first domain
+
+**Domains → New domain**: name, instance, certificate mode (DNS-01 wildcard, recommended; HTTP-01 per host), issuance (hub or direct), optional DynHost. For a LAN-only domain tick *internal DNS zone*: the bundled Technitium resolves it to your Traefik's LAN IP and the TXT blocker keeps the wildcard from leaking (**Settings → DNS** holds the LAN IP and ranges). Then add a **Service** (a backend host and port) and a route.
+
+### 7. Verify
+
+The domain's **Certificate** tab shows the live TLS handshake, the ACME logs of its instance and the certificate state from the daily sweep. In the browser, `https://app.<your domain>` serves your service with a Let's Encrypt certificate. On the **Canvas**, the domain node turns healthy and a click on it shows its routers' live metrics.
+
+<!-- screenshot: ../img_read_me/first-run-wizard.png — the domain wizard, issuance step (example.test data only) -->
+
+## Production Deployment
+
+The included GitLab CI pipeline builds Docker images and deploys via SSH:
+
+```yaml
+# .gitlab-ci.yml stages:
+# 1. build  -- Build Docker images, push to registry
+# 2. deploy -- Pull images on server, docker compose up
+```
+
+### Manual production deployment:
+
+```bash
+# Build production images
+docker compose -f docker-compose.prod.yml build
+
+# Start in production mode (CI_REGISTRY_IMAGE and IMAGE_TAG come from .env)
+docker compose -f docker-compose.prod.yml up -d
+
+# First start only: the install token for the setup wizard
+docker logs traefik-manager-api
+
+# Upgrading a database created before versioned migrations existed:
+# one-time switch required BEFORE the new image boots — see docs/database-migrations.md
+```
+
+### Security Checklist
+
+- [ ] Change all default passwords in `.env`
+- [ ] Set `NODE_ENV=production`
+- [ ] Set `SECURE_COOKIES=true` (requires HTTPS)
+- [ ] Set `CI_REGISTRY_IMAGE` (and preferably a commit SHA as `IMAGE_TAG`), then check the running image is the one you built
+- [ ] Choose the login methods (`LOCAL_AUTH_ENABLED`, `KEYCLOAK_ENABLED`) and keep `ALLOW_DEV_AUTOLOGIN=false`
+- [ ] Create the emergency account and store its password offline
+- [ ] Configure a firewall -- only expose ports 80/443 to the internet
+- [ ] Set up regular database backups
+- [ ] Review the RBAC permissions for your team

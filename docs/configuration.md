@@ -1,0 +1,66 @@
+# Configuration
+
+Every variable, required vs optional. `.env.example` (and `backend/.env.example`) stay the
+source of truth for names and defaults. (Back to the [README](../README.md).)
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust:
+
+```bash
+cp .env.example .env
+```
+
+### Required Variables
+
+| Variable | Description |
+|----------|-------------|
+| `SERVER_HOST` | Server IP or hostname, as your browser reaches it |
+| `POSTGRES_PASSWORD` | Database password |
+| `JWT_SECRET` | JWT signing key (`openssl rand -base64 32`) |
+| `ENCRYPTION_KEY` | Data encryption key (32 characters) |
+| `SESSION_SECRET` | Session signing key (`openssl rand -base64 32`) |
+| `DNS_ADMIN_PASSWORD` | Bundled Technitium admin password (12 characters minimum) |
+| `CI_REGISTRY_IMAGE` | **Production only**: registry path of your `api` / `ui` images, read by `docker-compose.prod.yml`. Leaving the placeholder makes the pull fail, or silently keeps an old local image running |
+
+`SERVER_HOST` must be the address your browser reaches; with a wrong value the UI loads
+forever.
+The optional world-latency popover (Globalping, opt-in in Settings) needs outbound access
+to `api.globalping.io` from the API container — allow it if you filter egress. The first administrator, the ACME email and the first Master are **not** set in
+`.env`: the setup wizard asks for them. `.env.example` marks every variable as required or
+optional.
+
+### Optional: Keycloak SSO
+
+```env
+KEYCLOAK_ENABLED=true
+KEYCLOAK_URL=https://keycloak.example.com
+KEYCLOAK_REALM=master
+KEYCLOAK_CLIENT_ID=centraldispatch
+KEYCLOAK_CLIENT_SECRET=your-client-secret
+```
+
+### Optional: Notifications
+
+Configure via the web UI at **Notifications > Add Channel**:
+- **Email** -- SMTP server configuration
+- **Discord** -- Webhook URL
+- **Signal** -- Signal CLI REST API
+
+### Security-related variables
+
+`.env.example` is the source of truth for variable names. The security-relevant ones:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ALLOW_DEV_AUTOLOGIN` | `false` | **Local development only.** When `true` (and Keycloak is off and `NODE_ENV` is not `production`), grants an admin session with no login. A fresh clone is fail-closed (requires a real login). **Never set this on a production or exposed instance** — it is an unauthenticated admin bypass. |
+| `HEALTHCHECK_BLOCK_PRIVATE_IPS` | `false` | When `true`, the backend health-check refuses targets on private/ULA ranges in addition to loopback / link-local / cloud-metadata (always blocked). Leave `false` if your backends are on a private network (the common case for a reverse proxy). |
+| `KEYCLOAK_ENABLED` | `false` | Set `true` to sign in through Keycloak SSO. |
+| `LOCAL_AUTH_ENABLED` | on unless Keycloak is on | Local password login. `true` keeps it next to Keycloak, `false` disables it. Read at start: check **Users** before turning a method off. |
+| `TRUST_PROXY_HOPS` | `1` | Reverse-proxy hops in front of the API, used for the client IP (rate limits, lockout, audit). `1` = the UI's nginx, the shipped setup. Add one per extra proxy in front; never more than you really have. |
+| `SECURE_COOKIES` | `false` | Set `true` when the UI is served over HTTPS. |
+
+> **Startup secret guard:** in production the app **refuses to boot** if `ENCRYPTION_KEY`,
+> `SESSION_SECRET`, `JWT_SECRET`, the Keycloak client secret, or the database password is
+> missing, too short, or still a placeholder from `.env.example`. Generate real values
+> (`openssl rand -base64 48`) — do not ship the examples. In development it warns instead.

@@ -60,7 +60,7 @@ export default function LocalDnsSection() {
        ┌──────────┼──────────┐
        ▼          ▼          ▼
    Proxmox     Jellyfin    iDRAC
-  10.0.10.20  10.0.10.5   10.0.10.99`}
+  10.0.10.20  10.0.10.30   10.0.10.99`}
         </CodeBlock>
       </div>
 

@@ -68,3 +68,7 @@ traefik-config/active/
 
 # Internal audits (real infrastructure details) — kept locally, never published
 docs/audit/
+
+# AI assistant working files — kept locally, never published
+CLAUDE.md
+.claude/
