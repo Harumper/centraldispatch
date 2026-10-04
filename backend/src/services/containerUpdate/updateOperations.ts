@@ -5,6 +5,7 @@ import { logError } from '../errorLogService.js';
 import { checkContainerUpdate } from './imageDigestService.js';
 import { TRAEFIK_IMAGE, findContainerByName as findExact } from '../traefik/dockerClient.js';
 import { resolveTargetImageOrNull } from './scheduledCheck.js';
+import { logUpdateSuccess, logUpdateFailure } from './updateLog.js';
 import { waitForHealthy } from './healthWait.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -266,68 +267,6 @@ async function recreateInstanceWithProgress(
 /** Backwards-compatible wrapper (no progress) for scheduledCheck */
 async function updateInstance(instanceId: string): Promise<{ success: boolean }> {
   return updateInstanceWithProgress(instanceId);
-}
-
-async function logUpdateSuccess(
-  instance: { id: string; name: string },
-  imageName: string
-): Promise<void> {
-  // Mark all pending check entries for this instance as applied
-  await prisma.containerUpdateLog.updateMany({
-    where: {
-      instanceId: instance.id,
-      updateAvailable: true,
-      updateApplied: false
-    },
-    data: {
-      updateApplied: true,
-      appliedAt: new Date()
-    }
-  });
-  await prisma.containerUpdateLog.create({
-    data: {
-      instanceId: instance.id,
-      instanceName: instance.name,
-      currentImage: imageName,
-      currentDigest: null,
-      newDigest: null,
-      updateAvailable: true,
-      updateApplied: true,
-      success: true,
-      appliedAt: new Date()
-    }
-  });
-  await prisma.containerUpdateConfig.update({
-    where: { id: 'default' },
-    data: { lastUpdateAt: new Date() }
-  });
-  console.log(`[ContainerUpdate] Successfully updated instance: ${instance.name}`);
-}
-
-async function logUpdateFailure(
-  instance: { id: string; name: string; containerName: string },
-  error: unknown
-): Promise<void> {
-  await logError({
-    service: 'containerUpdate',
-    operation: 'updateInstance',
-    error,
-    severity: 'CRITICAL',
-    instanceId: instance.id,
-    instanceName: instance.name,
-    metadata: { containerName: instance.containerName }
-  });
-  await prisma.containerUpdateLog.create({
-    data: {
-      instanceId: instance.id,
-      instanceName: instance.name,
-      currentImage: 'unknown',
-      updateAvailable: true,
-      updateApplied: true,
-      success: false,
-      error: error instanceof Error ? error.message : String(error)
-    }
-  });
 }
 
 export { pullLatestImage, updateInstance, updateInstanceWithProgress, recreateInstanceWithProgress, waitForHealthy };
