@@ -83,7 +83,7 @@ services:
   # Backend API (from Registry)
   # ===========================================
   api:
-    image: ${CI_REGISTRY_IMAGE:-registry.example.com/your-org/centraldispatch}/api:${IMAGE_TAG:-latest}
+    image: ${CI_REGISTRY_IMAGE:-ghcr.io/harumper/centraldispatch}/api:${IMAGE_TAG:-latest}
     container_name: traefik-manager-api
     restart: unless-stopped
     environment:
@@ -145,7 +145,7 @@ services:
   # Frontend UI (from Registry)
   # ===========================================
   ui:
-    image: ${CI_REGISTRY_IMAGE:-registry.example.com/your-org/centraldispatch}/ui:${IMAGE_TAG:-latest}
+    image: ${CI_REGISTRY_IMAGE:-ghcr.io/harumper/centraldispatch}/ui:${IMAGE_TAG:-latest}
     container_name: traefik-manager-ui
     restart: unless-stopped
     ports:

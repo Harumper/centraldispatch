@@ -127,11 +127,13 @@ The included GitLab CI pipeline builds Docker images and deploys via SSH:
 
 ### Manual production deployment:
 
-```bash
-# Build production images
-docker compose -f docker-compose.prod.yml build
+No local build needed: the compose pulls the PUBLIC images from
+`ghcr.io/harumper/centraldispatch` by default (override `CI_REGISTRY_IMAGE` in `.env`
+to use your own registry — e.g. images built by the included GitLab CI).
 
-# Start in production mode (CI_REGISTRY_IMAGE and IMAGE_TAG come from .env)
+```bash
+cp .env.example .env            # then fill the required secrets
+docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 
 # First start only: the install token for the setup wizard

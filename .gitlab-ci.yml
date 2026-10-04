@@ -128,10 +128,19 @@ build-images:
     # that list is where "blob unknown to registry" showed up on ui:latest. One target
     # server, one architecture: no multi-arch, no attestation list.
     BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+    # Public registry (users `docker compose pull` from it). Pushed only when the masked
+    # CI variable GHCR_TOKEN (GitHub PAT, scope write:packages) is set.
+    GHCR_IMAGE: ghcr.io/harumper/centraldispatch
   before_script:
     - docker version
     - docker info
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - |
+      if [ -n "${GHCR_TOKEN:-}" ]; then
+        echo "$GHCR_TOKEN" | docker login ghcr.io -u harumper --password-stdin
+      else
+        echo "WARNING: GHCR_TOKEN not set — images will NOT be published to $GHCR_IMAGE (public registry)"
+      fi
   script:
     # One shell block, strict mode: ANY failing command (build, push, verification) ends
     # the job with a non-zero exit. Before, each `docker push X && echo pushed` line let a
@@ -169,6 +178,13 @@ build-images:
                      "$context"
         push_verified "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
         push_verified "$CI_REGISTRY_IMAGE/$name:latest"
+        # Public copies on ghcr.io — same push_verified proof on the public registry.
+        if [ -n "${GHCR_TOKEN:-}" ]; then
+          docker tag "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" "$GHCR_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
+          docker tag "$CI_REGISTRY_IMAGE/$name:latest" "$GHCR_IMAGE/$name:latest"
+          push_verified "$GHCR_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
+          push_verified "$GHCR_IMAGE/$name:latest"
+        fi
         echo "$name image built, pushed and verified"
       }
 
