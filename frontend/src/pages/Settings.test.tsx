@@ -25,9 +25,9 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 const tab = (key: string) => screen.getByRole('button', { name: `settings:tabs.${key}` });
 
 describe('Settings composition', () => {
-  it('six tabs in order; General has nothing but its own tab', () => {
+  it('eight themed tabs in order; General has nothing but its own tab', () => {
     render(<MemoryRouter><Settings /></MemoryRouter>);
-    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['general', 'certificates', 'dns', 'data', 'system', 'account'].map(k => `settings:tabs.${k}`));
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'data', 'account'].map(k => `settings:tabs.${k}`));
     expect(screen.getByTestId('general')).toBeInTheDocument();
     expect(screen.queryByTestId('traefik-image')).toBeNull();
     expect(screen.queryByTestId('prometheus')).toBeNull();
@@ -50,13 +50,18 @@ describe('Settings composition', () => {
     expect(screen.queryByTestId('acme')).toBeNull();
   });
 
-  it('Data = import/export + snapshots + backups; System = container updates + Traefik image + Prometheus + Keycloak + logs/other', async () => {
+  it('themed tabs: Data = import/export + snapshots + backups/logs; Auth = Keycloak + emergency; Containers = updates + image; Monitoring = Prometheus + Globalping + health', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Settings /></MemoryRouter>);
     await user.click(tab('data'));
-    for (const id of ['import-export', 'snapshots', 'maintenance-backups']) expect(screen.getByTestId(id)).toBeInTheDocument();
-    await user.click(tab('system'));
-    for (const id of ['container-updates', 'traefik-image', 'prometheus', 'keycloak', 'globalping', 'maintenance-logs+other']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    for (const id of ['import-export', 'snapshots', 'maintenance-backups+logs']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    await user.click(tab('auth'));
+    for (const id of ['keycloak', 'maintenance-emergency']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    await user.click(tab('containers'));
+    for (const id of ['container-updates', 'traefik-image']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    expect(screen.queryByTestId('prometheus')).toBeNull();
+    await user.click(tab('monitoring'));
+    for (const id of ['prometheus', 'globalping', 'maintenance-health']) expect(screen.getByTestId(id)).toBeInTheDocument();
     await user.click(tab('account'));
     expect(screen.getByTestId('account')).toBeInTheDocument();
   });

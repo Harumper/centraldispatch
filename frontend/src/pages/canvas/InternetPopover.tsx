@@ -69,7 +69,7 @@ export default function InternetPopover({ windowId, onClose }: Props) {
         {!configured ? (
           <p className="text-xs text-content-muted" data-testid="global-hint">
             {t('canvas:internetPopover.notConfigured')}{' '}
-            <Link to="/settings?tab=system" className="text-primary-400 hover:text-primary-300 inline-flex items-center gap-0.5">
+            <Link to="/settings?tab=monitoring" className="text-primary-400 hover:text-primary-300 inline-flex items-center gap-0.5">
               {t('canvas:internetPopover.openSettings')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
             </Link>
           </p>

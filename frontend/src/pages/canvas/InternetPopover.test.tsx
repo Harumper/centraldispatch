@@ -59,7 +59,7 @@ describe('InternetPopover', () => {
     api.settingsApi.getSettings.mockResolvedValue({ data: { globalpingEnabled: false } });
     wrap();
     expect(await screen.findByTestId('global-hint')).toHaveTextContent('canvas:internetPopover.notConfigured');
-    expect(screen.getByRole('link', { name: /openSettings/ })).toHaveAttribute('href', '/settings?tab=system');
+    expect(screen.getByRole('link', { name: /openSettings/ })).toHaveAttribute('href', '/settings?tab=monitoring');
     expect(screen.queryByRole('button', { name: /internetPopover.run/ })).toBeNull();
     expect(await screen.findByText('12ms')).toBeInTheDocument();
   });

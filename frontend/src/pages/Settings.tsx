@@ -10,6 +10,7 @@ import {
   ServerStackIcon,
   UserIcon,
   ArrowTopRightOnSquareIcon,
+  KeyIcon, SignalIcon,
 } from '@heroicons/react/24/outline';
 import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
@@ -25,14 +26,16 @@ import KeycloakSection from './settings/KeycloakSection';
 import GlobalpingSection from './settings/GlobalpingSection';
 import AccountTab from './settings/AccountTab';
 
-type TabKey = 'general' | 'certificates' | 'dns' | 'data' | 'system' | 'account';
+type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'data' | 'account';
 
 const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i18n: string }[] = [
   { key: 'general', icon: Cog6ToothIcon, i18n: 'settings:tabs.general' },
+  { key: 'auth', icon: KeyIcon, i18n: 'settings:tabs.auth' },
   { key: 'certificates', icon: ShieldCheckIcon, i18n: 'settings:tabs.certificates' },
   { key: 'dns', icon: GlobeAltIcon, i18n: 'settings:tabs.dns' },
+  { key: 'containers', icon: ServerStackIcon, i18n: 'settings:tabs.containers' },
+  { key: 'monitoring', icon: SignalIcon, i18n: 'settings:tabs.monitoring' },
   { key: 'data', icon: CircleStackIcon, i18n: 'settings:tabs.data' },
-  { key: 'system', icon: ServerStackIcon, i18n: 'settings:tabs.system' },
   { key: 'account', icon: UserIcon, i18n: 'settings:tabs.account' },
 ];
 
@@ -96,18 +99,29 @@ export default function Settings() {
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <ImportExportSection />
             <SnapshotsSection />
-            <MaintenanceSection groups={['backups']} />
+            <MaintenanceSection groups={['backups', 'logs']} />
           </div>
         )}
 
-        {activeTab === 'system' && (
+        {activeTab === 'auth' && (
+          <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
+            <KeycloakSection />
+            <MaintenanceSection groups={['emergency']} />
+          </div>
+        )}
+
+        {activeTab === 'containers' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <ContainerUpdatesSection />
             <TraefikImageSection />
+          </div>
+        )}
+
+        {activeTab === 'monitoring' && (
+          <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <PrometheusSdSection />
-            <KeycloakSection />
             <GlobalpingSection />
-            <MaintenanceSection groups={['logs', 'other']} />
+            <MaintenanceSection groups={['health']} />
           </div>
         )}
 

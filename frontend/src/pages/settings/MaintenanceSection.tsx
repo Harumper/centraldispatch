@@ -178,14 +178,19 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       </Section>
       )}
 
-      {show('other') && (
-      <Section title="Emergency access & health" Icon={BoltIcon}>
+      {show('emergency') && (
+      <Section title="Emergency access" Icon={BoltIcon}>
         <Field label="Emergency access duration (minutes)" hint="How long the emergency account stays enabled after 'enable-emergency' is run on the server.">
           <input type="number" min={1} max={1440}
             value={Math.round(form.emergencyAccessDurationMs / 60_000)}
             onChange={(e) => update('emergencyAccessDurationMs', (parseInt(e.target.value) || 240) * 60_000)}
             className={inputClass} />
         </Field>
+      </Section>
+      )}
+
+      {show('health') && (
+      <Section title="Health checks" Icon={BoltIcon}>
         <Field label="Global health-check interval (sec)" hint="Default interval for services without their own health-check interval.">
           <input type="number" min={10} max={3600}
             value={form.globalHealthCheckIntervalSec}

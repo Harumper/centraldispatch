@@ -31,16 +31,16 @@ describe('MaintenanceSection — save per tab', () => {
 
   it('pickGroupFields keeps only the fields of the requested groups; groups partition the form', () => {
     const form = SETTINGS as FormState;
-    expect(Object.keys(pickGroupFields(form, ['logs', 'other'])).sort()).toEqual(['archivedServicePurgeDays', 'auditLogRetentionDays', 'emergencyAccessDurationMs', 'globalHealthCheckIntervalSec', 'notifLogRetentionDays']);
+    expect(Object.keys(pickGroupFields(form, ['logs', 'emergency', 'health'])).sort()).toEqual(['archivedServicePurgeDays', 'auditLogRetentionDays', 'emergencyAccessDurationMs', 'globalHealthCheckIntervalSec', 'notifLogRetentionDays']);
     expect(pickGroupFields(form, ['localDns'])).toEqual({ localDnsCheckEnabled: true, localDnsCheckSchedule: '0 4 * * *' });
     const all = Object.values(GROUP_FIELDS).flat();
     expect(new Set(all).size).toBe(all.length); // no field in two groups
     expect(all.sort()).toEqual(Object.keys(SETTINGS).sort()); // every field owned by exactly one group
   });
 
-  it('System tab: changing a retention and saving posts the retention/other fields only — backup and split-DNS values are NOT rewritten', async () => {
+  it('Data tab retentions: changing one and saving posts the logs fields only — backup and split-DNS values are NOT rewritten', async () => {
     const user = userEvent.setup();
-    renderIt(['logs', 'other']);
+    renderIt(['logs']);
     await screen.findByText('Audit logs (days)');
     const audit = inputFor('Audit logs (days)');
     expect(audit.value).toBe('90');
@@ -51,7 +51,6 @@ describe('MaintenanceSection — save per tab', () => {
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
     expect(api.updateSettings.mock.calls[0][0]).toEqual({
       auditLogRetentionDays: 45, notifLogRetentionDays: 30, archivedServicePurgeDays: 30,
-      emergencyAccessDurationMs: 4 * 3_600_000, globalHealthCheckIntervalSec: 60,
     });
     const sent = Object.keys(api.updateSettings.mock.calls[0][0]);
     for (const k of ['autoBackupEnabled', 'autoBackupSchedule', 'maxSnapshots', 'localDnsCheckEnabled', 'localDnsCheckSchedule']) expect(sent).not.toContain(k);

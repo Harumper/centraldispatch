@@ -3,11 +3,13 @@
   "subtitle": "Application configuration and preferences",
   "tabs": {
     "general": "General",
+    "auth": "Authentication",
     "dns": "DNS",
+    "containers": "Containers",
+    "monitoring": "Monitoring",
     "account": "Account",
     "certificates": "Certificates",
-    "data": "Data",
-    "system": "System"
+    "data": "Data"
   },
   "general": {
     "application": "Application",

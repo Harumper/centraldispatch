@@ -45,7 +45,7 @@ export function emptyForm(s: AppSettings): FormState {
   };
 }
 
-export type MaintGroup = 'backups' | 'localDns' | 'certs' | 'logs' | 'other';
+export type MaintGroup = 'backups' | 'localDns' | 'certs' | 'logs' | 'emergency' | 'health';
 
 /**
  * Fields owned by each group. The Save button sends ONLY the fields of the groups
@@ -58,9 +58,11 @@ export const GROUP_FIELDS: Record<MaintGroup, ReadonlyArray<keyof FormState>> = 
   localDns: ['localDnsCheckEnabled', 'localDnsCheckSchedule'],
   certs: ['certCheckEnabled', 'certCheckSchedule', 'certExpiryWarnDays'],
   logs: ['auditLogRetentionDays', 'notifLogRetentionDays', 'archivedServicePurgeDays'],
-  other: ['emergencyAccessDurationMs', 'globalHealthCheckIntervalSec'],
+  // Settings split: the former 'other' group, routed to the Authentication and Monitoring tabs.
+  emergency: ['emergencyAccessDurationMs'],
+  health: ['globalHealthCheckIntervalSec'],
 };
-export const ALL_GROUPS: MaintGroup[] = ['backups', 'localDns', 'certs', 'logs', 'other'];
+export const ALL_GROUPS: MaintGroup[] = ['backups', 'localDns', 'certs', 'logs', 'emergency', 'health'];
 
 export function pickGroupFields(form: FormState, groups: MaintGroup[]): Partial<FormState> {
   const out: Partial<FormState> = {};
