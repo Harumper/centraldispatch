@@ -18,6 +18,7 @@ import { validateSecrets } from './config/secrets.js';
 import { devModeAuth, isDevAutoLoginActive } from './middleware/auth.js';
 import { metricsAuth } from './middleware/metricsAuth.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { createAppLimiters } from './middleware/rateLimiting.js';
 
 // Routes
 import authRoutes from './routes/auth.js';
@@ -127,14 +128,9 @@ app.use(cors({
   credentials: true
 }));
 
-// Global rate limiter: 200 requests per 15 minutes per IP
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many requests, please try again later' }
-});
+// Read/write split (middleware/rateLimiting.ts): the old single 200/15min limiter made
+// normal canvas polling exhaust the quota and 429 the whole app, auth/check included.
+const { readLimiter, writeLimiter } = createAppLimiters();
 
 // Auth rate limiter: 10 login/logout attempts per 15 minutes per IP.
 // Applied only to sensitive endpoints (login, callback, logout), NOT to /check
@@ -156,7 +152,8 @@ app.use('/metrics', metricsAuth, metricsRoute);
 app.use('/prometheus-sd', metricsAuth, prometheusSdRoute);
 app.use(metricsMiddleware);
 
-app.use(globalLimiter);
+app.use(readLimiter);
+app.use(writeLimiter);
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'tiny' : 'dev'));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());

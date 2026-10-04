@@ -131,5 +131,6 @@
     "ownerInstance": "the instance \"{{name}}\"",
     "ownerContainer": "the container \"{{name}}\"",
     "hint": "Choose other ports, or free this one, before deploying."
-  }
+  },
+  "rateLimited": "Too many requests — the server asked to slow down. It will recover on its own in a moment."
 }

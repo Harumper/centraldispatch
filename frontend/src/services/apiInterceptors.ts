@@ -13,6 +13,14 @@
  * the caller (toast), never a logout.
  */
 export const ACCOUNT_INACTIVE_CODE = 'ACCOUNT_INACTIVE';
+
+/** 429: the server asks to slow down — NEVER a logout/"server unreachable" signal. */
+export function isRateLimited(error: unknown): boolean {
+  return (error as ErrorLike | undefined)?.response?.status === 429;
+}
+
+const RATE_LIMIT_TOAST_EVERY_MS = 10_000;
+let lastRateLimitToast = -Infinity;
 /** 403 from the auth gate while the account still carries a temporary password. */
 export const PASSWORD_CHANGE_REQUIRED_CODE = 'PASSWORD_CHANGE_REQUIRED';
 export const PASSWORD_CHANGE_PATH = '/settings?tab=account';
@@ -51,6 +59,9 @@ interface HandlerDeps {
   purge?: PurgeAuth;
   navigate?: (url: string) => void;
   currentPath?: () => string;
+  /** 429 notifier (throttled toast in production); injectable for tests. */
+  onRateLimited?: () => void;
+  now?: () => number;
 }
 
 /**
@@ -61,7 +72,21 @@ interface HandlerDeps {
 export function createResponseErrorHandler(deps: HandlerDeps = {}) {
   const navigate = deps.navigate ?? ((url: string) => { window.location.href = url; });
   const currentPath = deps.currentPath ?? (() => window.location.pathname);
+  const now = deps.now ?? Date.now;
+  const onRateLimited = deps.onRateLimited ?? (async () => {
+    const [{ default: toast }, { default: i18n }] = await Promise.all([import('react-hot-toast'), import('../i18n')]);
+    toast.error(i18n.t('common:rateLimited'), { id: 'rate-limited' });
+  });
   return (error: unknown): Promise<never> => {
+    // Rate limited: the server is ALIVE and asking to slow down — surface it (throttled),
+    // never purge the session or redirect ("server unreachable" was the lockout symptom).
+    if (isRateLimited(error)) {
+      if (now() - lastRateLimitToast > RATE_LIMIT_TOAST_EVERY_MS) {
+        lastRateLimitToast = now();
+        void onRateLimited();
+      }
+      return Promise.reject(error);
+    }
     // Temporary password: keep the session, send the user to the only page that works.
     if (isPasswordChangeRequired(error)) {
       if (currentPath() !== '/settings') navigate(PASSWORD_CHANGE_PATH);

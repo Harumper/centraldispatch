@@ -35,6 +35,22 @@ describe('createResponseErrorHandler', () => {
     return { purge, navigate, handler: createResponseErrorHandler({ purge, navigate, currentPath: () => path }) };
   };
 
+  it('429 → "slow down" notification (throttled), NEVER a purge/redirect — the lockout fix', async () => {
+    const purge = vi.fn(); const navigate = vi.fn(); const onRateLimited = vi.fn();
+    let t = 0;
+    const handler = createResponseErrorHandler({ purge, navigate, currentPath: () => '/canvas', onRateLimited, now: () => t });
+    const err = { response: { status: 429, data: { code: 'RATE_LIMITED' } } };
+    await expect(handler(err)).rejects.toBe(err);
+    t = 5_000; // within the throttle window: no second toast
+    await expect(handler(err)).rejects.toBe(err);
+    expect(onRateLimited).toHaveBeenCalledTimes(1);
+    t = 20_000; // window elapsed: notified again
+    await expect(handler(err)).rejects.toBe(err);
+    expect(onRateLimited).toHaveBeenCalledTimes(2);
+    expect(purge).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('403 ACCOUNT_INACTIVE purges the local auth state, redirects with the reason and still rejects', async () => {
     const { purge, navigate, handler } = setup();
     const e = err(403, { code: 'ACCOUNT_INACTIVE', status: 'INACTIVE' });
