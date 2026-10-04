@@ -231,17 +231,24 @@ describe('Master step, back-navigation, start option, completion', () => {
     expect(await screen.findByText('notifications-page')).toBeInTheDocument();
   });
   it('settle guard: right after reaching a step, its action is disabled and a click does nothing', async () => {
-    settleMs.value = 600;
+    // Deterministic on a loaded CI: a realistic 600 ms window can elapse between the step
+    // change and the assertion (observed red in CI at 600 ms). What this test proves is the
+    // WIRING (fresh step → button disabled, a click triggers nothing), so the window is made
+    // un-missably large. The release after the window is the hook's own test
+    // (useStepSettle.test.tsx, fake timers); the real-browser race is not reproducible in
+    // jsdom anyway — see the node-identity note in ServiceNew.
+    settleMs.value = 0; // mount + auto-advance to CERTIFICATES: no window to wait out
     renderWizard();
     const email = await screen.findByLabelText('setup:acme.email *');
     await waitFor(() => expect(screen.getByRole('button', { name: 'setup:actions.acme' })).toBeEnabled(), { timeout: 2000 });
     await waitFor(() => expect(email).toHaveValue('owner@example.test'));
+    settleMs.value = 60_000; // the step change we are about to trigger opens THE window under test
     await next('setup:actions.acme');
     const masterBtn = await screen.findByRole('button', { name: 'setup:actions.master' });
     expect(masterBtn).toBeDisabled();
     await userEvent.click(masterBtn);
     expect(api.traefikApi.createInstance).not.toHaveBeenCalled();
-    await waitFor(() => expect(masterBtn).toBeEnabled(), { timeout: 2000 });
+    expect(masterBtn).toBeDisabled(); // still guarded after the click
   });
 });
 
