@@ -45,18 +45,13 @@ describe('GET /api/health', () => {
     app = mod.default;
   });
 
-  it('returns 200 with status ok', async () => {
+  it('returns 200 with status ok — and neither version nor auth mode (S2: public endpoint, reconnaissance data)', async () => {
     const res = await request(app as never).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('status', 'ok');
-    expect(res.body).toHaveProperty('version');
     expect(res.body).toHaveProperty('timestamp');
-  });
-
-  it('returns auth mode in response', async () => {
-    const res = await request(app as never).get('/api/health');
-    expect(res.body).toHaveProperty('auth');
-    expect(['dev-mode', 'keycloak']).toContain(res.body.auth);
+    expect(res.body).not.toHaveProperty('version');
+    expect(res.body).not.toHaveProperty('auth');
   });
 
   it('returns 404 for unknown routes', async () => {

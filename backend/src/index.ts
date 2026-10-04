@@ -17,6 +17,7 @@ import { validateSecrets } from './config/secrets.js';
 // Middleware
 import { devModeAuth, isDevAutoLoginActive } from './middleware/auth.js';
 import { metricsAuth } from './middleware/metricsAuth.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 // Routes
 import authRoutes from './routes/auth.js';
@@ -188,12 +189,8 @@ app.use('/api/setup', setupRoutes);
 
 // Health check - for monitoring
 app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-    version: '2.0.0',
-    auth: process.env.KEYCLOAK_ENABLED === 'true' ? 'keycloak' : 'dev-mode'
-  });
+  // No version or auth mode: the endpoint is public and that is reconnaissance data.
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 // ===========================================
@@ -230,14 +227,8 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// Error handler
-app.use((err: Error & { status?: number }, req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Error:', err);
-  res.status(err.status || 500).json({
-    error: err.message || 'Internal server error',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-  });
-});
+// Error handler — generic 500s outside dev (middleware/errorHandler.ts)
+app.use(errorHandler);
 
 // ===========================================
 // Start Server
