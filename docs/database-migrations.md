@@ -35,6 +35,14 @@ docker exec traefik-manager-api npx prisma migrate deploy   # prints "No pending
 If step 2 is forgotten, `migrate deploy` fails loudly on the existing tables (P3005 /
 "already exists") — it does not destroy anything; run step 2 and start the container again.
 
+The same rule applies to ANY migration whose changes a database already received through
+a manual `db push`: mark it applied instead of letting deploy replay it. Concretely, a
+database that got the Globalping columns via the emergency `db push` hotfix needs, once:
+
+```bash
+docker exec traefik-manager-api npx prisma migrate resolve --applied 20261005000000_globalping
+```
+
 ## Changing the schema from now on
 
 Every schema change ships as a committed migration:
@@ -46,10 +54,13 @@ npx prisma migrate dev --name <what_changed>   # writes src/prisma/migrations/<t
 npx prisma generate
 ```
 
-Commit the new migration folder together with the schema change. Production picks it up
-at the next deployment through `migrate deploy`. A destructive change (dropping or
-retyping a column) is now explicit, reviewable SQL in the migration — never an implicit
-side effect of booting.
+Commit the new migration folder together with the schema change — THIS IS NOT OPTIONAL:
+a schema change shipped without its migration crashes every migrate-deploy install on the
+missing column (it happened with the Globalping columns; the manual `db push` hotfix then
+desynced the history until `20261005000000_globalping` regularized it). Production picks
+migrations up at the next deployment through `migrate deploy`. A destructive change
+(dropping or retyping a column) is explicit, reviewable SQL in the migration — never an
+implicit side effect of booting.
 
 Day-to-day development may keep using `db push` against a dev database for quick
 iteration, but the migration must exist before the change is merged.
