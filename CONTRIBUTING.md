@@ -131,6 +131,14 @@ git push origin feature/my-feature
 - Ensure `tsc --noEmit` passes with zero errors in both projects
 - Ensure ESLint passes with zero errors
 
+## Database schema changes
+
+Every change to `backend/src/prisma/schema.prisma` ships with a **versioned migration**:
+run `npx prisma migrate dev --name <what_changed>` in `backend/` and commit the generated
+folder under `src/prisma/migrations/` together with the schema edit. Production applies
+migrations at startup (`prisma migrate deploy`) and never alters the schema implicitly.
+See [docs/database-migrations.md](docs/database-migrations.md).
+
 ## Project Architecture
 
 ### Frontend Component Patterns

@@ -443,6 +443,9 @@ docker compose -f docker-compose.prod.yml up -d
 
 # First start only: the install token for the setup wizard
 docker logs traefik-manager-api
+
+# Upgrading a database created before versioned migrations existed:
+# one-time switch required BEFORE the new image boots — see docs/database-migrations.md
 ```
 
 ### Security Checklist
@@ -459,7 +462,7 @@ docker logs traefik-manager-api
 
 ## Documentation
 
-The in-app **Documentation** page covers Traefik instances, domains, services and load balancing, backends, Docker, local DNS (split-DNS), WAF, notifications and container updates. [docs/dynhost-ovh.md](docs/dynhost-ovh.md) details the DynHost protocols.
+The in-app **Documentation** page covers Traefik instances, domains, services and load balancing, backends, Docker, local DNS (split-DNS), WAF, notifications and container updates. [docs/dynhost-ovh.md](docs/dynhost-ovh.md) details the DynHost protocols, and [docs/database-migrations.md](docs/database-migrations.md) the versioned database migrations (including the one-time switch of a database created before them).
 
 ## Contributing
 
