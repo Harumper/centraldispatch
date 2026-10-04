@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { endpoints } from './OvhCredentialForm';
 import { formatDate } from '../../utils/formatDate';
+import { INPUT_CLASS } from '../../lib/ui';
 
 interface InfoCardProps { label: string; value: string }
 function InfoCard({ label, value }: InfoCardProps) {
@@ -39,7 +40,6 @@ interface GeneralTabProps {
   onToggleActive: () => void;
 }
 
-const INPUT_CLASS = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function OvhGeneralTab({ credential, isEditing, editName, editEndpoint, setEditName,
   setEditEndpoint, onStartEdit, onSave, onCancel, onToggleActive }: GeneralTabProps) {

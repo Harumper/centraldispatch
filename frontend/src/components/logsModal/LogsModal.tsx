@@ -8,6 +8,7 @@ import LogToolbar from './LogToolbar';
 import LogViewer from './LogViewer';
 
 import { apiUrl } from '../../services/apiBase';
+import { copyText } from '../../lib/clipboard';
 
 /** Maximum number of log entries retained in memory. */
 const MAX_LOG_ENTRIES = 1000;
@@ -174,11 +175,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
     logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const copyLogs = useCallback(async () => {
-    const text = filteredLogs.map(l => l.message).join('\n');
-    await navigator.clipboard.writeText(text);
-    toast.success('Logs copied to clipboard');
-  }, [filteredLogs]);
+  const copyLogs = useCallback(() => copyText(filteredLogs.map(l => l.message).join('\n'), 'Logs copied to clipboard'), [filteredLogs]);
 
   const downloadLogs = useCallback(() => {
     const text = filteredLogs.map(l => l.message).join('\n');

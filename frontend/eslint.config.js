@@ -52,7 +52,9 @@ export default [
       'no-undef': 'off',
 
       // Project rules
-      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      // Q4: PHYSICAL count (comments and blanks included) — what a reader actually scrolls.
+      'max-lines': ['error', { max: 300 }],
+      'max-lines-per-function': ['warn', { max: 250 }],
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
@@ -68,6 +70,14 @@ export default [
   // Override: models.ts exempt from max-lines
   {
     files: ['src/types/models.ts'],
+    rules: { 'max-lines': 'off' },
+  },
+
+  // Override (Q4, documented debt): the two canvas stores are still above 300 physical
+  // lines. They belong to the canvas chantier (node identity / layout — a zone with bug
+  // history), so their split is deferred rather than rushed. Do not add files here.
+  {
+    files: ['src/stores/canvasStore.ts', 'src/stores/canvasBuildNodes.ts'],
     rules: { 'max-lines': 'off' },
   },
 

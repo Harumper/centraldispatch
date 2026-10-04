@@ -6,6 +6,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import { ClipboardDocumentIcon, SignalIcon } from '@heroicons/react/24/outline';
 import { settingsApi, traefikApi } from '../../services/api';
 import type { AppSettings, TraefikInstance } from '../../types/models';
+import { copyText } from '../../lib/clipboard';
 
 // The API is only reachable through the UI's origin (nginx proxies /prometheus-sd and
 // /metrics), so Prometheus scrapes the UI port, not a separate API port.
@@ -59,10 +60,7 @@ export default function PrometheusSdSection() {
     authorization:
       credentials: "<METRICS_TOKEN>"`;
 
-  const copy = () => {
-    navigator.clipboard.writeText(snippet);
-    toast.success(t('settings:prometheusSd.copied'));
-  };
+  const copy = () => copyText(snippet, t('settings:prometheusSd.copied'));
 
   return (
     <div>

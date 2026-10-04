@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Backend } from '../../types/models';
 import { PencilIcon } from '@heroicons/react/24/outline';
+import { INPUT_CLASS } from '../../lib/ui';
 
-const INPUT_CLASS = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (

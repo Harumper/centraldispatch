@@ -7,6 +7,7 @@ import { ArrowPathIcon, CubeIcon, ExclamationTriangleIcon } from '@heroicons/rea
 import { settingsApi, traefikApi } from '../../services/api';
 import type { AppSettings } from '../../types/models';
 import { classifyTraefikImage, type TraefikImagePolicy } from '../../lib/traefikImagePolicy';
+import { BTN_PRIMARY } from '../../lib/ui';
 
 interface TraefikVersion { tag: string; image: string }
 
@@ -114,7 +115,7 @@ export default function TraefikImageSection() {
           <span className="text-xs text-content-muted">{t('settings:traefikImage.effective')} <code className="text-content-secondary">{effective}</code></span>
           <button
             type="button" onClick={() => save.mutate()} disabled={save.isPending || verdict === 'outOfRange'}
-            className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50"
+            className={BTN_PRIMARY}
           >
             {save.isPending ? t('common:saving') : t('common:save')}
           </button>

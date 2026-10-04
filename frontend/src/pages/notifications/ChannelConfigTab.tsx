@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { notificationsApi } from '../../services/api';
 import type { NotificationChannel } from '../../types/models';
+import { INPUT_CLASS as inputClass } from '../../lib/ui';
 
 interface ChannelConfigTabProps {
   channel: NotificationChannel;
@@ -35,7 +36,6 @@ function ReadOnlyField({ value, label }: { value: string | number | null | undef
   );
 }
 
-const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTabProps) {
   const { t } = useTranslation(['notifications', 'common']);

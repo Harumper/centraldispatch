@@ -14,13 +14,12 @@ import ProviderChoice from './ProviderChoice';
 import TemporaryPasswordNotice from './TemporaryPasswordNotice';
 import { availableProviders, type NewUserProvider } from './userProviders';
 import type { UserRole, UserStatus } from '../../types/models';
+import { INPUT_CLASS as SELECT_CLASS } from '../../lib/ui';
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
 const INPUT_ERR = 'border-red-500';
-const SELECT_CLASS =
-  'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 const DRAFT_KEY = 'userNew.draft';
 

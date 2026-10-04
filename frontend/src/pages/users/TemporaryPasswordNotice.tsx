@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { ClipboardDocumentIcon, KeyIcon } from '@heroicons/react/24/outline';
+import { copyText } from '../../lib/clipboard';
 
 interface Props { email: string; password: string; onDone: () => void }
 
 /** One-time display of a generated temporary password (it is never shown again). */
 export default function TemporaryPasswordNotice({ email, password, onDone }: Props) {
   const { t } = useTranslation(['users']);
-  const copy = async () => { await navigator.clipboard.writeText(password); toast.success(t('users:security.copied')); };
+  const copy = () => copyText(password, t('users:security.copied'));
   return (
     <div role="status" className="bg-surface-secondary rounded-xl border border-amber-500/40 p-8 space-y-4">
       <p className="flex items-center gap-2 text-amber-300 font-medium"><KeyIcon className="h-5 w-5" /> {t('users:form.tempPasswordTitle', { email })}</p>

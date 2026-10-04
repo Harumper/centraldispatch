@@ -16,9 +16,8 @@ import { formatDate } from '../../utils/formatDate';
 import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
 import UserSecurityPanel from './UserSecurityPanel';
 import type { User, UserRole, UserStatus } from '../../types/models';
+import { INPUT_CLASS } from '../../lib/ui';
 
-const INPUT_CLASS =
-  'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const SELECT_CLASS = INPUT_CLASS;
 
 export default function UserDetail() {

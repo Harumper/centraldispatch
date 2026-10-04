@@ -25,7 +25,9 @@ export default [
       ...tsPlugin.configs.recommended.rules,
 
       'no-undef': 'off',
-      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      // Q4: PHYSICAL count (comments and blanks included) — what a reader actually scrolls.
+      'max-lines': ['error', { max: 300 }],
+      'max-lines-per-function': ['warn', { max: 150 }],
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',

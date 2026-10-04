@@ -22,6 +22,7 @@ import type { FormGroup } from '../../lib/serviceFormSchema';
 import type { Domain, Backend } from '../../types';
 import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { BTN_SECONDARY } from '../../lib/ui';
 
 const DRAFT_KEY = 'serviceNew.draft';
 const STEP_KEY = 'serviceNew.step';
@@ -232,7 +233,7 @@ export default function ServiceNew() {
             <div className="flex gap-3">
               {step > 0 && (
                 <button type="button" onClick={goPrevious} disabled={isSubmitting}
-                  className="px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary/70 rounded-lg text-content-primary disabled:opacity-50">
+                  className={BTN_SECONDARY}>
                   {t('services:wizard.previous')}
                 </button>
               )}

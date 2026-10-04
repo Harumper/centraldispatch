@@ -10,6 +10,7 @@ import UnverifiedHttpsWarning from '../UnverifiedHttpsWarning';
 import type { ServiceValues, BackendRow } from '../../lib/serviceFormModel';
 import { LOAD_BALANCER_STRATEGIES, LOAD_BALANCER_STRATEGY_LABELS, type LoadBalancerStrategy } from '../../types/models';
 import BackendInput from '../BackendInput';
+import { INPUT_CLASS_COMPACT } from '../../lib/ui';
 
 interface StepServiceInfoProps {
   service: ServiceValues;
@@ -44,7 +45,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
           value={service.name}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ name: e.target.value })}
           placeholder={t('services:wizardInfo.namePlaceholder')}
-          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
+          className={INPUT_CLASS_COMPACT}
         />
       </div>
 
@@ -55,7 +56,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
           value={service.description}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ description: e.target.value })}
           placeholder={t('services:wizardInfo.descriptionPlaceholder')}
-          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
+          className={INPUT_CLASS_COMPACT}
         />
       </div>
 

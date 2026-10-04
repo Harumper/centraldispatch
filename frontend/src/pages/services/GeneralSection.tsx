@@ -11,6 +11,7 @@ import LoadBalancerFields from './LoadBalancerFields';
 import UnverifiedHttpsWarning from '../../components/UnverifiedHttpsWarning';
 import { useServiceForm } from '../../hooks/useServiceForm';
 import { defaultValues, deriveServiceType, fromService, isHealthCheckEnabled, toUpdatePayload } from '../../lib/serviceFormModel';
+import { BTN_PRIMARY } from '../../lib/ui';
 
 interface GeneralSectionProps {
   service: Service;
@@ -155,7 +156,7 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={updateMut.isPending}
-              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
+              className={BTN_PRIMARY}>
               {updateMut.isPending ? t('common:saving') : t('common:save')}
             </button>
           </div>

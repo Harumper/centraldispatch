@@ -18,6 +18,7 @@ import {
 
 import { apiUrl } from '../../services/apiBase';
 import LogsSectionToolbar from './LogsSectionToolbar';
+import { copyText } from '../../lib/clipboard';
 
 interface LogsSectionProps {
   instance: TraefikInstance;
@@ -128,7 +129,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
   }, []);
 
   const getLogsText = useCallback(() => filteredLogs.map(l => l.message).join('\n'), [filteredLogs]);
-  const copyLogs = useCallback(async () => { await navigator.clipboard.writeText(getLogsText()); toast.success('Logs copied'); }, [getLogsText]);
+  const copyLogs = useCallback(() => copyText(getLogsText(), 'Logs copied'), [getLogsText]);
   const downloadLogs = useCallback(() => {
     const blob = new Blob([getLogsText()], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);

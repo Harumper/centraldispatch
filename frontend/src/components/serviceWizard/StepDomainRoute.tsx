@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import type { Domain } from '../../types/models';
 import type { RouteValues } from '../../lib/serviceFormModel';
+import { INPUT_CLASS_COMPACT } from '../../lib/ui';
 
 const SS_PENDING_DOMAIN = 'pendingDomainId';
 
@@ -51,7 +52,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
             <select
               value={route.domainId}
               onChange={(e) => setRoute({ domainId: e.target.value })}
-              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
+              className={INPUT_CLASS_COMPACT}
             >
               <option value="">{t('services:wizardDomain.noDomainOption')}</option>
               {domains?.map((domain) => (
@@ -109,7 +110,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
               value={route.subdomain}
               onChange={(e) => setRoute({ subdomain: e.target.value })}
               placeholder="@ for root, or api, www, etc."
-              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
+              className={INPUT_CLASS_COMPACT}
             />
             <p className="text-xs text-content-muted mt-1">
               {t('services:wizardDomain.subdomainHint')}
@@ -125,7 +126,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
                 value={route.pathPrefix}
                 onChange={(e) => setRoute({ pathPrefix: e.target.value })}
                 placeholder="/api, /v1, etc."
-                className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
+                className={INPUT_CLASS_COMPACT}
               />
             </div>
           )}

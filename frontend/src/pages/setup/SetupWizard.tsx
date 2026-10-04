@@ -19,6 +19,7 @@ import StepMaster from './StepMaster';
 import StepDone from './StepDone';
 import { useSetupActions } from './useSetupActions';
 import { SETUP_INITIAL, SETUP_STEPS, type CreatedMaster, type SetupStepKey, type SetupValues, type StartResult } from './setupTypes';
+import { BTN_SECONDARY } from '../../lib/ui';
 
 /**
  * First-run onboarding, full page and outside the Layout — the shortest path to "ready to
@@ -107,7 +108,7 @@ export default function SetupWizard() {
             {content[current]}
           </section>
           <div className="p-6 flex justify-between gap-3">
-            <div>{step > 1 && <button key="previous" type="button" onClick={() => goTo(step - 1)} disabled={busy} className="px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary/70 rounded-lg text-content-primary disabled:opacity-50">{t('setup:common.previous')}</button>}</div>
+            <div>{step > 1 && <button key="previous" type="button" onClick={() => goTo(step - 1)} disabled={busy} className={BTN_SECONDARY}>{t('setup:common.previous')}</button>}</div>
             <div className="flex gap-3">
               {current === 'done' && (
                 <button key="explore" type="button" disabled={busy || settling} onClick={() => goFinal('/')} className="px-4 py-2 bg-surface-tertiary hover:bg-surface-primary border border-border-secondary rounded-lg text-content-primary disabled:opacity-50">{t('setup:done.exploreAlone')}</button>

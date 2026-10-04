@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { usersApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
+import { BTN_PRIMARY } from '../../lib/ui';
 
 const inputClass = 'w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const KNOWN = new Set(['INVALID_CURRENT_PASSWORD', 'WEAK_PASSWORD', 'NOT_LOCAL_ACCOUNT', 'ACCOUNT_LOCKED', 'RATE_LIMITED']);
@@ -56,7 +57,7 @@ export default function PasswordChangeForm() {
         <label htmlFor="pw-confirm" className="block text-xs text-content-secondary mb-1">{t('settings:account.confirmPassword')}</label>
         <input id="pw-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={12} autoComplete="new-password" className={inputClass} />
       </div>
-      <button type="submit" disabled={change.isPending} className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
+      <button type="submit" disabled={change.isPending} className={BTN_PRIMARY}>
         {change.isPending ? t('common:saving') : t('settings:account.changePassword')}
       </button>
     </form>

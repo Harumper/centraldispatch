@@ -7,6 +7,7 @@ import { KeyIcon, LockOpenIcon, ClipboardDocumentIcon } from '@heroicons/react/2
 import { usersApi, authApi } from '../../services/api';
 import { formatDate } from '../../utils/formatDate';
 import type { User } from '../../types/models';
+import { copyText } from '../../lib/clipboard';
 
 const INPUT = 'w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 type ApiErr = { response?: { data?: { error?: string } } };
@@ -38,7 +39,7 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
     onSuccess: () => { toast.success(t('users:security.unlocked')); refresh(); },
     onError: (err: ApiErr) => toast.error(err.response?.data?.error || t('users:security.unlockFailed')),
   });
-  const copy = async () => { if (temporary) { await navigator.clipboard.writeText(temporary); toast.success(t('users:security.copied')); } };
+  const copy = () => { if (temporary) void copyText(temporary, t('users:security.copied')); };
 
   return (
     <section className="bg-surface-secondary rounded-xl border border-border p-8 space-y-4" aria-label={t('users:security.title')}>

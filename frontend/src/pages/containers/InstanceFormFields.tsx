@@ -7,6 +7,7 @@ import WafFormFields from './WafFormFields';
 import DockerProviderFields from './DockerProviderFields';
 import HostPortWarning from '../../components/HostPortWarning';
 import useHostPortConflicts from '../../hooks/useHostPortConflicts';
+import { INPUT_CLASS_COMPACT as INPUT_CLASS } from '../../lib/ui';
 
 interface InstanceFormFieldsProps {
   formData: InstanceFormData;
@@ -14,8 +15,6 @@ interface InstanceFormFieldsProps {
   masterInstances: TraefikInstance[];
 }
 
-const INPUT_CLASS =
-  'w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500';
 
 /**
  * New-instance fields. A dispatcher belongs behind a Master (parent required); the standalone

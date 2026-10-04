@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { notificationsApi } from '../../services/api';
 import { channelTypeColors } from './constants';
 import type { NotificationChannel } from '../../types/models';
+import { INPUT_CLASS } from '../../lib/ui';
 
 interface ChannelGeneralTabProps {
   channel: NotificationChannel;
@@ -57,7 +58,7 @@ export default function ChannelGeneralTab({ channel, onRefresh }: ChannelGeneral
           <label className="block text-sm text-content-secondary mb-1">{t('notifications:general.name')}</label>
           {editing ? (
             <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50" />
+              className={INPUT_CLASS} />
           ) : (
             <div className="p-4 bg-surface-tertiary rounded-lg text-content-primary">{channel.name}</div>
           )}
@@ -69,7 +70,7 @@ export default function ChannelGeneralTab({ channel, onRefresh }: ChannelGeneral
           {editing ? (
             <input type="text" value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder={t('notifications:wizardInfo.descriptionPlaceholder', { defaultValue: 'Optional description' })}
-              className="w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50" />
+              className={INPUT_CLASS} />
           ) : (
             <div className="p-4 bg-surface-tertiary rounded-lg text-content-secondary">
               {channel.description || <span className="text-content-muted">{t('notifications:general.noDescription')}</span>}

@@ -21,6 +21,7 @@ import type { AxiosError, AxiosResponse } from 'axios';
 import { defaultValues, fromRoute, toDetailRoutePayload } from '../../lib/serviceFormModel';
 import type { RouteValues } from '../../lib/serviceFormModel';
 import { validateGroups } from '../../lib/serviceFormSchema';
+import { BTN_PRIMARY } from '../../lib/ui';
 
 interface ServiceRoutesProps {
   service: Service;
@@ -173,7 +174,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={closeForm} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={!form.domainId || isSaving}
-              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
+              className={BTN_PRIMARY}>
               {isSaving ? t('common:saving') : t('common:save')}
             </button>
           </div>

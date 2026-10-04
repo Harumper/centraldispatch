@@ -22,6 +22,7 @@ import StepSummary, { type CreationOutcome } from './wizard/StepSummary';
 import { DOMAIN_WIZARD_INITIAL, stepKeys, toCreateDomainPayload, toDynHostPayload } from './wizard/payload';
 import { challengeStatus, type DelegationCheckResult, type DomainWizardValues, type StepKey } from './wizard/types';
 import { DOMAIN_NAME_RE, isLocalDomainName } from './wizard/localDomain';
+import { BTN_SECONDARY } from '../../lib/ui';
 
 const DRAFT_KEY = 'domainNew.draft';
 const STEP_KEY = 'domainNew.step';
@@ -180,7 +181,7 @@ export default function DomainNew() {
             <button type="button" onClick={handleCancel} disabled={isSubmitting} className="px-4 py-2 text-content-secondary hover:text-content-primary disabled:opacity-50">{t('common:cancel')}</button>
             <div className="flex gap-3">
               {step > 0 && !outcome && (
-                <button type="button" onClick={goPrevious} disabled={isSubmitting} className="px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary/70 rounded-lg text-content-primary disabled:opacity-50">{t('domains:wizard.previous')}</button>
+                <button type="button" onClick={goPrevious} disabled={isSubmitting} className={BTN_SECONDARY}>{t('domains:wizard.previous')}</button>
               )}
               {!isLast ? (
                 <button key="next" type="button" onClick={goNext} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">{t('domains:wizard.next')}</button>

@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { authApi } from '../../services/api';
 import { loginErrorMessage, type LoginErrorMessage } from './loginErrors';
+import { INPUT_CLASS as inputClass } from '../../lib/ui';
 
-const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 interface Props { onSuccess: () => Promise<void> | void }
 

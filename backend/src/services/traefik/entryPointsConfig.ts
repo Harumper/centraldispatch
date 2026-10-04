@@ -18,6 +18,9 @@ import type { InstanceForStaticConfig, TraefikStaticConfig } from './staticConfi
  * bound); writeTimeout=0 and idleTimeout=180s mirror Traefik's own defaults
  * so response streaming and keep-alive behaviour stay untouched.
  */
+/** Private/loopback ranges whose forwarded headers / PROXY protocol Traefik may trust (LAN reverse-proxy). */
+export const TRUSTED_PRIVATE_RANGES = ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'];
+
 export const DEFAULT_TIMEOUTS = { readTimeoutSec: 600, writeTimeoutSec: 0, idleTimeoutSec: 180 };
 
 export function respondingTimeouts(
@@ -46,14 +49,14 @@ export function applyEntryPoints(config: TraefikStaticConfig, instance: Instance
       // Add proxy protocol if enabled
       if (ep.proxyProtocol) {
         config.entryPoints[ep.name].proxyProtocol = {
-          trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+          trustedIPs: [...TRUSTED_PRIVATE_RANGES]
         };
       }
 
       // Add forwarded headers for HTTP/HTTPS
       if (ep.forwardedHeaders && (ep.routingMode === 'HTTP' || ep.routingMode === 'HTTPS')) {
         config.entryPoints[ep.name].forwardedHeaders = {
-          trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+          trustedIPs: [...TRUSTED_PRIVATE_RANGES]
         };
       }
 
@@ -72,7 +75,7 @@ export function applyEntryPoints(config: TraefikStaticConfig, instance: Instance
       config.entryPoints.web = {
         address: ':80',
         forwardedHeaders: {
-          trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+          trustedIPs: [...TRUSTED_PRIVATE_RANGES]
         },
         transport: respondingTimeouts()
       };

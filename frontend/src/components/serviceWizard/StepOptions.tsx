@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
 import type { ServiceFormValues, ServiceValues, RouteValues } from '../../lib/serviceFormModel';
+import { INPUT_CLASS_BARE } from '../../lib/ui';
 
 interface StepOptionsProps {
   values: ServiceFormValues;
@@ -94,7 +95,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
             <select
               value={service.healthCheckMethod}
               onChange={(e) => setService({ healthCheckMethod: e.target.value })}
-              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+              className={INPUT_CLASS_BARE}
             >
               <option value="TCP">{t('services:monitoring.methodTcp')}</option>
               <option value="HEAD">{t('services:monitoring.methodHead')}</option>
@@ -109,7 +110,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
               type="number" min={10}
               value={service.healthCheckInterval}
               onChange={(e) => setService({ healthCheckInterval: parseInt(e.target.value) || 60 })}
-              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+              className={INPUT_CLASS_BARE}
             />
           </div>
         </div>
@@ -122,7 +123,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
               value={service.healthEndpoint}
               onChange={(e) => setService({ healthEndpoint: e.target.value })}
               placeholder={t('services:monitoring.endpointPlaceholder')}
-              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+              className={INPUT_CLASS_BARE}
             />
             <p className="text-xs text-content-muted mt-1">{t('services:monitoring.endpointHelp')}</p>
           </div>
@@ -138,7 +139,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
           <select
             value={service.environment}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setService({ environment: e.target.value })}
-            className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+            className={INPUT_CLASS_BARE}
           >
             <option value="">{t('common:notSpecified')}</option>
             <option value="production">Production</option>
@@ -155,7 +156,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
             value={service.tags}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ tags: e.target.value })}
             placeholder={t('services:wizardOptions.tagsPlaceholder')}
-            className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary"
+            className={INPUT_CLASS_BARE}
           />
         </div>
 

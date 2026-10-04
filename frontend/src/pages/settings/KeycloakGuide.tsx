@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import type { KeycloakGuideConfig } from '../../services/keycloakAdmin';
+import { copyText } from '../../lib/clipboard';
 
 /** One copyable value of the guide: label, exact value, copy button. */
 function CopyField({ label, value, highlight = false, testId }: { label: string; value: string; highlight?: boolean; testId: string }) {
   const { t } = useTranslation(['settings']);
-  const copy = () => {
-    navigator.clipboard.writeText(value);
-    toast.success(t('settings:keycloak.copied'));
-  };
+  const copy = () => copyText(value, t('settings:keycloak.copied'));
   return (
     <div className={`flex items-center gap-2 rounded-lg px-3 py-2 ${highlight ? 'bg-primary-500/10 border border-primary-500/40' : 'bg-surface-tertiary'}`} data-testid={testId}>
       <span className="text-xs text-content-muted whitespace-nowrap">{label}</span>
@@ -38,10 +35,7 @@ export default function KeycloakGuide({ config }: { config: KeycloakGuideConfig 
     `KEYCLOAK_CLIENT_SECRET=${kc('envSecretPlaceholder')}`,
     'LOCAL_AUTH_ENABLED=true',
   ].join('\n');
-  const copyEnv = () => {
-    navigator.clipboard.writeText(envBlock);
-    toast.success(t('settings:keycloak.copied'));
-  };
+  const copyEnv = () => copyText(envBlock, t('settings:keycloak.copied'));
 
   return (
     <div className="space-y-5" data-testid="keycloak-guide">
