@@ -21,7 +21,7 @@ describe('InternetNode', () => {
     const planet = screen.getByTestId('internet-planet');
     expect(planet).toHaveAttribute('data-spinning', 'true');
     expect(['good', 'fair', 'poor']).toContain(planet.getAttribute('data-tier'));
-    expect(planet.querySelector('g')!.className.baseVal).toMatch(/animate-spin/);
+    expect((screen.getByTestId('internet-planet-meridians').getAttribute('class') ?? '')).toMatch(/animate-spin/);
     fetchSpy.mockRestore();
   });
   it('probe failure → Offline', async () => {
@@ -31,7 +31,7 @@ describe('InternetNode', () => {
     const planet = screen.getByTestId('internet-planet');
     expect(planet).toHaveAttribute('data-tier', 'offline');
     expect(planet).toHaveAttribute('data-spinning', 'false');
-    expect(planet.querySelector('g')!.className.baseVal).not.toMatch(/animate-spin/);
+    expect((screen.getByTestId('internet-planet-meridians').getAttribute('class') ?? '')).not.toMatch(/animate-spin/);
     expect(screen.queryByTestId('internet-latency')).toBeNull();
   });
 });
