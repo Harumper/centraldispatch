@@ -143,7 +143,8 @@ const authLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.path === '/check' || req.path === '/me' || req.path === '/providers',
+  // /keycloak/diagnose is admin-gated (settings:write): repeated config tests must not burn login attempts.
+  skip: (req) => req.path === '/check' || req.path === '/me' || req.path === '/providers' || req.path === '/keycloak/diagnose',
   message: { error: 'Too many authentication attempts, please try again later' }
 });
 

@@ -22,12 +22,15 @@ import { validateBody } from '../middleware/validateBody.js';
 import { EmergencyLoginSchema } from '../schemas/auth.js';
 import { establishSession } from './auth/session.js';
 import localAuthRoutes from './auth/local.js';
+import keycloakDiagnoseRoutes from './auth/diagnose.js';
 import { needsSetup } from '../services/setupService.js';
 
 const router = Router();
 
 // Local login (POST /login/local) + provider discovery (GET /providers)
 router.use(localAuthRoutes);
+// Keycloak diagnostic (POST /keycloak/diagnose, admin-only)
+router.use(keycloakDiagnoseRoutes);
 
 // Strict rate limit for emergency login: 3 attempts per 15 minutes per IP
 const emergencyLimiter = rateLimit({
