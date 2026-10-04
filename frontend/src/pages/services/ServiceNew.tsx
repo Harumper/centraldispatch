@@ -4,13 +4,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ServerIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import { ServerIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { serviceApi, domainApi, routeApi, backendApi } from '../../services/api';
 import StepServiceInfo from '../../components/serviceWizard/StepServiceInfo';
 import StepDomainRoute from '../../components/serviceWizard/StepDomainRoute';
 import StepOptions from '../../components/serviceWizard/StepOptions';
 import Stepper from '../../components/Stepper';
+import DraftBanner from './DraftBanner';
 import { useStepSettle } from '../../hooks/useStepSettle';
 import { useServiceForm } from '../../hooks/useServiceForm';
 import {
@@ -211,23 +212,7 @@ export default function ServiceNew() {
           returnHint={getReturnHint()}
         />
 
-        {showDraftBanner && (
-          <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-center justify-between gap-4">
-            <div className="text-sm text-content-primary">
-              {t('services:newPage.draftBanner')}
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <button onClick={handleResumeDraft}
-                className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 rounded text-sm text-amber-300">
-                {t('services:newPage.resumeDraft')}
-              </button>
-              <button onClick={handleDiscardDraft}
-                className="p-1.5 text-content-secondary hover:text-content-primary" aria-label={t('services:newPage.discardDraft')}>
-                <XCircleIcon className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        )}
+        {showDraftBanner && <DraftBanner onResume={handleResumeDraft} onDiscard={handleDiscardDraft} />}
 
         {/* No overflow-hidden here: the backend picker's dropdown (absolute,
             up to 24rem) must be able to spill past the card's bottom edge on the

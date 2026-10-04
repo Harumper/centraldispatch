@@ -21,11 +21,12 @@ import LogsSection from './LogsSection';
 import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
 import StaticDriftBanner from './StaticDriftBanner';
+import InstanceActionButtons from './InstanceActionButtons';
+import InstanceDangerZone from './InstanceDangerZone';
 import DetailLayout from '../../components/DetailLayout';
 import { useAuthStore } from '../../stores/authStore';
 import {
-  ServerStackIcon, TrashIcon, ArrowPathIcon,
-  PlayIcon, StopIcon, CogIcon, ArrowUpCircleIcon,
+  ServerStackIcon,
   DocumentTextIcon, AdjustmentsHorizontalIcon,
   ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon, CodeBracketIcon,
 } from '@heroicons/react/24/outline';
@@ -223,40 +224,10 @@ export default function InstanceDetail() {
         <span className={`text-xs px-2 py-0.5 rounded ${instance.role === 'MASTER' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>{instance.role}</span>
         <span className={`text-xs px-2 py-0.5 rounded ${running ? 'bg-green-500/20 text-green-300' : 'bg-gray-500/20 text-gray-300'}`}>{instance.status}</span>
       </>}
-      actions={
-        <div className="flex flex-wrap items-center gap-2">
-          {running ? (
-            <button onClick={() => stopMutation.mutate(id!)} disabled={stopMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 disabled:opacity-50 transition-colors">
-              <StopIcon className={`h-4 w-4 ${stopMutation.isPending ? 'animate-pulse' : ''}`} />
-              {stopMutation.isPending ? 'Stopping…' : t('containers:stop')}
-            </button>
-          ) : instance.status === 'STOPPED' ? (
-            <button onClick={() => startMutation.mutate(id!)} disabled={startMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 disabled:opacity-50 transition-colors">
-              <PlayIcon className={`h-4 w-4 ${startMutation.isPending ? 'animate-pulse' : ''}`} />
-              {startMutation.isPending ? 'Starting…' : t('containers:start')}
-            </button>
-          ) : null}
-          <button onClick={() => deployMutation.mutate(id!)} disabled={deployMutation.isPending} title={t('containers:deployHint')}
-            className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:opacity-50 transition-colors">
-            <CogIcon className={`h-4 w-4 ${deployMutation.isPending ? 'animate-spin' : ''}`} /> {t('containers:deploy')}
-          </button>
-          <button onClick={handleUpdate} disabled={instance.status === 'PENDING'} title={t('containers:updateHint')}
-            className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 text-cyan-400 rounded-lg hover:bg-cyan-500/30 disabled:opacity-50 transition-colors">
-            <ArrowUpCircleIcon className="h-4 w-4" /> {t('containers:update')}
-          </button>
-          <button onClick={handleRecreate} disabled={instance.status === 'PENDING'} title={t('containers:recreateHint')}
-            className="flex items-center gap-2 px-4 py-2 bg-amber-500/20 text-amber-300 rounded-lg hover:bg-amber-500/30 disabled:opacity-50 transition-colors">
-            <ArrowPathIcon className="h-4 w-4" /> {t('containers:recreate')}
-          </button>
-          <button onClick={() => autoUpdateMutation.mutate(!instance.autoUpdate)} disabled={autoUpdateMutation.isPending}
-            title="Opt this instance in to the manual 'run auto-updates' action (master switch in Settings must also be on)"
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg disabled:opacity-50 transition-colors ${instance.autoUpdate ? 'bg-primary-500/20 text-primary-300 hover:bg-primary-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/70'}`}>
-            <ArrowPathIcon className="h-4 w-4" /> Auto-update: {instance.autoUpdate ? 'On' : 'Off'}
-          </button>
-        </div>
-      }
+      actions={<InstanceActionButtons instance={instance} running={running}
+        pending={{ stop: stopMutation.isPending, start: startMutation.isPending, deploy: deployMutation.isPending, autoUpdate: autoUpdateMutation.isPending }}
+        onStop={() => stopMutation.mutate(id!)} onStart={() => startMutation.mutate(id!)} onDeploy={() => deployMutation.mutate(id!)}
+        onUpdate={handleUpdate} onRecreate={handleRecreate} onToggleAutoUpdate={() => autoUpdateMutation.mutate(!instance.autoUpdate)} />}
       belowHeader={<>
         <StaticDriftBanner drift={versionInfo?.staticConfig} onRecreate={handleRecreate} disabled={instance.status === 'PENDING'} />
         {updateJobInfo && (
@@ -295,26 +266,7 @@ export default function InstanceDetail() {
         <InstanceAdvancedConfig instanceId={instance.id} initialValue={instance.customConfig ?? ''} />
       )}
       {activeTab === 'advanced' && (
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-            <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
-          </div>
-          <div className="border border-red-500/20 rounded-lg p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-content-secondary">{t('containers:deleteInstance')}</p>
-                <p className="text-xs text-content-muted mt-0.5">
-                  {hasDomains ? t('containers:danger.detachDomainsFirst') : t('containers:danger.deleteDescription')}
-                </p>
-              </div>
-              <button onClick={handleDelete} disabled={hasDomains}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                <TrashIcon className="h-4 w-4" /> {t('containers:deleteInstance')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <InstanceDangerZone hasDomains={hasDomains} onDelete={handleDelete} />
       )}
     </DetailLayout>
   );

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { memo, useState } from 'react';
+import ServiceNodeExpanded from './ServiceNodeExpanded';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { ServerIcon, SignalIcon, SignalSlashIcon, ChevronDownIcon, ChevronUpIcon, GlobeAltIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/solid';
 import { ScaleIcon } from '@heroicons/react/24/outline';
@@ -11,7 +12,7 @@ import type {
 } from '../../types/models';
 import { unreachableBackends } from '../../lib/nodeState';
 
-interface ServiceNodeRoute {
+export interface ServiceNodeRoute {
   id?: string;
   subdomain?: string;
   pathPrefix?: string | null;
@@ -24,7 +25,7 @@ interface ServiceNodeRoute {
   } | null;
 }
 
-interface ServiceNodeBackend {
+export interface ServiceNodeBackend {
   id?: string;
   port: number;
   protocol: string;
@@ -229,78 +230,9 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
         )}
       </div>
 
-      {/* Expanded: Load Balancer Backends */}
-      {isExpanded && data.loadBalancer && data.backends && data.backends.length > 0 && (
-        <div className="border-t border-purple-500/30 bg-purple-500/5 rounded-b-lg">
-          <div className="px-3 py-2">
-            <div className="text-xs text-purple-400 uppercase tracking-wide mb-2 flex items-center gap-1">
-              <ScaleIcon className="h-3 w-3" />
-              Backends ({data.backends.length})
-            </div>
-            <div className="space-y-1.5 max-h-[150px] overflow-y-auto">
-              {data.backends.map((backend, idx) => (
-                <div
-                  key={backend.id || idx}
-                  className="flex items-center justify-between p-2 bg-gray-900/50 rounded text-xs"
-                >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span
-                      className={clsx(
-                        'w-2 h-2 rounded-full flex-shrink-0',
-                        backend.healthy !== false && backend.backend?.reachable !== false ? 'bg-green-500' : 'bg-red-500'
-                      )}
-                    />
-                    <span className="text-white font-mono truncate" title={`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}>
-                      {`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}
-                    </span>
-                  </div>
-                  {data.lbStrategy === 'WEIGHTED' && (
-                    <span className="text-purple-400 ml-2 flex-shrink-0">w:{backend.weight}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Expanded: Routes/Subdomains list */}
-      {isExpanded && hasRoutes && (
-        <div className={clsx(
-          "border-t border-gray-700 bg-gray-800/50",
-          !data.loadBalancer && "rounded-b-lg"
-        )}>
-          <div className="px-3 py-2">
-            <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 flex items-center gap-1">
-              <GlobeAltIcon className="h-3 w-3" />
-              Sous-domaines ({routes.length})
-            </div>
-            <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
-              {routes.map((route, idx) => (
-                <div
-                  key={route.id || idx}
-                  className="flex items-center justify-between p-2 bg-gray-900/50 rounded text-xs group hover:bg-gray-900 transition-colors"
-                >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span
-                      className={clsx(
-                        'w-2 h-2 rounded-full flex-shrink-0',
-                        route.enabled !== false ? 'bg-green-500' : 'bg-gray-500'
-                      )}
-                    />
-                    <span className="text-white font-mono truncate" title={getFullSubdomain(route)}>
-                      {getFullSubdomain(route)}
-                    </span>
-                  </div>
-                  {route.pathPrefix && (
-                    <span className="text-gray-500 ml-2 flex-shrink-0">{route.pathPrefix}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <ServiceNodeExpanded
+        isExpanded={isExpanded} loadBalancer={!!data.loadBalancer} backends={data.backends}
+        lbStrategy={data.lbStrategy} hasRoutes={hasRoutes} routes={routes} getFullSubdomain={getFullSubdomain} />
     </div>
   );
 }

@@ -4,14 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { traefikApi } from '../../services/api';
 import {
-  CheckCircleIcon,
-  XCircleIcon,
   XMarkIcon,
-  ArrowPathIcon,
-  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 
 import { apiUrl } from '../../services/apiBase';
+import UpdateProgressBody from './UpdateProgressBody';
 /** Transient errors tolerated (EventSource retries by itself, the server replays the job) before the stream is declared lost. */
 export const MAX_STREAM_ERRORS = 4;
 /** Delay before re-opening a stream the browser closed for good (HTTP error, job evicted). */
@@ -28,7 +25,7 @@ interface ProgressEvent {
   detail?: string;
 }
 
-interface StepState {
+export interface StepState {
   name: StepName;
   label: string;
   status: StepStatus;
@@ -237,48 +234,11 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-5 space-y-3">
-          {alreadyUpToDate ? (
-            <div className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-              <CheckCircleIcon className="h-8 w-8 text-blue-400 flex-shrink-0" />
-              <div>
-                <p className="text-content-primary font-medium">{t('containers:updateProgress.noUpdateNeeded')}</p>
-                <p className="text-sm text-content-secondary mt-0.5">{t('containers:updateProgress.latestVersion')}</p>
-              </div>
-            </div>
-          ) : connectionLost ? (
-            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg" data-testid="connection-lost">
-              {finalCheck === 'running' ? <CheckCircleIcon className="h-8 w-8 text-green-400" /> : <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />}
-              <p className="text-content-primary font-medium">{t(finalCheck === 'running' ? 'containers:updateProgress.verifiedRunning' : finalCheck === 'not-running' ? 'containers:updateProgress.verifiedNotRunning' : 'containers:updateProgress.connectionLost')}</p>
-              <p className="text-sm text-content-secondary text-center">{t(finalCheck ? 'containers:updateProgress.finalCheckDetail' : 'containers:updateProgress.connectionLostDetail')}</p>
-              <button onClick={handleRetryConnection}
-                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-content-primary rounded-lg text-sm transition-colors">
-                {t('containers:updateProgress.retryConnection')}
-              </button>
-            </div>
-          ) : (
-            <>
-              {connection === 'reconnecting' && !finished && (
-                <p className="text-xs text-amber-300 flex items-center gap-1" role="status" data-testid="reconnecting"><ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />{t('containers:updateProgress.reconnectingDetail')}</p>
-              )}
-              {steps.map((step) => (
-                <StepRow key={step.name} step={step} />
-              ))}
-            </>
-          )}
-
-          {rollbackMessage && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-              <p className="text-sm text-amber-400">{rollbackMessage}</p>
-            </div>
-          )}
-          {hasError && errorMessage && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
-              <p className="text-sm text-red-400">{errorMessage}</p>
-            </div>
-          )}
-        </div>
+        <UpdateProgressBody
+          alreadyUpToDate={alreadyUpToDate} connectionLost={connectionLost} finalCheck={finalCheck}
+          reconnecting={connection === 'reconnecting' && !finished} steps={steps}
+          rollbackMessage={rollbackMessage} errorMessage={hasError ? errorMessage : null}
+          onRetryConnection={handleRetryConnection} />
 
         {/* Footer */}
         <div className="p-5 border-t border-border flex justify-end">
@@ -287,29 +247,6 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
             {autoCloseIn > 0 ? t('containers:updateProgress.closeIn', { seconds: autoCloseIn }) : t('common:close')}
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function StepRow({ step }: { step: StepState }) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="mt-0.5 flex-shrink-0">
-        {step.status === 'done' ? <CheckCircleIcon className="h-5 w-5 text-green-400" /> :
-         step.status === 'error' ? <XCircleIcon className="h-5 w-5 text-red-400" /> :
-         step.status === 'in_progress' ? <ArrowPathIcon className="h-5 w-5 text-primary-400 animate-spin" /> :
-         <div className="h-5 w-5 rounded-full border-2 border-border-secondary" />}
-      </div>
-      <div className="flex-1 min-w-0">
-        <span className={`text-sm font-medium ${
-          step.status === 'done' ? 'text-green-400' :
-          step.status === 'error' ? 'text-red-400' :
-          step.status === 'in_progress' ? 'text-content-primary' : 'text-content-muted'
-        }`}>{step.label}</span>
-        {step.detail && step.status === 'in_progress' && (
-          <p className="text-xs text-content-muted font-mono truncate mt-0.5">{step.detail}</p>
-        )}
       </div>
     </div>
   );
