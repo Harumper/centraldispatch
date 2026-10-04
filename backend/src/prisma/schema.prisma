@@ -875,6 +875,12 @@ model AppSettings {
 
   // General settings
 
+  // Globalping world-latency popover (G1): OPT-IN third-party dependency, off by default.
+  // target = the PUBLIC domain/IP probes ping; token (encrypted at rest) raises the quota.
+  globalpingEnabled   Boolean     @default(false)
+  globalpingTarget    String?
+  globalpingToken     String?
+
   // Pinned Traefik image for managed instances (e.g. "traefik:v3.7.5").
   // Null = fall back to TRAEFIK_IMAGE env / built-in default.
   traefikImage        String?

@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * World latency through Globalping (api.globalping.io, jsDelivr's free probe network):
+ * ONE ping probe per continent toward the configured PUBLIC target. The backend creates
+ * the measurement and polls it itself (the front gets ONE answer), results come back PER
+ * REGION (never averaged — a single probe can fail alone), a 60 s per-target cache keeps
+ * repeated clicks from burning the anonymous quota (250 creations/h per IP), and every
+ * failure degrades to a clean { status: 'unavailable' } — the caller never throws.
+ * Flow validated for real on 2026-10-04 (202 + poll, finished in ~7 s).
+ */
+
+const API = 'https://api.globalping.io/v1';
+const CONTINENTS = ['EU', 'NA', 'SA', 'AS', 'OC'] as const;
+const POLL_INTERVAL_MS = 1_000;
+const POLL_CAP_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 10_000;
+const CACHE_TTL_MS = 60_000;
+
+export interface RegionLatency {
+  continent: string;
+  country: string;
+  city: string;
+  /** 'ok' with a latency, or 'failed' (probe timeout / 100% loss) — shown as such. */
+  status: 'ok' | 'failed';
+  latencyMs: number | null;
+  lossPct: number | null;
+}
+
+export type GlobalLatency =
+  | { status: 'ok'; target: string; regions: RegionLatency[]; measuredAt: string }
+  | { status: 'unavailable'; reason: string };
+
+interface CacheEntry { at: number; value: GlobalLatency }
+const cache = new Map<string, CacheEntry>();
+
+interface ProbeResult {
+  probe: { continent: string; country: string; city: string };
+  result: { status: string; stats?: { avg: number | null; loss: number | null } };
+}
+
+function headers(token: string | null): Record<string, string> {
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) h.Authorization = `Bearer ${token}`; // raises the quota; never logged
+  return h;
+}
+
+function toRegions(results: ProbeResult[]): RegionLatency[] {
+  return results.map((r) => {
+    const avg = r.result.stats?.avg ?? null;
+    const loss = r.result.stats?.loss ?? null;
+    const ok = r.result.status === 'finished' && avg !== null && loss !== 100;
+    return { continent: r.probe.continent, country: r.probe.country, city: r.probe.city, status: ok ? 'ok' : 'failed', latencyMs: ok ? Math.round(avg! * 10) / 10 : null, lossPct: loss };
+  });
+}
+
+async function runMeasurement(target: string, token: string | null, fetchFn: typeof fetch, now: () => number): Promise<GlobalLatency> {
+  const create = await fetchFn(`${API}/measurements`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ type: 'ping', target, locations: CONTINENTS.map((c) => ({ continent: c, limit: 1 })), measurementOptions: { packets: 3 } }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (create.status === 429) return { status: 'unavailable', reason: 'Globalping hourly quota reached — try again later, or set a token in Settings' };
+  if (!create.ok) {
+    const body = (await create.json().catch(() => ({}))) as { error?: { message?: string } };
+    return { status: 'unavailable', reason: `Globalping refused the measurement (HTTP ${create.status}${body.error?.message ? `: ${body.error.message}` : ''})` };
+  }
+  const { id } = (await create.json()) as { id: string };
+
+  const deadline = now() + POLL_CAP_MS;
+  for (;;) {
+    const res = await fetchFn(`${API}/measurements/${id}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    if (!res.ok) return { status: 'unavailable', reason: `Globalping result unavailable (HTTP ${res.status})` };
+    const m = (await res.json()) as { status: string; results: ProbeResult[] };
+    if (m.status === 'finished') return { status: 'ok', target, regions: toRegions(m.results), measuredAt: new Date().toISOString() };
+    if (now() >= deadline) return { status: 'unavailable', reason: 'Globalping measurement timed out (20 s)' };
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+  }
+}
+
+/** Cached entry point. `deps` are injectable for tests only. */
+export async function measureGlobalLatency(
+  target: string,
+  token: string | null,
+  deps: { fetchFn?: typeof fetch; now?: () => number } = {},
+): Promise<GlobalLatency> {
+  const now = deps.now ?? Date.now;
+  const cached = cache.get(target);
+  if (cached && now() - cached.at < CACHE_TTL_MS) return cached.value;
+  let value: GlobalLatency;
+  try {
+    value = await runMeasurement(target, token, deps.fetchFn ?? fetch, now);
+  } catch (error) {
+    const e = error as { name?: string; cause?: { code?: string }; message?: string };
+    const reason = e.name === 'TimeoutError' || e.name === 'AbortError' ? 'Globalping did not answer in time' : `Globalping unreachable (${e.cause?.code ?? e.message ?? 'network error'})`;
+    value = { status: 'unavailable', reason };
+  }
+  // Failures are cached too: a down Globalping must not be hammered on every click.
+  cache.set(target, { at: now(), value });
+  return value;
+}

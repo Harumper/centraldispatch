@@ -265,7 +265,9 @@ cp .env.example .env
 | `CI_REGISTRY_IMAGE` | **Production only**: registry path of your `api` / `ui` images, read by `docker-compose.prod.yml`. Leaving the placeholder makes the pull fail, or silently keeps an old local image running |
 
 `SERVER_HOST` must be the address your browser reaches; with a wrong value the UI loads
-forever. The first administrator, the ACME email and the first Master are **not** set in
+forever.
+The optional world-latency popover (Globalping, opt-in in Settings) needs outbound access
+to `api.globalping.io` from the API container — allow it if you filter egress. The first administrator, the ACME email and the first Master are **not** set in
 `.env`: the setup wizard asks for them. `.env.example` marks every variable as required or
 optional.
 

@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import net from 'node:net';
+import { DomainName } from './common.js';
 import { classifyTraefikImage, SUPPORTED_RANGE_LABEL } from '../services/traefik/traefikVersionPolicy.js';
 
 const AcmeChallengeTypeSchema = z.enum(['HTTP', 'DNS']);
@@ -44,6 +45,13 @@ const UpdateAppSettingsSchemaBase = z.object({
     (v) => classifyTraefikImage(v) !== 'outOfRange',
     `unsupported Traefik version: use a stable tag from ${SUPPORTED_RANGE_LABEL} (e.g. traefik:v3.7.13), or a custom mirror image`
   ).nullable().optional(),
+  // G1 Globalping (opt-in, third-party): a PUBLIC domain or IP; token is write-only ('' clears).
+  globalpingEnabled: z.boolean().optional(),
+  globalpingTarget: z.string().max(253).refine(
+    (v) => v === '' || net.isIP(v) !== 0 || DomainName.safeParse(v).success,
+    'must be a public domain name or IP'
+  ).nullable().optional(),
+  globalpingToken: z.string().max(200).nullable().optional(),
   metricsScrapeHost: z.string().min(1).max(253).regex(
     /^[a-zA-Z0-9.-]+$/,
     'must be a hostname or IP'

@@ -8,8 +8,16 @@ import { refreshSettings } from '../services/appSettingsService.js';
 import ovhService from '../services/ovhService.js';
 import { verifyDelegationZone, normalizeZone, type ZoneVerification } from '../services/acme/delegationZone.js';
 import type { UpdateAppSettingsInput } from '../schemas/settings.js';
+import { encrypt } from '../utils/encryption.js';
 
 const router = Router();
+
+/** The settings row as the client may see it: the Globalping token NEVER leaves (not even
+ * encrypted) — only its presence. Applied to GET, PUT and the audit snapshot. */
+function publicSettings<T extends { globalpingToken?: string | null }>(s: T) {
+  const { globalpingToken, ...rest } = s;
+  return { ...rest, globalpingTokenSet: !!globalpingToken };
+}
 
 // ===========================================
 // Application Settings (Global Configuration)
@@ -29,7 +37,7 @@ router.get('/', async (req, res) => {
       });
     }
 
-    res.json(settings);
+    res.json(publicSettings(settings));
   } catch (error) {
     console.error('Error fetching settings:', error);
     res.status(500).json({ error: 'Failed to fetch settings' });
@@ -100,6 +108,9 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
     if (body.acmeEmail === '') update.acmeEmail = null;
     if (body.dnsProvider === '') update.dnsProvider = null;
     if (body.localDnsTargetIp === '') update.localDnsTargetIp = null;
+    if (body.globalpingTarget === '') update.globalpingTarget = null;
+    // Token: write-only, encrypted at rest like the DNS credentials; '' clears it.
+    if (body.globalpingToken !== undefined) update.globalpingToken = body.globalpingToken ? encrypt(body.globalpingToken) : null;
     if (body.acmeDelegationZone) update.acmeDelegationZone = normalizeZone(body.acmeDelegationZone);
     if (body.acmeDelegationZone === '') update.acmeDelegationZone = null;
     // A4: the global challenge radio is gone — the challenge is per domain (certMode).
@@ -127,12 +138,13 @@ router.put('/', requirePermission('settings:write'), validateBody(UpdateAppSetti
         resourceId: 'default',
         resourceName: 'Application Settings',
         message: 'Application settings updated',
-        newState: settings,
+        newState: publicSettings(settings) as object,
       }
     });
 
     // `zoneVerification` rides along so the UI can warn on 'unverified' (OVH unreachable).
-    res.json(zoneVerification ? { ...settings, zoneVerification } : settings);
+    const pub = publicSettings(settings);
+    res.json(zoneVerification ? { ...pub, zoneVerification } : pub);
   } catch (error) {
     console.error('Error updating settings:', error);
     res.status(500).json({ error: 'Failed to update settings' });
