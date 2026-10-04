@@ -121,7 +121,10 @@
     "effective": "Effective :",
     "versionsFound": "{{count}} versions trouvées",
     "versionsFailed": "Impossible de récupérer les versions depuis Docker Hub",
-    "saved": "Image Traefik enregistrée"
+    "saved": "Image Traefik enregistrée",
+    "supportedRange": "Pris en charge : l'image officielle avec un tag stable de {{min}} à {{below}} exclu (la configuration générée est écrite pour cette plage). La liste ci-dessous ne propose que ces versions.",
+    "customWarning": "Image personnalisée (miroir ou build privé) : acceptée, mais non testée — vérifiez qu'il s'agit d'une version de Traefik dans la plage prise en charge, sinon la configuration générée risque de ne pas se charger.",
+    "outOfRange": "Version de Traefik non prise en charge : choisissez un tag stable de {{min}} à {{below}} exclu (ni v2, ni v4+, ni latest, ni pré-version). Elle serait refusée à l'enregistrement."
   },
   "prometheusSd": {
     "title": "Auto-découverte Prometheus (Traefik)",

@@ -45,6 +45,8 @@ export const traefikApi = {
   getMetrics: (id: string, filter: { service?: string; routers?: string[]; entrypoint?: string }) =>
     api.get(`/traefik/instances/${id}/metrics`, { params: { service: filter.service, router: filter.routers?.join(','), entrypoint: filter.entrypoint } }),
   getAvailableVersions: () => api.get('/traefik/traefik-versions'),
+  /** Supported Traefik range and default image (no network call on the server side). */
+  getTraefikImagePolicy: () => api.get('/traefik/traefik-image-policy'),
   /** Ports already published on the Docker host by any running container (warn before a deploy). */
   getHostPorts: (excludeInstanceId?: string) => api.get('/traefik/host-ports', { params: excludeInstanceId ? { excludeInstanceId } : {} }),
   getHierarchy: () => api.get('/traefik/hierarchy'),

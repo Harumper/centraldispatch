@@ -121,7 +121,10 @@
     "effective": "Effective:",
     "versionsFound": "{{count}} versions found",
     "versionsFailed": "Could not fetch versions from Docker Hub",
-    "saved": "Traefik image saved"
+    "saved": "Traefik image saved",
+    "supportedRange": "Supported: the official image with a stable tag from {{min}} to below {{below}} (the generated configuration is written for this range). The list below only offers these versions.",
+    "customWarning": "Custom image (mirror or private build): accepted, but untested — make sure it is a Traefik release in the supported range, or the generated configuration may not load.",
+    "outOfRange": "Unsupported Traefik version: choose a stable tag from {{min}} to below {{below}} (no v2, v4+, latest or pre-release). It would be refused on save."
   },
   "prometheusSd": {
     "title": "Prometheus auto-discovery (Traefik)",

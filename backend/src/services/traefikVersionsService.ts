@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Fetches available Traefik image tags from Docker Hub so the UI can offer
- * a version picker. Results are cached in-memory to avoid hammering the API.
+ * Traefik versions offered by the settings picker: stable tags from Docker Hub, BOUNDED to the
+ * range the generated config supports (traefikVersionPolicy: v3.3.0 to < v4) — no v2.x, no
+ * prerelease, no `latest`. Cached in memory so the Hub is not hammered.
  */
-const DOCKER_HUB_TAGS =
-  'https://hub.docker.com/v2/repositories/library/traefik/tags?page_size=100&ordering=last_updated';
+import { isSupportedVersion, parseStableVersion, compareVersions, type Version } from './traefik/traefikVersionPolicy.js';
 
-const STABLE_SEMVER = /^v?(\d+)\.(\d+)\.(\d+)$/; // excludes rc/beta/latest
+// `name=v3.` narrows the listing to the v3 line (substring match); a few pages cover it all.
+const DOCKER_HUB_TAGS = 'https://hub.docker.com/v2/repositories/library/traefik/tags?page_size=100&name=v3.';
+const MAX_PAGES = 10;
 
 export interface TraefikVersion {
-  tag: string;    // e.g. "v3.7.5"
-  image: string;  // e.g. "traefik:v3.7.5"
+  tag: string;    // e.g. "v3.7.13"
+  image: string;  // e.g. "traefik:v3.7.13"
 }
 
 interface CacheEntry {
@@ -21,44 +23,40 @@ interface CacheEntry {
 let cache: CacheEntry | null = null;
 const TTL_MS = 60 * 60 * 1000; // 1h
 
-function parseVersion(name: string): [number, number, number] | null {
-  const m = name.match(STABLE_SEMVER);
-  if (!m) return null;
-  return [Number(m[1]), Number(m[2]), Number(m[3])];
+async function fetchTagNames(): Promise<string[]> {
+  const names: string[] = [];
+  let url: string | null = DOCKER_HUB_TAGS;
+  for (let page = 0; url && page < MAX_PAGES; page++) {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`Docker Hub responded ${res.status}`);
+    const data = (await res.json()) as { results?: Array<{ name: string }>; next?: string | null };
+    for (const r of data.results ?? []) names.push(r.name);
+    url = data.next ?? null;
+  }
+  return names;
 }
 
 /**
- * Returns stable Traefik versions, newest first. `now` is injected so the
- * cache TTL stays testable and the module avoids a hidden Date.now() call.
+ * Supported stable Traefik versions, newest first. `now` is injected so the cache TTL stays
+ * testable and the module avoids a hidden Date.now() call.
  */
 export async function getTraefikVersions(now: number = Date.now()): Promise<TraefikVersion[]> {
   if (cache && now - cache.at < TTL_MS) return cache.versions;
 
-  const res = await fetch(DOCKER_HUB_TAGS, { headers: { Accept: 'application/json' } });
-  if (!res.ok) {
-    throw new Error(`Docker Hub responded ${res.status}`);
-  }
-  const data = (await res.json()) as { results?: Array<{ name: string }> };
-
-  // Traefik publishes both "3.7.5" and "v3.7.5" (same image) — keep one per
-  // version, preferring the canonical "v"-prefixed tag.
-  const byVersion = new Map<string, string>();
-  for (const r of data.results ?? []) {
-    const parsed = parseVersion(r.name);
-    if (!parsed) continue;
-    const key = parsed.join('.');
+  // Traefik publishes both "3.7.13" and "v3.7.13" (same image) — keep one per version,
+  // preferring the canonical "v"-prefixed tag.
+  const byVersion = new Map<string, { v: Version; tag: string }>();
+  for (const name of await fetchTagNames()) {
+    const v = parseStableVersion(name);
+    if (!v || !isSupportedVersion(v)) continue;
+    const key = v.join('.');
     const current = byVersion.get(key);
-    if (!current || (r.name.startsWith('v') && !current.startsWith('v'))) {
-      byVersion.set(key, r.name);
-    }
+    if (!current || (name.startsWith('v') && !current.tag.startsWith('v'))) byVersion.set(key, { v, tag: name });
   }
 
-  const versions = [...byVersion.entries()]
-    .sort((a, b) => {
-      const [pa, pb] = [a[0].split('.').map(Number), b[0].split('.').map(Number)];
-      return pb[0] - pa[0] || pb[1] - pa[1] || pb[2] - pa[2];
-    })
-    .map(([, tag]) => ({ tag, image: `traefik:${tag}` }));
+  const versions = [...byVersion.values()]
+    .sort((a, b) => compareVersions(b.v, a.v))
+    .map(({ tag }) => ({ tag, image: `traefik:${tag}` }));
 
   cache = { at: now, versions };
   return versions;

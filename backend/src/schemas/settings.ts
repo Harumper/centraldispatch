@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import net from 'node:net';
+import { classifyTraefikImage, SUPPORTED_RANGE_LABEL } from '../services/traefik/traefikVersionPolicy.js';
 
 const AcmeChallengeTypeSchema = z.enum(['HTTP', 'DNS']);
 
@@ -34,9 +35,14 @@ const UpdateAppSettingsSchemaBase = z.object({
   // ACME
   acmeEmail: z.string().email().max(254).nullable().optional(),
   acmeServer: z.string().url().max(512).optional(),
+  // Official image: only a stable tag the generated config supports (no v2.x, v4+, latest, rc).
+  // Another repository (mirror, private build) is accepted; the UI warns it is untested.
   traefikImage: z.string().min(1).max(200).regex(
     /^[a-z0-9]+([._/-][a-z0-9]+)*(:[a-zA-Z0-9._-]+)?$/,
     'invalid image reference'
+  ).refine(
+    (v) => classifyTraefikImage(v) !== 'outOfRange',
+    `unsupported Traefik version: use a stable tag from ${SUPPORTED_RANGE_LABEL} (e.g. traefik:v3.7.13), or a custom mirror image`
   ).nullable().optional(),
   metricsScrapeHost: z.string().min(1).max(253).regex(
     /^[a-zA-Z0-9.-]+$/,
