@@ -146,5 +146,46 @@
       "localDomains": "Domaines locaux",
       "unchecked": "Pas encore vérifié"
     }
+  },
+  "keycloak": {
+    "title": "Authentification — SSO Keycloak",
+    "status": {
+      "disabled": "désactivé",
+      "usable": "actif, utilisable",
+      "unavailable": "actif, injoignable actuellement"
+    },
+    "introEnabled": "Le SSO Keycloak est activé sur ce serveur. Testez la connexion ci-dessous après tout changement dans Keycloak ou dans le .env ; le test part du serveur, à la demande seulement.",
+    "introDisabled": "Seule la connexion locale est activée. Pour ajouter le SSO Keycloak : suivez le guide ci-dessous, mettez les variables KEYCLOAK_* dans le .env du serveur, redémarrez l'API, puis revenez tester ici.",
+    "test": "Tester la connexion Keycloak",
+    "testing": "Test en cours…",
+    "testFailed": "Le diagnostic n'a pas pu s'exécuter",
+    "checks": {
+      "variables": "Variables d'environnement",
+      "reachable": "Keycloak joignable depuis le serveur",
+      "realm": "Realm (discovery OIDC)",
+      "client": "Client ID et secret",
+      "redirectUri": "Redirect URI à autoriser",
+      "emailVerified": "Emails vérifiés (liage de compte)"
+    },
+    "copy": "Copier",
+    "copied": "Copié",
+    "guide": {
+      "kcTitle": "Dans la console d'administration Keycloak",
+      "stepClient": "Clients → Create client : type OpenID Connect, Client ID exactement comme ci-dessous.",
+      "stepAuth": "Activez « Client authentication » (client confidentiel).",
+      "stepFlows": "Gardez « Standard flow » activé ; laissez « Direct access grants » et « Service accounts » désactivés (inutilisés).",
+      "stepRedirect": "Valid redirect URIs : ajoutez EXACTEMENT cette valeur.",
+      "stepRedirectWhy": "Le redirect URI qui ne correspond pas est l'erreur Keycloak la plus fréquente — copiez-la, ne la retapez pas.",
+      "redirectLabel": "Valid redirect URIs",
+      "redirectSource": "Dérivé de {{source}} sur ce serveur.",
+      "stepOrigins": "Web origins et Root URL :",
+      "originsLabel": "Web origins",
+      "rootLabel": "Root URL",
+      "stepSecret": "Onglet Credentials → copiez le secret du client dans KEYCLOAK_CLIENT_SECRET du .env (il n'est jamais affiché ici).",
+      "stepVerifyEmail": "Activez « Verify email » sur le realm (ou cochez « Email verified » par utilisateur) : lier une identité SSO à un compte existant exige un email vérifié.",
+      "envTitle": "Dans le .env du serveur",
+      "envSecretPlaceholder": "<collez le secret depuis l'onglet Credentials du client>",
+      "envRestart": "Redémarrez l'API après modification du .env (les variables sont lues au démarrage) ; puis testez ci-dessus."
+    }
   }
 }

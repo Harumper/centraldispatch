@@ -21,6 +21,7 @@ import MaintenanceSection from './settings/MaintenanceSection';
 import LocalZonesSection from './settings/LocalZonesSection';
 import TraefikImageSection from './settings/TraefikImageSection';
 import PrometheusSdSection from './settings/PrometheusSdSection';
+import KeycloakSection from './settings/KeycloakSection';
 import AccountTab from './settings/AccountTab';
 
 type TabKey = 'general' | 'certificates' | 'dns' | 'data' | 'system' | 'account';
@@ -103,6 +104,7 @@ export default function Settings() {
             <ContainerUpdatesSection />
             <TraefikImageSection />
             <PrometheusSdSection />
+            <KeycloakSection />
             <MaintenanceSection groups={['logs', 'other']} />
           </div>
         )}

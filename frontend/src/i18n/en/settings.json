@@ -146,5 +146,46 @@
       "localDomains": "Local domains",
       "unchecked": "Not checked yet"
     }
+  },
+  "keycloak": {
+    "title": "Authentication — Keycloak SSO",
+    "status": {
+      "disabled": "disabled",
+      "usable": "active, usable",
+      "unavailable": "active, unreachable right now"
+    },
+    "introEnabled": "Keycloak SSO is enabled on this server. Test the connection below after any change in Keycloak or in .env; the test runs from the server, on demand only.",
+    "introDisabled": "Only local sign-in is enabled. To add Keycloak SSO: follow the guide below, put the KEYCLOAK_* variables in the server's .env, restart the API, then come back here and test.",
+    "test": "Test the Keycloak connection",
+    "testing": "Testing…",
+    "testFailed": "The diagnostic could not run",
+    "checks": {
+      "variables": "Environment variables",
+      "reachable": "Keycloak reachable from the server",
+      "realm": "Realm (OIDC discovery)",
+      "client": "Client ID and secret",
+      "redirectUri": "Redirect URI to allow",
+      "emailVerified": "Verified emails (account linking)"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "guide": {
+      "kcTitle": "In the Keycloak admin console",
+      "stepClient": "Clients → Create client: type OpenID Connect, Client ID exactly as below.",
+      "stepAuth": "Enable “Client authentication” (confidential client).",
+      "stepFlows": "Keep “Standard flow” ON; leave “Direct access grants” and “Service accounts” OFF (not used).",
+      "stepRedirect": "Valid redirect URIs: add EXACTLY this value.",
+      "stepRedirectWhy": "A redirect URI mismatch is the most common Keycloak error — copy it, do not retype it.",
+      "redirectLabel": "Valid redirect URIs",
+      "redirectSource": "Derived from {{source}} on this server.",
+      "stepOrigins": "Web origins and Root URL:",
+      "originsLabel": "Web origins",
+      "rootLabel": "Root URL",
+      "stepSecret": "Credentials tab → copy the client secret into KEYCLOAK_CLIENT_SECRET in the .env (it is never shown here).",
+      "stepVerifyEmail": "Enable “Verify email” on the realm (or tick “Email verified” per user): linking an SSO identity to an existing account requires a verified email.",
+      "envTitle": "In the server's .env",
+      "envSecretPlaceholder": "<paste the secret from the client's Credentials tab>",
+      "envRestart": "Restart the API after editing .env (the variables are read at start); then test above."
+    }
   }
 }

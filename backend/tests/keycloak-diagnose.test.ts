@@ -141,4 +141,15 @@ describe('POST /auth/keycloak/diagnose', () => {
     expect(r.body.checks.map((c: { id: string }) => c.id)).toEqual(['variables', 'reachable', 'realm', 'client', 'redirectUri', 'emailVerified']);
     expect(JSON.stringify(r.body)).not.toContain(SECRET);
   });
+  it('GET /auth/keycloak/config: 403 without settings:write; the guide values, never the secret', async () => {
+    await request(app).get('/auth/keycloak/config').expect(403);
+    Object.assign(process.env, ENV);
+    delete process.env.VITE_API_URL; // the dev container carries one; the guide must derive from FRONTEND_URL here
+    const r = await request(app).get('/auth/keycloak/config').set('x-admin', '1').expect(200);
+    expect(r.body).toMatchObject({
+      enabled: true, url: 'https://kc.example', realm: 'corp', clientId: 'centraldispatch', secretSet: true,
+      redirectUri: 'https://cd.example/api/auth/callback', redirectUriSource: 'FRONTEND_URL', webOrigin: 'https://cd.example',
+    });
+    expect(JSON.stringify(r.body)).not.toContain(SECRET);
+  });
 });

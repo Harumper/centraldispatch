@@ -123,6 +123,28 @@ function redirectUriCheck(env: Env): DiagnosticCheck {
   return { id: 'redirectUri', status: 'ok', value, source, detail: base };
 }
 
+/**
+ * Known values for the prefilled setup guide (K3): config only, NO network call, and the
+ * secret reduced to its presence. What the operator copies instead of guessing.
+ */
+export function keycloakGuideValues(env: Env = process.env) {
+  const frontendUrl = env.FRONTEND_URL || `http://${env.SERVER_HOST || 'localhost'}:${env.FRONTEND_PORT || '23001'}`;
+  const redirect = redirectUriCheck(env);
+  let webOrigin = frontendUrl;
+  try { webOrigin = new URL(frontendUrl).origin; } catch { /* keep the raw value */ }
+  return {
+    enabled: env.KEYCLOAK_ENABLED === 'true',
+    url: env.KEYCLOAK_URL?.trim() || null,
+    realm: env.KEYCLOAK_REALM?.trim() || null,
+    clientId: env.KEYCLOAK_CLIENT_ID?.trim() || null,
+    secretSet: !!env.KEYCLOAK_CLIENT_SECRET,
+    redirectUri: redirect.value as string,
+    redirectUriSource: redirect.source as string,
+    frontendUrl,
+    webOrigin,
+  };
+}
+
 export async function diagnoseKeycloak(deps: { env?: Env; fetchFn?: FetchLike } = {}): Promise<{ checks: DiagnosticCheck[] }> {
   const env = deps.env ?? process.env;
   const fetchFn = deps.fetchFn ?? fetch;

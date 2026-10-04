@@ -15,6 +15,7 @@ vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups
 vi.mock('./settings/ContainerUpdatesSection', () => stub('container-updates'));
 vi.mock('./settings/TraefikImageSection', () => stub('traefik-image'));
 vi.mock('./settings/PrometheusSdSection', () => stub('prometheus'));
+vi.mock('./settings/KeycloakSection', () => stub('keycloak'));
 vi.mock('./settings/ImportExportSection', () => stub('import-export'));
 vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
 vi.mock('./settings/AccountTab', () => stub('account'));
@@ -48,13 +49,13 @@ describe('Settings composition', () => {
     expect(screen.queryByTestId('acme')).toBeNull();
   });
 
-  it('Data = import/export + snapshots + backups; System = container updates + Traefik image + Prometheus + logs/other', async () => {
+  it('Data = import/export + snapshots + backups; System = container updates + Traefik image + Prometheus + Keycloak + logs/other', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Settings /></MemoryRouter>);
     await user.click(tab('data'));
     for (const id of ['import-export', 'snapshots', 'maintenance-backups']) expect(screen.getByTestId(id)).toBeInTheDocument();
     await user.click(tab('system'));
-    for (const id of ['container-updates', 'traefik-image', 'prometheus', 'maintenance-logs+other']) expect(screen.getByTestId(id)).toBeInTheDocument();
+    for (const id of ['container-updates', 'traefik-image', 'prometheus', 'keycloak', 'maintenance-logs+other']) expect(screen.getByTestId(id)).toBeInTheDocument();
     await user.click(tab('account'));
     expect(screen.getByTestId('account')).toBeInTheDocument();
   });
