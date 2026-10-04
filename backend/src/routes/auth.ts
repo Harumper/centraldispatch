@@ -6,15 +6,11 @@ import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import {
   getKeycloakConfig,
-  syncUserFromKeycloak,
-  getApiUrl,
   getFrontendUrl,
   generateCodeVerifier,
   generateState,
   generateCodeChallenge,
   buildAuthorizationUrl,
-  handleCallback,
-  fetchUserInfo,
   revokeToken,
 } from './auth/keycloak.js';
 import { attemptEmergencyLogin } from '../services/emergencyAccess.js';
@@ -23,8 +19,8 @@ import { validateBody } from '../middleware/validateBody.js';
 import { EmergencyLoginSchema } from '../schemas/auth.js';
 import { establishSession } from './auth/session.js';
 import localAuthRoutes from './auth/local.js';
+import keycloakCallbackRoutes from './auth/callback.js';
 import keycloakDiagnoseRoutes from './auth/diagnose.js';
-import { needsSetup } from '../services/setupService.js';
 
 const router = Router();
 
@@ -114,86 +110,9 @@ router.get('/login', async (req, res) => {
   }
 });
 
-// OAuth callback
-router.get('/callback', async (req, res) => {
-  try {
-    console.log('[Auth Callback] Starting callback processing...');
+// OAuth callback (extracted, Q1): routes/auth/callback.ts — same path, same behaviour.
+router.use(keycloakCallbackRoutes);
 
-    const config = await getKeycloakConfig();
-
-    if (!config) {
-      return res.redirect(getFrontendUrl());
-    }
-
-    if (!req.session?.codeVerifier || !req.session?.oauthState) {
-      console.error('[Auth Callback] No codeVerifier/state in session!');
-      return res.redirect(`${getFrontendUrl()}/login?error=session_lost`);
-    }
-
-    const callbackUrl = new URL(`${getApiUrl()}/api/auth/callback`);
-    // Append the query params from the callback request
-    for (const [key, val] of Object.entries(req.query)) {
-      if (val) callbackUrl.searchParams.set(key, String(val));
-    }
-
-    const tokenResponse = await handleCallback(config, callbackUrl, req.session.codeVerifier, req.session.oauthState);
-    // Both are single-use: consumed, whatever happens next.
-    delete req.session.codeVerifier;
-    delete req.session.oauthState;
-
-    console.log('[Auth Callback] Token received, fetching user info...');
-    const userinfo = await fetchUserInfo(config, tokenResponse.access_token);
-    console.log('[Auth Callback] User:', userinfo.email || userinfo.preferred_username);
-
-    // req.ip only: the API is reached directly (no trust proxy), so a hand-read
-    // X-Forwarded-For would be attacker-controlled.
-    const clientIp = req.ip || 'unknown';
-    const { user: dbUser, keycloakRoles, refused } = await syncUserFromKeycloak(
-      userinfo as Record<string, unknown> & { sub: string },
-      {
-        access_token: tokenResponse.access_token,
-        refresh_token: tokenResponse.refresh_token as string | undefined,
-        expires_at: tokenResponse.expires_in ? Math.floor(Date.now() / 1000) + tokenResponse.expires_in : undefined,
-      },
-      clientIp,
-    );
-
-    // Unsafe link (unverified email / account owned by another identity): no session at all.
-    if (refused) return res.redirect(`${getFrontendUrl()}/login?error=${refused}`);
-    if (dbUser && dbUser.status === 'INACTIVE') {
-      return res.redirect(`${getFrontendUrl()}/login?error=account_inactive`);
-    }
-    // First run: a pending account gets a session that can do nothing but claim admin with the install token.
-    const claimSetup = dbUser?.status === 'PENDING' && await needsSetup();
-    if (dbUser && dbUser.status === 'PENDING' && !claimSetup) {
-      return res.redirect(`${getFrontendUrl()}/login?error=pending_approval`);
-    }
-
-    // codeVerifier was consumed above; nothing else from the pre-login session
-    // is needed, so it is dropped with the old id.
-    await establishSession(req, () => {
-      req.session.user = {
-        id: (userinfo as { sub: string }).sub,
-        email: String(userinfo.email ?? '').trim().toLowerCase(),
-        name: (userinfo.name || userinfo.preferred_username) as string | undefined,
-        roles: keycloakRoles,
-        dbUserId: dbUser?.id
-      };
-      req.session.tokens = {
-        access_token: tokenResponse.access_token,
-        refresh_token: tokenResponse.refresh_token as string | undefined,
-        expires_at: tokenResponse.expires_in ? Math.floor(Date.now() / 1000) + tokenResponse.expires_in : undefined,
-      };
-    });
-
-    res.redirect(claimSetup ? `${getFrontendUrl()}/setup` : getFrontendUrl());
-  } catch (error: unknown) {
-    const err = error as Record<string, string>;
-    console.error('[Auth Callback] Error:', err.message || error);
-    const errorType = err.error || 'auth_failed';
-    res.redirect(`${getFrontendUrl()}/login?error=${errorType}`);
-  }
-});
 
 // Check auth status
 router.get('/check', async (req, res) => {

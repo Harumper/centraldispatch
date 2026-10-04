@@ -3,7 +3,6 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
-import dnsService from '../../services/dnsService.js';
 import { localZoneNames, withLocalZone } from '../../services/dns/localZoneMarker.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
@@ -11,13 +10,13 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
 import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
+import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 
 const router = Router();
 
-/** Pure local suffixes cannot obtain a publicly trusted certificate: steer to split-DNS. */
-export const LOCAL_SUFFIX_WARNING =
-  'Local suffixes (.local, .lan, …) cannot obtain a public certificate. Use a real sub-domain you own (e.g. lab.yourdomain.com) resolved internally — see Documentation → Local DNS & Split-DNS.';
+// Q1 extraction: the POST logic (and its warning text) lives in services/domainCreation.
+export { LOCAL_SUFFIX_WARNING };
 
 // Get all domains
 router.get('/', async (req, res) => {
@@ -87,105 +86,9 @@ router.get('/:id', async (req, res) => {
 // Create domain
 router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSchema), async (req, res) => {
   try {
-    const {
-      name,
-      description,
-      traefikId,
-      autoSync,
-      certificateType,
-      certMode,
-      dnsCredentialId,
-      acmeCredentialId,
-      positionX,
-      positionY,
-      wildcardSans,
-      wwwRedirect,
-      forceHttps
-    } = req.body;
-
-    // Validate domain name (allow subdomains and local TLDs)
-    const domainRegex = /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$/;
-    if (!domainRegex.test(name) || name.length > 253) {
-      return res.status(400).json({ error: 'Invalid domain name' });
-    }
-
-    const domainName = name.toLowerCase();
-    const isLocalDomain = dnsService.isLocalDomain(domainName);
-
-    // `provider` is derived, never chosen by hand (the field had no functional reader):
-    // LOCAL for a pure local suffix (.lan, .local…), MANUAL otherwise. Kept in DB so
-    // exports/snapshots still serialise it. A local suffix has no public zone and
-    // cannot get a publicly trusted cert — the response carries a warning steering to split-DNS.
-    const effectiveProvider = isLocalDomain ? 'LOCAL' : 'MANUAL';
-    const effectiveCertType = certificateType || 'LETSENCRYPT';
-    // Lot A1: HTTP_PER_HOST only for a public domain (local suffix → DNS_WILDCARD).
-    const mode = await resolveCertMode(domainName, certMode);
-    // L3: direct issuance only for a public DNS_WILDCARD domain, with an existing active credential.
-    const direct = await validateDirectIssuance(acmeCredentialId, { certMode: mode.certMode, isLocal: isLocalDomain });
-    if (!direct.ok) return res.status(400).json({ error: direct.error });
-
-    const domain = await prisma.domain.create({
-      data: {
-        name: domainName,
-        description,
-        provider: effectiveProvider,
-        traefikId,
-        autoSync: autoSync || false,
-        certificateType: effectiveCertType,
-        certMode: mode.certMode,
-        dnsCredentialId,
-        acmeCredentialId: direct.acmeCredentialId,
-        positionX: positionX || 0,
-        positionY: positionY || 0,
-        wildcardSans: wildcardSans || [],
-        wwwRedirect: wwwRedirect || 'NONE',
-        forceHttps: forceHttps !== false
-      } as Prisma.DomainUncheckedCreateInput,
-      include: {
-        traefik: { select: { id: true, name: true } }
-      }
-    });
-
-    // For local-suffix domains, automatically set up the internal DNS zone
-    let dnsResult = null;
-
-    if (isLocalDomain) {
-      try {
-        dnsResult = await dnsService.setupLocalDomain(domainName);
-        console.log(`DNS setup for ${domainName}:`, dnsResult);
-      } catch (localSetupError) {
-        console.error(`Error setting up local domain ${domainName}:`, localSetupError);
-        // Don't fail the domain creation, just log the error
-      }
-    }
-
-    await logAudit({
-      action: AuditAction.CREATE,
-      category: AuditCategory.DOMAIN,
-      resourceType: 'Domain',
-      resourceId: domain.id,
-      resourceName: domain.name,
-      newState: { ...domain, dnsResult } as unknown as Prisma.InputJsonValue,
-      userId: req.session?.user?.id
-    });
-
-    // Auto-apply config if domain is assigned to a Traefik instance
-    if (traefikId) {
-      traefikService.autoApplyConfig(traefikId).catch(err => {
-        console.error('[Domain Create] Auto-apply failed:', err);
-      });
-    }
-
-    // Return domain with local setup info
-    const response = {
-      ...domain,
-      isLocal: isLocalDomain,
-      localSetup: isLocalDomain ? { dns: dnsResult } : null,
-      warning: isLocalDomain ? LOCAL_SUFFIX_WARNING : null,
-      certModeWarning: mode.forced ? mode.reason : null
-    };
-
-    res.status(201).json(response);
+    const result = await createDomainWithSetup(req.body as CreateDomainInput, req.session?.user?.id);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.status(201).json(result.body);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return res.status(400).json({ error: 'Domain already exists' });

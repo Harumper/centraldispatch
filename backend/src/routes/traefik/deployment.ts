@@ -8,6 +8,7 @@ import { startUpdateJob } from '../../services/containerUpdateService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { parsePortInUse, portInUseBody } from '../../services/traefik/portBindings.js';
 import { hostPortPrecheck } from '../../services/traefik/hostPorts.js';
+import { acmeDeployPrecheck } from '../../services/traefik/acmePrecheck.js';
 
 const router = Router();
 
@@ -42,35 +43,9 @@ router.post('/instances/:id/deploy', requirePermission('traefik:deploy'), async 
       return res.status(404).json({ error: 'Instance not found' });
     }
 
-    // Check if this instance needs ACME (Let's Encrypt)
-    const needsAcme = instance.role === 'MASTER' ||
-      instance.entryPoints?.some(ep => ep.routingMode === 'HTTPS' && ep.certResolver === 'letsencrypt') ||
-      instance.domains?.some(d => d.certificateType === 'LETSENCRYPT');
-
-    if (needsAcme) {
-      // Check instance-level email first, then global settings
-      const instanceEmail = instance.config?.acmeEmail;
-      const globalSettings = await prisma.appSettings.findUnique({ where: { id: 'default' } });
-      const globalEmail = globalSettings?.acmeEmail;
-
-      const acmeEmail = instanceEmail || globalEmail;
-
-      if (!acmeEmail) {
-        return res.status(400).json({
-          error: 'ACME email is required for Let\'s Encrypt certificates',
-          details: 'Please configure an email address in Settings > ACME Configuration before deploying.',
-          code: 'ACME_EMAIL_REQUIRED'
-        });
-      }
-
-      if (acmeEmail.endsWith('@example.com')) {
-        return res.status(400).json({
-          error: 'Invalid ACME email address',
-          details: 'Please use a real email address, not @example.com',
-          code: 'ACME_EMAIL_INVALID'
-        });
-      }
-    }
+    // ACME email requirement (extracted, Q1): same refusals, same bodies.
+    const acmeRefusal = await acmeDeployPrecheck(instance);
+    if (acmeRefusal) return res.status(acmeRefusal.status).json(acmeRefusal.body);
 
     // Pre-deployment validation (check for conflicts and issues)
     const { skipValidation } = req.query;
