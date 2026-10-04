@@ -42,7 +42,8 @@ export default function Login() {
     navigate(useAuthStore.getState().user?.mustChangePassword ? '/settings?tab=account' : '/');
   };
   const local = providers.data?.local === true;
-  const keycloak = providers.data?.keycloak === true;
+  const keycloak = providers.data?.keycloak === true; // really usable (flag + discovery), per K1
+  const ssoUnavailable = providers.data?.keycloakUnavailable === true; // enabled but unreachable right now
 
   return (
     <div className="min-h-screen bg-surface-primary flex items-center justify-center px-4">
@@ -70,7 +71,7 @@ export default function Login() {
               <h2 className="text-xl font-semibold text-content-primary mb-6 text-center">{t('auth:signInTitle')}</h2>
               {providers.isPending && <p className="text-sm text-content-muted text-center" role="status">{t('auth:loadingProviders')}</p>}
               {providers.isError && <p className="text-sm text-red-300 text-center" role="alert">{t('auth:providersUnavailable')}</p>}
-              {providers.isSuccess && !local && !keycloak && (
+              {providers.isSuccess && !local && !keycloak && !ssoUnavailable && (
                 <p className="text-sm text-amber-300 text-center" role="alert">{t('auth:noProvider')}</p>
               )}
               {local && <LocalLoginForm onSuccess={afterLogin} />}
@@ -84,6 +85,11 @@ export default function Login() {
                   className={`w-full flex items-center justify-center px-6 py-3 font-medium rounded-lg transition-colors ${local ? 'bg-surface-tertiary hover:bg-surface-primary text-content-primary border border-border-secondary' : 'bg-primary-600 hover:bg-primary-700 text-white'}`}>
                   <KeycloakIcon />{t('auth:keycloakButton')}
                 </button>
+              )}
+              {ssoUnavailable && (
+                <p className={`text-xs text-content-muted text-center ${local ? 'mt-5' : ''}`} role="status" data-testid="sso-unavailable">
+                  {t('auth:ssoUnavailable')}
+                </p>
               )}
               <div className="mt-6 text-center">
                 <button type="button" onClick={() => setShowEmergency(true)} className="text-xs text-content-muted hover:text-amber-400 transition-colors">

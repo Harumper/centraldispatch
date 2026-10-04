@@ -67,6 +67,21 @@ describe('providers drive the layout', () => {
     expect(await screen.findByText('auth:noProvider')).toBeInTheDocument();
     expect(screen.getByText('auth:emergency.link')).toBeInTheDocument();
   });
+  it('K1: Keycloak enabled but unreachable → NO button, a discreet notice, local login intact', async () => {
+    api.providers.mockResolvedValue({ keycloak: false, keycloakUnavailable: true, local: true });
+    renderLogin();
+    expect(await screen.findByTestId('sso-unavailable')).toHaveTextContent('auth:ssoUnavailable');
+    expect(screen.queryByText('auth:keycloakButton')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('auth:email')).toBeInTheDocument();
+    expect(screen.queryByText('auth:noProvider')).not.toBeInTheDocument();
+  });
+  it('K1: unreachable and no local either → the discreet notice, not the alarming no-provider one', async () => {
+    api.providers.mockResolvedValue({ keycloak: false, keycloakUnavailable: true, local: false });
+    renderLogin();
+    expect(await screen.findByTestId('sso-unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('auth:noProvider')).not.toBeInTheDocument();
+    expect(screen.getByText('auth:emergency.link')).toBeInTheDocument();
+  });
   it('providers unreachable → explicit message, not a blank card', async () => {
     api.providers.mockRejectedValue(new Error('down'));
     renderLogin();

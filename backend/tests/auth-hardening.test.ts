@@ -39,6 +39,7 @@ jest.unstable_mockModule('../src/middleware/validateBody.js', () => ({ validateB
 const syncUserFromKeycloak = jest.fn(async (_info: unknown, _tokens: unknown, clientIp: string) => ({ user: { id: 'u-kc', status: 'ACTIVE', email: 'kc@example.test', clientIp }, keycloakRoles: [] }));
 jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({
   getKeycloakConfig: async () => ({ issuer: 'x' }),
+  isKeycloakUsable: async () => true,
   syncUserFromKeycloak,
   getApiUrl: () => 'http://api', getFrontendUrl: () => 'http://front',
   generateCodeVerifier: () => 'v', generateCodeChallenge: async () => 'c', buildAuthorizationUrl: () => 'http://kc',

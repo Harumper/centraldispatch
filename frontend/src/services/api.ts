@@ -290,7 +290,8 @@ export const containerUpdatesApi = {
   getSchedules: () => api.get('/container-updates/schedules'),
 };
 
-export interface AuthProviders { keycloak: boolean; local: boolean }
+/** keycloak = really usable (flag + discovery); keycloakUnavailable = enabled but unreachable right now. */
+export interface AuthProviders { keycloak: boolean; keycloakUnavailable?: boolean; local: boolean }
 export interface LoginResponse { success: boolean; user: { email: string; name: string | null } }
 
 export const authApi = {

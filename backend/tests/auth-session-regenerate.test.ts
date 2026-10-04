@@ -20,6 +20,7 @@ jest.unstable_mockModule('../src/services/emergencyAccess.js', () => ({
 }));
 jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({
   getKeycloakConfig: async () => ({ issuer: 'x' }),
+  isKeycloakUsable: async () => true,
   syncUserFromKeycloak: async () => syncResult.value,
   getApiUrl: () => 'http://api', getFrontendUrl: () => 'http://front',
   generateCodeVerifier: () => 'v', generateCodeChallenge: async () => 'c', buildAuthorizationUrl: () => 'http://kc',

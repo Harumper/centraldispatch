@@ -33,6 +33,9 @@ jest.unstable_mockModule('../src/utils/audit.js', () => ({
   AuditAction: { CREATE: 'CREATE', LOGIN_FAILED: 'LOGIN_FAILED' }, AuditCategory: { AUTH: 'AUTH' },
 }));
 jest.unstable_mockModule('../src/middleware/validateBody.js', () => ({ validateBody: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+// K1: /providers reports keycloak = flag AND discovery; the discovery outcome is simulated here.
+const kcUsable = { value: true };
+jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({ isKeycloakUsable: async () => kcUsable.value }));
 
 const localRoutes = (await import('../src/routes/auth/local.js')).default;
 const { lockoutDurationMs, LOCKOUT_THRESHOLD } = await import('../src/services/localAuth.js');
@@ -148,12 +151,19 @@ describe('POST /auth/login/local', () => {
 });
 
 describe('GET /auth/providers', () => {
-  it('reflects the env flags (public, no secret)', async () => {
+  it('keycloak = flag AND discovery OK (public, no secret)', async () => {
+    kcUsable.value = true;
     process.env.KEYCLOAK_ENABLED = 'true'; delete process.env.LOCAL_AUTH_ENABLED;
-    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: true, local: false });
+    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: true, keycloakUnavailable: false, local: false });
     process.env.LOCAL_AUTH_ENABLED = 'true';
-    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: true, local: true });
+    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: true, keycloakUnavailable: false, local: true });
     process.env.KEYCLOAK_ENABLED = 'false'; delete process.env.LOCAL_AUTH_ENABLED;
-    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: false, local: true });
+    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: false, keycloakUnavailable: false, local: true });
+  });
+  it('flag on but discovery failing → no button (keycloak false), flagged unavailable, local login still offered', async () => {
+    kcUsable.value = false;
+    process.env.KEYCLOAK_ENABLED = 'true'; process.env.LOCAL_AUTH_ENABLED = 'true';
+    expect((await request(app).get('/auth/providers').expect(200)).body).toEqual({ keycloak: false, keycloakUnavailable: true, local: true });
+    kcUsable.value = true;
   });
 });

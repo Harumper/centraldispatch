@@ -32,6 +32,9 @@ const db = {
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ user: model, $executeRaw: async () => { txLog.push('lock'); return 1; } }),
 };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: db }));
+// K1: /setup/status auth.keycloak = really usable; here discovery follows the flag unless forced down.
+const kcUsable = { down: false };
+jest.unstable_mockModule('../src/routes/auth/keycloak.js', () => ({ isKeycloakUsable: async () => process.env.KEYCLOAK_ENABLED === 'true' && !kcUsable.down }));
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ getSettings: async () => settings, refreshSettings: async () => settings }));
 jest.unstable_mockModule('../src/utils/password.js', () => ({
   hashPassword: (pw: string) => `h:${pw}`,
@@ -140,6 +143,9 @@ describe('POST /setup/admin', () => {
   it('Keycloak only (local off) → status says so and the local path answers 403 LOCAL_AUTH_DISABLED', async () => {
     process.env.KEYCLOAK_ENABLED = 'true'; delete process.env.LOCAL_AUTH_ENABLED;
     expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: true, local: false } });
+    kcUsable.down = true; // enabled but unreachable: status says not usable (the wizard offers what works)
+    expect((await request(app).get('/setup/status')).body.auth).toEqual({ keycloak: false, local: false });
+    kcUsable.down = false;
     const token = setup.issueInstallToken();
     expect((await request(app).post('/setup/admin').send(body(token)).expect(403)).body.code).toBe('LOCAL_AUTH_DISABLED');
     expect(users).toEqual([]);

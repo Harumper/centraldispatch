@@ -7,6 +7,15 @@ import * as client from 'openid-client';
 
 let keycloakConfig: client.Configuration | null = null;
 
+// A failed discovery is cached so the login page neither loops on discovery nor waits
+// for an unreachable Keycloak on every visit; a success is cached for the process.
+const DISCOVERY_TIMEOUT_MS = 3_000;
+const DISCOVERY_FAILURE_TTL_MS = 60_000;
+let discoveryFailedAt: number | null = null;
+let pendingDiscovery: Promise<client.Configuration | null> | null = null;
+
+interface DiscoveryOpts { now?: () => number; timeoutMs?: number }
+
 // Get URLs from environment
 const getServerHost = () => process.env.SERVER_HOST || 'localhost';
 const getFrontendPort = () => process.env.FRONTEND_PORT || '23001';
@@ -18,29 +27,60 @@ export const getFrontendUrl = () => process.env.FRONTEND_URL || `http://${getSer
 export const getApiUrl = () => process.env.VITE_API_URL || getFrontendUrl();
 
 /**
- * Initialize Keycloak config (singleton)
+ * Initialize Keycloak config (singleton). The discovery attempt is capped at 3 s and a
+ * failure is cached 60 s; concurrent callers share one attempt. `now`/`timeoutMs` are
+ * injectable for tests only.
  */
-export async function getKeycloakConfig(): Promise<client.Configuration | null> {
+export async function getKeycloakConfig(opts: DiscoveryOpts = {}): Promise<client.Configuration | null> {
+  const now = opts.now ?? Date.now;
   if (keycloakConfig) return keycloakConfig;
 
   if (process.env.KEYCLOAK_ENABLED !== 'true') {
     return null;
   }
-
-  try {
-    const issuerUrl = new URL(
-      `${process.env.KEYCLOAK_URL}/realms/${process.env.KEYCLOAK_REALM}`
-    );
-    keycloakConfig = await client.discovery(
-      issuerUrl,
-      process.env.KEYCLOAK_CLIENT_ID || '',
-      process.env.KEYCLOAK_CLIENT_SECRET,
-    );
-    return keycloakConfig;
-  } catch (error) {
-    console.error('Failed to initialize Keycloak:', error);
+  if (discoveryFailedAt !== null && now() - discoveryFailedAt < DISCOVERY_FAILURE_TTL_MS) {
     return null;
   }
+  if (pendingDiscovery) return pendingDiscovery;
+
+  pendingDiscovery = (async () => {
+    const timeoutMs = opts.timeoutMs ?? DISCOVERY_TIMEOUT_MS;
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const issuerUrl = new URL(
+        `${process.env.KEYCLOAK_URL}/realms/${process.env.KEYCLOAK_REALM}`
+      );
+      keycloakConfig = await Promise.race([
+        client.discovery(
+          issuerUrl,
+          process.env.KEYCLOAK_CLIENT_ID || '',
+          process.env.KEYCLOAK_CLIENT_SECRET,
+        ),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`discovery timed out after ${timeoutMs} ms`)), timeoutMs);
+        }),
+      ]);
+      discoveryFailedAt = null;
+      return keycloakConfig;
+    } catch (error) {
+      discoveryFailedAt = now();
+      console.error('Failed to initialize Keycloak:', error);
+      return null;
+    } finally {
+      clearTimeout(timer);
+      pendingDiscovery = null;
+    }
+  })();
+  return pendingDiscovery;
+}
+
+/**
+ * Keycloak is REALLY usable: enabled AND the realm answers discovery. What the login page's
+ * button follows — unlike the usable-admin guard (utils/adminUsable), which reads the FLAG
+ * only, so a transient Keycloak outage never trips lockout warnings.
+ */
+export async function isKeycloakUsable(opts: DiscoveryOpts = {}): Promise<boolean> {
+  return (await getKeycloakConfig(opts)) !== null;
 }
 
 /** PKCE code verifier (replaces generators.codeVerifier) */

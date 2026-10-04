@@ -10,12 +10,20 @@ import { LocalLoginSchema } from '../../schemas/auth.js';
 import { attemptLocalLogin } from '../../services/localAuth.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { establishSession } from './session.js';
+import { isKeycloakUsable } from './keycloak.js';
 
 const router = Router();
 
-/** Which login methods the UI should offer. Public: carries no secret. */
-router.get('/providers', (_req, res) => {
-  res.json({ keycloak: process.env.KEYCLOAK_ENABLED === 'true', local: isLocalAuthEnabled() });
+/**
+ * Which login methods the UI should offer. Public: carries no secret. `keycloak` means
+ * REALLY usable (enabled AND discovery answers — 3 s cap, failures cached 60 s);
+ * `keycloakUnavailable` flags an enabled but unreachable Keycloak so the login page can
+ * say so discreetly instead of showing a button that fails on click.
+ */
+router.get('/providers', async (_req, res) => {
+  const enabled = process.env.KEYCLOAK_ENABLED === 'true';
+  const keycloak = enabled && await isKeycloakUsable();
+  res.json({ keycloak, keycloakUnavailable: enabled && !keycloak, local: isLocalAuthEnabled() });
 });
 
 router.post('/login/local', validateBody(LocalLoginSchema), async (req, res) => {

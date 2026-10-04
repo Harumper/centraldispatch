@@ -19,6 +19,7 @@ import { SetupAdminSchema, SetupClaimSchema } from '../schemas/setup.js';
 import { needsSetup, isSetupCompleted, createFirstAdmin, completeSetup, claimableAccount, claimAdminWithToken, type SetupFailure, type ClaimFailure } from '../services/setupService.js';
 import { hasUsableAdmin } from '../utils/adminUsable.js';
 import { getSettings } from '../services/appSettingsService.js';
+import { isKeycloakUsable } from './auth/keycloak.js';
 import { establishSession } from './auth/session.js';
 
 /** 5 first-admin attempts per 15 min per IP: a token is 32 random chars, brute force is hopeless anyway. */
@@ -41,7 +42,8 @@ router.get('/status', async (req, res) => {
   try {
     const [pending, completed, claimable] = await Promise.all([needsSetup(), isSetupCompleted(), claimableAccount(req.session?.user?.dbUserId)]);
     // claim: the caller is a signed-in pending Keycloak account that may claim admin with the token (its own email only).
-    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: process.env.KEYCLOAK_ENABLED === 'true', local: isLocalAuthEnabled() } });
+    // auth.keycloak = really usable (flag + discovery), same meaning as /auth/providers.
+    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: await isKeycloakUsable(), local: isLocalAuthEnabled() } });
   } catch (error) {
     console.error('[setup] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read setup status' });
