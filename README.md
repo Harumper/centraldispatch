@@ -18,17 +18,20 @@ A Master alone is enough; dispatchers add isolation and WAF. Full tour: [docs/ar
 
 ## Quick start
 
+No build needed — the images are public on **ghcr.io/harumper/centraldispatch** (api, ui, waf).
+
 ```bash
-git clone https://github.com/your-org/centraldispatch.git && cd centraldispatch
-./setup.sh                          # generates a secure .env
-docker compose up -d
-docker logs traefik-manager-api     # copy the single-use install token
+git clone https://github.com/harumper/centraldispatch.git && cd centraldispatch
+./setup.sh                                        # writes .env with secure random secrets
+docker compose -f docker-compose.prod.yml pull    # public images from ghcr.io
+docker compose -f docker-compose.prod.yml up -d
+docker logs traefik-manager-api                   # copy the single-use install token
 ```
 
 Open `http://<SERVER_HOST>:23001`: the setup wizard creates the first administrator (with
 the token), asks the ACME email and creates the first Master. Then follow the guided tour.
-Full walkthrough (ports, DNS credential, certificates, first domain):
-[docs/installation.md](docs/installation.md).
+Full walkthrough (ports, DNS credential, certificates, first domain) and the from-source
+dev setup: [docs/installation.md](docs/installation.md).
 
 | | | |
 |---|---|---|

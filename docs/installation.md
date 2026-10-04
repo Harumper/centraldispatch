@@ -11,21 +11,31 @@ From `docker compose up` to a domain serving HTTPS. (Back to the [README](../REA
 
 ### Installation
 
+No build needed: the stack pulls the PUBLIC images from
+`ghcr.io/harumper/centraldispatch` by default (`CI_REGISTRY_IMAGE` in `.env` overrides
+this for a private registry; `IMAGE_TAG` picks `latest` or a pinned version).
+
 ```bash
-# Clone the repository
-git clone https://github.com/your-org/centraldispatch.git
+# Clone the repository (or just grab docker-compose.prod.yml + .env.example)
+git clone https://github.com/harumper/centraldispatch.git
 cd centraldispatch
 
-# Run the setup script (generates secure .env)
+# Generate a .env with secure random secrets (or: cp .env.example .env and fill the
+# REQUIRED secrets by hand — POSTGRES_PASSWORD, JWT_SECRET, ENCRYPTION_KEY,
+# SESSION_SECRET, DNS_ADMIN_PASSWORD)
 chmod +x setup.sh
 ./setup.sh
 
-# Start the stack
-docker compose up -d
+# Pull the public images and start the stack
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
 
 # Open the interface
 open http://localhost:23001
 ```
+
+**From source (development):** `docker compose up -d` (the dev compose) builds the images
+locally and hot-reloads — see [development.md](development.md).
 
 The setup script will:
 - Generate secure random secrets (JWT, encryption keys, session secret)
@@ -52,7 +62,8 @@ A linear path. Each step is a page of the UI; nothing here requires editing file
 ### 1. Start the stack and read the install token
 
 ```bash
-./setup.sh && docker compose up -d
+./setup.sh
+docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 docker logs traefik-manager-api
 ```
 
