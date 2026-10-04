@@ -187,5 +187,17 @@
       "envSecretPlaceholder": "<collez le secret depuis l'onglet Credentials du client>",
       "envRestart": "Redémarrez l'API après modification du .env (les variables sont lues au démarrage) ; puis testez ci-dessus."
     }
+  },
+  "globalping": {
+    "title": "Latence mondiale — Globalping",
+    "intro": "Service TIERS optionnel (api.globalping.io, jsDelivr) : la boîte Internet du canvas peut afficher la latence depuis 5 continents vers une cible PUBLIQUE. Désactivé par défaut ; utile seulement si cette instance est joignable depuis Internet. Le conteneur API doit pouvoir sortir vers api.globalping.io.",
+    "enable": "Activer les mesures mondiales",
+    "target": "Cible publique (domaine ou IP)",
+    "targetHint": "Ce que les sondes pinguent — p. ex. le domaine d'un Master exposé. Les sondes ne peuvent pas atteindre une instance LAN seulement.",
+    "token": "Token Globalping (optionnel)",
+    "tokenHint": "Augmente le quota gratuit (250 tests/h par IP). Stocké chiffré ; jamais réaffiché.",
+    "tokenSet": "Un token est enregistré.",
+    "tokenClear": "Effacer le token",
+    "saved": "Réglages Globalping enregistrés"
   }
 }

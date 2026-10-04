@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** G2 — Globalping settings: admin-only opt-in, target, write-only token (never displayed). */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import GlobalpingSection from './GlobalpingSection';
+import { useAuthStore } from '../../stores/authStore';
+
+const api = vi.hoisted(() => ({ settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn() } }));
+vi.mock('../../services/api', () => api);
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+
+const wrap = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GlobalpingSection /></QueryClientProvider>);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never);
+  api.settingsApi.getSettings.mockResolvedValue({ data: { globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingTokenSet: true } });
+  api.settingsApi.updateSettings.mockResolvedValue({ data: {} });
+});
+
+describe('GlobalpingSection', () => {
+  it('admin only; prefilled from settings; the stored token is NEVER displayed, only its presence', async () => {
+    useAuthStore.setState({ user: { id: 'u2', email: 'o@b.c', role: 'OPERATOR' } } as never);
+    const operator = wrap();
+    expect(operator.container.firstChild).toBeNull();
+    operator.unmount();
+    useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never);
+    wrap();
+    await waitFor(() => expect(screen.getByLabelText('settings:globalping.target')).toHaveValue('cd.example'));
+    expect(screen.getByLabelText('settings:globalping.enable')).toBeChecked();
+    expect(screen.getByTestId('gp-token-set')).toBeInTheDocument();
+    expect(screen.getByLabelText('settings:globalping.token')).toHaveValue('');
+  });
+  it('save: sends enable + target, the token ONLY when typed; clear sends ""', async () => {
+    wrap();
+    await waitFor(() => expect(screen.getByLabelText('settings:globalping.target')).toHaveValue('cd.example'));
+    await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
+    expect(api.settingsApi.updateSettings).toHaveBeenCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example' });
+    await userEvent.type(screen.getByLabelText('settings:globalping.token'), 'gp_new');
+    await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
+    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingToken: 'gp_new' });
+    await userEvent.click(screen.getByRole('button', { name: 'settings:globalping.tokenClear' }));
+    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingToken: '' });
+  });
+});

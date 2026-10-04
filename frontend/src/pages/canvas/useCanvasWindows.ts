@@ -32,6 +32,7 @@ export function windowIdFor(sel: PopoverSelection): string {
     case 'flow': return `flow:${sel.sel.instanceId}:${JSON.stringify(sel.sel.filter)}`;
     case 'domain': return `domain:${sel.sel.id}`;
     case 'service': return `service:${sel.sel.id}`;
+    case 'internet': return 'internet'; // a single Internet node → a single window
   }
 }
 

@@ -401,6 +401,10 @@ export interface AppSettings {
   localDnsTargetIp?: string | null;
   /** Split-DNS S3: CIDR ranges allowed by the automatic lan-only middleware. */
   lanRanges?: string[];
+  globalpingEnabled?: boolean;
+  globalpingTarget?: string | null;
+  /** The token itself never reaches the client — only its presence. */
+  globalpingTokenSet?: boolean;
   traefikImage?: string | null;
   metricsScrapeHost?: string | null;
   // Backup

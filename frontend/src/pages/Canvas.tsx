@@ -27,6 +27,7 @@ import CanvasLegend from './canvas/CanvasLegend';
 import NodeStatsPanel from './canvas/NodeStatsPanel';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
 import { popoverSelectionFor, nodeAnchor, pointAnchor } from './canvas/canvasSelection';
+import InternetPopover from './canvas/InternetPopover';
 import { flowSelectionFor } from '../stores/canvasEdgeFlow';
 import { useCanvasWindows, CanvasWindowsContext } from './canvas/useCanvasWindows';
 import CanvasLeaderLines from './canvas/CanvasLeaderLines';
@@ -183,6 +184,7 @@ export default function Canvas() {
             case 'flow': return <EdgeFlowPanel key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
             case 'domain': return <DomainPopover key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
             case 'service': return <ServicePopover key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
+            case 'internet': return <InternetPopover key={w.id} windowId={w.id} onClose={close} />;
           }
         })}
       </CanvasWindowsContext.Provider>

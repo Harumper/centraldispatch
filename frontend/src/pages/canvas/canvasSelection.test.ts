@@ -11,9 +11,9 @@ const service = { type: 'serviceNode', data: { id: 's1', name: 'Grafana', status
 const click = (x: number, y: number, target?: Element) => ({ clientX: x, clientY: y, currentTarget: target });
 
 describe('popoverSelectionFor', () => {
-  it('container node → container stats; internet / service group → null', () => {
+  it('container node → container stats; internet → internet popover; service group → null', () => {
     expect(popoverSelectionFor(traefik)).toMatchObject({ kind: 'container', sel: { instanceId: 'i1', target: 'traefik' } });
-    expect(popoverSelectionFor({ type: 'internetNode', data: {} })).toBeNull();
+    expect(popoverSelectionFor({ type: 'internetNode', data: {} })).toEqual({ kind: 'internet' });
     expect(popoverSelectionFor({ type: 'serviceGroupNode', data: { name: 'g' } })).toBeNull();
   });
   it('domain node (block or raw) → cert mode/state, split-DNS, route count, flow, alert-aware destination', () => {

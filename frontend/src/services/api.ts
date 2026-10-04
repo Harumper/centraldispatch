@@ -97,7 +97,17 @@ export const dnsApi = {
     api.get(`/dns/local/check/${encodeURIComponent(domain)}`),
 };
 
+export interface GlobalRegionLatency { continent: string; country: string; city: string; status: 'ok' | 'failed'; latencyMs: number | null; lossPct: number | null }
+/** POST /system/global-latency (G1): explicit non-measuring states, never a throw-shaped contract. */
+export type GlobalLatencyAnswer =
+  | { status: 'ok'; target: string; regions: GlobalRegionLatency[]; measuredAt: string }
+  | { status: 'unavailable'; reason: string }
+  | { status: 'disabled' }
+  | { status: 'no_target' };
+
 export const systemApi = {
+  /** World latency via the backend Globalping proxy (opt-in; the backend polls and caches). */
+  globalLatency: (): Promise<GlobalLatencyAnswer> => api.post('/system/global-latency').then(r => r.data),
   /** { status, version, auth: 'keycloak' | 'dev-mode' } — public, used to adapt admin forms to the auth mode. */
   getHealth: () => api.get('/health'),
   getStats: () => api.get('/system/stats'),

@@ -26,7 +26,8 @@ export type PopoverSelection =
   | { kind: 'container'; sel: StatsSelection }
   | { kind: 'flow'; sel: EdgeFlowSelection }
   | { kind: 'domain'; sel: DomainPopoverData }
-  | { kind: 'service'; sel: ServicePopoverData };
+  | { kind: 'service'; sel: ServicePopoverData }
+  | { kind: 'internet' }; // G2: local latency + optional Globalping world latency
 /** Anything with a screen rectangle: a DOM element or a virtual click point. */
 export interface Anchor { getBoundingClientRect(): { left: number; top: number; right: number; bottom: number; width: number; height: number } }
 
@@ -35,7 +36,7 @@ type ClickLike = { clientX: number; clientY: number; currentTarget?: unknown };
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-/** Node → popover selection (null for internet / service group). Domain data comes from either node type. */
+/** Node → popover selection (null for the service group only). Domain data comes from either node type. */
 export function popoverSelectionFor(node: NodeLike): PopoverSelection | null {
   const stats = statsSelectionFor(node);
   if (stats) return { kind: 'container', sel: stats };
@@ -60,6 +61,7 @@ export function popoverSelectionFor(node: NodeLike): PopoverSelection | null {
       flow, destination: nodeDestination(node) ?? `/services/${String(d.id)}`,
     } };
   }
+  if (node.type === 'internetNode') return { kind: 'internet' };
   return null;
 }
 

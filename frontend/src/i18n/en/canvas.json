@@ -102,5 +102,18 @@
   },
   "internetNode": {
     "latencyHint": "Round trip from your browser to the CentralDispatch server — not the server’s internet latency."
+  },
+  "internetPopover": {
+    "title": "Internet",
+    "connected": "Connected",
+    "offline": "Offline",
+    "localLabel": "Local latency (browser → server)",
+    "worldTitle": "From the world (Globalping)",
+    "notConfigured": "World measurements need Globalping enabled and a public target.",
+    "openSettings": "Open Settings",
+    "run": "Test {{target}} from 5 continents",
+    "measuring": "Measuring… (a few seconds)",
+    "unavailable": "World measurements unavailable right now",
+    "probeFailed": "failed"
   }
 }
