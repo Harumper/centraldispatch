@@ -37,7 +37,7 @@ describe('useContainerMutations.updateMutation', () => {
     traefikApi.updateInstance.mockRejectedValue(new Error('Network Error'));
     const { result } = renderHook(() => useContainerMutations(() => {}), { wrapper });
     result.current.updateMutation.mutate({ id: 'i1', data: {} });
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to update'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('containers:toasts.updateFailed'));
   });
 
   it('still closes the modal and toasts on success', async () => {
@@ -46,6 +46,6 @@ describe('useContainerMutations.updateMutation', () => {
     const { result } = renderHook(() => useContainerMutations(onClose), { wrapper });
     result.current.updateMutation.mutate({ id: 'i1', data: {} });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(toast.success).toHaveBeenCalledWith('Instance updated');
+    expect(toast.success).toHaveBeenCalledWith('containers:toasts.updated');
   });
 });

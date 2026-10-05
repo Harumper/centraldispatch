@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import i18n from '../i18n';
 
 interface Props {
   children: ReactNode;
@@ -52,9 +53,9 @@ export default class ErrorBoundary extends Component<Props, State> {
               <ExclamationTriangleIcon className="h-6 w-6 text-red-400" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-content-primary">Something went wrong</h2>
+              <h2 className="text-lg font-semibold text-content-primary">{i18n.t('common:errorBoundary.title')}</h2>
               <p className="text-sm text-content-secondary mt-1">
-                {this.props.fallbackLabel || 'An unexpected error occurred while rendering this page.'}
+                {this.props.fallbackLabel || i18n.t('common:errorBoundary.fallback')}
               </p>
             </div>
           </div>
@@ -71,13 +72,13 @@ export default class ErrorBoundary extends Component<Props, State> {
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white text-sm"
             >
               <ArrowPathIcon className="h-4 w-4" />
-              Try again
+              {i18n.t('common:errorBoundary.retry')}
             </button>
             <button
               onClick={this.handleReload}
               className="px-4 py-2 text-content-secondary hover:text-content-primary text-sm"
             >
-              Reload page
+              {i18n.t('common:errorBoundary.reload')}
             </button>
           </div>
         </div>

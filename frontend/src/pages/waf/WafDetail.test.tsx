@@ -100,7 +100,7 @@ describe('WafDetail', () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(tab('exclusions'));
-    expect(await screen.findByText(/Rule Exclusions \(1\)/)).toBeVisible();
+    expect(await screen.findByText(/waf:exclusions\.title \(1\)/)).toBeVisible();
     expect(screen.getByLabelText('containers:waf.mode')).not.toBeVisible();
     await userEvent.click(tab('events'));
     expect(screen.getByTestId('events-log')).toBeVisible();
@@ -125,14 +125,14 @@ describe('WafDetail', () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(tab('exclusions'));
-    await userEvent.type(await screen.findByPlaceholderText(/URL Path/), '/api/');
+    await userEvent.type(await screen.findByPlaceholderText(/waf:exclusions\.pathPlaceholder/), '/api/');
     await userEvent.click(tab('config'));
     await userEvent.click(tab('exclusions'));
     expect(screen.getByDisplayValue('/api/')).toBeVisible();
     await userEvent.click(screen.getByText('common:back'));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('waf:detail.unsavedTitle');
-    await userEvent.click(screen.getByText('Cancel'));
+    await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByTestId('waf-list')).toBeNull();
     await userEvent.click(screen.getByText('common:back'));

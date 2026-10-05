@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { ShieldCheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { formatDateTime } from '../../utils/formatDate';
 
@@ -23,10 +24,11 @@ interface LiveCertPanelProps {
 
 /** Certificate actually served by Traefik, probed live (moved verbatim out of CertificateTab). */
 export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPanelProps) {
+  const { t } = useTranslation(['domains', 'common']);
   if (isLoading) {
     return (
       <div className="bg-gray-700/30 border border-gray-600 rounded-lg p-4">
-        <p className="text-sm text-gray-400">Probing the certificate served by Traefik…</p>
+        <p className="text-sm text-gray-400">{t('domains:liveCert.probing')}</p>
       </div>
     );
   }
@@ -37,12 +39,11 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
         <div className="flex items-start gap-2">
           <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm text-red-200 font-medium">Certificate not reachable</p>
+            <p className="text-sm text-red-200 font-medium">{t('domains:liveCert.notReachable')}</p>
             <p className="text-xs text-gray-400 mt-1">
-              Traefik did not present a certificate when we connected to{' '}
+              {t('domains:liveCert.notReachableIntro')}{' '}
               <code className="text-red-200">{data?.hostname || '(unknown)'}</code>.
-              {' '}Common causes: route not deployed yet, ACME challenge failed, DNS credentials missing,
-              or no public DNS / split-DNS configured for the domain.
+              {' '}{t('domains:liveCert.notReachableCauses')}
             </p>
             {data?.error && (
               <p className="text-xs text-red-300 mt-2 font-mono">{data.error}</p>
@@ -50,7 +51,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
           </div>
           <button onClick={onRefresh}
             className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
-            title="Re-check now">
+            title={t('domains:liveCert.recheck')}>
             <ArrowPathIcon className="h-4 w-4" />
           </button>
         </div>
@@ -73,21 +74,21 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
         <div className="flex-1 space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold">
-              Certificate served by Traefik
+              {t('domains:liveCert.served')}
             </p>
             <button onClick={onRefresh}
               className="p-1.5 hover:bg-white/10 rounded"
-              title="Re-check now">
+              title={t('domains:liveCert.recheck')}>
               <ArrowPathIcon className="h-4 w-4" />
             </button>
           </div>
           <div className="grid grid-cols-2 gap-y-1.5 gap-x-6 text-xs">
-            <div className="text-gray-400">Issuer</div><div className="text-gray-200">{data.issuer}</div>
-            <div className="text-gray-400">Subject</div><div className="text-gray-200 font-mono">{data.subject}</div>
-            <div className="text-gray-400">Valid from</div><div className="text-gray-200">{data.validFrom && formatDateTime(data.validFrom)}</div>
-            <div className="text-gray-400">Valid to</div><div className="text-gray-200">{data.validTo && formatDateTime(data.validTo)}</div>
-            <div className="text-gray-400">Days remaining</div>
-            <div className="font-semibold">{days} day{days === 1 ? '' : 's'}{days <= 14 && days > 0 ? ' — renewal upcoming' : ''}{days <= 0 ? ' — EXPIRED' : ''}</div>
+            <div className="text-gray-400">{t('domains:liveCert.issuer')}</div><div className="text-gray-200">{data.issuer}</div>
+            <div className="text-gray-400">{t('domains:liveCert.subject')}</div><div className="text-gray-200 font-mono">{data.subject}</div>
+            <div className="text-gray-400">{t('domains:liveCert.validFrom')}</div><div className="text-gray-200">{data.validFrom && formatDateTime(data.validFrom)}</div>
+            <div className="text-gray-400">{t('domains:liveCert.validTo')}</div><div className="text-gray-200">{data.validTo && formatDateTime(data.validTo)}</div>
+            <div className="text-gray-400">{t('domains:liveCert.daysRemaining')}</div>
+            <div className="font-semibold">{t('domains:liveCert.days', { count: days })}{days <= 14 && days > 0 ? ` ${t('domains:liveCert.renewalUpcoming')}` : ''}{days <= 0 ? ` ${t('domains:liveCert.expired')}` : ''}</div>
             {data.sans && data.sans.length > 0 && (
               <>
                 <div className="text-gray-400">SANs</div>
@@ -96,7 +97,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
             )}
           </div>
           <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-white/10">
-            Probed live via TLS handshake against <code>{data.hostname}</code>. Certificates are automatically obtained and renewed by Traefik.
+            {t('domains:liveCert.probedVia')} <code>{data.hostname}</code>. {t('domains:liveCert.autoRenewed')}
           </p>
         </div>
       </div>

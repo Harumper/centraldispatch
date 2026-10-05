@@ -31,7 +31,7 @@ export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
       ? [{ label: 'DH', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }]
       : []),
     ...(d.localZone
-      ? [{ label: 'Local', className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }]
+      ? [{ label: t('domains:detail.localBadgeShort'), className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }]
       : []),
     ...(localCheck ? [localCheck] : []),
   ];

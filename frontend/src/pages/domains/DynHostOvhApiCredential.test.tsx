@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import DynHostOvhApiCredential from './DynHostOvhApiCredential';
+import '../../i18n'; // real resources: the EN strings asserted below must resolve
 import type { Domain } from '../../types';
 
 const api = vi.hoisted(() => ({

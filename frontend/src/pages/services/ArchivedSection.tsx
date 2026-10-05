@@ -68,8 +68,8 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
       return { total: ids.length, failed };
     },
     onSuccess: ({ total, failed }) => {
-      if (failed === 0) toast.success(`${total} services purged`);
-      else toast.error(`${total - failed}/${total} purged, ${failed} failed`);
+      if (failed === 0) toast.success(t('services:archiveSection.purgedCount', { count: total }));
+      else toast.error(t('services:archiveSection.purgePartial', { ok: total - failed, total, failed }));
       queryClient.invalidateQueries({ queryKey: ['services-archived'] });
       queryClient.invalidateQueries({ queryKey: ['backends'] });
     },
@@ -78,9 +78,9 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
   const handlePurgeAll = async () => {
     if (!archivedServices || archivedServices.length === 0) return;
     const ok = await confirm({
-      title: 'Purge all archived services',
-      message: `Permanently delete all ${archivedServices.length} archived services? This cannot be undone.`,
-      confirmLabel: 'Delete all',
+      title: t('services:archiveSection.purgeAllTitle'),
+      message: t('services:archiveSection.purgeAllMessage', { count: archivedServices.length }),
+      confirmLabel: t('services:archiveSection.deleteAll'),
       variant: 'danger',
     });
     if (ok) purgeAllMutation.mutate(archivedServices.map((s) => s.id));
@@ -102,10 +102,10 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
           onClick={(e) => { e.stopPropagation(); handlePurgeAll(); }}
           disabled={purgeAllMutation.isPending}
           className="flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded disabled:opacity-50"
-          title="Permanently delete all archived services"
+          title={t('services:archiveSection.purgeAllTitle')}
         >
           <TrashIcon className="h-3.5 w-3.5" />
-          {purgeAllMutation.isPending ? 'Purging...' : 'Purge all'}
+          {purgeAllMutation.isPending ? t('services:archiveSection.purging') : t('services:archiveSection.purgeAll')}
         </button>
       </div>
       {isExpanded && (
@@ -128,7 +128,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                   onClick={() => restoreMutation.mutate(service.id)}
                   disabled={restoreMutation.isPending}
                   className="p-1.5 text-green-400 hover:bg-green-500/10 rounded"
-                  title={t('common:update')}
+                  title={t('services:archiveSection.restore')}
                 >
                   <ArrowUturnLeftIcon className="h-4 w-4" />
                 </button>

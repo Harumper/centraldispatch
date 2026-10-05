@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { dynhostApi } from '../../services/api';
@@ -43,6 +44,7 @@ const DYNHOST_FORM_INITIAL: DynHostFormState = {
 };
 
 export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
+  const { t } = useTranslation(['domains', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [dynhostForm, setDynhostForm] = useState<DynHostFormState>(DYNHOST_FORM_INITIAL);
@@ -77,36 +79,36 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
     mutationFn: ({ domainId, data }: { domainId: string; data: Record<string, unknown> }) =>
       dynhostApi.saveConfig(domainId, data),
     onSuccess: () => {
-      toast.success('DynHost configuration saved');
+      toast.success(t('domains:dynhost.saved'));
       queryClient.invalidateQueries({ queryKey: ['domains'] });
       reloadConfig();
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Failed to save DynHost config');
+      toast.error(error.response?.data?.error || t('domains:dynhost.saveFailed'));
     },
   });
 
   const deleteDynhostMutation = useMutation({
     mutationFn: (domainId: string) => dynhostApi.deleteConfig(domainId),
     onSuccess: () => {
-      toast.success('DynHost configuration deleted');
+      toast.success(t('domains:dynhost.deleted'));
       setDynhostConfig(null);
       setDynhostForm(DYNHOST_FORM_INITIAL);
     },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to delete DynHost config')),
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:dynhost.deleteFailed'))),
   });
 
   const testDynhostMutation = useMutation({
     mutationFn: (domainId: string) => dynhostApi.testUpdate(domainId),
     onSuccess: (res: AxiosResponse<{ success: boolean; message?: string; error?: string }>) => {
       if (res.data.success) {
-        toast.success(`DynHost updated: ${res.data.message}`);
+        toast.success(t('domains:dynhost.testUpdated', { message: res.data.message }));
       } else {
-        toast.error(res.data.error || 'Update failed');
+        toast.error(res.data.error || t('domains:dynhost.testUpdateFailed'));
       }
     },
     onError: (error: AxiosError<{ error?: string }>) => {
-      toast.error(error.response?.data?.error || 'Test failed');
+      toast.error(error.response?.data?.error || t('domains:dynhost.testFailed'));
     },
   });
 
@@ -115,11 +117,11 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
     const isNewConfig = !dynhostConfig?.hasCredentials;
     const isOvhApi = dynhostForm.provider === 'OVH_API';
     if (isNewConfig && !isOvhApi && (!dynhostForm.username || !dynhostForm.password)) {
-      toast.error('Username and password are required for new DynHost configuration');
+      toast.error(t('domains:dynhost.credentialsRequired'));
       return;
     }
     if (isOvhApi && !domain?.dnsCredentialId) {
-      toast.error('Select the OVH API credential of this domain first (below)');
+      toast.error(t('domains:dynhost.selectCredentialFirst'));
       return;
     }
     const data: Record<string, unknown> = {
@@ -139,24 +141,24 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
     <div className="space-y-4">
       <div className="bg-gray-700/50 rounded-lg p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-gray-400">Current Public IP</span>
-          <span className="font-mono text-primary-400">{publicIp || 'Loading...'}</span>
+          <span className="text-sm text-gray-400">{t('domains:dynhost.currentPublicIp')}</span>
+          <span className="font-mono text-primary-400">{publicIp || t('common:loading')}</span>
         </div>
         {dynhostConfig?.lastIp && (
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-400">Last Recorded IP</span>
+            <span className="text-sm text-gray-400">{t('domains:dynhost.lastRecordedIp')}</span>
             <span className="font-mono text-green-400">{dynhostConfig.lastIp}</span>
           </div>
         )}
         {dynhostConfig?.lastUpdate && (
           <div className="flex items-center justify-between mt-2">
-            <span className="text-sm text-gray-400">Last Update</span>
+            <span className="text-sm text-gray-400">{t('domains:dynhost.lastUpdate')}</span>
             <span className="text-gray-300">{formatDateTime(dynhostConfig.lastUpdate)}</span>
           </div>
         )}
         {dynhostConfig?.lastError && (
           <div className="mt-2 p-2 bg-yellow-500/20 rounded text-yellow-300 text-sm">
-            <span className="font-medium">Last DynHost check failed:</span> {dynhostConfig.lastError}
+            <span className="font-medium">{t('domains:dynhost.lastCheckFailed')}</span> {dynhostConfig.lastError}
           </div>
         )}
       </div>
@@ -166,12 +168,12 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
           <input type="checkbox" checked={dynhostForm.enabled}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, enabled: e.target.checked })}
             className="mr-2" />
-          <span className="text-sm text-gray-400">Enable DynHost</span>
+          <span className="text-sm text-gray-400">{t('domains:dynhost.enable')}</span>
         </label>
       </div>
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">Provider</label>
+        <label className="block text-sm text-gray-400 mb-1">{t('domains:dynhost.provider')}</label>
         <select value={dynhostForm.provider}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setDynhostForm({ ...dynhostForm, provider: e.target.value as DynHostProvider })}
           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500">
@@ -180,12 +182,12 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
       </div>
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">Hostname</label>
+        <label className="block text-sm text-gray-400 mb-1">{t('domains:dynhost.hostname')}</label>
         <input type="text" value={dynhostForm.hostname}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, hostname: e.target.value })}
           placeholder={domain.name}
           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
-        <p className="text-xs text-gray-500 mt-1">The hostname to update (default: domain name)</p>
+        <p className="text-xs text-gray-500 mt-1">{t('domains:dynhost.hostnameHint')}</p>
       </div>
 
       {dynhostForm.provider === 'OVH_API' ? (
@@ -194,32 +196,32 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm text-gray-400 mb-1">
-              Username {dynhostConfig?.hasCredentials ? (<span className="text-gray-500">(saved - leave empty to keep)</span>) : (<span className="text-red-400">*</span>)}
+              {t('domains:wizard.dynhost.username')} {dynhostConfig?.hasCredentials ? (<span className="text-gray-500">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
             </label>
             <input type="text" value={dynhostForm.username}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, username: e.target.value })}
-              placeholder={dynhostConfig?.hasCredentials ? '--------' : 'username (required)'}
+              placeholder={dynhostConfig?.hasCredentials ? '--------' : t('domains:dynhost.usernamePlaceholder')}
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-1">
-              Password {dynhostConfig?.hasCredentials ? (<span className="text-gray-500">(saved - leave empty to keep)</span>) : (<span className="text-red-400">*</span>)}
+              {t('domains:wizard.dynhost.password')} {dynhostConfig?.hasCredentials ? (<span className="text-gray-500">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
             </label>
             <input type="password" value={dynhostForm.password}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, password: e.target.value })}
-              placeholder={dynhostConfig?.hasCredentials ? '--------' : 'password (required)'}
+              placeholder={dynhostConfig?.hasCredentials ? '--------' : t('domains:dynhost.passwordPlaceholder')}
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
           </div>
         </div>
       )}
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">Check Interval (seconds)</label>
+        <label className="block text-sm text-gray-400 mb-1">{t('domains:wizard.dynhost.interval')}</label>
         <input type="number" value={dynhostForm.checkInterval}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, checkInterval: e.target.value })}
           min="60"
           className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
-        <p className="text-xs text-gray-500 mt-1">Minimum: 60 seconds (to avoid rate limiting)</p>
+        <p className="text-xs text-gray-500 mt-1">{t('domains:dynhost.intervalHint')}</p>
       </div>
 
       <div className="flex justify-between gap-3 mt-6">
@@ -229,17 +231,17 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
               <button type="button" onClick={() => testDynhostMutation.mutate(domain.id)}
                 className="px-4 py-2 bg-cyan-600 rounded-lg hover:bg-cyan-700 transition-colors text-white"
                 disabled={testDynhostMutation.isPending}>
-                {testDynhostMutation.isPending ? 'Testing...' : 'Test Update'}
+                {testDynhostMutation.isPending ? t('domains:dynhost.testing') : t('domains:dynhost.testUpdate')}
               </button>
-              <button type="button" onClick={async () => { if (await confirm({ title: 'Delete DynHost', message: 'Delete DynHost configuration?', confirmLabel: 'Delete', variant: 'danger' })) deleteDynhostMutation.mutate(domain.id); }}
-                className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">Delete</button>
+              <button type="button" onClick={async () => { if (await confirm({ title: t('domains:dynhost.deleteDynhost'), message: t('domains:dynhost.deleteConfirmMessage'), confirmLabel: t('common:delete'), variant: 'danger' })) deleteDynhostMutation.mutate(domain.id); }}
+                className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">{t('common:delete')}</button>
             </>
           )}
         </div>
         <button type="button" onClick={handleSaveDynhost}
           className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
           disabled={saveDynhostMutation.isPending}>
-          {saveDynhostMutation.isPending ? 'Saving...' : 'Save DynHost'}
+          {saveDynhostMutation.isPending ? t('common:saving') : t('domains:dynhost.saveDynhost')}
         </button>
       </div>
     </div>

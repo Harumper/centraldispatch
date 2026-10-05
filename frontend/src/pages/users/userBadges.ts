@@ -6,21 +6,22 @@ import type { ComponentType } from 'react';
 import type { UserRole, UserStatus } from '../../types/models';
 
 export interface BadgeConfig {
+  /** i18n key, translated at render time with t(label). */
   label: string;
   color: string;
   icon: ComponentType<{ className?: string }>;
 }
 
 export const ROLE_BADGES: Record<UserRole, BadgeConfig> = {
-  ADMIN: { label: 'Admin', color: 'bg-red-600 text-content-primary', icon: KeyIcon },
-  OPERATOR: { label: 'Operator', color: 'bg-yellow-600 text-content-primary', icon: WrenchScrewdriverIcon },
-  VIEWER: { label: 'Viewer', color: 'bg-blue-600 text-content-primary', icon: EyeIcon },
+  ADMIN: { label: 'users:badges.admin', color: 'bg-red-600 text-content-primary', icon: KeyIcon },
+  OPERATOR: { label: 'users:badges.operator', color: 'bg-yellow-600 text-content-primary', icon: WrenchScrewdriverIcon },
+  VIEWER: { label: 'users:badges.viewer', color: 'bg-blue-600 text-content-primary', icon: EyeIcon },
 };
 
 export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
-  ACTIVE: { label: 'Active', color: 'bg-green-600 text-content-primary', icon: CheckCircleIcon },
-  INACTIVE: { label: 'Inactive', color: 'bg-gray-600 text-content-primary', icon: XCircleIcon },
-  PENDING: { label: 'Pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
+  ACTIVE: { label: 'users:badges.active', color: 'bg-green-600 text-content-primary', icon: CheckCircleIcon },
+  INACTIVE: { label: 'users:badges.inactive', color: 'bg-gray-600 text-content-primary', icon: XCircleIcon },
+  PENDING: { label: 'users:badges.pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
 };
 
 /** Locked out by the current login settings. */

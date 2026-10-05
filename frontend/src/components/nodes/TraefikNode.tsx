@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { ServerStackIcon } from '@heroicons/react/24/solid';
@@ -35,6 +36,7 @@ const roleColors: Record<TraefikRole, string> = {
 };
 
 function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
+  const { t } = useTranslation('canvas');
   // Handle color based on role
   const handleColor = data.role === 'MASTER' ? 'bg-purple-500' : 'bg-blue-500';
   const handleClass = `w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 ${handleColor}`;
@@ -69,13 +71,13 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
         <div className="flex flex-wrap gap-1 mb-2">
           {recreate && (
             <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300" data-testid="recreate-required"
-              title={`Static configuration changed (${(drift?.reasons ?? []).join(', ')}) — recreate the container to apply it`}>
-              Recreate required
+              title={t('canvas:node.recreateRequiredTitle', { reasons: (drift?.reasons ?? []).join(', ') })}>
+              {t('canvas:node.recreateRequired')}
             </span>
           )}
           {data.configDirty && (
-            <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" data-testid="config-dirty" title="Configuration changed, not applied yet">
-              Config pending apply
+            <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" data-testid="config-dirty" title={t('canvas:node.configPendingTitle')}>
+              {t('canvas:node.configPending')}
             </span>
           )}
         </div>

@@ -71,7 +71,8 @@
     "notFound": "Not found",
     "loadFailed": "Failed to load data",
     "saveFailed": "Failed to save",
-    "deleteFailed": "Failed to delete"
+    "deleteFailed": "Failed to delete",
+    "unknown": "Unknown error"
   },
   "empty": {
     "noData": "No data available",
@@ -132,5 +133,17 @@
     "ownerContainer": "the container \"{{name}}\"",
     "hint": "Choose other ports, or free this one, before deploying."
   },
-  "rateLimited": "Too many requests — the server asked to slow down. It will recover on its own in a moment."
+  "rateLimited": "Too many requests — the server asked to slow down. It will recover on its own in a moment.",
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "fallback": "An unexpected error occurred while rendering this page.",
+    "retry": "Try again",
+    "reload": "Reload page"
+  },
+  "view": {
+    "list": "List view",
+    "grid": "Grid view"
+  },
+  "breadcrumb": "Breadcrumb",
+  "steps": "Steps"
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Split-DNS S3: the LAN ranges of the automatic lan-only allow list are listed, editable and saved with the DNS settings. */
+import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

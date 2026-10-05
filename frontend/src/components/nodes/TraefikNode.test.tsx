@@ -20,6 +20,8 @@ const ep = (name: string, port: number, routingMode: EntryPoint['routingMode']):
 
 type Data = Parameters<typeof TraefikNode>[0]['data'];
 const base = { name: 'x', role: 'DISPATCHER', status: 'RUNNING', httpPort: 80, httpsPort: 443 } as unknown as Data;
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+
 const props = (data: Partial<Data>): NodeProps<Data> => ({
   id: 'n', data: { ...base, ...data } as Data, selected: false, type: 'traefikNode', isConnectable: false,
   xPos: 0, yPos: 0, zIndex: 0, dragging: false,
@@ -37,7 +39,7 @@ describe('TraefikNode state (canvas Lot 1)', () => {
     drift.current = { recreateRequired: true, reasons: ['static-config', 'credential-env'], detectedBy: 'labels' };
     renderNode({ id: 'i1', configDirty: true });
     expect(screen.getByTestId('recreate-required')).toHaveAttribute('title', expect.stringContaining('static-config, credential-env'));
-    expect(screen.getByTestId('config-dirty')).toHaveTextContent('Config pending apply');
+    expect(screen.getByTestId('config-dirty')).toHaveTextContent('canvas:node.configPending');
   });
 });
 

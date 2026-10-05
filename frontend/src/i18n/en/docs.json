@@ -93,7 +93,8 @@
     "path": "Path",
     "pathDesc": "Endpoint to check (e.g. /health)",
     "passHostHeader": "Pass Host Header",
-    "passHostHeaderDesc": "Forwards the original Host header"
+    "passHostHeaderDesc": "Forwards the original Host header",
+    "exampleCodeTitle": "Service with Load Balancer example"
   },
   "traefik": {
     "title": "Traefik Instances",
@@ -149,7 +150,11 @@
     "acmeModeHttp": "HTTP-01 (per host) — for a public domain whose DNS is not at a supported provider (OVH, Cloudflare), or when you do not want a wildcard. Port 80 must reach the Master from the Internet. Only sub-domains with a route get a certificate; wildcard routes are not covered. Mind the Let's Encrypt limits (50 certificates per registered domain per week) when a domain has many routes.",
     "acmeModeLocal": "A domain resolved internally (local suffix or internal DNS zone) is always DNS-01: there is no public port 80 to validate on.",
     "certNone": "NONE",
-    "certNoneDesc": "No TLS: traffic is served in plain HTTP"
+    "certNoneDesc": "No TLS: traffic is served in plain HTTP",
+    "delegationCodeTitle": "Delegation at your DNS provider — one CNAME per public domain",
+    "routeExampleTitle": "Route example",
+    "layer7": "Layer 7",
+    "layer4": "Layer 4"
   },
   "services": {
     "title": "Services",

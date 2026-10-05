@@ -71,7 +71,8 @@
     "notFound": "Introuvable",
     "loadFailed": "Échec du chargement",
     "saveFailed": "Échec de l'enregistrement",
-    "deleteFailed": "Échec de la suppression"
+    "deleteFailed": "Échec de la suppression",
+    "unknown": "Erreur inconnue"
   },
   "empty": {
     "noData": "Aucune donnée disponible",
@@ -132,5 +133,17 @@
     "ownerContainer": "le conteneur « {{name}} »",
     "hint": "Choisissez d'autres ports, ou libérez celui-ci, avant de déployer."
   },
-  "rateLimited": "Trop de requêtes — le serveur demande de ralentir. Cela se rétablit tout seul dans un instant."
+  "rateLimited": "Trop de requêtes — le serveur demande de ralentir. Cela se rétablit tout seul dans un instant.",
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "fallback": "Une erreur inattendue est survenue pendant l'affichage de cette page.",
+    "retry": "Réessayer",
+    "reload": "Recharger la page"
+  },
+  "view": {
+    "list": "Vue liste",
+    "grid": "Vue grille"
+  },
+  "breadcrumb": "Fil d'Ariane",
+  "steps": "Étapes"
 }

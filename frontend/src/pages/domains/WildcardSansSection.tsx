@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import type { Domain } from '../../types/models';
 import type { DomainFormData } from './GeneralTab';
 
@@ -26,19 +27,20 @@ export default function WildcardSansSection({
   onSyncWildcards,
   isSyncingWildcards,
 }: WildcardSansSectionProps) {
+  const { t } = useTranslation(['domains']);
   return (
     <div>
       <label className="block text-sm text-gray-400 mb-1">
-        Wildcard SANs (multi-level subdomains)
+        {t('domains:wildcards.label')}
       </label>
 
       {/* Auto-detection panel - only when editing existing domain */}
       {editingDomain && (
         <div className="mb-3 p-3 bg-gray-700/50 rounded-lg border border-gray-600">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-300 font-medium">Auto-detection</span>
+            <span className="text-sm text-gray-300 font-medium">{t('domains:wildcards.autoDetection')}</span>
             {isAnalyzingWildcards ? (
-              <span className="text-xs text-gray-500">Analyzing...</span>
+              <span className="text-xs text-gray-500">{t('domains:wildcards.analyzing')}</span>
             ) : wildcardAnalysis?.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
               <button
                 type="button"
@@ -46,7 +48,7 @@ export default function WildcardSansSection({
                 disabled={isSyncingWildcards}
                 className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors disabled:opacity-50"
               >
-                {isSyncingWildcards ? 'Syncing...' : 'Synchronize'}
+                {isSyncingWildcards ? t('domains:wildcards.syncing') : t('domains:wildcards.synchronize')}
               </button>
             ) : (
               <span className="text-xs text-green-400">OK</span>
@@ -56,13 +58,13 @@ export default function WildcardSansSection({
           {isAnalyzingWildcards ? (
             <div className="flex items-center gap-2 text-gray-400 text-sm">
               <div className="animate-spin h-4 w-4 border-2 border-primary-500 border-t-transparent rounded-full"></div>
-              Analyzing routes...
+              {t('domains:wildcards.analyzingRoutes')}
             </div>
           ) : wildcardAnalysis ? (
             <div className="space-y-2">
               {wildcardAnalysis.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
                 <div className="text-sm">
-                  <span className="text-yellow-400">Missing wildcards:</span>
+                  <span className="text-yellow-400">{t('domains:wildcards.missing')}</span>
                   <ul className="mt-1 space-y-1">
                     {wildcardAnalysis.missingWildcards.map((wc, i) => (
                       <li key={i} className="flex items-center gap-2 text-xs">
@@ -78,17 +80,17 @@ export default function WildcardSansSection({
                 </div>
               ) : wildcardAnalysis.routesAnalyzed > 0 ? (
                 <p className="text-xs text-green-400">
-                  All required wildcards are configured ({wildcardAnalysis.routesAnalyzed} routes analyzed)
+                  {t('domains:wildcards.allConfigured', { count: wildcardAnalysis.routesAnalyzed })}
                 </p>
               ) : (
                 <p className="text-xs text-gray-500">
-                  No routes with sub-subdomain detected
+                  {t('domains:wildcards.noSubSub')}
                 </p>
               )}
             </div>
           ) : (
             <p className="text-xs text-gray-500">
-              Add routes with sub-subdomains to enable detection
+              {t('domains:wildcards.addRoutesHint')}
             </p>
           )}
         </div>
@@ -131,11 +133,11 @@ export default function WildcardSansSection({
           }}
           className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-primary-400"
         >
-          + Add wildcard SAN manually
+          {t('domains:wildcards.addManually')}
         </button>
       </div>
       <p className="text-xs text-gray-500 mt-1">
-        For sub-subdomains (e.g. dev.api.example.com), add *.api.example.com
+        {t('domains:wildcards.hint')}
       </p>
     </div>
   );

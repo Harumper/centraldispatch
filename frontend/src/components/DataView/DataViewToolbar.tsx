@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon, Bars3Icon, Squares2X2Icon } from '@heroicons/react/24/outline';
 
 type ViewMode = 'list' | 'grid';
@@ -20,6 +21,7 @@ export default function DataViewToolbar({
   viewMode,
   onViewModeChange,
 }: DataViewToolbarProps) {
+  const { t } = useTranslation('common');
   return (
     <div className="flex items-center gap-3 mb-6">
       {/* Search */}
@@ -51,7 +53,7 @@ export default function DataViewToolbar({
               ? 'bg-primary-600 text-white'
               : 'bg-surface-secondary text-content-secondary hover:text-content-primary'
           }`}
-          title="List view"
+          title={t('common:view.list')}
         >
           <Bars3Icon className="h-4 w-4" />
         </button>
@@ -62,7 +64,7 @@ export default function DataViewToolbar({
               ? 'bg-primary-600 text-white'
               : 'bg-surface-secondary text-content-secondary hover:text-content-primary'
           }`}
-          title="Grid view"
+          title={t('common:view.grid')}
         >
           <Squares2X2Icon className="h-4 w-4" />
         </button>

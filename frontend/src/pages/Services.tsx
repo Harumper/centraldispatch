@@ -61,20 +61,20 @@ export default function Services() {
   const healthCheckMutation = useMutation({
     mutationFn: (id: string) => serviceApi.checkHealth(id),
     onSuccess: (data: AxiosResponse<{ status: string }>) => {
-      toast.success(`Status: ${data.data.status}`);
+      toast.success(t('services:toasts.healthStatus', { status: data.data.status }));
       queryClient.invalidateQueries({ queryKey: ['services'] });
     },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Health check failed'),
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('services:toasts.healthCheckFailed')),
   });
 
   const checkAllHealthMutation = useMutation({
     mutationFn: () => serviceApi.checkAllHealth(),
     onSuccess: (data: AxiosResponse<{ status: string }[]>) => {
       const online = data.data.filter((s) => s.status === 'ONLINE').length;
-      toast.success(`Health check: ${online}/${data.data.length} online`);
+      toast.success(t('services:toasts.healthCheckAll', { online, total: data.data.length }));
       queryClient.invalidateQueries({ queryKey: ['services'] });
     },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Health check failed'),
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('services:toasts.healthCheckFailed')),
   });
 
   // Build a domainId→name map for groupBy labels
@@ -97,7 +97,7 @@ export default function Services() {
       const online = items.filter((s) => s.status === 'ONLINE').length;
       const total = items.length;
       const color = online === total ? 'text-green-400' : online === 0 ? 'text-red-400' : 'text-yellow-400';
-      return [<span key="status" className={color}>{online}/{total} online</span>];
+      return [<span key="status" className={color}>{t('services:groupOnline', { online, total })}</span>];
     },
     defaultOpen: false,
   }), [domainMap, t]);

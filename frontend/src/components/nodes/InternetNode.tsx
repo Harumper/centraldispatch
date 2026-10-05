@@ -90,7 +90,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
 
       {/* Connection info */}
       <div className="mt-2 text-xs text-gray-500">
-        External traffic entrypoint
+        {t('canvas:node.externalEntrypoint')}
       </div>
     </div>
   );

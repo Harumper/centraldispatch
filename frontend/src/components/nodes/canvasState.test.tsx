@@ -10,7 +10,7 @@ import ServiceNode from './ServiceNode';
 
 const waf = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('../../hooks/useWafStatus', () => ({ useWafStatus: () => waf.current }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
 const props = (type: string, data: Record<string, unknown>) => ({ id: 'n', type, selected: false, isConnectable: false, xPos: 0, yPos: 0, zIndex: 0, dragging: false, data } as unknown as NodeProps);
 const wrap = (el: React.ReactElement) => render(<ReactFlowProvider>{el}</ReactFlowProvider>);
@@ -46,10 +46,10 @@ describe('DomainBlockNode state', () => {
   it('certMode on the SSL badge; S4 check + Local DNS on a local zone; "No route" when routeCount is 0', () => {
     let r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certMode: 'HTTP_PER_HOST', localZone: true, localCheckStatus: 'CASCADE_LEAK', localCheckedAt: '2026-09-29T04:00:00Z', routeCount: 0 })} />);
     expect(screen.getByText('SSL · per-host')).toBeInTheDocument();
-    expect(screen.getByText('Local DNS')).toBeInTheDocument();
-    expect(screen.getByTestId('local-check')).toHaveTextContent('Leaking publicly');
+    expect(screen.getByText('canvas:node.localDns')).toBeInTheDocument();
+    expect(screen.getByTestId('local-check')).toHaveTextContent('domains:localCheck.CASCADE_LEAK');
     expect(screen.getByTestId('local-check')).toHaveClass('bg-red-500/20');
-    expect(screen.getByTestId('no-route')).toHaveTextContent('No route');
+    expect(screen.getByTestId('no-route')).toHaveTextContent('node.noRoute');
     r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certMode: 'DNS_WILDCARD', localZone: false, localCheckStatus: 'TXT_MISSING', routeCount: 3 })} />);
     expect(screen.getByText('SSL · wildcard')).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe('DomainBlockNode state', () => {
     expect(screen.queryByTestId('no-route')).toBeNull();
     r.unmount();
     wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certificateType: 'NONE', localZone: true, localCheckStatus: null, routeCount: 2 })} />);
-    expect(screen.getByText('No cert')).toBeInTheDocument();
+    expect(screen.getByText('node.noCert')).toBeInTheDocument();
     expect(screen.queryByTestId('local-check')).toBeNull(); // not checked yet
   });
 });
@@ -67,13 +67,13 @@ describe('DomainBlockNode certificate state (Lot 4)', () => {
   it('DEFAULT_CERT → red "No certificate"; EXPIRING → amber with the days; STAGING amber; ERROR grey with the error; OK → nothing', () => {
     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
     let r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'DEFAULT_CERT' })} />);
-    expect(screen.getByTestId('cert-state')).toHaveTextContent('No certificate'); expect(screen.getByTestId('cert-state')).toHaveClass('bg-red-500/20'); r.unmount();
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('node.noCertificate'); expect(screen.getByTestId('cert-state')).toHaveClass('bg-red-500/20'); r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'EXPIRING', certNotAfter: soon })} />);
-    expect(screen.getByTestId('cert-state')).toHaveTextContent(/Cert expires in [23] d/); expect(screen.getByTestId('cert-state')).toHaveClass('bg-amber-500/20'); r.unmount();
+    expect(screen.getByTestId('cert-state')).toHaveTextContent(/node\.certExpiresIn [23]/); expect(screen.getByTestId('cert-state')).toHaveClass('bg-amber-500/20'); r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'STAGING' })} />);
-    expect(screen.getByTestId('cert-state')).toHaveTextContent('Staging cert'); r.unmount();
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('node.stagingCert'); r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'ERROR', certError: 'ECONNREFUSED' })} />);
-    expect(screen.getByTestId('cert-state')).toHaveTextContent('Cert check failed'); expect(screen.getByTestId('cert-state')).toHaveAttribute('title', 'ECONNREFUSED'); r.unmount();
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('node.certCheckFailed'); expect(screen.getByTestId('cert-state')).toHaveAttribute('title', 'ECONNREFUSED'); r.unmount();
     wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'OK' })} />);
     expect(screen.queryByTestId('cert-state')).toBeNull();
   });
@@ -85,7 +85,7 @@ describe('DomainNode state', () => {
     expect(r.container.firstElementChild).not.toHaveClass('border-red-500');
     expect(r.container.firstElementChild).toHaveClass('border-gray-700');
     expect(screen.getByText('SSL · wildcard')).toBeInTheDocument();
-    expect(screen.getByTestId('local-check')).toHaveTextContent('Local check OK');
+    expect(screen.getByTestId('local-check')).toHaveTextContent('domains:localCheck.OK');
     expect(screen.getByTestId('no-route')).toBeInTheDocument();
   });
 });

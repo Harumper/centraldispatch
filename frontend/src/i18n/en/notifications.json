@@ -95,5 +95,40 @@
     "failedSave": "Failed to save channel",
     "updateChannel": "Update Channel",
     "createChannel": "Create Channel"
+  },
+  "toasts": {
+    "testSent": "Test notification sent successfully",
+    "testFailed": "Test failed: {{error}}",
+    "testSendFailed": "Failed to send test",
+    "channelDeleted": "Channel deleted",
+    "deleteFailed": "Failed to delete"
+  },
+  "deleteModal": {
+    "title": "Delete Channel",
+    "message": "Delete channel \"{{name}}\"? This cannot be undone."
+  },
+  "advanced": {
+    "deleteChannel": "Delete this channel",
+    "deleteWarning": "This action cannot be undone. All logs for this channel will also be deleted."
+  },
+  "sidebar": {
+    "recentActivity": "Recent Activity",
+    "showLess": "Show less",
+    "showAll": "Show all",
+    "unknownChannel": "Unknown",
+    "noRecentActivity": "No recent activity",
+    "availableEvents": "Available Events"
+  },
+  "stats": {
+    "channels": "Channels",
+    "enabled": "enabled",
+    "sent": "Sent",
+    "totalNotifications": "total notifications",
+    "successRate": "Success Rate",
+    "successful": "{{count}} successful",
+    "failed": "Failed",
+    "notifications": "notifications",
+    "events": "Events",
+    "eventTypes": "event types available"
   }
 }

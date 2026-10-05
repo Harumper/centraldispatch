@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Lot 2 ACME: the emission credential is explicit, the hub zone is saved with it, and a change warns about the Master redeploy. */
+import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

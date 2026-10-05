@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { memo, useState } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import {
@@ -28,6 +29,7 @@ interface ServiceGroupNodeData {
 }
 
 function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
+  const { t } = useTranslation('canvas');
   const [expanded, setExpanded] = useState<boolean>(false);
 
   const services = data.services || [];
@@ -89,7 +91,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
           }}
           className="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white transition-colors py-1 px-2 rounded bg-gray-700/50 hover:bg-gray-600/50"
         >
-          <span>View services</span>
+          <span>{t('canvas:node.viewServices')}</span>
           {expanded ? (
             <ChevronUpIcon className="h-4 w-4" />
           ) : (

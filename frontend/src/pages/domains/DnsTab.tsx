@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { dnsApi, settingsApi } from '../../services/api';
@@ -28,6 +29,7 @@ interface DnsTabProps {
  * with a zone = removing the zone (confirmed).
  */
 export default function DnsTab({ domain }: DnsTabProps) {
+  const { t } = useTranslation(['domains', 'common']);
   const qc = useQueryClient();
   const confirm = useConfirm();
   const zone = domain.name;
@@ -59,21 +61,21 @@ export default function DnsTab({ domain }: DnsTabProps) {
 
   const setupMut = useMutation({
     mutationFn: (serverIp?: string) => dnsApi.setupLocal(zone, serverIp),
-    onSuccess: () => { toast.success('Local zone created with wildcard record'); invalidate(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to set up local DNS'),
+    onSuccess: () => { toast.success(t('domains:dnsTab.zoneCreated')); invalidate(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('domains:dnsTab.setupFailed')),
   });
 
   const removeZoneMut = useMutation({
     mutationFn: () => dnsApi.removeLocal(zone),
-    onSuccess: () => { toast.success('Local zone removed'); setWanted(false); invalidate(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to remove zone'),
+    onSuccess: () => { toast.success(t('domains:dnsTab.zoneRemoved')); setWanted(false); invalidate(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('domains:dnsTab.removeFailed')),
   });
 
   const handleRemoveZone = async () => {
     if (await confirm({
-      title: 'Remove local zone',
-      message: `Delete the entire ${zone} zone from the internal DNS server? This stops local resolution for this domain.`,
-      confirmLabel: 'Remove',
+      title: t('domains:dnsTab.removeConfirmTitle'),
+      message: t('domains:dnsTab.removeConfirmMessage', { zone }),
+      confirmLabel: t('domains:dnsTab.removeLabel'),
       variant: 'danger',
     })) removeZoneMut.mutate();
   };
@@ -89,15 +91,15 @@ export default function DnsTab({ domain }: DnsTabProps) {
         <div className="flex items-center gap-3">
           <GlobeAltIcon className="h-6 w-6 text-primary-400" />
           <div>
-            <h2 className="text-lg font-semibold text-content-primary">Local DNS (Technitium)</h2>
+            <h2 className="text-lg font-semibold text-content-primary">{t('domains:dnsTab.title')}</h2>
             <p className="text-sm text-content-secondary">
-              Records that resolve <span className="font-mono">{zone}</span> on your LAN
+              {t('domains:dnsTab.resolveIntro')} <span className="font-mono">{zone}</span> {t('domains:dnsTab.resolveSuffix')}
             </p>
           </div>
         </div>
         <a href={technitiumUrl} target="_blank" rel="noreferrer"
           className="flex items-center gap-2 px-3 py-2 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg">
-          Technitium UI <ArrowTopRightOnSquareIcon className="h-4 w-4" />
+          {t('domains:dnsTab.technitiumUi')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
         </a>
       </div>
 
@@ -106,17 +108,17 @@ export default function DnsTab({ domain }: DnsTabProps) {
         <div className="flex items-center gap-3">
           {enabled ? <CheckCircleIcon className="h-6 w-6 text-green-400 flex-shrink-0" /> : <BoltIcon className="h-6 w-6 text-content-muted flex-shrink-0" />}
           <div>
-            <div className="text-content-primary font-medium">Internal resolution (local DNS)</div>
+            <div className="text-content-primary font-medium">{t('domains:dnsTab.toggle')}</div>
             <div className="text-sm text-content-secondary">
               {zoneExists
-                ? 'This domain is resolved by the internal Technitium DNS.'
+                ? t('domains:dnsTab.stateOn')
                 : enabled
-                  ? 'Set the wildcard target below and create the zone to start resolving this domain locally.'
-                  : 'Off — this domain is only resolved publicly. Turn on to serve it on your LAN through Technitium.'}
+                  ? t('domains:dnsTab.stateSetup')
+                  : t('domains:dnsTab.stateOff')}
             </div>
           </div>
         </div>
-        <input type="checkbox" role="switch" aria-label="Internal resolution (local DNS)" checked={enabled}
+        <input type="checkbox" role="switch" aria-label={t('domains:dnsTab.toggle')} checked={enabled}
           onChange={(e) => onToggle(e.target.checked)} disabled={removeZoneMut.isPending}
           className="h-5 w-5 rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
       </label>
@@ -125,18 +127,18 @@ export default function DnsTab({ domain }: DnsTabProps) {
         <div className="p-4 rounded-lg border bg-amber-500/10 border-amber-500/30">
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-xs text-content-secondary mb-1 uppercase tracking-wide" htmlFor="dns-target-ip">Target IP</label>
+              <label className="block text-xs text-content-secondary mb-1 uppercase tracking-wide" htmlFor="dns-target-ip">{t('domains:dnsTab.targetIp')}</label>
               <input id="dns-target-ip" type="text" value={setupTargetIp} onChange={(e) => setSetupTargetIp(e.target.value)}
-                placeholder="e.g. 10.0.20.10 (Traefik instance LAN IP)"
+                placeholder={t('domains:dnsTab.targetIpPlaceholder')}
                 className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500" />
               <p className="text-xs text-content-muted mt-1">
-                IP that the wildcard A record will resolve to (typically your Traefik instance). Leave empty to use the server default.
+                {t('domains:dnsTab.targetIpHint')}
               </p>
             </div>
             <button onClick={() => setupMut.mutate(setupTargetIp.trim() || undefined)} disabled={setupMut.isPending}
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 flex-shrink-0">
               <BoltIcon className="h-4 w-4" />
-              {setupMut.isPending ? 'Creating…' : 'Setup local resolution'}
+              {setupMut.isPending ? t('common:creating') : t('domains:dnsTab.setupButton')}
             </button>
           </div>
         </div>

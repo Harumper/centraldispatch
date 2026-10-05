@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface AcmeLogsPanelProps {
   lines: Array<{ type: string; message: string }>;
@@ -10,6 +11,7 @@ interface AcmeLogsPanelProps {
 
 /** Collapsible "Recent ACME activity" block (moved verbatim out of CertificateTab). */
 export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: AcmeLogsPanelProps) {
+  const { t } = useTranslation(['domains', 'common']);
   const [open, setOpen] = useState(false);
   const errorLines = lines.filter(l => /error|fail|invalid|denied|rate ?limit/i.test(l.message));
   const recentError = errorLines[errorLines.length - 1];
@@ -21,29 +23,29 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
         className="w-full flex items-center justify-between p-3 hover:bg-gray-700/50 transition-colors text-left"
       >
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-300 font-medium">Recent ACME activity</span>
+          <span className="text-sm text-gray-300 font-medium">{t('domains:acmeLogs.title')}</span>
           {recentError && !open && (
             <span className="text-xs px-2 py-0.5 bg-red-500/20 text-red-300 rounded">
-              {errorLines.length} error{errorLines.length === 1 ? '' : 's'} in the last log window
+              {t('domains:acmeLogs.errorsInWindow', { count: errorLines.length })}
             </span>
           )}
           {!recentError && lines.length > 0 && !open && (
             <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-300 rounded">
-              {lines.length} line{lines.length === 1 ? '' : 's'}, no error
+              {t('domains:acmeLogs.lines', { count: lines.length })}
             </span>
           )}
         </div>
-        <span className="text-xs text-gray-500">{open ? 'Hide' : 'Show'}</span>
+        <span className="text-xs text-gray-500">{open ? t('domains:acmeLogs.hide') : t('domains:acmeLogs.show')}</span>
       </button>
       {open && (
         <div className="border-t border-gray-600 p-3 space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs text-gray-400">
-              Filtered Traefik logs matching the domain or ACME keywords. Last 40 entries.
+              {t('domains:acmeLogs.filteredHint')}
             </p>
             <button onClick={onRefresh} disabled={isLoading}
               className="text-xs text-primary-400 hover:text-primary-300">
-              {isLoading ? 'Loading…' : 'Refresh'}
+              {isLoading ? t('common:loading') : t('domains:acmeLogs.refresh')}
             </button>
           </div>
           {error && (
@@ -52,7 +54,7 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
             </div>
           )}
           {lines.length === 0 && !error && (
-            <p className="text-xs text-gray-500 italic">No ACME-related lines in the recent log window.</p>
+            <p className="text-xs text-gray-500 italic">{t('domains:acmeLogs.empty')}</p>
           )}
           {lines.length > 0 && (
             <pre className="bg-gray-900 text-xs text-gray-300 p-3 rounded overflow-x-auto max-h-80">

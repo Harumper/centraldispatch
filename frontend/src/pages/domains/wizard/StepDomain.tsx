@@ -52,7 +52,7 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
       )}
       <div>
         <label className="block text-sm text-content-secondary mb-1" htmlFor="wz-desc">{t('domains:general.description')}</label>
-        <input id="wz-desc" type="text" value={d.description} onChange={(e) => setDomain({ description: e.target.value })} placeholder="Optional description" className={inputClass} />
+        <input id="wz-desc" type="text" value={d.description} onChange={(e) => setDomain({ description: e.target.value })} placeholder={t('domains:general.descriptionPlaceholder')} className={inputClass} />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>

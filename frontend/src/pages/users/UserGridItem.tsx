@@ -22,8 +22,8 @@ export default function UserGridItem({ user: u, currentUserEmail }: UserGridItem
     : (u.name || u.email);
 
   const badges = [
-    { label: roleBadge.label, className: roleBadge.color, icon: roleBadge.icon },
-    { label: statusBadge.label, className: statusBadge.color },
+    { label: t(roleBadge.label), className: roleBadge.color, icon: roleBadge.icon },
+    { label: t(statusBadge.label), className: statusBadge.color },
     ...(u.authProvider ? [{ label: t(`users:security.provider.${u.authProvider}`), className: PROVIDER_BADGE[u.authProvider] }] : []),
         ...(u.hasAccess === false ? [{ label: t('users:access.none'), className: NO_ACCESS_BADGE }] : []),
   ];

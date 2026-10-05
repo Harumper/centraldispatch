@@ -115,5 +115,33 @@
     "measuring": "Measuring… (a few seconds)",
     "unavailable": "World measurements unavailable right now",
     "probeFailed": "failed"
+  },
+  "node": {
+    "recreateRequired": "Recreate required",
+    "recreateRequiredTitle": "Static configuration changed ({{reasons}}) — recreate the container to apply it",
+    "configPending": "Config pending apply",
+    "configPendingTitle": "Configuration changed, not applied yet",
+    "loadBalancer": "Load Balancer",
+    "backendsCount": "{{count}} backends",
+    "stickySessions": "Sticky sessions",
+    "viewServices": "View services",
+    "localDns": "Local DNS",
+    "notAssigned": "Not assigned",
+    "noCert": "No cert",
+    "noRoute": "No route",
+    "noRouteTitle": "No route: nothing is generated for this domain — it is inert until a route exists",
+    "certHttpTitle": "HTTP-01: one certificate per routed host",
+    "certDnsTitle": "DNS-01: one wildcard certificate",
+    "lastCheck": "Last check",
+    "certExpired": "Cert expired",
+    "certExpiresIn": "Cert expires in {{days}} d",
+    "certExpiringTitle": "Certificate expires {{notAfter}} — renewal did not happen yet",
+    "noCertificate": "No certificate",
+    "defaultCertTitle": "Traefik's self-signed DEFAULT certificate is served: no Let's Encrypt certificate was obtained",
+    "stagingCert": "Staging cert",
+    "stagingCertTitle": "Issued by the Let's Encrypt staging CA: not trusted by browsers",
+    "certCheckFailed": "Cert check failed",
+    "tlsProbeFailed": "TLS probe failed",
+    "externalEntrypoint": "External traffic entrypoint"
   }
 }

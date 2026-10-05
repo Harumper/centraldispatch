@@ -42,13 +42,13 @@ describe('DomainDetail layout contract', () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'example.fr' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
-    expect(screen.getByText(/Assigned to/)).toHaveTextContent('master');
+    expect(screen.getByText(/domains:detail.assignedTo/)).toHaveTextContent('master');
     expect(screen.queryByText('OVH')).toBeNull(); // provider badge removed (dead field)
     expect(screen.getByText('LETSENCRYPT')).toBeInTheDocument();
-    expect(screen.getByText('Local DNS')).toHaveClass('bg-purple-500/20'); // S2: localZone badge in the header
+    expect(screen.getByText('domains:detail.localDnsBadge')).toHaveClass('bg-purple-500/20'); // S2: localZone badge in the header
     // S4: scheduled local-check status next to it, a button opening the DNS tab
     expect(screen.getByRole('button', { name: 'domains:localCheck.label: domains:localCheck.TXT_MISSING' })).toHaveClass('bg-yellow-500/20');
-    expect(screen.getByRole('button', { name: /Exporter/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /domains:detail.export/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map(t => t.textContent)).toEqual(['domains:tabs.general', 'domains:tabs.certificate', 'domains:tabs.dynhost', 'domains:tabs.dns', 'domains:tabs.routes', 'domains:tabs.advanced']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
@@ -75,9 +75,9 @@ describe('DomainDetail layout contract', () => {
     await userEvent.click(tabs[5]); // advanced
     await userEvent.click(await screen.findByRole('button', { name: /domains:settings.deleteDomain/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('2 routes will be deleted');
-    expect(dialog).toHaveTextContent('1 DNS record will be deleted');
-    expect(dialog).toHaveTextContent('1 DynHost configuration will be deleted');
-    expect(dialog).toHaveTextContent('internal DNS zone is kept');
+    expect(dialog).toHaveTextContent('2 domains:detail.impactRoutes domains:detail.effectRoutesDeleted');
+    expect(dialog).toHaveTextContent('1 domains:detail.impactRecord domains:detail.effectDeleted');
+    expect(dialog).toHaveTextContent('1 domains:detail.impactDynhost domains:detail.effectDeleted');
+    expect(dialog).toHaveTextContent('domains:detail.zoneKeptNote');
   });
 });

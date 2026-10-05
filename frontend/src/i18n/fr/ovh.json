@@ -28,7 +28,10 @@
     "appSecret": "Secret d'application",
     "consumerKey": "Clé consommateur",
     "allFieldsRequired": "Tous les champs sont requis",
-    "saveSecrets": "Enregistrer les secrets"
+    "saveSecrets": "Enregistrer les secrets",
+    "appKeyPlaceholder": "Nouvelle clé d'application",
+    "appSecretPlaceholder": "Nouveau secret d'application",
+    "consumerKeyPlaceholder": "Nouvelle clé consommateur"
   },
   "newCredential": "Nouvel identifiant",
   "newCredentialDescription": "Ajoutez un identifiant d'API DNS (OVH ou Cloudflare)",
@@ -51,7 +54,8 @@
   "advanced": {
     "deleteCredential": "Supprimer l'identifiant",
     "unlinkDomainsFirst": "Utilisé par le DynHost (OVH_API) de {{count}} domaine(s) : changez leur DynHost ou choisissez un autre identifiant dans l’onglet DynHost de chaque domaine avant de supprimer.",
-    "hubBlocked": "Cet identifiant est l'identifiant d'émission ACME (hub) : le supprimer arrêterait l'émission et le renouvellement de tous les certificats. Choisissez d'abord un autre identifiant dans Réglages → ACME."
+    "hubBlocked": "Cet identifiant est l'identifiant d'émission ACME (hub) : le supprimer arrêterait l'émission et le renouvellement de tous les certificats. Choisissez d'abord un autre identifiant dans Réglages → ACME.",
+    "cannotUndo": "Cette action est irréversible."
   },
   "provider": "Fournisseur",
   "cloudflare": {
@@ -65,5 +69,20 @@
     "zoneApiToken": "Jeton API de zone (optionnel)",
     "zoneApiTokenHint": "Seulement pour une configuration à deux jetons : un jeton Zone:Read séparé pour lister les zones.",
     "tokenRequired": "Le jeton API Cloudflare est requis"
+  },
+  "detail": {
+    "updated": "Identifiant mis à jour",
+    "updateFailed": "Échec de la mise à jour",
+    "connectionOk": "Connexion réussie",
+    "connectionFailed": "Échec de la connexion",
+    "testFailed": "Échec du test",
+    "deleted": "Identifiant supprimé",
+    "deleteFailed": "Échec de la suppression",
+    "secretsRequired": "Les trois champs secrets sont requis",
+    "deleteConfirmTitle": "Supprimer l'identifiant",
+    "deleteIntro": "Supprimer « {{name}} » ?",
+    "cannotUndo": "Cette action est irréversible.",
+    "noDomains": "Aucun domaine n'utilise cet identifiant",
+    "noDomainsHint": "Un domaine n'utilise un identifiant que pour un DynHost en mode OVH_API (domaine → onglet DynHost). L'ACME utilise l'identifiant hub des Réglages → ACME."
   }
 }

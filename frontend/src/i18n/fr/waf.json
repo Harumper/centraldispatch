@@ -1,6 +1,6 @@
 {
   "overview": {
-    "title": "Web Application Firewall",
+    "title": "Pare-feu applicatif web",
     "subtitle": "NGINX + ModSecurity v3 + OWASP CRS · Master → WAF → Dispatcher",
     "summary": {
       "running_one": "actif",
@@ -78,5 +78,33 @@
     "title": "WAF déployé mais le trafic n'est PAS filtré — la route Master n'a pas basculé",
     "retry": "Réappliquer le Master",
     "unknownReason": "Raison inconnue — consultez les logs de l'API"
+  },
+  "exclusions": {
+    "title": "Exclusions de règles",
+    "intro": "Les exclusions contournent des règles ModSecurity précises pour certains chemins d'URL. À utiliser pour corriger les faux positifs sans désactiver la protection.",
+    "presets": "Préréglages rapides",
+    "none": "Aucune exclusion configurée",
+    "addCustom": "Ajouter une exclusion personnalisée",
+    "wholeRule": "règle entière",
+    "wholeRuleTitle": "Règle entièrement désactivée sur ce chemin",
+    "targetedTitle": "Chirurgical : la règle reste active pour tous les autres paramètres",
+    "remove": "Retirer",
+    "pathPlaceholder": "Chemin URL (ex. /oauth/)",
+    "ruleIdsPlaceholder": "IDs de règles (ex. 930120, 931130)",
+    "targetPlaceholder": "Paramètre cible (optionnel, ex. ARGS:code)",
+    "descriptionPlaceholder": "Description",
+    "targetedWord": "Ciblée",
+    "targetHint": "(ex. ARGS:code) ne désactive la règle que pour ce paramètre — plus sûr. Laissez la cible vide pour désactiver toute la règle sur ce chemin.",
+    "addBtn": "Ajouter l'exclusion",
+    "saveRedeploy": "Enregistrer et redéployer le WAF",
+    "saved": "Exclusions enregistrées, WAF redéployé",
+    "saveFailed": "Échec de la mise à jour des exclusions",
+    "loadFailed": "Échec du chargement des exclusions WAF",
+    "pathAndRulesRequired": "Le chemin et les IDs de règles sont requis",
+    "invalidRuleIds": "IDs de règles invalides",
+    "invalidTarget": "La cible doit être COLLECTION ou COLLECTION:nom (ex. ARGS:code)",
+    "pathExists": "Ce chemin a déjà une exclusion",
+    "presetAdded": "Préréglage {{name}} ajouté",
+    "defaultDescription": "Exclusion personnalisée pour {{path}}"
   }
 }

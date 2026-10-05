@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Settings Lot 1 — each MaintenanceSection instance saves ONLY the fields of the groups it renders (no more global "Save all"). */
+import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

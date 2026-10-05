@@ -50,7 +50,7 @@ const defaultEpFormData: EntryPointFormData = {
 };
 
 export default function EntryPointsModal({ selectedInstance, onClose, inline }: EntryPointsModalProps) {
-  const { t } = useTranslation(['common']);
+  const { t } = useTranslation(['containers', 'common']);
   const confirm = useConfirm();
   const [entryPoints, setEntryPoints] = useState<EntryPoint[]>([]);
   const [showEntryPointForm, setShowEntryPointForm] = useState<boolean>(false);
@@ -65,7 +65,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
       const res = await traefikApi.getEntryPoints(instanceId);
       setEntryPoints(res.data);
     } catch {
-      toast.error('Failed to load entry points');
+      toast.error(t('containers:entryPoints.loadFailed'));
     }
   };
 
@@ -75,37 +75,37 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
     mutationFn: ({ instanceId, data }: { instanceId: string; data: Record<string, unknown> }) =>
       traefikApi.createEntryPoint(instanceId, data),
     onSuccess: () => {
-      toast.success('Entry point created');
+      toast.success(t('containers:entryPoints.created'));
       loadEntryPoints(selectedInstance.id);
       setShowEntryPointForm(false);
       resetEpForm();
     },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Failed to create'),
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('containers:entryPoints.createFailed')),
   });
 
   const updateEntryPointMutation = useMutation({
     mutationFn: ({ instanceId, epId, data }: { instanceId: string; epId: string; data: Record<string, unknown> }) =>
       traefikApi.updateEntryPoint(instanceId, epId, data),
     onSuccess: () => {
-      toast.success('Entry point updated');
+      toast.success(t('containers:entryPoints.updated'));
       loadEntryPoints(selectedInstance.id);
       setShowEntryPointForm(false);
       resetEpForm();
     },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Failed to update'),
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('containers:entryPoints.updateFailed')),
   });
 
   const deleteEntryPointMutation = useMutation({
     mutationFn: ({ instanceId, epId }: { instanceId: string; epId: string }) =>
       traefikApi.deleteEntryPoint(instanceId, epId),
-    onSuccess: () => { toast.success('Entry point deleted'); loadEntryPoints(selectedInstance.id); },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Failed to delete'),
+    onSuccess: () => { toast.success(t('containers:entryPoints.deleted')); loadEntryPoints(selectedInstance.id); },
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('containers:entryPoints.deleteFailed')),
   });
 
   const createDefaultEpMutation = useMutation({
     mutationFn: (instanceId: string) => traefikApi.createDefaultEntryPoints(instanceId),
-    onSuccess: () => { toast.success('Default entry points created'); loadEntryPoints(selectedInstance.id); },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Failed to create defaults'),
+    onSuccess: () => { toast.success(t('containers:entryPoints.defaultsCreated')); loadEntryPoints(selectedInstance.id); },
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('containers:entryPoints.defaultsFailed')),
   });
 
   const handleEditEntryPoint = (ep: EntryPoint): void => {
@@ -145,7 +145,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
         <div>
           {!inline && (
             <div className="p-6 border-b border-border flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-content-primary">Entry Points - {selectedInstance.name}</h2>
+              <h2 className="text-xl font-semibold text-content-primary">{t('containers:entryPoints.titleFor', { name: selectedInstance.name })}</h2>
               <button onClick={handleClose} aria-label={t('common:closeDialog')} className="p-1 text-content-secondary hover:text-content-primary"><XMarkIcon className="h-6 w-6" /></button>
             </div>
           )}
@@ -153,22 +153,22 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
           {!showEntryPointForm ? (
             selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
               <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6 text-center">
-                <p className="text-blue-400 mb-2">Internal Dispatcher</p>
-                <p className="text-content-secondary text-sm">Entry points are managed by the Master instance</p>
+                <p className="text-blue-400 mb-2">{t('containers:entryPoints.internalDispatcher')}</p>
+                <p className="text-content-secondary text-sm">{t('containers:entryPoints.managedByMaster')}</p>
               </div>
             ) : (
               <>
                 <div className="flex gap-2 mb-4">
                   <button onClick={() => setShowEntryPointForm(true)}
                     className="flex items-center gap-2 px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white">
-                    <PlusIcon className="h-4 w-4" />Add Entry Point
+                    <PlusIcon className="h-4 w-4" />{t('containers:entryPoints.add')}
                   </button>
                   <button onClick={() => createDefaultEpMutation.mutate(selectedInstance.id)}
-                    className="px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary text-content-primary">Create Defaults</button>
+                    className="px-4 py-2 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary text-content-primary">{t('containers:entryPoints.createDefaults')}</button>
                 </div>
                 {entryPoints.length === 0 ? (
                   <div className="text-center py-8 text-content-secondary">
-                    <BoltIcon className="h-10 w-10 mx-auto mb-2 opacity-50" /><p>No entry points configured</p>
+                    <BoltIcon className="h-10 w-10 mx-auto mb-2 opacity-50" /><p>{t('containers:entryPoints.none')}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -183,7 +183,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
                         </div>
                         <div className="flex items-center gap-2">
                           <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-content-secondary hover:text-content-primary"><PencilIcon className="h-4 w-4" /></button>
-                          <button onClick={async () => { if (await confirm({ title: 'Delete Entry Point', message: 'Delete this entry point?', confirmLabel: 'Delete', variant: 'danger' })) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
+                          <button onClick={async () => { if (await confirm({ title: t('containers:entryPoints.deleteTitle'), message: t('containers:entryPoints.deleteMessage'), confirmLabel: t('common:delete'), variant: 'danger' })) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
                             className="p-1 text-red-400 hover:text-red-300"><TrashIcon className="h-4 w-4" /></button>
                         </div>
                       </div>

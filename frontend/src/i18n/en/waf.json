@@ -78,5 +78,33 @@
     "title": "WAF deployed but traffic is NOT filtered — the Master route did not flip",
     "retry": "Re-apply Master",
     "unknownReason": "Unknown reason — check the API logs"
+  },
+  "exclusions": {
+    "title": "Rule Exclusions",
+    "intro": "Rule exclusions bypass specific ModSecurity rules for certain URL paths. Use to fix false positives without disabling protection.",
+    "presets": "Quick Add Presets",
+    "none": "No exclusions configured",
+    "addCustom": "Add Custom Exclusion",
+    "wholeRule": "whole rule",
+    "wholeRuleTitle": "Whole rule disabled on this path",
+    "targetedTitle": "Surgical: rule kept for every other parameter",
+    "remove": "Remove",
+    "pathPlaceholder": "URL Path (e.g. /oauth/)",
+    "ruleIdsPlaceholder": "Rule IDs (e.g. 930120, 931130)",
+    "targetPlaceholder": "Target param (optional, e.g. ARGS:code)",
+    "descriptionPlaceholder": "Description",
+    "targetedWord": "Targeted",
+    "targetHint": "(e.g. ARGS:code) disables the rule for that one parameter only — safer. Leave the target empty to disable the whole rule on this path.",
+    "addBtn": "Add Exclusion",
+    "saveRedeploy": "Save & Redeploy WAF",
+    "saved": "Exclusions saved and WAF redeployed",
+    "saveFailed": "Failed to update exclusions",
+    "loadFailed": "Failed to load WAF exclusions",
+    "pathAndRulesRequired": "Path and rule IDs are required",
+    "invalidRuleIds": "Invalid rule IDs",
+    "invalidTarget": "Target must be COLLECTION or COLLECTION:name (e.g. ARGS:code)",
+    "pathExists": "This path already has an exclusion",
+    "presetAdded": "Added {{name}} preset",
+    "defaultDescription": "Custom exclusion for {{path}}"
   }
 }

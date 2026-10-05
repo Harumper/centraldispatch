@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { settingsApi } from '../../services/api';
 import { GlobeAltIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
@@ -18,6 +19,7 @@ interface ListEditorProps {
 }
 
 function ListEditor({ label, hint, values, onChange, placeholder }: ListEditorProps) {
+  const { t } = useTranslation(['settings']);
   const [draft, setDraft] = useState('');
   return (
     <div>
@@ -31,7 +33,7 @@ function ListEditor({ label, hint, values, onChange, placeholder }: ListEditorPr
               type="button"
               onClick={() => onChange(values.filter((_, j) => j !== i))}
               className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg"
-              aria-label={`Remove ${v}`}
+              aria-label={t('settings:dnsConfig.removeAria', { value: v })}
             >
               <XMarkIcon className="h-4 w-4" />
             </button>
@@ -61,7 +63,7 @@ function ListEditor({ label, hint, values, onChange, placeholder }: ListEditorPr
               setDraft('');
             }}
             className="p-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg"
-            aria-label="Add"
+            aria-label={t('settings:dnsConfig.addAria')}
           >
             <PlusIcon className="h-4 w-4" />
           </button>
@@ -72,6 +74,7 @@ function ListEditor({ label, hint, values, onChange, placeholder }: ListEditorPr
 }
 
 export default function DnsSettingsSection() {
+  const { t } = useTranslation(['settings', 'common']);
   const qc = useQueryClient();
   const [forwarders, setForwarders] = useState<string[]>([]);
   const [suffixes, setSuffixes] = useState<string[]>([]);
@@ -95,12 +98,12 @@ export default function DnsSettingsSection() {
   const saveMut = useMutation({
     mutationFn: (data: Partial<AppSettings>) => settingsApi.updateSettings(data as Record<string, unknown>),
     onSuccess: () => {
-      toast.success('DNS settings saved');
+      toast.success(t('settings:dnsConfig.saved'));
       qc.invalidateQueries({ queryKey: ['app-settings'] });
       setDirty(false);
     },
     onError: (e: AxiosError<{ error?: string }>) =>
-      toast.error(e.response?.data?.error || 'Failed to save'),
+      toast.error(e.response?.data?.error || t('common:errors.saveFailed')),
   });
 
   const handleSave = () => {
@@ -117,45 +120,45 @@ export default function DnsSettingsSection() {
       <div className="flex items-center gap-3">
         <GlobeAltIcon className="h-6 w-6 text-primary-400" />
         <div>
-          <h2 className="text-lg font-semibold text-content-primary">Internal DNS</h2>
-          <p className="text-sm text-content-secondary">Configure the embedded Technitium DNS server.</p>
+          <h2 className="text-lg font-semibold text-content-primary">{t('settings:dnsConfig.title')}</h2>
+          <p className="text-sm text-content-secondary">{t('settings:dnsConfig.subtitle')}</p>
         </div>
       </div>
 
       <div className="space-y-6 p-6 bg-surface-tertiary/30 border border-border rounded-xl">
         <ListEditor
-          label="Upstream forwarders"
-          hint="DNS servers Technitium queries for non-local domains. Pushed live to Technitium when you save."
+          label={t('settings:dnsConfig.forwarders')}
+          hint={t('settings:dnsConfig.forwardersHint')}
           values={forwarders}
           onChange={(v) => { setForwarders(v); setDirty(true); }}
-          placeholder="e.g. 1.1.1.1 or your-pfsense.lan"
+          placeholder={t('settings:dnsConfig.forwardersPlaceholder')}
         />
 
         <ListEditor
-          label="Local domain suffixes"
-          hint="Domains ending in any of these are treated as local (auto-LOCAL provider on creation)."
+          label={t('settings:dnsConfig.suffixes')}
+          hint={t('settings:dnsConfig.suffixesHint')}
           values={suffixes}
           onChange={(v) => { setSuffixes(v); setDirty(true); }}
-          placeholder="e.g. .lan or .home"
+          placeholder={t('settings:dnsConfig.suffixesPlaceholder')}
         />
 
         <div>
-          <label className="block text-sm text-content-secondary mb-1" htmlFor="local-dns-target-ip">Local wildcard target IP (Traefik LAN IP)</label>
+          <label className="block text-sm text-content-secondary mb-1" htmlFor="local-dns-target-ip">{t('settings:dnsConfig.targetIp')}</label>
           <p className="text-xs text-content-muted mb-2">
-            Where the <span className="font-mono">@</span> and <span className="font-mono">*</span> records of a locally resolved domain point: the LAN IP of the Traefik entry point.
-            Empty = legacy fallback to the DNS server IP (only right when Technitium and Traefik share the host).{settings?.metricsScrapeHost ? <> Suggested: <span className="font-mono">{settings.metricsScrapeHost}</span> (the Docker host LAN IP).</> : null}
+            <Trans i18nKey="settings:dnsConfig.targetIpHint" components={{ mono: <span className="font-mono" /> }} />
+            {settings?.metricsScrapeHost ? <>{' '}<Trans i18nKey="settings:dnsConfig.targetIpSuggested" values={{ ip: settings.metricsScrapeHost }} components={{ mono: <span className="font-mono" /> }} /></> : null}
           </p>
-          <input id="local-dns-target-ip" type="text" value={targetIp} placeholder="e.g. 10.0.60.10"
+          <input id="local-dns-target-ip" type="text" value={targetIp} placeholder={t('settings:dnsConfig.targetIpPlaceholder')}
             onChange={(e) => { setTargetIp(e.target.value); setDirty(true); }}
             className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500" />
         </div>
 
         <ListEditor
-          label="LAN ranges (automatic lan-only allow list)"
-          hint="Domains resolved by the internal DNS get an ipAllowList on their routers: only these source ranges may reach them (403 otherwise). Defaults to RFC1918 + the Netbird peer range; must not be empty."
+          label={t('settings:dnsConfig.lanRanges')}
+          hint={t('settings:dnsConfig.lanRangesHint')}
           values={lanRanges}
           onChange={(v) => { setLanRanges(v); setDirty(true); }}
-          placeholder="e.g. 10.0.60.0/24 or 100.64.0.0/10"
+          placeholder={t('settings:dnsConfig.lanRangesPlaceholder')}
         />
 
         <div className="flex justify-end gap-2">
@@ -172,7 +175,7 @@ export default function DnsSettingsSection() {
             disabled={!dirty}
             className="px-4 py-2 text-sm text-content-secondary hover:text-content-primary disabled:opacity-50"
           >
-            Reset
+            {t('settings:reset')}
           </button>
           <button
             type="button"
@@ -180,7 +183,7 @@ export default function DnsSettingsSection() {
             disabled={!dirty || saveMut.isPending}
             className="px-4 py-2 text-sm bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50"
           >
-            {saveMut.isPending ? 'Saving…' : 'Save'}
+            {saveMut.isPending ? t('common:saving') : t('common:save')}
           </button>
         </div>
       </div>

@@ -187,6 +187,36 @@
     "deleteConfirm": "Permanently delete this service?",
     "routeSingular": "route",
     "routePlural": "routes",
-    "routesDeletedEffect": "will be deleted with it"
+    "routesDeletedEffect": "will be deleted with it",
+    "purgedCount": "{{count}} services purged",
+    "purgePartial": "{{ok}}/{{total}} purged, {{failed}} failed",
+    "purgeAllTitle": "Purge all archived services",
+    "purgeAllMessage": "Permanently delete all {{count}} archived services? This cannot be undone.",
+    "deleteAll": "Delete all",
+    "purgeAll": "Purge all",
+    "purging": "Purging...",
+    "restore": "Restore"
+  },
+  "noDomain": "No domain",
+  "searchPlaceholder": "Search services...",
+  "groupOnline": "{{online}}/{{total}} online",
+  "toasts": {
+    "healthStatus": "Status: {{status}}",
+    "healthCheckFailed": "Health check failed",
+    "healthCheckAll": "Health check: {{online}}/{{total}} online",
+    "archived": "Service archived",
+    "archiveFailed": "Failed to archive service"
+  },
+  "archiveModal": {
+    "title": "Archive service",
+    "intro": "Archive \"{{name}}\"?",
+    "routeEffect": "will stop routing until the service is restored (kept attached)",
+    "footer": "It can be restored within 30 days; after that it is purged permanently."
+  },
+  "env": {
+    "production": "Production",
+    "staging": "Staging",
+    "development": "Development",
+    "testing": "Testing"
   }
 }

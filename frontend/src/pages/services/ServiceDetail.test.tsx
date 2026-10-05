@@ -74,7 +74,9 @@ describe('ServiceDetail layout contract', () => {
     await waitFor(() => expect(state.checkHealth).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('tab', { name: 'services:tabs.advanced' }));
     await userEvent.click(screen.getByRole('button', { name: /services:archive$/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+    const dialog = await screen.findByRole('dialog');
+    const dialogButtons = dialog.querySelectorAll('button');
+    await userEvent.click(dialogButtons[dialogButtons.length - 1]);
     await waitFor(() => expect(state.deleteService).toHaveBeenCalled());
     expect(await screen.findByTestId('list')).toBeInTheDocument();
   });

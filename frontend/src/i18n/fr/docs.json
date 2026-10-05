@@ -14,7 +14,7 @@
     "updates": "Mises à jour"
   },
   "waf": {
-    "title": "Web Application Firewall (WAF)",
+    "title": "Pare-feu applicatif web (WAF)",
     "subtitle": "Protection applicative via NGINX + ModSecurity v3 avec les règles OWASP Core Rule Set (CRS).",
     "architecture": "Architecture",
     "activation": "Activation",
@@ -93,7 +93,8 @@
     "path": "Chemin",
     "pathDesc": "Endpoint à vérifier (ex: /health)",
     "passHostHeader": "Pass Host Header",
-    "passHostHeaderDesc": "Transmet le header Host original"
+    "passHostHeaderDesc": "Transmet le header Host original",
+    "exampleCodeTitle": "Exemple de service avec répartiteur de charge"
   },
   "traefik": {
     "title": "Instances Traefik",
@@ -149,7 +150,11 @@
     "acmeModeHttp": "HTTP-01 (par sous-domaine) — pour un domaine public dont le DNS n'est pas chez un fournisseur pris en charge (OVH, Cloudflare), ou quand on ne veut pas de wildcard. Le port 80 doit atteindre le Master depuis Internet. Seuls les sous-domaines ayant une route reçoivent un certificat ; les routes wildcard ne sont pas couvertes. Attention aux limites Let's Encrypt (50 certificats par domaine enregistré et par semaine) si un domaine a beaucoup de routes.",
     "acmeModeLocal": "Un domaine résolu en interne (suffixe local ou zone DNS interne) est toujours en DNS-01 : il n'a pas de port 80 public pour la validation.",
     "certNone": "AUCUN",
-    "certNoneDesc": "Pas de TLS : le trafic est servi en HTTP clair"
+    "certNoneDesc": "Pas de TLS : le trafic est servi en HTTP clair",
+    "delegationCodeTitle": "Délégation chez votre fournisseur DNS — un CNAME par domaine public",
+    "routeExampleTitle": "Exemple de route",
+    "layer7": "Couche 7",
+    "layer4": "Couche 4"
   },
   "services": {
     "title": "Services",

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRightIcon, EllipsisVerticalIcon } from '@heroicons/react/24/outline';
@@ -41,13 +42,14 @@ function ActionButton({ action }: { action: Action }) {
 }
 
 function DetailButton({ to }: { to: string }) {
+  const { t } = useTranslation('common');
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
 
   return (
     <button
       onClick={() => navigate(to)}
-      title="Details"
+      title={t('common:details')}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="px-2.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 border transition-transform duration-100 active:scale-95 cursor-pointer"

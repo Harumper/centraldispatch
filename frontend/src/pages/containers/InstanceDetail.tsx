@@ -73,22 +73,22 @@ export default function InstanceDetail() {
   const updateMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => traefikApi.updateInstance(id!, data),
     onSuccess: () => {
-      toast.success('Instance updated');
+      toast.success(t('containers:toasts.updated'));
       setIsEditing(false);
       queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to update instance')),
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('containers:detail.updateFailedInstance'))),
   });
 
   const autoUpdateMutation = useMutation({
     mutationFn: (autoUpdate: boolean) => traefikApi.setAutoUpdate(id!, autoUpdate),
     onSuccess: (_res, autoUpdate) => {
-      toast.success(autoUpdate ? 'Auto-update enabled for this instance' : 'Auto-update disabled');
+      toast.success(autoUpdate ? t('containers:detail.autoUpdateEnabled') : t('containers:detail.autoUpdateDisabled'));
       queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
-    onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || 'Failed to update auto-update'),
+    onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || t('containers:detail.autoUpdateFailed')),
   });
 
   const startEditing = () => {
@@ -116,7 +116,7 @@ export default function InstanceDetail() {
         parentId: formData.parentId || null,
       });
     } catch (error) {
-      toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to update instance');
+      toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || t('containers:detail.updateFailedInstance'));
       return;
     }
     // W2: mode/level have a single edit surface (the WAF page) — only the
@@ -143,7 +143,7 @@ export default function InstanceDetail() {
       const res = await traefikApi.getConfigPreview(id!);
       setConfigPreview(res.data);
     } catch {
-      toast.error('Failed to load config');
+      toast.error(t('containers:detail.configLoadFailed'));
     } finally {
       setConfigLoading(false);
     }
@@ -152,13 +152,13 @@ export default function InstanceDetail() {
   const handleDelete = async () => {
     if (!instance) return;
     const message = deletionMessage({
-      intro: `Delete "${instance.name}"?`,
+      intro: t('containers:detail.deleteIntro', { name: instance.name }),
       notes: [
-        `The Traefik container "${instance.containerName}" and its generated configuration will be removed.`,
-        ...(instance.wafEnabled ? ['Its WAF container will be undeployed.'] : []),
+        t('containers:detail.deleteNoteContainer', { container: instance.containerName }),
+        ...(instance.wafEnabled ? [t('containers:detail.deleteNoteWaf')] : []),
       ],
     });
-    if (await confirm({ title: 'Delete instance', message, confirmLabel: 'Delete', variant: 'danger' })) {
+    if (await confirm({ title: t('containers:detail.deleteTitle'), message, confirmLabel: t('common:delete'), variant: 'danger' })) {
       deleteMutation.mutate(id!);
       navigate('/containers');
     }
@@ -166,13 +166,13 @@ export default function InstanceDetail() {
 
   const handleUpdate = async () => {
     if (!instance) return;
-    if (await confirm({ title: 'Update Traefik', message: `Update "${instance.name}" to latest version?\n\nThis will pull the latest image, stop, remove, and recreate the container.`, confirmLabel: 'Update', variant: 'warning' })) {
+    if (await confirm({ title: t('containers:detail.updateTitle'), message: t('containers:detail.updateConfirm', { name: instance.name }), confirmLabel: t('common:update'), variant: 'warning' })) {
       try {
         const res = await containerUpdatesApi.updateInstance(id!);
         const { jobId } = res.data as { jobId: string };
         setUpdateJobInfo({ jobId, mode: 'update' });
       } catch (error) {
-        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to start update');
+        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || t('containers:detail.updateStartFailed'));
       }
     }
   };
@@ -185,7 +185,7 @@ export default function InstanceDetail() {
         const res = await traefikApi.recreate(id!);
         setUpdateJobInfo({ jobId: res.data.jobId, mode: 'recreate' });
       } catch (error) {
-        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || 'Failed to start recreate');
+        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || t('containers:detail.recreateStartFailed'));
       }
     }
   };
@@ -259,7 +259,7 @@ export default function InstanceDetail() {
         ) : configPreview ? (
           <ConfigPreviewModal instance={instance} configPreview={configPreview} configLoading={false} onClose={noop} inline />
         ) : (
-          <div className="text-center py-12 text-content-secondary">Click tab to load config preview</div>
+          <div className="text-center py-12 text-content-secondary">{t('containers:detail.clickToLoadPreview')}</div>
         )
       )}
       {activeTab === 'customyaml' && instance.role === 'MASTER' && hasPermission('traefik:admin') && (

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, useRef, useMemo, useCallback, type UIEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import type { TraefikInstance } from '../../types/models';
 import type { LogEntry, LogFilter } from './LogUtils';
@@ -24,6 +25,7 @@ interface LogsModalProps {
 }
 
 export default function LogsModal({ instance, onClose }: LogsModalProps) {
+  const { t } = useTranslation(['containers']);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [isStreaming, setIsStreaming] = useState(true);
   const [autoScroll, setAutoScroll] = useState(true);
@@ -106,7 +108,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
             {
               type: 'error' as const,
               level: 'error' as const,
-              message: `Stream error: ${data.message}`,
+              message: t('containers:logs.streamError', { message: data.message }),
               id: `error-${Date.now()}`,
               timestamp: null,
             },
@@ -123,7 +125,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
     };
 
     eventSourceRef.current = eventSource;
-  }, [instance.id, buildLogEntry]);
+  }, [instance.id, buildLogEntry, t]);
 
   // Load initial logs on mount, clean up EventSource on unmount
   useEffect(() => {
@@ -175,7 +177,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
     logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const copyLogs = useCallback(() => copyText(filteredLogs.map(l => l.message).join('\n'), 'Logs copied to clipboard'), [filteredLogs]);
+  const copyLogs = useCallback(() => copyText(filteredLogs.map(l => l.message).join('\n'), t('containers:logs.copied')), [filteredLogs, t]);
 
   const downloadLogs = useCallback(() => {
     const text = filteredLogs.map(l => l.message).join('\n');
@@ -186,8 +188,8 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
     a.download = `${instance.containerName}-logs-${new Date().toISOString().slice(0, 10)}.log`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Logs downloaded');
-  }, [filteredLogs, instance.containerName]);
+    toast.success(t('containers:logs.downloaded'));
+  }, [filteredLogs, instance.containerName, t]);
 
   const clearLogs = useCallback(() => setLogs([]), []);
 

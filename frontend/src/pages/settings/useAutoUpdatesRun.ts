@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { containerUpdatesApi } from '../../services/api';
@@ -16,15 +17,16 @@ const MAX_POLLS = 600; // ~20 min
  * "Update all" (all-available) behave identically once started.
  */
 export function useAutoUpdatesRun(target: AutoUpdateTarget) {
+  const { t } = useTranslation(['settings']);
   const queryClient = useQueryClient();
   const [job, setJob] = useState<AutoUpdateJob | null>(null);
-  const label = target === 'all-available' ? 'Update all' : 'Auto-updates';
+  const label = target === 'all-available' ? t('settings:updates.labelUpdateAll') : t('settings:updates.labelAutoUpdates');
 
   const mutation = useMutation({
     mutationFn: async (): Promise<AutoUpdateJob | null> => {
       setJob(null);
       const { data } = await containerUpdatesApi.runAutoUpdates(target);
-      if (data.alreadyRunning) toast(`A run is already in progress — following it`);
+      if (data.alreadyRunning) toast(t('settings:updates.alreadyRunning'));
       let current: AutoUpdateJob | null = null;
       for (let i = 0; i < MAX_POLLS; i++) {
         const r: AxiosResponse<AutoUpdateJob> = await containerUpdatesApi.getAutoUpdatesJob(data.jobId);
@@ -36,12 +38,12 @@ export function useAutoUpdatesRun(target: AutoUpdateTarget) {
       return current;
     },
     onSuccess: (done: AutoUpdateJob | null) => {
-      if (done?.status === 'error') toast.error(`${label} run failed: ${done.error}`);
-      else toast.success(`${label} done: ${done?.updated ?? 0}/${done?.total ?? 0} instance(s) updated`);
+      if (done?.status === 'error') toast.error(t('settings:updates.runFailed', { label, error: done.error }));
+      else toast.success(t('settings:updates.runDone', { label, updated: done?.updated ?? 0, total: done?.total ?? 0 }));
       queryClient.invalidateQueries({ queryKey: ['container-update-status'] });
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
-    onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || `Failed to run ${label.toLowerCase()}`),
+    onError: (err: AxiosError<{ error?: string }>) => toast.error(err.response?.data?.error || t('settings:updates.runStartFailed', { label })),
   });
 
   const progressLabel = mutation.isPending && job?.status === 'running' && job.total > 0

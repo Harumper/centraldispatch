@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { CheckIcon } from '@heroicons/react/24/outline';
 
 interface StepperProps {
@@ -15,8 +16,9 @@ interface StepperProps {
  * Presentation only — the owner decides what "current" means and validates.
  */
 export default function Stepper({ steps, current, onSelect }: StepperProps) {
+  const { t } = useTranslation('common');
   return (
-    <ol className="flex items-center gap-2 mb-6" aria-label="steps">
+    <ol className="flex items-center gap-2 mb-6" aria-label={t('steps')}>
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;

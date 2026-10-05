@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import type { AcmeStatus } from '../../hooks/useAcmeStatus';
 
 /** Read-only recap of how certificates are issued (settings page). */
 export default function AcmeSummaryCard({ status }: { status?: AcmeStatus }) {
+  const { t } = useTranslation(['settings']);
   if (!status) return null;
   // A4: the challenge is per domain; the recap shows the DNS-01 emitter state and the mode split.
   const modes = status.certModes;
   const rows: Array<[string, string]> = [
-    ['DNS-01 (wildcard)', status.dns01Configured ? 'configured' : 'not configured'],
-    ['Domains by mode', modes ? `${modes.DNS_WILDCARD} DNS-01 · ${modes.HTTP_PER_HOST} HTTP-01` : '—'],
-    ['Account email', status.email || '—'],
-    ['Emission credential', status.credentialName ? `${status.credentialName} · ${status.credentialEndpoint}` : 'not selected'],
-    ['Hub zone', status.acmeDelegationZone || 'not configured'],
+    [t('settings:acmeSummary.dns01'), status.dns01Configured ? t('settings:acmeSummary.configured') : t('settings:acmeSummary.notConfigured')],
+    [t('settings:acmeSummary.domainsByMode'), modes ? t('settings:acmeSummary.modeSplit', { dns: modes.DNS_WILDCARD, http: modes.HTTP_PER_HOST }) : '—'],
+    [t('settings:acmeSummary.accountEmail'), status.email || '—'],
+    [t('settings:acmeSummary.emissionCredential'), status.credentialName ? `${status.credentialName} · ${status.credentialEndpoint}` : t('settings:acmeSummary.notSelected')],
+    [t('settings:acmeSummary.hubZone'), status.acmeDelegationZone || t('settings:acmeSummary.notConfigured')],
   ];
   return (
     <dl className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" data-testid="acme-summary">

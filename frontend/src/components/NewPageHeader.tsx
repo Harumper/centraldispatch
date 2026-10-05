@@ -29,7 +29,7 @@ export default function NewPageHeader({ title, description, icon: Icon, crumbs, 
   return (
     <div className="mb-8">
       {crumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-content-secondary mb-4">
+        <nav aria-label={t('breadcrumb')} className="flex items-center gap-1.5 text-sm text-content-secondary mb-4">
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center gap-1.5">
               {c.to ? (

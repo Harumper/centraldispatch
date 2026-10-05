@@ -23,15 +23,17 @@ interface LiveCertInfo {
   issuer?: string;
 }
 
-function certBadge(live: LiveCertInfo | undefined, hasTls: boolean) {
+type TFn = (key: string, opts?: Record<string, unknown>) => string;
+
+function certBadge(live: LiveCertInfo | undefined, hasTls: boolean, t: TFn) {
   if (!hasTls || !live) return null;
   if (!live.ok) {
-    return { tone: 'bg-red-500/20 text-red-300', label: 'cert error', title: live.error || 'unreachable' };
+    return { tone: 'bg-red-500/20 text-red-300', label: t('domains:routes.certError'), title: live.error || t('domains:routes.unreachable') };
   }
   const d = live.daysRemaining ?? 0;
-  if (d <= 0) return { tone: 'bg-red-500/20 text-red-300', label: 'expired', title: live.issuer };
-  if (d <= 30) return { tone: 'bg-amber-500/20 text-amber-300', label: `${d} d left`, title: live.issuer };
-  return { tone: 'bg-green-500/20 text-green-300', label: 'cert OK', title: `${live.issuer} • ${d} d left` };
+  if (d <= 0) return { tone: 'bg-red-500/20 text-red-300', label: t('domains:routes.certExpired'), title: live.issuer };
+  if (d <= 30) return { tone: 'bg-amber-500/20 text-amber-300', label: t('domains:routes.certDaysLeft', { count: d }), title: live.issuer };
+  return { tone: 'bg-green-500/20 text-green-300', label: t('domains:routes.certOk'), title: `${live.issuer} • ${t('domains:routes.certDaysLeft', { count: d })}` };
 }
 
 export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
@@ -50,7 +52,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
   const getRouteBackendUrl = (route: Route): string => {
     const j = route.service?.backends?.[0];
     if (j) return `${j.protocol}://${j.backend?.host || '?'}:${j.port}`;
-    return route.serviceUrl || 'No backend configured';
+    return route.serviceUrl || t('domains:routes.noBackend');
   };
 
   const goToService = (serviceId: string) => {
@@ -61,7 +63,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-content-secondary">
-          {domainRoutes.length} {t('common:routes').toLowerCase()}
+          {t('domains:routes.count', { count: domainRoutes.length })}
         </p>
         <p className="text-xs text-content-muted">
           {t('domains:routes.editInServices')}
@@ -71,7 +73,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
       {domainRoutes.length === 0 ? (
         <div className="text-center py-8">
           <GlobeAltIcon className="h-8 w-8 text-content-muted mx-auto mb-2" />
-          <p className="text-content-muted">No routes configured for this domain</p>
+          <p className="text-content-muted">{t('domains:routes.none')}</p>
           <button
             onClick={() => navigate('/services?add=true')}
             className="mt-2 text-primary-400 hover:text-primary-300 text-sm"
@@ -102,18 +104,18 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                       </span>
                     )}
                     {route.tlsEnabled ? (
-                      <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title="TLS enabled" />
+                      <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title={t('domains:routes.tlsEnabled')} />
                     ) : (
-                      <LockOpenIcon className="h-3.5 w-3.5 text-gray-500" title="No TLS" />
+                      <LockOpenIcon className="h-3.5 w-3.5 text-gray-500" title={t('domains:routes.noTls')} />
                     )}
                     {(() => {
-                      const b = certBadge(live, !!route.tlsEnabled && route.enabled);
+                      const b = certBadge(live, !!route.tlsEnabled && route.enabled, t);
                       return b ? (
                         <span className={`text-xs px-1.5 py-0.5 rounded ${b.tone}`} title={b.title}>{b.label}</span>
                       ) : null;
                     })()}
                     {!route.enabled && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">disabled</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">{t('domains:routes.disabledBadge')}</span>
                     )}
                   </div>
                   {route.service && (
@@ -123,7 +125,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                       title={t('domains:routes.editInServices')}
                     >
                       <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
-                      Edit
+                      {t('common:edit')}
                     </button>
                   )}
                 </div>

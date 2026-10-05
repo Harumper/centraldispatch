@@ -24,13 +24,13 @@ export default function InstanceActionButtons({ instance, running, pending, onSt
           <button onClick={() => onStop()} disabled={pending.stop}
             className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 disabled:opacity-50 transition-colors">
             <StopIcon className={`h-4 w-4 ${pending.stop ? 'animate-pulse' : ''}`} />
-            {pending.stop ? 'Stopping…' : t('containers:stop')}
+            {pending.stop ? t('containers:actions.stopping') : t('containers:stop')}
           </button>
         ) : instance.status === 'STOPPED' ? (
           <button onClick={() => onStart()} disabled={pending.start}
             className="flex items-center gap-2 px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 disabled:opacity-50 transition-colors">
             <PlayIcon className={`h-4 w-4 ${pending.start ? 'animate-pulse' : ''}`} />
-            {pending.start ? 'Starting…' : t('containers:start')}
+            {pending.start ? t('containers:actions.starting') : t('containers:start')}
           </button>
         ) : null}
         <button onClick={() => onDeploy()} disabled={pending.deploy} title={t('containers:deployHint')}
@@ -46,9 +46,9 @@ export default function InstanceActionButtons({ instance, running, pending, onSt
           <ArrowPathIcon className="h-4 w-4" /> {t('containers:recreate')}
         </button>
         <button onClick={() => onToggleAutoUpdate()} disabled={pending.autoUpdate}
-          title="Opt this instance in to the manual 'run auto-updates' action (master switch in Settings must also be on)"
+          title={t('containers:actions.autoUpdateTitle')}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg disabled:opacity-50 transition-colors ${instance.autoUpdate ? 'bg-primary-500/20 text-primary-300 hover:bg-primary-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/70'}`}>
-          <ArrowPathIcon className="h-4 w-4" /> Auto-update: {instance.autoUpdate ? 'On' : 'Off'}
+          <ArrowPathIcon className="h-4 w-4" /> {instance.autoUpdate ? t('containers:actions.autoUpdateOn') : t('containers:actions.autoUpdateOff')}
         </button>
       </div>
   );

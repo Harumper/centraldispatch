@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { type RefObject, type UIEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   PauseIcon,
   MagnifyingGlassIcon,
@@ -85,6 +86,7 @@ export default function LogViewer({
   onToggleLineNumbers,
   onToggleWrapLines,
 }: LogViewerProps) {
+  const { t } = useTranslation(['containers']);
   return (
     <>
       {/* Log lines */}
@@ -133,13 +135,13 @@ export default function LogViewer({
       <div className="flex items-center justify-between px-4 py-2 border-t border-border bg-surface-secondary/50 text-xs">
         <div className="flex items-center gap-4">
           <span className="text-content-secondary">
-            {filteredLogs.length} / {totalCount} lines
-            {searchQuery && ` matching "${searchQuery}"`}
+            {t('containers:logs.countOf', { filtered: filteredLogs.length, total: totalCount })}
+            {searchQuery && ` ${t('containers:logs.matching', { query: searchQuery })}`}
           </span>
           {isStreaming && (
             <span className="flex items-center gap-1.5 text-green-400">
               <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              Live
+              {t('containers:logs.live')}
             </span>
           )}
         </div>
@@ -152,7 +154,7 @@ export default function LogViewer({
               onChange={(e) => onToggleLineNumbers(e.target.checked)}
               className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500"
             />
-            Line numbers
+            {t('containers:logs.lineNumbers')}
           </label>
           <label className="flex items-center gap-1.5 text-content-secondary cursor-pointer hover:text-content-primary">
             <input
@@ -161,7 +163,7 @@ export default function LogViewer({
               onChange={(e) => onToggleWrapLines(e.target.checked)}
               className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500"
             />
-            Wrap lines
+            {t('containers:logs.wrapLines')}
           </label>
 
           {!autoScroll && (
@@ -170,7 +172,7 @@ export default function LogViewer({
               className="flex items-center gap-1 px-2 py-1 bg-primary-600 text-white rounded hover:bg-primary-500 transition-colors"
             >
               <ChevronDoubleDownIcon className="h-3 w-3" />
-              Scroll to bottom
+              {t('containers:logs.scrollToBottom')}
             </button>
           )}
         </div>
@@ -187,14 +189,15 @@ interface EmptyStateProps {
 }
 
 function EmptyState({ instanceStatus, searchQuery }: EmptyStateProps) {
+  const { t } = useTranslation(['containers']);
   if (instanceStatus !== 'RUNNING') {
     return (
       <div className="flex flex-col items-center justify-center h-full text-content-muted">
         <div className="w-16 h-16 mb-4 rounded-full bg-surface-secondary flex items-center justify-center">
           <PauseIcon className="h-8 w-8" />
         </div>
-        <p className="text-lg font-medium text-content-secondary">Container not running</p>
-        <p className="text-sm">Start the instance to see logs</p>
+        <p className="text-lg font-medium text-content-secondary">{t('containers:logs.notRunning')}</p>
+        <p className="text-sm">{t('containers:logs.notRunningHint')}</p>
       </div>
     );
   }
@@ -203,8 +206,8 @@ function EmptyState({ instanceStatus, searchQuery }: EmptyStateProps) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-content-muted">
         <MagnifyingGlassIcon className="h-12 w-12 mb-4 text-content-muted" />
-        <p className="text-lg font-medium text-content-secondary">No matches found</p>
-        <p className="text-sm">Try a different search term</p>
+        <p className="text-lg font-medium text-content-secondary">{t('containers:logs.noMatches')}</p>
+        <p className="text-sm">{t('containers:logs.noMatchesHint')}</p>
       </div>
     );
   }
@@ -214,8 +217,8 @@ function EmptyState({ instanceStatus, searchQuery }: EmptyStateProps) {
       <div className="w-16 h-16 mb-4 rounded-full bg-surface-secondary flex items-center justify-center">
         <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
       </div>
-      <p className="text-lg font-medium text-content-secondary">Waiting for logs...</p>
-      <p className="text-sm">Output will appear here</p>
+      <p className="text-lg font-medium text-content-secondary">{t('containers:logs.waiting')}</p>
+      <p className="text-sm">{t('containers:logs.waitingHint')}</p>
     </div>
   );
 }

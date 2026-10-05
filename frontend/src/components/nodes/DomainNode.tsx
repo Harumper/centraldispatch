@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { memo, useState } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import {
@@ -40,6 +41,7 @@ interface DomainNodeData {
 }
 
 function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
+  const { t } = useTranslation('canvas');
   const [expanded, setExpanded] = useState<boolean>(false);
 
   const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-green-500';
@@ -77,7 +79,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
           <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
           {data.localZone && (
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
-              Local DNS
+              {t('canvas:node.localDns')}
             </span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
@@ -106,7 +108,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
         {/* Not assigned warning */}
         {!data.traefikId && (
           <div className="mt-2 text-xs text-yellow-400 italic">
-            Not assigned
+            {t('canvas:node.notAssigned')}
           </div>
         )}
       </div>

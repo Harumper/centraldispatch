@@ -114,22 +114,22 @@ export default function DomainDetail() {
   const updateMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => domainApi.updateDomain(id!, data),
     onSuccess: () => {
-      toast.success('Domain updated');
+      toast.success(t('domains:detail.updated'));
       queryClient.invalidateQueries({ queryKey: ['domain', id] });
       queryClient.invalidateQueries({ queryKey: ['domains'] });
     },
     onError: (error: { response?: { data?: { error?: string } } }) =>
-      toast.error(error.response?.data?.error || 'Failed to update domain'),
+      toast.error(error.response?.data?.error || t('domains:detail.updateFailed')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: () => domainApi.deleteDomain(id!),
     onSuccess: () => {
-      toast.success('Domain deleted');
+      toast.success(t('domains:detail.deleted'));
       queryClient.invalidateQueries({ queryKey: ['domains'] });
       navigate('/domains');
     },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to delete domain')),
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:detail.deleteFailed'))),
   });
 
   const syncWildcardsMutation = useMutation({
@@ -137,16 +137,16 @@ export default function DomainDetail() {
     onSuccess: (res) => {
       const data = res.data as WildcardAnalysis & { added?: string[] };
       if (data.added?.length) {
-        toast.success(`Wildcards added: ${data.added.join(', ')}`);
+        toast.success(t('domains:detail.wildcardsAdded', { list: data.added.join(', ') }));
         setFormData(prev => ({ ...prev, wildcardSans: data.currentWildcards || prev.wildcardSans }));
         domainApi.analyzeWildcards(id!)
           .then((res) => setWildcardAnalysis(res.data))
           .catch(() => {});
       } else {
-        toast.success('Wildcards already up to date');
+        toast.success(t('domains:detail.wildcardsUpToDate'));
       }
     },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || 'Sync failed'),
+    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('domains:detail.syncFailed')),
   });
 
   const handleSubmit = (e: FormEvent) => {
@@ -165,17 +165,18 @@ export default function DomainDetail() {
   const handleDelete = async () => {
     if (!domain) return;
     if (await confirm({
-      title: 'Delete domain',
+      title: t('domains:detail.deleteTitle'),
       message: deletionMessage({
-        intro: `Delete "${domain.name}"?`,
+        intro: t('domains:detail.deleteIntro', { name: domain.name }),
         impacts: [
-          { count: domainRoutes.length, singular: 'route', effect: 'will be deleted (their services are kept)' },
-          { count: domain.records?.length ?? 0, singular: 'DNS record', effect: 'will be deleted' },
-          { count: domain.dynHost ? 1 : 0, singular: 'DynHost configuration', effect: 'will be deleted' },
+          { count: domainRoutes.length, singular: t('domains:detail.impactRoute'), plural: t('domains:detail.impactRoutes'), effect: t('domains:detail.effectRoutesDeleted') },
+          { count: domain.records?.length ?? 0, singular: t('domains:detail.impactRecord'), plural: t('domains:detail.impactRecords'), effect: t('domains:detail.effectDeleted') },
+          { count: domain.dynHost ? 1 : 0, singular: t('domains:detail.impactDynhost'), plural: t('domains:detail.impactDynhosts'), effect: t('domains:detail.effectDeleted') },
         ],
-        notes: domain.localZone ? ['The internal DNS zone is kept: remove it from the DNS tab if it is no longer needed.'] : [],
+        notes: domain.localZone ? [t('domains:detail.zoneKeptNote')] : [],
+        footer: t('domains:detail.cannotUndo'),
       }),
-      confirmLabel: 'Delete',
+      confirmLabel: t('common:delete'),
       variant: 'danger',
     })) {
       deleteMutation.mutate();
@@ -186,23 +187,23 @@ export default function DomainDetail() {
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!domain) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
-  const assignedInstance = domain.traefikId && instances ? (instances.find(i => i.id === domain.traefikId)?.name || 'Unknown instance') : null;
+  const assignedInstance = domain.traefikId && instances ? (instances.find(i => i.id === domain.traefikId)?.name || t('domains:detail.unknownInstance')) : null;
 
   return (
     <DetailLayout
       back={back}
       icon={<div className="p-3 rounded-xl bg-cyan-500/20"><GlobeAltIcon className="h-7 w-7 text-cyan-400" /></div>}
       title={domain.name}
-      subtitle={assignedInstance && <>Assigned to <span className="text-content-secondary">{assignedInstance}</span></>}
+      subtitle={assignedInstance && <>{t('domains:detail.assignedTo')} <span className="text-content-secondary">{assignedInstance}</span></>}
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
-        {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>}
+        {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t('domains:detail.localDnsBadge')}</span>}
         <LocalCheckBadge localZone={domain.localZone} localCheckStatus={domain.localCheckStatus} localCheckedAt={domain.localCheckedAt} onClick={() => setActiveTab('dns')} />
       </>}
       actions={
         <button onClick={() => setExportOpen(true)}
           className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors">
-          <ArrowDownTrayIcon className="h-4 w-4 mr-1.5" />Exporter…
+          <ArrowDownTrayIcon className="h-4 w-4 mr-1.5" />{t('domains:detail.export')}
         </button>
       }
       belowHeader={<ExportModal isOpen={exportOpen} onClose={() => setExportOpen(false)} lockedDomain={{ id: domain.id, name: domain.name }} hideFilters />}

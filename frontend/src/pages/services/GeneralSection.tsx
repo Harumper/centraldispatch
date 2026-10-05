@@ -101,9 +101,9 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
               <div>
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:general.environment')}</label>
                 <select value={form.environment} onChange={e => setService({ environment: e.target.value })} className={inputClass}>
-                  <option value="">{t('common:notSpecified')}</option><option value="production">Production</option>
-                  <option value="staging">Staging</option><option value="development">Development</option>
-                  <option value="testing">Testing</option>
+                  <option value="">{t('common:notSpecified')}</option><option value="production">{t('services:env.production')}</option>
+                  <option value="staging">{t('services:env.staging')}</option><option value="development">{t('services:env.development')}</option>
+                  <option value="testing">{t('services:env.testing')}</option>
                 </select>
               </div>
               <div>

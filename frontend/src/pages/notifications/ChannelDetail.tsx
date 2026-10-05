@@ -62,33 +62,33 @@ export default function ChannelDetail() {
     mutationFn: () => notificationsApi.testChannel(id!),
     onSuccess: (response) => {
       if (response.data.success) {
-        toast.success('Test notification sent successfully');
+        toast.success(t('notifications:toasts.testSent'));
       } else {
-        toast.error(`Test failed: ${response.data.error || 'Unknown error'}`);
+        toast.error(t('notifications:toasts.testFailed', { error: response.data.error || t('common:errors.unknown') }));
       }
       queryClient.invalidateQueries({ queryKey: ['notification-logs', id] });
     },
     onError: (err: { response?: { data?: { error?: string } } }) =>
-      toast.error(err.response?.data?.error || 'Failed to send test'),
+      toast.error(err.response?.data?.error || t('notifications:toasts.testSendFailed')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: () => notificationsApi.deleteChannel(id!),
     onSuccess: () => {
-      toast.success('Channel deleted');
+      toast.success(t('notifications:toasts.channelDeleted'));
       queryClient.invalidateQueries({ queryKey: ['notification-channels'] });
       navigate('/notifications');
     },
     onError: (err: { response?: { data?: { error?: string } } }) =>
-      toast.error(err.response?.data?.error || 'Failed to delete'),
+      toast.error(err.response?.data?.error || t('notifications:toasts.deleteFailed')),
   });
 
   const handleDelete = async () => {
     if (!channel) return;
     if (await confirm({
-      title: 'Delete Channel',
-      message: `Delete channel "${channel.name}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t('notifications:deleteModal.title'),
+      message: t('notifications:deleteModal.message', { name: channel.name }),
+      confirmLabel: t('common:delete'),
       variant: 'danger',
     })) {
       deleteMutation.mutate();
@@ -111,9 +111,9 @@ export default function ChannelDetail() {
       badges={<>
         <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
         {channel.enabled ? (
-          <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 border border-green-500/50">Active</span>
+          <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 border border-green-500/50">{t('common:status.active')}</span>
         ) : (
-          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary border border-border">Disabled</span>
+          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary border border-border">{t('common:disabled')}</span>
         )}
       </>}
       actions={
@@ -143,8 +143,8 @@ export default function ChannelDetail() {
           <div className="border border-red-500/20 rounded-lg p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-content-secondary">Delete this channel</p>
-                <p className="text-xs text-content-muted mt-0.5">This action cannot be undone. All logs for this channel will also be deleted.</p>
+                <p className="text-sm text-content-secondary">{t('notifications:advanced.deleteChannel')}</p>
+                <p className="text-xs text-content-muted mt-0.5">{t('notifications:advanced.deleteWarning')}</p>
               </div>
               <button onClick={handleDelete} disabled={deleteMutation.isPending}
                 className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors">

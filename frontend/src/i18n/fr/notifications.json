@@ -95,5 +95,40 @@
     "failedSave": "Échec de l'enregistrement du canal",
     "updateChannel": "Mettre à jour le canal",
     "createChannel": "Créer le canal"
+  },
+  "toasts": {
+    "testSent": "Notification de test envoyée",
+    "testFailed": "Échec du test : {{error}}",
+    "testSendFailed": "Échec de l'envoi du test",
+    "channelDeleted": "Canal supprimé",
+    "deleteFailed": "Échec de la suppression"
+  },
+  "deleteModal": {
+    "title": "Supprimer le canal",
+    "message": "Supprimer le canal « {{name}} » ? Cette action est irréversible."
+  },
+  "advanced": {
+    "deleteChannel": "Supprimer ce canal",
+    "deleteWarning": "Cette action est irréversible. Tous les journaux de ce canal seront aussi supprimés."
+  },
+  "sidebar": {
+    "recentActivity": "Activité récente",
+    "showLess": "Voir moins",
+    "showAll": "Tout voir",
+    "unknownChannel": "Inconnu",
+    "noRecentActivity": "Aucune activité récente",
+    "availableEvents": "Événements disponibles"
+  },
+  "stats": {
+    "channels": "Canaux",
+    "enabled": "activés",
+    "sent": "Envoyées",
+    "totalNotifications": "notifications au total",
+    "successRate": "Taux de succès",
+    "successful": "{{count}} réussies",
+    "failed": "Échecs",
+    "notifications": "notifications",
+    "events": "Événements",
+    "eventTypes": "types d’événements disponibles"
   }
 }

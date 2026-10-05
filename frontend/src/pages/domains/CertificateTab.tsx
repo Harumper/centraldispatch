@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { certificateApi, settingsApi } from '../../services/api';
 import CertModeSelector from './CertModeSelector';
 import IssuanceModeSelector from './IssuanceModeSelector';
@@ -30,9 +31,10 @@ interface CertificateTabProps {
   onSaveCertConfig: () => void;
 }
 
-const CERT_TYPES: { value: CertificateType; label: string; desc: string; recommended?: boolean }[] = [
-  { value: 'LETSENCRYPT', label: "Let's Encrypt", desc: 'Automatic certificate, publicly trusted. Pair with split-DNS for LAN-only setups (see Documentation → Local DNS).', recommended: true },
-  { value: 'NONE', label: 'None', desc: 'No TLS certificate' },
+// Labels: "Let's Encrypt" is a proper noun; NONE resolves to common:none at render time.
+const CERT_TYPES: { value: CertificateType; label: string; descKey: string; recommended?: boolean }[] = [
+  { value: 'LETSENCRYPT', label: "Let's Encrypt", descKey: 'domains:certificate.letsencryptDesc', recommended: true },
+  { value: 'NONE', label: '', descKey: 'domains:certificate.noneDesc' },
 ];
 
 const CERT_COLORS: Record<CertificateType, string> = {
@@ -44,6 +46,8 @@ const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounde
 const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
 
 export default function CertificateTab({ domain, routes = [], formData, setFormData, wildcardAnalysis, isAnalyzingWildcards, onSyncWildcards, isSyncingWildcards, onSaveCertConfig }: CertificateTabProps) {
+  const { t } = useTranslation(['domains', 'common']);
+  const certTypeLabel = (ct: { value: CertificateType; label: string }) => ct.label || t('common:none');
   // Live TLS handshake — works for any cert type. Cached 60 s to avoid hammering.
   const liveCert = useQuery<LiveCertInfo>({
     queryKey: ['domain-live-cert', domain?.id],
@@ -72,21 +76,21 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
     <div className="space-y-8">
       {/* Certificate Type Config */}
       <section className="border-b border-gray-700 pb-6">
-        <h4 className={sectionTitle}>Certificate Configuration</h4>
+        <h4 className={sectionTitle}>{t('domains:certificate.certificateConfig')}</h4>
         <div className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Certificate Type</label>
+            <label className="block text-sm text-gray-400 mb-1">{t('domains:certificate.certificateType')}</label>
             <select value={formData.certificateType}
               onChange={e => setFormData({ ...formData, certificateType: e.target.value as CertificateType })}
               className={inputClass}>
-              {CERT_TYPES.map(t => (
-                <option key={t.value} value={t.value}>
-                  {t.label}{t.recommended ? '  ⭐ recommended' : ''}
+              {CERT_TYPES.map(ct => (
+                <option key={ct.value} value={ct.value}>
+                  {certTypeLabel(ct)}{ct.recommended ? `  ⭐ ${t('domains:certMode.recommended')}` : ''}
                 </option>
               ))}
             </select>
             <p className="text-xs text-gray-500 mt-1">
-              {CERT_TYPES.find(t => t.value === formData.certificateType)?.desc}
+              {t(CERT_TYPES.find(ct => ct.value === formData.certificateType)?.descKey ?? '')}
             </p>
           </div>
           {formData.certificateType === 'LETSENCRYPT' && (
@@ -105,7 +109,7 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
           <div className="flex justify-end">
             <button type="button" onClick={onSaveCertConfig}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white transition-colors">
-              Save Certificate Config
+              {t('domains:certificate.saveConfig')}
             </button>
           </div>
         </div>
@@ -113,13 +117,13 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
 
       {/* Certificate Status & Actions */}
       <section>
-        <h4 className={sectionTitle}>Certificate Status</h4>
+        <h4 className={sectionTitle}>{t('domains:certificate.certificateStatus')}</h4>
         <div className="mt-4 space-y-4">
           <div className="bg-gray-700/50 rounded-lg p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-400">Type</span>
+              <span className="text-sm text-gray-400">{t('domains:certificate.type')}</span>
               <span className={`px-2 py-1 rounded text-sm ${CERT_COLORS[domain.certificateType]}`}>
-                {CERT_TYPES.find(t => t.value === domain.certificateType)?.label}
+                {(() => { const ct = CERT_TYPES.find(c => c.value === domain.certificateType); return ct ? certTypeLabel(ct) : null; })()}
               </span>
             </div>
           </div>
@@ -141,7 +145,7 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
           )}
           {domain.certificateType === 'NONE' && (
             <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
-              <p className="text-sm text-gray-400">No TLS — traffic will be unencrypted.</p>
+              <p className="text-sm text-gray-400">{t('domains:certificate.noTls')}</p>
             </div>
           )}
         </div>

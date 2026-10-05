@@ -18,7 +18,7 @@ interface WafSummaryTabProps {
  * No mutation lives here.
  */
 export default function WafSummaryTab({ instance }: WafSummaryTabProps) {
-  const { t } = useTranslation(['containers']);
+  const { t } = useTranslation(['containers', 'waf']);
   const statusQuery = useWafStatus(instance.id, instance.wafEnabled);
   const manageLink = (
     <Link to={`/waf/${instance.id}`}
@@ -47,12 +47,12 @@ export default function WafSummaryTab({ instance }: WafSummaryTabProps) {
           </div>
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h3 className="text-lg font-semibold text-content-primary">Web Application Firewall</h3>
+              <h3 className="text-lg font-semibold text-content-primary">{t('waf:overview.title')}</h3>
               <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={statusQuery.data?.status} />
             </div>
             <p className="text-sm text-content-secondary">
               {instance.wafContainerName
-                ? <>Container: <span className="text-content-primary font-medium">{instance.wafContainerName}</span></>
+                ? <>{t('containers:waf.container')}: <span className="text-content-primary font-medium">{instance.wafContainerName}</span></>
                 : t('containers:waf.statusNotDeployed')}
             </p>
           </div>

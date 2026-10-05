@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { ConfirmContext, type ConfirmOptions } from '../hooks/useConfirm';
@@ -57,6 +58,7 @@ interface ConfirmDialogProps {
 }
 
 function ConfirmDialog({ options, variant, onConfirm, onCancel }: ConfirmDialogProps) {
+  const { t } = useTranslation('common');
   const dialogRef = useFocusTrap<HTMLDivElement>(true, onCancel);
   const titleId = 'confirm-dialog-title';
   const descId = 'confirm-dialog-desc';
@@ -77,7 +79,7 @@ function ConfirmDialog({ options, variant, onConfirm, onCancel }: ConfirmDialogP
           </div>
           <div className="flex-1">
             <h3 id={titleId} className="text-lg font-semibold text-content-primary">
-              {options.title || 'Confirm'}
+              {options.title || t('confirm')}
             </h3>
             <p id={descId} className="text-content-secondary text-sm mt-2 whitespace-pre-line">
               {options.message}
@@ -85,7 +87,7 @@ function ConfirmDialog({ options, variant, onConfirm, onCancel }: ConfirmDialogP
           </div>
           <button
             onClick={onCancel}
-            aria-label="Close dialog"
+            aria-label={t('close')}
             className="p-1 text-content-secondary hover:text-content-primary"
           >
             <XMarkIcon className="h-5 w-5" aria-hidden="true" />
@@ -96,13 +98,13 @@ function ConfirmDialog({ options, variant, onConfirm, onCancel }: ConfirmDialogP
             onClick={onCancel}
             className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors"
           >
-            {options.cancelLabel || 'Cancel'}
+            {options.cancelLabel || t('cancel')}
           </button>
           <button
             onClick={onConfirm}
             className={`px-4 py-2 text-content-primary rounded-lg transition-colors ${variant.btn}`}
           >
-            {options.confirmLabel || 'Confirm'}
+            {options.confirmLabel || t('confirm')}
           </button>
         </div>
       </div>

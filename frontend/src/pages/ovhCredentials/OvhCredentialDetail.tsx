@@ -57,24 +57,24 @@ export default function OvhCredentialDetail() {
 
   const updateMutation = useMutation<AxiosResponse, AxiosError<{ error?: string }>, Record<string, unknown>>({
     mutationFn: (data) => ovhApi.updateCredential(id!, data),
-    onSuccess: () => { toast.success('Credential updated'); refreshQueries(); setIsEditing(false); },
-    onError: (e) => toast.error(e.response?.data?.error || 'Failed to update'),
+    onSuccess: () => { toast.success(t('ovh:detail.updated')); refreshQueries(); setIsEditing(false); },
+    onError: (e) => toast.error(e.response?.data?.error || t('ovh:detail.updateFailed')),
   });
 
   const testMutation = useMutation({
     mutationFn: () => ovhApi.testConnection(id!),
     onSuccess: (r: AxiosResponse<{ success: boolean; message?: string }>) => {
-      if (r.data.success) toast.success('Connection successful');
-      else toast.error(r.data.message || 'Connection failed');
+      if (r.data.success) toast.success(t('ovh:detail.connectionOk'));
+      else toast.error(r.data.message || t('ovh:detail.connectionFailed'));
       refreshQueries();
     },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Test failed'),
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('ovh:detail.testFailed')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: () => ovhApi.deleteCredential(id!),
-    onSuccess: () => { toast.success('Credential deleted'); refreshQueries(); navigate('/ovh'); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Failed to delete'),
+    onSuccess: () => { toast.success(t('ovh:detail.deleted')); refreshQueries(); navigate('/ovh'); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('ovh:detail.deleteFailed')),
   });
 
   const startEditing = () => {
@@ -93,7 +93,7 @@ export default function OvhCredentialDetail() {
 
   const saveSecrets = () => {
     if (!secrets.appKey || !secrets.appSecret || !secrets.consumerKey) {
-      toast.error('All three secret fields are required');
+      toast.error(t('ovh:detail.secretsRequired'));
       return;
     }
     updateMutation.mutate(secrets);
@@ -105,7 +105,7 @@ export default function OvhCredentialDetail() {
     const domainCount = credential.domains.length;
     if (isHub) { toast.error(t('ovh:advanced.hubBlocked')); return; }
     if (domainCount > 0) { toast.error(t('ovh:advanced.unlinkDomainsFirst')); return; }
-    if (await confirm({ title: 'Delete Credential', message: deletionMessage({ intro: `Delete "${credential.name}"?` }), confirmLabel: 'Delete', variant: 'danger' })) {
+    if (await confirm({ title: t('ovh:detail.deleteConfirmTitle'), message: deletionMessage({ intro: t('ovh:detail.deleteIntro', { name: credential.name }), footer: t('ovh:detail.cannotUndo') }), confirmLabel: t('common:delete'), variant: 'danger' })) {
       deleteMutation.mutate();
     }
   };
@@ -125,9 +125,9 @@ export default function OvhCredentialDetail() {
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${credential.endpoint ?? 'ovh-eu'}`}</span>
         {credential.isActive ? (
-          <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />Active</span>
+          <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />{t('common:status.active')}</span>
         ) : (
-          <span className="flex items-center text-xs text-red-400"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />Inactive</span>
+          <span className="flex items-center text-xs text-red-400"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />{t('common:status.inactive')}</span>
         )}
       </>}
       actions={
@@ -170,18 +170,19 @@ interface DomainsTabProps {
 }
 
 function DomainsTab({ domains, navigate }: DomainsTabProps) {
+  const { t } = useTranslation(['ovh']);
   if (!domains.length) {
     return (
       <div className="text-center py-12">
         <GlobeAltIcon className="h-10 w-10 text-content-muted mx-auto mb-3" />
-        <p className="text-content-secondary">No domain uses this credential</p>
-        <p className="text-sm text-content-muted mt-1">A domain uses a credential only for a DynHost in OVH_API mode (domain → DynHost tab). ACME uses the hub credential from Settings → ACME.</p>
+        <p className="text-content-secondary">{t('ovh:detail.noDomains')}</p>
+        <p className="text-sm text-content-muted mt-1">{t('ovh:detail.noDomainsHint')}</p>
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">Domains using it (DynHost OVH_API)</h3>
+      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('ovh:general.domains')}</h3>
       {domains.map((d) => (
         <button key={d.id} onClick={() => navigate(`/domains/${d.id}`)}
           className="w-full flex items-center justify-between p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/50 transition-colors text-left">
@@ -213,17 +214,17 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
         <div>
           <label className="block text-sm text-content-secondary mb-1">{t('ovh:secrets.appKey')}</label>
           <input type="text" value={secrets.appKey} onChange={e => setSecrets({ ...secrets, appKey: e.target.value })}
-            placeholder="Enter new app key" className={INPUT_CLS} />
+            placeholder={t('ovh:secrets.appKeyPlaceholder')} className={INPUT_CLS} />
         </div>
         <div>
           <label className="block text-sm text-content-secondary mb-1">{t('ovh:secrets.appSecret')}</label>
           <input type="password" value={secrets.appSecret} onChange={e => setSecrets({ ...secrets, appSecret: e.target.value })}
-            placeholder="Enter new app secret" className={INPUT_CLS} />
+            placeholder={t('ovh:secrets.appSecretPlaceholder')} className={INPUT_CLS} />
         </div>
         <div>
           <label className="block text-sm text-content-secondary mb-1">{t('ovh:secrets.consumerKey')}</label>
           <input type="password" value={secrets.consumerKey} onChange={e => setSecrets({ ...secrets, consumerKey: e.target.value })}
-            placeholder="Enter new consumer key" className={INPUT_CLS} />
+            placeholder={t('ovh:secrets.consumerKeyPlaceholder')} className={INPUT_CLS} />
         </div>
       </div>
       <div className="flex justify-end">
@@ -252,7 +253,7 @@ function AdvancedTab({ domainCount, isHub, onDelete }: AdvancedTabProps) {
             <p className="text-sm text-content-secondary">{t('ovh:advanced.deleteCredential')}</p>
             {isHub && <p className="text-xs text-red-400 mt-0.5" role="alert">{t('ovh:advanced.hubBlocked')}</p>}
             {domainCount > 0 && <p className="text-xs text-yellow-400 mt-0.5">{t('ovh:advanced.unlinkDomainsFirst', { count: domainCount })}</p>}
-            {!blocked && <p className="text-xs text-content-muted mt-0.5">This action cannot be undone.</p>}
+            {!blocked && <p className="text-xs text-content-muted mt-0.5">{t('ovh:advanced.cannotUndo')}</p>}
           </div>
           <button onClick={onDelete} disabled={blocked}
             className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">

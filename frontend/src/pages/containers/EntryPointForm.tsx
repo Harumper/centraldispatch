@@ -4,6 +4,7 @@
  * mutations, the list and the open/close state.
  */
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { EntryPointFormData } from '../../types/forms';
 import type { TransportProtocol, RoutingMode } from '../../types/models';
 import { INPUT_CLASS_BARE } from '../../lib/ui';
@@ -17,17 +18,18 @@ interface Props {
 }
 
 export default function EntryPointForm({ epFormData, setEpFormData, editing, onSubmit, onCancel }: Props) {
+  const { t } = useTranslation(['containers', 'common']);
   return (
             <form onSubmit={onSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-content-secondary mb-1">Name</label>
+                  <label className="block text-sm text-content-secondary mb-1">{t('containers:entryPoints.name')}</label>
                   <input type="text" value={epFormData.name}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, name: e.target.value })}
                     placeholder="web, websecure" className={INPUT_CLASS_BARE} required />
                 </div>
                 <div>
-                  <label className="block text-sm text-content-secondary mb-1">Port</label>
+                  <label className="block text-sm text-content-secondary mb-1">{t('containers:entryPoints.port')}</label>
                   <input type="number" value={epFormData.port}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, port: e.target.value === '' ? '' : parseInt(e.target.value) })}
                     className={INPUT_CLASS_BARE} required />
@@ -35,7 +37,7 @@ export default function EntryPointForm({ epFormData, setEpFormData, editing, onS
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-content-secondary mb-1">Transport</label>
+                  <label className="block text-sm text-content-secondary mb-1">{t('containers:entryPoints.transport')}</label>
                   <select value={epFormData.transport}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEpFormData({ ...epFormData, transport: e.target.value as TransportProtocol })}
                     className={INPUT_CLASS_BARE}>
@@ -43,12 +45,12 @@ export default function EntryPointForm({ epFormData, setEpFormData, editing, onS
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-content-secondary mb-1">Routing</label>
+                  <label className="block text-sm text-content-secondary mb-1">{t('containers:entryPoints.routing')}</label>
                   <select value={epFormData.routingMode}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setEpFormData({ ...epFormData, routingMode: e.target.value as RoutingMode })}
                     className={INPUT_CLASS_BARE}>
                     <option value="HTTP">HTTP</option><option value="HTTPS">HTTPS</option>
-                    <option value="TCP_PASSTHROUGH">TCP Passthrough</option><option value="UDP_PASSTHROUGH">UDP Passthrough</option>
+                    <option value="TCP_PASSTHROUGH">{t('containers:entryPoints.tcpPassthrough')}</option><option value="UDP_PASSTHROUGH">{t('containers:entryPoints.udpPassthrough')}</option>
                   </select>
                 </div>
               </div>
@@ -61,17 +63,17 @@ export default function EntryPointForm({ epFormData, setEpFormData, editing, onS
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={epFormData.proxyProtocol}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpFormData({ ...epFormData, proxyProtocol: e.target.checked })}
-                    className="rounded bg-surface-tertiary border-border-secondary" /><span className="text-sm text-content-secondary">Proxy Protocol</span>
+                    className="rounded bg-surface-tertiary border-border-secondary" /><span className="text-sm text-content-secondary">{t('containers:entryPoints.proxyProtocol')}</span>
                 </label>
               </div>
               {(epFormData.routingMode === 'HTTP' || epFormData.routingMode === 'HTTPS') && (
                 <div>
-                  <label className="block text-sm text-content-secondary mb-1">Responding timeouts (seconds, 0 = unlimited)</label>
+                  <label className="block text-sm text-content-secondary mb-1">{t('containers:entryPoints.timeouts')}</label>
                   <div className="grid grid-cols-3 gap-4">
                     {([
-                      ['readTimeoutSec', 'Read (uploads)'],
-                      ['writeTimeoutSec', 'Write (responses)'],
-                      ['idleTimeoutSec', 'Idle (keep-alive)'],
+                      ['readTimeoutSec', t('containers:entryPoints.readTimeout')],
+                      ['writeTimeoutSec', t('containers:entryPoints.writeTimeout')],
+                      ['idleTimeoutSec', t('containers:entryPoints.idleTimeout')],
                     ] as const).map(([key, label]) => (
                       <div key={key}>
                         <label className="block text-xs text-content-muted mb-1">{label}</label>
@@ -81,14 +83,14 @@ export default function EntryPointForm({ epFormData, setEpFormData, editing, onS
                       </div>
                     ))}
                   </div>
-                  <p className="text-xs text-content-muted mt-1">Read timeout must exceed your longest upload (e.g. docker push of a large layer). Traefik defaults: 60 / 0 / 180.</p>
+                  <p className="text-xs text-content-muted mt-1">{t('containers:entryPoints.timeoutHint')}</p>
                 </div>
               )}
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={onCancel}
-                  className="px-4 py-2 text-content-secondary hover:text-content-primary">Cancel</button>
+                  className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
                 <button type="submit" className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white">
-                  {editing ? 'Update' : 'Create'}
+                  {editing ? t('common:update') : t('common:create')}
                 </button>
               </div>
             </form>

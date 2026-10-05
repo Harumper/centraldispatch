@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
+
 interface DiffEntry {
   type: string;
   status: 'added' | 'removed' | 'modified' | 'unchanged';
@@ -22,19 +24,20 @@ const COLORS = {
 const ICONS = { added: '+', removed: '−', modified: '~', unchanged: '=' } as const;
 
 export default function DiffPreview({ diff, onClose }: { diff: DiffResult; onClose: () => void }) {
+  const { t } = useTranslation(['settings']);
   const visible = diff.entries.filter(e => e.status !== 'unchanged');
   return (
     <div className="bg-surface-tertiary/50 rounded-lg p-4 border border-border-secondary">
-      <h3 className="text-content-primary font-medium mb-3">Diff vs current state</h3>
+      <h3 className="text-content-primary font-medium mb-3">{t('settings:diff.title')}</h3>
       <div className="grid grid-cols-4 gap-3 mb-4">
-        <Stat label="Added" value={diff.summary.added} color="text-green-400" />
-        <Stat label="Removed" value={diff.summary.removed} color="text-red-400" />
-        <Stat label="Modified" value={diff.summary.modified} color="text-yellow-400" />
-        <Stat label="Unchanged" value={diff.summary.unchanged} color="text-content-muted" />
+        <Stat label={t('settings:diff.added')} value={diff.summary.added} color="text-green-400" />
+        <Stat label={t('settings:diff.removed')} value={diff.summary.removed} color="text-red-400" />
+        <Stat label={t('settings:diff.modified')} value={diff.summary.modified} color="text-yellow-400" />
+        <Stat label={t('settings:diff.unchanged')} value={diff.summary.unchanged} color="text-content-muted" />
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-sm text-content-secondary">No differences.</p>
+        <p className="text-sm text-content-secondary">{t('settings:diff.none')}</p>
       ) : (
         <div className="space-y-1 max-h-80 overflow-y-auto font-mono text-xs">
           {visible.map((e, i) => (
@@ -52,7 +55,7 @@ export default function DiffPreview({ diff, onClose }: { diff: DiffResult; onClo
       )}
 
       <button onClick={onClose} className="mt-3 text-sm text-content-secondary hover:text-content-primary">
-        Close diff
+        {t('settings:diff.close')}
       </button>
     </div>
   );

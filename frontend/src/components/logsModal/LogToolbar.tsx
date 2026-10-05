@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   XMarkIcon,
   ArrowPathIcon,
@@ -51,6 +52,7 @@ export default function LogToolbar({
   onClear,
   onClose,
 }: LogToolbarProps) {
+  const { t } = useTranslation(['containers', 'common']);
   return (
     <div className="flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800/50">
       <div className="flex items-center gap-4">
@@ -70,12 +72,12 @@ export default function LogToolbar({
 
         {/* Stats */}
         <div className="flex items-center gap-3 text-xs">
-          <span className="text-gray-400">{stats.total} lines</span>
+          <span className="text-gray-400">{t('containers:logs.linesCount', { count: stats.total })}</span>
           {stats.errors > 0 && (
-            <span className="text-red-400">{stats.errors} errors</span>
+            <span className="text-red-400">{t('containers:logs.errorsCount', { count: stats.errors })}</span>
           )}
           {stats.warnings > 0 && (
-            <span className="text-yellow-400">{stats.warnings} warnings</span>
+            <span className="text-yellow-400">{t('containers:logs.warningsCount', { count: stats.warnings })}</span>
           )}
         </div>
       </div>
@@ -89,7 +91,7 @@ export default function LogToolbar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search... (Ctrl+F)"
+            placeholder={t('containers:logs.searchShortcut')}
             className="pl-9 pr-3 py-1.5 w-48 bg-gray-800 border border-gray-600 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-64 transition-all"
           />
           {searchQuery && (
@@ -109,11 +111,11 @@ export default function LogToolbar({
             onChange={(e) => onFilterChange(e.target.value as LogFilter)}
             className="appearance-none pl-8 pr-8 py-1.5 bg-gray-800 border border-gray-600 rounded-lg text-sm text-white focus:outline-none focus:border-primary-500"
           >
-            <option value="all">All</option>
+            <option value="all">{t('common:all')}</option>
             <option value="stdout">Stdout</option>
             <option value="stderr">Stderr</option>
-            <option value="error">Errors</option>
-            <option value="warn">Warnings</option>
+            <option value="error">{t('containers:logs.errorsFilter')}</option>
+            <option value="warn">{t('containers:logs.warningsFilter')}</option>
           </select>
           <FunnelIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
         </div>
@@ -128,17 +130,17 @@ export default function LogToolbar({
               ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
               : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
           }`}
-          title={isStreaming ? 'Pause stream' : 'Resume stream'}
+          title={isStreaming ? t('containers:logs.pauseStream') : t('containers:logs.resumeStream')}
         >
           {isStreaming ? (
             <>
               <PauseIcon className="h-4 w-4" />
-              <span>Pause</span>
+              <span>{t('containers:logs.pause')}</span>
             </>
           ) : (
             <>
               <PlayIcon className="h-4 w-4" />
-              <span>Resume</span>
+              <span>{t('containers:logs.resume')}</span>
             </>
           )}
         </button>
@@ -147,7 +149,7 @@ export default function LogToolbar({
         <button
           onClick={onReload}
           className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
-          title="Reload logs"
+          title={t('containers:logs.reload')}
         >
           <ArrowPathIcon className="h-4 w-4" />
         </button>
@@ -156,7 +158,7 @@ export default function LogToolbar({
         <button
           onClick={onCopy}
           className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
-          title="Copy logs"
+          title={t('containers:logs.copy')}
         >
           <DocumentDuplicateIcon className="h-4 w-4" />
         </button>
@@ -165,7 +167,7 @@ export default function LogToolbar({
         <button
           onClick={onDownload}
           className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
-          title="Download logs"
+          title={t('containers:logs.download')}
         >
           <ArrowDownTrayIcon className="h-4 w-4" />
         </button>
@@ -174,7 +176,7 @@ export default function LogToolbar({
         <button
           onClick={onClear}
           className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
-          title="Clear logs"
+          title={t('containers:logs.clear')}
         >
           <TrashIcon className="h-4 w-4" />
         </button>
@@ -185,7 +187,7 @@ export default function LogToolbar({
         <button
           onClick={onClose}
           className="p-2 text-gray-400 hover:text-white transition-colors"
-          title="Close (Esc)"
+          title={t('containers:logs.closeEsc')}
         >
           <XMarkIcon className="h-5 w-5" />
         </button>

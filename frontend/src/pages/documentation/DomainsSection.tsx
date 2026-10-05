@@ -47,7 +47,7 @@ export default function DomainsSection() {
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.acmeTitle')}</h3>
         <p className="text-gray-400 mb-3">{t('docs:domains.acmeDesc')}</p>
-        <CodeBlock title="Delegation at your DNS provider — one CNAME per public domain">
+        <CodeBlock title={t('docs:domains.delegationCodeTitle')}>
 {`_acme-challenge.lab.example.com.  CNAME  _acme-challenge.hub-zone.net.`}
         </CodeBlock>
         <Bullets keys={['acmeBullet1', 'acmeBullet2', 'acmeBullet3', 'acmeBullet4', 'acmeBullet5']} />
@@ -58,7 +58,7 @@ export default function DomainsSection() {
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.routes')}</h3>
         <p className="text-gray-400 mb-3">{t('docs:domains.routesDesc')}</p>
-        <CodeBlock title="Route example">
+        <CodeBlock title={t('docs:domains.routeExampleTitle')}>
 {`Route: api-route
 ├── Domain: example.com
 ├── Subdomain: api                 → Host(\`api.example.com\`)
@@ -82,15 +82,15 @@ Result: https://api.example.com/v1/* -> http://10.0.20.5:3000/*`}
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700 text-center">
             <div className="text-lg font-bold text-cyan-400">HTTP</div>
-            <div className="text-xs text-gray-500">Layer 7</div>
+            <div className="text-xs text-gray-500">{t('docs:domains.layer7')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700 text-center">
             <div className="text-lg font-bold text-amber-400">TCP</div>
-            <div className="text-xs text-gray-500">Layer 4</div>
+            <div className="text-xs text-gray-500">{t('docs:domains.layer4')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700 text-center">
             <div className="text-lg font-bold text-purple-400">UDP</div>
-            <div className="text-xs text-gray-500">Layer 4</div>
+            <div className="text-xs text-gray-500">{t('docs:domains.layer4')}</div>
           </div>
         </div>
       </div>

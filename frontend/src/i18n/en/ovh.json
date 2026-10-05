@@ -28,7 +28,10 @@
     "appSecret": "Application Secret",
     "consumerKey": "Consumer Key",
     "allFieldsRequired": "All fields are required",
-    "saveSecrets": "Save Secrets"
+    "saveSecrets": "Save Secrets",
+    "appKeyPlaceholder": "Enter new app key",
+    "appSecretPlaceholder": "Enter new app secret",
+    "consumerKeyPlaceholder": "Enter new consumer key"
   },
   "newCredential": "New Credential",
   "newCredentialDescription": "Add a DNS provider credential (OVH or Cloudflare)",
@@ -51,7 +54,8 @@
   "advanced": {
     "deleteCredential": "Delete Credential",
     "unlinkDomainsFirst": "Used by the DynHost (OVH_API) of {{count}} domain(s): switch their DynHost or pick another credential in each domain’s DynHost tab before deleting.",
-    "hubBlocked": "This credential is the ACME emission credential (hub): deleting it would stop every certificate issuance and renewal. Select another credential in Settings → ACME first."
+    "hubBlocked": "This credential is the ACME emission credential (hub): deleting it would stop every certificate issuance and renewal. Select another credential in Settings → ACME first.",
+    "cannotUndo": "This action cannot be undone."
   },
   "provider": "Provider",
   "cloudflare": {
@@ -65,5 +69,20 @@
     "zoneApiToken": "Zone API token (optional)",
     "zoneApiTokenHint": "Only for two-token setups: a separate Zone:Read token used to list zones.",
     "tokenRequired": "The Cloudflare API token is required"
+  },
+  "detail": {
+    "updated": "Credential updated",
+    "updateFailed": "Failed to update",
+    "connectionOk": "Connection successful",
+    "connectionFailed": "Connection failed",
+    "testFailed": "Test failed",
+    "deleted": "Credential deleted",
+    "deleteFailed": "Failed to delete",
+    "secretsRequired": "All three secret fields are required",
+    "deleteConfirmTitle": "Delete Credential",
+    "deleteIntro": "Delete \"{{name}}\"?",
+    "cannotUndo": "This cannot be undone.",
+    "noDomains": "No domain uses this credential",
+    "noDomainsHint": "A domain uses a credential only for a DynHost in OVH_API mode (domain → DynHost tab). ACME uses the hub credential from Settings → ACME."
   }
 }

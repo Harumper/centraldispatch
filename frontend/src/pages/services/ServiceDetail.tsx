@@ -78,24 +78,24 @@ export default function ServiceDetail() {
 
   const healthMut = useMutation({
     mutationFn: () => serviceApi.checkHealth(id!),
-    onSuccess: (data: AxiosResponse<{ status: string }>) => { toast.success(`Status: ${data.data.status}`); refreshQueries(); },
-    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || 'Health check failed'),
+    onSuccess: (data: AxiosResponse<{ status: string }>) => { toast.success(t('services:toasts.healthStatus', { status: data.data.status })); refreshQueries(); },
+    onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('services:toasts.healthCheckFailed')),
   });
 
   const deleteMut = useMutation({
     mutationFn: () => serviceApi.deleteService(id!),
-    onSuccess: () => { toast.success('Service archived'); refreshQueries(); navigate('/services'); },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to archive service')),
+    onSuccess: () => { toast.success(t('services:toasts.archived')); refreshQueries(); navigate('/services'); },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('services:toasts.archiveFailed'))),
   });
 
   const handleArchive = async () => {
     if (!service) return;
     const message = deletionMessage({
-      intro: `Archive "${service.name}"?`,
-      impacts: [{ count: service.routes?.length ?? 0, singular: 'route', effect: 'will stop routing until the service is restored (kept attached)' }],
-      footer: 'It can be restored within 30 days; after that it is purged permanently.',
+      intro: t('services:archiveModal.intro', { name: service.name }),
+      impacts: [{ count: service.routes?.length ?? 0, singular: t('services:archiveSection.routeSingular'), plural: t('services:archiveSection.routePlural'), effect: t('services:archiveModal.routeEffect') }],
+      footer: t('services:archiveModal.footer'),
     });
-    if (await confirm({ title: 'Archive service', message, confirmLabel: 'Archive', variant: 'warning' })) {
+    if (await confirm({ title: t('services:archiveModal.title'), message, confirmLabel: t('services:archive'), variant: 'warning' })) {
       deleteMut.mutate();
     }
   };

@@ -42,14 +42,14 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
         <h4 className={sectionTitle}>{t('domains:general.identity')}</h4>
         <div className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm text-content-secondary mb-1">Domain Name</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('domains:general.domainName')}</label>
             <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })}
               placeholder="example.com" className={inputClass} required />
           </div>
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.description')}</label>
             <input type="text" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Optional description" className={inputClass} />
+              placeholder={t('domains:general.descriptionPlaceholder')} className={inputClass} />
           </div>
         </div>
       </section>
@@ -61,24 +61,24 @@ export default function GeneralTab({ formData, setFormData, editingDomain, insta
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.traefikInstance')}</label>
             <select value={formData.traefikId} onChange={e => setFormData({ ...formData, traefikId: e.target.value })} className={inputClass}>
-              <option value="">Not assigned</option>
+              <option value="">{t('domains:general.notAssigned')}</option>
               {instances?.map(i => <option key={i.id} value={i.id}>{i.name} ({i.role})</option>)}
             </select>
           </div>
           <div>
             <label className="block text-sm text-content-secondary mb-1">{t('domains:general.wwwRedirect')}</label>
             <select value={formData.wwwRedirect} onChange={e => setFormData({ ...formData, wwwRedirect: e.target.value as WwwRedirect })} className={inputClass}>
-              <option value="NONE">None</option>
+              <option value="NONE">{t('common:none')}</option>
               <option value="APEX_TO_WWW">{formData.name || 'domain.com'} → www.{formData.name || 'domain.com'}</option>
               <option value="WWW_TO_APEX">www.{formData.name || 'domain.com'} → {formData.name || 'domain.com'}</option>
             </select>
-            <p className="text-xs text-content-muted mt-1">Permanent 301 redirect between apex domain and www subdomain</p>
+            <p className="text-xs text-content-muted mt-1">{t('domains:general.wwwRedirectHint')}</p>
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={formData.forceHttps}
               onChange={e => setFormData({ ...formData, forceHttps: e.target.checked })}
               className="rounded bg-surface-tertiary border-border-secondary text-primary-500 focus:ring-primary-500" />
-            <span className="text-sm text-content-secondary">Force HTTPS (redirect HTTP → HTTPS)</span>
+            <span className="text-sm text-content-secondary">{t('domains:wizard.forceHttps')}</span>
           </label>
           {editingDomain?.localZone && (
             <label className="flex items-start gap-2 cursor-pointer">

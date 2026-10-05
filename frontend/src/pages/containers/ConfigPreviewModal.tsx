@@ -23,12 +23,12 @@ export default function ConfigPreviewModal({
   onClose,
   inline,
 }: ConfigPreviewModalProps) {
-  const { t } = useTranslation(['common']);
+  const { t } = useTranslation(['containers', 'common']);
   const content = (
     <div>
       {!inline && (
         <div className="p-6 border-b border-border flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-content-primary">Config - {instance.name}</h2>
+          <h2 className="text-xl font-semibold text-content-primary">{t('containers:detail.configTitle', { name: instance.name })}</h2>
           <button onClick={onClose} aria-label={t('common:closeDialog')} className="p-1 text-content-secondary hover:text-content-primary">
             <XMarkIcon className="h-6 w-6" />
           </button>
@@ -55,7 +55,7 @@ export default function ConfigPreviewModal({
             </div>
           </div>
         ) : (
-          <p className="text-center text-content-secondary">Failed to load config</p>
+          <p className="text-center text-content-secondary">{t('containers:detail.configLoadFailed')}</p>
         )}
       </div>
     </div>

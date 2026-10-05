@@ -23,7 +23,7 @@ const LEVEL_KEY: Record<WafLevel, string> = { LOW: 'wafLevelLow', MEDIUM: 'wafLe
 
 /** Config grid (mode, paranoia level, network, backend) — WAF page (editable) and instance summary (read-only). */
 export default function WafConfigGrid({ instance, network, updateSettings }: WafConfigGridProps) {
-  const { t } = useTranslation(['containers']);
+  const { t } = useTranslation(['containers', 'common']);
   const [mode, setMode] = useState<WafMode>(instance.wafMode);
   const [level, setLevel] = useState<WafLevel>(instance.wafLevel);
   // Follow the server value after a save / refetch.
@@ -44,7 +44,7 @@ export default function WafConfigGrid({ instance, network, updateSettings }: Waf
             <option value="DETECT">{t('containers:form.wafModeDetect')}</option>
           </select>
           <p className="text-xs text-content-muted mt-1">
-            {mode === 'BLOCK' ? 'Malicious requests are blocked' : 'Attacks logged but allowed'}
+            {mode === 'BLOCK' ? t('containers:waf.blockHint') : t('containers:waf.detectHint')}
           </p>
         </div>
         <div className="bg-surface-tertiary rounded-lg p-3">
@@ -59,14 +59,14 @@ export default function WafConfigGrid({ instance, network, updateSettings }: Waf
             <div className="text-xs text-content-muted mb-1">{t('containers:waf.network')}</div>
             {/* C3: the ACTUAL network from docker inspect (getWafStatus). */}
             <div className="text-sm text-content-secondary font-mono">{network}</div>
-            <p className="text-xs text-content-muted mt-1">Control network</p>
+            <p className="text-xs text-content-muted mt-1">{t('containers:waf.controlNetwork')}</p>
           </div>
         )}
         {httpEntryPoint && (
           <div className="bg-surface-tertiary rounded-lg p-3">
-            <div className="text-xs text-content-muted mb-1">Backend</div>
+            <div className="text-xs text-content-muted mb-1">{t('containers:waf.backend')}</div>
             <div className="text-sm text-content-secondary font-mono truncate">{instance.containerName}:{httpEntryPoint.port}</div>
-            <p className="text-xs text-content-muted mt-1">Proxied to dispatcher</p>
+            <p className="text-xs text-content-muted mt-1">{t('containers:waf.proxiedToDispatcher')}</p>
           </div>
         )}
       </div>

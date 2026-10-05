@@ -187,6 +187,36 @@
     "deleteConfirm": "Supprimer définitivement ce service ?",
     "routeSingular": "route",
     "routePlural": "routes",
-    "routesDeletedEffect": "seront supprimées avec lui"
+    "routesDeletedEffect": "seront supprimées avec lui",
+    "purgedCount": "{{count}} services purgés",
+    "purgePartial": "{{ok}}/{{total}} purgés, {{failed}} en échec",
+    "purgeAllTitle": "Purger tous les services archivés",
+    "purgeAllMessage": "Supprimer définitivement les {{count}} services archivés ? Cette action est irréversible.",
+    "deleteAll": "Tout supprimer",
+    "purgeAll": "Tout purger",
+    "purging": "Purge...",
+    "restore": "Restaurer"
+  },
+  "noDomain": "Sans domaine",
+  "searchPlaceholder": "Rechercher des services...",
+  "groupOnline": "{{online}}/{{total}} en ligne",
+  "toasts": {
+    "healthStatus": "Statut : {{status}}",
+    "healthCheckFailed": "Échec du bilan de santé",
+    "healthCheckAll": "Bilan de santé : {{online}}/{{total}} en ligne",
+    "archived": "Service archivé",
+    "archiveFailed": "Échec de l'archivage du service"
+  },
+  "archiveModal": {
+    "title": "Archiver le service",
+    "intro": "Archiver « {{name}} » ?",
+    "routeEffect": "cessera(ont) de router jusqu’à la restauration du service (lien conservé)",
+    "footer": "Restaurable pendant 30 jours ; au-delà, il est purgé définitivement."
+  },
+  "env": {
+    "production": "Production",
+    "staging": "Staging",
+    "development": "Développement",
+    "testing": "Test"
   }
 }

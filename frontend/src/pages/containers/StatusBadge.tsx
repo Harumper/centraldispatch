@@ -25,21 +25,23 @@ const statusConfig: Record<string, {
   bg: string;
   text: string;
   dot: string;
+  /** i18n key resolved at render time. */
   label: string;
 }> = {
-  RUNNING: { icon: CheckCircleIcon, bg: 'bg-green-500/20', text: 'text-green-400', dot: 'bg-green-400', label: 'Running' },
-  ERROR: { icon: XCircleIcon, bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400', label: 'Error' },
+  RUNNING: { icon: CheckCircleIcon, bg: 'bg-green-500/20', text: 'text-green-400', dot: 'bg-green-400', label: 'common:status.running' },
+  ERROR: { icon: XCircleIcon, bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400', label: 'common:status.error' },
   // STOPPED and PENDING are intended states, not failures → grey, never red.
-  STOPPED: { icon: XCircleIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'Stopped' },
-  PENDING: { icon: ClockIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'Not deployed' },
+  STOPPED: { icon: XCircleIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'common:status.stopped' },
+  PENDING: { icon: ClockIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'containers:config.notDeployed' },
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {
+  const { t } = useTranslation(['containers', 'common']);
   const c = statusConfig[status] || statusConfig.PENDING;
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${c.bg} ${c.text}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${c.dot} animate-pulse`} />
-      {c.label}
+      {t(c.label)}
     </span>
   );
 }
@@ -51,12 +53,13 @@ interface RoleBadgeProps {
 }
 
 export function RoleBadge({ role }: RoleBadgeProps) {
+  const { t } = useTranslation(['common']);
   const isMaster = role === 'MASTER';
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
       isMaster ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
     }`}>
-      {isMaster ? 'Master' : 'Dispatcher'}
+      {isMaster ? t('common:roles.master') : t('common:roles.dispatcher')}
     </span>
   );
 }

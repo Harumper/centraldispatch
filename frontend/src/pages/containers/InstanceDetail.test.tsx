@@ -53,7 +53,7 @@ describe('InstanceDetail layout contract', () => {
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge('DISPATCHER')).toHaveClass('bg-blue-500/20');
     expect(badge('RUNNING')).toHaveClass('bg-green-500/20');
-    for (const name of ['containers:stop', 'containers:deploy', 'containers:update', /Auto-update: Off/]) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of ['containers:stop', 'containers:deploy', 'containers:update', 'containers:actions.autoUpdateOff']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advanced']);
     expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();

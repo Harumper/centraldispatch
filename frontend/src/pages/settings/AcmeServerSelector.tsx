@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ExclamationTriangleIcon, BeakerIcon } from '@heroicons/react/24/outline';
 import { settingsApi } from '../../services/api';
@@ -16,16 +17,18 @@ import { ACME_PRODUCTION, ACME_STAGING, acmeServerPreset, isStagingServer, type 
 const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
 
 export function StagingBadge({ active }: { active: boolean }) {
+  useTranslation(['settings']); // re-render on language change (Trans below)
   if (!active) return null;
   return (
     <div role="status" data-testid="staging-badge" className="mb-4 p-3 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 text-sm flex items-center gap-2">
       <BeakerIcon className="h-5 w-5 text-amber-400" />
-      <span><strong>Staging mode active</strong> — certificates come from the Let&apos;s Encrypt test CA and are not trusted by browsers. Switch back to Production after your tests.</span>
+      <span><Trans i18nKey="settings:acmeServer.stagingBadge" components={{ strong: <strong /> }} /></span>
     </div>
   );
 }
 
 export default function AcmeServerSelector({ current }: { current: string | null | undefined }) {
+  const { t } = useTranslation(['settings', 'common']);
   const queryClient = useQueryClient();
   const saved = current || ACME_PRODUCTION;
   const [preset, setPreset] = useState<AcmeServerPreset>(acmeServerPreset(saved));
@@ -37,35 +40,35 @@ export default function AcmeServerSelector({ current }: { current: string | null
   const save = useMutation({
     mutationFn: () => settingsApi.updateSettings({ acmeServer: value }),
     onSuccess: () => {
-      toast.success('ACME server saved — recreate the Master to apply (static config change)');
+      toast.success(t('settings:acmeServer.saved'));
       queryClient.invalidateQueries({ queryKey: ['app-settings'] });
       queryClient.invalidateQueries({ queryKey: ['acme-status'] });
     },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, 'Failed to save the ACME server')),
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('settings:acmeServer.saveFailed'))),
   });
 
   return (
     <div className="pt-4 border-t border-border space-y-3">
-      <label htmlFor="acme-server" className="block text-sm text-content-secondary">ACME server</label>
+      <label htmlFor="acme-server" className="block text-sm text-content-secondary">{t('settings:acmeServer.label')}</label>
       <div className="flex gap-3">
         <select id="acme-server" value={preset} onChange={(e) => setPreset(e.target.value as AcmeServerPreset)} className={inputClass}>
-          <option value="production">Production — Let&apos;s Encrypt (trusted certificates)</option>
-          <option value="staging">Staging — Let&apos;s Encrypt test CA (for testing only)</option>
-          <option value="custom">Custom ACME directory…</option>
+          <option value="production">{t('settings:acmeServer.optionProduction')}</option>
+          <option value="staging">{t('settings:acmeServer.optionStaging')}</option>
+          <option value="custom">{t('settings:acmeServer.optionCustom')}</option>
         </select>
         <button onClick={() => save.mutate()} disabled={!changed || save.isPending || (preset === 'custom' && !/^https?:\/\//.test(custom.trim()))}
           className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors whitespace-nowrap">
-          {save.isPending ? 'Saving...' : 'Save ACME server'}
+          {save.isPending ? t('common:saving') : t('settings:acmeServer.save')}
         </button>
       </div>
       {preset === 'custom' && (
-        <input type="url" aria-label="Custom ACME directory URL" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="https://ca.example.com/acme/directory" className={inputClass} />
+        <input type="url" aria-label={t('settings:acmeServer.customUrlAria')} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="https://ca.example.com/acme/directory" className={inputClass} />
       )}
-      <p className="text-xs text-content-muted font-mono truncate" title={saved}>Current: {saved}</p>
+      <p className="text-xs text-content-muted font-mono truncate" title={saved}>{t('settings:acmeServer.current')} {saved}</p>
       {isStagingServer(value) && (
         <div role="alert" className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs flex items-start gap-2">
           <ExclamationTriangleIcon className="h-4 w-4 flex-shrink-0 text-amber-400" />
-          <span>Certificates will be issued by the Let&apos;s Encrypt <strong>test CA</strong>, NOT recognised by browsers. Use it for testing only. Your production certificates will be re-issued against staging as long as this setting is active. Switch back to Production after your tests, then recreate the Master.</span>
+          <span><Trans i18nKey="settings:acmeServer.stagingWarning" components={{ strong: <strong /> }} /></span>
         </div>
       )}
     </div>

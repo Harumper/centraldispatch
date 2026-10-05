@@ -121,10 +121,10 @@ export default function UserDetail() {
       subtitle={<>{user.email}{isSelf && <span className="ml-2 text-xs text-primary-400">({t('users:detail.you')})</span>}</>}
       badges={<>
         <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${roleBadge.color}`}>
-          <roleBadge.icon className="h-3 w-3" /> {roleBadge.label}
+          <roleBadge.icon className="h-3 w-3" /> {t(roleBadge.label)}
         </span>
         <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${statusBadge.color}`}>
-          <statusBadge.icon className="h-3 w-3" /> {statusBadge.label}
+          <statusBadge.icon className="h-3 w-3" /> {t(statusBadge.label)}
         </span>
       </>}
       belowHeader={user.status === 'PENDING' && (

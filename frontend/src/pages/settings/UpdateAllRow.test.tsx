@@ -4,6 +4,7 @@
  * count; confirming starts the all-available run, cancelling does not; nothing
  * pending → button disabled.
  */
+import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

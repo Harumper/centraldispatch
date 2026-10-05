@@ -115,5 +115,16 @@
     "ifLocalOff": "Couper la connexion locale priverait d'accès {{count}} compte(s) à mot de passe uniquement ({{admins}} admin(s)).",
     "restartNote": "L'interface ne peut que prévenir : le changement s'applique au redémarrage de l'API. Le compte d'urgence (break glass) reste disponible quels que soient les réglages.",
     "localOffNote": "La connexion par mot de passe est désactivée sur ce serveur : réinitialisation et déverrouillage indisponibles."
+  },
+  "user": "Utilisateur",
+  "myProfile": "Mon profil",
+  "loginCount": "{{count}} connexion(s)",
+  "badges": {
+    "admin": "Admin",
+    "operator": "Opérateur",
+    "viewer": "Lecteur",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "pending": "En attente"
   }
 }

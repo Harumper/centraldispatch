@@ -115,5 +115,16 @@
     "ifLocalOff": "Turning local login off would cut {{count}} password-only account(s) ({{admins}} admin(s)).",
     "restartNote": "The interface can only warn: the change takes effect when the API restarts. The emergency account (break glass) stays available whatever the settings.",
     "localOffNote": "Password sign-in is disabled on this server: password reset and unlock are unavailable."
+  },
+  "user": "User",
+  "myProfile": "My Profile",
+  "loginCount": "{{count}} login(s)",
+  "badges": {
+    "admin": "Admin",
+    "operator": "Operator",
+    "viewer": "Viewer",
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending"
   }
 }

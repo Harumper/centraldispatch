@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, useRef, useMemo, useCallback, type UIEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { parseAnsi } from '../../utils/ansiToHtml';
 import {
@@ -30,6 +31,7 @@ interface RawLogData {
 }
 
 export default function LogsSection({ instance }: LogsSectionProps) {
+  const { t } = useTranslation(['containers']);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [tailLines, setTailLines] = useState<number>(500);
   const [isStreaming, setIsStreaming] = useState(true);
@@ -65,11 +67,11 @@ export default function LogsSection({ instance }: LogsSectionProps) {
       }
     } catch (error) {
       console.error('[LogsSection] Failed to load logs:', error);
-      toast.error('Failed to load logs');
+      toast.error(t('containers:logs.loadFailed'));
     } finally {
       setIsLoading(false);
     }
-  }, [instance.id, tailLines, buildLogEntry]);
+  }, [instance.id, tailLines, buildLogEntry, t]);
 
   const startStream = useCallback(() => {
     eventSourceRef.current?.close();
@@ -129,7 +131,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
   }, []);
 
   const getLogsText = useCallback(() => filteredLogs.map(l => l.message).join('\n'), [filteredLogs]);
-  const copyLogs = useCallback(() => copyText(getLogsText(), 'Logs copied'), [getLogsText]);
+  const copyLogs = useCallback(() => copyText(getLogsText(), t('containers:logs.copied')), [getLogsText, t]);
   const downloadLogs = useCallback(() => {
     const blob = new Blob([getLogsText()], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -138,8 +140,8 @@ export default function LogsSection({ instance }: LogsSectionProps) {
     a.download = `${instance.containerName}-logs-${new Date().toISOString().slice(0, 10)}.log`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Logs downloaded');
-  }, [getLogsText, instance.containerName]);
+    toast.success(t('containers:logs.downloaded'));
+  }, [getLogsText, instance.containerName, t]);
 
   return (
     <div className="flex flex-col h-[600px] -m-8 rounded-xl overflow-hidden">
@@ -158,10 +160,10 @@ export default function LogsSection({ instance }: LogsSectionProps) {
         ) : filteredLogs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-content-muted">
             <p className="text-lg font-medium text-content-secondary">
-              {instance.status !== 'RUNNING' ? 'Container not running' : searchQuery ? 'No matches found' : 'Waiting for logs...'}
+              {instance.status !== 'RUNNING' ? t('containers:logs.notRunning') : searchQuery ? t('containers:logs.noMatches') : t('containers:logs.waiting')}
             </p>
             <p className="text-sm mt-1">
-              {instance.status !== 'RUNNING' ? 'Start the instance to see logs' : searchQuery ? 'Try a different search term' : 'Output will appear here'}
+              {instance.status !== 'RUNNING' ? t('containers:logs.notRunningHint') : searchQuery ? t('containers:logs.noMatchesHint') : t('containers:logs.waitingHint')}
             </p>
           </div>
         ) : (
@@ -191,13 +193,13 @@ export default function LogsSection({ instance }: LogsSectionProps) {
       {/* Footer */}
       <div className="flex items-center justify-between px-4 py-2 border-t border-border bg-surface-secondary/50 text-xs">
         <span className="text-content-secondary">
-          {filteredLogs.length} / {logs.length} lines
-          {searchQuery && ` matching "${searchQuery}"`}
+          {t('containers:logs.countOf', { filtered: filteredLogs.length, total: logs.length })}
+          {searchQuery && ` ${t('containers:logs.matching', { query: searchQuery })}`}
         </span>
         <div className="flex items-center gap-3">
           {isStreaming && (
             <span className="flex items-center gap-1.5 text-green-400">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> Live
+              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> {t('containers:logs.live')}
             </span>
           )}
           {!autoScroll && (
@@ -205,7 +207,7 @@ export default function LogsSection({ instance }: LogsSectionProps) {
               onClick={() => { setAutoScroll(true); logsEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }}
               className="flex items-center gap-1 px-2 py-1 bg-primary-600 text-white rounded hover:bg-primary-500 transition-colors"
             >
-              <ChevronDoubleDownIcon className="h-3 w-3" /> Scroll to bottom
+              <ChevronDoubleDownIcon className="h-3 w-3" /> {t('containers:logs.scrollToBottom')}
             </button>
           )}
         </div>

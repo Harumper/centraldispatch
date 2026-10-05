@@ -32,7 +32,7 @@ export default function LoadBalancerSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.configuration')}</h3>
-        <CodeBlock title="Service with Load Balancer example">
+        <CodeBlock title={t('docs:loadBalancer.exampleCodeTitle')}>
 {`Service: my-api
 ├── Load Balancer: Enabled
 ├── Strategy: Round Robin

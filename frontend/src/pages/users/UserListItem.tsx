@@ -24,8 +24,8 @@ export default function UserListItem({ user: u, currentUserEmail }: Props) {
       iconBg={u.role === 'ADMIN' ? 'bg-red-500/20' : u.role === 'OPERATOR' ? 'bg-yellow-500/20' : 'bg-blue-500/20'}
       title={`${u.name || u.email}${titleSuffix}`}
       badges={[
-        { label: roleBadge.label, className: roleBadge.color, icon: roleBadge.icon },
-        { label: statusBadge.label, className: statusBadge.color, icon: statusBadge.icon },
+        { label: t(roleBadge.label), className: roleBadge.color, icon: roleBadge.icon },
+        { label: t(statusBadge.label), className: statusBadge.color, icon: statusBadge.icon },
         ...(u.authProvider ? [{ label: t(`users:security.provider.${u.authProvider}`), className: PROVIDER_BADGE[u.authProvider] }] : []),
         ...(u.hasAccess === false ? [{ label: t('users:access.none'), className: NO_ACCESS_BADGE }] : []),
       ]}

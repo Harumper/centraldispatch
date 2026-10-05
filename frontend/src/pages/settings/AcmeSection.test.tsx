@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Lot A4: the global challenge radio is gone; the section shows the DNS-01 state and keeps hub credential / zone / email / propagation tuning. */
+import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

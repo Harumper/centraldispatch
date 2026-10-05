@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { memo, useState } from 'react';
 import ServiceNodeExpanded from './ServiceNodeExpanded';
 import { Handle, Position, NodeProps } from 'reactflow';
@@ -64,6 +65,7 @@ const statusBorders: Record<ServiceStatus, string> = {
 };
 
 function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
+  const { t } = useTranslation('canvas');
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-orange-500';
 
@@ -159,15 +161,15 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
             <>
               <div className="flex items-center gap-1.5">
                 <ScaleIcon className="h-3.5 w-3.5 text-purple-400" />
-                <span className="text-purple-300 font-medium">Load Balancer</span>
+                <span className="text-purple-300 font-medium">{t('canvas:node.loadBalancer')}</span>
               </div>
               <div className="flex items-center gap-2 text-gray-500">
                 <span className="capitalize">{data.lbStrategy?.toLowerCase().replace('_', ' ') || 'round robin'}</span>
                 <span>•</span>
-                <span>{data.backends?.length || 0} backends</span>
+                <span>{t('canvas:node.backendsCount', { count: data.backends?.length || 0 })}</span>
               </div>
               {data.lbStickySessions && (
-                <div className="text-purple-400/70 text-[10px]">Sticky sessions</div>
+                <div className="text-purple-400/70 text-[10px]">{t('canvas:node.stickySessions')}</div>
               )}
             </>
           ) : (

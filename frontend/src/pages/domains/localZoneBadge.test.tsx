@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Split-DNS S2: the "Local DNS" badge keys on the API's localZone flag — list, grid and canvas block node alike. */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ReactFlowProvider } from 'reactflow';
@@ -10,7 +10,7 @@ import DomainGridItem from './DomainGridItem';
 import DomainBlockNode from '../../components/nodes/DomainBlockNode';
 import type { DomainWithCounts } from './types';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+import '../../i18n'; // real resources: the badges must render their EN text whichever zone translates them
 
 const base = { id: 'd1', name: 'lab.example.net', certificateType: 'LETSENCRYPT', syncStatus: 'OK', routes: [], forceHttps: true, wwwRedirect: 'NONE' } as unknown as DomainWithCounts;
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);

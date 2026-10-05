@@ -115,5 +115,33 @@
     "measuring": "Mesure en cours… (quelques secondes)",
     "unavailable": "Mesures mondiales indisponibles pour le moment",
     "probeFailed": "échec"
+  },
+  "node": {
+    "recreateRequired": "Recréation requise",
+    "recreateRequiredTitle": "Configuration statique modifiée ({{reasons}}) — recréez le conteneur pour l'appliquer",
+    "configPending": "Config en attente d'application",
+    "configPendingTitle": "Configuration modifiée, pas encore appliquée",
+    "loadBalancer": "Répartiteur de charge",
+    "backendsCount": "{{count}} backends",
+    "stickySessions": "Sessions persistantes",
+    "viewServices": "Voir les services",
+    "localDns": "DNS local",
+    "notAssigned": "Non assigné",
+    "noCert": "Pas de cert",
+    "noRoute": "Aucune route",
+    "noRouteTitle": "Aucune route : rien n'est généré pour ce domaine — il est inerte tant qu'aucune route n'existe",
+    "certHttpTitle": "HTTP-01 : un certificat par hôte routé",
+    "certDnsTitle": "DNS-01 : un certificat wildcard",
+    "lastCheck": "Dernière vérification",
+    "certExpired": "Cert expiré",
+    "certExpiresIn": "Cert expire dans {{days}} j",
+    "certExpiringTitle": "Le certificat expire {{notAfter}} — le renouvellement n'a pas encore eu lieu",
+    "noCertificate": "Aucun certificat",
+    "defaultCertTitle": "Le certificat par DÉFAUT auto-signé de Traefik est servi : aucun certificat Let's Encrypt n'a été obtenu",
+    "stagingCert": "Cert staging",
+    "stagingCertTitle": "Émis par la CA de staging Let's Encrypt : non reconnu par les navigateurs",
+    "certCheckFailed": "Vérif. du cert échouée",
+    "tlsProbeFailed": "Sonde TLS échouée",
+    "externalEntrypoint": "Point d’entrée du trafic externe"
   }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useTranslation } from 'react-i18next';
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 import { GlobeAltIcon } from '@heroicons/react/24/solid';
@@ -28,6 +29,7 @@ interface DomainBlockData {
 const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-[#10b981]';
 
 function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
+  const { t } = useTranslation('canvas');
   return (
     <div
       className={clsx(
@@ -53,7 +55,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
         <div className="flex flex-wrap items-center gap-1.5 mb-3">
           <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
           {data.localZone && (
-            <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">Local DNS</span>
+            <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t('canvas:node.localDns')}</span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
           <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
