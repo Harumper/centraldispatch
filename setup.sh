@@ -3,7 +3,7 @@
 # Traefik Manager - First-time Setup Script
 # ===========================================
 # Run this script once before starting the application
-# Usage: ./setup.sh [-y|--auto] [--host HOST] [--api-port PORT] [--frontend-port PORT]
+# Usage: ./setup.sh [-y|--auto] [--host HOST] [--api-port PORT] [--frontend-port PORT] [--dns-admin-port PORT]
 # ===========================================
 
 set -e
@@ -18,6 +18,7 @@ CUSTOM_API_PORT=""
 CUSTOM_FRONTEND_PORT=""
 CUSTOM_POSTGRES_PORT=""
 CUSTOM_DNS_PORT=""
+CUSTOM_DNS_ADMIN_PORT=""
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -46,6 +47,10 @@ while [[ $# -gt 0 ]]; do
             CUSTOM_DNS_PORT="$2"
             shift 2
             ;;
+        --dns-admin-port)
+            CUSTOM_DNS_ADMIN_PORT="$2"
+            shift 2
+            ;;
         -h|--help)
             echo "Usage: ./setup.sh [OPTIONS]"
             echo ""
@@ -56,6 +61,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --frontend-port    Set frontend port (default: 23001)"
             echo "  --postgres-port    Set PostgreSQL port (default: 23002)"
             echo "  --dns-port PORT    Set DNS port (default: 23053)"
+            echo "  --dns-admin-port   Set DNS admin UI port (default: 23080)"
             echo "  -h, --help         Show this help"
             exit 0
             ;;
@@ -115,7 +121,7 @@ if [ -f "$ENV_FILE" ]; then
         echo -e "${GREEN}[✓] Keeping existing .env file${NC}"
         echo ""
         echo -e "To start the application, run:"
-        echo -e "  ${CYAN}docker-compose up -d${NC}"
+        echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml up -d${NC}"
         exit 0
     fi
     echo ""
@@ -143,6 +149,7 @@ if [ "$AUTO_MODE" = true ]; then
     FRONTEND_PORT=${CUSTOM_FRONTEND_PORT:-23001}
     POSTGRES_PORT=${CUSTOM_POSTGRES_PORT:-23002}
     DNS_PORT=${CUSTOM_DNS_PORT:-23053}
+    DNS_ADMIN_PORT=${CUSTOM_DNS_ADMIN_PORT:-23080}
     echo -e "${BLUE}[*] Auto mode: using default configuration${NC}"
 else
     echo ""
@@ -164,6 +171,9 @@ else
 
     read -p "DNS Port [23053]: " INPUT_DNS_PORT
     DNS_PORT=${INPUT_DNS_PORT:-23053}
+
+    read -p "DNS Admin UI Port [23080]: " INPUT_DNS_ADMIN_PORT
+    DNS_ADMIN_PORT=${INPUT_DNS_ADMIN_PORT:-23080}
 fi
 
 # Create .env file
@@ -191,7 +201,7 @@ API_PORT=$API_PORT
 FRONTEND_PORT=$FRONTEND_PORT
 POSTGRES_PORT=$POSTGRES_PORT
 DNS_PORT=$DNS_PORT
-DNS_ADMIN_PORT=23080
+DNS_ADMIN_PORT=$DNS_ADMIN_PORT
 
 # ===========================================
 # PostgreSQL
@@ -265,11 +275,11 @@ echo ""
 echo -e "${BLUE}Access URLs:${NC}"
 echo -e "  Frontend:  ${CYAN}http://$SERVER_HOST:$FRONTEND_PORT${NC}"
 echo -e "  API:       ${CYAN}http://$SERVER_HOST:$API_PORT${NC}"
-echo -e "  DNS Admin: ${CYAN}http://$SERVER_HOST:23080${NC}"
+echo -e "  DNS Admin: ${CYAN}http://$SERVER_HOST:$DNS_ADMIN_PORT${NC}"
 echo ""
 echo -e "${GREEN}To start the application:${NC}"
-echo -e "  ${CYAN}docker-compose up -d${NC}"
+echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml up -d${NC}"
 echo ""
 echo -e "${GREEN}To view logs:${NC}"
-echo -e "  ${CYAN}docker-compose logs -f${NC}"
+echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml logs -f${NC}"
 echo ""

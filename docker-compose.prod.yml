@@ -111,8 +111,14 @@ services:
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       TRAEFIK_CONFIG_PATH: /app/traefik-instances
       CERTS_DIR: /app/certs
-      HOST_CONFIG_PATH: /var/lib/docker/volumes/traefik_manager_instances/_data
-      HOST_CERTS_PATH: ${HOST_CERTS_PATH:-/docker_server/traefik_manager/certs}
+      # Host paths the API hands to the Docker daemon when it mounts config/certs into
+      # the Traefik instances it creates — they must be HOST paths, not container paths.
+      # The config default is deterministic: it is where Docker stores the
+      # traefik_instances named volume declared below (name: traefik_manager_instances).
+      HOST_CONFIG_PATH: ${HOST_CONFIG_PATH:-/var/lib/docker/volumes/traefik_manager_instances/_data}
+      # setup.sh writes the absolute path of ./certs into .env; the fallback assumes
+      # docker compose is run from the install directory ($PWD).
+      HOST_CERTS_PATH: ${HOST_CERTS_PATH:-${PWD}/certs}
       # Docker access — goes through the socket proxy, never the raw host socket.
       DOCKER_HOST: tcp://dockerproxy:2375
       # DNS Server Configuration

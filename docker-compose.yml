@@ -73,6 +73,7 @@ services:
       VITE_API_URL: http://${SERVER_HOST:-localhost}:${API_PORT:-23000}
       TRAEFIK_CONFIG_PATH: /app/traefik-instances
       CERTS_DIR: /app/certs
+      HOST_CERTS_PATH: ${HOST_CERTS_PATH:-}
       # DNS Server Configuration
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
