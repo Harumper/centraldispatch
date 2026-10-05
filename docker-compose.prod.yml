@@ -153,7 +153,10 @@ services:
     networks:
       - traefik_manager_net
     depends_on:
-      - api
+      # Healthy, not just started: on a fresh install the first browser hit must not race
+      # the API's migrate+boot (the UI served /login before /setup/status could answer).
+      api:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/health"]
       interval: 30s

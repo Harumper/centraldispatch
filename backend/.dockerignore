@@ -3,3 +3,8 @@ tests
 .git
 *.log
 .env.local
+dist
+coverage
+backups
+.env
+.env.*

@@ -49,6 +49,17 @@ describe('SetupGate', () => {
     expect(await screen.findByText('home', {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
+  it('FIRST BOOT RACE: status fails first (API still booting), then succeeds → /login redirects to the wizard', async () => {
+    // nginx is up before the API: the initial fetch and its retry both fail…
+    api.status.mockRejectedValueOnce(new Error('ECONNREFUSED')).mockRejectedValueOnce(new Error('ECONNREFUSED'))
+      .mockResolvedValue({ needsSetup: true, setupCompleted: false, auth: { keycloak: false, local: true } });
+    renderAt('/login');
+    // …the app renders (never blocked by an unknown status)…
+    expect(await screen.findByText('login', {}, { timeout: 4000 })).toBeInTheDocument();
+    // …and the background self-heal (4 s refetchInterval on error) ends up on the wizard.
+    expect(await screen.findByText('wizard', {}, { timeout: 9000 })).toBeInTheDocument();
+  }, 15000);
+
   it('RESUME: admin signed in, setup not complete → /setup; after completion → stays', async () => {
     api.status.mockResolvedValue({ needsSetup: false, setupCompleted: false, auth: { keycloak: true, local: false } });
     useAuthStore.setState({ isAuthenticated: true, user: { role: 'ADMIN' } } as never);
