@@ -2,17 +2,26 @@
 # ===========================================
 # Traefik Manager - First-time Setup Script
 # ===========================================
-# Run this script once before starting the application
-# Usage: ./setup.sh [-y|--auto] [--host HOST] [--api-port PORT] [--frontend-port PORT] [--dns-admin-port PORT]
+# One-command install. Works standalone (downloads the deployment files) or
+# inside a clone of the repository (uses the local files).
+#   curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh
+#   bash setup.sh
+# Usage: ./setup.sh [-y|--auto] [--env-only] [--host HOST] [--api-port PORT]
+#                   [--frontend-port PORT] [--postgres-port PORT] [--dns-port PORT]
+#                   [--dns-admin-port PORT]
 # ===========================================
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/.env"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.prod.yml"
+RAW_BASE="https://raw.githubusercontent.com/Harumper/centraldispatch/master"
 
 # Default values
 AUTO_MODE=false
+ENV_ONLY=false
+SKIP_ENV=false
 CUSTOM_HOST=""
 CUSTOM_API_PORT=""
 CUSTOM_FRONTEND_PORT=""
@@ -25,6 +34,10 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         -y|--auto|--yes)
             AUTO_MODE=true
+            shift
+            ;;
+        --env-only)
+            ENV_ONLY=true
             shift
             ;;
         --host)
@@ -56,6 +69,7 @@ while [[ $# -gt 0 ]]; do
             echo ""
             echo "Options:"
             echo "  -y, --auto         Non-interactive mode (use defaults)"
+            echo "  --env-only         Only generate the .env file, do not pull/start the stack"
             echo "  --host HOST        Set server hostname/IP"
             echo "  --api-port PORT    Set API port (default: 23000)"
             echo "  --frontend-port    Set frontend port (default: 23001)"
@@ -107,26 +121,79 @@ print_banner() {
 
 print_banner
 
+# ===========================================
+# Prerequisites
+# ===========================================
+if ! command -v docker >/dev/null 2>&1; then
+    echo -e "${RED}[✗] Docker is not installed (or not in PATH).${NC}"
+    echo -e "    Install it first: ${CYAN}https://docs.docker.com/engine/install/${NC}"
+    exit 1
+fi
+if ! docker compose version >/dev/null 2>&1; then
+    echo -e "${RED}[✗] The Docker Compose v2 plugin is missing ('docker compose' does not work).${NC}"
+    echo -e "    Install it first: ${CYAN}https://docs.docker.com/compose/install/${NC}"
+    exit 1
+fi
+
+download() {
+    # download <url> <dest> — curl or wget, whichever exists
+    if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$2" "$1"
+    elif command -v wget >/dev/null 2>&1; then wget -qO "$2" "$1"
+    else
+        echo -e "${RED}[✗] Neither curl nor wget is available to download $1${NC}"; return 1
+    fi
+}
+
+# ===========================================
+# Standalone mode — not inside a clone: fetch the deployment files
+# ===========================================
+if [ ! -f "$COMPOSE_FILE" ]; then
+    echo -e "${BLUE}[*] docker-compose.prod.yml not found — standalone install, downloading deployment files...${NC}"
+    for f in docker-compose.prod.yml .env.example; do
+        if ! download "$RAW_BASE/$f" "$SCRIPT_DIR/$f"; then
+            echo -e "${RED}[✗] Could not download $f from $RAW_BASE${NC}"
+            echo -e "    Check your network access to raw.githubusercontent.com, or clone the repository instead:"
+            echo -e "    ${CYAN}git clone https://github.com/Harumper/centraldispatch.git${NC}"
+            exit 1
+        fi
+    done
+    echo -e "${GREEN}[✓] Deployment files downloaded${NC}"
+fi
+
 # Check if .env already exists
 if [ -f "$ENV_FILE" ]; then
     echo -e "${YELLOW}[!] .env file already exists${NC}"
     if [ "$AUTO_MODE" = true ]; then
         echo -e "${GREEN}[✓] Auto mode: keeping existing .env file${NC}"
-        exit 0
-    fi
-    echo ""
-    read -p "Do you want to regenerate it? This will overwrite existing secrets! (y/N): " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        echo -e "${GREEN}[✓] Keeping existing .env file${NC}"
+        SKIP_ENV=true
+    else
         echo ""
+        read -p "Do you want to regenerate it? This will overwrite existing secrets! (y/N): " -n 1 -r
+        echo
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            echo -e "${GREEN}[✓] Keeping existing .env file${NC}"
+            SKIP_ENV=true
+        else
+            echo ""
+            echo -e "${YELLOW}[!] Regenerating .env file...${NC}"
+        fi
+    fi
+fi
+
+get_env() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-; }
+
+if [ "$SKIP_ENV" = true ]; then
+    # Read what the final messages need from the kept .env
+    SERVER_HOST=$(get_env SERVER_HOST); SERVER_HOST=${SERVER_HOST:-localhost}
+    API_PORT=$(get_env API_PORT); API_PORT=${API_PORT:-23000}
+    FRONTEND_PORT=$(get_env FRONTEND_PORT); FRONTEND_PORT=${FRONTEND_PORT:-23001}
+    DNS_ADMIN_PORT=$(get_env DNS_ADMIN_PORT); DNS_ADMIN_PORT=${DNS_ADMIN_PORT:-23080}
+    if [ "$ENV_ONLY" = true ]; then
         echo -e "To start the application, run:"
         echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml up -d${NC}"
         exit 0
     fi
-    echo ""
-    echo -e "${YELLOW}[!] Regenerating .env file...${NC}"
-fi
+else
 
 echo -e "${BLUE}[*] Generating secure secrets...${NC}"
 
@@ -251,6 +318,7 @@ DOCKER_NETWORK=traefik_network
 EOF
 
 chmod 600 "$ENV_FILE"
+fi  # SKIP_ENV
 
 # Create necessary directories
 echo -e "${BLUE}[*] Creating directories...${NC}"
@@ -260,26 +328,91 @@ mkdir -p "$SCRIPT_DIR/certs"
 echo -e "${BLUE}[*] Creating Docker network...${NC}"
 docker network create traefik_network 2>/dev/null || true
 
+print_credentials() {
+    # Only when this run generated them — they are not re-readable later.
+    if [ "$SKIP_ENV" = true ]; then return; fi
+    echo -e "${YELLOW}┌─────────────────────────────────────────────────────────────┐${NC}"
+    echo -e "${YELLOW}│  SAVE THESE CREDENTIALS - They won't be shown again!        │${NC}"
+    echo -e "${YELLOW}├─────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "${YELLOW}│${NC}  PostgreSQL Password: ${GREEN}$POSTGRES_PASSWORD${NC}"
+    echo -e "${YELLOW}│${NC}  DNS Admin Password:  ${GREEN}$DNS_ADMIN_PASSWORD${NC}"
+    echo -e "${YELLOW}└─────────────────────────────────────────────────────────────┘${NC}"
+    echo ""
+}
+
+if [ "$ENV_ONLY" = true ]; then
+    echo ""
+    echo -e "${GREEN}╔═══════════════════════════════════════════════════════════╗${NC}"
+    echo -e "${GREEN}║                 SETUP COMPLETE!                           ║${NC}"
+    echo -e "${GREEN}╚═══════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    print_credentials
+    echo -e "${BLUE}Access URLs:${NC}"
+    echo -e "  Frontend:  ${CYAN}http://$SERVER_HOST:$FRONTEND_PORT${NC}"
+    echo -e "  API:       ${CYAN}http://$SERVER_HOST:$API_PORT${NC}"
+    echo -e "  DNS Admin: ${CYAN}http://$SERVER_HOST:$DNS_ADMIN_PORT${NC}"
+    echo ""
+    echo -e "${GREEN}To start the application:${NC}"
+    echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml up -d${NC}"
+    echo ""
+    echo -e "${GREEN}To view logs:${NC}"
+    echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml logs -f${NC}"
+    echo ""
+    exit 0
+fi
+
+# ===========================================
+# Pull the public images and start the stack
+# ===========================================
+echo ""
+echo -e "${BLUE}[*] Pulling the images (first run may take a few minutes)...${NC}"
+docker compose -f "$COMPOSE_FILE" pull
+echo -e "${BLUE}[*] Starting the stack...${NC}"
+docker compose -f "$COMPOSE_FILE" up -d
+
+# ===========================================
+# Wait for the API, then print the install token
+# ===========================================
+echo -e "${BLUE}[*] Waiting for the API to be ready (database migrations run on first boot)...${NC}"
+API_READY=false
+API_CID=$(docker compose -f "$COMPOSE_FILE" ps -q api)
+for _ in $(seq 1 60); do
+    # The compose file defines a healthcheck on the API container.
+    if [ "$(docker inspect -f '{{.State.Health.Status}}' "$API_CID" 2>/dev/null)" = "healthy" ]; then
+        API_READY=true
+        break
+    fi
+    printf '.'
+    sleep 3
+done
+echo ""
+
+TOKEN=""
+if [ "$API_READY" = true ]; then
+    # The boot banner prints the single-use token on the line after this marker.
+    TOKEN=$(docker compose -f "$COMPOSE_FILE" logs api 2>/dev/null \
+        | awk '/first administrator with this token:/{getline; print}' \
+        | grep -oE '[A-Za-z0-9_-]{32}' | tail -1 || true)
+else
+    echo -e "${YELLOW}[!] The API is not answering yet. Check the logs:${NC}"
+    echo -e "    ${CYAN}docker compose -f docker-compose.prod.yml logs -f api${NC}"
+fi
+
 echo ""
 echo -e "${GREEN}╔═══════════════════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}║                 SETUP COMPLETE!                           ║${NC}"
+echo -e "${GREEN}║               INSTALLATION COMPLETE!                      ║${NC}"
 echo -e "${GREEN}╚═══════════════════════════════════════════════════════════╝${NC}"
 echo ""
-echo -e "${YELLOW}┌─────────────────────────────────────────────────────────────┐${NC}"
-echo -e "${YELLOW}│  SAVE THESE CREDENTIALS - They won't be shown again!        │${NC}"
-echo -e "${YELLOW}├─────────────────────────────────────────────────────────────┤${NC}"
-echo -e "${YELLOW}│${NC}  PostgreSQL Password: ${GREEN}$POSTGRES_PASSWORD${NC}"
-echo -e "${YELLOW}│${NC}  DNS Admin Password:  ${GREEN}$DNS_ADMIN_PASSWORD${NC}"
-echo -e "${YELLOW}└─────────────────────────────────────────────────────────────┘${NC}"
+print_credentials
+echo -e "${BLUE}Open the setup wizard:${NC}  ${CYAN}http://$SERVER_HOST:$FRONTEND_PORT${NC}"
+if [ -n "$TOKEN" ]; then
+    echo -e "${BLUE}Install token (single use):${NC}  ${GREEN}$TOKEN${NC}"
+    echo -e "  Paste it in the wizard to create the first administrator."
+    echo -e "  A restart of the API prints a new one until an admin exists."
+elif [ "$API_READY" = true ]; then
+    echo -e "${YELLOW}No first-run token in the logs — this looks like an existing installation.${NC}"
+    echo -e "  Sign in with your administrator account."
+fi
 echo ""
-echo -e "${BLUE}Access URLs:${NC}"
-echo -e "  Frontend:  ${CYAN}http://$SERVER_HOST:$FRONTEND_PORT${NC}"
-echo -e "  API:       ${CYAN}http://$SERVER_HOST:$API_PORT${NC}"
-echo -e "  DNS Admin: ${CYAN}http://$SERVER_HOST:$DNS_ADMIN_PORT${NC}"
-echo ""
-echo -e "${GREEN}To start the application:${NC}"
-echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml up -d${NC}"
-echo ""
-echo -e "${GREEN}To view logs:${NC}"
-echo -e "  ${CYAN}docker compose -f docker-compose.prod.yml logs -f${NC}"
+echo -e "${GREEN}To view logs:${NC}  ${CYAN}docker compose -f docker-compose.prod.yml logs -f${NC}"
 echo ""

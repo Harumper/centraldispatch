@@ -18,20 +18,23 @@ A Master alone is enough; dispatchers add isolation and WAF. Full tour: [docs/ar
 
 ## Quick start
 
-No build needed — the images are public on **ghcr.io/harumper/centraldispatch** (api, ui, waf).
+No clone, no build — `setup.sh` downloads the deployment files, pulls the public images
+from **ghcr.io/harumper/centraldispatch**, starts the stack and prints the install token:
 
 ```bash
-git clone https://github.com/harumper/centraldispatch.git && cd centraldispatch
-./setup.sh                                        # writes .env with secure random secrets
-docker compose -f docker-compose.prod.yml pull    # public images from ghcr.io
-docker compose -f docker-compose.prod.yml up -d
-docker logs traefik-manager-api                   # copy the single-use install token
+curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh
+bash setup.sh
 ```
 
-Open `http://<SERVER_HOST>:23001`: the setup wizard creates the first administrator (with
-the token), asks the ACME email and creates the first Master. Then follow the guided tour.
-Full walkthrough (ports, DNS credential, certificates, first domain) and the from-source
-dev setup: [docs/installation.md](docs/installation.md).
+<sub>In a hurry (same script, not inspectable first): `curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh | bash`</sub>
+
+Then open the URL it prints (`http://<host>:23001`) and paste the install token: the
+setup wizard creates the first administrator, asks the ACME email and creates the first
+Master. Full walkthrough (ports, DNS credential, certificates, first domain):
+[docs/installation.md](docs/installation.md).
+
+**Contributing / from source:** `git clone https://github.com/harumper/centraldispatch.git`
+— see [docs/development.md](docs/development.md).
 
 | | | |
 |---|---|---|

@@ -6,44 +6,53 @@ From `docker compose up` to a domain serving HTTPS. (Back to the [README](../REA
 
 ### Prerequisites
 
-- Docker and Docker Compose
-- Git
+- Docker Engine and the Docker Compose v2 plugin (`docker compose`, not the old
+  hyphenated `docker-compose`). `setup.sh` checks both and tells you what is missing.
+- No clone and no build needed: the stack pulls the PUBLIC images from
+  `ghcr.io/harumper/centraldispatch` (`CI_REGISTRY_IMAGE` in `.env` overrides this for a
+  private registry; `IMAGE_TAG` picks `latest` or a pinned version).
 
-### Installation
+### Installation (standalone setup.sh)
 
-No build needed: the stack pulls the PUBLIC images from
-`ghcr.io/harumper/centraldispatch` by default (`CI_REGISTRY_IMAGE` in `.env` overrides
-this for a private registry; `IMAGE_TAG` picks `latest` or a pinned version).
+From any empty directory:
 
 ```bash
-# Clone the repository (or just grab docker-compose.prod.yml + .env.example)
-git clone https://github.com/harumper/centraldispatch.git
-cd centraldispatch
-
-# Generate a .env with secure random secrets (or: cp .env.example .env and fill the
-# REQUIRED secrets by hand — POSTGRES_PASSWORD, JWT_SECRET, ENCRYPTION_KEY,
-# SESSION_SECRET, DNS_ADMIN_PASSWORD)
-chmod +x setup.sh
-./setup.sh
-
-# Pull the public images and start the stack
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-
-# Open the interface
-open http://localhost:23001
+curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh
+bash setup.sh
 ```
 
-**From source (development):** `docker compose up -d` (the dev compose) builds the images
-locally and hot-reloads — see [development.md](development.md).
+Or, all in one (same script, without the chance to read it first):
 
-The setup script will:
-- Generate secure random secrets (JWT, encryption keys, session secret)
-- Create the `.env` file with strong passwords
-- Create necessary directories (certs, traefik-instances)
-- Set up the Docker network
+```bash
+curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh | bash
+```
 
-> **Save the credentials displayed after setup -- they won't be shown again.**
+> **Cautious?** Use the two-command form and read `setup.sh` before running it — it is a
+> single plain bash file. It only ever writes inside its own directory (plus the
+> `traefik_network` Docker network).
+
+The script:
+- downloads `docker-compose.prod.yml` and `.env.example` when they are not next to it
+  (inside a clone it uses the local files);
+- generates the `.env` with secure random secrets (interactive, or `--auto` for the
+  defaults; an existing `.env` is never overwritten without confirmation);
+- pulls the public images and starts the stack;
+- waits for the API and prints the **single-use install token** and the wizard URL.
+
+> **Save the credentials it displays — they won't be shown again.**
+
+Useful flags: `--auto` (non-interactive), `--env-only` (only generate the `.env`, don't
+start anything), `--host`, `--api-port`, `--frontend-port`, `--postgres-port`,
+`--dns-port`, `--dns-admin-port`. 
+
+**Manual configuration instead of setup.sh:** download `docker-compose.prod.yml` and
+`.env.example`, `cp .env.example .env`, fill the REQUIRED secrets by hand
+(`POSTGRES_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `SESSION_SECRET`,
+`DNS_ADMIN_PASSWORD`), then `docker compose -f docker-compose.prod.yml up -d`.
+
+**Contributing / from source:** `git clone https://github.com/harumper/centraldispatch.git`,
+then `docker compose up -d` (the dev compose) builds the images locally and hot-reloads —
+see [development.md](development.md).
 
 ### Default Ports
 
@@ -61,9 +70,9 @@ A linear path. Each step is a page of the UI; nothing here requires editing file
 
 ### 1. Start the stack and read the install token
 
+`setup.sh` already started the stack and printed the token. To read it again:
+
 ```bash
-./setup.sh
-docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 docker logs traefik-manager-api
 ```
 
