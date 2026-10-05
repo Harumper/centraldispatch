@@ -41,7 +41,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
             <p className="text-xs text-gray-400 mt-1">
               Traefik did not present a certificate when we connected to{' '}
               <code className="text-red-200">{data?.hostname || '(unknown)'}</code>.
-              {' '}Common causes: route not deployed yet, ACME challenge failed, OVH credentials missing,
+              {' '}Common causes: route not deployed yet, ACME challenge failed, DNS credentials missing,
               or no public DNS / split-DNS configured for the domain.
             </p>
             {data?.error && (

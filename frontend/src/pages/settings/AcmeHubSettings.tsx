@@ -14,7 +14,7 @@ const inputClass = 'w-full bg-surface-tertiary border border-border-secondary ro
 
 /**
  * Lot 2 ACME — the EMISSION credential and the hub zone, always shown in
- * DNS/OVH mode. This credential is injected as OVH_* into the Master and issues
+ * DNS mode. This credential's provider variables are injected into the Master and issue
  * every certificate; the hub zone is where the `_acme-challenge` CNAME
  * delegations point. Both are baked into the Master container: a change takes
  * effect only after it is redeployed.
@@ -48,7 +48,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
     onSuccess: (res) => {
       const verification = (res.data as { zoneVerification?: { status: string; reason?: string } }).zoneVerification;
       if (verification?.status === 'unverified') {
-        toast(`Saved, but the hub zone could not be verified against OVH (${verification.reason}). Check it manually.`, { icon: '⚠️', duration: 8000 });
+        toast(`Saved, but the hub zone could not be verified against the DNS provider (${verification.reason}). Check it manually.`, { icon: '⚠️', duration: 8000 });
       } else {
         toast.success('ACME emission settings saved — redeploy the Master to apply');
       }
@@ -98,7 +98,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
         <div role="alert" className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
           <span>
-            The OVH_* variables are baked into the Master container: this change takes effect only after the Master is redeployed.{' '}
+            The DNS provider variables are baked into the Master container: this change takes effect only after the Master is redeployed.{' '}
             <Link to="/containers" className="underline text-amber-200">Open instances</Link>
           </span>
         </div>

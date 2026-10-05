@@ -35,11 +35,11 @@ const renderPage = () => render(
 describe('OvhCredentialDetail layout contract', () => {
   beforeEach(() => api.testConnection.mockClear());
 
-  it('heading, endpoint + Active badges, test action, four tabs (active in white), card, back label "Back"', async () => {
+  it('heading, provider badge, test action, four tabs (active in white), card, back label "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'hub' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-5xl mx-auto');
-    const badge = screen.getAllByText('ovh-eu').find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
+    const badge = screen.getAllByText('OVH · ovh-eu').find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge).toHaveClass('bg-surface-tertiary');
     expect(screen.getByText('Active')).toHaveClass('text-green-400');
     expect(screen.getByRole('button', { name: /ovh:testConnection/ })).toBeInTheDocument();
@@ -48,6 +48,16 @@ describe('OvhCredentialDetail layout contract', () => {
     expect(tabs[0].className).toContain('bg-primary-600 text-white');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     expect(screen.getByRole('button', { name: /common:back/ }).textContent!.trim()).toBe('common:back');
+  });
+
+  it('a Cloudflare credential shows a Cloudflare badge (never OVH or a blank endpoint)', async () => {
+    const prev = { ...api.credential };
+    api.credential = { ...api.credential, provider: 'CLOUDFLARE', endpoint: null };
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'hub' });
+    expect(screen.getAllByText('Cloudflare').some(e => e.tagName === 'SPAN' && e.className.includes('px-2'))).toBe(true);
+    expect(screen.queryByText(/OVH ·/)).toBeNull();
+    api.credential = prev;
   });
 
   it('domains tab lists the linked domains; test connection calls the API; back → list', async () => {

@@ -1,8 +1,8 @@
 {
-  "title": "Identifiants OVH",
-  "subtitle": "Gérez vos identifiants API OVH pour la gestion DNS",
+  "title": "Identifiants DNS",
+  "subtitle": "Gérez vos identifiants d'API DNS (OVH, Cloudflare)",
   "addCredential": "Ajouter un identifiant",
-  "noCredentials": "Aucun identifiant OVH configuré",
+  "noCredentials": "Aucun identifiant DNS configuré",
   "domainsLinked": "domaine(s) DynHost",
   "details": "Détails de l'identifiant",
   "testConnection": "Tester la connexion",
@@ -31,9 +31,9 @@
     "saveSecrets": "Enregistrer les secrets"
   },
   "newCredential": "Nouvel identifiant",
-  "newCredentialDescription": "Ajoutez un nouvel identifiant API OVH pour la gestion DNS",
+  "newCredentialDescription": "Ajoutez un identifiant d'API DNS (OVH ou Cloudflare)",
   "form": {
-    "namePlaceholder": "Mon compte OVH",
+    "namePlaceholder": "Mon compte DNS",
     "nameRequired": "Le nom de l'identifiant est requis",
     "appKeyRequired": "La clé d'application est requise",
     "appSecretRequired": "Le secret d'application est requis",

@@ -1,8 +1,8 @@
 {
-  "title": "OVH Credentials",
-  "subtitle": "Manage your OVH API credentials for DNS management",
+  "title": "DNS Credentials",
+  "subtitle": "Manage your DNS provider credentials (OVH, Cloudflare)",
   "addCredential": "Add Credential",
-  "noCredentials": "No OVH credentials configured",
+  "noCredentials": "No DNS credentials configured",
   "domainsLinked": "DynHost domain(s)",
   "details": "Credential Details",
   "testConnection": "Test Connection",
@@ -31,9 +31,9 @@
     "saveSecrets": "Save Secrets"
   },
   "newCredential": "New Credential",
-  "newCredentialDescription": "Add a new OVH API credential for DNS management",
+  "newCredentialDescription": "Add a DNS provider credential (OVH or Cloudflare)",
   "form": {
-    "namePlaceholder": "My OVH Account",
+    "namePlaceholder": "My DNS account",
     "nameRequired": "Credential name is required",
     "appKeyRequired": "Application Key is required",
     "appSecretRequired": "Application Secret is required",

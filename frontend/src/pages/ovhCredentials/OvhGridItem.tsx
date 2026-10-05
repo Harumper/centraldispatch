@@ -23,7 +23,7 @@ export default function OvhGridItem({ credential: c }: { credential: OvhCredenti
       statusDot={c.isActive ? 'green' : 'red'}
       borderColor={c.isActive ? 'border-green-500/30' : 'border-red-500/30'}
       title={c.name}
-      subtitle={c.provider === 'CLOUDFLARE' ? 'Cloudflare' : (c.endpoint ?? 'ovh-eu')}
+      subtitle={c.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${c.endpoint ?? 'ovh-eu'}`}
       footerLeft={`${c._count?.domains || 0} ${t('ovh:domainsLinked')}`}
       footerRight={c.lastUsedAt ? formatDate(c.lastUsedAt) : t('common:never')}
     />

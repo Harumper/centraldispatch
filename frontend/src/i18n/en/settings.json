@@ -40,7 +40,7 @@
     "dnsProvider": "DNS Provider",
     "dnsDelay": "DNS Delay",
     "dnsResolvers": "DNS Resolvers",
-    "ovhCredential": "OVH Credential",
+    "ovhCredential": "DNS Credential",
     "configured": "Configured",
     "notConfigured": "Not configured"
   },

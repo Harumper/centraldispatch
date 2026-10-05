@@ -6,7 +6,7 @@
   "waf": "WAF",
   "services": "Services",
   "backends": "Backends",
-  "ovhCredentials": "OVH Credentials",
+  "ovhCredentials": "DNS Credentials",
   "notifications": "Notifications",
   "users": "Users",
   "settings": "Settings",

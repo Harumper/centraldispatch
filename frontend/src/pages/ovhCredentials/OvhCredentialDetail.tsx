@@ -123,7 +123,7 @@ export default function OvhCredentialDetail() {
       icon={<div className="p-3 rounded-xl bg-blue-500/20"><CloudIcon className="h-7 w-7 text-blue-400" /></div>}
       title={credential.name}
       badges={<>
-        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.endpoint}</span>
+        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${credential.endpoint ?? 'ovh-eu'}`}</span>
         {credential.isActive ? (
           <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />Active</span>
         ) : (

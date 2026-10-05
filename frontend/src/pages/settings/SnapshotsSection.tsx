@@ -220,7 +220,7 @@ export default function SnapshotsSection() {
                   </div>
                   <div className="text-xs text-content-secondary mt-1">
                     {formatDateTime(s.timestamp)} · {formatBytes(s.size)} · {s.stats.domains} domains · {s.stats.services} services · {s.stats.routes} routes
-                    {s.level === 'full' && ` · ${s.stats.users} users · ${s.stats.ovhCredentials} ovh`}
+                    {s.level === 'full' && ` · ${s.stats.users} users · ${s.stats.ovhCredentials} DNS credentials`}
                   </div>
                 </div>
                 <button

@@ -72,7 +72,6 @@ export default function LocalDnsSection() {
         <CodeBlock>
 {`Step 1 — Domain
   Name             : lab.example.com
-  Provider         : OVH (or Manual)
   Traefik instance : your master instance
   ☑ Also resolve locally via internal DNS   (creates the Technitium zone,
                                              wildcard → Traefik LAN IP from Settings → DNS)
