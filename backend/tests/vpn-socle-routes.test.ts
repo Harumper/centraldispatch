@@ -35,9 +35,9 @@ describe('/api/vpn', () => {
     const r = await request(app).put('/vpn').send({ cidr: '100.96.0.0/16' }).expect(400);
     expect(r.body).toMatchObject({ code: 'INVALID_RANGE', preflight: { problem: 'cgnat' } });
   });
-  it('PUT: a locked range (machines enrolled) → 409 RANGE_LOCKED, not "invalid"', async () => {
+  it('PUT: a locked range (remote backends exist) → 409 RANGE_LOCKED, not "invalid"', async () => {
     const r = await request(app).put('/vpn').send({ cidr: '10.66.0.0/16' }).expect(409);
-    expect(r.body).toEqual({ error: 'The VPN range is locked: machines are enrolled', code: 'RANGE_LOCKED' });
+    expect(r.body).toEqual({ error: 'The VPN range is locked: remote backends exist', code: 'RANGE_LOCKED' });
   });
 });
 

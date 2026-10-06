@@ -12,8 +12,8 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useFeatures } from '../../hooks/useFeatures';
 
-// Off-LAN branch (VPN module): fetched only when the server reports the feature.
-const OffLanBackendForm = lazy(() => import('../../modules/vpn/OffLanBackendForm'));
+// Remote branch (VPN module, enrollment as a step): fetched only when the server reports the feature.
+const RemoteBackendWizard = lazy(() => import('../../modules/vpn/RemoteBackendWizard'));
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
@@ -49,7 +49,7 @@ export default function BackendNew() {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const { vpn } = useFeatures();
-  const [location, setLocation] = useState<'lan' | 'offlan'>('lan');
+  const [location, setLocation] = useState<'lan' | 'remote'>('lan');
   const isDirty = !!(name || host || description || tagsInput);
   const { confirmLeave } = useUnsavedChanges(isDirty);
 
@@ -66,7 +66,7 @@ export default function BackendNew() {
     onError: (e) => toast.error(e.response?.data?.error || t('backends:toasts.createFailed')),
   });
 
-  // Shared by both branches (LAN form here, off-LAN form in the VPN module).
+  // Shared by both branches (LAN form here, remote wizard in the VPN module).
   function handleCreated(newId: string | undefined) {
     toast.success(t('backends:toasts.created'));
     queryClient.invalidateQueries({ queryKey: ['backends'] });
@@ -123,7 +123,7 @@ export default function BackendNew() {
 
         {vpn && (
           <div className="grid sm:grid-cols-2 gap-3 mb-6" role="radiogroup" aria-label={t('backends:location.choose')}>
-            {(['lan', 'offlan'] as const).map((loc) => (
+            {(['lan', 'remote'] as const).map((loc) => (
               <button key={loc} type="button" role="radio" aria-checked={location === loc} onClick={() => setLocation(loc)}
                 className={`text-left rounded-xl border p-4 transition-colors ${location === loc ? 'border-primary-500 bg-primary-500/10' : 'border-border bg-surface-secondary hover:bg-surface-tertiary'}`}>
                 <span className="block font-medium text-content-primary">{t(`backends:location.${loc}Title`)}</span>
@@ -133,9 +133,9 @@ export default function BackendNew() {
           </div>
         )}
 
-        {vpn && location === 'offlan' ? (
+        {vpn && location === 'remote' ? (
           <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
-            <OffLanBackendForm onCreated={handleCreated} onCancel={handleCancel} />
+            <RemoteBackendWizard onDone={handleCreated} onCancel={handleCancel} />
           </Suspense>
         ) : (
         <form onSubmit={handleSubmit}

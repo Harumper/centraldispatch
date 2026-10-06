@@ -66,7 +66,9 @@ export default function BackendGeneralTab({ backend, onSave, isSaving }: General
             </div>
             <div>
               <label className="block text-sm text-content-secondary mb-1">{t('backends:general.host')}</label>
-              <input type="text" value={host} onChange={(e) => setHost(e.target.value)} className={INPUT_CLASS} />
+              <input type="text" value={host} onChange={(e) => setHost(e.target.value)} className={`${INPUT_CLASS} disabled:opacity-60`}
+                disabled={!!backend.meshNodeId} aria-describedby={backend.meshNodeId ? 'backend-host-managed' : undefined} />
+              {backend.meshNodeId && <p id="backend-host-managed" className="text-xs text-content-muted mt-1">{t('backends:general.hostManaged')}</p>}
             </div>
           </div>
           <div>

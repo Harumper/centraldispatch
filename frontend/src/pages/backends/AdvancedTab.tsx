@@ -8,9 +8,11 @@ interface AdvancedTabProps {
   backend: Backend;
   onDelete: () => void;
   isDeleting?: boolean;
+  /** Remote backend: deleted from the VPN tab (its access is revoked first). */
+  onOpenVpn?: () => void;
 }
 
-export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: AdvancedTabProps) {
+export default function BackendAdvancedTab({ backend, onDelete, isDeleting, onOpenVpn }: AdvancedTabProps) {
   const { t } = useTranslation('backends');
   const usageCount = backend.services?.length || 0;
   const canDelete = usageCount === 0;
@@ -36,6 +38,12 @@ export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: Ad
               </p>
             </div>
           )}
+          {backend.meshNodeId ? (
+            <p className="text-sm text-content-secondary" data-testid="remote-delete-hint">
+              {t('advanced.remoteDelete')}{' '}
+              {onOpenVpn && <button type="button" className="underline text-primary-400" onClick={onOpenVpn}>{t('advanced.openVpnTab')}</button>}
+            </p>
+          ) : (
           <Gate permission="backends:delete">
             <button onClick={onDelete} disabled={!canDelete || isDeleting}
               className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white disabled:opacity-50 disabled:cursor-not-allowed">
@@ -43,6 +51,7 @@ export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: Ad
               {isDeleting ? t('button.deleting') : t('button.deleteBackend')}
             </button>
           </Gate>
+          )}
         </div>
       </div>
     </div>

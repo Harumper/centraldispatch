@@ -43,7 +43,13 @@ export const backendApi = {
   create: (data: Record<string, unknown>) => api.post('/backends', data),
   update: (id: string, data: Record<string, unknown>) => api.put(`/backends/${id}`, data),
   delete: (id: string) => api.delete(`/backends/${id}`),
-  check: (id: string) => api.post(`/backends/${id}/check`),
+  // A remote backend is checked by the VPN module: the core answers 409 REMOTE_BACKEND with the
+  // route to follow (no import of the module here).
+  check: (id: string) => api.post(`/backends/${id}/check`).catch((e: { response?: { status?: number; data?: { code?: string; route?: string } } }) => {
+    const r = e.response;
+    if (r?.status === 409 && r.data?.code === 'REMOTE_BACKEND' && r.data.route) return api.post(r.data.route.replace(/^\/api/, ''));
+    throw e;
+  }),
   // Attach/detach a Backend to a Service
   attachToService: (serviceId: string, data: { backendId: string; port: number; protocol?: string; weight?: number }) =>
     api.post(`/services/${serviceId}/backends`, data),

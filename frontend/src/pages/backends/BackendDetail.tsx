@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import {
   ServerStackIcon,
   AdjustmentsHorizontalIcon, LinkIcon, SignalIcon, ExclamationTriangleIcon,
-  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
+  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -19,8 +19,12 @@ import BackendHealthTab from './HealthTab';
 import BackendAdvancedTab from './AdvancedTab';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
+import { useFeatures } from '../../hooks/useFeatures';
 
-type TabKey = 'general' | 'usage' | 'health' | 'advanced';
+// VPN tab of a remote backend (module, fetched only when the server reports the feature).
+const RemoteBackendPanel = lazy(() => import('../../modules/vpn/RemoteBackendPanel'));
+
+type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn';
 
 export default function BackendDetail() {
   const { t } = useTranslation(['backends', 'common']);
@@ -78,6 +82,8 @@ export default function BackendDetail() {
   };
 
   const location = useBackendLocation(backend ?? {}); // before the early returns (rules of hooks)
+  const { vpn } = useFeatures();
+  const remote = vpn && !!backend?.meshNodeId;
   const back = { label: t('common:back'), onClick: () => navigate('/backends') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!backend) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
@@ -113,7 +119,7 @@ export default function BackendDetail() {
         </button>
       }
       tabs={{
-        items: TAB_KEYS.map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
+        items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
         active: activeTab,
         onChange: (key) => setActiveTab(key as TabKey),
       }}
@@ -123,7 +129,12 @@ export default function BackendDetail() {
       )}
       {activeTab === 'usage' && <BackendUsageTab backend={backend} />}
       {activeTab === 'health' && <BackendHealthTab backend={backend} onCheck={() => checkMutation.mutate()} isChecking={checkMutation.isPending} />}
-      {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
+      {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} onOpenVpn={remote ? () => setActiveTab('vpn') : undefined} />}
+      {activeTab === 'vpn' && remote && (
+        <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
+          <RemoteBackendPanel backendId={backend.id} onDeleted={() => navigate('/backends')} />
+        </Suspense>
+      )}
     </DetailLayout>
   );
 }

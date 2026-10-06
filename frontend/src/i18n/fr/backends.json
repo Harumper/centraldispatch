@@ -60,14 +60,16 @@
     "general": "Général",
     "usage": "Utilisation",
     "health": "Santé",
-    "advanced": "Avancé"
+    "advanced": "Avancé",
+    "vpn": "VPN"
   },
   "general": {
     "information": "Informations",
     "name": "Nom",
     "host": "Hôte",
     "description": "Description",
-    "tags": "Tags"
+    "tags": "Tags",
+    "hostManaged": "L'adresse d'un backend distant est son adresse VPN, fixée par CentralDispatch."
   },
   "usage": {
     "usedBy_one": "Utilisé par {{count}} service",
@@ -96,7 +98,9 @@
     "deleteTitle": "Supprimer ce backend",
     "deleteDescription": "Une fois supprimé, ce backend ne peut pas être récupéré. Son URL pourra être recréée plus tard.",
     "stillInUse_one": "Détachez ce backend du {{count}} service qui l'utilise encore avant de le supprimer.",
-    "stillInUse_other": "Détachez ce backend des {{count}} services qui l'utilisent encore avant de le supprimer."
+    "stillInUse_other": "Détachez ce backend des {{count}} services qui l'utilisent encore avant de le supprimer.",
+    "remoteDelete": "Ce backend distant se supprime depuis son onglet VPN (son accès VPN est d'abord révoqué).",
+    "openVpnTab": "Ouvrir l'onglet VPN"
   },
   "confirmDelete": {
     "title": "Supprimer le backend",
@@ -123,11 +127,16 @@
   },
   "location": {
     "lan": "LAN",
-    "vpn": "VPN · {{machine}}",
-    "choose": "Où se trouve ce backend ?",
-    "lanTitle": "Backend sur le réseau local",
+    "vpn": "VPN · {{state}}",
+    "choose": "Comment ce backend est-il joint ?",
+    "lanTitle": "Backend local",
     "lanDesc": "Un hôte joignable depuis le réseau de ce serveur (IP ou nom) — le cas habituel.",
-    "offlanTitle": "Backend hors réseau local (via VPN)",
-    "offlanDesc": "Un service sur une machine enrôlée dans le VPN CentralDispatch (un autre site, derrière un NAT)."
+    "state": {
+      "PENDING": "en attente",
+      "ACTIVE": "connecté",
+      "REVOKED": "accès coupé"
+    },
+    "remoteTitle": "Backend distant (via VPN)",
+    "remoteDesc": "Une machine hors de votre réseau local (un autre site, derrière un NAT), reliée par le VPN CentralDispatch."
   }
 }

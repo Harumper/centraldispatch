@@ -85,7 +85,7 @@ export default function VpnSettingsSection() {
             </button>
           </div>
           <p className="text-xs text-content-muted mt-1" data-testid={view.rangeLocked ? 'vpn-range-locked' : undefined}>
-            {view.rangeLocked ? t('vpn:form.rangeLocked', { count: view.machineCount }) : t('vpn:form.rangeHint')}
+            {view.rangeLocked ? t('vpn:form.rangeLocked', { count: view.remoteBackendCount }) : t('vpn:form.rangeHint')}
           </p>
           {preflight && <div className="mt-2"><PreflightResult result={preflight} /></div>}
         </div>
@@ -95,8 +95,8 @@ export default function VpnSettingsSection() {
           <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedEndpoint ?? 'vpn.example.com:4242'}
             onChange={(e) => setEndpoint(e.target.value)} />
           <p className="text-xs text-content-muted mt-1">{t('vpn:form.endpointHint')}</p>
-          {view.machineCount > 0 && endpoint.trim() !== (view.publicEndpoint ?? '') && (
-            <p className="text-xs text-amber-300 mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.machineCount })}</p>
+          {view.remoteBackendCount > 0 && endpoint.trim() !== (view.publicEndpoint ?? '') && (
+            <p className="text-xs text-amber-300 mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
           )}
           {view.suggestedEndpoint && endpoint.trim() !== view.suggestedEndpoint && (
             <button type="button" className="text-xs text-primary-400 hover:underline mt-1" onClick={() => setEndpoint(view.suggestedEndpoint!)}>

@@ -13,7 +13,7 @@ import { probeMachine } from './machineProbe.js';
 
 export type RemoteErrorCode = 'NOT_FOUND' | 'NOT_REMOTE' | 'NAME_TAKEN' | 'HAS_SERVICES';
 export class RemoteBackendError extends Error {
-  constructor(public code: RemoteErrorCode, public services?: Array<{ id: string; name: string }>) { super(code); }
+  constructor(public code: RemoteErrorCode, public services?: Array<{ id: string; name: string; archived: boolean }>) { super(code); }
 }
 
 export type VpnState = 'PENDING' | 'ACTIVE' | 'REVOKED';
@@ -86,8 +86,9 @@ class RemoteBackendService {
   /** Delete: revoke FIRST, then remove the backend and its machine. Refused while services use it. */
   async remove(backendId: string): Promise<void> {
     const { backend, node } = await remoteOf(backendId);
-    const services = await prisma.serviceBackend.findMany({ where: { backendId }, include: { service: { select: { id: true, name: true } } } });
-    if (services.length) throw new RemoteBackendError('HAS_SERVICES', services.map((j) => ({ id: j.service.id, name: `${j.service.name} (:${j.port})` })));
+    // An archived (soft-deleted) service still holds its junction until it is purged: say so.
+    const services = await prisma.serviceBackend.findMany({ where: { backendId }, include: { service: { select: { id: true, name: true, archivedAt: true } } } });
+    if (services.length) throw new RemoteBackendError('HAS_SERVICES', services.map((j) => ({ id: j.service.id, name: `${j.service.name} (:${j.port})`, archived: !!j.service.archivedAt })));
     await machineService.revoke(node.id);
     await prisma.$transaction([prisma.backend.delete({ where: { id: backend.id } }), prisma.meshNode.delete({ where: { id: node.id } })]);
     console.log(`[VPN] Remote backend "${backend.name}" deleted (cert revoked).`);

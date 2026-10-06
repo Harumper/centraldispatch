@@ -31,9 +31,9 @@ export interface VpnView {
   container: ContainerState;
   /** The host routing table shows nebula1 carrying the range (null = table not mounted). */
   interfaceUp: boolean | null;
-  /** Enrolled machines that still hold a valid cert (pending or active). */
-  machineCount: number;
-  /** The range is frozen once a machine is enrolled: its cert carries an address of it. */
+  /** Remote backends (their machine's cert carries an address of the range). */
+  remoteBackendCount: number;
+  /** The range is frozen once a remote backend exists. */
   rangeLocked: boolean;
 }
 
@@ -41,8 +41,8 @@ export class VpnSaveError extends Error {
   constructor(public code: 'INVALID_RANGE' | 'RANGE_LOCKED', public preflight?: PreflightResult) { super(code); }
 }
 
-function liveMachineCount(): Promise<number> {
-  return prisma.meshNode.count({ where: { status: { in: ['PENDING', 'ACTIVE'] } } });
+function remoteBackendCount(): Promise<number> {
+  return prisma.backend.count({ where: { meshNodeId: { not: null } } });
 }
 
 async function row() {
@@ -74,13 +74,13 @@ async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[]
 class VpnService {
   async getView(): Promise<VpnView> {
     const r = await row();
-    const [container, up, suggested, machineCount] = await Promise.all([
-      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestedEndpoint(), liveMachineCount(),
+    const [container, up, suggested, remoteCount] = await Promise.all([
+      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestedEndpoint(), remoteBackendCount(),
     ]);
     return {
       cidr: r.cidr, publicEndpoint: r.publicEndpoint, suggestedEndpoint: suggested, initialized: !!(r.caCert && r.nodeCert),
       caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
-      listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up, machineCount, rangeLocked: machineCount > 0,
+      listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
     };
   }
 
@@ -95,7 +95,7 @@ class VpnService {
     if (!range || check.problem) throw new VpnSaveError('INVALID_RANGE', check);
     const normalized = formatCidr(range);
     const r = await row();
-    if (normalized !== r.cidr && (await liveMachineCount()) > 0) throw new VpnSaveError('RANGE_LOCKED', check);
+    if (normalized !== r.cidr && (await remoteBackendCount()) > 0) throw new VpnSaveError('RANGE_LOCKED', check);
     const ca = r.caCert && r.caKeyEnc ? { certPem: r.caCert, keyPem: decrypt(r.caKeyEnc)! } : await createCa({ name: CA_NAME, duration: CA_DURATION });
     const address = cdNodeAddress(range);
     const keepNode = r.nodeCert && r.nodeKeyEnc && r.nodeAddress === address && r.caCert === ca.certPem;

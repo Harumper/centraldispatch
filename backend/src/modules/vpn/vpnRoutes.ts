@@ -38,7 +38,7 @@ router.put('/', requirePermission('settings:write'), validateBody(SaveVpnSetting
     res.json(view);
   } catch (error) {
     if (error instanceof VpnSaveError && error.code === 'RANGE_LOCKED') {
-      return res.status(409).json({ error: 'The VPN range is locked: machines are enrolled', code: error.code });
+      return res.status(409).json({ error: 'The VPN range is locked: remote backends exist', code: error.code });
     }
     if (error instanceof VpnSaveError) return res.status(400).json({ error: 'Invalid VPN range', code: error.code, preflight: error.preflight });
     console.error('[VPN] Save failed:', (error as Error).message);

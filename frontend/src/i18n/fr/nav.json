@@ -12,6 +12,5 @@
   "settings": "Paramètres",
   "documentation": "Documentation",
   "logout": "Déconnexion",
-  "appName": "CentralDispatch",
-  "vpn": "VPN"
+  "appName": "CentralDispatch"
 }

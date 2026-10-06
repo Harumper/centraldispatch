@@ -15,24 +15,8 @@ export interface VpnView {
   listenPort: number;
   container: VpnContainerState;
   interfaceUp: boolean | null;
-  machineCount: number;
+  remoteBackendCount: number;
   rangeLocked: boolean;
-}
-
-export type MachineStatus = 'PENDING' | 'ACTIVE' | 'REVOKED';
-/** A machine outside the local network, as the API exposes it (never its key). */
-export interface Machine {
-  id: string;
-  name: string;
-  meshIp: string;
-  status: MachineStatus;
-  certFingerprint: string;
-  certExpiresAt: string;
-  platform: string;
-  lastSeenAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-  _count?: { backends?: number };
 }
 
 export type VpnRangeProblem = 'malformed' | 'prefix' | 'notPrivate' | 'cgnat' | null;
@@ -50,24 +34,34 @@ export const vpnApi = {
   reload: (): Promise<VpnView> => api.post('/vpn/reload').then((r) => r.data),
 };
 
-export const machinesApi = {
-  list: (): Promise<Machine[]> => api.get('/vpn/machines').then((r) => r.data),
-  /** The command carries the machine's private key: shown once, never fetchable again. */
-  enroll: (name: string): Promise<{ machine: Machine; command: string }> => api.post('/vpn/machines', { name }).then((r) => r.data),
-  check: (id: string): Promise<Machine> => api.post(`/vpn/machines/${id}/check`).then((r) => r.data),
-  revoke: (id: string): Promise<{ machine: Machine; uninstallCommand: string }> => api.post(`/vpn/machines/${id}/revoke`).then((r) => r.data),
-  remove: (id: string): Promise<void> => api.delete(`/vpn/machines/${id}`).then(() => undefined),
-};
+/** Remote backends — the machine behind one is internal; everything goes through /api/vpn/backends. */
+export type VpnState = 'PENDING' | 'ACTIVE' | 'REVOKED';
 
-export interface OffLanTest {
-  machine: { name: string; meshIp: string; status: MachineStatus; joined: boolean };
+export interface RemoteState {
+  backendId: string;
+  state: VpnState;
+  meshIp: string;
+  lastSeenAt: string | null;
+  certExpiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface RemotePortTest {
+  state: VpnState;
+  joined: boolean;
   port: { number: number; responds: boolean; responseTimeMs: number | null };
   reachable: boolean;
 }
 
-/** Off-LAN backends: host = the machine's VPN address, set by the server (never typed). */
-export const offlanApi = {
-  test: (meshNodeId: string, port: number): Promise<OffLanTest> => api.post('/vpn/backends/test', { meshNodeId, port }).then((r) => r.data),
-  create: (body: { meshNodeId: string; name: string; description?: string | null; tags?: string[] }): Promise<{ id: string }> =>
+export interface BlockingService { id: string; name: string; archived: boolean }
+
+export const remoteApi = {
+  /** Creates the backend (pending) and returns the copy-once command (machine private key). */
+  enroll: (body: { name: string; description?: string | null }): Promise<{ backend: { id: string; name: string; host: string }; command: string }> =>
     api.post('/vpn/backends', body).then((r) => r.data),
+  state: (id: string): Promise<RemoteState> => api.get(`/vpn/backends/${id}`).then((r) => r.data),
+  check: (id: string): Promise<RemoteState> => api.post(`/vpn/backends/${id}/check`).then((r) => r.data),
+  test: (id: string, port: number): Promise<RemotePortTest> => api.post(`/vpn/backends/${id}/test`, { port }).then((r) => r.data),
+  cut: (id: string): Promise<RemoteState> => api.post(`/vpn/backends/${id}/cut`).then((r) => r.data),
+  remove: (id: string): Promise<void> => api.delete(`/vpn/backends/${id}`).then(() => undefined),
 };

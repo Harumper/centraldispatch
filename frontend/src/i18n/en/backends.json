@@ -60,14 +60,16 @@
     "general": "General",
     "usage": "Usage",
     "health": "Health",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "vpn": "VPN"
   },
   "general": {
     "information": "Information",
     "name": "Name",
     "host": "Host",
     "description": "Description",
-    "tags": "Tags"
+    "tags": "Tags",
+    "hostManaged": "The address of a remote backend is its VPN address, set by CentralDispatch."
   },
   "usage": {
     "usedBy_one": "Used by {{count}} service",
@@ -96,7 +98,9 @@
     "deleteTitle": "Delete this backend",
     "deleteDescription": "Once deleted, this backend cannot be recovered. Its URL can be re-added later.",
     "stillInUse_one": "Detach this backend from the {{count}} service still using it before deleting.",
-    "stillInUse_other": "Detach this backend from all {{count}} services before deleting."
+    "stillInUse_other": "Detach this backend from all {{count}} services before deleting.",
+    "remoteDelete": "This remote backend is deleted from its VPN tab (its VPN access is revoked first).",
+    "openVpnTab": "Open the VPN tab"
   },
   "confirmDelete": {
     "title": "Delete backend",
@@ -123,11 +127,16 @@
   },
   "location": {
     "lan": "LAN",
-    "vpn": "VPN · {{machine}}",
-    "choose": "Where does this backend live?",
-    "lanTitle": "Backend on the local network",
+    "vpn": "VPN · {{state}}",
+    "choose": "How is this backend reached?",
+    "lanTitle": "Local backend",
     "lanDesc": "A host reachable from this server's network (IP or name) — the usual case.",
-    "offlanTitle": "Backend outside the local network (via VPN)",
-    "offlanDesc": "A service on a machine enrolled in the CentralDispatch VPN (another site, behind NAT)."
+    "state": {
+      "PENDING": "waiting",
+      "ACTIVE": "connected",
+      "REVOKED": "access cut"
+    },
+    "remoteTitle": "Remote backend (via VPN)",
+    "remoteDesc": "A machine outside your local network (another site, behind NAT), joined through the CentralDispatch VPN."
   }
 }

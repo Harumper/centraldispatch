@@ -20,7 +20,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
     update: async ({ data }: { data: Record<string, unknown> }) => { updates.push(data); row = { ...row, ...data }; return row; },
   },
   dynHostConfig: { findFirst: async () => ({ hostname: 'home.example.test' }) },
-  meshNode: { count: async () => machines.live },
+  backend: { count: async () => machines.live },
 } }));
 jest.unstable_mockModule('../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
 const createCa = jest.fn(async () => ({ certPem: 'CA-CERT', keyPem: 'CA-PRIVATE-KEY' }));
@@ -78,10 +78,10 @@ describe('VPN socle service', () => {
     expect(view.suggestedEndpoint).toBe('home.example.test:4242');
   });
 
-  it('range LOCKED once a machine is enrolled (its cert carries the address); same range still saves', async () => {
+  it('range LOCKED once a remote backend exists (its machine cert carries the address); same range still saves', async () => {
     machines.live = 1;
     await expect(vpnService.save({ cidr: '10.66.0.0/16', publicEndpoint: null })).rejects.toMatchObject({ code: 'RANGE_LOCKED' });
-    await expect(vpnService.save({ cidr: row.cidr as string, publicEndpoint: 'vpn.example.test:4242' })).resolves.toMatchObject({ rangeLocked: true, machineCount: 1 });
+    await expect(vpnService.save({ cidr: row.cidr as string, publicEndpoint: 'vpn.example.test:4242' })).resolves.toMatchObject({ rangeLocked: true, remoteBackendCount: 1 });
     machines.live = 0;
   });
 });

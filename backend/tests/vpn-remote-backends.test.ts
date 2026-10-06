@@ -9,7 +9,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 type Node = { id: string; name: string; meshIp: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED'; certFingerprint: string; certExpiresAt: Date; lastSeenAt: Date | null; revokedAt: Date | null };
 type Back = { id: string; name: string; host: string; meshNodeId: string | null; reachable: boolean; lastError: string | null; lastCheckedAt?: Date; description: string | null; tags: string[] };
 let nodes: Node[] = []; let backends: Back[] = []; let vpn: Record<string, unknown> = {};
-let junctions: Array<{ backendId: string; port: number; service: { id: string; name: string } }> = [];
+let junctions: Array<{ backendId: string; port: number; service: { id: string; name: string; archivedAt?: Date | null } }> = [];
 const order: string[] = [];
 const db = {
   vpnSettings: { findUnique: async () => vpn, update: async ({ data }: { data: object }) => { vpn = { ...vpn, ...data }; order.push('blocklist'); return vpn; } },
@@ -108,8 +108,8 @@ describe('cut access / delete', () => {
   });
   it('delete: refused while services use it (with their names); otherwise revoke THEN delete backend + machine', async () => {
     const { backend } = await remote.enroll({ name: 'nas' });
-    junctions = [{ backendId: backend.id, port: 8080, service: { id: 's1', name: 'files' } }];
-    await expect(remote.remove(backend.id)).rejects.toMatchObject({ code: 'HAS_SERVICES', services: [{ id: 's1', name: 'files (:8080)' }] });
+    junctions = [{ backendId: backend.id, port: 8080, service: { id: 's1', name: 'files', archivedAt: null } }, { backendId: backend.id, port: 9000, service: { id: 's2', name: 'old', archivedAt: new Date() } }];
+    await expect(remote.remove(backend.id)).rejects.toMatchObject({ code: 'HAS_SERVICES', services: [{ id: 's1', name: 'files (:8080)', archived: false }, { id: 's2', name: 'old (:9000)', archived: true }] });
     junctions = [];
     await remote.remove(backend.id);
     expect(order).toEqual(['blocklist', 'sighup', 'delete-backend', 'delete-node']);

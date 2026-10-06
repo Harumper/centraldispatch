@@ -10,7 +10,7 @@ import BackendNew from './BackendNew';
 
 const features = vi.hoisted(() => ({ vpn: false }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: features.vpn }) }));
-vi.mock('../../modules/vpn/OffLanBackendForm', () => ({ default: () => <div>offlan-module-form</div> }));
+vi.mock('../../modules/vpn/RemoteBackendWizard', () => ({ default: () => <div>remote-module-wizard</div> }));
 
 const renderIt = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><BackendNew /></MemoryRouter></QueryClientProvider>);
 
@@ -21,14 +21,14 @@ describe('BackendNew — location choice', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.getByLabelText(/Host/)).toBeInTheDocument();
   });
-  it('VPN on: two cards; « outside the local network » swaps in the module form', async () => {
+  it('VPN on: two cards; « remote (via VPN) » swaps in the module wizard', async () => {
     await i18n.changeLanguage('fr'); features.vpn = true; sessionStorage.clear();
     renderIt();
     const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual([expect.stringContaining('Backend sur le réseau local'), expect.stringContaining('Backend hors réseau local (via VPN)')]);
+    expect(radios.map((r) => r.textContent)).toEqual([expect.stringContaining('Backend local'), expect.stringContaining('Backend distant (via VPN)')]);
     expect(radios[0]).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(radios[1]);
-    expect(await screen.findByText('offlan-module-form')).toBeInTheDocument();
+    expect(await screen.findByText('remote-module-wizard')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Hôte/)).toBeNull();
   });
 });

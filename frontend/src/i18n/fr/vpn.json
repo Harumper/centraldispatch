@@ -1,6 +1,6 @@
 {
-  "title": "VPN — machines hors réseau local",
-  "intro": "Le VPN CentralDispatch permet à vos instances Traefik de joindre des backends sur des machines HORS de votre réseau local (un autre site, un serveur derrière NAT), via un VPN Nebula chiffré géré par CentralDispatch. Cet hôte est le point de rendez-vous et le relais du VPN.",
+  "title": "VPN — backends distants",
+  "intro": "Le VPN CentralDispatch permet à vos instances Traefik de joindre des backends DISTANTS — des machines hors de votre réseau local (un autre site, un serveur derrière NAT) — via un VPN Nebula chiffré géré par CentralDispatch. Cet hôte est le point de rendez-vous et le relais du VPN. Les backends distants s'ajoutent depuis Backends → Nouveau backend.",
   "status": {
     "service": "Service VPN",
     "container": {
@@ -29,10 +29,10 @@
     "activate": "Activer le VPN",
     "activateHint": "L'activation génère l'autorité du VPN et le nœud CentralDispatch, puis démarre le service VPN.",
     "reload": "Recharger le service VPN",
-    "rangeLocked_one": "La plage est figée : {{count}} machine est enrôlée et son certificat porte une adresse de cette plage — la changer l'invaliderait.",
-    "rangeLocked_other": "La plage est figée : {{count}} machines sont enrôlées et leurs certificats portent des adresses de cette plage — la changer les invaliderait.",
-    "endpointChangeWarning_one": "{{count}} machine déjà enrôlée garde l'ancien point d'accès tant qu'elle n'est pas ré-enrôlée. Préférez un nom DNS (DynHost) qui suit votre IP publique.",
-    "endpointChangeWarning_other": "{{count}} machines déjà enrôlées gardent l'ancien point d'accès tant qu'elles ne sont pas ré-enrôlées. Préférez un nom DNS (DynHost) qui suit votre IP publique."
+    "rangeLocked_one": "La plage est figée : {{count}} backend distant existe et le certificat de sa machine porte une adresse de cette plage — la changer l'invaliderait.",
+    "rangeLocked_other": "La plage est figée : {{count}} backends distants existent et les certificats de leurs machines portent des adresses de cette plage — la changer les invaliderait.",
+    "endpointChangeWarning_one": "{{count}} backend distant existant garde l'ancien point d'accès tant qu'il n'est pas recréé. Préférez un nom DNS qui suit votre IP publique.",
+    "endpointChangeWarning_other": "{{count}} backends distants existants gardent l'ancien point d'accès tant qu'ils ne sont pas recréés. Préférez un nom DNS qui suit votre IP publique."
   },
   "prerequisite": "Prérequis : redirigez le port UDP {{port}} de votre box/pare-feu vers cet hôte, sinon les machines hors de votre réseau ne pourront pas rejoindre le VPN.",
   "preflight": {
@@ -57,89 +57,60 @@
   },
   "copy": "Copier",
   "copied": "Copié dans le presse-papier",
-  "machines": {
-    "title": "Machines hors réseau local",
-    "subtitle": "Des machines sur un autre site ou derrière un NAT, reliées par le VPN CentralDispatch. Vos instances Traefik joindront leurs backends à travers lui.",
-    "enroll": "Enrôler une machine",
-    "empty": "Aucune machine enrôlée pour l'instant.",
-    "needActivation": "Activez d'abord le VPN (Réglages → VPN) pour enrôler des machines.",
-    "needEndpoint": "Renseignez d'abord le point d'accès public du VPN (Réglages → VPN) : les machines en ont besoin pour le rejoindre.",
-    "openSettings": "Ouvrir les réglages du VPN",
-    "col": {
-      "name": "Nom",
-      "vpnIp": "Adresse VPN",
-      "status": "Statut",
-      "lastSeen": "Dernière activité",
-      "platform": "Plateforme",
-      "certExpires": "Expiration du certificat",
-      "backends": "Backends"
-    },
-    "status": {
-      "PENDING": "En attente",
-      "ACTIVE": "Active",
-      "REVOKED": "Révoquée"
-    },
-    "revoke": "Révoquer",
-    "remove": "Retirer de la liste",
-    "revokeTitle": "Révoquer {{name}} ?",
-    "revokeMessage": "Son certificat est refusé immédiatement : la machine perd l'accès au VPN et tous les backends derrière elle deviennent injoignables. Irréversible — ré-enrôlez-la pour la rétablir.",
-    "removeTitle": "Retirer {{name}} de la liste ?",
-    "removeMessage": "Seule l'entrée d'historique disparaît (son nom et son adresse VPN redeviennent libres). Son certificat reste refusé.",
-    "revoked": "{{name}} révoquée",
-    "revokeFailed": "Impossible de révoquer la machine",
-    "uninstallHint": "{{name}} n'a plus accès. Tant que Nebula n'en est pas retiré, elle retente sa connexion (refusée, journalisée par le service VPN). Exécutez ceci sur cette machine :",
-    "revokeBackends_one": "Cette machine sert {{count}} backend : il deviendra injoignable.",
-    "revokeBackends_other": "Cette machine sert {{count}} backends : ils deviendront injoignables.",
-    "hasBackends_one": "Cette machine sert encore {{count}} backend ({{names}}) : retirez-le d'abord.",
-    "hasBackends_other": "Cette machine sert encore {{count}} backends ({{names}}) : retirez-les d'abord."
+  "state": {
+    "PENDING": "En attente de la machine",
+    "ACTIVE": "Connecté",
+    "REVOKED": "Accès coupé"
   },
-  "enroll": {
-    "title": "Enrôler une machine",
-    "description": "Générez la commande unique qui installe le VPN sur une machine hors de votre réseau local.",
-    "name": "Nom de la machine",
-    "nameHint": "Lettres, chiffres, point, tiret ou souligné — par ex. site-b-server.",
-    "requirements": "Prérequis sur la machine : Linux avec systemd (amd64 ou arm64), root ou sudo, accès Internet sortant (elle télécharge Nebula depuis GitHub et contacte votre point d'accès public en UDP).",
-    "generate": "Générer la commande",
+  "remote": {
+    "name": "Nom du backend",
+    "nameHint": "C'est aussi le nom de sa machine dans le VPN — lettres, chiffres, point, tiret ou souligné (par ex. nas-site-b).",
+    "description": "Description",
+    "requirements": "Sur la machine distante : Linux avec systemd (amd64 ou arm64), root ou sudo, accès Internet sortant (elle télécharge Nebula depuis GitHub et contacte votre point d'accès public en UDP).",
+    "enroll": "Créer et obtenir la commande",
+    "needActivation": "Le VPN n'est pas encore activé : configurez-le d'abord (Réglages → VPN).",
+    "needEndpoint": "Le VPN n'a pas encore de point d'accès public : renseignez-le d'abord (Réglages → VPN) — les machines distantes en ont besoin pour le rejoindre.",
+    "openSettings": "Ouvrir les réglages du VPN",
     "onceWarning": "Cette commande contient la clé privée de la machine. Elle n'est affichée qu'UNE fois et n'est jamais conservée : copiez-la maintenant et collez-la uniquement sur cette machine (dans votre propre session SSH).",
-    "runIt": "Exécutez-la dans un terminal sur la machine. Elle installe Nebula (version épinglée, somme de contrôle vérifiée) et rejoint le VPN avec l'adresse {{ip}}.",
+    "runIt": "Exécutez-la dans un terminal sur la machine distante. Elle installe Nebula (version épinglée, somme de contrôle vérifiée) et rejoint le VPN avec l'adresse {{ip}}.",
     "waiting": "En attente que la machine rejoigne le VPN…",
     "joined": "{{name}} a rejoint le VPN ({{ip}}).",
-    "backToList": "Retour aux machines",
+    "portOptional": "Tester un port de service (facultatif)",
+    "portHint": "Le port se précise quand vous rattachez ce backend à un service — le tester ici vérifie seulement que le service répond.",
+    "test": "Tester",
+    "portResponds": "Le port {{port}} répond sur l'adresse VPN ({{ms}} ms)",
+    "portSilent": "Le port {{port}} ne répond pas — le service tourne-t-il et écoute-t-il ?",
+    "finish": "Terminer",
+    "finishLater": "Terminer sans attendre",
+    "finishLaterHint": "Le backend existe déjà (« VPN · en attente ») : il passe à « connecté » dès que la machine rejoint le VPN, et peut être supprimé depuis son onglet VPN.",
     "errors": {
       "VPN_NOT_READY": "Activez d'abord le VPN (Réglages → VPN).",
       "NO_ENDPOINT": "Renseignez d'abord le point d'accès public du VPN (Réglages → VPN).",
-      "NAME_TAKEN": "Une machine porte déjà ce nom.",
       "RANGE_FULL": "Plus aucune adresse libre dans la plage du VPN.",
-      "generic": "Impossible d'enrôler la machine."
+      "NAME_TAKEN": "Un backend porte déjà ce nom.",
+      "generic": "L'opération a échoué."
     }
   },
-  "offlan": {
-    "machine": "Machine",
-    "chooseMachine": "Choisissez une machine enrôlée…",
-    "machineHint": "Seules les machines qui ont rejoint le VPN sont proposées. L'adresse du backend sera l'adresse VPN de la machine.",
-    "noMachine": "Aucune machine hors réseau local n'a encore rejoint le VPN.",
-    "pendingMachines_one": "{{count}} machine est en attente.",
-    "pendingMachines_other": "{{count}} machines sont en attente.",
-    "port": "Port du service sur la machine",
-    "portHint": "Sert au test de connectivité. Vous préciserez à nouveau le port en rattachant ce backend à un service.",
-    "test": "Tester la connectivité",
-    "machineJoined": "{{name}} a rejoint le VPN",
-    "machineNotJoined": "{{name}} n'a pas encore rejoint le VPN",
-    "portResponds": "Le port {{port}} répond sur {{ip}} ({{ms}} ms)",
-    "portSilent": "Le port {{port}} ne répond pas sur {{ip}} — le service tourne-t-il et écoute-t-il ?",
-    "testFirst": "Lancez d'abord le test de connectivité : un backend n'est créé que s'il répond.",
-    "name": "Nom du backend",
-    "description": "Description",
-    "create": "Créer le backend",
-    "existing": "Cette machine a déjà son backend (un backend par machine — les services s'y rattachent sur leurs propres ports).",
-    "openExisting": "L'ouvrir",
-    "errors": {
-      "MACHINE_NOT_ACTIVE": "La machine n'a pas rejoint le VPN.",
-      "MACHINE_REVOKED": "Cette machine est révoquée.",
-      "MACHINE_NOT_FOUND": "Machine introuvable.",
-      "BACKEND_EXISTS": "Cette machine a déjà son backend.",
-      "NAME_TAKEN": "Un backend porte déjà ce nom.",
-      "generic": "Impossible de créer le backend."
-    }
+  "panel": {
+    "state": "État VPN",
+    "address": "Adresse VPN",
+    "lastSeen": "Dernière activité",
+    "certExpires": "Expiration du certificat",
+    "cutAt": "Accès coupé le",
+    "checkNow": "Vérifier maintenant",
+    "cut": "Couper l'accès VPN",
+    "cutHelp": "Urgence : refuse immédiatement le certificat de la machine. Le backend reste (ses services échouent de façon visible) — inutile de le détacher d'abord.",
+    "cutTitle": "Couper l'accès VPN de ce backend ?",
+    "cutMessage": "Le certificat de la machine est refusé immédiatement : le backend devient injoignable et ses services échouent. Irréversible — recréez le backend pour le rétablir.",
+    "cutDone": "Accès VPN coupé",
+    "delete": "Supprimer le backend",
+    "deleteHelp": "Révoque d'abord l'accès VPN de la machine, puis supprime le backend.",
+    "deleteTitle": "Supprimer ce backend distant ?",
+    "deleteMessage": "Son accès VPN est d'abord révoqué, puis le backend est supprimé.",
+    "deleted": "Backend distant supprimé",
+    "blocked": "Encore utilisé par ces services :",
+    "archived": "(archivé)",
+    "blockedHint": "Détachez-le d'abord de ces services — ou coupez son accès VPN si c'est urgent.",
+    "blockedArchivedHint": "Un service archivé garde son lien tant qu'il n'est pas purgé (Services → archivés). Détachez-le ou purgez-le d'abord — ou coupez l'accès VPN si c'est urgent."
   }
 }

@@ -259,9 +259,9 @@ export interface Backend {
   updatedAt: string;
   _count?: { services?: number };
   services?: ServiceBackend[];
-  /** VPN module: the enrolled machine an off-LAN backend lives on (null/absent = LAN). */
+  /** VPN module: set for a REMOTE backend (its internal machine; null/absent = local network). */
   meshNodeId?: string | null;
-  meshNode?: { id: string; name: string } | null;
+  meshNode?: { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED' } | null;
 }
 
 export interface ServiceBackend {

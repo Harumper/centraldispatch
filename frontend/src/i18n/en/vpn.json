@@ -1,6 +1,6 @@
 {
-  "title": "VPN — machines outside the local network",
-  "intro": "The CentralDispatch VPN lets your Traefik instances reach backends on machines OUTSIDE your local network (another site, a server behind NAT), through an encrypted Nebula VPN that CentralDispatch manages. This host is the VPN's meeting point and relay.",
+  "title": "VPN — remote backends",
+  "intro": "The CentralDispatch VPN lets your Traefik instances reach REMOTE backends — machines outside your local network (another site, a server behind NAT) — through an encrypted Nebula VPN that CentralDispatch manages. This host is the VPN's meeting point and relay. Remote backends are added from Backends → New backend.",
   "status": {
     "service": "VPN service",
     "container": {
@@ -29,10 +29,10 @@
     "activate": "Activate the VPN",
     "activateHint": "Activating generates the VPN authority and the CentralDispatch node, then starts the VPN service.",
     "reload": "Reload the VPN service",
-    "rangeLocked_one": "The range is frozen: {{count}} machine is enrolled and its certificate carries an address of this range — changing it would invalidate it.",
-    "rangeLocked_other": "The range is frozen: {{count}} machines are enrolled and their certificates carry addresses of this range — changing it would invalidate them.",
-    "endpointChangeWarning_one": "{{count}} machine already enrolled will keep the old endpoint until it is enrolled again. Prefer a DNS name (DynHost) that follows your public IP.",
-    "endpointChangeWarning_other": "{{count}} machines already enrolled keep the old endpoint until they are enrolled again. Prefer a DNS name (DynHost) that follows your public IP."
+    "rangeLocked_one": "The range is frozen: {{count}} remote backend exists and its machine's certificate carries an address of this range — changing it would invalidate it.",
+    "rangeLocked_other": "The range is frozen: {{count}} remote backends exist and their machines' certificates carry addresses of this range — changing it would invalidate them.",
+    "endpointChangeWarning_one": "{{count}} existing remote backend keeps the old endpoint until it is created again. Prefer a DNS name that follows your public IP.",
+    "endpointChangeWarning_other": "{{count}} existing remote backends keep the old endpoint until they are created again. Prefer a DNS name that follows your public IP."
   },
   "prerequisite": "Prerequisite: forward UDP port {{port}} from your router/firewall to this host, otherwise machines outside your network cannot join the VPN.",
   "preflight": {
@@ -57,89 +57,60 @@
   },
   "copy": "Copy",
   "copied": "Copied to the clipboard",
-  "machines": {
-    "title": "Machines outside the local network",
-    "subtitle": "Machines on another site or behind NAT, joined through the CentralDispatch VPN. Your Traefik instances will reach their backends through it.",
-    "enroll": "Enroll a machine",
-    "empty": "No machine enrolled yet.",
-    "needActivation": "Activate the VPN first (Settings → VPN) to enroll machines.",
-    "needEndpoint": "Set the VPN public endpoint first (Settings → VPN): machines need it to join.",
-    "openSettings": "Open the VPN settings",
-    "col": {
-      "name": "Name",
-      "vpnIp": "VPN address",
-      "status": "Status",
-      "lastSeen": "Last seen",
-      "platform": "Platform",
-      "certExpires": "Certificate expires",
-      "backends": "Backends"
-    },
-    "status": {
-      "PENDING": "Waiting to join",
-      "ACTIVE": "Active",
-      "REVOKED": "Revoked"
-    },
-    "revoke": "Revoke",
-    "remove": "Remove from the list",
-    "revokeTitle": "Revoke {{name}}?",
-    "revokeMessage": "Its certificate is refused immediately: the machine loses access to the VPN and every backend behind it becomes unreachable. This cannot be undone — enroll it again to bring it back.",
-    "removeTitle": "Remove {{name}} from the list?",
-    "removeMessage": "Only the history entry goes away (its name and VPN address become free again). Its certificate stays refused.",
-    "revoked": "{{name}} revoked",
-    "revokeFailed": "Could not revoke the machine",
-    "uninstallHint": "{{name}} no longer has access. Until Nebula is removed from it, it keeps retrying (refused, logged by the VPN service). Run this on that machine:",
-    "revokeBackends_one": "This machine serves {{count}} backend: it will become unreachable.",
-    "revokeBackends_other": "This machine serves {{count}} backends: they will become unreachable.",
-    "hasBackends_one": "This machine still serves {{count}} backend ({{names}}): remove it first.",
-    "hasBackends_other": "This machine still serves {{count}} backends ({{names}}): remove them first."
+  "state": {
+    "PENDING": "Waiting for the machine",
+    "ACTIVE": "Connected",
+    "REVOKED": "Access cut"
   },
-  "enroll": {
-    "title": "Enroll a machine",
-    "description": "Generate the one command that installs the VPN on a machine outside your local network.",
-    "name": "Machine name",
-    "nameHint": "Letters, digits, dot, dash or underscore — e.g. site-b-server.",
-    "requirements": "Requirements on the machine: Linux with systemd (amd64 or arm64), root or sudo, outbound Internet access (it downloads Nebula from GitHub and dials your public endpoint over UDP).",
-    "generate": "Generate the command",
+  "remote": {
+    "name": "Backend name",
+    "nameHint": "Also the name of its machine in the VPN — letters, digits, dot, dash or underscore (e.g. nas-site-b).",
+    "description": "Description",
+    "requirements": "On the remote machine: Linux with systemd (amd64 or arm64), root or sudo, outbound Internet access (it downloads Nebula from GitHub and dials your public endpoint over UDP).",
+    "enroll": "Create and get the command",
+    "needActivation": "The VPN is not activated yet: configure it first (Settings → VPN).",
+    "needEndpoint": "The VPN has no public endpoint yet: set it first (Settings → VPN) — remote machines need it to join.",
+    "openSettings": "Open the VPN settings",
     "onceWarning": "This command contains the machine's private key. It is shown ONCE and never stored: copy it now and paste it only on that machine (over your own SSH session).",
-    "runIt": "Run it in a terminal on the machine. It installs Nebula (pinned version, checksum verified) and joins the VPN as {{ip}}.",
+    "runIt": "Run it in a terminal on the remote machine. It installs Nebula (pinned version, checksum verified) and joins the VPN as {{ip}}.",
     "waiting": "Waiting for the machine to join the VPN…",
     "joined": "{{name}} joined the VPN ({{ip}}).",
-    "backToList": "Back to the machines",
+    "portOptional": "Test a service port (optional)",
+    "portHint": "The port is set when you attach this backend to a service — testing it here just checks the service answers.",
+    "test": "Test",
+    "portResponds": "Port {{port}} answers on the VPN address ({{ms}} ms)",
+    "portSilent": "Port {{port}} does not answer — is the service running and listening?",
+    "finish": "Done",
+    "finishLater": "Finish without waiting",
+    "finishLaterHint": "The backend already exists (« VPN · waiting »): it turns connected as soon as the machine joins, and can be deleted from its VPN tab.",
     "errors": {
       "VPN_NOT_READY": "Activate the VPN first (Settings → VPN).",
       "NO_ENDPOINT": "Set the VPN public endpoint first (Settings → VPN).",
-      "NAME_TAKEN": "A machine with this name already exists.",
       "RANGE_FULL": "No free address left in the VPN range.",
-      "generic": "Could not enroll the machine."
+      "NAME_TAKEN": "A backend with this name already exists.",
+      "generic": "The operation failed."
     }
   },
-  "offlan": {
-    "machine": "Machine",
-    "chooseMachine": "Choose an enrolled machine…",
-    "machineHint": "Only machines that have joined the VPN are listed. The backend's address will be the machine's VPN address.",
-    "noMachine": "No machine outside the local network has joined the VPN yet.",
-    "pendingMachines_one": "{{count}} machine is waiting to join.",
-    "pendingMachines_other": "{{count}} machines are waiting to join.",
-    "port": "Service port on the machine",
-    "portHint": "Used for the connectivity test. You set the port again when you attach this backend to a service.",
-    "test": "Test the connectivity",
-    "machineJoined": "{{name}} has joined the VPN",
-    "machineNotJoined": "{{name}} has not joined the VPN yet",
-    "portResponds": "Port {{port}} answers on {{ip}} ({{ms}} ms)",
-    "portSilent": "Port {{port}} does not answer on {{ip}} — is the service running and listening?",
-    "testFirst": "Run the connectivity test first: a backend is only created once it answers.",
-    "name": "Backend name",
-    "description": "Description",
-    "create": "Create the backend",
-    "existing": "This machine already has its backend (one backend per machine — services attach to it on their own ports).",
-    "openExisting": "Open it",
-    "errors": {
-      "MACHINE_NOT_ACTIVE": "The machine has not joined the VPN.",
-      "MACHINE_REVOKED": "This machine is revoked.",
-      "MACHINE_NOT_FOUND": "Machine not found.",
-      "BACKEND_EXISTS": "This machine already has its backend.",
-      "NAME_TAKEN": "A backend with this name already exists.",
-      "generic": "Could not create the backend."
-    }
+  "panel": {
+    "state": "VPN state",
+    "address": "VPN address",
+    "lastSeen": "Last seen",
+    "certExpires": "Certificate expires",
+    "cutAt": "Access cut on",
+    "checkNow": "Check now",
+    "cut": "Cut VPN access",
+    "cutHelp": "Emergency: refuses the machine's certificate immediately. The backend stays (its services fail visibly) — no need to detach it first.",
+    "cutTitle": "Cut the VPN access of this backend?",
+    "cutMessage": "The machine's certificate is refused immediately: the backend becomes unreachable and its services fail. This cannot be undone — create the backend again to bring it back.",
+    "cutDone": "VPN access cut",
+    "delete": "Delete the backend",
+    "deleteHelp": "Revokes the machine's VPN access first, then deletes the backend.",
+    "deleteTitle": "Delete this remote backend?",
+    "deleteMessage": "Its VPN access is revoked first, then the backend is deleted.",
+    "deleted": "Remote backend deleted",
+    "blocked": "Still used by these services:",
+    "archived": "(archived)",
+    "blockedHint": "Detach it from these services first — or cut its VPN access if it is urgent.",
+    "blockedArchivedHint": "An archived service still holds its link until it is purged (Services → archived). Detach or purge it first — or cut the VPN access if it is urgent."
   }
 }
