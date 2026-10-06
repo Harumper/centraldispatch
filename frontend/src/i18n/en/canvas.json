@@ -143,5 +143,10 @@
     "certCheckFailed": "Cert check failed",
     "tlsProbeFailed": "TLS probe failed",
     "externalEntrypoint": "External traffic entrypoint"
+  },
+  "silhouette": {
+    "master": "Master",
+    "instance": "Container",
+    "outOfScope": "Outside your perimeter"
   }
 }

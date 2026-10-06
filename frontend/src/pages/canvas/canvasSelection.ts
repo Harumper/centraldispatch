@@ -38,6 +38,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
 /** Node → popover selection (null for the service group only). Domain data comes from either node type. */
 export function popoverSelectionFor(node: NodeLike): PopoverSelection | null {
+  if (node.type === 'silhouetteNode' || node.data.silhouette) return null; // delegation: structure only, no panel
   const stats = statsSelectionFor(node);
   if (stats) return { kind: 'container', sel: stats };
   const d = node.data;

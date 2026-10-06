@@ -34,7 +34,7 @@ type BuildResult = { nodes: Node[]; edges: Edge[] };
 export function nodeLayer(node: { type?: string; data?: unknown }): number {
   const type = node.type || '';
   if (type === 'internetNode') return 0;
-  if (type === 'traefikNode') {
+  if (type === 'traefikNode' || type === 'silhouetteNode') {
     // master = no parent, dispatcher = has parentId
     const data = node.data as { parentId?: string | null } | undefined;
     return data?.parentId ? 3 : 1;
@@ -149,6 +149,20 @@ export function applyCenteredLayout(nodes: Node[], edges: Edge[], metrics: Layou
 
 type CanvasEdgeType = 'smoothstep' | 'masterBusEdge';
 
+/**
+ * Delegation D4: a client's parent Master is a SILHOUETTE ({ id, role } only) — its own node
+ * type, no data, no panel. Internet becomes a silhouette too when every Master above it is one
+ * (the client case): visible for the structure, no popover. The Internet → Master hop carries
+ * no metrics then (the entry point aggregates every client — never isolable).
+ */
+function instanceNode(t: TraefikInstance): Node {
+  return { id: `traefik-${t.id}`, type: t.silhouette ? 'silhouetteNode' : 'traefikNode', position: { x: 0, y: 0 }, data: t };
+}
+function internetNode(masters: TraefikInstance[]): Node {
+  const silhouette = masters.length > 0 && masters.every((m) => m.silhouette);
+  return { id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 }, data: { name: 'Internet', status: 'ONLINE', ...(silhouette ? { silhouette: true } : {}) } };
+}
+
 // Lot 2 / option B: the edge's ONLY colour is its downstream state — healthy animated,
 // dead grey and still, unknown still (see canvasEdgeState.ts). No colour per family.
 function makeEdge(id: string, source: string, target: string, label?: string, type: CanvasEdgeType = 'smoothstep', state: EdgeState = 'healthy'): Edge {
@@ -246,18 +260,15 @@ function buildGlobalView(
 
   // Internet node at the top — connected to all masters
   if (showInternet) {
-    nodes.push({
-      id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 },
-      data: { name: 'Internet', status: 'ONLINE' },
-    });
     const masters = instances.filter((t) => !t.parentId);
+    nodes.push(internetNode(masters));
     masters.forEach((m) => {
-      edges.push(withFlow(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, undefined, 'smoothstep', instanceEdgeState(m)), internetFlow(m)));
+      edges.push(withFlow(makeEdge(`edge-internet-${m.id}`, 'internet-main', `traefik-${m.id}`, undefined, 'smoothstep', instanceEdgeState(m)), m.silhouette ? null : internetFlow(m)));
     });
   }
 
   instances.forEach((t) => {
-    nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
+    nodes.push(instanceNode(t));
   });
 
   addMasterOutputs(instances, nodes, edges);
@@ -314,15 +325,12 @@ function buildDomainDetailView(
   // Internet node connected to the top of the chain
   if (showInternet && relevant.length > 0) {
     const topTraefik = relevant.find((t) => !t.parentId) || relevant[0];
-    nodes.push({
-      id: 'internet-main', type: 'internetNode', position: { x: 0, y: 0 },
-      data: { name: 'Internet', status: 'ONLINE' },
-    });
-    edges.push(withFlow(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, undefined, 'smoothstep', instanceEdgeState(topTraefik)), internetFlow(topTraefik)));
+    nodes.push(internetNode([topTraefik]));
+    edges.push(withFlow(makeEdge('edge-internet-top', 'internet-main', `traefik-${topTraefik.id}`, undefined, 'smoothstep', instanceEdgeState(topTraefik)), topTraefik.silhouette ? null : internetFlow(topTraefik)));
   }
 
   relevant.forEach((t) => {
-    nodes.push({ id: `traefik-${t.id}`, type: 'traefikNode', position: { x: 0, y: 0 }, data: t });
+    nodes.push(instanceNode(t));
   });
 
   addMasterOutputs(relevant, nodes, edges);

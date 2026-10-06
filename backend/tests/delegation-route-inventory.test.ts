@@ -51,14 +51,14 @@ describe('delegation route inventory', () => {
     }
     expect(isClientAllowed('GET', `/api/domains/${GUESSED_ID}`)).toBe(true);
   });
-  it('D0 personal endpoints + D1 reads + D2 observation + D3 operations, nothing else', () => {
+  it('D0 personal endpoints + D1 reads + D2 observation (+ D4 edge metrics) + D3 operations, nothing else', () => {
     expect(allowed.sort()).toEqual([
       'GET /api/auth/check', 'GET /api/auth/me', 'GET /api/backends', 'GET /api/backends/:id',
-      'GET /api/certificates/domain/:domainId/acme-logs', 'GET /api/certificates/domain/:domainId/live', 'GET /api/domains', 'GET /api/domains/:id',
+      'GET /api/certificates/domain/:domainId/acme-logs', 'GET /api/certificates/domain/:domainId/live', 'GET /api/domains', 'GET /api/domains/:id', 'GET /api/health',
       'GET /api/routes', 'GET /api/routes/:id', 'GET /api/services', 'GET /api/services/:id', 'GET /api/services/archived',
       'GET /api/setup/status', 'GET /api/traefik/instances', 'GET /api/traefik/instances/:id',
-      'GET /api/traefik/instances/:id/entrypoints', 'GET /api/traefik/instances/:id/logs', 'GET /api/traefik/instances/:id/logs/stream',
-      'GET /api/traefik/instances/:id/metrics', 'GET /api/traefik/instances/:id/stats',
+      'GET /api/traefik/instances/:id/edge-metrics', 'GET /api/traefik/instances/:id/entrypoints', 'GET /api/traefik/instances/:id/logs', 'GET /api/traefik/instances/:id/logs/stream',
+      'GET /api/traefik/instances/:id/metrics', 'GET /api/traefik/instances/:id/stats', 'GET /api/traefik/instances/:id/version',
       'GET /api/traefik/instances/:id/waf/exclusions', 'GET /api/traefik/instances/:id/waf/logs', 'GET /api/traefik/instances/:id/waf/status',
       'GET /api/users/me',
       'POST /api/auth/logout', 'POST /api/services/:id/health', 'POST /api/traefik/instances/:id/recreate', 'POST /api/traefik/instances/:id/restart',
@@ -67,7 +67,7 @@ describe('delegation route inventory', () => {
     expect(CLIENT_ALLOWLIST.filter((e) => e.perm).map((e) => `${e.method} ${e.path} ${e.perm}`)).toEqual([
       'GET /api/backends backends:read', 'GET /api/backends/:id backends:read',
       'GET /api/traefik/instances/:id/stats traefik:read', 'GET /api/traefik/instances/:id/metrics traefik:read',
-      'POST /api/traefik/instances/:id/restart traefik:deploy', 'POST /api/traefik/instances/:id/recreate traefik:deploy',
+      'GET /api/traefik/instances/:id/edge-metrics traefik:read', 'POST /api/traefik/instances/:id/restart traefik:deploy', 'POST /api/traefik/instances/:id/recreate traefik:deploy',
       'POST /api/services/:id/health services:write',
     ]);
   });
@@ -75,7 +75,7 @@ describe('delegation route inventory', () => {
     const chains = new Map<string, unknown[]>();
     await listAllRoutes((r, handlers) => chains.set(r, handlers));
     const observation = allowed.filter((r) => /^GET \/api\/traefik\/instances\/:id\/.+/.test(r));
-    expect(observation).toHaveLength(8);
+    expect(observation).toHaveLength(10);
     expect(observation.filter((r) => !chains.get(r)?.includes(observableInstance))).toEqual([]);
   });
   it('every opened OPERATION runs its guard FIRST — before requirePermission and before the acting handler', async () => {

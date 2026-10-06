@@ -22,6 +22,7 @@ import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
 import enTour from './en/tour.json';
 import enVpn from './en/vpn.json';
+import enDelegation from './en/delegation.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -42,6 +43,7 @@ import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
 import frTour from './fr/tour.json';
 import frVpn from './fr/vpn.json';
+import frDelegation from './fr/delegation.json';
 
 i18n
   .use(LanguageDetector)
@@ -67,6 +69,7 @@ i18n
         setup: enSetup,
         tour: enTour,
         vpn: enVpn,
+        delegation: enDelegation,
       },
       fr: {
         common: frCommon,
@@ -87,6 +90,7 @@ i18n
         setup: frSetup,
         tour: frTour,
         vpn: frVpn,
+        delegation: frDelegation,
       },
     },
     defaultNS: 'common',

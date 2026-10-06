@@ -212,7 +212,7 @@ router.post('/instances/:id/update', requirePermission('traefik:deploy'), async 
 });
 
 // Get Traefik version for an instance
-router.get('/instances/:id/version', async (req, res) => {
+router.get('/instances/:id/version', observableInstance, async (req, res) => {
   try {
     const { id } = req.params;
     const versionInfo = await traefikService.getTraefikVersion(id);

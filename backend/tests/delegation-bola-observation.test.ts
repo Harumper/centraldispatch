@@ -42,7 +42,8 @@ jest.unstable_mockModule('../src/services/wafService.js', () => ({ default: {
 
 const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/instances/${i}/stats`, `/api/traefik/instances/${i}/metrics?service=web`,
   `/api/traefik/instances/${i}/waf/status`, `/api/traefik/instances/${i}/waf/logs`, `/api/traefik/instances/${i}/waf/exclusions`,
-  `/api/traefik/instances/${i}/entrypoints`, `/api/traefik/instances/${i}/logs/stream`];
+  `/api/traefik/instances/${i}/entrypoints`, `/api/traefik/instances/${i}/logs/stream`, `/api/traefik/instances/${i}/edge-metrics?hop=dispatcher`,
+  `/api/traefik/instances/${i}/version`];
 
 (dbUrl ? describe : describe.skip)('delegation BOLA matrix — observation (real database)', () => {
   let prisma: typeof import('../src/config/database.js').default;
@@ -139,8 +140,8 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
     expect([theirs.status, theirs.body]).toEqual([404, missing.body]);
   });
 
-  it('endpoints still closed to clients stay 403 (version, config preview, docker routes)', async () => {
-    for (const p of [`/api/traefik/instances/${id.iA}/version`, `/api/traefik/instances/${id.iA}/config-preview`, `/api/traefik/instances/${id.iA}/docker-routes`]) {
+  it('endpoints still closed to clients stay 403 (preflight, config preview, docker routes)', async () => {
+    for (const p of [`/api/traefik/instances/${id.iA}/preflight`, `/api/traefik/instances/${id.iA}/config-preview`, `/api/traefik/instances/${id.iA}/docker-routes`]) {
       const r = await as('A', p);
       expect([p, r.status, r.body.code]).toEqual([p, 403, 'CLIENT_FORBIDDEN']);
     }

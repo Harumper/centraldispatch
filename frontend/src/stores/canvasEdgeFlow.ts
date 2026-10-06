@@ -17,7 +17,9 @@ import type { TraefikInstance, Domain, Service } from '../types/models';
 export interface FlowFilter { service?: string; routers?: string[]; entrypoint?: string }
 /** Entities the flow panel can link to (actionable panel lot): the instance carrying the hop, the domain, the service. */
 export interface FlowLinks { instanceId?: string; domainId?: string; serviceId?: string }
-export interface EdgeFlowSelection { instanceId: string; instanceName: string; filter: FlowFilter; title: string; subtitle: string; links: FlowLinks }
+/** Delegation D4: how a CLIENT reads a Master hop — through its own dispatcher, isolated server-side (edge-metrics). */
+export interface ClientEdge { instanceId: string; hop: 'dispatcher' | 'domain'; domainId?: string }
+export interface EdgeFlowSelection { instanceId: string; instanceName: string; filter: FlowFilter; title: string; subtitle: string; links: FlowLinks; edge?: ClientEdge }
 
 /** Mirror of backend `domainSlug`: dashes doubled, dots → dashes (collision-free). */
 export const domainSlug = (name: string): string => name.replace(/-/g, '--').replace(/\./g, '-');
@@ -38,7 +40,7 @@ export function internetFlow(master: TraefikInstance): EdgeFlowSelection {
 export function dispatcherFlow(child: TraefikInstance): EdgeFlowSelection | null {
   if (!child.parentId) return null;
   const service = `service-dispatcher-${child.containerName}`;
-  return { instanceId: child.parentId, instanceName: child.name, filter: { service }, title: `→ ${child.name}`, subtitle: service, links: { instanceId: child.id } };
+  return { instanceId: child.parentId, instanceName: child.name, filter: { service }, title: `→ ${child.name}`, subtitle: service, links: { instanceId: child.id }, edge: { instanceId: child.id, hop: 'dispatcher' } };
 }
 
 /** Traefik → domain: the routers carrying this domain, on the instance that evaluates them. */
@@ -46,7 +48,7 @@ export function domainFlow(domain: Domain, owner: TraefikInstance | undefined, s
   if (!owner) return null;
   if (owner.parentId) {
     const slug = domainSlug(domain.name);
-    return { instanceId: owner.parentId, instanceName: owner.name, filter: { routers: [`router-${slug}-root`, `router-${slug}-wildcard`, `router-${slug}-host-*`] }, title: domain.name, subtitle: `routers router-${slug}-*`, links: { domainId: domain.id, instanceId: owner.id } };
+    return { instanceId: owner.parentId, instanceName: owner.name, filter: { routers: [`router-${slug}-root`, `router-${slug}-wildcard`, `router-${slug}-host-*`] }, title: domain.name, subtitle: `routers router-${slug}-*`, links: { domainId: domain.id, instanceId: owner.id }, edge: { instanceId: owner.id, hop: 'domain', domainId: domain.id } };
   }
   const routers = services.flatMap(s => (s.routes ?? []).filter(r => r.domainId === domain.id && r.name && r.id).map(r => `router-${routeSlug(r.name)}-${id8(r.id)}`));
   if (routers.length === 0) return null;

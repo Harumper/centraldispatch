@@ -35,6 +35,8 @@ interface AuthState {
   hasRole: (role: string) => boolean;
   isAdmin: () => boolean;
   isOperator: () => boolean;
+  /** Delegation: a CLIENT account (its perimeter is enforced server-side; the UI only adapts). */
+  isClient: () => boolean;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -110,6 +112,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { user } = get();
     return user?.role === 'ADMIN' || user?.role === 'OPERATOR';
   },
+
+  isClient: () => get().user?.role === 'CLIENT',
 }));
 
 // The axios client calls this before redirecting an inactive account to /login.

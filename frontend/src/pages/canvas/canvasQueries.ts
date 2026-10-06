@@ -12,8 +12,8 @@ import type { TraefikInstance, Domain, Service } from '../../types/models';
 export const CANVAS_REFETCH_MS = 5 * 60_000;
 
 export const canvasInstancesQuery = {
-  queryKey: ['traefik-instances'] as const,
-  queryFn: () => traefikApi.getInstances().then((res: AxiosResponse) => res.data as TraefikInstance[]),
+  queryKey: ['traefik-instances', 'topology'] as const, // silhouettes included; still invalidated by ['traefik-instances']
+  queryFn: () => traefikApi.getTopology().then((res: AxiosResponse) => res.data as TraefikInstance[]),
   refetchInterval: CANVAS_REFETCH_MS,
   refetchOnWindowFocus: true,
 };

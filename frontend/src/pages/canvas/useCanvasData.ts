@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Connection } from 'reactflow';
 import toast from 'react-hot-toast';
 import { useCanvasStore } from '../../stores/canvasStore';
+import { useAuthStore } from '../../stores/authStore';
 import { traefikApi, domainApi, canvasApi } from '../../services/api';
 import type { TraefikInstance, Domain, Service } from '../../types/models';
 import { canvasInstancesQuery, canvasDomainsQuery, canvasServicesQuery } from './canvasQueries';
@@ -33,15 +34,19 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
   const { data: domains, refetch: refetchDomains } = useQuery<Domain[]>(canvasDomainsQuery);
   const { data: services, refetch: refetchServices } = useQuery<Service[]>(canvasServicesQuery);
 
+  // Fleet-wide state (pending changes, saved layout) is admin data: a client account never asks for it.
+  const client = useAuthStore((s) => s.user?.role === 'CLIENT');
   const { data: pendingChanges } = useQuery({
     queryKey: ['pending-changes'],
     queryFn: () => traefikApi.getPendingChanges().then((res) => res.data as { count: number }),
     refetchInterval: 10000,
+    enabled: !client,
   });
 
   const { data: canvasState, isLoading: canvasStateLoading } = useQuery({
     queryKey: ['canvas-state'],
     queryFn: () => canvasApi.getState().then((res) => res.data as Record<string, unknown>),
+    enabled: !client,
   });
 
   // --- Side effects: load data into canvas store ---

@@ -41,6 +41,8 @@ import { nodeDestination } from '../lib/canvasNavigation';
 import { wafRuntime } from '../lib/nodeState';
 import type { WafStatusData } from '../hooks/useWafStatus';
 import type { InstanceVersionInfo } from '../types/models';
+import SilhouetteNode from '../components/nodes/SilhouetteNode';
+import { useAuthStore } from '../stores/authStore';
 
 const nodeTypes = {
   traefikNode: TraefikNode,
@@ -51,6 +53,7 @@ const nodeTypes = {
   serviceContainerNode: ServiceContainerNode,
   internetNode: InternetNode,
   wafNode: WafNode,
+  silhouetteNode: SilhouetteNode,
 };
 
 const edgeTypes = {
@@ -61,6 +64,7 @@ const edgeTypes = {
 /** MiniMap node color resolver. */
 function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }): string {
   if (node.type === 'internetNode') return '#10b981';
+  if (node.type === 'silhouetteNode') return '#4b5563';
   if (node.type === 'traefikNode') {
     return node.data.role === 'MASTER' ? '#a855f7' : '#3b82f6';
   }
@@ -81,10 +85,13 @@ export default function Canvas() {
   // stats, domain / service details, edge flow). Several at once (max 3), Esc closes the last one.
   const win = useCanvasWindows();
   const { screenToFlowPosition } = useReactFlow();
+  const client = useAuthStore((s) => s.user?.role === 'CLIENT');
   const onNodeClick = useCallback((e: React.MouseEvent, node: Node) => {
     const sel = popoverSelectionFor(node as { type?: string; data: Record<string, unknown> });
+    // Delegation: a client's « open » links lead to « My perimeter », not to the admin pages.
+    if (sel && client && (sel.kind === 'domain' || sel.kind === 'service')) sel.sel.destination = '/perimeter';
     if (sel) win.open(sel, nodeAnchor(e, node.id), { kind: 'node', nodeId: node.id });
-  }, [win]);
+  }, [win, client]);
   const onEdgeClick = useCallback((e: React.MouseEvent, edge: Edge) => {
     const sel = flowSelectionFor(edge);
     // A2: the leader line keeps pointing at the CLICK point (an edge's box spans its whole path), kept in flow coords.
@@ -127,13 +134,14 @@ export default function Canvas() {
   // react-query cache the nodes already filled); a healthy node opens the default view.
   const onNodeDoubleClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
+      if (client) { if (node.type !== 'silhouetteNode' && node.type !== 'internetNode') navigate('/perimeter'); return; }
       const target = nodeDestination(node as { type?: string; data: Record<string, unknown> }, {
         wafRuntime: (id) => { const q = queryClient.getQueryState(['waf-status', id]); return q ? wafRuntime({ data: q.data as WafStatusData | undefined, isError: q.status === 'error' }) : undefined; },
         recreateRequired: (id) => (queryClient.getQueryData(['traefik-instance-version', id]) as InstanceVersionInfo | undefined)?.staticConfig?.recreateRequired ?? undefined,
       });
       if (target) navigate(target);
     },
-    [navigate, queryClient]
+    [navigate, queryClient, client]
   );
 
   return (
@@ -143,7 +151,8 @@ export default function Canvas() {
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        onConnect={handleConnect}
+        onConnect={client ? undefined : handleConnect}
+        nodesConnectable={!client} // delegation: a client cannot re-wire anything (the server refuses it anyway)
         nodesDraggable={false} // the measured auto-layout owns node positions; detail windows stay draggable
         onNodeDoubleClick={onNodeDoubleClick}
         onNodeClick={onNodeClick}

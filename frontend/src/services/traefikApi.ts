@@ -2,11 +2,15 @@
 /** Traefik-instance endpoints, split out of api.ts (Q4). Same calls, re-exported by api.ts. */
 import { AxiosResponse } from 'axios';
 import api from './httpClient';
+import type { TraefikInstance } from '../types/models';
 
 
 // API functions
 export const traefikApi = {
-  getInstances: () => api.get('/traefik/instances'),
+  /** Real instances only: a client's list also carries its parent Master as a silhouette, kept for the canvas alone. */
+  getInstances: (): Promise<AxiosResponse<TraefikInstance[]>> => api.get<TraefikInstance[]>('/traefik/instances').then((r) => ({ ...r, data: r.data.filter((i) => !i.silhouette) })),
+  /** Canvas: the structure, silhouettes included ({ id, role, silhouette: true } — no data). */
+  getTopology: () => api.get('/traefik/instances'),
   getInstance: (id: string) => api.get(`/traefik/instances/${id}`),
   createInstance: (data: Record<string, unknown>) => api.post('/traefik/instances', data),
   updateInstance: (id: string, data: Record<string, unknown>) => api.put(`/traefik/instances/${id}`, data),
@@ -25,6 +29,9 @@ export const traefikApi = {
   update: (id: string) => api.post(`/traefik/instances/${id}/update`),
   /** B4: same image + current static config, no pull, rollback-protected (202 + jobId). */
   recreate: (id: string): Promise<AxiosResponse<{ jobId: string; message: string }>> => api.post(`/traefik/instances/${id}/recreate`),
+  restart: (id: string) => api.post(`/traefik/instances/${id}/restart`),
+  /** Delegation D4: the Master's hops FOR a dispatcher (its dispatcher service / one of its domains), isolated server-side. */
+  getEdgeMetrics: (id: string, hop: 'dispatcher' | 'domain', domainId?: string) => api.get(`/traefik/instances/${id}/edge-metrics`, { params: { hop, domainId } }),
   getVersion: (id: string) => api.get(`/traefik/instances/${id}/version`),
   /** Canvas: live Docker stats of the instance's Traefik container, or of its WAF container. */
   getStats: (id: string, target: 'traefik' | 'waf' = 'traefik') => api.get(`/traefik/instances/${id}/stats`, { params: { target } }),

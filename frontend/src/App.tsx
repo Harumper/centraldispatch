@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 
 // Lazy-load Canvas (pulls in reactflow, ~200KB)
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
+const ClientPerimeter = lazy(() => import('./modules/delegation/ClientPerimeter')); // delegation: CLIENT accounts
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
@@ -120,6 +121,7 @@ function App() {
         <Route path="users/:id" element={<UserDetail />} />
         <Route path="settings" element={<Settings />} />
         <Route path="docs" element={<Documentation />} />
+        <Route path="perimeter" element={<Suspense fallback={null}><ClientPerimeter /></Suspense>} />
       </Route>
     </Routes>
     </SetupGate>

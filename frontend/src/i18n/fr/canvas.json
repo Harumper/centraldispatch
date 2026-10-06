@@ -143,5 +143,10 @@
     "certCheckFailed": "Vérif. du cert échouée",
     "tlsProbeFailed": "Sonde TLS échouée",
     "externalEntrypoint": "Point d’entrée du trafic externe"
+  },
+  "silhouette": {
+    "master": "Master",
+    "instance": "Conteneur",
+    "outOfScope": "Hors de votre périmètre"
   }
 }

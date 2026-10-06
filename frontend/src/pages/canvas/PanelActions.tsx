@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon, CommandLineIcon, ArrowPathIcon, GlobeAltIcon, ServerIcon, CubeIcon } from '@heroicons/react/24/outline';
 import Gate from '../../components/Gate';
+import { useAuthStore } from '../../stores/authStore';
 import type { StatsSelection } from './nodeStats';
 import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 import { containerLinks, canRecreate, flowLinks, type PanelLink } from './panelActions';
@@ -17,8 +18,17 @@ import { containerLinks, canRecreate, flowLinks, type PanelLink } from './panelA
 const LINK_CLASS = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-surface-tertiary text-content-secondary hover:text-content-primary hover:bg-surface-tertiary/70 transition-colors';
 
 export function ContainerActions({ selection, onRecreate, recreateDisabled = false }: { selection: StatsSelection; onRecreate?: (sel: StatsSelection) => void; recreateDisabled?: boolean }) {
-  const { t } = useTranslation(['canvas', 'containers']);
+  const { t } = useTranslation(['canvas', 'containers', 'nav']);
+  const client = useAuthStore((s) => s.user?.role === 'CLIENT');
   const links = containerLinks(selection);
+  if (client) {
+    // Delegation: a client's container page, logs and operations all live on « My perimeter ».
+    return (
+      <div className="border-t border-border p-4" data-testid="panel-actions">
+        <Link to="/perimeter" className={LINK_CLASS}><ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />{t('nav:perimeter')}</Link>
+      </div>
+    );
+  }
   return (
     <div className="border-t border-border p-4 space-y-2" data-testid="panel-actions">
       <p className="text-[11px] uppercase tracking-wide text-content-muted">{t('canvas:actions.title')}</p>
@@ -42,8 +52,9 @@ const LINK_ICON: Record<PanelLink['key'], typeof GlobeAltIcon> = { domain: Globe
 
 export function FlowLinks({ selection }: { selection: EdgeFlowSelection }) {
   const { t } = useTranslation(['canvas']);
+  const client = useAuthStore((s) => s.user?.role === 'CLIENT');
   const links = flowLinks(selection);
-  if (links.length === 0) return null;
+  if (links.length === 0 || client) return null; // the linked admin pages are not a client's
   return (
     <div className="border-t border-border p-4 space-y-2" data-testid="panel-links">
       <p className="text-[11px] uppercase tracking-wide text-content-muted">{t('canvas:actions.links')}</p>

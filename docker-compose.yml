@@ -80,6 +80,7 @@ services:
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.53}
       # Opt-in VPN module (Nebula): docker compose --profile vpn up -d
       VPN_ENABLED: ${VPN_ENABLED:-false}
+      DELEGATION_ENABLED: ${DELEGATION_ENABLED:-false}
       VPN_CONFIG_DIR: /app/vpn
       # VPN ports (infra): the UDP port the VPN node listens on, and the one machines dial (router remap)
       VPN_LISTEN_PORT: ${VPN_LISTEN_PORT:-4242}

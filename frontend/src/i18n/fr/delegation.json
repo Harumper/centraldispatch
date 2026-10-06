@@ -1,0 +1,31 @@
+{
+  "client": {
+    "title": "Mon périmètre",
+    "intro": "Vos conteneurs et ce qu'ils servent. Vous pouvez les suivre et les opérer ; pour ajouter ou retirer quoi que ce soit, adressez-vous à votre administrateur.",
+    "containers": "Mes conteneurs",
+    "domains": "Mes domaines",
+    "services": "Mes services",
+    "logs": "Journaux",
+    "restart": "Redémarrer",
+    "recreate": "Recréer",
+    "restartTitle": "Redémarrer {{name}} ?",
+    "restartMessage": "Le conteneur redémarre avec la même configuration : ses sites sont brièvement indisponibles.",
+    "recreateTitle": "Recréer {{name}} ?",
+    "recreateMessage": "Le conteneur est reconstruit avec la même image et la configuration actuelle : ses sites sont brièvement indisponibles.",
+    "restarted": "Conteneur redémarré.",
+    "recreateStarted": "Recréation lancée — le conteneur revient dans un instant.",
+    "actionFailed": "L'opération a échoué.",
+    "noContainer": "Aucun conteneur ne vous est encore attribué.",
+    "noDomain": "Aucun domaine pour l'instant.",
+    "noService": "Aucun service pour l'instant.",
+    "checkCert": "Vérifier le certificat",
+    "certLive": "Certificat émis par {{issuer}}, valable jusqu'au {{until}}",
+    "certError": "Vérification du certificat impossible : {{error}}",
+    "certStatus": "Certificat : {{status}}",
+    "unknown": "inconnu",
+    "healthCheck": "Health-check",
+    "healthResult": "Health-check : {{status}}",
+    "backends_one": "{{count}} backend",
+    "backends_other": "{{count}} backends"
+  }
+}

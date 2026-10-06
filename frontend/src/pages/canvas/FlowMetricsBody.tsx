@@ -9,12 +9,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { EdgeFlowSelection } from '../../stores/canvasEdgeFlow';
 import { flowQueryOptions, useFlowRates, formatRate, formatMs, percentOf, HTTP_CLASSES, type HttpClass } from './edgeFlow';
+import { useAuthStore } from '../../stores/authStore';
 
 const CLASS_COLOR: Record<HttpClass, string> = { '2xx': 'bg-emerald-400', '3xx': 'bg-sky-400', '4xx': 'bg-amber-400', '5xx': 'bg-red-400', other: 'bg-gray-400' };
 
 export default function FlowMetricsBody({ selection }: { selection: EdgeFlowSelection | null }) {
   const { t } = useTranslation(['canvas']);
-  const { data, isLoading, isError } = useQuery(flowQueryOptions(selection));
+  const client = useAuthStore((s) => s.user?.role === 'CLIENT');
+  const { data, isLoading, isError } = useQuery(flowQueryOptions(selection, client));
   const rates = useFlowRates(data, selection ? `${selection.instanceId}:${JSON.stringify(selection.filter)}` : null);
   if (!selection) return <p className="text-xs text-content-secondary bg-surface-tertiary/50 rounded p-2" data-testid="flow-none">{t('canvas:entity.noFlow')}</p>;
   const flow = data?.flow;

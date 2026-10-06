@@ -34,10 +34,19 @@ export interface FlowMetricsResponse {
   flow?: FlowSummary;
 }
 
-export function flowQueryOptions(sel: EdgeFlowSelection | null) {
+/**
+ * `client`: a CLIENT reads a Master hop through its own dispatcher (edge-metrics, isolated
+ * server-side) — it cannot read the Master; every other hop, and every other role, is unchanged.
+ */
+export function flowQueryOptions(sel: EdgeFlowSelection | null, client = false) {
+  const viaEdge = client && !!sel?.edge;
   return {
-    queryKey: ['edge-flow', sel?.instanceId ?? null, sel ? JSON.stringify(sel.filter) : null] as const,
-    queryFn: () => traefikApi.getMetrics(sel!.instanceId, sel!.filter).then((r: AxiosResponse) => r.data as FlowMetricsResponse),
+    queryKey: (viaEdge
+      ? ['edge-flow', 'client-edge', JSON.stringify(sel!.edge)]
+      : ['edge-flow', sel?.instanceId ?? null, sel ? JSON.stringify(sel.filter) : null]) as readonly unknown[],
+    queryFn: () => (viaEdge
+      ? traefikApi.getEdgeMetrics(sel!.edge!.instanceId, sel!.edge!.hop, sel!.edge!.domainId)
+      : traefikApi.getMetrics(sel!.instanceId, sel!.filter)).then((r: AxiosResponse) => r.data as FlowMetricsResponse),
     enabled: sel !== null,
     refetchInterval: FLOW_REFETCH_MS,
     retry: false,

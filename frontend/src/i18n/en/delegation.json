@@ -1,0 +1,31 @@
+{
+  "client": {
+    "title": "My perimeter",
+    "intro": "Your containers and what they serve. You can follow and operate them; to add or remove anything, ask your administrator.",
+    "containers": "My containers",
+    "domains": "My domains",
+    "services": "My services",
+    "logs": "Logs",
+    "restart": "Restart",
+    "recreate": "Recreate",
+    "restartTitle": "Restart {{name}}?",
+    "restartMessage": "The container restarts with the same configuration: its sites are briefly unavailable.",
+    "recreateTitle": "Recreate {{name}}?",
+    "recreateMessage": "The container is rebuilt with the same image and the current configuration: its sites are briefly unavailable.",
+    "restarted": "Container restarted.",
+    "recreateStarted": "Recreation started — the container comes back in a moment.",
+    "actionFailed": "The operation failed.",
+    "noContainer": "No container is assigned to you yet.",
+    "noDomain": "No domain yet.",
+    "noService": "No service yet.",
+    "checkCert": "Check the certificate",
+    "certLive": "Certificate from {{issuer}}, valid until {{until}}",
+    "certError": "Certificate check failed: {{error}}",
+    "certStatus": "Certificate: {{status}}",
+    "unknown": "unknown",
+    "healthCheck": "Health check",
+    "healthResult": "Health check: {{status}}",
+    "backends_one": "{{count}} backend",
+    "backends_other": "{{count}} backends"
+  }
+}

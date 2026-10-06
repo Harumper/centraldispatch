@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { useTopologyEvents } from '../hooks/useTopologyEvents';
@@ -19,7 +19,9 @@ import {
   UsersIcon,
   CircleStackIcon,
   ShieldCheckIcon,
+  BuildingStorefrontIcon,
 } from '@heroicons/react/24/outline';
+import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath } from '../modules/delegation/clientNav';
 
 interface NavItem {
   key: string;
@@ -45,12 +47,14 @@ const navigation: NavItem[] = [
   { key: 'users', href: '/users', icon: UsersIcon },
   { key: 'settings', href: '/settings', icon: Cog6ToothIcon },
   { key: 'documentation', href: '/docs', icon: BookOpenIcon },
+  { key: 'perimeter', href: '/perimeter', icon: BuildingStorefrontIcon }, // delegation: CLIENT accounts only
 ];
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
   // SSE Lot 2: one topology stream per tab; every page under the layout refetches on change.
-  useTopologyEvents();
+  const isClient = useAuthStore((s) => s.user?.role === 'CLIENT');
+  useTopologyEvents(!isClient); // the topology stream is not open to client accounts
   const { t } = useTranslation('nav');
   const { pathname } = useLocation();
 
@@ -74,7 +78,7 @@ export default function Layout() {
 
         {/* Navigation */}
         <nav className="flex-1 px-4 py-3 space-y-0.5 overflow-y-auto">
-          {navigation.map((item) => (
+          {navigation.filter((item) => (isClient ? CLIENT_NAV_KEYS.includes(item.key) : item.key !== 'perimeter')).map((item) => (
             <NavLink
               key={item.key}
               to={item.href}
@@ -121,7 +125,8 @@ export default function Layout() {
           to a different page resets the boundary automatically. */}
       <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          {/* Delegation: a client's other pages would only collect 403s (cosmetic — the server enforces scope). */}
+          {isClient && !isClientPath(pathname) ? <Navigate to={CLIENT_HOME} replace /> : <Outlet />}
           {/* Guided tour: inert until started (wizard, dashboard offer or Settings replay). */}
           <TourController />
         </ErrorBoundary>

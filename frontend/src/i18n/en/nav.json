@@ -12,5 +12,6 @@
   "settings": "Settings",
   "documentation": "Documentation",
   "logout": "Logout",
-  "appName": "CentralDispatch"
+  "appName": "CentralDispatch",
+  "perimeter": "My perimeter"
 }

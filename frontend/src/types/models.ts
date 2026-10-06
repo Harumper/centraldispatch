@@ -76,6 +76,8 @@ export interface InstanceVersionInfo {
 
 export interface TraefikInstance {
   id: string;
+  /** Delegation: a client's parent Master comes as { id, role, silhouette: true } — structure, no data. */
+  silhouette?: boolean;
   name: string;
   description?: string | null;
   role: TraefikRole;

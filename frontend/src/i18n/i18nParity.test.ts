@@ -25,6 +25,8 @@ const IDENTICAL_OK = new Set<string>([
   'auth.json:version',                      // product name + version
   'backends.json:detail.servicesCount_one', // « service(s) » identique en fr
   'backends.json:detail.servicesCount_other',
+  'delegation.json:client.backends_one',    // « backend(s) » identique en fr
+  'delegation.json:client.backends_other',
   'backends.json:location.vpn',             // « VPN · {{state}} » badge
   'canvas.json:entity.backendCount',        // « backends » reste en fr
   'canvas.json:node.backendsCount',
