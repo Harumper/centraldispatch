@@ -27,6 +27,7 @@ vi.mock('react-i18next', () => ({
   Trans: ({ children }: { children?: React.ReactNode }) => children,
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false }) })); // delegation off: historical role list
 
 const base = { id: 'u1', name: 'Nicolas', email: 'nicolas@example.fr', role: 'OPERATOR', status: 'ACTIVE', useKeycloakRole: false, loginCount: 3, lastLoginAt: null, notes: '' };
 const renderPage = () => render(

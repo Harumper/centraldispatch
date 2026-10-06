@@ -51,7 +51,8 @@
       "none": "No sign-in method is enabled on this server: enable local auth or Keycloak first."
     },
     "tempPasswordTitle": "Account {{email}} created — temporary password",
-    "tempPasswordHint": "Give it to the user through a safe channel. They must change it at their first sign-in; until then they can do nothing else."
+    "tempPasswordHint": "Give it to the user through a safe channel. They must change it at their first sign-in; until then they can do nothing else.",
+    "roleClient": "Client (own containers only)"
   },
   "detail": {
     "information": "User Information",
@@ -125,6 +126,7 @@
     "viewer": "Viewer",
     "active": "Active",
     "inactive": "Inactive",
-    "pending": "Pending"
+    "pending": "Pending",
+    "client": "Client"
   }
 }

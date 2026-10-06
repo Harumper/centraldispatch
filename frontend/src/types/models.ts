@@ -31,7 +31,7 @@ export const LOAD_BALANCER_STRATEGY_LABELS: Record<LoadBalancerStrategy, string>
 export type RouteType = 'HTTP' | 'TCP' | 'UDP';
 export type WafMode = 'BLOCK' | 'DETECT';
 export type WafLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'PARANOID';
-export type UserRole = 'ADMIN' | 'OPERATOR' | 'VIEWER';
+export type UserRole = 'ADMIN' | 'OPERATOR' | 'VIEWER' | 'CLIENT';
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'PENDING';
 export type NotificationChannelType = 'EMAIL' | 'DISCORD' | 'SIGNAL';
 export type NotificationEvent =

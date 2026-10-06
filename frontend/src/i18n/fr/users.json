@@ -51,7 +51,8 @@
       "none": "Aucune méthode de connexion n'est activée sur ce serveur : activez d'abord l'auth locale ou Keycloak."
     },
     "tempPasswordTitle": "Compte {{email}} créé — mot de passe temporaire",
-    "tempPasswordHint": "Transmettez-le à l'utilisateur par un canal sûr. Il devra le changer à sa première connexion ; d'ici là il ne peut rien faire d'autre."
+    "tempPasswordHint": "Transmettez-le à l'utilisateur par un canal sûr. Il devra le changer à sa première connexion ; d'ici là il ne peut rien faire d'autre.",
+    "roleClient": "Client (ses conteneurs uniquement)"
   },
   "detail": {
     "information": "Informations de l'utilisateur",
@@ -125,6 +126,7 @@
     "viewer": "Lecteur",
     "active": "Actif",
     "inactive": "Inactif",
-    "pending": "En attente"
+    "pending": "En attente",
+    "client": "Client"
   }
 }

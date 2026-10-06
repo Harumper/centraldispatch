@@ -19,30 +19,11 @@ import { devModeAuth, isDevAutoLoginActive } from './middleware/auth.js';
 import { metricsAuth } from './middleware/metricsAuth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createAppLimiters } from './middleware/rateLimiting.js';
-import { isVpnEnabled } from './utils/features.js';
+import { isVpnEnabled, isDelegationEnabled } from './utils/features.js';
 
 // Routes
-import authRoutes from './routes/auth.js';
-import setupRoutes from './routes/setup.js';
-import traefikRoutes from './routes/traefik.js';
-import domainRoutes from './routes/domains.js';
-import routeRoutes from './routes/routes.js';
-import ovhRoutes from './routes/ovh.js';
-import dnsRoutes from './routes/dns.js';
-import systemRoutes from './routes/system.js';
-import serviceRoutes from './routes/services.js';
-import backendRoutes from './routes/backends.js';
-import dynhostRoutes from './routes/dynhost.js';
-import certificateRoutes from './routes/certificates.js';
-import importRoutes from './routes/import.js';
-import middlewareRoutes from './routes/middlewares.js';
-import canvasRoutes from './routes/canvas.js';
-import settingsRoutes from './routes/settings.js';
-import notificationRoutes from './routes/notifications.js';
-import containerUpdateRoutes from './routes/containerUpdates.js';
-import usersRoutes from './routes/users.js';
-import errorRoutes from './routes/errors.js';
-import snapshotsRoutes from './routes/snapshots.js';
+import { TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS } from './routeTable.js';
+import { clientGate } from './middleware/clientGate.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -50,8 +31,6 @@ import middlewareService from './services/middlewareService.js';
 import { startArchiveCleanup } from './services/archiveCleanup.js';
 import { startHealthCheckScheduler } from './services/healthCheckScheduler.js';
 import { metricsMiddleware } from './middleware/metrics.js';
-import metricsRoute from './routes/metrics.js';
-import prometheusSdRoute from './routes/prometheusSd.js';
 
 // Config
 dotenv.config();
@@ -149,8 +128,7 @@ const authLimiter = rateLimit({
 // Prometheus scrape endpoints — before the rate limiter (a scraper polls every
 // ~15 s and cannot log in), gated by metricsAuth: bearer token, explicit
 // METRICS_PUBLIC opt-in, or 403 (see middleware/metricsAuth.ts).
-app.use('/metrics', metricsAuth, metricsRoute);
-app.use('/prometheus-sd', metricsAuth, prometheusSdRoute);
+for (const m of TOKEN_MOUNTS) app.use(m.prefix, metricsAuth, m.router);
 app.use(metricsMiddleware);
 
 app.use(readLimiter);
@@ -177,50 +155,35 @@ app.use(session({
 }));
 
 // ===========================================
+// Delegation — FAIL-CLOSED gate, before EVERY route below: a CLIENT session only reaches
+// its allow-list (middleware/clientGate.ts); other roles pass untouched.
+// ===========================================
+app.use(clientGate);
+
+// ===========================================
 // Public Routes (no auth required)
 // ===========================================
 
-// Auth routes - must be public for login/logout (stricter rate limit)
-app.use('/api/auth', authLimiter, authRoutes);
-// First-run setup: public status + token-guarded first admin (own limiter inside)
-app.use('/api/setup', setupRoutes);
-
-// Health check - for monitoring
-app.get('/api/health', (req, res) => {
-  // No version or auth mode: the endpoint is public and that is reconnaissance data.
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
+// Auth routes — public for login/logout (stricter rate limit); setup: public status +
+// token-guarded first admin (own limiter inside); health: monitoring.
+for (const m of PUBLIC_MOUNTS) {
+  if (m.prefix === '/api/auth') app.use(m.prefix, authLimiter, m.router);
+  else app.use(m.prefix, m.router);
+}
 
 // ===========================================
 // Protected Routes (auth required)
 // ===========================================
 
-// Apply authentication middleware to all protected routes
-app.use('/api/traefik', devModeAuth, traefikRoutes);
-app.use('/api/domains', devModeAuth, domainRoutes);
-app.use('/api/routes', devModeAuth, routeRoutes);
-app.use('/api/ovh', devModeAuth, ovhRoutes);
-app.use('/api/dns', devModeAuth, dnsRoutes);
-app.use('/api/system', devModeAuth, systemRoutes);
-app.use('/api/services', devModeAuth, serviceRoutes);
-app.use('/api/backends', devModeAuth, backendRoutes);
-app.use('/api/dynhost', devModeAuth, dynhostRoutes);
-app.use('/api/certificates', devModeAuth, certificateRoutes);
-app.use('/api/import', devModeAuth, importRoutes);
-app.use('/api/middlewares', devModeAuth, middlewareRoutes);
-app.use('/api/canvas', devModeAuth, canvasRoutes);
-app.use('/api/settings', devModeAuth, settingsRoutes);
-app.use('/api/notifications', devModeAuth, notificationRoutes);
-app.use('/api/container-updates', devModeAuth, containerUpdateRoutes);
-app.use('/api/users', devModeAuth, usersRoutes);
-app.use('/api/errors', devModeAuth, errorRoutes);
-app.use('/api/snapshots', devModeAuth, snapshotsRoutes);
+// Apply authentication middleware to all protected routes (routeTable.ts)
+for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
 
 // Opt-in modules: a disabled module is never even imported.
-if (isVpnEnabled()) {
-  const vpn = await import('./modules/vpn/vpnModule.js');
-  app.use('/api/vpn', devModeAuth, vpn.router);
-  vpn.startBackground();
+const moduleOn = { vpn: isVpnEnabled(), delegation: isDelegationEnabled() };
+for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.flag])) {
+  const mod = await m.load();
+  app.use(m.prefix, devModeAuth, mod.router);
+  mod.startBackground?.();
 }
 
 // ===========================================

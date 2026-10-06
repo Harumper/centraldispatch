@@ -1,0 +1,52 @@
+/**
+ * Delegation D0 — every route the app mounts must be CLASSIFIED for client accounts: either
+ * in the gate's allow-list (CLIENT_ALLOWLIST) or explicitly refused (fixtures/clientDeniedRoutes.json).
+ * A new or forgotten route makes this test fail, forcing a decision. And for EVERY route, the
+ * real gate matcher must agree with its classification.
+ */
+import { describe, it, expect } from '@jest/globals';
+import { readFileSync } from 'fs';
+
+const { trackRouterMounts, listAllRoutes } = await import('./helpers/routeInventory.js');
+await trackRouterMounts(); // before any router module is imported
+const { CLIENT_ALLOWLIST, isClientAllowed } = await import('../src/middleware/clientGate.js');
+const denied: string[] = JSON.parse(readFileSync(new URL('./fixtures/clientDeniedRoutes.json', import.meta.url), 'utf8')).denied;
+const allowed = CLIENT_ALLOWLIST.map((e) => `${e.method} ${e.path}`);
+
+/** Routes neither allowed nor denied — the decision the test forces. */
+function unclassified(routes: string[]): string[] {
+  return routes.filter((r) => !allowed.includes(r) && !denied.includes(r));
+}
+const concrete = (path: string) => path.replace(/:[^/]+/g, 'x'); // a guessed id for every :param
+
+describe('delegation route inventory', () => {
+  it('every mounted route is classified (allow-listed or explicitly refused)', async () => {
+    const routes = await listAllRoutes();
+    expect(routes.length).toBeGreaterThan(240);
+    expect(unclassified(routes)).toEqual([]);
+  });
+  it('a NEW, unclassified route is caught', async () => {
+    const routes = await listAllRoutes();
+    expect(unclassified([...routes, 'GET /api/brand-new/:id'])).toEqual(['GET /api/brand-new/:id']);
+  });
+  it('no stale entry: every allow-listed and every refused route still exists; no route is in both', async () => {
+    const routes = await listAllRoutes();
+    expect(allowed.filter((r) => !routes.includes(r))).toEqual([]);
+    expect(denied.filter((r) => !routes.includes(r))).toEqual([]);
+    expect(allowed.filter((r) => denied.includes(r))).toEqual([]);
+  });
+  it('the REAL gate matcher agrees with the classification for every route (guessed ids included)', async () => {
+    const routes = await listAllRoutes();
+    const wrong = routes.filter((r) => {
+      const [method, path] = r.split(' ');
+      return isClientAllowed(method, concrete(path)) !== allowed.includes(r);
+    });
+    expect(wrong).toEqual([]);
+  });
+  it('D0 is all-closed: only the personal endpoints are open to clients', () => {
+    expect(allowed.sort()).toEqual([
+      'GET /api/auth/check', 'GET /api/auth/me', 'GET /api/setup/status', 'GET /api/users/me',
+      'POST /api/auth/logout', 'POST /api/users/me/checklist-hidden', 'POST /api/users/me/onboarding-done', 'POST /api/users/me/password',
+    ]);
+  });
+});

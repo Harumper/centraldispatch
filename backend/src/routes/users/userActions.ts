@@ -7,6 +7,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { USER_PUBLIC_SELECT } from './userSelect.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { clientRoleProblem, CLIENT_ROLE_MESSAGE } from '../../utils/clientRolePolicy.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateUserSchema } from '../../schemas/user.js';
 import { removesLastUsableAdmin } from '../../utils/adminUsable.js';
@@ -35,6 +36,8 @@ router.put('/:id', requirePermission('users:write'), validateBody(UpdateUserSche
     if (!existingUser) {
       return res.status(404).json({ error: 'User not found' });
     }
+    const roleProblem = clientRoleProblem(role, { local: !!existingUser.passwordHash });
+    if (roleProblem) return res.status(400).json({ error: CLIENT_ROLE_MESSAGE[roleProblem], code: roleProblem });
 
     // Never demote / deactivate the last admin who can actually sign in (usable admin)
     if ((role !== undefined || status !== undefined) && await removesLastUsableAdmin(existingUser, { ...(role !== undefined && { role }), ...(status !== undefined && { status }) })) {
@@ -120,6 +123,8 @@ router.post('/:id/approve', requirePermission('users:write'), async (req, res) =
     if (user.status !== 'PENDING') {
       return res.status(400).json({ error: 'User is not pending approval' });
     }
+    const roleProblem = clientRoleProblem(role, { local: !!user.passwordHash });
+    if (roleProblem) return res.status(400).json({ error: CLIENT_ROLE_MESSAGE[roleProblem], code: roleProblem });
 
     const updatedUser = await prisma.user.update({
       where: { id: req.params.id },

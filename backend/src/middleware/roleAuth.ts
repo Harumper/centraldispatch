@@ -34,22 +34,20 @@ export interface EffectiveAccess {
   status: UserStatus | null;
 }
 
-/**
- * Get the effective role for a user
- * Checks Keycloak roles first if enabled, then falls back to local role
- */
+/** Effective role of a user: Keycloak roles if enabled, else the local role. */
 export async function getEffectiveRole(user: SessionUser): Promise<string | null> {
   return (await getEffectiveAccess(user)).role;
 }
 
-/**
- * Same lookup, but also exposes the account status so gates can refuse a
- * deactivated account at request time instead of waiting for the cookie to
- * expire. A user without a DB row is not blocked (status null).
- */
+/** One lookup per REQUEST, shared by the client gate and requirePermission (stored on req, never across requests). */
+export function accessFor(req: object, user: SessionUser): Promise<EffectiveAccess> {
+  const r = req as { effectiveAccess?: Promise<EffectiveAccess> };
+  return (r.effectiveAccess ??= getEffectiveAccess(user));
+}
+
+/** Role + account status, so gates refuse a deactivated account at request time (no DB row → status null, not blocked). */
 export async function getEffectiveAccess(user: SessionUser): Promise<EffectiveAccess> {
   if (!user) return { role: null, status: null };
-
   // The session's own row first (every login path sets dbUserId); legacy sessions fall back to sub / email.
   const dbUser = user.dbUserId
     ? await prisma.user.findUnique({ where: { id: user.dbUserId } })
@@ -66,6 +64,8 @@ export async function getEffectiveAccess(user: SessionUser): Promise<EffectiveAc
 }
 
 function resolveRole(user: SessionUser, dbUser: { role: string; useKeycloakRole: boolean } | null): string | null {
+  // Delegation: a CLIENT account stays a CLIENT whatever Keycloak says — never an escalation path.
+  if (dbUser?.role === 'CLIENT') return 'CLIENT';
   // A password (or break-glass) session never takes Keycloak roles, whatever the session carries:
   // it gets the role stored in the database, nothing else.
   if (user.localAuth || user.emergencyAccess) return dbUser ? dbUser.role : null;
@@ -130,7 +130,7 @@ export function requirePermission(permission: string) {
       }
 
       // Get effective role + account status (one DB lookup)
-      const { role, status } = await getEffectiveAccess(user);
+      const { role, status } = await accessFor(req, user);
       if (respondIfInactive(res, status)) return;
 
       if (!role) {
@@ -183,7 +183,7 @@ export function requireAnyPermission(permissions: string[]) {
         return;
       }
 
-      const { role, status } = await getEffectiveAccess(user);
+      const { role, status } = await accessFor(req, user);
       if (respondIfInactive(res, status)) return;
 
       if (!role) {

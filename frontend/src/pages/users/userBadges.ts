@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {
-  KeyIcon, EyeIcon, WrenchScrewdriverIcon, CheckCircleIcon, XCircleIcon, ClockIcon,
+  KeyIcon, EyeIcon, WrenchScrewdriverIcon, CheckCircleIcon, XCircleIcon, ClockIcon, BuildingStorefrontIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType } from 'react';
 import type { UserRole, UserStatus } from '../../types/models';
@@ -16,6 +16,8 @@ export const ROLE_BADGES: Record<UserRole, BadgeConfig> = {
   ADMIN: { label: 'users:badges.admin', color: 'bg-red-600 text-content-primary', icon: KeyIcon },
   OPERATOR: { label: 'users:badges.operator', color: 'bg-yellow-600 text-content-primary', icon: WrenchScrewdriverIcon },
   VIEWER: { label: 'users:badges.viewer', color: 'bg-blue-600 text-content-primary', icon: EyeIcon },
+  // Delegation: a client confined to its granted containers
+  CLIENT: { label: 'users:badges.client', color: 'bg-purple-600 text-content-primary', icon: BuildingStorefrontIcon },
 };
 
 export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {

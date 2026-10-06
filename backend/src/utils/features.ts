@@ -14,3 +14,11 @@
 export function isVpnEnabled(): boolean {
   return process.env.VPN_ENABLED === 'true';
 }
+
+/**
+ * Delegation (per-container client accounts): gates the module mount AND the fail-closed
+ * client gate (middleware/clientGate.ts) — off, a CLIENT account is refused everywhere.
+ */
+export function isDelegationEnabled(): boolean {
+  return process.env.DELEGATION_ENABLED === 'true';
+}

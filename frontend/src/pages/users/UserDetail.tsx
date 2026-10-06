@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useFeatures } from '../../hooks/useFeatures';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -221,6 +222,7 @@ interface EditFormProps {
 
 function EditForm({ form, setForm, busy, onSave, onCancel }: EditFormProps) {
   const { t } = useTranslation(['users', 'common']);
+  const { delegation } = useFeatures();
   return (
     <div className="space-y-5">
       <div>
@@ -236,6 +238,7 @@ function EditForm({ form, setForm, busy, onSave, onCancel }: EditFormProps) {
             <option value="VIEWER">{t('users:form.roleViewer')}</option>
             <option value="OPERATOR">{t('users:form.roleOperator')}</option>
             <option value="ADMIN">{t('users:form.roleAdmin')}</option>
+            {(delegation || form.role === 'CLIENT') && <option value="CLIENT">{t('users:form.roleClient')}</option>}
           </select>
         </div>
         <div>

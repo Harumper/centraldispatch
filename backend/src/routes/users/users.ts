@@ -18,6 +18,7 @@ import {
 } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateUserSchema } from '../../schemas/user.js';
+import { CLIENT_ROLE_MESSAGE } from '../../utils/clientRolePolicy.js';
 
 const router = Router();
 
@@ -156,6 +157,7 @@ router.post('/', requirePermission('users:write'), validateBody(CreateUserSchema
         LOCAL_AUTH_DISABLED: 'Local password accounts are disabled on this server (LOCAL_AUTH_ENABLED)',
         KEYCLOAK_DISABLED: 'SSO-only accounts need Keycloak, which is disabled on this server (KEYCLOAK_ENABLED)',
         EMAIL_TAKEN: 'User with this email already exists',
+        ...CLIENT_ROLE_MESSAGE,
       };
       return res.status(400).json({ error: message[result.code], code: result.code });
     }

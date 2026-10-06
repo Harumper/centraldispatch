@@ -3,6 +3,7 @@
  * Permissions & Role Definitions
  * Centralized permission constants and helper functions for RBAC
  */
+import { isDelegationEnabled } from '../utils/features.js';
 
 /** Role name type derived from the ROLE_PERMISSIONS keys */
 export type RoleName = keyof typeof ROLE_PERMISSIONS;
@@ -70,7 +71,10 @@ export const ROLE_PERMISSIONS = {
     'containers:read',
     'canvas:read',
     'middlewares:read'
-  ]
+  ],
+  // Delegation: NO global permission. A client is confined by the fail-closed gate
+  // (middleware/clientGate.ts) and, from D1, by the perimeter of its granted containers.
+  CLIENT: [],
 } as const;
 
 // Keycloak role to local role mapping
@@ -104,7 +108,8 @@ export function getPermissionsForRole(role: string): readonly string[] {
  * Get all available roles
  */
 export function getAllRoles(): string[] {
-  return Object.keys(ROLE_PERMISSIONS);
+  // CLIENT is only offered when the delegation module is on.
+  return Object.keys(ROLE_PERMISSIONS).filter((r) => r !== 'CLIENT' || isDelegationEnabled());
 }
 
 /**
@@ -126,6 +131,11 @@ export function getRoleInfo(): Record<RoleName, RoleInfoEntry> {
       name: 'Viewer',
       description: 'Read-only access to all resources',
       level: 0
+    },
+    CLIENT: {
+      name: 'Client',
+      description: 'Delegation: sees and operates only the containers granted to it (and their subtree)',
+      level: -1
     }
   };
 }

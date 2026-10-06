@@ -110,6 +110,7 @@ model TraefikInstance {
   @@index([role])
   @@index([status])
   @@index([configDirty])
+  clientGrants UserInstanceGrant[] // delegation: CLIENT accounts granted this container
 }
 
 // ===========================================
@@ -743,6 +744,7 @@ enum UserRole {
   ADMIN       // Full access - can manage users, settings, and all resources
   OPERATOR    // Can view, deploy, start, stop - but cannot delete or manage users
   VIEWER      // Read-only access to all resources
+  CLIENT      // Delegation (opt-in): sees and operates ONLY its granted containers' subtree
 }
 
 enum UserStatus {
@@ -808,6 +810,7 @@ model User {
   @@index([keycloakId])
   @@index([role])
   @@index([status])
+  instanceGrants  UserInstanceGrant[] // delegation: containers granted to a CLIENT
 }
 
 // Legacy model - kept for migration, will be deprecated
@@ -1205,4 +1208,21 @@ model MeshNode {
 
   @@index([status])
   @@map("mesh_nodes")
+}
+
+// ===========================================
+// Delegation (opt-in, DELEGATION_ENABLED) — per-container client accounts
+// ===========================================
+// A CLIENT user is granted one or more containers; its perimeter is their subtree.
+model UserInstanceGrant {
+  id         String          @id @default(uuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  traefikId  String
+  traefik    TraefikInstance @relation(fields: [traefikId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now())
+
+  @@unique([userId, traefikId])
+  @@index([traefikId])
+  @@map("user_instance_grants")
 }

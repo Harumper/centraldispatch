@@ -82,10 +82,10 @@ describe('GET /setup/status', () => {
   it('empty DB → needsSetup true with the auth flags, and never the token', async () => {
     const token = setup.issueInstallToken();
     const r = await request(app).get('/setup/status').expect(200);
-    expect(r.body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: false, local: true }, features: { vpn: false } });
+    expect(r.body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: false, local: true }, features: { vpn: false, delegation: false } });
     expect(JSON.stringify(r.body)).not.toContain(token);
     process.env.VPN_ENABLED = 'true'; // opt-in modules are reported so the UI shows their settings
-    expect((await request(app).get('/setup/status')).body.features).toEqual({ vpn: true });
+    expect((await request(app).get('/setup/status')).body.features).toEqual({ vpn: true, delegation: false });
     delete process.env.VPN_ENABLED;
   });
   it('an active user (migrated install) → false even with setupCompletedAt null; emergency account alone does not count', async () => {
@@ -145,7 +145,7 @@ describe('POST /setup/admin', () => {
   });
   it('Keycloak only (local off) → status says so and the local path answers 403 LOCAL_AUTH_DISABLED', async () => {
     process.env.KEYCLOAK_ENABLED = 'true'; delete process.env.LOCAL_AUTH_ENABLED;
-    expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: true, local: false }, features: { vpn: false } });
+    expect((await request(app).get('/setup/status')).body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: true, local: false }, features: { vpn: false, delegation: false } });
     kcUsable.down = true; // enabled but unreachable: status says not usable (the wizard offers what works)
     expect((await request(app).get('/setup/status')).body.auth).toEqual({ keycloak: false, local: false });
     kcUsable.down = false;

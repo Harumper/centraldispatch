@@ -7,6 +7,7 @@
  *    verified-email linking rule (services/keycloakUserSync).
  * Each provider is refused while its login path is disabled.
  */
+import { clientRoleProblem, type ClientRoleProblem } from '../utils/clientRolePolicy.js';
 import type { User, UserRole, UserStatus } from '@prisma/client';
 import prisma from '../config/database.js';
 import { isLocalAuthEnabled } from '../config/secrets.js';
@@ -15,7 +16,7 @@ import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import { generateTemporaryPassword } from './passwordManagement.js';
 
 export type UserProvider = 'local' | 'sso';
-export type CreateUserFailure = 'LOCAL_AUTH_DISABLED' | 'KEYCLOAK_DISABLED' | 'EMAIL_TAKEN';
+export type CreateUserFailure = 'LOCAL_AUTH_DISABLED' | 'KEYCLOAK_DISABLED' | 'EMAIL_TAKEN' | ClientRoleProblem;
 
 export interface CreateUserInput {
   provider: UserProvider;
@@ -34,6 +35,8 @@ export type CreateUserResult =
 export async function createUserByAdmin(input: CreateUserInput, admin: { id: string; email: string; ip?: string }): Promise<CreateUserResult> {
   if (input.provider === 'local' && !isLocalAuthEnabled()) return { ok: false, code: 'LOCAL_AUTH_DISABLED' };
   if (input.provider === 'sso' && process.env.KEYCLOAK_ENABLED !== 'true') return { ok: false, code: 'KEYCLOAK_DISABLED' };
+  const roleProblem = clientRoleProblem(input.role, { local: input.provider === 'local' });
+  if (roleProblem) return { ok: false, code: roleProblem };
 
   // V-fix: emails are stored lower-cased so a pre-approval matches the Keycloak email at first SSO login.
   const email = input.email.trim().toLowerCase();

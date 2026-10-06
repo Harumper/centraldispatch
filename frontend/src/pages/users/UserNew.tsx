@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useFeatures } from '../../hooks/useFeatures';
 import { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +43,7 @@ interface FieldErrors { email?: string }
 
 export default function UserNew() {
   const { t } = useTranslation(['users', 'common']);
+  const { delegation } = useFeatures();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -117,7 +119,7 @@ export default function UserNew() {
         {created ? <TemporaryPasswordNotice email={created.email} password={created.password} onDone={() => navigate('/users')} /> : (
         <form onSubmit={handleSubmit} className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
           {!providersLoading && available.length === 0 && <p role="alert" className="text-sm text-amber-300">{t('users:form.provider.none')}</p>}
-          <ProviderChoice available={available} value={provider ?? 'local'} onChange={(p) => setDraft({ ...draft, provider: p })} disabled={busy} />
+          <ProviderChoice available={available} value={provider ?? 'local'} onChange={(p) => setDraft({ ...draft, provider: p, role: p !== 'local' && draft.role === 'CLIENT' ? 'VIEWER' : draft.role })} disabled={busy} />
           {keycloakMode && (
             <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30">
               <KeyIcon className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
@@ -163,6 +165,8 @@ export default function UserNew() {
                 <option value="VIEWER">{t('users:form.roleViewer')}</option>
                 <option value="OPERATOR">{t('users:form.roleOperator')}</option>
                 <option value="ADMIN">{t('users:form.roleAdmin')}</option>
+                {/* Delegation: a CLIENT is a local account, only offered when the module is on */}
+                {delegation && provider === 'local' && <option value="CLIENT">{t('users:form.roleClient')}</option>}
               </select>
             </div>
             <div>
