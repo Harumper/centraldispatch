@@ -4,6 +4,7 @@ import instancesRouter from './traefik/instances.js';
 import instanceActionsRouter from './traefik/instanceActions.js';
 import customConfigRouter from './traefik/customConfig.js'; // FEAT-CUSTOMCFG (extracted, Q1)
 import deploymentRouter from './traefik/deployment.js';
+import restartRouter from './traefik/restart.js';
 import entrypointsRouter from './traefik/entrypoints.js';
 import configRouter from './traefik/config.js';
 import discoveryRouter from './traefik/discovery.js';
@@ -21,6 +22,7 @@ router.use('/', instancesRouter);
 router.use('/', instanceActionsRouter);
 router.use('/', customConfigRouter);
 router.use('/', deploymentRouter);
+router.use('/', restartRouter);
 router.use('/', statsRouter);
 router.use('/', metricsRouter);
 router.use('/', eventsRouter);

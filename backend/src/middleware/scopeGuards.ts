@@ -1,26 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Delegation D2 — route guard for the observation endpoints of an instance (`:id`): for a
- * CLIENT, the instance must be one of its granted, non-Master instances; anything else
- * (another client's, a Master, a missing id) answers the same 404. No effect for other roles.
+ * Delegation — route guards for a CLIENT, run BEFORE the handler (and before requirePermission):
+ *  - observableInstance (D2, reads) and operableInstance (D3, actions): the `:id` instance must
+ *    be one of the client's granted instances and never a Master;
+ *  - operableService (D3): the `:id` service must be in the client's perimeter (exclusive).
+ * Anything else — another client's, a Master, a shared service, a missing id — is the same 404,
+ * so an action is never started before the check. No effect for other roles.
  */
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import prisma from '../config/database.js';
-import { scopeFor, scopeWhere, withScope } from '../utils/scope.js';
+import { scopeFor, scopeWhere, withScope, type Scope } from '../utils/scope.js';
 
-export async function observableInstance(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const scope = await scopeFor(req);
-    if (!scope) return next();
-    const id = String(req.params.id);
-    const found = await prisma.traefikInstance.count({ where: withScope({ id }, scopeWhere.observableInstance(scope)) });
-    if (found === 0) {
-      res.status(404).json({ error: 'Instance not found' });
-      return;
+function guard(notFound: string, inScope: (scope: Scope, id: string) => Promise<boolean>): RequestHandler {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const scope = await scopeFor(req);
+      if (!scope) return next();
+      if (!(await inScope(scope, String(req.params.id)))) {
+        res.status(404).json({ error: notFound });
+        return;
+      }
+      next();
+    } catch (error) {
+      console.error('[Delegation] Scope guard failed:', (error as Error).message);
+      res.status(500).json({ error: 'Access check failed' }); // never fall through on error
     }
-    next();
-  } catch (error) {
-    console.error('[Delegation] Observation scope check failed:', (error as Error).message);
-    res.status(500).json({ error: 'Access check failed' }); // never fall through on error
-  }
+  };
 }
+
+const instanceIn = async (scope: Scope, id: string) =>
+  (await prisma.traefikInstance.count({ where: withScope({ id }, scopeWhere.observableInstance(scope)) })) > 0;
+
+/** D2 — observation (logs, stats, metrics, WAF, entry points) of an own, non-Master instance. */
+export const observableInstance = guard('Instance not found', instanceIn);
+/** D3 — operations (restart, recreate) on an own, non-Master instance; distinct so the inventory can tell them apart. */
+export const operableInstance = guard('Instance not found', instanceIn);
+/** D3 — health-check of an own (exclusive) service. */
+export const operableService = guard('Service not found', async (scope, id) =>
+  (await prisma.service.count({ where: withScope({ id }, scopeWhere.service(scope)) })) > 0);

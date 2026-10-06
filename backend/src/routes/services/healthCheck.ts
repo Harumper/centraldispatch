@@ -12,6 +12,7 @@ function junctionUrl(j: JunctionWithBackend): string {
 }
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { operableService } from '../../middleware/scopeGuards.js';
 
 /**
  * Check if a TCP port is open (lightest check)
@@ -167,7 +168,7 @@ export async function performHealthCheck(
 const router = Router();
 
 // Check service health
-router.post('/:id/health', requirePermission('services:write'), async (req, res) => {
+router.post('/:id/health', operableService, requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
 

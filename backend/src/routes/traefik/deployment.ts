@@ -9,7 +9,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { parsePortInUse, portInUseBody } from '../../services/traefik/portBindings.js';
 import { hostPortPrecheck } from '../../services/traefik/hostPorts.js';
 import { acmeDeployPrecheck } from '../../services/traefik/acmePrecheck.js';
-import { observableInstance } from '../../middleware/scopeGuards.js';
+import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
@@ -162,7 +162,7 @@ router.post('/instances/:id/start', requirePermission('traefik:deploy'), async (
  * /update there is no pull and no "already up to date" refusal. Async job (202 + jobId),
  * same progress stream as updates.
  */
-router.post('/instances/:id/recreate', requirePermission('traefik:deploy'), async (req, res) => {
+router.post('/instances/:id/recreate', operableInstance, requirePermission('traefik:deploy'), async (req, res) => {
   try {
     const { id } = req.params;
     const instance = await prisma.traefikInstance.findUnique({ where: { id } });

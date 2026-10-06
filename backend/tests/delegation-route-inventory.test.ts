@@ -10,7 +10,7 @@ import { readFileSync } from 'fs';
 const { trackRouterMounts, listAllRoutes } = await import('./helpers/routeInventory.js');
 await trackRouterMounts(); // before any router module is imported
 const { CLIENT_ALLOWLIST, isClientAllowed } = await import('../src/middleware/clientGate.js');
-const { observableInstance } = await import('../src/middleware/scopeGuards.js');
+const { observableInstance, operableInstance, operableService } = await import('../src/middleware/scopeGuards.js');
 const denied: string[] = JSON.parse(readFileSync(new URL('./fixtures/clientDeniedRoutes.json', import.meta.url), 'utf8')).denied;
 const allowed = CLIENT_ALLOWLIST.map((e) => `${e.method} ${e.path}`);
 
@@ -51,7 +51,7 @@ describe('delegation route inventory', () => {
     }
     expect(isClientAllowed('GET', `/api/domains/${GUESSED_ID}`)).toBe(true);
   });
-  it('D0 personal endpoints + D1 scoped reads + D2 observation, nothing else (all D1/D2 entries are GETs)', () => {
+  it('D0 personal endpoints + D1 reads + D2 observation + D3 operations, nothing else', () => {
     expect(allowed.sort()).toEqual([
       'GET /api/auth/check', 'GET /api/auth/me', 'GET /api/backends', 'GET /api/backends/:id',
       'GET /api/certificates/domain/:domainId/acme-logs', 'GET /api/certificates/domain/:domainId/live', 'GET /api/domains', 'GET /api/domains/:id',
@@ -61,11 +61,14 @@ describe('delegation route inventory', () => {
       'GET /api/traefik/instances/:id/metrics', 'GET /api/traefik/instances/:id/stats',
       'GET /api/traefik/instances/:id/waf/exclusions', 'GET /api/traefik/instances/:id/waf/logs', 'GET /api/traefik/instances/:id/waf/status',
       'GET /api/users/me',
-      'POST /api/auth/logout', 'POST /api/users/me/checklist-hidden', 'POST /api/users/me/onboarding-done', 'POST /api/users/me/password',
+      'POST /api/auth/logout', 'POST /api/services/:id/health', 'POST /api/traefik/instances/:id/recreate', 'POST /api/traefik/instances/:id/restart',
+      'POST /api/users/me/checklist-hidden', 'POST /api/users/me/onboarding-done', 'POST /api/users/me/password',
     ]);
     expect(CLIENT_ALLOWLIST.filter((e) => e.perm).map((e) => `${e.method} ${e.path} ${e.perm}`)).toEqual([
       'GET /api/backends backends:read', 'GET /api/backends/:id backends:read',
       'GET /api/traefik/instances/:id/stats traefik:read', 'GET /api/traefik/instances/:id/metrics traefik:read',
+      'POST /api/traefik/instances/:id/restart traefik:deploy', 'POST /api/traefik/instances/:id/recreate traefik:deploy',
+      'POST /api/services/:id/health services:write',
     ]);
   });
   it('every opened per-instance observation route runs the observableInstance guard (own, non-Master instance)', async () => {
@@ -74,5 +77,19 @@ describe('delegation route inventory', () => {
     const observation = allowed.filter((r) => /^GET \/api\/traefik\/instances\/:id\/.+/.test(r));
     expect(observation).toHaveLength(8);
     expect(observation.filter((r) => !chains.get(r)?.includes(observableInstance))).toEqual([]);
+  });
+  it('every opened OPERATION runs its guard FIRST — before requirePermission and before the acting handler', async () => {
+    const chains = new Map<string, unknown[]>();
+    await listAllRoutes((r, handlers) => chains.set(r, handlers));
+    const expected: Record<string, unknown> = {
+      'POST /api/traefik/instances/:id/restart': operableInstance,
+      'POST /api/traefik/instances/:id/recreate': operableInstance,
+      'POST /api/services/:id/health': operableService,
+    };
+    expect(allowed.filter((r) => !r.startsWith('GET ') && !r.includes('/me') && !r.startsWith('POST /api/auth/')).sort()).toEqual(Object.keys(expected).sort());
+    for (const [route, g] of Object.entries(expected)) {
+      const chain = chains.get(route) ?? [];
+      expect([route, chain.indexOf(g), chain.length > 1]).toEqual([route, 0, true]);
+    }
   });
 });
