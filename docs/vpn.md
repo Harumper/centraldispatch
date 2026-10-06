@@ -1,0 +1,169 @@
+# VPN — remote backends
+
+(Back to the [README](../README.md).)
+
+A **backend** in CentralDispatch is a host your services point at. It can be:
+
+- **local** — reachable from this server's network (an IP or a name on your LAN): the usual case;
+- **remote (via VPN)** — a machine **outside your local network** (another site, a server
+  behind NAT, a small box at a friend's place), reached through a VPN that CentralDispatch
+  runs and manages for you.
+
+There is nothing else to manage: a remote backend *is* a backend. It appears in the same
+list, attaches to services the same way, and Traefik serves it exactly like a local one —
+its host is simply the machine's VPN address. The VPN is how the backend is reached, not a
+separate thing to look after.
+
+The VPN is an **optional module**, off by default. When it is off, no VPN code is loaded,
+no VPN container runs, and the backend wizard only offers local backends.
+
+## How it works
+
+The VPN is built on [Nebula](https://github.com/slackhq/nebula) (MIT, encrypted with the
+Noise protocol, NAT traversal built in).
+
+```
+                 Internet (UDP 4242 forwarded to the CentralDispatch host)
+                                     │
+   ┌─────────────────────────────────┴───────────────┐        ┌──────────────────────┐
+   │ CentralDispatch host                             │        │ remote machine       │
+   │                                                  │  VPN   │ (other site, NAT)    │
+   │  Traefik instances ──► host routing ──► nebula1 ◄├────────┤► nebula1             │
+   │  API (state checks)                    (VPN node:│        │   your service :8080 │
+   │                                     meeting point│        └──────────────────────┘
+   │                                       + relay)   │
+   └──────────────────────────────────────────────────┘
+```
+
+- One container on the CentralDispatch host (host network) is the VPN's **meeting point and
+  relay**. It owns the `nebula1` interface on the host, so every Traefik instance and the API
+  reach remote backends through the host routing table — nothing to change per instance.
+- A remote machine **dials out** to the public endpoint over UDP. It does not need any
+  inbound port: the connection between CentralDispatch and the machine is direct as soon
+  as the machine reaches the endpoint.
+- CentralDispatch holds the VPN **authority (CA)**, signs one certificate per remote backend,
+  and gives each one a VPN address (default range `10.88.0.0/16`).
+
+## Prerequisites
+
+1. **Enable the module** — in `.env`: `VPN_ENABLED=true`, then start the `vpn` compose profile:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile vpn up -d
+   ```
+
+   The `vpn` container uses the host network with `NET_ADMIN` and `/dev/net/tun`. It is
+   declared in the compose file: the API never creates it, it only writes its configuration
+   and reloads it.
+
+2. **A dedicated DNS name for the VPN endpoint** — for example `vpn.example.com`, an
+   **A record pointing to your public IP, DNS only**. Do not reuse a name that goes through a
+   proxy: an HTTP proxy (Cloudflare's orange cloud, for instance) does not carry UDP, and the
+   machines would never reach the endpoint. If your public IP changes, keep that record up to
+   date (DynHost can do it).
+
+3. **Forward UDP 4242** from your router / firewall to the CentralDispatch host. This is the
+   only port the VPN needs.
+
+4. **On each remote machine**: Linux with systemd (amd64 or arm64), root or sudo, and outbound
+   Internet access (it downloads Nebula from GitHub and dials your endpoint over UDP).
+
+## Configure the VPN (Settings → VPN)
+
+- **VPN address range** — private, `/8` to `/24`, default `10.88.0.0/16`. **Check the range**
+  verifies it overlaps neither your LAN nor any Docker network (the host routing table is
+  read for that). `100.64.0.0/10` is refused (carrier-grade NAT, used by Tailscale).
+- **Public endpoint** — `vpn.example.com:4242` (the dedicated name above).
+- **Activate the VPN** — generates the VPN authority (valid 5 years, its private key stored
+  encrypted with `ENCRYPTION_KEY`, never returned by the API) and the CentralDispatch node,
+  then starts the VPN service. The status card shows the service, the `nebula1` interface on
+  the host and the authority's validity.
+
+Once at least one remote backend exists, the **range is frozen**: its machine's certificate
+carries an address of that range. Changing the public endpoint stays possible, but existing
+remote backends keep the old one until they are created again.
+
+## Add a remote backend
+
+**Backends → Add backend → Remote backend (via VPN)**:
+
+1. **Name** the backend (it is also its machine's name in the VPN).
+2. CentralDispatch **creates the backend** right away (state *waiting for the machine*) and
+   shows **one command** to copy.
+3. **Run that command on the remote machine** (as root or with sudo). It downloads Nebula
+   (pinned version, checksum verified), writes its configuration and certificate under
+   `/etc/nebula`, installs a systemd service and joins the VPN. It never calls CentralDispatch
+   back.
+4. The wizard **waits for the machine** and shows when it has joined.
+5. **Optionally test a service port**: it checks that the service answers on the machine's
+   VPN address.
+
+You can leave the wizard at any time after step 2 — **Finish without waiting**: the backend
+already exists, shows *VPN · waiting*, turns *VPN · connected* as soon as the machine joins,
+and can be deleted from its **VPN** tab.
+
+Then use the backend like any other: attach it to a service on the port the service listens
+on, add a route, and Traefik serves it through the VPN.
+
+## State of a remote backend
+
+Badges read **LAN** for a local backend and **VPN · waiting / connected / access cut** for a
+remote one. The state comes from the VPN itself: CentralDispatch checks every remote backend
+about every 20 seconds and marks it unreachable as soon as its machine stops answering
+through the VPN (the generic host check is not used for remote backends — it would consider
+any IP reachable). After a restart of the CentralDispatch VPN node, machines re-announce
+themselves within about 10 seconds.
+
+The backend's **VPN** tab shows the state, the VPN address, the last activity and the
+certificate expiry, with a **Check now** button.
+
+## Cut access, delete
+
+Both live in the backend's **VPN** tab.
+
+- **Cut VPN access** — the emergency action. The machine's certificate is refused
+  immediately (within about a second); the backend **stays**, marked *access cut*, and the
+  services using it fail visibly. No need to detach it from its services first. This cannot
+  be undone: create a new remote backend to bring the machine back.
+- **Delete the backend** — revokes the machine's access first, then deletes the backend.
+  It is refused while services still use it — including **archived** services, which keep
+  their link until they are purged (Services → archived). Detach or purge them first, or cut
+  the access if it is urgent.
+
+A revoked certificate stays refused for good, even after the backend is deleted.
+
+**Then remove Nebula from the machine.** A machine whose access was cut keeps trying to
+connect (every attempt is refused and logged by the VPN service), so uninstall it:
+
+```bash
+sudo systemctl disable --now nebula
+sudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service
+sudo systemctl daemon-reload
+```
+
+## Security notes
+
+- **The enrollment command contains the machine's private key.** It is shown **once** and
+  never stored — CentralDispatch keeps only the certificate's fingerprint. Copy it straight
+  into your own SSH session on that machine; treat it like an SSH private key.
+- **The VPN authority's private key** is stored encrypted (`ENCRYPTION_KEY`), like the DNS
+  credentials, and never leaves the API.
+- **Isolation**: the CentralDispatch side accepts **no connection initiated by a remote
+  machine** — a compromised machine cannot reach back into the CentralDispatch host, its
+  Docker networks or your LAN through the VPN. A remote machine accepts connections only
+  from CentralDispatch.
+- **The UDP endpoint is exposed to the Internet.** Nebula answers only handshakes signed by
+  your VPN authority; anything else is dropped.
+- **Certificates**: the authority is valid 5 years, each remote backend's certificate 1 year.
+  Renewal is not automated yet: before a certificate expires, create the remote backend again.
+
+## Turning the module off
+
+Set `VPN_ENABLED=false` (and stop the `vpn` profile): the VPN code is no longer loaded,
+Traefik can no longer reach remote backends, and their state is no longer refreshed. They
+stay listed with their **VPN** badge, but they can only be managed (cut, deleted) with the
+module on — turn it back on to delete them cleanly (their certificates are revoked on
+deletion).
+
+See also: [configuration.md](configuration.md) (environment variables),
+[architecture.md](architecture.md).

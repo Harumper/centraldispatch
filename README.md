@@ -11,6 +11,7 @@ operational canvas, per-dispatcher WAF and multi-provider ACME — from one web 
 - **Operational canvas** — the topology as it really is, live: node states, flow metrics per edge, live Docker stats, actionable detail windows.
 - **WAF per dispatcher** — optional ModSecurity / OWASP CRS container in front of any dispatcher, with per-domain exclusions.
 - **Multi-provider ACME** — OVH and Cloudflare, hub delegation or direct issuance per domain.
+- **Remote backends (optional VPN)** — a backend can live outside your local network (another site, behind NAT): CentralDispatch runs the Nebula VPN and enrolls the machine with one command. [docs/vpn.md](docs/vpn.md)
 - **Local accounts and/or Keycloak SSO** — plus a break-glass emergency account, and a built-in Keycloak diagnostic with a prefilled setup guide.
 - **Guided first run** — install-token setup wizard, guided tour, first-steps checklist.
 
@@ -47,6 +48,7 @@ Master. Full walkthrough (ports, DNS credential, certificates, first domain):
 - [Authentication & users](docs/authentication.md) — local + Keycloak, roles, emergency account, security model
 - [Architecture](docs/architecture.md) — Master/dispatchers, canvas, providers, full feature list
 - [Monitoring](docs/monitoring.md) — Prometheus auto-discovery, live metrics, Globalping
+- [VPN — remote backends](docs/vpn.md) — optional: backends on machines outside your local network, through a managed Nebula VPN
 - [Development](docs/development.md) — dev environment, project structure, API overview
 - [Database migrations](docs/database-migrations.md) · [DynHost (OVH)](docs/dynhost-ovh.md)
 
