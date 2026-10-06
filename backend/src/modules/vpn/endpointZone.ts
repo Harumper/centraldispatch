@@ -8,7 +8,6 @@
  *   3. the domains served by a Master (shortest = closest to an apex, oldest first).
  */
 import prisma from '../../config/database.js';
-import { NEBULA_LISTEN_PORT } from './vpnConstants.js';
 
 export type ZoneSource = 'host' | 'hub' | 'master';
 export interface ZoneSuggestion { zone: string; source: ZoneSource; alternatives: string[] }
@@ -37,8 +36,8 @@ export function pickServerZone({ hosts, domains, hubZone }: { hosts: Array<strin
   return { zone: byApex(domains.map((d) => d.toLowerCase()))[0], source: 'master', alternatives };
 }
 
-/** DB wrapper. `hostHint` = the Host the browser used to reach the UI (forwarded by nginx). */
-export async function suggestEndpoint(hostHint?: string | null): Promise<(ZoneSuggestion & { endpoint: string }) | null> {
+/** DB wrapper → a public HOST name (the port comes from the .env). `hostHint` = the Host the browser used. */
+export async function suggestPublicHost(hostHint?: string | null): Promise<(ZoneSuggestion & { host: string }) | null> {
   const [settings, masterDomains] = await Promise.all([
     prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeDelegationZone: true } }),
     prisma.domain.findMany({ where: { traefik: { role: 'MASTER' } }, select: { name: true }, orderBy: { createdAt: 'asc' } }),
@@ -46,5 +45,5 @@ export async function suggestEndpoint(hostHint?: string | null): Promise<(ZoneSu
   let frontendHost: string | null = null;
   try { frontendHost = process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).hostname : null; } catch { /* not a URL */ }
   const pick = pickServerZone({ hosts: [hostHint, frontendHost], domains: masterDomains.map((d) => d.name), hubZone: settings?.acmeDelegationZone });
-  return pick ? { ...pick, endpoint: `vpn.${pick.zone}:${NEBULA_LISTEN_PORT}`, alternatives: pick.alternatives.map((z) => `vpn.${z}:${NEBULA_LISTEN_PORT}`) } : null;
+  return pick ? { ...pick, host: `vpn.${pick.zone}`, alternatives: pick.alternatives.map((z) => `vpn.${z}`) } : null;
 }

@@ -16,7 +16,7 @@ const machines = { live: 0 };
 const updates: Array<Record<string, unknown>> = [];
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   vpnSettings: {
-    upsert: async () => { if (!row.id) row = { id: 'vpn', cidr: '10.88.0.0/16', publicEndpoint: null }; return row; },
+    upsert: async () => { if (!row.id) row = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: null }; return row; },
     update: async ({ data }: { data: Record<string, unknown> }) => { updates.push(data); row = { ...row, ...data }; return row; },
   },
   // E1: the suggestion comes from this server's zones, never from a DynHost.
@@ -46,7 +46,7 @@ beforeEach(() => { createCa.mockClear(); signCert.mockClear(); applyConfig.mockC
 
 describe('VPN socle service', () => {
   it('first save: CA (5 y) + CD node (1 y, first address, cd-core), keys encrypted, files written, Nebula signalled', async () => {
-    const view = await vpnService.save({ cidr: '10.88.0.0/16', publicEndpoint: 'vpn.example.test:4242' });
+    const view = await vpnService.save({ cidr: '10.88.0.0/16', publicHost: 'VPN.example.test' });
     expect(createCa).toHaveBeenCalledWith({ name: 'CentralDispatch VPN CA', duration: '43800h' });
     expect(signCert).toHaveBeenCalledWith(expect.objectContaining({ name: 'cd-core', address: '10.88.0.1/16', groups: ['cd-core'], duration: '8760h' }));
     expect(updates[0]).toMatchObject({ caKeyEnc: 'enc:CA-PRIVATE-KEY', nodeKeyEnc: 'enc:NODE-PRIVATE-KEY', nodeAddress: '10.88.0.1/16' });
@@ -54,23 +54,23 @@ describe('VPN socle service', () => {
     expect(await fs.readFile(path.join(dir, 'config.yml'), 'utf8')).toContain('am_lighthouse: true');
     expect((await fs.stat(path.join(dir, 'node.key'))).mode & 0o777).toBe(0o600);
     expect(applyConfig).toHaveBeenCalledTimes(1);
-    expect(view).toMatchObject({ initialized: true, nodeAddress: '10.88.0.1/16', publicEndpoint: 'vpn.example.test:4242' });
+    expect(view).toMatchObject({ initialized: true, nodeAddress: '10.88.0.1/16', publicHost: 'vpn.example.test', listenPort: 4242, publicPort: 4242 });
   });
 
   it('same range again: the CA and the CD node are reused (nothing re-generated)', async () => {
-    await vpnService.save({ cidr: '10.88.0.0/16', publicEndpoint: null });
+    await vpnService.save({ cidr: '10.88.0.0/16', publicHost: null });
     expect(createCa).not.toHaveBeenCalled();
     expect(signCert).not.toHaveBeenCalled();
   });
 
   it('range change: CA kept, CD node re-signed on the new first address', async () => {
-    await vpnService.save({ cidr: '10.77.0.0/16', publicEndpoint: null });
+    await vpnService.save({ cidr: '10.77.0.0/16', publicHost: null });
     expect(createCa).not.toHaveBeenCalled();
     expect(signCert).toHaveBeenCalledWith(expect.objectContaining({ address: '10.77.0.1/16' }));
   });
 
   it('an invalid range is refused and nothing is written', async () => {
-    await expect(vpnService.save({ cidr: '100.96.0.0/16', publicEndpoint: null })).rejects.toBeInstanceOf(VpnSaveError);
+    await expect(vpnService.save({ cidr: '100.96.0.0/16', publicHost: null })).rejects.toBeInstanceOf(VpnSaveError);
     expect(updates).toHaveLength(0);
     expect(applyConfig).not.toHaveBeenCalled();
   });
@@ -78,14 +78,14 @@ describe('VPN socle service', () => {
   it('the view never carries key material; suggests a DEDICATED vpn.<zone> endpoint (not the DynHost)', async () => {
     const view = await vpnService.getView();
     expect(JSON.stringify(view)).not.toMatch(/PRIVATE|caKey|nodeKey|CA-CERT/);
-    expect(view.suggestedEndpoint).toBe('vpn.example.test:4242');
+    expect(view.suggestedHost).toBe('vpn.example.test'); // a NAME: the port is VPN_PUBLIC_PORT (.env)
     expect(view.suggestionSource).toBe('master');
   });
 
   it('range LOCKED once a remote backend exists (its machine cert carries the address); same range still saves', async () => {
     machines.live = 1;
-    await expect(vpnService.save({ cidr: '10.66.0.0/16', publicEndpoint: null })).rejects.toMatchObject({ code: 'RANGE_LOCKED' });
-    await expect(vpnService.save({ cidr: row.cidr as string, publicEndpoint: 'vpn.example.test:4242' })).resolves.toMatchObject({ rangeLocked: true, remoteBackendCount: 1 });
+    await expect(vpnService.save({ cidr: '10.66.0.0/16', publicHost: null })).rejects.toMatchObject({ code: 'RANGE_LOCKED' });
+    await expect(vpnService.save({ cidr: row.cidr as string, publicHost: 'vpn.example.test' })).resolves.toMatchObject({ rangeLocked: true, remoteBackendCount: 1 });
     machines.live = 0;
   });
 });

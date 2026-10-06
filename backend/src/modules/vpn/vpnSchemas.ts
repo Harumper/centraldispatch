@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { z } from 'zod';
 
-/** host:port the off-LAN machines dial over UDP (DNS name or IPv4). */
-const endpoint = z.string().trim().max(253).regex(/^[a-zA-Z0-9.-]+:\d{1,5}$/, 'Expected host:port').refine((v) => {
-  const port = Number(v.split(':').pop());
-  return port >= 1 && port <= 65535;
-}, 'Port out of range');
+/** The public NAME the remote machines dial (DNS name or IPv4) — no port: it comes from the .env. */
+const publicHost = z.string().trim().max(253)
+  .regex(/^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/, 'Expected a host name, without port (the port is VPN_PUBLIC_PORT in the .env)');
 
 export const SaveVpnSettingsSchema = z.object({
   cidr: z.string().trim().min(9).max(18),
-  publicEndpoint: z.union([endpoint, z.literal(''), z.null()]).optional(),
+  publicHost: z.union([publicHost, z.literal(''), z.null()]).optional(),
 }).strict();
 
 export const PreflightSchema = z.object({ cidr: z.string().trim().min(1).max(18) }).strict();
 
-export const EndpointCheckSchema = z.object({ endpoint }).strict();
+export const EndpointCheckSchema = z.object({ host: publicHost }).strict();
 
 /** Remote backend: its name is also the Nebula cert name of its machine — conservative charset. */
 export const RemoteBackendCreateSchema = z.object({

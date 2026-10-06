@@ -5,6 +5,7 @@
  * backend, deletion revokes THEN removes both, refused while services use it.
  */
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
+import yaml from 'js-yaml';
 
 type Node = { id: string; name: string; meshIp: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED'; certFingerprint: string; certExpiresAt: Date; lastSeenAt: Date | null; revokedAt: Date | null };
 type Back = { id: string; name: string; host: string; meshNodeId: string | null; reachable: boolean; lastError: string | null; lastCheckedAt?: Date; description: string | null; tags: string[] };
@@ -46,7 +47,7 @@ const { default: machines } = await import('../src/modules/vpn/machineService.js
 
 beforeEach(() => {
   nodes = []; backends = []; junctions = []; order.length = 0; reload.mockClear();
-  vpn = { id: 'vpn', cidr: '10.88.0.0/16', publicEndpoint: 'vpn.example.test:4242', caCert: 'CA', caKeyEnc: 'enc:CAKEY', nodeAddress: '10.88.0.1/16', blocklist: [] };
+  vpn = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: 'vpn.example.test', caCert: 'CA', caKeyEnc: 'enc:CAKEY', nodeAddress: '10.88.0.1/16', blocklist: [] };
 });
 
 describe('enroll', () => {
@@ -58,10 +59,21 @@ describe('enroll', () => {
     expect(command).toMatch(/^echo '/);
     expect(JSON.stringify([nodes, backends])).not.toContain('PRIVATE-KEY'); // only the one-time command carries it
   });
+  it('the endpoint injected into the machine is DERIVED: public host + VPN_PUBLIC_PORT (remapped router included)', async () => {
+    const endpointOf = (command: string) => {
+      const script = Buffer.from(command.match(/^echo '([A-Za-z0-9+/=]+)'/)![1], 'base64').toString();
+      const cfg = Buffer.from(script.match(/echo '([A-Za-z0-9+/=]+)' \| base64 -d > \/etc\/nebula\/config\.yml/)![1], 'base64').toString();
+      return (yaml.load(cfg) as { static_host_map: Record<string, string[]> }).static_host_map['10.88.0.1'][0];
+    };
+    expect(endpointOf((await remote.enroll({ name: 'p1' })).command)).toBe('vpn.example.test:4242');
+    process.env.VPN_LISTEN_PORT = '4245'; process.env.VPN_PUBLIC_PORT = '443';
+    expect(endpointOf((await remote.enroll({ name: 'p2' })).command)).toBe('vpn.example.test:443');
+    delete process.env.VPN_LISTEN_PORT; delete process.env.VPN_PUBLIC_PORT;
+  });
   it('refuses a taken name (backend or machine) and a VPN not ready', async () => {
     await remote.enroll({ name: 'a' });
     await expect(remote.enroll({ name: 'a' })).rejects.toMatchObject({ code: 'NAME_TAKEN' });
-    vpn.publicEndpoint = null;
+    vpn.publicHost = null;
     await expect(remote.enroll({ name: 'b' })).rejects.toMatchObject({ code: 'NO_ENDPOINT' });
   });
 });

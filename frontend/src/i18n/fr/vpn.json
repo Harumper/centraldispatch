@@ -23,16 +23,16 @@
     "range": "Plage d'adresses du VPN",
     "rangeHint": "Plage privée utilisée à l'intérieur du VPN. Elle ne doit chevaucher ni votre réseau local ni les réseaux Docker. Par défaut : 10.88.0.0/16.",
     "check": "Vérifier la plage",
-    "endpoint": "Point d'accès public (hôte:port)",
-    "endpointHint": "L'adresse que les machines hors de votre réseau contactent pour rejoindre le VPN (votre IP publique ou un nom DNS, en UDP).",
+    "endpoint": "Nom public (DNS)",
+    "endpointHint": "L'adresse que les machines distantes contactent pour rejoindre le VPN — un nom (ou votre IP publique), sans port.",
     "useSuggested": "Utiliser {{endpoint}}",
     "activate": "Activer le VPN",
     "activateHint": "L'activation génère l'autorité du VPN et le nœud CentralDispatch, puis démarre le service VPN.",
     "reload": "Recharger le service VPN",
     "rangeLocked_one": "La plage est figée : {{count}} backend distant existe et le certificat de sa machine porte une adresse de cette plage — la changer l'invaliderait.",
     "rangeLocked_other": "La plage est figée : {{count}} backends distants existent et les certificats de leurs machines portent des adresses de cette plage — la changer les invaliderait.",
-    "endpointChangeWarning_one": "{{count}} backend distant existant garde l'ancien point d'accès tant qu'il n'est pas recréé. Préférez un nom DNS qui suit votre IP publique.",
-    "endpointChangeWarning_other": "{{count}} backends distants existants gardent l'ancien point d'accès tant qu'ils ne sont pas recréés. Préférez un nom DNS qui suit votre IP publique.",
+    "endpointChangeWarning_one": "{{count}} backend distant existant garde l'ancien nom tant qu'il n'est pas recréé. Préférez un nom DNS qui suit votre IP publique.",
+    "endpointChangeWarning_other": "{{count}} backends distants existants gardent l'ancien nom tant qu'ils ne sont pas recréés. Préférez un nom DNS qui suit votre IP publique.",
     "checkEndpoint": "Vérifier le point d'accès",
     "suggestionSource": {
       "host": "Un nom dédié sur le domaine par lequel vous joignez CentralDispatch.",
@@ -40,7 +40,10 @@
       "master": "Un nom dédié sur un domaine servi par votre Master."
     },
     "suggestionCreate": "Créez-le en enregistrement A vers votre IP publique, en DNS seul (non proxifié).",
-    "otherZones": "Autres zones :"
+    "otherZones": "Autres zones :",
+    "portSource": "Défini dans le .env (VPN_PUBLIC_PORT / VPN_LISTEN_PORT)",
+    "portInfo": "Port UDP {{publicPort}} — défini dans le .env (VPN_LISTEN_PORT) ; redirigez-le sur votre box vers cet hôte.",
+    "portInfoRemap": "Les machines contactent le port UDP {{publicPort}} (VPN_PUBLIC_PORT) ; votre box doit le rediriger vers le port {{listenPort}} de cet hôte (VPN_LISTEN_PORT). Les deux sont définis dans le .env."
   },
   "prerequisite": "Prérequis : redirigez le port UDP {{port}} de votre box/pare-feu vers cet hôte, sinon les machines hors de votre réseau ne pourront pas rejoindre le VPN.",
   "preflight": {
@@ -128,5 +131,6 @@
     "unresolved": "{{host}} ne résout pas (encore). Créez un enregistrement A vers votre IP publique, en DNS seul.",
     "private": "{{host}} résout vers une adresse privée ({{resolved}}), injoignable depuis Internet. Faites-le pointer vers votre IP publique.",
     "unknownPublicIp": "{{host}} résout vers {{resolved}}, mais votre IP publique n'a pas pu être déterminée pour comparer."
-  }
+  },
+  "prerequisiteRemap": "Prérequis : votre box doit rediriger le port UDP externe {{publicPort}} vers le port {{listenPort}} de cet hôte, sinon les machines distantes ne pourront pas rejoindre le VPN."
 }

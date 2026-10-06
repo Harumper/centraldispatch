@@ -7,7 +7,7 @@ import express from 'express';
 import request from 'supertest';
 
 class VpnSaveError extends Error { constructor(public preflight: unknown, public code = 'INVALID_RANGE') { super('x'); } }
-const view = { cidr: '10.88.0.0/16', publicEndpoint: null, initialized: false, container: 'absent', interfaceUp: null };
+const view = { cidr: '10.88.0.0/16', publicHost: null, initialized: false, container: 'absent', interfaceUp: null };
 const save = jest.fn(async ({ cidr }: { cidr: string }) => {
   if (cidr.startsWith('100.')) throw new VpnSaveError({ problem: 'cgnat' });
   if (cidr.startsWith('10.66.')) throw new VpnSaveError(undefined, 'RANGE_LOCKED');
@@ -28,8 +28,10 @@ describe('/api/vpn', () => {
   });
   it('PUT: strict schema (unknown field, bad endpoint) → 400', async () => {
     await request(app).put('/vpn').send({ cidr: '10.88.0.0/16', caKey: 'x' }).expect(400);
-    await request(app).put('/vpn').send({ cidr: '10.88.0.0/16', publicEndpoint: 'no-port' }).expect(400);
-    await request(app).put('/vpn').send({ cidr: '10.88.0.0/16', publicEndpoint: 'vpn.example.test:4242' }).expect(200);
+    // The public NAME only: a port in the field is refused (it is VPN_PUBLIC_PORT in the .env).
+    await request(app).put('/vpn').send({ cidr: '10.88.0.0/16', publicHost: 'vpn.example.test:4242' }).expect(400);
+    await request(app).put('/vpn').send({ cidr: '10.88.0.0/16', publicEndpoint: 'vpn.example.test:4242' }).expect(400); // old field: strict
+    await request(app).put('/vpn').send({ cidr: '10.88.0.0/16', publicHost: 'vpn.example.test' }).expect(200);
   });
   it('PUT: an invalid range → 400 carrying the preflight', async () => {
     const r = await request(app).put('/vpn').send({ cidr: '100.96.0.0/16' }).expect(400);

@@ -23,16 +23,16 @@
     "range": "VPN address range",
     "rangeHint": "Private range used inside the VPN. It must not overlap your local network nor the Docker networks. Default: 10.88.0.0/16.",
     "check": "Check the range",
-    "endpoint": "Public endpoint (host:port)",
-    "endpointHint": "The address machines outside your network dial to join the VPN (your public IP or a DNS name, UDP).",
+    "endpoint": "Public name (DNS)",
+    "endpointHint": "The address the remote machines dial to join the VPN — a name (or your public IP), without port.",
     "useSuggested": "Use {{endpoint}}",
     "activate": "Activate the VPN",
     "activateHint": "Activating generates the VPN authority and the CentralDispatch node, then starts the VPN service.",
     "reload": "Reload the VPN service",
     "rangeLocked_one": "The range is frozen: {{count}} remote backend exists and its machine's certificate carries an address of this range — changing it would invalidate it.",
     "rangeLocked_other": "The range is frozen: {{count}} remote backends exist and their machines' certificates carry addresses of this range — changing it would invalidate them.",
-    "endpointChangeWarning_one": "{{count}} existing remote backend keeps the old endpoint until it is created again. Prefer a DNS name that follows your public IP.",
-    "endpointChangeWarning_other": "{{count}} existing remote backends keep the old endpoint until they are created again. Prefer a DNS name that follows your public IP.",
+    "endpointChangeWarning_one": "{{count}} existing remote backend keeps the old name until it is created again. Prefer a DNS name that follows your public IP.",
+    "endpointChangeWarning_other": "{{count}} existing remote backends keep the old name until they are created again. Prefer a DNS name that follows your public IP.",
     "checkEndpoint": "Check the endpoint",
     "suggestionSource": {
       "host": "A dedicated name on the domain you reach CentralDispatch with.",
@@ -40,7 +40,10 @@
       "master": "A dedicated name on a domain served by your Master."
     },
     "suggestionCreate": "Create it as an A record pointing to your public IP, DNS only (not proxied).",
-    "otherZones": "Other zones:"
+    "otherZones": "Other zones:",
+    "portSource": "Defined in the .env (VPN_PUBLIC_PORT / VPN_LISTEN_PORT)",
+    "portInfo": "UDP port {{publicPort}} — defined in the .env (VPN_LISTEN_PORT); forward it on your router to this host.",
+    "portInfoRemap": "Machines dial UDP port {{publicPort}} (VPN_PUBLIC_PORT); your router must map it to port {{listenPort}} on this host (VPN_LISTEN_PORT). Both are defined in the .env."
   },
   "prerequisite": "Prerequisite: forward UDP port {{port}} from your router/firewall to this host, otherwise machines outside your network cannot join the VPN.",
   "preflight": {
@@ -128,5 +131,6 @@
     "unresolved": "{{host}} does not resolve (yet). Create an A record pointing to your public IP, DNS only.",
     "private": "{{host}} resolves to a private address ({{resolved}}), unreachable from the Internet. Point it to your public IP.",
     "unknownPublicIp": "{{host}} resolves to {{resolved}}, but your public IP could not be determined to compare."
-  }
+  },
+  "prerequisiteRemap": "Prerequisite: your router must map external UDP port {{publicPort}} to port {{listenPort}} on this host, otherwise remote machines cannot join the VPN."
 }

@@ -96,7 +96,7 @@ export default function RemoteBackendWizard({ onDone, onCancel }: { onDone: (id:
 
   if (isLoading) return <p className="text-sm text-content-muted">{t('common:loading')}</p>;
   if (enrolled) return <CommandStep enrolled={enrolled} onDone={onDone} />;
-  if (!vpn?.initialized || !vpn.publicEndpoint) {
+  if (!vpn?.initialized || !vpn.publicHost) {
     return (
       <div role="note" className="bg-surface-secondary rounded-xl border border-border p-8 space-y-3" data-testid="remote-not-configured">
         <p className="text-sm text-content-secondary">{t(vpn?.initialized ? 'vpn:remote.needEndpoint' : 'vpn:remote.needActivation')}</p>

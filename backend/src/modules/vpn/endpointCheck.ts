@@ -8,6 +8,7 @@
 import { Resolver } from 'dns/promises';
 import { getPublicIp } from '../../services/dynhostService.js';
 import { parseCidr, overlaps } from './cidr.js';
+import { publicPort } from './vpnConstants.js';
 
 /** Cloudflare's published IPv4 ranges (https://www.cloudflare.com/ips-v4). */
 export const CLOUDFLARE_V4 = [
@@ -40,10 +41,10 @@ export const isCloudflareIp = (ip: string) => isIpv4(ip) && CLOUDFLARE_V4.some((
 const NON_PUBLIC = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16'];
 const isNonPublic = (ip: string) => NON_PUBLIC.some((c) => inCidr(ip, c));
 
-export async function checkEndpoint(endpoint: string, deps: CheckDeps = defaults): Promise<EndpointCheck> {
-  const idx = endpoint.lastIndexOf(':');
-  const host = endpoint.slice(0, idx).toLowerCase();
-  const port = Number(endpoint.slice(idx + 1));
+/** Checks the public HOST; the port reported is the one the machines will dial (VPN_PUBLIC_PORT). */
+export async function checkEndpoint(publicHost: string, deps: CheckDeps = defaults): Promise<EndpointCheck> {
+  const host = publicHost.trim().toLowerCase();
+  const port = publicPort();
   const resolved = isIpv4(host) ? [host] : await deps.resolve4(host).catch(() => [] as string[]);
   const base = { host, port, resolved, publicIp: null as string | null, proxy: null as EndpointCheck['proxy'] };
   if (resolved.length === 0) return { ...base, verdict: 'unresolved' };

@@ -6,16 +6,20 @@ export type VpnContainerState = 'running' | 'stopped' | 'absent';
 
 export interface VpnView {
   cidr: string;
-  publicEndpoint: string | null;
-  /** A DEDICATED vpn.<zone>:port on this server's zone — a DNS record to create (DNS only). */
-  suggestedEndpoint: string | null;
+  /** Public NAME the machines dial (settings). The port is infra: publicPort, below (.env). */
+  publicHost: string | null;
+  /** A DEDICATED vpn.<zone> name on this server's zone — a DNS record to create (DNS only). */
+  suggestedHost: string | null;
   suggestionSource: 'host' | 'hub' | 'master' | null;
-  endpointAlternatives: string[];
+  hostAlternatives: string[];
   initialized: boolean;
   caExpiresAt: string | null;
   nodeAddress: string | null;
   nodeExpiresAt: string | null;
+  /** VPN_LISTEN_PORT (.env): the UDP port the VPN node listens on. */
   listenPort: number;
+  /** VPN_PUBLIC_PORT (.env, default = listenPort): the port the machines dial. */
+  publicPort: number;
   container: VpnContainerState;
   interfaceUp: boolean | null;
   remoteBackendCount: number;
@@ -32,10 +36,10 @@ export interface VpnPreflight {
 
 export const vpnApi = {
   get: (): Promise<VpnView> => api.get('/vpn').then((r) => r.data),
-  save: (body: { cidr: string; publicEndpoint: string | null }): Promise<VpnView> => api.put('/vpn', body).then((r) => r.data),
+  save: (body: { cidr: string; publicHost: string | null }): Promise<VpnView> => api.put('/vpn', body).then((r) => r.data),
   preflight: (cidr: string): Promise<VpnPreflight> => api.post('/vpn/preflight', { cidr }).then((r) => r.data),
   reload: (): Promise<VpnView> => api.post('/vpn/reload').then((r) => r.data),
-  checkEndpoint: (endpoint: string): Promise<EndpointCheck> => api.post('/vpn/endpoint-check', { endpoint }).then((r) => r.data),
+  checkEndpoint: (host: string): Promise<EndpointCheck> => api.post('/vpn/endpoint-check', { host }).then((r) => r.data),
 };
 
 export type EndpointVerdict = 'ok' | 'mismatch' | 'proxied' | 'unresolved' | 'private' | 'unknownPublicIp';

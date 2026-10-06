@@ -33,22 +33,22 @@ describe('pickServerZone', () => {
 describe('checkEndpoint', () => {
   const deps = (ips: string[], pub: string | null = '203.0.113.10') => ({ resolve4: async () => ips, publicIp: async () => pub });
   it('resolves to the public IP → ok', async () => {
-    expect(await checkEndpoint('vpn.cd-domain.example:4242', deps(['203.0.113.10']))).toEqual({ host: 'vpn.cd-domain.example', port: 4242, resolved: ['203.0.113.10'], publicIp: '203.0.113.10', proxy: null, verdict: 'ok' });
+    expect(await checkEndpoint('vpn.cd-domain.example', deps(['203.0.113.10']))).toEqual({ host: 'vpn.cd-domain.example', port: 4242, resolved: ['203.0.113.10'], publicIp: '203.0.113.10', proxy: null, verdict: 'ok' });
   });
   it('another IP → mismatch', async () => {
-    expect((await checkEndpoint('vpn.cd-domain.example:4242', deps(['198.51.100.7']))).verdict).toBe('mismatch');
+    expect((await checkEndpoint('vpn.cd-domain.example', deps(['198.51.100.7']))).verdict).toBe('mismatch');
   });
   it('a Cloudflare-proxied name → proxied (UDP will not pass), before even asking the public IP', async () => {
     const publicIp = jest.fn(async () => '203.0.113.10');
-    const r = await checkEndpoint('app.cd-domain.example:4242', { resolve4: async () => ['104.21.3.4'], publicIp });
+    const r = await checkEndpoint('app.cd-domain.example', { resolve4: async () => ['104.21.3.4'], publicIp });
     expect(r).toMatchObject({ verdict: 'proxied', proxy: 'cloudflare' });
     expect(publicIp).not.toHaveBeenCalled();
   });
   it('NXDOMAIN → unresolved; a LAN address → private; public IP unknown → unknownPublicIp; IP literal compared directly', async () => {
-    expect((await checkEndpoint('vpn.nowhere.example:4242', { resolve4: async () => { throw new Error('ENOTFOUND'); }, publicIp: async () => 'x' })).verdict).toBe('unresolved');
-    expect((await checkEndpoint('vpn.cd-domain.example:4242', deps(['192.168.1.20']))).verdict).toBe('private');
-    expect((await checkEndpoint('vpn.cd-domain.example:4242', deps(['203.0.113.10'], null))).verdict).toBe('unknownPublicIp');
-    expect((await checkEndpoint('203.0.113.10:4242', deps([]))).verdict).toBe('ok');
+    expect((await checkEndpoint('vpn.nowhere.example', { resolve4: async () => { throw new Error('ENOTFOUND'); }, publicIp: async () => 'x' })).verdict).toBe('unresolved');
+    expect((await checkEndpoint('vpn.cd-domain.example', deps(['192.168.1.20']))).verdict).toBe('private');
+    expect((await checkEndpoint('vpn.cd-domain.example', deps(['203.0.113.10'], null))).verdict).toBe('unknownPublicIp');
+    expect((await checkEndpoint('203.0.113.10', deps([]))).verdict).toBe('ok');
   });
   it('Cloudflare ranges', () => {
     expect(['104.16.0.1', '172.67.1.1', '188.114.97.3'].every(isCloudflareIp)).toBe(true);
@@ -61,13 +61,13 @@ describe('routes', () => {
     const getView = jest.fn(async () => ({}));
     jest.unstable_mockModule('../src/modules/vpn/vpnService.js', () => ({ default: { getView, save: async () => ({}), preflight: async () => ({}), reload: async () => ({}) }, VpnSaveError: class extends Error {} }));
     jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
-    jest.unstable_mockModule('../src/modules/vpn/endpointCheck.js', () => ({ checkEndpoint: async (e: string) => ({ endpoint: e, verdict: 'ok' }) }));
+    jest.unstable_mockModule('../src/modules/vpn/endpointCheck.js', () => ({ checkEndpoint: async (h: string) => ({ host: h, verdict: 'ok' }) }));
     const routes = (await import('../src/modules/vpn/vpnRoutes.js')).default;
     const app = express(); app.use(express.json()); app.use('/vpn', routes);
     await request(app).get('/vpn').set('Host', 'cd.cd-domain.example').expect(200);
     expect(getView).toHaveBeenCalledWith('cd.cd-domain.example');
-    expect((await request(app).post('/vpn/endpoint-check').send({ endpoint: 'vpn.cd-domain.example:4242' }).expect(200)).body.verdict).toBe('ok');
-    await request(app).post('/vpn/endpoint-check').send({ endpoint: 'no-port' }).expect(400);
-    await request(app).post('/vpn/endpoint-check').send({ endpoint: 'a:1', extra: 1 }).expect(400);
+    expect((await request(app).post('/vpn/endpoint-check').send({ host: 'vpn.cd-domain.example' }).expect(200)).body.verdict).toBe('ok');
+    await request(app).post('/vpn/endpoint-check').send({ host: 'vpn.cd-domain.example:4242' }).expect(400); // name only
+    await request(app).post('/vpn/endpoint-check').send({ host: 'a.b', extra: 1 }).expect(400);
   });
 });

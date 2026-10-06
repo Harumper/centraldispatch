@@ -1156,7 +1156,7 @@ model CriticalErrorLog {
 model VpnSettings {
   id              String    @id @default("vpn")
   cidr            String    @default("10.88.0.0/16")
-  publicEndpoint  String?                                  // host:port the off-LAN machines dial (UDP)
+  publicHost      String?                                  // public NAME the machines dial; the port is VPN_PUBLIC_PORT (.env)
 
   caCert          String?
   caKeyEnc        String?

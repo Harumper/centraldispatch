@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import i18n from '../../i18n';
 import RemoteBackendWizard from './RemoteBackendWizard';
 
-const ready = { initialized: true, publicEndpoint: 'vpn.example.test:4242' };
+const ready = { initialized: true, publicHost: 'vpn.example.test' };
 const api = vi.hoisted(() => ({ vpn: { get: vi.fn() }, remote: { enroll: vi.fn(), check: vi.fn(), test: vi.fn() } }));
 vi.mock('./vpnApi', () => ({ vpnApi: api.vpn, remoteApi: api.remote }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
@@ -20,7 +20,7 @@ beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); })
 
 describe('RemoteBackendWizard', () => {
   it('VPN not configured → guidance + link to Settings → VPN (no form)', async () => {
-    api.vpn.get.mockResolvedValue({ initialized: false, publicEndpoint: null });
+    api.vpn.get.mockResolvedValue({ initialized: false, publicHost: null });
     renderIt();
     expect(await screen.findByTestId('remote-not-configured')).toHaveTextContent('not activated yet');
     expect(screen.getByRole('link', { name: /Open the VPN settings/ })).toHaveAttribute('href', '/settings?tab=vpn');

@@ -62,8 +62,13 @@ and configure the VPN range (default `10.88.0.0/16`) and the public endpoint in
 **Settings → VPN**. The first save generates the VPN authority (its private key is stored
 encrypted with `ENCRYPTION_KEY` and never returned by the API).
 
-- **Prerequisites:** forward **UDP 4242** from your router/firewall to this host, and point a
-  dedicated DNS-only name (e.g. `vpn.example.com`) at your public IP.
+- **Ports (infra, `.env`):** `VPN_LISTEN_PORT` (default `4242`) is the UDP port the VPN node
+  listens on — forward it from your router/firewall to this host. `VPN_PUBLIC_PORT` (default =
+  `VPN_LISTEN_PORT`) is the port the machines dial: set it only if your router maps another
+  external port to the listen port.
+- **Public name (Settings → VPN):** a dedicated DNS-only name (e.g. `vpn.example.com`) pointing
+  at your public IP — the name only; the endpoint given to the machines is
+  `<name>:VPN_PUBLIC_PORT`.
 - The `vpn` container uses the host network (`NET_ADMIN`, `/dev/net/tun`); it is declared
   in the compose file — the API never creates it, it only writes its config and reloads it.
 - The API mounts the host routing table read-only (`/proc/1/net/route`) to check that the

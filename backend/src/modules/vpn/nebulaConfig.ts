@@ -4,7 +4,7 @@
  * Paths are those seen INSIDE the Nebula container (/config = the shared volume).
  */
 import yaml from 'js-yaml';
-import { NEBULA_INTERFACE, NEBULA_LISTEN_PORT } from './vpnConstants.js';
+import { NEBULA_INTERFACE, listenPort } from './vpnConstants.js';
 
 export interface CdNodeConfigInput {
   /** Revoked certificate fingerprints (filled by machine revocation, L2). */
@@ -17,7 +17,7 @@ export function buildCdNodeConfig({ blocklist = [] }: CdNodeConfigInput = {}): s
     static_host_map: {},
     // interval 10: after a restart, machines re-announce within ~10 s (37 s at the default 60).
     lighthouse: { am_lighthouse: true, interval: 10 },
-    listen: { host: '0.0.0.0', port: NEBULA_LISTEN_PORT },
+    listen: { host: '0.0.0.0', port: listenPort() }, // VPN_LISTEN_PORT (.env)
     punchy: { punch: true },
     relay: { am_relay: true, use_relays: true },
     tun: { dev: NEBULA_INTERFACE, mtu: 1300 },

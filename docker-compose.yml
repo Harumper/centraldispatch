@@ -81,6 +81,9 @@ services:
       # Opt-in VPN module (Nebula): docker compose --profile vpn up -d
       VPN_ENABLED: ${VPN_ENABLED:-false}
       VPN_CONFIG_DIR: /app/vpn
+      # VPN ports (infra): the UDP port the VPN node listens on, and the one machines dial (router remap)
+      VPN_LISTEN_PORT: ${VPN_LISTEN_PORT:-4242}
+      VPN_PUBLIC_PORT: ${VPN_PUBLIC_PORT:-}
       # Use polling for file watcher — host inotify limit is low
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "1000"

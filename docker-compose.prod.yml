@@ -128,6 +128,9 @@ services:
       # Opt-in VPN module (Nebula) — also start the "vpn" profile: docker compose --profile vpn up -d
       VPN_ENABLED: ${VPN_ENABLED:-false}
       VPN_CONFIG_DIR: /app/vpn
+      # VPN ports (infra): the UDP port the VPN node listens on, and the one machines dial (router remap)
+      VPN_LISTEN_PORT: ${VPN_LISTEN_PORT:-4242}
+      VPN_PUBLIC_PORT: ${VPN_PUBLIC_PORT:-}
     volumes:
       - traefik_instances:/app/traefik-instances
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
@@ -215,7 +218,7 @@ services:
   # nebula1 interface lives on the host, so every Traefik instance and the API reach
   # the off-LAN machines through the host routing table. The API never creates this
   # container: it writes /config (vpn_config volume) and sends SIGHUP.
-  # Prerequisite: forward UDP 4242 from your router to this host.
+  # Prerequisite: forward UDP ${VPN_LISTEN_PORT:-4242} (VPN_LISTEN_PORT) from your router to this host.
   vpn:
     image: nebulaoss/nebula:1.11.2
     container_name: traefik-manager-vpn

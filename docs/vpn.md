@@ -23,7 +23,7 @@ The VPN is built on [Nebula](https://github.com/slackhq/nebula) (MIT, encrypted 
 Noise protocol, NAT traversal built in).
 
 ```
-                 Internet (UDP 4242 forwarded to the CentralDispatch host)
+            Internet (UDP VPN_LISTEN_PORT, default 4242, forwarded to the CentralDispatch host)
                                      │
    ┌─────────────────────────────────┴───────────────┐        ┌──────────────────────┐
    │ CentralDispatch host                             │        │ remote machine       │
@@ -62,8 +62,15 @@ Noise protocol, NAT traversal built in).
    machines would never reach the endpoint. If your public IP changes, keep that record up to
    date (DynHost can do it).
 
-3. **Forward UDP 4242** from your router / firewall to the CentralDispatch host. This is the
-   only port the VPN needs.
+3. **Forward the VPN's UDP port** from your router / firewall to the CentralDispatch host.
+   It is infra, in the `.env`:
+   - `VPN_LISTEN_PORT` (default `4242`) — the UDP port the VPN node listens on. Change it if
+     4242 is already taken on the host.
+   - `VPN_PUBLIC_PORT` (default = `VPN_LISTEN_PORT`) — the port the machines dial. Set it only
+     if your router maps **another** external port to the listen port (e.g. external UDP 443 →
+     internal 4242).
+
+   This is the only port the VPN needs.
 
 4. **On each remote machine**: Linux with systemd (amd64 or arm64), root or sudo, and outbound
    Internet access (it downloads Nebula from GitHub and dials your endpoint over UDP).
@@ -73,15 +80,18 @@ Noise protocol, NAT traversal built in).
 - **VPN address range** — private, `/8` to `/24`, default `10.88.0.0/16`. **Check the range**
   verifies it overlaps neither your LAN nor any Docker network (the host routing table is
   read for that). `100.64.0.0/10` is refused (carrier-grade NAT, used by Tailscale).
-- **Public endpoint** — `vpn.example.com:4242` (the dedicated name above).
+- **Public name** — `vpn.example.com` (the dedicated name above), **without port**: the page
+  shows the port next to it, read-only, from the `.env`. The endpoint given to the machines is
+  always `<name>:VPN_PUBLIC_PORT` — the port is never typed, so it cannot drift from the real
+  one. **Check the endpoint** verifies the name resolves to your public IP and is not proxied.
 - **Activate the VPN** — generates the VPN authority (valid 5 years, its private key stored
   encrypted with `ENCRYPTION_KEY`, never returned by the API) and the CentralDispatch node,
   then starts the VPN service. The status card shows the service, the `nebula1` interface on
   the host and the authority's validity.
 
 Once at least one remote backend exists, the **range is frozen**: its machine's certificate
-carries an address of that range. Changing the public endpoint stays possible, but existing
-remote backends keep the old one until they are created again.
+carries an address of that range. Changing the public name (Settings) or a port (`.env`) stays
+possible, but existing remote backends keep the old endpoint until they are created again.
 
 ## Add a remote backend
 

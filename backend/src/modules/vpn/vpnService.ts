@@ -15,24 +15,28 @@ import { applyConfig, containerState, type ContainerState } from './vpnContainer
 import { readHostRoutes } from './hostRoutes.js';
 import { parseCidr, formatCidr, cdNodeAddress, overlaps } from './cidr.js';
 import { runPreflight, type PreflightResult } from './preflight.js';
-import { suggestEndpoint, type ZoneSource } from './endpointZone.js';
-import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, NEBULA_LISTEN_PORT } from './vpnConstants.js';
+import { suggestPublicHost, type ZoneSource } from './endpointZone.js';
+import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, listenPort, publicPort } from './vpnConstants.js';
 
 const ID = 'vpn';
 
 export interface VpnView {
   cidr: string;
-  publicEndpoint: string | null;
-  /** A DEDICATED vpn.<zone>:port on this server's own zone (E1) — to create, never an existing DynHost. */
-  suggestedEndpoint: string | null;
+  /** The public NAME the machines dial (settings); the port is infra, below. */
+  publicHost: string | null;
+  /** A DEDICATED vpn.<zone> name on this server's own zone (E1) — to create, never an existing DynHost. */
+  suggestedHost: string | null;
   suggestionSource: ZoneSource | null;
-  /** Other zones CD knows, as vpn.<zone>:port (when the guess is ambiguous). */
-  endpointAlternatives: string[];
+  /** Other zones CD knows, as vpn.<zone> (when the guess is ambiguous). */
+  hostAlternatives: string[];
   initialized: boolean;
   caExpiresAt: Date | null;
   nodeAddress: string | null;
   nodeExpiresAt: Date | null;
+  /** VPN_LISTEN_PORT (.env): the UDP port the CD node listens on. */
   listenPort: number;
+  /** VPN_PUBLIC_PORT (.env, default = listen): the port the machines dial. */
+  publicPort: number;
   container: ContainerState;
   /** The host routing table shows nebula1 carrying the range (null = table not mounted). */
   interfaceUp: boolean | null;
@@ -75,13 +79,13 @@ class VpnService {
   async getView(hostHint?: string | null): Promise<VpnView> {
     const r = await row();
     const [container, up, suggested, remoteCount] = await Promise.all([
-      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestEndpoint(hostHint), remoteBackendCount(),
+      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestPublicHost(hostHint), remoteBackendCount(),
     ]);
     return {
-      cidr: r.cidr, publicEndpoint: r.publicEndpoint, suggestedEndpoint: suggested?.endpoint ?? null, suggestionSource: suggested?.source ?? null,
-      endpointAlternatives: suggested?.alternatives.filter((a) => a !== suggested.endpoint) ?? [], initialized: !!(r.caCert && r.nodeCert),
+      cidr: r.cidr, publicHost: r.publicHost, suggestedHost: suggested?.host ?? null, suggestionSource: suggested?.source ?? null,
+      hostAlternatives: suggested?.alternatives.filter((a) => a !== suggested.host) ?? [], initialized: !!(r.caCert && r.nodeCert),
       caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
-      listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
+      listenPort: listenPort(), publicPort: publicPort(), container, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
     };
   }
 
@@ -90,7 +94,7 @@ class VpnService {
   }
 
   /** Save range + endpoint; create the CA on first save, (re)sign the CD node when its address changes. */
-  async save({ cidr, publicEndpoint }: { cidr: string; publicEndpoint: string | null }): Promise<VpnView> {
+  async save({ cidr, publicHost }: { cidr: string; publicHost: string | null }): Promise<VpnView> {
     const range = parseCidr(cidr);
     const check = await runPreflight(cidr);
     if (!range || check.problem) throw new VpnSaveError('INVALID_RANGE', check);
@@ -106,7 +110,7 @@ class VpnService {
     await prisma.vpnSettings.update({
       where: { id: ID },
       data: {
-        cidr: normalized, publicEndpoint: publicEndpoint?.trim() || null,
+        cidr: normalized, publicHost: publicHost?.trim().toLowerCase() || null,
         ...(caMeta ? { caCert: ca.certPem, caKeyEnc: encrypt(ca.keyPem), caExpiresAt: caMeta.notAfter } : {}),
         ...(nodeMeta ? { nodeAddress: address, nodeCert: node.certPem, nodeKeyEnc: encrypt(node.keyPem), nodeExpiresAt: nodeMeta.notAfter } : {}),
       },

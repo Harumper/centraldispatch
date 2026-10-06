@@ -31,11 +31,11 @@ router.post('/preflight', requirePermission('settings:read'), validateBody(Prefl
 
 router.put('/', requirePermission('settings:write'), validateBody(SaveVpnSettingsSchema), async (req, res) => {
   try {
-    const { cidr, publicEndpoint } = req.body as { cidr: string; publicEndpoint?: string | null };
-    const view = await vpnService.save({ cidr, publicEndpoint: publicEndpoint ?? null });
+    const { cidr, publicHost } = req.body as { cidr: string; publicHost?: string | null };
+    const view = await vpnService.save({ cidr, publicHost: publicHost ?? null });
     await logAudit({
       action: AuditAction.UPDATE, category: AuditCategory.SYSTEM, resourceType: 'VpnSettings', resourceId: 'vpn',
-      resourceName: 'VPN', newState: { cidr: view.cidr, publicEndpoint: view.publicEndpoint }, userId: req.session?.user?.id,
+      resourceName: 'VPN', newState: { cidr: view.cidr, publicHost: view.publicHost }, userId: req.session?.user?.id,
     });
     res.json(view);
   } catch (error) {
@@ -50,7 +50,7 @@ router.put('/', requirePermission('settings:write'), validateBody(SaveVpnSetting
 
 router.post('/endpoint-check', requirePermission('settings:read'), validateBody(EndpointCheckSchema), async (req, res) => {
   try {
-    res.json(await checkEndpoint((req.body as { endpoint: string }).endpoint));
+    res.json(await checkEndpoint((req.body as { host: string }).host));
   } catch (error) {
     console.error('[VPN] Endpoint check failed:', (error as Error).message);
     res.status(500).json({ error: 'Endpoint check failed' });

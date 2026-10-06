@@ -2,7 +2,7 @@
 /**
  * Settings → VPN (opt-in module, lazy-loaded). The CentralDispatch VPN lets the Traefik
  * instances reach machines OUTSIDE the local network. This section sets the VPN range and
- * the public endpoint; the first save generates the authority (CA) and the CD node.
+ * the public NAME (the ports are infra, in the .env, shown read-only); the first save generates the authority (CA) and the CD node.
  */
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -41,14 +41,14 @@ export default function VpnSettingsSection() {
   const [endpointCheck, setEndpointCheck] = useState<EndpointCheck | null>(null);
 
   useEffect(() => {
-    if (view) { setCidr(view.cidr); setEndpoint(view.publicEndpoint ?? ''); }
+    if (view) { setCidr(view.cidr); setEndpoint(view.publicHost ?? ''); }
   }, [view]);
 
   const check = useMutation({ mutationFn: () => vpnApi.preflight(cidr.trim()), onSuccess: setPreflight });
   const checkEp = useMutation({ mutationFn: (ep: string) => vpnApi.checkEndpoint(ep), onSuccess: setEndpointCheck, onError: () => toast.error(t('common:errors.generic')) });
   const applyEndpoint = (ep: string) => { setEndpoint(ep); setEndpointCheck(null); checkEp.mutate(ep); };
   const save = useMutation({
-    mutationFn: () => vpnApi.save({ cidr: cidr.trim(), publicEndpoint: endpoint.trim() || null }),
+    mutationFn: () => vpnApi.save({ cidr: cidr.trim(), publicHost: endpoint.trim() || null }),
     onSuccess: (next) => {
       toast.success(t(view?.initialized ? 'vpn:toasts.saved' : 'vpn:toasts.activated'));
       setPreflight(null);
@@ -97,25 +97,30 @@ export default function VpnSettingsSection() {
         <div>
           <label htmlFor="vpn-endpoint" className="block text-sm text-content-secondary mb-1">{t('vpn:form.endpoint')}</label>
           <div className="flex gap-2">
-            <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedEndpoint ?? 'vpn.example.com:4242'}
+            <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedHost ?? 'vpn.example.com'}
               onChange={(e) => { setEndpoint(e.target.value); setEndpointCheck(null); }} />
-            <button type="button" className={BTN_SECONDARY} disabled={!/^[A-Za-z0-9.-]+:\d{1,5}$/.test(endpoint.trim()) || checkEp.isPending}
+            {/* The port is infra (.env), never typed: read-only, so it cannot drift from the real one. */}
+            <span className="shrink-0 self-center font-mono text-sm text-content-secondary" data-testid="vpn-public-port" title={t('vpn:form.portSource')}>:{view.publicPort}</span>
+            <button type="button" className={BTN_SECONDARY} disabled={!/^[A-Za-z0-9.-]+$/.test(endpoint.trim()) || checkEp.isPending}
               onClick={() => checkEp.mutate(endpoint.trim())}>{t('vpn:form.checkEndpoint')}</button>
           </div>
           <p className="text-xs text-content-muted mt-1">{t('vpn:form.endpointHint')}</p>
+          <p className="text-xs text-content-muted mt-1" data-testid="vpn-port-info">
+            {t(view.publicPort === view.listenPort ? 'vpn:form.portInfo' : 'vpn:form.portInfoRemap', { publicPort: view.publicPort, listenPort: view.listenPort })}
+          </p>
           {endpointCheck && <div className="mt-2"><EndpointCheckResult result={endpointCheck} /></div>}
-          {view.remoteBackendCount > 0 && endpoint.trim() !== (view.publicEndpoint ?? '') && (
+          {view.remoteBackendCount > 0 && endpoint.trim() !== (view.publicHost ?? '') && (
             <p className="text-xs text-amber-300 mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
           )}
-          {view.suggestedEndpoint && endpoint.trim() !== view.suggestedEndpoint && (
+          {view.suggestedHost && endpoint.trim() !== view.suggestedHost && (
             <div className="mt-2 text-xs text-content-muted space-y-1" data-testid="vpn-endpoint-suggestion">
-              <button type="button" className="text-primary-400 hover:underline" onClick={() => applyEndpoint(view.suggestedEndpoint!)}>
-                {t('vpn:form.useSuggested', { endpoint: view.suggestedEndpoint })}
+              <button type="button" className="text-primary-400 hover:underline" onClick={() => applyEndpoint(view.suggestedHost!)}>
+                {t('vpn:form.useSuggested', { endpoint: view.suggestedHost })}
               </button>
               <p>{t(`vpn:form.suggestionSource.${view.suggestionSource ?? 'master'}`)} {t('vpn:form.suggestionCreate')}</p>
-              {view.endpointAlternatives.length > 0 && (
+              {view.hostAlternatives.length > 0 && (
                 <p>{t('vpn:form.otherZones')}{' '}
-                  {view.endpointAlternatives.map((a) => (
+                  {view.hostAlternatives.map((a) => (
                     <button key={a} type="button" className="text-primary-400 hover:underline mr-2" onClick={() => applyEndpoint(a)}>{a}</button>
                   ))}
                 </p>
@@ -126,7 +131,7 @@ export default function VpnSettingsSection() {
 
         <div role="note" className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
-          <span>{t('vpn:prerequisite', { port: view.listenPort })}</span>
+          <span>{t(view.publicPort === view.listenPort ? 'vpn:prerequisite' : 'vpn:prerequisiteRemap', { port: view.listenPort, publicPort: view.publicPort, listenPort: view.listenPort })}</span>
         </div>
 
         <div className="flex flex-wrap gap-2">

@@ -10,8 +10,8 @@ import VpnSettingsSection from './VpnSettingsSection';
 import type { VpnView } from './vpnApi';
 
 const base: VpnView = {
-  cidr: '10.88.0.0/16', publicEndpoint: null, suggestedEndpoint: 'vpn.cd-domain.test:4242', suggestionSource: 'host', endpointAlternatives: ['vpn.other.test:4242'], initialized: false,
-  caExpiresAt: null, nodeAddress: null, nodeExpiresAt: null, listenPort: 4242, container: 'absent', interfaceUp: null,
+  cidr: '10.88.0.0/16', publicHost: null, suggestedHost: 'vpn.cd-domain.test', suggestionSource: 'host', hostAlternatives: ['vpn.other.test'], initialized: false,
+  caExpiresAt: null, nodeAddress: null, nodeExpiresAt: null, listenPort: 4242, publicPort: 4242, container: 'absent', interfaceUp: null,
   remoteBackendCount: 0, rangeLocked: false,
 };
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), preflight: vi.fn(), reload: vi.fn(), checkEndpoint: vi.fn() }));
@@ -50,12 +50,12 @@ describe('VpnSettingsSection', () => {
 
   it('activate: sends range + endpoint (dedicated vpn.<zone> suggestion), then shows the generated state', async () => {
     api.get.mockResolvedValue(base);
-    api.save.mockResolvedValue({ ...base, initialized: true, caExpiresAt: '2031-10-06T00:00:00Z', nodeAddress: '10.88.0.1/16', container: 'running', interfaceUp: true, publicEndpoint: 'vpn.cd-domain.test:4242' });
+    api.save.mockResolvedValue({ ...base, initialized: true, caExpiresAt: '2031-10-06T00:00:00Z', nodeAddress: '10.88.0.1/16', container: 'running', interfaceUp: true, publicHost: 'vpn.cd-domain.test' });
     renderIt();
     api.checkEndpoint.mockResolvedValue({ host: 'vpn.cd-domain.test', port: 4242, resolved: ['203.0.113.10'], publicIp: '203.0.113.10', proxy: null, verdict: 'ok' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Use vpn.cd-domain.test:4242' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Use vpn.cd-domain.test' }));
     await userEvent.click(screen.getByRole('button', { name: 'Activate the VPN' }));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ cidr: '10.88.0.0/16', publicEndpoint: 'vpn.cd-domain.test:4242' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ cidr: '10.88.0.0/16', publicHost: 'vpn.cd-domain.test' }));
     expect(await screen.findByText('10.88.0.1/16')).toBeInTheDocument();
     expect(screen.getByTestId('vpn-status')).toHaveTextContent('Running');
     expect(screen.getByRole('button', { name: /Reload the VPN service/ })).toBeInTheDocument();
@@ -72,30 +72,30 @@ describe('VpnSettingsSection', () => {
   });
 
   it('remote backends exist: the range is FROZEN (disabled + why); changing the endpoint warns about them', async () => {
-    api.get.mockResolvedValue({ ...base, initialized: true, publicEndpoint: 'old.example.test:4242', remoteBackendCount: 2, rangeLocked: true });
+    api.get.mockResolvedValue({ ...base, initialized: true, publicHost: 'old.example.test', remoteBackendCount: 2, rangeLocked: true });
     renderIt();
     const input = await screen.findByLabelText('VPN address range');
     expect(input).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Check the range' })).toBeDisabled();
     expect(screen.getByTestId('vpn-range-locked')).toHaveTextContent('2 remote backends exist');
     expect(screen.queryByTestId('vpn-endpoint-warning')).toBeNull();
-    const endpoint = screen.getByLabelText('Public endpoint (host:port)');
-    await userEvent.clear(endpoint); await userEvent.type(endpoint, 'new.example.test:4242');
-    expect(screen.getByTestId('vpn-endpoint-warning')).toHaveTextContent('keep the old endpoint');
+    const endpoint = screen.getByLabelText('Public name (DNS)');
+    await userEvent.clear(endpoint); await userEvent.type(endpoint, 'new.example.test');
+    expect(screen.getByTestId('vpn-endpoint-warning')).toHaveTextContent('keep the old name');
   });
 
   it('E1: the suggestion is a DEDICATED name to create (source shown, other zones offered), never a DynHost', async () => {
     api.get.mockResolvedValue(base);
     renderIt();
     const box = await screen.findByTestId('vpn-endpoint-suggestion');
-    expect(box).toHaveTextContent('Use vpn.cd-domain.test:4242');
+    expect(box).toHaveTextContent('Use vpn.cd-domain.test');
     expect(box).toHaveTextContent('the domain you reach CentralDispatch with');
     expect(box).toHaveTextContent('DNS only (not proxied)');
     expect(box).not.toHaveTextContent('DynHost');
-    expect(screen.getByRole('button', { name: 'vpn.other.test:4242' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'vpn.other.test' })).toBeInTheDocument();
   });
   it('E1: endpoint check — proxied (Cloudflare) and mismatch warn; ok confirms; saving is never blocked', async () => {
-    api.get.mockResolvedValue({ ...base, initialized: true, publicEndpoint: 'app.cd-domain.test:4242' });
+    api.get.mockResolvedValue({ ...base, initialized: true, publicHost: 'app.cd-domain.test' });
     renderIt();
     api.checkEndpoint.mockResolvedValueOnce({ host: 'app.cd-domain.test', port: 4242, resolved: ['104.21.3.4'], publicIp: null, proxy: 'cloudflare', verdict: 'proxied' });
     await userEvent.click(await screen.findByRole('button', { name: 'Check the endpoint' }));
@@ -104,5 +104,15 @@ describe('VpnSettingsSection', () => {
     api.checkEndpoint.mockResolvedValueOnce({ host: 'app.cd-domain.test', port: 4242, resolved: ['198.51.100.7'], publicIp: '203.0.113.10', proxy: null, verdict: 'mismatch' });
     await userEvent.click(screen.getByRole('button', { name: 'Check the endpoint' }));
     expect(await screen.findByText(/does not point to your public IP: it resolves to 198.51.100.7, your public IP is 203.0.113.10/)).toBeInTheDocument();
+  });
+
+  it('ports: the field takes the NAME only; the port is shown read-only from the .env (remap explained)', async () => {
+    api.get.mockResolvedValue({ ...base, initialized: true, publicHost: 'vpn.cd-domain.test', listenPort: 4245, publicPort: 443 });
+    renderIt();
+    expect(await screen.findByTestId('vpn-public-port')).toHaveTextContent(':443');
+    expect(screen.getByTestId('vpn-port-info')).toHaveTextContent('Machines dial UDP port 443 (VPN_PUBLIC_PORT); your router must map it to port 4245');
+    expect(screen.getByRole('note')).toHaveTextContent('map external UDP port 443 to port 4245');
+    expect(screen.getByLabelText('Public name (DNS)')).toHaveValue('vpn.cd-domain.test');
+    expect(screen.getByRole('button', { name: 'Check the endpoint' })).toBeEnabled();
   });
 });

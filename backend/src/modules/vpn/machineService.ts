@@ -13,7 +13,7 @@ import { buildEnrollCommand } from './enrollCommand.js';
 import { probeMachine } from './machineProbe.js';
 import { parseCidr, allocateHostIp } from './cidr.js';
 import vpnService from './vpnService.js';
-import { MACHINE_GROUP, NODE_DURATION } from './vpnConstants.js';
+import { MACHINE_GROUP, NODE_DURATION, publicPort } from './vpnConstants.js';
 
 export type MachineErrorCode = 'VPN_NOT_READY' | 'NO_ENDPOINT' | 'RANGE_FULL';
 export class MachineError extends Error {
@@ -42,7 +42,7 @@ class MachineService {
   async prepareEnrollment(name: string): Promise<PreparedEnrollment> {
     const vpn = await prisma.vpnSettings.findUnique({ where: { id: 'vpn' } });
     if (!vpn?.caCert || !vpn.caKeyEnc || !vpn.nodeAddress) throw new MachineError('VPN_NOT_READY');
-    if (!vpn.publicEndpoint) throw new MachineError('NO_ENDPOINT');
+    if (!vpn.publicHost) throw new MachineError('NO_ENDPOINT');
     const range = parseCidr(vpn.cidr)!;
     const cdIp = vpn.nodeAddress.split('/')[0];
     const used = (await prisma.meshNode.findMany({ select: { meshIp: true } })).map((m) => m.meshIp);
@@ -53,7 +53,8 @@ class MachineService {
     const info = await certInfo(signed.certPem);
     const command = buildEnrollCommand({
       name, caCert: vpn.caCert, cert: signed.certPem, key: signed.keyPem,
-      config: buildMachineConfig({ lighthouseIp: cdIp, endpoint: vpn.publicEndpoint }),
+      // Derived, never typed: the public host (settings) + the real public port (.env).
+      config: buildMachineConfig({ lighthouseIp: cdIp, endpoint: `${vpn.publicHost}:${publicPort()}` }),
     });
     return { meshIp, certFingerprint: info.fingerprint, certExpiresAt: info.notAfter, command };
   }

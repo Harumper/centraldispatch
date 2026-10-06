@@ -9,7 +9,20 @@ export const VPN_CONTAINER = process.env.VPN_CONTAINER_NAME || 'traefik-manager-
 export const HOST_ROUTE_FILE = process.env.VPN_HOST_ROUTE_FILE || '/host/proc/net/route';
 export const NEBULA_CERT_BIN = process.env.NEBULA_CERT_BIN || 'nebula-cert';
 
-export const NEBULA_LISTEN_PORT = 4242;
+/** Infra, in the .env (read per call so tests and a restart see the same rule). */
+const DEFAULT_LISTEN_PORT = 4242;
+function portFromEnv(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const port = Number(raw);
+  if (Number.isInteger(port) && port >= 1 && port <= 65535) return port;
+  console.error(`[VPN] Invalid ${name}="${raw}" (expected 1-65535) — using ${fallback}.`);
+  return fallback;
+}
+/** UDP port the CD node (lighthouse + relay) listens on — forward it on your router. */
+export const listenPort = (): number => portFromEnv('VPN_LISTEN_PORT', DEFAULT_LISTEN_PORT);
+/** Port the remote machines dial: the listen port, unless the router remaps another external port to it. */
+export const publicPort = (): number => portFromEnv('VPN_PUBLIC_PORT', listenPort());
 export const NEBULA_INTERFACE = 'nebula1';
 /** 10.88/16: clear of Docker's default pools and of 100.64/10 (Tailscale / CGNAT). */
 export const DEFAULT_VPN_CIDR = '10.88.0.0/16';
