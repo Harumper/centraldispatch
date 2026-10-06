@@ -118,8 +118,8 @@ type Ids = Record<string, string>;
     expect(all).not.toContain('basicAuth');
   });
 
-  it('endpoints NOT opened stay 403 for a client (logs, stats, settings, literal siblings, writes)', async () => {
-    for (const p of [`/api/traefik/instances/${id.iA}/logs`, `/api/traefik/instances/${id.iA}/stats`, '/api/settings', '/api/domains/unassigned', '/api/users']) {
+  it('endpoints NOT opened stay 403 for a client (version, config preview, settings, literal siblings, writes)', async () => {
+    for (const p of [`/api/traefik/instances/${id.iA}/version`, `/api/traefik/instances/${id.iA}/config-preview`, '/api/settings', '/api/domains/unassigned', '/api/users']) {
       const r = await as('A', p);
       expect([p, r.status, r.body.code]).toEqual([p, 403, 'CLIENT_FORBIDDEN']);
     }

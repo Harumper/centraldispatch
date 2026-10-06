@@ -49,6 +49,11 @@ export const scopeWhere = {
   route: (s: Scope | null): Prisma.RouteWhereInput => (s ? routeIn(s) : {}),
   service: (s: Scope | null): Prisma.ServiceWhereInput => (s ? serviceIn(s) : {}),
   backend: (s: Scope | null): Prisma.BackendWhereInput => (s ? backendIn(s) : {}),
+  /**
+   * Observation (logs, stats, metrics, WAF): a granted instance that is NEVER a Master — a Master
+   * aggregates every client's traffic, so even a (mis)granted one stays off-limits to a client.
+   */
+  observableInstance: (s: Scope | null): Prisma.TraefikInstanceWhereInput => (s ? { id: { in: s.instanceIds }, role: { not: 'MASTER' } } : {}),
 };
 
 /** Combine a handler's own filter with the perimeter (AND, so a query param can never widen it). */

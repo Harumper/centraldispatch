@@ -7,11 +7,12 @@ import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateWafSettingsSchema, UpdateWafExclusionsSchema } from '../../schemas/traefikEntryPoint.js';
+import { observableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
 // Get WAF status for a dispatcher
-router.get('/instances/:id/waf/status', async (req, res) => {
+router.get('/instances/:id/waf/status', observableInstance, async (req, res) => {
   try {
     const { id } = req.params;
     const status = await wafService.getStatus(id);
@@ -100,7 +101,7 @@ router.post('/instances/:id/waf/undeploy', requirePermission('traefik:write'), a
 });
 
 // Get WAF logs
-router.get('/instances/:id/waf/logs', async (req, res) => {
+router.get('/instances/:id/waf/logs', observableInstance, async (req, res) => {
   try {
     const { id } = req.params;
     const { lines = '100' } = req.query;
@@ -229,7 +230,7 @@ router.post('/instances/:id/waf/redeploy', requirePermission('traefik:write'), a
 });
 
 // Get WAF exclusions for a dispatcher
-router.get('/instances/:id/waf/exclusions', async (req, res) => {
+router.get('/instances/:id/waf/exclusions', observableInstance, async (req, res) => {
   try {
     const { id } = req.params;
     const result = await wafService.getExclusions(id);

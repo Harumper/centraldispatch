@@ -28,7 +28,7 @@ jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () =>
 jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { deployInstance: async (id: string) => { deployCalls.push(id); return { success: true, message: 'Instance deployed' }; } } }));
 jest.unstable_mockModule('../src/services/validationService.js', () => ({ default: { validateBeforeDeployment: async () => ({ valid: true, warnings: [] }) } }));
 jest.unstable_mockModule('../src/services/containerUpdateService.js', () => ({ startUpdateJob: async () => ({}) }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 
 const { listHostPorts, findHostPortConflicts } = await import('../src/services/traefik/hostPorts.js');
 const deployment = (await import('../src/routes/traefik/deployment.js')).default;

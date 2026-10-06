@@ -41,7 +41,7 @@ describe('clientGate', () => {
   it('CLIENT: everything else is 403 CLIENT_FORBIDDEN — lists, guessed ids, settings, users, VPN, delegation admin', async () => {
     const app = appWith('CLIENT');
     for (const [m, p] of [['get', '/api/domains/unassigned'], ['get', '/api/domains/0b5c-guessed-id'], ['put', `/api/domains/${U}`],
-      ['delete', `/api/services/${U}`], ['get', `/api/traefik/instances/${U}/logs`], ['get', `/api/traefik/instances/${U}/stats`], ['get', '/api/settings'], ['get', '/api/users'],
+      ['delete', `/api/services/${U}`], ['get', `/api/traefik/instances/${U}/config-preview`], ['get', `/api/traefik/instances/${U}/version`], ['get', '/api/settings'], ['get', '/api/users'],
       ['get', '/api/users/someone-else'], ['put', '/api/users/u1'], ['post', '/api/traefik/instances/x/deploy'], ['get', '/api/vpn'],
       ['get', '/api/ovh/credentials'], ['get', '/api/import/json/export'], ['put', '/api/delegation/users/u1/grants'], ['get', '/api/users/me/../../settings']] as const) {
       const r = await request(app)[m](p);

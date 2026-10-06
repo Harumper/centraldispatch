@@ -9,10 +9,11 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { collectContainerStats } from '../../services/traefik/containerStats.js';
+import { observableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
-router.get('/instances/:id/stats', requirePermission('traefik:read'), async (req, res) => {
+router.get('/instances/:id/stats', observableInstance, requirePermission('traefik:read'), async (req, res) => {
   try {
     const instance = await prisma.traefikInstance.findUnique({
       where: { id: req.params.id },

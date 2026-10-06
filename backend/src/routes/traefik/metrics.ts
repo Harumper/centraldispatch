@@ -9,10 +9,11 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { parsePrometheusText, readTraefikMetrics, summarizeFlow, type FlowFilter } from '../../services/traefik/traefikMetrics.js';
+import { observableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
-router.get('/instances/:id/metrics', requirePermission('traefik:read'), async (req, res) => {
+router.get('/instances/:id/metrics', observableInstance, requirePermission('traefik:read'), async (req, res) => {
   try {
     const q = req.query as Record<string, string | undefined>;
     const filter: FlowFilter = {

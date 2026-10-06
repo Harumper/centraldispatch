@@ -5,7 +5,7 @@
  */
 import { jest } from '@jest/globals';
 
-type Layer = { route?: { path: string | string[]; methods: Record<string, boolean> }; handle?: { stack?: Layer[] }; __mount?: string };
+type Layer = { route?: { path: string | string[]; methods: Record<string, boolean>; stack?: Array<{ handle: unknown }> }; handle?: { stack?: Layer[] }; __mount?: string };
 
 export async function trackRouterMounts(): Promise<void> {
   const real = await import('express');
@@ -31,28 +31,35 @@ const join = (...parts: string[]) => {
   return p === '' ? '/' : p;
 };
 
-function walk(stack: Layer[], prefix: string, out: string[]): void {
+type Visit = (route: string, handlers: unknown[]) => void;
+
+function walk(stack: Layer[], prefix: string, out: string[], visit?: Visit): void {
   for (const layer of stack) {
     if (layer.route) {
       const paths = Array.isArray(layer.route.path) ? layer.route.path : [layer.route.path];
+      const handlers = (layer.route.stack ?? []).map((l) => l.handle);
       for (const method of Object.keys(layer.route.methods).filter((m) => m !== '_all')) {
-        for (const p of paths) out.push(`${method.toUpperCase()} ${join(prefix, p)}`);
+        for (const p of paths) {
+          const r = `${method.toUpperCase()} ${join(prefix, p)}`;
+          out.push(r);
+          visit?.(r, handlers);
+        }
       }
     } else if (layer.handle?.stack) {
-      walk(layer.handle.stack, join(prefix, layer.__mount ?? '/'), out);
+      walk(layer.handle.stack, join(prefix, layer.__mount ?? '/'), out, visit);
     }
   }
 }
 
-/** "METHOD /full/path" for every route mounted by the app, modules included. */
-export async function listAllRoutes(): Promise<string[]> {
+/** "METHOD /full/path" for every route mounted by the app, modules included (visit: its handler chain). */
+export async function listAllRoutes(visit?: Visit): Promise<string[]> {
   const table = await import('../../src/routeTable.js');
   const out: string[] = [];
-  for (const m of [...table.TOKEN_MOUNTS, ...table.PUBLIC_MOUNTS, ...table.PROTECTED_MOUNTS]) walk((m.router as unknown as { stack: Layer[] }).stack, m.prefix, out);
+  for (const m of [...table.TOKEN_MOUNTS, ...table.PUBLIC_MOUNTS, ...table.PROTECTED_MOUNTS]) walk((m.router as unknown as { stack: Layer[] }).stack, m.prefix, out, visit);
   for (const m of table.MODULE_MOUNTS) {
     const mod = await m.load();
-    for (const pub of mod.publicRoutes ?? []) walk((pub.router as unknown as { stack: Layer[] }).stack, `${m.prefix}${pub.prefix}`, out);
-    walk((mod.router as unknown as { stack: Layer[] }).stack, m.prefix, out);
+    for (const pub of mod.publicRoutes ?? []) walk((pub.router as unknown as { stack: Layer[] }).stack, `${m.prefix}${pub.prefix}`, out, visit);
+    walk((mod.router as unknown as { stack: Layer[] }).stack, m.prefix, out, visit);
   }
   return [...new Set(out)].sort();
 }

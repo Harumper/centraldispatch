@@ -51,7 +51,7 @@ const fakeDocker = {
 jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: fakeDocker, findContainerByName: found, TRAEFIK_IMAGE: 'traefik:test' }));
 let instance: Record<string, unknown> | null = { id: 'i1', name: 'master', containerName: 'traefik-master', metricsPort: 23100 };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: { traefikInstance: { findUnique: async () => instance } } }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 const execMock = jest.fn(async () => SAMPLE);
 
 const { parsePrometheusText, summarizeFlow, estimateQuantileMs, readTraefikMetrics } = await import('../src/services/traefik/traefikMetrics.js');

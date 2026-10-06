@@ -8,11 +8,12 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateEntryPointSchema, UpdateEntryPointSchema } from '../../schemas/traefikEntryPoint.js';
 import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
 import { defaultEntryPointRows } from '../../services/traefik/portBindings.js';
+import { observableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
 // Get all entry points for an instance
-router.get('/instances/:id/entrypoints', async (req, res) => {
+router.get('/instances/:id/entrypoints', observableInstance, async (req, res) => {
   try {
     const entryPoints = await prisma.entryPoint.findMany({
       where: { traefikId: req.params.id },

@@ -9,6 +9,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { parsePortInUse, portInUseBody } from '../../services/traefik/portBindings.js';
 import { hostPortPrecheck } from '../../services/traefik/hostPorts.js';
 import { acmeDeployPrecheck } from '../../services/traefik/acmePrecheck.js';
+import { observableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
@@ -223,7 +224,7 @@ router.get('/instances/:id/version', async (req, res) => {
 });
 
 // Get container logs (static)
-router.get('/instances/:id/logs', async (req, res) => {
+router.get('/instances/:id/logs', observableInstance, async (req, res) => {
   try {
     const { id } = req.params;
     const { tail = '100' } = req.query;
@@ -236,7 +237,7 @@ router.get('/instances/:id/logs', async (req, res) => {
 });
 
 // Stream container logs (SSE)
-router.get('/instances/:id/logs/stream', async (req, res) => {
+router.get('/instances/:id/logs/stream', observableInstance, async (req, res) => {
   const { id } = req.params;
 
   // Set SSE headers

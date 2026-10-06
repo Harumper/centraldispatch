@@ -20,7 +20,7 @@ const findContainerByName = jest.fn(async (name: string) => (state.found ? { Id:
 jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: fakeClient, findContainerByName, TRAEFIK_IMAGE: 'traefik:v3.7.5' }));
 let instance: Record<string, unknown> | null = { id: 'i1', name: 'master', role: 'MASTER', containerName: 'traefik-master', wafEnabled: true, wafContainerName: 'waf-master' };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: { traefikInstance: { findUnique: async () => instance } } }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 
 const { normalizeDockerStats, collectContainerStats } = await import('../src/services/traefik/containerStats.js');
 const statsRouter = (await import('../src/routes/traefik/stats.js')).default;

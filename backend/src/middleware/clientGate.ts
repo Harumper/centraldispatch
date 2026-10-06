@@ -19,7 +19,7 @@ import { isDelegationEnabled } from '../utils/features.js';
  */
 export interface AllowEntry { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; why: string; perm?: string }
 
-/** D0: personal endpoints. D1: scoped reads — each handler filters through utils/scope.ts. */
+/** D0: personal endpoints. D1: scoped reads (utils/scope.ts). D2: observation of own non-Master instances. */
 export const CLIENT_ALLOWLIST: AllowEntry[] = [
   { method: 'GET', path: '/api/auth/check', why: 'session probe' },
   { method: 'GET', path: '/api/auth/me', why: 'own identity' },
@@ -41,6 +41,15 @@ export const CLIENT_ALLOWLIST: AllowEntry[] = [
   { method: 'GET', path: '/api/backends', why: 'D1 exclusive backends', perm: 'backends:read' },
   { method: 'GET', path: '/api/backends/:id', why: 'D1 exclusive backend', perm: 'backends:read' },
   { method: 'GET', path: '/api/certificates/domain/:domainId/live', why: 'D1 live cert of a domain in scope' },
+  { method: 'GET', path: '/api/traefik/instances/:id/logs', why: 'D2 own container logs (observableInstance)' },
+  { method: 'GET', path: '/api/traefik/instances/:id/logs/stream', why: 'D2 own container log stream (observableInstance)' },
+  { method: 'GET', path: '/api/traefik/instances/:id/stats', why: 'D2 own container stats (observableInstance)', perm: 'traefik:read' },
+  { method: 'GET', path: '/api/traefik/instances/:id/metrics', why: 'D2 own instance Traefik metrics (observableInstance)', perm: 'traefik:read' },
+  { method: 'GET', path: '/api/traefik/instances/:id/waf/status', why: 'D2 own dispatcher WAF status (observableInstance)' },
+  { method: 'GET', path: '/api/traefik/instances/:id/waf/logs', why: 'D2 own dispatcher WAF logs (observableInstance)' },
+  { method: 'GET', path: '/api/traefik/instances/:id/waf/exclusions', why: 'D2 own dispatcher WAF exclusions, read (observableInstance)' },
+  { method: 'GET', path: '/api/traefik/instances/:id/entrypoints', why: 'D2 own instance entry points (observableInstance)' },
+  { method: 'GET', path: '/api/certificates/domain/:domainId/acme-logs', why: 'D2 ACME lines of a domain in scope, strictly filtered' },
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
