@@ -35,6 +35,7 @@ router.get('/', async (req, res) => {
       settings = await prisma.appSettings.create({
         data: { id: 'default' }
       });
+      await refreshSettings(); // every settings write refreshes the (TTL-less) cache
     }
 
     res.json(publicSettings(settings));
@@ -179,6 +180,8 @@ router.patch('/acme-email', requirePermission('settings:write'), validateBody(Up
         acmeEmail: email
       }
     });
+    // The settings cache has no TTL and ~22 readers: without this, the old email stuck until a restart.
+    await refreshSettings();
 
     // Log the change
     await prisma.auditLog.create({
