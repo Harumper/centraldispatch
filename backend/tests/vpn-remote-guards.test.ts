@@ -21,7 +21,7 @@ jest.unstable_mockModule('../src/modules/vpn/remoteBackendService.js', () => ({
   },
 }));
 jest.unstable_mockModule('../src/modules/vpn/machineService.js', () => ({ MachineError }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
 
 const rows: Record<string, Record<string, unknown>> = {

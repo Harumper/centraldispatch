@@ -11,6 +11,8 @@ import { CreateBackendSchema, UpdateBackendSchema } from '../../schemas/backend.
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
+import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
+import { redactDeep } from '../../utils/scopeRedact.js';
 
 const router = Router();
 
@@ -43,8 +45,9 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
       ];
     }
 
+    const scope = await scopeFor(req);
     let backends = await prisma.backend.findMany({
-      where,
+      where: withScope(where, scopeWhere.backend(scope)),
       // meshNode: name of the VPN machine an off-LAN backend lives on (null = LAN).
       include: { _count: { select: { services: true } }, meshNode: { select: { id: true, name: true, status: true } } },
       orderBy: { createdAt: 'desc' }
@@ -54,7 +57,7 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
       backends = backends.filter((b) => b._count.services === 0);
     }
 
-    res.json(backends);
+    res.json(scope ? redactDeep(backends) : backends);
   } catch (error) {
     console.error('[Backends] List error:', error);
     res.status(500).json({ error: 'Failed to list backends' });
@@ -66,8 +69,9 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
 // ===========================================
 router.get('/:id', requirePermission('backends:read'), async (req, res) => {
   try {
-    const backend = await prisma.backend.findUnique({
-      where: { id: req.params.id },
+    const scope = await scopeFor(req);
+    const backend = await prisma.backend.findFirst({
+      where: withScope({ id: req.params.id }, scopeWhere.backend(scope)), // out of scope = not found (no oracle)
       include: {
         services: {
           include: {
@@ -78,7 +82,7 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
       }
     });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
-    res.json(backend);
+    res.json(scope ? redactDeep(backend) : backend);
   } catch (error) {
     console.error('[Backends] Get error:', error);
     res.status(500).json({ error: 'Failed to get backend' });

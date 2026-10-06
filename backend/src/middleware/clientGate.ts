@@ -13,9 +13,13 @@ import type { Request, Response, NextFunction } from 'express';
 import { accessFor } from './roleAuth.js';
 import { isDelegationEnabled } from '../utils/features.js';
 
-export interface AllowEntry { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; why: string }
+/**
+ * `perm`: the single permission this entry vouches for, when the handler itself calls
+ * requirePermission (a CLIENT holds no global permission; it passes that one check on that route only).
+ */
+export interface AllowEntry { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; why: string; perm?: string }
 
-/** D0: personal endpoints only — a client can sign in and see its own profile, nothing else. */
+/** D0: personal endpoints. D1: scoped reads — each handler filters through utils/scope.ts. */
 export const CLIENT_ALLOWLIST: AllowEntry[] = [
   { method: 'GET', path: '/api/auth/check', why: 'session probe' },
   { method: 'GET', path: '/api/auth/me', why: 'own identity' },
@@ -25,18 +29,39 @@ export const CLIENT_ALLOWLIST: AllowEntry[] = [
   { method: 'POST', path: '/api/users/me/onboarding-done', why: 'own onboarding flag' },
   { method: 'POST', path: '/api/users/me/checklist-hidden', why: 'own checklist flag' },
   { method: 'GET', path: '/api/setup/status', why: 'public app status' },
+  { method: 'GET', path: '/api/traefik/instances', why: 'D1 granted instances + parent silhouette' },
+  { method: 'GET', path: '/api/traefik/instances/:id', why: 'D1 granted instance' },
+  { method: 'GET', path: '/api/domains', why: 'D1 domains of granted instances' },
+  { method: 'GET', path: '/api/domains/:id', why: 'D1 domain in scope' },
+  { method: 'GET', path: '/api/routes', why: 'D1 routes in scope' },
+  { method: 'GET', path: '/api/routes/:id', why: 'D1 route in scope' },
+  { method: 'GET', path: '/api/services', why: 'D1 exclusive services' },
+  { method: 'GET', path: '/api/services/archived', why: 'D1 exclusive archived services' },
+  { method: 'GET', path: '/api/services/:id', why: 'D1 exclusive service' },
+  { method: 'GET', path: '/api/backends', why: 'D1 exclusive backends', perm: 'backends:read' },
+  { method: 'GET', path: '/api/backends/:id', why: 'D1 exclusive backend', perm: 'backends:read' },
+  { method: 'GET', path: '/api/certificates/domain/:domainId/live', why: 'D1 live cert of a domain in scope' },
 ];
 
-/** Express-style pattern match: literal segments, `:param` = one non-empty segment. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Pattern match: literal segments, `:param` = one UUID segment. Ids are UUIDs, and a UUID-only
+ * param keeps `/api/domains/:id` from also opening a literal sibling such as `/api/domains/unassigned`.
+ */
 export function pathMatches(pattern: string, path: string): boolean {
   const norm = (p: string) => p.replace(/\/+$/, '').split('/');
   const a = norm(pattern); const b = norm(path);
-  return a.length === b.length && a.every((seg, i) => (seg.startsWith(':') ? b[i].length > 0 : seg === b[i]));
+  return a.length === b.length && a.every((seg, i) => (seg.startsWith(':') ? UUID.test(b[i]) : seg === b[i]));
+}
+
+export function findClientEntry(method: string, path: string, allowlist: AllowEntry[] = CLIENT_ALLOWLIST): AllowEntry | undefined {
+  const m = method === 'HEAD' ? 'GET' : method;
+  return allowlist.find((e) => e.method === m && pathMatches(e.path, path));
 }
 
 export function isClientAllowed(method: string, path: string, allowlist: AllowEntry[] = CLIENT_ALLOWLIST): boolean {
-  const m = method === 'HEAD' ? 'GET' : method;
-  return allowlist.some((e) => e.method === m && pathMatches(e.path, path));
+  return findClientEntry(method, path, allowlist) !== undefined;
 }
 
 export async function clientGate(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -49,7 +74,11 @@ export async function clientGate(req: Request, res: Response, next: NextFunction
       res.status(403).json({ error: 'Delegation is disabled on this server', code: 'DELEGATION_DISABLED' });
       return;
     }
-    if (isClientAllowed(req.method, req.path)) return next();
+    const entry = findClientEntry(req.method, req.path);
+    if (entry) {
+      (req as { clientPermission?: string }).clientPermission = entry.perm; // read by requirePermission
+      return next();
+    }
     res.status(403).json({ error: 'Not available to client accounts', code: 'CLIENT_FORBIDDEN' });
   } catch (error) {
     console.error('[Delegation] Gate check failed:', (error as Error).message);

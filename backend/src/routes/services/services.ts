@@ -7,6 +7,8 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 
 import { cleanupOrphanEphemeralBackends } from './backendHelpers.js';
+import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
+import { clientServices } from '../../utils/scopeRedact.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
@@ -21,9 +23,10 @@ router.get('/', async (req, res) => {
     const where: Prisma.ServiceWhereInput = { archivedAt: null };
     if (status) where.status = String(status) as Prisma.ServiceWhereInput['status'];
     if (environment) where.environment = String(environment);
+    const scope = await scopeFor(req);
 
     const services = await prisma.service.findMany({
-      where,
+      where: withScope(where, scopeWhere.service(scope)),
       include: {
         backends: {
           include: { backend: true },
@@ -41,7 +44,7 @@ router.get('/', async (req, res) => {
       orderBy: { name: 'asc' }
     });
 
-    res.json(services);
+    res.json(scope ? await clientServices(req, scope, services) : services);
   } catch (error) {
     console.error('Error fetching services:', error);
     res.status(500).json({ error: 'Failed to fetch services' });
@@ -49,14 +52,15 @@ router.get('/', async (req, res) => {
 });
 
 // List archived services (must be before /:id to avoid matching "archived" as ID)
-router.get('/archived', async (_req, res) => {
+router.get('/archived', async (req, res) => {
   try {
+    const scope = await scopeFor(req);
     const services = await prisma.service.findMany({
-      where: { archivedAt: { not: null } },
+      where: withScope({ archivedAt: { not: null } }, scopeWhere.service(scope)),
       include: { backends: { include: { backend: true } }, _count: { select: { routes: true } } },
       orderBy: { archivedAt: 'desc' }
     });
-    res.json(services);
+    res.json(scope ? await clientServices(req, scope, services) : services);
   } catch (error) {
     console.error('Error fetching archived services:', error);
     res.status(500).json({ error: 'Failed to fetch archived services' });
@@ -66,8 +70,9 @@ router.get('/archived', async (_req, res) => {
 // Get service by ID
 router.get('/:id', async (req, res) => {
   try {
-    const service = await prisma.service.findUnique({
-      where: { id: req.params.id },
+    const scope = await scopeFor(req);
+    const service = await prisma.service.findFirst({
+      where: withScope({ id: req.params.id }, scopeWhere.service(scope)), // out of scope = not found (no oracle)
       include: {
         backends: {
           include: { backend: true },
@@ -85,7 +90,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Service not found' });
     }
 
-    res.json(service);
+    res.json(scope ? (await clientServices(req, scope, [service]))[0] : service);
   } catch (error) {
     console.error('Error fetching service:', error);
     res.status(500).json({ error: 'Failed to fetch service' });

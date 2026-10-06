@@ -27,7 +27,7 @@ jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: 
 jest.unstable_mockModule('../src/routes/services/crud.js', () => ({ default: express.Router(), autoApplyForService: async () => {} }));
 jest.unstable_mockModule('../src/routes/services/backendHelpers.js', () => ({ cleanupOrphanEphemeralBackends: async () => 0 }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: { CREATE: 'CREATE', DELETE: 'DELETE', UPDATE: 'UPDATE' } }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 
 const services = (await import('../src/routes/services/services.js')).default;
 const { generateDynamicConfig } = await import('../src/services/traefik/dynamicConfigGenerator.js');

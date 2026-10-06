@@ -63,6 +63,8 @@ router.get('/domain/:domainId/live', async (req, res) => {
     const { domainId } = req.params;
     const { default: prisma } = await import('../config/database.js');
     const { probeCertificate } = await import('../services/certificates/tlsProbe.js');
+    const { scopeFor, assertInScope } = await import('../utils/scope.js');
+    await assertInScope(await scopeFor(req), 'domain', domainId); // out of scope = the same 404 as a missing domain
 
     const domain = await prisma.domain.findUnique({
       where: { id: domainId },
@@ -81,6 +83,7 @@ router.get('/domain/:domainId/live', async (req, res) => {
     const result = await probeCertificate(hostname);
     res.json(result);
   } catch (error) {
+    if ((error as { status?: number }).status === 404) return res.status(404).json({ error: 'Domain not found' });
     console.error('Error fetching live certificate:', error);
     res.status(500).json({ error: (error as Error).message || 'Failed to read certificate' });
   }

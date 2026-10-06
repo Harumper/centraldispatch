@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Delegation — the ONE perimeter helper. Every endpoint opened to a CLIENT filters through
+ * here, server-side. A scope is the list of Traefik instances granted to the client
+ * (UserInstanceGrant); for every other role it is null and every fragment is `{}`, so the
+ * core behaves exactly as before.
+ *
+ * Exclusivity: a service is in scope only if ALL its routes are (and it has at least one);
+ * a backend only if ALL the services using it are (and it has at least one). Anything shared
+ * with another perimeter is invisible. Out-of-scope ids answer 404, like a missing id.
+ */
+import type { Prisma } from '@prisma/client';
+import prisma from '../config/database.js';
+import { accessFor } from '../middleware/roleAuth.js';
+import type { SessionUser } from '../types/api.js';
+
+export interface Scope { instanceIds: string[] }
+export type ScopeType = 'instance' | 'domain' | 'route' | 'service' | 'backend';
+
+/** Granted instances of a CLIENT, null for any other role. A CLIENT without DB id sees nothing. */
+export async function resolveScope(req: object, user: SessionUser): Promise<Scope | null> {
+  const { role } = await accessFor(req, user);
+  if (role !== 'CLIENT') return null;
+  if (!user?.dbUserId) return { instanceIds: [] };
+  const grants = await prisma.userInstanceGrant.findMany({ where: { userId: user.dbUserId }, select: { traefikId: true } });
+  return { instanceIds: grants.map((g) => g.traefikId) };
+}
+
+interface ScopedReq { session?: { user?: SessionUser }; scope?: Promise<Scope | null>; scopeVisible?: Partial<Record<'service' | 'backend', Promise<Set<string>>>> }
+
+/** Scope of the request's user, resolved once per request (never cached across requests). */
+export function scopeFor(req: object): Promise<Scope | null> {
+  const r = req as ScopedReq;
+  const user = r.session?.user;
+  if (!user) return Promise.resolve(null);
+  return (r.scope ??= resolveScope(req, user));
+}
+
+const routeIn = (s: Scope): Prisma.RouteWhereInput => ({ domain: { traefikId: { in: s.instanceIds } } });
+const serviceIn = (s: Scope): Prisma.ServiceWhereInput => ({ routes: { some: routeIn(s), every: routeIn(s) } });
+const backendIn = (s: Scope): Prisma.BackendWhereInput => ({
+  services: { some: { service: serviceIn(s) }, every: { service: serviceIn(s) } },
+});
+
+/** Prisma where-fragments; `{}` (no effect) when scope is null. */
+export const scopeWhere = {
+  instance: (s: Scope | null): Prisma.TraefikInstanceWhereInput => (s ? { id: { in: s.instanceIds } } : {}),
+  domain: (s: Scope | null): Prisma.DomainWhereInput => (s ? { traefikId: { in: s.instanceIds } } : {}),
+  route: (s: Scope | null): Prisma.RouteWhereInput => (s ? routeIn(s) : {}),
+  service: (s: Scope | null): Prisma.ServiceWhereInput => (s ? serviceIn(s) : {}),
+  backend: (s: Scope | null): Prisma.BackendWhereInput => (s ? backendIn(s) : {}),
+};
+
+/** Combine a handler's own filter with the perimeter (AND, so a query param can never widen it). */
+export function withScope<W extends object>(where: W, fragment: object): W {
+  return Object.keys(fragment).length === 0 ? where : ({ AND: [where, fragment] } as unknown as W);
+}
+
+export class OutOfScopeError extends Error {
+  readonly status = 404;
+  constructor(readonly type: ScopeType) { super(`${type} not found`); }
+}
+
+async function countInScope(s: Scope, type: ScopeType, id: string): Promise<number> {
+  switch (type) {
+    case 'instance': return prisma.traefikInstance.count({ where: withScope({ id }, scopeWhere.instance(s)) });
+    case 'domain': return prisma.domain.count({ where: withScope({ id }, scopeWhere.domain(s)) });
+    case 'route': return prisma.route.count({ where: withScope({ id }, scopeWhere.route(s)) });
+    case 'service': return prisma.service.count({ where: withScope({ id }, scopeWhere.service(s)) });
+    case 'backend': return prisma.backend.count({ where: withScope({ id }, scopeWhere.backend(s)) });
+  }
+}
+
+/** Throws OutOfScopeError (→ 404, same answer as a missing id) when `id` is outside the scope. */
+export async function assertInScope(scope: Scope | null, type: ScopeType, id: string): Promise<void> {
+  if (!scope) return;
+  if ((await countInScope(scope, type, id)) === 0) throw new OutOfScopeError(type);
+}
+
+/** Ids of the services / backends visible to the request's scope (for filtering nested includes). */
+export function visibleIds(req: object, scope: Scope, type: 'service' | 'backend'): Promise<Set<string>> {
+  const r = req as ScopedReq;
+  r.scopeVisible ??= {};
+  return (r.scopeVisible[type] ??= (type === 'service'
+    ? prisma.service.findMany({ where: scopeWhere.service(scope), select: { id: true } })
+    : prisma.backend.findMany({ where: scopeWhere.backend(scope), select: { id: true } })
+  ).then((rows) => new Set(rows.map((x) => x.id))));
+}

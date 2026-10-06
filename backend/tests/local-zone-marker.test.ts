@@ -17,9 +17,9 @@ jest.unstable_mockModule('../src/services/dns/recordManager.js', () => ({
 }));
 const DOMAINS = [{ id: 'd1', name: 'lab.example.net', provider: 'OVH' }, { id: 'd2', name: 'gamma.example.test', provider: 'OVH' }, { id: 'd3', name: 'nas.lan', provider: 'LOCAL' }];
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
-  domain: { findMany: async () => DOMAINS, findUnique: async ({ where }: { where: { id: string } }) => DOMAINS.find(d => d.id === where.id) ?? null },
+  domain: { findMany: async () => DOMAINS, findFirst: async ({ where }: { where: { id: string } }) => DOMAINS.find(d => d.id === where.id) ?? null },
 } }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: {}, AuditCategory: {} }));
 jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { autoApplyConfig: async () => {} } }));
 

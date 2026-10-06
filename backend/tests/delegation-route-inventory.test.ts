@@ -1,5 +1,5 @@
 /**
- * Delegation D0 — every route the app mounts must be CLASSIFIED for client accounts: either
+ * Delegation D0/D1 — every route the app mounts must be CLASSIFIED for client accounts: either
  * in the gate's allow-list (CLIENT_ALLOWLIST) or explicitly refused (fixtures/clientDeniedRoutes.json).
  * A new or forgotten route makes this test fail, forcing a decision. And for EVERY route, the
  * real gate matcher must agree with its classification.
@@ -17,7 +17,8 @@ const allowed = CLIENT_ALLOWLIST.map((e) => `${e.method} ${e.path}`);
 function unclassified(routes: string[]): string[] {
   return routes.filter((r) => !allowed.includes(r) && !denied.includes(r));
 }
-const concrete = (path: string) => path.replace(/:[^/]+/g, 'x'); // a guessed id for every :param
+const GUESSED_ID = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
+const concrete = (path: string) => path.replace(/:[^/]+/g, GUESSED_ID); // a guessed id for every :param
 
 describe('delegation route inventory', () => {
   it('every mounted route is classified (allow-listed or explicitly refused)', async () => {
@@ -43,10 +44,21 @@ describe('delegation route inventory', () => {
     });
     expect(wrong).toEqual([]);
   });
-  it('D0 is all-closed: only the personal endpoints are open to clients', () => {
+  it('a :param only matches a UUID: literal siblings of an opened /:id route stay closed', () => {
+    for (const p of ['/api/domains/unassigned', '/api/domains/check-blocker', '/api/domains/check-delegation', '/api/domains/x', '/api/backends/..']) {
+      expect(isClientAllowed('GET', p)).toBe(false);
+    }
+    expect(isClientAllowed('GET', `/api/domains/${GUESSED_ID}`)).toBe(true);
+  });
+  it('D0 personal endpoints + D1 scoped reads, nothing else (every D1 entry is a GET)', () => {
     expect(allowed.sort()).toEqual([
-      'GET /api/auth/check', 'GET /api/auth/me', 'GET /api/setup/status', 'GET /api/users/me',
+      'GET /api/auth/check', 'GET /api/auth/me', 'GET /api/backends', 'GET /api/backends/:id',
+      'GET /api/certificates/domain/:domainId/live', 'GET /api/domains', 'GET /api/domains/:id',
+      'GET /api/routes', 'GET /api/routes/:id', 'GET /api/services', 'GET /api/services/:id', 'GET /api/services/archived',
+      'GET /api/setup/status', 'GET /api/traefik/instances', 'GET /api/traefik/instances/:id', 'GET /api/users/me',
       'POST /api/auth/logout', 'POST /api/users/me/checklist-hidden', 'POST /api/users/me/onboarding-done', 'POST /api/users/me/password',
     ]);
+    expect(CLIENT_ALLOWLIST.filter((e) => e.perm).map((e) => `${e.method} ${e.path} ${e.perm}`))
+      .toEqual(['GET /api/backends backends:read', 'GET /api/backends/:id backends:read']);
   });
 });

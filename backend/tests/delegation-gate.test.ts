@@ -17,6 +17,7 @@ jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
   getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => ({}),
 }));
 const { clientGate, pathMatches } = await import('../src/middleware/clientGate.js');
+const U = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
 
 /** A minimal app: a session (role claimed in the cookie, ignored by the gate) + the gate + stub routes. */
 function appWith(sessionRole: string | null) {
@@ -39,12 +40,22 @@ describe('clientGate', () => {
   });
   it('CLIENT: everything else is 403 CLIENT_FORBIDDEN — lists, guessed ids, settings, users, VPN, delegation admin', async () => {
     const app = appWith('CLIENT');
-    for (const [m, p] of [['get', '/api/domains'], ['get', '/api/domains/0b5c-guessed-id'], ['get', '/api/settings'], ['get', '/api/users'],
+    for (const [m, p] of [['get', '/api/domains/unassigned'], ['get', '/api/domains/0b5c-guessed-id'], ['put', `/api/domains/${U}`],
+      ['delete', `/api/services/${U}`], ['get', `/api/traefik/instances/${U}/logs`], ['get', `/api/traefik/instances/${U}/stats`], ['get', '/api/settings'], ['get', '/api/users'],
       ['get', '/api/users/someone-else'], ['put', '/api/users/u1'], ['post', '/api/traefik/instances/x/deploy'], ['get', '/api/vpn'],
       ['get', '/api/ovh/credentials'], ['get', '/api/import/json/export'], ['put', '/api/delegation/users/u1/grants'], ['get', '/api/users/me/../../settings']] as const) {
       const r = await request(app)[m](p);
       expect([p, r.status, r.body.code]).toEqual([p, 403, 'CLIENT_FORBIDDEN']);
     }
+  });
+  it('D1 scoped reads pass the gate (the handler filters); the entry\'s perm is handed to requirePermission', async () => {
+    const app = express();
+    app.use((req, _res, next) => { (req as unknown as { session: object }).session = { user: { id: 'u1', dbUserId: 'u1' } }; next(); });
+    app.use(clientGate);
+    app.all(/.*/, (req, res) => { res.json({ perm: (req as { clientPermission?: string }).clientPermission ?? null }); });
+    expect((await request(app).get(`/api/domains/${U}`).expect(200)).body.perm).toBeNull();
+    expect((await request(app).get('/api/backends').expect(200)).body.perm).toBe('backends:read');
+    await request(app).post('/api/backends').expect(403);
   });
   it('module OFF: a CLIENT is refused everywhere, even /me (DELEGATION_DISABLED)', async () => {
     delete process.env.DELEGATION_ENABLED;
@@ -75,7 +86,9 @@ describe('clientGate', () => {
     expect(pathMatches('/api/users/me', '/api/users/me/')).toBe(true);
     expect(pathMatches('/api/users/me', '/api/users/me/password')).toBe(false);
     expect(pathMatches('/api/users/me', '/api/users/mee')).toBe(false);
-    expect(pathMatches('/api/domains/:id', '/api/domains/abc')).toBe(true);
+    expect(pathMatches('/api/domains/:id', `/api/domains/${U}`)).toBe(true);
+    expect(pathMatches('/api/domains/:id', '/api/domains/abc')).toBe(false); // :param = UUID only
+    expect(pathMatches('/api/domains/:id', '/api/domains/unassigned')).toBe(false);
     expect(pathMatches('/api/domains/:id', '/api/domains/')).toBe(false);
   });
 });

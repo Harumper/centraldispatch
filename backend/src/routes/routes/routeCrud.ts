@@ -7,6 +7,8 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
+import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
+import { clientRoutes, redactDeep } from '../../utils/scopeRedact.js';
 import { validateServiceUrl, autoRedeployWafIfNeeded, findDuplicateRoute } from './routeHelpers.js';
 
 const router = Router();
@@ -19,9 +21,10 @@ router.get('/', async (req, res) => {
     const where: Prisma.RouteWhereInput = {};
     if (domainId) where.domainId = String(domainId);
     if (enabled !== undefined) where.enabled = enabled === 'true';
+    const scope = await scopeFor(req);
 
     const routes = await prisma.route.findMany({
-      where,
+      where: withScope(where, scopeWhere.route(scope)),
       include: {
         domain: {
           select: { id: true, name: true }
@@ -33,7 +36,7 @@ router.get('/', async (req, res) => {
       orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }]
     });
 
-    res.json(routes);
+    res.json(scope ? await clientRoutes(req, scope, routes) : routes);
   } catch (error) {
     console.error('Error fetching routes:', error);
     res.status(500).json({ error: 'Failed to fetch routes' });
@@ -43,8 +46,9 @@ router.get('/', async (req, res) => {
 // Get route by ID
 router.get('/:id', async (req, res) => {
   try {
-    const route = await prisma.route.findUnique({
-      where: { id: req.params.id },
+    const scope = await scopeFor(req);
+    const route = await prisma.route.findFirst({
+      where: withScope({ id: req.params.id }, scopeWhere.route(scope)), // out of scope = not found (no oracle)
       include: {
         domain: true
       }
@@ -54,7 +58,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Route not found' });
     }
 
-    res.json(route);
+    res.json(scope ? redactDeep(route) : route);
   } catch (error) {
     console.error('Error fetching route:', error);
     res.status(500).json({ error: 'Failed to fetch route' });

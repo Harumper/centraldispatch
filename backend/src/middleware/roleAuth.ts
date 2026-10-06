@@ -113,57 +113,51 @@ export function respondIfInactive(res: Response, status: UserStatus | null): boo
 }
 
 /**
- * Middleware factory to require specific permission
- * Usage: requirePermission('traefik:write')
+ * A CLIENT holds no global permission; it passes a requirePermission check only for the one
+ * permission its allow-list entry vouches for on this route (set by the client gate).
  */
-export function requirePermission(permission: string) {
+function clientVouched(req: AuthenticatedRequest, role: string, permissions: string[]): boolean {
+  const vouched = (req as { clientPermission?: string }).clientPermission;
+  return role === 'CLIENT' && !!vouched && permissions.includes(vouched);
+}
+
+/** Shared body of requirePermission / requireAnyPermission: auth, account status, role, permission. */
+function permissionGate(permissions: string[], required: string | string[]) {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const user = req.session?.user;
-
       if (!user) {
-        res.status(401).json({
-          error: 'Authentication required',
-          code: 'AUTH_REQUIRED'
-        });
+        res.status(401).json({ error: 'Authentication required', code: 'AUTH_REQUIRED' });
         return;
       }
-
-      // Get effective role + account status (one DB lookup)
+      // Effective role + account status (one DB lookup per request)
       const { role, status } = await accessFor(req, user);
       if (respondIfInactive(res, status)) return;
-
       if (!role) {
-        res.status(403).json({
-          error: 'No role assigned',
-          code: 'NO_ROLE'
-        });
+        res.status(403).json({ error: 'No role assigned', code: 'NO_ROLE' });
         return;
       }
-
-      // Check permission
-      if (!roleHasPermission(role, permission)) {
-        res.status(403).json({
-          error: 'Insufficient permissions',
-          code: 'FORBIDDEN',
-          required: permission,
-          userRole: role
-        });
+      const allowed = permissions.some((perm) => roleHasPermission(role, perm)) || clientVouched(req, role, permissions);
+      if (!allowed) {
+        res.status(403).json({ error: 'Insufficient permissions', code: 'FORBIDDEN', required, userRole: role });
         return;
       }
-
       // Attach role to request for downstream use
       req.userRole = role;
       next();
     } catch (error: unknown) {
       console.error('Role check error:', error);
-      res.status(500).json({
-        error: 'Role verification failed',
-        code: 'ROLE_CHECK_ERROR'
-      });
-      return;
+      res.status(500).json({ error: 'Role verification failed', code: 'ROLE_CHECK_ERROR' });
     }
   };
+}
+
+/**
+ * Middleware factory to require specific permission
+ * Usage: requirePermission('traefik:write')
+ */
+export function requirePermission(permission: string) {
+  return permissionGate([permission], permission);
 }
 
 /**
@@ -171,53 +165,7 @@ export function requirePermission(permission: string) {
  * Usage: requireAnyPermission(['traefik:write', 'traefik:deploy'])
  */
 export function requireAnyPermission(permissions: string[]) {
-  return async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const user = req.session?.user;
-
-      if (!user) {
-        res.status(401).json({
-          error: 'Authentication required',
-          code: 'AUTH_REQUIRED'
-        });
-        return;
-      }
-
-      const { role, status } = await accessFor(req, user);
-      if (respondIfInactive(res, status)) return;
-
-      if (!role) {
-        res.status(403).json({
-          error: 'No role assigned',
-          code: 'NO_ROLE'
-        });
-        return;
-      }
-
-      // Check if user has any of the required permissions
-      const hasPermission = permissions.some(perm => roleHasPermission(role, perm));
-
-      if (!hasPermission) {
-        res.status(403).json({
-          error: 'Insufficient permissions',
-          code: 'FORBIDDEN',
-          required: permissions,
-          userRole: role
-        });
-        return;
-      }
-
-      req.userRole = role;
-      next();
-    } catch (error: unknown) {
-      console.error('Role check error:', error);
-      res.status(500).json({
-        error: 'Role verification failed',
-        code: 'ROLE_CHECK_ERROR'
-      });
-      return;
-    }
-  };
+  return permissionGate(permissions, permissions);
 }
 
 /**

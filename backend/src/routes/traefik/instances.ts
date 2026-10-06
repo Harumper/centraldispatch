@@ -16,6 +16,8 @@ import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
+import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
+import { clientInstance, clientInstanceList } from '../../utils/scopeRedact.js';
 
 const router = Router();
 
@@ -25,7 +27,9 @@ router.use(mutationsRouter);
 // Get all Traefik instances
 router.get('/instances', async (req: Request, res: Response) => {
   try {
+    const scope = await scopeFor(req);
     const instances = await prisma.traefikInstance.findMany({
+      where: scopeWhere.instance(scope),
       include: {
         domains: true,
         children: true,
@@ -34,7 +38,7 @@ router.get('/instances', async (req: Request, res: Response) => {
       },
       orderBy: { createdAt: 'desc' }
     });
-    res.json(instances);
+    res.json(scope ? await clientInstanceList(instances, scope) : instances);
   } catch (error) {
     console.error('Error fetching instances:', error);
     res.status(500).json({ error: 'Failed to fetch instances' });
@@ -44,8 +48,9 @@ router.get('/instances', async (req: Request, res: Response) => {
 // Get instance by ID
 router.get('/instances/:id', async (req: Request, res: Response) => {
   try {
-    const instance = await prisma.traefikInstance.findUnique({
-      where: { id: req.params.id },
+    const scope = await scopeFor(req);
+    const instance = await prisma.traefikInstance.findFirst({
+      where: withScope({ id: req.params.id }, scopeWhere.instance(scope)), // out of scope = not found (no oracle)
       include: {
         domains: {
           include: { routes: true }
@@ -63,7 +68,7 @@ router.get('/instances/:id', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Instance not found' });
     }
 
-    res.json(instance);
+    res.json(scope ? clientInstance(instance, scope) : instance);
   } catch (error) {
     console.error('Error fetching instance:', error);
     res.status(500).json({ error: 'Failed to fetch instance' });

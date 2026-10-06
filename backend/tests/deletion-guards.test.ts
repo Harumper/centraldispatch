@@ -31,7 +31,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   route: { findMany: async () => db.routesUsingPreset },
 } }));
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ getSettings: async () => settings, refreshSettings: async () => settings, onSettingsChange: () => () => {}, resolveTraefikImage: async () => 'traefik:v3' }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: { DELETE: 'DELETE' }, AuditCategory: { SYSTEM: 'SYSTEM', OVH: 'OVH', TRAEFIK: 'TRAEFIK' } }));
 jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { removeInstanceContainer: async () => ({ removed: true }), teardownInstanceNetwork: async () => {}, autoApplyConfig: async () => {}, autoApplyAllDirty: async () => {}, markConfigDirty: async () => {} } }));
 jest.unstable_mockModule('../src/services/wafService.js', () => ({ default: { undeploy: async () => ({}) } }));

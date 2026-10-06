@@ -1,5 +1,5 @@
 /**
- * Delegation D0 — CLIENT role rules and grants: a CLIENT account never takes a Keycloak role
+ * Delegation D0/D1 — CLIENT role rules and grants (and the D1 permission bridge): a CLIENT account never takes a Keycloak role
  * (no escalation), the role lookup is cached for ONE request only, the CLIENT role is refused
  * when the module is off or for an SSO account, and changing grants revokes the client's sessions.
  */
@@ -23,7 +23,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 } }));
 jest.unstable_mockModule('../src/services/passwordManagement.js', () => ({ revokeUserSessions: revoke }));
 
-const { getEffectiveAccess, accessFor } = await import('../src/middleware/roleAuth.js');
+const { getEffectiveAccess, accessFor, requirePermission } = await import('../src/middleware/roleAuth.js');
 const { clientRoleProblem } = await import('../src/utils/clientRolePolicy.js');
 const { getAllRoles } = await import('../src/middleware/permissions.js');
 const { default: grants, GrantError } = await import('../src/modules/delegation/grantService.js');
@@ -36,6 +36,25 @@ beforeEach(() => {
   process.env.DELEGATION_ENABLED = 'true';
 });
 afterEach(() => { delete process.env.DELEGATION_ENABLED; });
+
+describe('requirePermission bridge (D1)', () => {
+  const run = async (userId: string, perm: string, vouched?: string) => {
+    const req = { session: { user: { id: userId, dbUserId: userId, localAuth: true } }, clientPermission: vouched } as never;
+    let code = 0; let passed = false;
+    const res = { status: (c: number) => { code = c; return { json: () => undefined }; } } as never;
+    await requirePermission(perm)(req, res, () => { passed = true; });
+    return passed ? 'next' : code;
+  };
+  it('a CLIENT passes ONLY the permission its allow-list entry vouches for, never another, never without it', async () => {
+    expect(await run('c1', 'backends:read', 'backends:read')).toBe('next');
+    expect(await run('c1', 'backends:write', 'backends:read')).toBe(403);
+    expect(await run('c1', 'backends:read')).toBe(403);
+  });
+  it('the vouch is for CLIENTs only: other roles keep their own permissions', async () => {
+    expect(await run('v1', 'backends:write', 'backends:write')).toBe(403); // VIEWER cannot write, vouch ignored
+    expect(await run('v1', 'backends:read')).toBe('next');
+  });
+});
 
 describe('CLIENT role', () => {
   it('a CLIENT account stays CLIENT even when its Keycloak session carries "admin" (no escalation)', async () => {

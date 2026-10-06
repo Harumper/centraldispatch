@@ -12,6 +12,8 @@ import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
+import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
+import { redactDeep } from '../../utils/scopeRedact.js';
 
 const router = Router();
 
@@ -26,9 +28,10 @@ router.get('/', async (req, res) => {
     const where: Prisma.DomainWhereInput = {};
     if (traefikId) where.traefikId = String(traefikId);
     if (syncStatus) where.syncStatus = syncStatus as Prisma.EnumDomainSyncStatusFilter;
+    const scope = await scopeFor(req);
 
     const domains = await prisma.domain.findMany({
-      where,
+      where: withScope(where, scopeWhere.domain(scope)),
       include: {
         traefik: {
           select: { id: true, name: true, role: true }
@@ -46,7 +49,8 @@ router.get('/', async (req, res) => {
 
     // Split-DNS S2: one Technitium round-trip for the whole list.
     const zones = await localZoneNames();
-    res.json(domains.map(d => withLocalZone(d, zones)));
+    const body = domains.map(d => withLocalZone(d, zones));
+    res.json(scope ? redactDeep(body) : body);
   } catch (error) {
     console.error('Error fetching domains:', error);
     res.status(500).json({ error: 'Failed to fetch domains' });
@@ -56,8 +60,9 @@ router.get('/', async (req, res) => {
 // Get domain by ID
 router.get('/:id', async (req, res) => {
   try {
-    const domain = await prisma.domain.findUnique({
-      where: { id: req.params.id },
+    const scope = await scopeFor(req);
+    const domain = await prisma.domain.findFirst({
+      where: withScope({ id: req.params.id }, scopeWhere.domain(scope)), // out of scope = not found (no oracle)
       include: {
         traefik: true,
         records: true,
@@ -76,7 +81,8 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Domain not found' });
     }
 
-    res.json(withLocalZone(domain, await localZoneNames()));
+    const body = withLocalZone(domain, await localZoneNames());
+    res.json(scope ? redactDeep(body) : body);
   } catch (error) {
     console.error('Error fetching domain:', error);
     res.status(500).json({ error: 'Failed to fetch domain' });
