@@ -15,6 +15,23 @@ export interface VpnView {
   listenPort: number;
   container: VpnContainerState;
   interfaceUp: boolean | null;
+  machineCount: number;
+  rangeLocked: boolean;
+}
+
+export type MachineStatus = 'PENDING' | 'ACTIVE' | 'REVOKED';
+/** A machine outside the local network, as the API exposes it (never its key). */
+export interface Machine {
+  id: string;
+  name: string;
+  meshIp: string;
+  status: MachineStatus;
+  certFingerprint: string;
+  certExpiresAt: string;
+  platform: string;
+  lastSeenAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
 }
 
 export type VpnRangeProblem = 'malformed' | 'prefix' | 'notPrivate' | 'cgnat' | null;
@@ -30,4 +47,13 @@ export const vpnApi = {
   save: (body: { cidr: string; publicEndpoint: string | null }): Promise<VpnView> => api.put('/vpn', body).then((r) => r.data),
   preflight: (cidr: string): Promise<VpnPreflight> => api.post('/vpn/preflight', { cidr }).then((r) => r.data),
   reload: (): Promise<VpnView> => api.post('/vpn/reload').then((r) => r.data),
+};
+
+export const machinesApi = {
+  list: (): Promise<Machine[]> => api.get('/vpn/machines').then((r) => r.data),
+  /** The command carries the machine's private key: shown once, never fetchable again. */
+  enroll: (name: string): Promise<{ machine: Machine; command: string }> => api.post('/vpn/machines', { name }).then((r) => r.data),
+  check: (id: string): Promise<Machine> => api.post(`/vpn/machines/${id}/check`).then((r) => r.data),
+  revoke: (id: string): Promise<{ machine: Machine; uninstallCommand: string }> => api.post(`/vpn/machines/${id}/revoke`).then((r) => r.data),
+  remove: (id: string): Promise<void> => api.delete(`/vpn/machines/${id}`).then(() => undefined),
 };

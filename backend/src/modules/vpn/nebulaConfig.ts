@@ -21,7 +21,9 @@ export function buildCdNodeConfig({ blocklist = [] }: CdNodeConfigInput = {}): s
     punchy: { punch: true },
     relay: { am_relay: true, use_relays: true },
     tun: { dev: NEBULA_INTERFACE, mtu: 1300 },
-    logging: { level: 'info', format: 'text' },
+    // warning: drops the per-handshake info chatter. Refused handshakes of a revoked machine
+    // are ERRORs (~2/s while it still runs Nebula): bounded by the compose log rotation.
+    logging: { level: 'warning', format: 'text' },
     firewall: {
       outbound: [{ port: 'any', proto: 'any', host: 'any' }],
       // No connection initiated by an off-LAN machine reaches the CD host (stateful returns only).

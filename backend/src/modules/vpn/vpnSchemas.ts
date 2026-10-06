@@ -13,3 +13,8 @@ export const SaveVpnSettingsSchema = z.object({
 }).strict();
 
 export const PreflightSchema = z.object({ cidr: z.string().trim().min(1).max(18) }).strict();
+
+/** Machine name: also its Nebula cert name — conservative charset, no spaces. */
+export const EnrollMachineSchema = z.object({
+  name: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/, 'Letters, digits, dot, dash or underscore (max 63)'),
+}).strict();

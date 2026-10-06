@@ -31,10 +31,18 @@ export interface VpnView {
   container: ContainerState;
   /** The host routing table shows nebula1 carrying the range (null = table not mounted). */
   interfaceUp: boolean | null;
+  /** Enrolled machines that still hold a valid cert (pending or active). */
+  machineCount: number;
+  /** The range is frozen once a machine is enrolled: its cert carries an address of it. */
+  rangeLocked: boolean;
 }
 
 export class VpnSaveError extends Error {
-  constructor(public code: 'INVALID_RANGE', public preflight: PreflightResult) { super(code); }
+  constructor(public code: 'INVALID_RANGE' | 'RANGE_LOCKED', public preflight?: PreflightResult) { super(code); }
+}
+
+function liveMachineCount(): Promise<number> {
+  return prisma.meshNode.count({ where: { status: { in: ['PENDING', 'ACTIVE'] } } });
 }
 
 async function row() {
@@ -54,23 +62,25 @@ async function interfaceUp(cidr: string): Promise<boolean | null> {
   return routes.some((r) => r.iface === NEBULA_INTERFACE && overlaps(r.cidr, range));
 }
 
-async function writeNodeFiles(caCert: string, node: KeyPair): Promise<void> {
+async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[]): Promise<void> {
   await fs.mkdir(VPN_CONFIG_DIR, { recursive: true });
   const write = (f: string, data: string, mode = 0o644) => fs.writeFile(path.join(VPN_CONFIG_DIR, f), data, { mode });
   await write('ca.crt', caCert);
   await write('node.crt', node.certPem);
   await write('node.key', node.keyPem, 0o600);
-  await write('config.yml', buildCdNodeConfig());
+  await write('config.yml', buildCdNodeConfig({ blocklist }));
 }
 
 class VpnService {
   async getView(): Promise<VpnView> {
     const r = await row();
-    const [container, up, suggested] = await Promise.all([containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestedEndpoint()]);
+    const [container, up, suggested, machineCount] = await Promise.all([
+      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestedEndpoint(), liveMachineCount(),
+    ]);
     return {
       cidr: r.cidr, publicEndpoint: r.publicEndpoint, suggestedEndpoint: suggested, initialized: !!(r.caCert && r.nodeCert),
       caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
-      listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up,
+      listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up, machineCount, rangeLocked: machineCount > 0,
     };
   }
 
@@ -85,6 +95,7 @@ class VpnService {
     if (!range || check.problem) throw new VpnSaveError('INVALID_RANGE', check);
     const normalized = formatCidr(range);
     const r = await row();
+    if (normalized !== r.cidr && (await liveMachineCount()) > 0) throw new VpnSaveError('RANGE_LOCKED', check);
     const ca = r.caCert && r.caKeyEnc ? { certPem: r.caCert, keyPem: decrypt(r.caKeyEnc)! } : await createCa({ name: CA_NAME, duration: CA_DURATION });
     const address = cdNodeAddress(range);
     const keepNode = r.nodeCert && r.nodeKeyEnc && r.nodeAddress === address && r.caCert === ca.certPem;
@@ -99,17 +110,17 @@ class VpnService {
         ...(nodeMeta ? { nodeAddress: address, nodeCert: node.certPem, nodeKeyEnc: encrypt(node.keyPem), nodeExpiresAt: nodeMeta.notAfter } : {}),
       },
     });
-    await writeNodeFiles(ca.certPem, node);
+    await writeNodeFiles(ca.certPem, node, r.blocklist ?? []);
     await applyConfig().catch((e) => console.error('[VPN] Could not signal the Nebula container:', (e as Error).message));
     console.log(`[VPN] Socle saved (range ${normalized}, CD node ${address}${caMeta ? ', new CA' : ''}).`);
     return this.getView();
   }
 
-  /** Re-write the files from the database and signal Nebula (e.g. after the container was recreated). */
+  /** Re-write the files from the database (incl. the blocklist) and signal Nebula — revocation, container recreated. */
   async reload(): Promise<VpnView> {
     const r = await row();
     if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) return this.getView();
-    await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! });
+    await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? []);
     await applyConfig();
     return this.getView();
   }

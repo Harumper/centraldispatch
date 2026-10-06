@@ -8,11 +8,15 @@ import Dashboard from './pages/Dashboard';
 
 // Lazy-load Canvas (pulls in reactflow, ~200KB)
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
+// Opt-in VPN module: pages fetched only when the server reports the feature (VpnFeature gate).
+const VpnMachines = lazy(() => import('./modules/vpn/VpnMachines'));
+const VpnMachineNew = lazy(() => import('./modules/vpn/VpnMachineNew'));
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
 import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import OvhCredentialNew from './pages/ovhCredentials/OvhCredentialNew';
+import VpnFeature from './modules/vpn/VpnFeature';
 import Settings from './pages/Settings';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
@@ -112,6 +116,8 @@ function App() {
         <Route path="ovh" element={<OvhCredentials />} />
         <Route path="ovh/new" element={<OvhCredentialNew />} />
         <Route path="ovh/:id" element={<OvhCredentialDetail />} />
+        <Route path="vpn" element={<VpnFeature><VpnMachines /></VpnFeature>} />
+        <Route path="vpn/new" element={<VpnFeature><VpnMachineNew /></VpnFeature>} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/new" element={<ChannelNew />} />
         <Route path="notifications/:id" element={<ChannelDetail />} />

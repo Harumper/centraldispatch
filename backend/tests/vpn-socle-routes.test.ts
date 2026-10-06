@@ -6,9 +6,13 @@ import { describe, it, expect, jest } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
-class VpnSaveError extends Error { code = 'INVALID_RANGE'; constructor(public preflight: unknown) { super('x'); } }
+class VpnSaveError extends Error { constructor(public preflight: unknown, public code = 'INVALID_RANGE') { super('x'); } }
 const view = { cidr: '10.88.0.0/16', publicEndpoint: null, initialized: false, container: 'absent', interfaceUp: null };
-const save = jest.fn(async ({ cidr }: { cidr: string }) => { if (cidr.startsWith('100.')) throw new VpnSaveError({ problem: 'cgnat' }); return { ...view, cidr }; });
+const save = jest.fn(async ({ cidr }: { cidr: string }) => {
+  if (cidr.startsWith('100.')) throw new VpnSaveError({ problem: 'cgnat' });
+  if (cidr.startsWith('10.66.')) throw new VpnSaveError(undefined, 'RANGE_LOCKED');
+  return { ...view, cidr };
+});
 jest.unstable_mockModule('../src/modules/vpn/vpnService.js', () => ({
   default: { getView: async () => view, save, preflight: async () => ({ valid: true }), reload: async () => view }, VpnSaveError,
 }));
@@ -30,6 +34,10 @@ describe('/api/vpn', () => {
   it('PUT: an invalid range → 400 carrying the preflight', async () => {
     const r = await request(app).put('/vpn').send({ cidr: '100.96.0.0/16' }).expect(400);
     expect(r.body).toMatchObject({ code: 'INVALID_RANGE', preflight: { problem: 'cgnat' } });
+  });
+  it('PUT: a locked range (machines enrolled) → 409 RANGE_LOCKED, not "invalid"', async () => {
+    const r = await request(app).put('/vpn').send({ cidr: '10.66.0.0/16' }).expect(409);
+    expect(r.body).toEqual({ error: 'The VPN range is locked: machines are enrolled', code: 'RANGE_LOCKED' });
   });
 });
 

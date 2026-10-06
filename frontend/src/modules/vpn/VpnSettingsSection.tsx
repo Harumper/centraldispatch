@@ -78,13 +78,15 @@ export default function VpnSettingsSection() {
         <div>
           <label htmlFor="vpn-cidr" className="block text-sm text-content-secondary mb-1">{t('vpn:form.range')}</label>
           <div className="flex gap-2">
-            <input id="vpn-cidr" className={INPUT_CLASS} value={cidr} placeholder="10.88.0.0/16"
+            <input id="vpn-cidr" className={`${INPUT_CLASS} disabled:opacity-60`} value={cidr} placeholder="10.88.0.0/16" disabled={view.rangeLocked}
               onChange={(e) => { setCidr(e.target.value); setPreflight(null); }} />
-            <button type="button" className={BTN_SECONDARY} onClick={() => check.mutate()} disabled={check.isPending || !cidr.trim()}>
+            <button type="button" className={BTN_SECONDARY} onClick={() => check.mutate()} disabled={view.rangeLocked || check.isPending || !cidr.trim()}>
               {t('vpn:form.check')}
             </button>
           </div>
-          <p className="text-xs text-content-muted mt-1">{t('vpn:form.rangeHint')}</p>
+          <p className="text-xs text-content-muted mt-1" data-testid={view.rangeLocked ? 'vpn-range-locked' : undefined}>
+            {view.rangeLocked ? t('vpn:form.rangeLocked', { count: view.machineCount }) : t('vpn:form.rangeHint')}
+          </p>
           {preflight && <div className="mt-2"><PreflightResult result={preflight} /></div>}
         </div>
 
@@ -93,6 +95,9 @@ export default function VpnSettingsSection() {
           <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedEndpoint ?? 'vpn.example.com:4242'}
             onChange={(e) => setEndpoint(e.target.value)} />
           <p className="text-xs text-content-muted mt-1">{t('vpn:form.endpointHint')}</p>
+          {view.machineCount > 0 && endpoint.trim() !== (view.publicEndpoint ?? '') && (
+            <p className="text-xs text-amber-300 mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.machineCount })}</p>
+          )}
           {view.suggestedEndpoint && endpoint.trim() !== view.suggestedEndpoint && (
             <button type="button" className="text-xs text-primary-400 hover:underline mt-1" onClick={() => setEndpoint(view.suggestedEndpoint!)}>
               {t('vpn:form.useSuggested', { endpoint: view.suggestedEndpoint })}

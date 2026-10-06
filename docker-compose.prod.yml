@@ -228,6 +228,13 @@ services:
       - /dev/net/tun:/dev/net/tun
     volumes:
       - vpn_config:/config:ro
+    # A revoked machine that still runs Nebula retries ~2×/s and each refusal is an ERROR
+    # line: bound the disk use (run the uninstall command shown on revocation to stop it).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 # ===========================================
 # Networks

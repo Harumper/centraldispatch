@@ -3,6 +3,7 @@ import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { useTopologyEvents } from '../hooks/useTopologyEvents';
+import { useSetupStatus } from '../hooks/useSetupStatus';
 import TourController from '../onboarding/TourController';
 import ErrorBoundary from './ErrorBoundary';
 import {
@@ -19,11 +20,14 @@ import {
   UsersIcon,
   CircleStackIcon,
   ShieldCheckIcon,
+  LockClosedIcon,
 } from '@heroicons/react/24/outline';
 
 interface NavItem {
   key: string;
   href: string;
+  /** Opt-in module: shown only when the server reports this feature. */
+  feature?: 'vpn';
   icon: React.ForwardRefExoticComponent<
     React.PropsWithoutRef<React.SVGProps<SVGSVGElement>> & {
       title?: string;
@@ -41,6 +45,7 @@ const navigation: NavItem[] = [
   { key: 'services', href: '/services', icon: CubeIcon },
   { key: 'backends', href: '/backends', icon: CircleStackIcon },
   { key: 'ovhCredentials', href: '/ovh', icon: CloudIcon },
+  { key: 'vpn', href: '/vpn', icon: LockClosedIcon, feature: 'vpn' },
   { key: 'notifications', href: '/notifications', icon: BellIcon },
   { key: 'users', href: '/users', icon: UsersIcon },
   { key: 'settings', href: '/settings', icon: Cog6ToothIcon },
@@ -49,6 +54,7 @@ const navigation: NavItem[] = [
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
+  const features = useSetupStatus().data?.features;
   // SSE Lot 2: one topology stream per tab; every page under the layout refetches on change.
   useTopologyEvents();
   const { t } = useTranslation('nav');
@@ -74,7 +80,7 @@ export default function Layout() {
 
         {/* Navigation */}
         <nav className="flex-1 px-4 py-3 space-y-0.5 overflow-y-auto">
-          {navigation.map((item) => (
+          {navigation.filter((item) => !item.feature || features?.[item.feature]).map((item) => (
             <NavLink
               key={item.key}
               to={item.href}

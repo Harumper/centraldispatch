@@ -12,6 +12,7 @@ import type { VpnView } from './vpnApi';
 const base: VpnView = {
   cidr: '10.88.0.0/16', publicEndpoint: null, suggestedEndpoint: 'home.example.test:4242', initialized: false,
   caExpiresAt: null, nodeAddress: null, nodeExpiresAt: null, listenPort: 4242, container: 'absent', interfaceUp: null,
+  machineCount: 0, rangeLocked: false,
 };
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), preflight: vi.fn(), reload: vi.fn() }));
 vi.mock('./vpnApi', () => ({ vpnApi: api }));
@@ -67,5 +68,18 @@ describe('VpnSettingsSection', () => {
     await userEvent.clear(input); await userEvent.type(input, '100.96.0.0/16');
     await userEvent.click(screen.getByRole('button', { name: 'Activate the VPN' }));
     expect(await screen.findByTestId('vpn-preflight-ko')).toHaveTextContent('Tailscale');
+  });
+
+  it('machines enrolled: the range is FROZEN (disabled + why); changing the endpoint warns about existing machines', async () => {
+    api.get.mockResolvedValue({ ...base, initialized: true, publicEndpoint: 'old.example.test:4242', machineCount: 2, rangeLocked: true });
+    renderIt();
+    const input = await screen.findByLabelText('VPN address range');
+    expect(input).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Check the range' })).toBeDisabled();
+    expect(screen.getByTestId('vpn-range-locked')).toHaveTextContent('2 machines are enrolled');
+    expect(screen.queryByTestId('vpn-endpoint-warning')).toBeNull();
+    const endpoint = screen.getByLabelText('Public endpoint (host:port)');
+    await userEvent.clear(endpoint); await userEvent.type(endpoint, 'new.example.test:4242');
+    expect(screen.getByTestId('vpn-endpoint-warning')).toHaveTextContent('keep the old endpoint');
   });
 });

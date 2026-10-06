@@ -55,3 +55,19 @@ export function vpnRangeProblem(c: Cidr): 'prefix' | 'notPrivate' | 'cgnat' | nu
   const inside = privateRanges.some((r) => r.prefix <= c.prefix && overlaps(r, c));
   return inside ? null : 'notPrivate';
 }
+
+export function ipToNumber(ip: string): number | null {
+  return ipToInt(ip);
+}
+
+/**
+ * Lowest free host address of the range for a new machine: skips the network address,
+ * the CD node (first address), the broadcast address and every address ever handed out
+ * (REVOKED machines keep theirs while they are listed — an address is never ambiguous).
+ */
+export function allocateHostIp(range: Cidr, used: string[]): string | null {
+  const taken = new Set(used.map((ip) => ipToInt(ip)));
+  const last = range.network + 2 ** (32 - range.prefix) - 1;
+  for (let n = range.network + 2; n < last; n++) if (!taken.has(n)) return intToIp(n);
+  return null;
+}

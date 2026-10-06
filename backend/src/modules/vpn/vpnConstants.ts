@@ -19,3 +19,12 @@ export const CA_NAME = 'CentralDispatch VPN CA';
 /** 5-year CA (nebula-cert defaults to 1 year), 1-year machine certificates. */
 export const CA_DURATION = '43800h';
 export const NODE_DURATION = '8760h';
+
+/** Machines outside the local network: their cert group, and the pinned Nebula they install. */
+export const MACHINE_GROUP = 'offlan';
+export const NEBULA_VERSION = '1.11.2'; // >= 1.10 required: the CA issues v2 certificates
+/** SHA-256 of the official release archives (github.com/slackhq/nebula SHASUM256.txt). */
+export const NEBULA_SHA256: Record<'amd64' | 'arm64', string> = {
+  amd64: '6140d33f2ec21ce7f6b655b5bc820e93a684d97e51d0ddcf907324b5b28aac1e',
+  arm64: '85d10e7bc2d121193c1392a1a919172ded7c413f46e602138281cfa9fa1b0231',
+};

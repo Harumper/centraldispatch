@@ -218,8 +218,9 @@ app.use('/api/snapshots', devModeAuth, snapshotsRoutes);
 
 // Opt-in modules: a disabled module is never even imported.
 if (isVpnEnabled()) {
-  const { default: vpnRoutes } = await import('./modules/vpn/vpnRoutes.js');
-  app.use('/api/vpn', devModeAuth, vpnRoutes);
+  const vpn = await import('./modules/vpn/vpnModule.js');
+  app.use('/api/vpn', devModeAuth, vpn.router);
+  vpn.startBackground();
 }
 
 // ===========================================

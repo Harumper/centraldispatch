@@ -28,7 +28,11 @@
     "useSuggested": "Utiliser {{endpoint}} (DynHost)",
     "activate": "Activer le VPN",
     "activateHint": "L'activation génère l'autorité du VPN et le nœud CentralDispatch, puis démarre le service VPN.",
-    "reload": "Recharger le service VPN"
+    "reload": "Recharger le service VPN",
+    "rangeLocked_one": "La plage est figée : {{count}} machine est enrôlée et son certificat porte une adresse de cette plage — la changer l'invaliderait.",
+    "rangeLocked_other": "La plage est figée : {{count}} machines sont enrôlées et leurs certificats portent des adresses de cette plage — la changer les invaliderait.",
+    "endpointChangeWarning_one": "{{count}} machine déjà enrôlée garde l'ancien point d'accès tant qu'elle n'est pas ré-enrôlée. Préférez un nom DNS (DynHost) qui suit votre IP publique.",
+    "endpointChangeWarning_other": "{{count}} machines déjà enrôlées gardent l'ancien point d'accès tant qu'elles ne sont pas ré-enrôlées. Préférez un nom DNS (DynHost) qui suit votre IP publique."
   },
   "prerequisite": "Prérequis : redirigez le port UDP {{port}} de votre box/pare-feu vers cet hôte, sinon les machines hors de votre réseau ne pourront pas rejoindre le VPN.",
   "preflight": {
@@ -50,5 +54,58 @@
     "saved": "Réglages du VPN enregistrés",
     "reloaded": "Service VPN rechargé",
     "reloadFailed": "Impossible de recharger le service VPN"
+  },
+  "copy": "Copier",
+  "copied": "Copié dans le presse-papier",
+  "machines": {
+    "title": "Machines hors réseau local",
+    "subtitle": "Des machines sur un autre site ou derrière un NAT, reliées par le VPN CentralDispatch. Vos instances Traefik joindront leurs backends à travers lui.",
+    "enroll": "Enrôler une machine",
+    "empty": "Aucune machine enrôlée pour l'instant.",
+    "needActivation": "Activez d'abord le VPN (Réglages → VPN) pour enrôler des machines.",
+    "needEndpoint": "Renseignez d'abord le point d'accès public du VPN (Réglages → VPN) : les machines en ont besoin pour le rejoindre.",
+    "openSettings": "Ouvrir les réglages du VPN",
+    "col": {
+      "name": "Nom",
+      "vpnIp": "Adresse VPN",
+      "status": "Statut",
+      "lastSeen": "Dernière activité",
+      "platform": "Plateforme",
+      "certExpires": "Expiration du certificat"
+    },
+    "status": {
+      "PENDING": "En attente",
+      "ACTIVE": "Active",
+      "REVOKED": "Révoquée"
+    },
+    "revoke": "Révoquer",
+    "remove": "Retirer de la liste",
+    "revokeTitle": "Révoquer {{name}} ?",
+    "revokeMessage": "Son certificat est refusé immédiatement : la machine perd l'accès au VPN et tous les backends derrière elle deviennent injoignables. Irréversible — ré-enrôlez-la pour la rétablir.",
+    "removeTitle": "Retirer {{name}} de la liste ?",
+    "removeMessage": "Seule l'entrée d'historique disparaît (son nom et son adresse VPN redeviennent libres). Son certificat reste refusé.",
+    "revoked": "{{name}} révoquée",
+    "revokeFailed": "Impossible de révoquer la machine",
+    "uninstallHint": "{{name}} n'a plus accès. Tant que Nebula n'en est pas retiré, elle retente sa connexion (refusée, journalisée par le service VPN). Exécutez ceci sur cette machine :"
+  },
+  "enroll": {
+    "title": "Enrôler une machine",
+    "description": "Générez la commande unique qui installe le VPN sur une machine hors de votre réseau local.",
+    "name": "Nom de la machine",
+    "nameHint": "Lettres, chiffres, point, tiret ou souligné — par ex. site-b-server.",
+    "requirements": "Prérequis sur la machine : Linux avec systemd (amd64 ou arm64), root ou sudo, accès Internet sortant (elle télécharge Nebula depuis GitHub et contacte votre point d'accès public en UDP).",
+    "generate": "Générer la commande",
+    "onceWarning": "Cette commande contient la clé privée de la machine. Elle n'est affichée qu'UNE fois et n'est jamais conservée : copiez-la maintenant et collez-la uniquement sur cette machine (dans votre propre session SSH).",
+    "runIt": "Exécutez-la dans un terminal sur la machine. Elle installe Nebula (version épinglée, somme de contrôle vérifiée) et rejoint le VPN avec l'adresse {{ip}}.",
+    "waiting": "En attente que la machine rejoigne le VPN…",
+    "joined": "{{name}} a rejoint le VPN ({{ip}}).",
+    "backToList": "Retour aux machines",
+    "errors": {
+      "VPN_NOT_READY": "Activez d'abord le VPN (Réglages → VPN).",
+      "NO_ENDPOINT": "Renseignez d'abord le point d'accès public du VPN (Réglages → VPN).",
+      "NAME_TAKEN": "Une machine porte déjà ce nom.",
+      "RANGE_FULL": "Plus aucune adresse libre dans la plage du VPN.",
+      "generic": "Impossible d'enrôler la machine."
+    }
   }
 }

@@ -1162,8 +1162,38 @@ model VpnSettings {
   nodeKeyEnc      String?
   nodeExpiresAt   DateTime?
 
+  // Fingerprints of revoked machine certificates — append-only, kept even when a revoked
+  // machine is purged from the list (otherwise purging would re-validate its cert).
+  blocklist       String[]  @default([])
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   @@map("vpn_settings")
+}
+
+// A machine outside the local network enrolled in the VPN (UI: « machine hors réseau local »).
+// Its private key is shown once in the enrollment command and never stored.
+enum MeshNodeStatus {
+  PENDING   // command generated, the machine has not joined yet
+  ACTIVE    // seen in the VPN at least once
+  REVOKED   // certificate blocklisted; the IP is never reused while the row exists
+}
+
+model MeshNode {
+  id              String          @id @default(uuid())
+  name            String          @unique
+  meshIp          String          @unique                 // VPN address, e.g. 10.88.0.2
+  status          MeshNodeStatus  @default(PENDING)
+  certFingerprint String          @unique
+  certExpiresAt   DateTime
+  platform        String          @default("linux")
+  lastSeenAt      DateTime?
+  revokedAt       DateTime?
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([status])
+  @@map("mesh_nodes")
 }
