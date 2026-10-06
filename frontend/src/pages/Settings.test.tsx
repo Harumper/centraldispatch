@@ -22,7 +22,7 @@ vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
 vi.mock('./settings/AccountTab', () => stub('account'));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 // VPN module off: the tab list must stay exactly the historical eight.
-vi.mock('../hooks/useSetupStatus', () => ({ useSetupStatus: () => ({ data: { features: { vpn: false } } }) }));
+vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false }) }));
 
 const tab = (key: string) => screen.getByRole('button', { name: `settings:tabs.${key}` });
 

@@ -25,7 +25,7 @@ import PrometheusSdSection from './settings/PrometheusSdSection';
 import KeycloakSection from './settings/KeycloakSection';
 import GlobalpingSection from './settings/GlobalpingSection';
 import AccountTab from './settings/AccountTab';
-import { useSetupStatus } from '../hooks/useSetupStatus';
+import { useFeatures } from '../hooks/useFeatures';
 
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
 const VpnSettingsSection = lazy(() => import('../modules/vpn/VpnSettingsSection'));
@@ -47,7 +47,7 @@ const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i1
 export default function Settings() {
   const { t } = useTranslation(['settings', 'common']);
   const [searchParams] = useSearchParams();
-  const vpnEnabled = !!useSetupStatus().data?.features?.vpn;
+  const vpnEnabled = useFeatures().vpn;
   const tabs = TABS.filter((tab) => tab.key !== 'vpn' || vpnEnabled);
   const requested = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TabKey>(TABS.some((tab) => tab.key === requested) ? (requested as TabKey) : 'general');

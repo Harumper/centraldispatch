@@ -6,6 +6,7 @@ import { formatDate } from '../../utils/formatDate';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Backend } from '../../types/models';
 import { reachabilityClasses } from '../../lib/backendReachability';
+import { useBackendLocation } from './useBackendLocation';
 
 interface Props { backend: Backend; onCheck?: (id: string) => void; isChecking?: boolean }
 
@@ -14,7 +15,9 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
   const navigate = useNavigate();
   const usageCount = b._count?.services || 0;
   const rc = reachabilityClasses(b);
+  const location = useBackendLocation(b);
   const badges = [
+    ...(location ? [location] : []),
     ...(b.ephemeral ? [{ label: t('backends:ephemeral', { defaultValue: 'temp' }), className: 'bg-amber-500/20 text-amber-300' }] : []),
     ...(usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []),
   ];

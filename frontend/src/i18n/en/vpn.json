@@ -71,7 +71,8 @@
       "status": "Status",
       "lastSeen": "Last seen",
       "platform": "Platform",
-      "certExpires": "Certificate expires"
+      "certExpires": "Certificate expires",
+      "backends": "Backends"
     },
     "status": {
       "PENDING": "Waiting to join",
@@ -86,7 +87,11 @@
     "removeMessage": "Only the history entry goes away (its name and VPN address become free again). Its certificate stays refused.",
     "revoked": "{{name}} revoked",
     "revokeFailed": "Could not revoke the machine",
-    "uninstallHint": "{{name}} no longer has access. Until Nebula is removed from it, it keeps retrying (refused, logged by the VPN service). Run this on that machine:"
+    "uninstallHint": "{{name}} no longer has access. Until Nebula is removed from it, it keeps retrying (refused, logged by the VPN service). Run this on that machine:",
+    "revokeBackends_one": "This machine serves {{count}} backend: it will become unreachable.",
+    "revokeBackends_other": "This machine serves {{count}} backends: they will become unreachable.",
+    "hasBackends_one": "This machine still serves {{count}} backend ({{names}}): remove it first.",
+    "hasBackends_other": "This machine still serves {{count}} backends ({{names}}): remove them first."
   },
   "enroll": {
     "title": "Enroll a machine",
@@ -106,6 +111,35 @@
       "NAME_TAKEN": "A machine with this name already exists.",
       "RANGE_FULL": "No free address left in the VPN range.",
       "generic": "Could not enroll the machine."
+    }
+  },
+  "offlan": {
+    "machine": "Machine",
+    "chooseMachine": "Choose an enrolled machine…",
+    "machineHint": "Only machines that have joined the VPN are listed. The backend's address will be the machine's VPN address.",
+    "noMachine": "No machine outside the local network has joined the VPN yet.",
+    "pendingMachines_one": "{{count}} machine is waiting to join.",
+    "pendingMachines_other": "{{count}} machines are waiting to join.",
+    "port": "Service port on the machine",
+    "portHint": "Used for the connectivity test. You set the port again when you attach this backend to a service.",
+    "test": "Test the connectivity",
+    "machineJoined": "{{name}} has joined the VPN",
+    "machineNotJoined": "{{name}} has not joined the VPN yet",
+    "portResponds": "Port {{port}} answers on {{ip}} ({{ms}} ms)",
+    "portSilent": "Port {{port}} does not answer on {{ip}} — is the service running and listening?",
+    "testFirst": "Run the connectivity test first: a backend is only created once it answers.",
+    "name": "Backend name",
+    "description": "Description",
+    "create": "Create the backend",
+    "existing": "This machine already has its backend (one backend per machine — services attach to it on their own ports).",
+    "openExisting": "Open it",
+    "errors": {
+      "MACHINE_NOT_ACTIVE": "The machine has not joined the VPN.",
+      "MACHINE_REVOKED": "This machine is revoked.",
+      "MACHINE_NOT_FOUND": "Machine not found.",
+      "BACKEND_EXISTS": "This machine already has its backend.",
+      "NAME_TAKEN": "A backend with this name already exists.",
+      "generic": "Could not create the backend."
     }
   }
 }

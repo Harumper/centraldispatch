@@ -21,6 +21,7 @@ function MachineRow({ m, onRevoke, onRemove }: { m: Machine; onRevoke: (m: Machi
       <td className="py-3 pr-4 font-mono text-sm text-content-secondary">{m.meshIp}</td>
       <td className="py-3 pr-4"><MachineStatusBadge status={m.status} /></td>
       <td className="py-3 pr-4 text-sm text-content-secondary">{m.lastSeenAt ? formatDateTime(m.lastSeenAt) : t('common:never')}</td>
+      <td className="py-3 pr-4 text-sm text-content-secondary" data-testid="machine-backends">{m._count?.backends ?? 0}</td>
       <td className="py-3 pr-4 text-sm text-content-secondary">{m.platform}</td>
       <td className="py-3 pr-4 text-sm text-content-secondary">{m.status === 'REVOKED' ? '—' : formatDate(m.certExpiresAt)}</td>
       <td className="py-3 text-right">
@@ -49,10 +50,22 @@ export default function VpnMachines() {
     onSuccess: (r) => { toast.success(t('vpn:machines.revoked', { name: r.machine.name })); setUninstall({ name: r.machine.name, command: r.uninstallCommand }); refresh(); },
     onError: () => toast.error(t('vpn:machines.revokeFailed')),
   });
-  const remove = useMutation({ mutationFn: (m: Machine) => machinesApi.remove(m.id), onSuccess: refresh, onError: () => toast.error(t('common:errors.generic')) });
+  const remove = useMutation({
+    mutationFn: (m: Machine) => machinesApi.remove(m.id),
+    onSuccess: refresh,
+    onError: (e: { response?: { data?: { code?: string; backends?: Array<{ name: string }> } } }) => {
+      const blocking = e.response?.data?.backends;
+      toast.error(e.response?.data?.code === 'HAS_BACKENDS' && blocking
+        ? t('vpn:machines.hasBackends', { count: blocking.length, names: blocking.map((b) => b.name).join(', ') })
+        : t('common:errors.generic'));
+    },
+  });
 
   const askRevoke = async (m: Machine) => {
-    if (await confirm({ title: t('vpn:machines.revokeTitle', { name: m.name }), message: t('vpn:machines.revokeMessage'), confirmLabel: t('vpn:machines.revoke'), variant: 'danger' })) revoke.mutate(m);
+    const served = m._count?.backends ?? 0;
+    // Its backends become unreachable: say how many before revoking.
+    const message = served > 0 ? `${t('vpn:machines.revokeBackends', { count: served })}\n\n${t('vpn:machines.revokeMessage')}` : t('vpn:machines.revokeMessage');
+    if (await confirm({ title: t('vpn:machines.revokeTitle', { name: m.name }), message, confirmLabel: t('vpn:machines.revoke'), variant: 'danger' })) revoke.mutate(m);
   };
   const askRemove = async (m: Machine) => {
     if (await confirm({ title: t('vpn:machines.removeTitle', { name: m.name }), message: t('vpn:machines.removeMessage'), confirmLabel: t('vpn:machines.remove'), variant: 'warning' })) remove.mutate(m);
@@ -95,7 +108,7 @@ export default function VpnMachines() {
           <table className="w-full text-left">
             <thead>
               <tr className="text-xs uppercase tracking-wider text-content-muted">
-                {['name', 'vpnIp', 'status', 'lastSeen', 'platform', 'certExpires'].map((k) => <th key={k} className="pb-2 pr-4 font-medium">{t(`vpn:machines.col.${k}`)}</th>)}
+                {['name', 'vpnIp', 'status', 'lastSeen', 'backends', 'platform', 'certExpires'].map((k) => <th key={k} className="pb-2 pr-4 font-medium">{t(`vpn:machines.col.${k}`)}</th>)}
                 <th />
               </tr>
             </thead>

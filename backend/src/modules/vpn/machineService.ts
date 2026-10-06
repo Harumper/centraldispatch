@@ -13,15 +13,16 @@ import { parseCidr, allocateHostIp } from './cidr.js';
 import vpnService from './vpnService.js';
 import { MACHINE_GROUP, NODE_DURATION } from './vpnConstants.js';
 
-export type MachineErrorCode = 'VPN_NOT_READY' | 'NO_ENDPOINT' | 'NAME_TAKEN' | 'RANGE_FULL' | 'NOT_FOUND' | 'NOT_REVOKED';
+export type MachineErrorCode = 'VPN_NOT_READY' | 'NO_ENDPOINT' | 'NAME_TAKEN' | 'RANGE_FULL' | 'NOT_FOUND' | 'NOT_REVOKED' | 'HAS_BACKENDS';
 export class MachineError extends Error {
-  constructor(public code: MachineErrorCode) { super(code); }
+  constructor(public code: MachineErrorCode, public backends?: Array<{ id: string; name: string }>) { super(code); }
 }
 
 /** Everything about a machine that may leave the API (never a key, never the command again). */
 const PUBLIC = {
   id: true, name: true, meshIp: true, status: true, certFingerprint: true, certExpiresAt: true,
   platform: true, lastSeenAt: true, revokedAt: true, createdAt: true,
+  _count: { select: { backends: true } },
 } as const;
 
 export type Probe = (ip: string) => Promise<boolean>;
@@ -79,6 +80,9 @@ class MachineService {
     const node = await prisma.meshNode.findUnique({ where: { id } });
     if (!node) throw new MachineError('NOT_FOUND');
     if (node.status !== 'REVOKED') throw new MachineError('NOT_REVOKED');
+    // Backend → machine is Restrict: say which backends block the purge instead of a raw FK error.
+    const backends = await prisma.backend.findMany({ where: { meshNodeId: id }, select: { id: true, name: true } });
+    if (backends.length) throw new MachineError('HAS_BACKENDS', backends);
     await prisma.meshNode.delete({ where: { id } });
   }
 

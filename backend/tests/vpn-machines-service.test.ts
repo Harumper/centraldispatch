@@ -9,6 +9,7 @@ import yaml from 'js-yaml';
 type Node = { id: string; name: string; meshIp: string; status: string; certFingerprint: string; certExpiresAt: Date; lastSeenAt: Date | null; revokedAt: Date | null };
 let nodes: Node[] = [];
 let vpn: Record<string, unknown> = {};
+const backendsOf: Record<string, Array<{ id: string; name: string }>> = {};
 const creates: Array<Record<string, unknown>> = [];
 const pick = (n: Node | undefined) => n && { ...n };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
@@ -27,6 +28,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
     updateMany: async ({ where, data }: { where: { id: { in: string[] } }; data: Partial<Node> }) => { nodes.filter((n) => where.id.in.includes(n.id)).forEach((n) => Object.assign(n, data)); return { count: where.id.in.length }; },
     delete: async ({ where }: { where: { id: string } }) => { nodes = nodes.filter((n) => n.id !== where.id); },
   },
+  backend: { findMany: async ({ where }: { where: { meshNodeId: string } }) => backendsOf[where.meshNodeId] ?? [] },
   $transaction: async (ops: Array<Promise<unknown>>) => Promise.all(ops),
 } }));
 jest.unstable_mockModule('../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
@@ -111,5 +113,12 @@ describe('revoke / remove', () => {
     expect(nodes).toHaveLength(0);
     expect(vpn.blocklist).toHaveLength(1);
     expect((await machines.enroll({ name: 'srv-a' })).machine.meshIp).toBe('10.88.0.2');
+  });
+  it('remove: refused while the machine still serves backends (Restrict), with their names', async () => {
+    const { machine } = await machines.enroll({ name: 'srv-a' });
+    await machines.revoke(machine.id);
+    backendsOf[machine.id] = [{ id: 'b1', name: 'nas-site-a' }];
+    await expect(machines.remove(machine.id)).rejects.toMatchObject({ code: 'HAS_BACKENDS', backends: [{ id: 'b1', name: 'nas-site-a' }] });
+    delete backendsOf[machine.id];
   });
 });

@@ -31,6 +31,9 @@ const renderPage = () => render(
   </QueryClientProvider>
 );
 
+// VPN module off: no location badge, the historical layout is unchanged.
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false }) }));
+
 describe('BackendDetail layout contract', () => {
   beforeEach(() => { state.backend = { ...base }; state.check.mockClear(); });
 

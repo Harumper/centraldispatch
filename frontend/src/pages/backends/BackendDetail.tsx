@@ -18,6 +18,7 @@ import BackendUsageTab from './UsageTab';
 import BackendHealthTab from './HealthTab';
 import BackendAdvancedTab from './AdvancedTab';
 import { reachabilityClasses } from '../../lib/backendReachability';
+import { useBackendLocation } from './useBackendLocation';
 
 type TabKey = 'general' | 'usage' | 'health' | 'advanced';
 
@@ -76,6 +77,7 @@ export default function BackendDetail() {
     if (ok) deleteMutation.mutate();
   };
 
+  const location = useBackendLocation(backend ?? {}); // before the early returns (rules of hooks)
   const back = { label: t('common:back'), onClick: () => navigate('/backends') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!backend) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
@@ -94,6 +96,7 @@ export default function BackendDetail() {
       title={backend.name}
       subtitle={<span className="font-mono">{backend.host}</span>}
       badges={<>
+        {location && <span className={`text-xs px-2 py-0.5 rounded ${location.className}`} data-testid="backend-location">{location.label}</span>}
         <span className={`text-xs px-2 py-0.5 rounded inline-flex items-center gap-1 ${rc.badge}`}>
           {rc.state === 'reachable' ? <CheckCircleIcon className="h-3 w-3" /> : rc.state === 'unreachable' ? <XCircleIcon className="h-3 w-3" /> : <QuestionMarkCircleIcon className="h-3 w-3" />}
           {t(`backends:${rc.labelKey}`)}

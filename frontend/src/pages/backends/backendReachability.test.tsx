@@ -15,6 +15,9 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: st
 const base = { id: 'b1', name: 'nas', host: '10.0.0.5', reachable: true, tags: [], createdAt: '', updatedAt: '' } as unknown as Backend;
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
+// VPN module off: no location badge, the historical layout is unchanged.
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false }) }));
+
 describe('backend reachability presentation', () => {
   it('state: null lastCheckedAt → unchecked regardless of the DB default reachable=true', () => {
     expect(reachabilityState({ reachable: true, lastCheckedAt: null })).toBe('unchecked');

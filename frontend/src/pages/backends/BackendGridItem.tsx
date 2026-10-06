@@ -5,12 +5,14 @@ import { CircleStackIcon } from '@heroicons/react/24/outline';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { Backend } from '../../types/models';
 import { reachabilityClasses } from '../../lib/backendReachability';
+import { useBackendLocation } from './useBackendLocation';
 
 export default function BackendGridItem({ backend: b }: { backend: Backend }) {
   const { t } = useTranslation(['backends', 'nav']);
   const navigate = useNavigate();
   const usageCount = b._count?.services || 0;
   const rc = reachabilityClasses(b);
+  const location = useBackendLocation(b);
 
   return (
     <DataViewGridItem
@@ -22,6 +24,7 @@ export default function BackendGridItem({ backend: b }: { backend: Backend }) {
       borderColor={rc.borderColor}
       title={b.name}
       subtitle={b.host}
+      badges={location ? [location] : undefined}
       tags={b.tags}
       footerLeft={`${usageCount} ${t('nav:services', 'services')}`}
       footerRight={usageCount === 0 ? t('backends:unused') : undefined}

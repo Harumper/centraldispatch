@@ -431,11 +431,17 @@ model Backend {
 
   services        ServiceBackend[]
 
+  // VPN module (opt-in): set when the backend lives on a machine outside the local
+  // network — host is then that machine's VPN address (managed, not typed). Null = LAN.
+  meshNodeId      String?
+  meshNode        MeshNode?        @relation(fields: [meshNodeId], references: [id], onDelete: Restrict)
+
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
   @@index([reachable])
   @@index([ephemeral])
+  @@index([meshNodeId])
 }
 
 // Junction Service × Backend — port and protocol are specific to each usage
@@ -1190,6 +1196,8 @@ model MeshNode {
   platform        String          @default("linux")
   lastSeenAt      DateTime?
   revokedAt       DateTime?
+
+  backends        Backend[]       // off-LAN backends served from this machine (Restrict on delete)
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt

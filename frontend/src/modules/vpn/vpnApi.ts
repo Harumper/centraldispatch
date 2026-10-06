@@ -32,6 +32,7 @@ export interface Machine {
   lastSeenAt: string | null;
   revokedAt: string | null;
   createdAt: string;
+  _count?: { backends?: number };
 }
 
 export type VpnRangeProblem = 'malformed' | 'prefix' | 'notPrivate' | 'cgnat' | null;
@@ -56,4 +57,17 @@ export const machinesApi = {
   check: (id: string): Promise<Machine> => api.post(`/vpn/machines/${id}/check`).then((r) => r.data),
   revoke: (id: string): Promise<{ machine: Machine; uninstallCommand: string }> => api.post(`/vpn/machines/${id}/revoke`).then((r) => r.data),
   remove: (id: string): Promise<void> => api.delete(`/vpn/machines/${id}`).then(() => undefined),
+};
+
+export interface OffLanTest {
+  machine: { name: string; meshIp: string; status: MachineStatus; joined: boolean };
+  port: { number: number; responds: boolean; responseTimeMs: number | null };
+  reachable: boolean;
+}
+
+/** Off-LAN backends: host = the machine's VPN address, set by the server (never typed). */
+export const offlanApi = {
+  test: (meshNodeId: string, port: number): Promise<OffLanTest> => api.post('/vpn/backends/test', { meshNodeId, port }).then((r) => r.data),
+  create: (body: { meshNodeId: string; name: string; description?: string | null; tags?: string[] }): Promise<{ id: string }> =>
+    api.post('/vpn/backends', body).then((r) => r.data),
 };

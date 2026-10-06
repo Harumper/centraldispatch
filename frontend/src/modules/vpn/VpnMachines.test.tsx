@@ -62,4 +62,12 @@ describe('VpnMachines', () => {
     expect(screen.queryByRole('link', { name: /Enrôler/ })).toBeNull();
     expect(screen.getByTestId('machines-empty')).toBeInTheDocument();
   });
+  it('backends column; revoking a machine that serves backends warns that they become unreachable', async () => {
+    api.vpn.get.mockResolvedValue(ready);
+    api.machines.list.mockResolvedValue([m({ id: 'a', name: 'srv-a', _count: { backends: 1 } } as Partial<Machine>)]);
+    renderIt();
+    expect(within(await screen.findByTestId('machine-srv-a')).getByTestId('machine-backends')).toHaveTextContent('1');
+    await userEvent.click(within(screen.getByTestId('machine-srv-a')).getByRole('button', { name: 'Révoquer' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Cette machine sert 1 backend : il deviendra injoignable.');
+  });
 });

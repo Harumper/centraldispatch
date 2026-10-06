@@ -3,10 +3,12 @@
 import { Router } from 'express';
 import vpnRoutes from './vpnRoutes.js';
 import machineRoutes from './machineRoutes.js';
+import offlanBackendRoutes from './offlanBackendRoutes.js';
 import machineService from './machineService.js';
 
 export const router = Router();
 router.use('/machines', machineRoutes);
+router.use('/backends', offlanBackendRoutes);
 router.use('/', vpnRoutes);
 
 /** Background work of the module: detect machines joining the VPN. */

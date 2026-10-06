@@ -45,7 +45,8 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
 
     let backends = await prisma.backend.findMany({
       where,
-      include: { _count: { select: { services: true } } },
+      // meshNode: name of the VPN machine an off-LAN backend lives on (null = LAN).
+      include: { _count: { select: { services: true } }, meshNode: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' }
     });
 
@@ -72,7 +73,8 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
           include: {
             service: { select: { id: true, name: true, type: true } }
           }
-        }
+        },
+        meshNode: { select: { id: true, name: true } }
       }
     });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
@@ -137,6 +139,10 @@ router.put('/:id', requirePermission('backends:write'), validateBody(UpdateBacke
 
     const previous = await prisma.backend.findUnique({ where: { id } });
     if (!previous) return res.status(404).json({ error: 'Backend not found' });
+    // An off-LAN backend's host IS its machine's VPN address: managed, never typed.
+    if (previous.meshNodeId && updates.host !== undefined && updates.host !== previous.host) {
+      return res.status(409).json({ error: 'The host of an off-LAN backend is its machine\'s VPN address and cannot be edited', code: 'HOST_MANAGED' });
+    }
 
     const backend = await prisma.backend.update({
       where: { id },

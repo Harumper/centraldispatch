@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const status = vi.hoisted(() => ({ data: undefined as undefined | { features?: { vpn?: boolean } } }));
-vi.mock('../hooks/useSetupStatus', () => ({ useSetupStatus: () => status }));
+vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: !!status.data?.features?.vpn }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 for (const m of ['GeneralTab', 'AcmeSection', 'ContainerUpdatesSection', 'ImportExportSection', 'SnapshotsSection', 'DnsSettingsSection', 'MaintenanceSection',
   'LocalZonesSection', 'TraefikImageSection', 'PrometheusSdSection', 'KeycloakSection', 'GlobalpingSection', 'AccountTab']) {

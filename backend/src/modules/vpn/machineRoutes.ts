@@ -10,11 +10,11 @@ import { EnrollMachineSchema } from './vpnSchemas.js';
 const router = Router();
 
 const STATUS: Record<MachineError['code'], number> = {
-  VPN_NOT_READY: 409, NO_ENDPOINT: 409, NAME_TAKEN: 409, RANGE_FULL: 409, NOT_REVOKED: 409, NOT_FOUND: 404,
+  VPN_NOT_READY: 409, NO_ENDPOINT: 409, NAME_TAKEN: 409, RANGE_FULL: 409, NOT_REVOKED: 409, NOT_FOUND: 404, HAS_BACKENDS: 409,
 };
 
 function fail(res: Response, error: unknown, what: string) {
-  if (error instanceof MachineError) return res.status(STATUS[error.code]).json({ error: error.code, code: error.code });
+  if (error instanceof MachineError) return res.status(STATUS[error.code]).json({ error: error.code, code: error.code, ...(error.backends ? { backends: error.backends } : {}) });
   console.error(`[VPN] ${what} failed:`, (error as Error).message);
   return res.status(500).json({ error: `${what} failed` });
 }

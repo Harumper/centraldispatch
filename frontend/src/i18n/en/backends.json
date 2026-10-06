@@ -120,5 +120,14 @@
     "empty": "No backends yet",
     "createInline": "Create a backend",
     "createNew": "Create new backend"
+  },
+  "location": {
+    "lan": "LAN",
+    "vpn": "VPN · {{machine}}",
+    "choose": "Where does this backend live?",
+    "lanTitle": "Backend on the local network",
+    "lanDesc": "A host reachable from this server's network (IP or name) — the usual case.",
+    "offlanTitle": "Backend outside the local network (via VPN)",
+    "offlanDesc": "A service on a machine enrolled in the CentralDispatch VPN (another site, behind NAT)."
   }
 }
