@@ -10,6 +10,7 @@
  * Every later setup step (network, ACME, first Master) uses the existing protected routes.
  */
 import { Router, type RequestHandler } from 'express';
+import { isVpnEnabled } from '../utils/features.js';
 import rateLimit from 'express-rate-limit';
 import { isLocalAuthEnabled } from '../config/secrets.js';
 import { devModeAuth } from '../middleware/auth.js';
@@ -43,7 +44,7 @@ router.get('/status', async (req, res) => {
     const [pending, completed, claimable] = await Promise.all([needsSetup(), isSetupCompleted(), claimableAccount(req.session?.user?.dbUserId)]);
     // claim: the caller is a signed-in pending Keycloak account that may claim admin with the token (its own email only).
     // auth.keycloak = really usable (flag + discovery), same meaning as /auth/providers.
-    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: await isKeycloakUsable(), local: isLocalAuthEnabled() } });
+    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: await isKeycloakUsable(), local: isLocalAuthEnabled() }, features: { vpn: isVpnEnabled() } });
   } catch (error) {
     console.error('[setup] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read setup status' });

@@ -47,6 +47,27 @@ Configure via the web UI at **Notifications > Add Channel**:
 - **Discord** -- Webhook URL
 - **Signal** -- Signal CLI REST API
 
+### Optional: VPN — off-LAN machines (module)
+
+Opt-in module that lets CentralDispatch reach machines **outside the local network** through
+its own Nebula VPN. Off by default: when disabled, no VPN code is loaded and no VPN
+container runs.
+
+```env
+VPN_ENABLED=true
+```
+
+Then start the `vpn` profile — `docker compose -f docker-compose.prod.yml --profile vpn up -d` —
+and configure the VPN range (default `10.88.0.0/16`) and the public endpoint in
+**Settings → VPN**. The first save generates the VPN authority (its private key is stored
+encrypted with `ENCRYPTION_KEY` and never returned by the API).
+
+- **Prerequisite:** forward **UDP 4242** from your router/firewall to this host.
+- The `vpn` container uses the host network (`NET_ADMIN`, `/dev/net/tun`); it is declared
+  in the compose file — the API never creates it, it only writes its config and reloads it.
+- The API mounts the host routing table read-only (`/proc/1/net/route`) to check that the
+  VPN range overlaps neither your LAN nor the Docker networks.
+
 ### Security-related variables
 
 `.env.example` is the source of truth for variable names. The security-relevant ones:

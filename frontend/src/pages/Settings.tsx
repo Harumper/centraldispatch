@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -10,7 +10,7 @@ import {
   ServerStackIcon,
   UserIcon,
   ArrowTopRightOnSquareIcon,
-  KeyIcon, SignalIcon,
+  KeyIcon, SignalIcon, LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
@@ -25,8 +25,12 @@ import PrometheusSdSection from './settings/PrometheusSdSection';
 import KeycloakSection from './settings/KeycloakSection';
 import GlobalpingSection from './settings/GlobalpingSection';
 import AccountTab from './settings/AccountTab';
+import { useSetupStatus } from '../hooks/useSetupStatus';
 
-type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'data' | 'account';
+// Opt-in VPN module: its code is only fetched when the server reports the feature.
+const VpnSettingsSection = lazy(() => import('../modules/vpn/VpnSettingsSection'));
+
+type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'account';
 
 const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i18n: string }[] = [
   { key: 'general', icon: Cog6ToothIcon, i18n: 'settings:tabs.general' },
@@ -35,13 +39,16 @@ const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i1
   { key: 'dns', icon: GlobeAltIcon, i18n: 'settings:tabs.dns' },
   { key: 'containers', icon: ServerStackIcon, i18n: 'settings:tabs.containers' },
   { key: 'monitoring', icon: SignalIcon, i18n: 'settings:tabs.monitoring' },
+  { key: 'vpn', icon: LockClosedIcon, i18n: 'settings:tabs.vpn' },
   { key: 'data', icon: CircleStackIcon, i18n: 'settings:tabs.data' },
   { key: 'account', icon: UserIcon, i18n: 'settings:tabs.account' },
 ];
 
 export default function Settings() {
-  const { t } = useTranslation(['settings']);
+  const { t } = useTranslation(['settings', 'common']);
   const [searchParams] = useSearchParams();
+  const vpnEnabled = !!useSetupStatus().data?.features?.vpn;
+  const tabs = TABS.filter((tab) => tab.key !== 'vpn' || vpnEnabled);
   const requested = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TabKey>(TABS.some((tab) => tab.key === requested) ? (requested as TabKey) : 'general');
 
@@ -55,7 +62,7 @@ export default function Settings() {
 
       {/* Tabs — compact, horizontally scrollable on overflow */}
       <div className="flex gap-1.5 mb-6 overflow-x-auto pb-px -mx-1 px-1">
-        {TABS.map(({ key, icon: Icon, i18n }) => {
+        {tabs.map(({ key, icon: Icon, i18n }) => {
           const active = activeTab === key;
           return (
             <button key={key} onClick={() => setActiveTab(key)}
@@ -123,6 +130,12 @@ export default function Settings() {
             <GlobalpingSection />
             <MaintenanceSection groups={['health']} />
           </div>
+        )}
+
+        {activeTab === 'vpn' && vpnEnabled && (
+          <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
+            <VpnSettingsSection />
+          </Suspense>
         )}
 
         {activeTab === 'account' && <AccountTab />}

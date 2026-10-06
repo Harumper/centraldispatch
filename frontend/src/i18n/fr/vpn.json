@@ -1,0 +1,54 @@
+{
+  "title": "VPN — machines hors réseau local",
+  "intro": "Le VPN CentralDispatch permet à vos instances Traefik de joindre des backends sur des machines HORS de votre réseau local (un autre site, un serveur derrière NAT), via un VPN Nebula chiffré géré par CentralDispatch. Cet hôte est le point de rendez-vous et le relais du VPN.",
+  "status": {
+    "service": "Service VPN",
+    "container": {
+      "running": "En marche",
+      "stopped": "Arrêté",
+      "absent": "Non démarré"
+    },
+    "containerAbsentHint": "Démarrez-le avec : docker compose --profile vpn up -d",
+    "interface": "Interface réseau du VPN (nebula1)",
+    "up": "Active",
+    "down": "Inactive",
+    "unknown": "Inconnue",
+    "routesNotMounted": "La table de routage de l'hôte n'est pas montée dans le conteneur de l'API.",
+    "authority": "Autorité du VPN (CA)",
+    "caValidUntil": "Valide jusqu'au {{date}}",
+    "notGenerated": "Pas encore générée",
+    "cdAddress": "Adresse de CentralDispatch dans le VPN"
+  },
+  "form": {
+    "range": "Plage d'adresses du VPN",
+    "rangeHint": "Plage privée utilisée à l'intérieur du VPN. Elle ne doit chevaucher ni votre réseau local ni les réseaux Docker. Par défaut : 10.88.0.0/16.",
+    "check": "Vérifier la plage",
+    "endpoint": "Point d'accès public (hôte:port)",
+    "endpointHint": "L'adresse que les machines hors de votre réseau contactent pour rejoindre le VPN (votre IP publique ou un nom DNS, en UDP).",
+    "useSuggested": "Utiliser {{endpoint}} (DynHost)",
+    "activate": "Activer le VPN",
+    "activateHint": "L'activation génère l'autorité du VPN et le nœud CentralDispatch, puis démarre le service VPN.",
+    "reload": "Recharger le service VPN"
+  },
+  "prerequisite": "Prérequis : redirigez le port UDP {{port}} de votre box/pare-feu vers cet hôte, sinon les machines hors de votre réseau ne pourront pas rejoindre le VPN.",
+  "preflight": {
+    "ok": "Aucun chevauchement avec le réseau local ni avec les réseaux Docker.",
+    "okDockerOnly": "Aucun chevauchement avec les réseaux Docker (les routes de l'hôte n'ont pas pu être lues).",
+    "problem": {
+      "malformed": "Plage invalide : une plage IPv4 est attendue, par exemple 10.88.0.0/16.",
+      "prefix": "La plage doit être comprise entre /8 et /24.",
+      "notPrivate": "La plage doit être privée (10.x, 172.16-31.x ou 192.168.x).",
+      "cgnat": "100.64.0.0/10 est réservée au NAT des opérateurs (et utilisée par Tailscale) : choisissez une autre plage."
+    },
+    "conflict": {
+      "host": "Chevauche {{cidr}} sur l'hôte ({{name}}).",
+      "docker": "Chevauche le réseau Docker {{name}} ({{cidr}})."
+    }
+  },
+  "toasts": {
+    "activated": "VPN activé",
+    "saved": "Réglages du VPN enregistrés",
+    "reloaded": "Service VPN rechargé",
+    "reloadFailed": "Impossible de recharger le service VPN"
+  }
+}

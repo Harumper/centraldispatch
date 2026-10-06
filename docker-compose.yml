@@ -78,6 +78,9 @@ services:
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.53}
+      # Opt-in VPN module (Nebula): docker compose --profile vpn up -d
+      VPN_ENABLED: ${VPN_ENABLED:-false}
+      VPN_CONFIG_DIR: /app/vpn
       # Use polling for file watcher — host inotify limit is low
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "1000"
@@ -87,6 +90,8 @@ services:
       - traefik_instances:/app/traefik-instances
       - /var/run/docker.sock:/var/run/docker.sock
       - ./certs:/app/certs
+      - vpn_config:/app/vpn
+      - /proc/1/net/route:/host/proc/net/route:ro
     ports:
       - "${API_PORT:-23000}:3000"
     networks:
@@ -154,6 +159,20 @@ services:
       retries: 3
       start_period: 30s
 
+  # VPN node (opt-in, profile "vpn") — see docker-compose.prod.yml
+  vpn:
+    image: nebulaoss/nebula:1.11.2
+    container_name: traefik-manager-vpn
+    profiles: ["vpn"]
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - vpn_config:/config:ro
+
 # ===========================================
 # Networks
 # ===========================================
@@ -172,3 +191,5 @@ volumes:
     name: traefik_manager_instances
   dns_data:
     name: traefik_manager_dns_data
+  vpn_config:
+    name: traefik_manager_vpn_config

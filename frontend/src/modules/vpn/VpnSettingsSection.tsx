@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Settings → VPN (opt-in module, lazy-loaded). The CentralDispatch VPN lets the Traefik
+ * instances reach machines OUTSIDE the local network. This section sets the VPN range and
+ * the public endpoint; the first save generates the authority (CA) and the CD node.
+ */
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import { ShieldCheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { INPUT_CLASS, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
+import { vpnApi, type VpnPreflight } from './vpnApi';
+import VpnStatusCard from './VpnStatusCard';
+
+type ApiError = { response?: { data?: { error?: string; preflight?: VpnPreflight } } };
+
+function PreflightResult({ result }: { result: VpnPreflight }) {
+  const { t } = useTranslation('vpn');
+  if (result.valid) {
+    return <p className="text-xs text-green-400" data-testid="vpn-preflight-ok">{t(result.hostRoutesChecked ? 'preflight.ok' : 'preflight.okDockerOnly')}</p>;
+  }
+  return (
+    <div role="alert" className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 space-y-1" data-testid="vpn-preflight-ko">
+      {result.problem && <p>{t(`preflight.problem.${result.problem}`)}</p>}
+      {result.conflicts.map((c) => (
+        <p key={`${c.source}-${c.cidr}`}>{t(`preflight.conflict.${c.source}`, { name: c.name, cidr: c.cidr })}</p>
+      ))}
+    </div>
+  );
+}
+
+export default function VpnSettingsSection() {
+  const { t } = useTranslation(['vpn', 'common']);
+  const queryClient = useQueryClient();
+  const { data: view, isLoading } = useQuery({ queryKey: ['vpn'], queryFn: vpnApi.get });
+  const [cidr, setCidr] = useState('');
+  const [endpoint, setEndpoint] = useState('');
+  const [preflight, setPreflight] = useState<VpnPreflight | null>(null);
+
+  useEffect(() => {
+    if (view) { setCidr(view.cidr); setEndpoint(view.publicEndpoint ?? ''); }
+  }, [view]);
+
+  const check = useMutation({ mutationFn: () => vpnApi.preflight(cidr.trim()), onSuccess: setPreflight });
+  const save = useMutation({
+    mutationFn: () => vpnApi.save({ cidr: cidr.trim(), publicEndpoint: endpoint.trim() || null }),
+    onSuccess: (next) => {
+      toast.success(t(view?.initialized ? 'vpn:toasts.saved' : 'vpn:toasts.activated'));
+      setPreflight(null);
+      queryClient.setQueryData(['vpn'], next);
+    },
+    onError: (err: ApiError) => {
+      if (err.response?.data?.preflight) setPreflight(err.response.data.preflight);
+      toast.error(err.response?.data?.error || t('common:errors.saveFailed'));
+    },
+  });
+  const reload = useMutation({
+    mutationFn: vpnApi.reload,
+    onSuccess: (next) => { toast.success(t('vpn:toasts.reloaded')); queryClient.setQueryData(['vpn'], next); },
+    onError: () => toast.error(t('vpn:toasts.reloadFailed')),
+  });
+
+  if (isLoading || !view) return <p className="text-sm text-content-muted">{t('common:loading')}</p>;
+
+  return (
+    <div className="space-y-6" data-testid="vpn-settings">
+      <div>
+        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-2 flex items-center gap-2">
+          <ShieldCheckIcon className="h-4 w-4" /> {t('vpn:title')}
+        </h3>
+        <p className="text-sm text-content-muted">{t('vpn:intro')}</p>
+      </div>
+
+      <VpnStatusCard view={view} />
+
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="vpn-cidr" className="block text-sm text-content-secondary mb-1">{t('vpn:form.range')}</label>
+          <div className="flex gap-2">
+            <input id="vpn-cidr" className={INPUT_CLASS} value={cidr} placeholder="10.88.0.0/16"
+              onChange={(e) => { setCidr(e.target.value); setPreflight(null); }} />
+            <button type="button" className={BTN_SECONDARY} onClick={() => check.mutate()} disabled={check.isPending || !cidr.trim()}>
+              {t('vpn:form.check')}
+            </button>
+          </div>
+          <p className="text-xs text-content-muted mt-1">{t('vpn:form.rangeHint')}</p>
+          {preflight && <div className="mt-2"><PreflightResult result={preflight} /></div>}
+        </div>
+
+        <div>
+          <label htmlFor="vpn-endpoint" className="block text-sm text-content-secondary mb-1">{t('vpn:form.endpoint')}</label>
+          <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedEndpoint ?? 'vpn.example.com:4242'}
+            onChange={(e) => setEndpoint(e.target.value)} />
+          <p className="text-xs text-content-muted mt-1">{t('vpn:form.endpointHint')}</p>
+          {view.suggestedEndpoint && endpoint.trim() !== view.suggestedEndpoint && (
+            <button type="button" className="text-xs text-primary-400 hover:underline mt-1" onClick={() => setEndpoint(view.suggestedEndpoint!)}>
+              {t('vpn:form.useSuggested', { endpoint: view.suggestedEndpoint })}
+            </button>
+          )}
+        </div>
+
+        <div role="note" className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+          <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
+          <span>{t('vpn:prerequisite', { port: view.listenPort })}</span>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={BTN_PRIMARY} onClick={() => save.mutate()} disabled={save.isPending || !cidr.trim()}>
+            {save.isPending ? t('common:saving') : t(view.initialized ? 'common:save' : 'vpn:form.activate')}
+          </button>
+          {view.initialized && (
+            <button type="button" className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`} onClick={() => reload.mutate()} disabled={reload.isPending}>
+              <ArrowPathIcon className="h-4 w-4" /> {t('vpn:form.reload')}
+            </button>
+          )}
+        </div>
+        {!view.initialized && <p className="text-xs text-content-muted">{t('vpn:form.activateHint')}</p>}
+      </div>
+    </div>
+  );
+}

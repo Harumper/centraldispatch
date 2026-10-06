@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** VPN settings (L1): live status, preflight warnings, activate vs save, server-side refusal shows the preflight. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '../../i18n';
+import i18n from '../../i18n';
+import VpnSettingsSection from './VpnSettingsSection';
+import type { VpnView } from './vpnApi';
+
+const base: VpnView = {
+  cidr: '10.88.0.0/16', publicEndpoint: null, suggestedEndpoint: 'home.example.test:4242', initialized: false,
+  caExpiresAt: null, nodeAddress: null, nodeExpiresAt: null, listenPort: 4242, container: 'absent', interfaceUp: null,
+};
+const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), preflight: vi.fn(), reload: vi.fn() }));
+vi.mock('./vpnApi', () => ({ vpnApi: api }));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><VpnSettingsSection /></QueryClientProvider>);
+
+beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); });
+
+describe('VpnSettingsSection', () => {
+  it('not activated: status says not started + how to start it, CA not generated, button "Activate the VPN", UDP 4242 prerequisite', async () => {
+    api.get.mockResolvedValue(base);
+    renderIt();
+    expect(await screen.findByTestId('vpn-status')).toHaveTextContent('Not started');
+    expect(screen.getByText(/docker compose --profile vpn up -d/)).toBeInTheDocument();
+    expect(screen.getByTestId('vpn-status')).toHaveTextContent('Not generated yet');
+    expect(screen.getByRole('button', { name: 'Activate the VPN' })).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('UDP port 4242');
+  });
+
+  it('preflight: conflicts with the host and Docker are listed', async () => {
+    api.get.mockResolvedValue(base);
+    api.preflight.mockResolvedValue({ valid: false, problem: null, hostRoutesChecked: true, conflicts: [
+      { source: 'host', name: 'ens19', cidr: '10.0.42.0/24' }, { source: 'docker', name: 'proj_net', cidr: '10.0.0.0/16' },
+    ] });
+    renderIt();
+    const input = await screen.findByLabelText('VPN address range');
+    await userEvent.clear(input); await userEvent.type(input, '10.0.0.0/8');
+    await userEvent.click(screen.getByRole('button', { name: 'Check the range' }));
+    const ko = await screen.findByTestId('vpn-preflight-ko');
+    expect(ko).toHaveTextContent('Overlaps 10.0.42.0/24 on the host (ens19).');
+    expect(ko).toHaveTextContent('Overlaps the Docker network proj_net (10.0.0.0/16).');
+    expect(api.preflight).toHaveBeenCalledWith('10.0.0.0/8');
+  });
+
+  it('activate: sends range + endpoint (DynHost suggestion), then shows the generated state', async () => {
+    api.get.mockResolvedValue(base);
+    api.save.mockResolvedValue({ ...base, initialized: true, caExpiresAt: '2031-10-06T00:00:00Z', nodeAddress: '10.88.0.1/16', container: 'running', interfaceUp: true, publicEndpoint: 'home.example.test:4242' });
+    renderIt();
+    await userEvent.click(await screen.findByRole('button', { name: 'Use home.example.test:4242 (DynHost)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Activate the VPN' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ cidr: '10.88.0.0/16', publicEndpoint: 'home.example.test:4242' }));
+    expect(await screen.findByText('10.88.0.1/16')).toBeInTheDocument();
+    expect(screen.getByTestId('vpn-status')).toHaveTextContent('Running');
+    expect(screen.getByRole('button', { name: /Reload the VPN service/ })).toBeInTheDocument();
+  });
+
+  it('a range refused by the server displays its preflight', async () => {
+    api.get.mockResolvedValue(base);
+    api.save.mockRejectedValue({ response: { data: { error: 'Invalid VPN range', preflight: { valid: false, problem: 'cgnat', conflicts: [], hostRoutesChecked: true } } } });
+    renderIt();
+    const input = await screen.findByLabelText('VPN address range');
+    await userEvent.clear(input); await userEvent.type(input, '100.96.0.0/16');
+    await userEvent.click(screen.getByRole('button', { name: 'Activate the VPN' }));
+    expect(await screen.findByTestId('vpn-preflight-ko')).toHaveTextContent('Tailscale');
+  });
+});

@@ -9,7 +9,8 @@
     "monitoring": "Monitoring",
     "account": "Account",
     "certificates": "Certificates",
-    "data": "Data"
+    "data": "Data",
+    "vpn": "VPN"
   },
   "general": {
     "application": "Application",

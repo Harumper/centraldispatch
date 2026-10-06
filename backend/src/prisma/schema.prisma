@@ -1141,3 +1141,29 @@ model CriticalErrorLog {
   @@index([resolved])
   @@index([occurredAt])
 }
+
+// ===========================================
+// VPN module (opt-in, VPN_ENABLED) — Nebula socle
+// ===========================================
+// Singleton row ("vpn"), like AppSettings. Private keys are ENCRYPTED (utils/encryption)
+// and never returned by the API; certificates are public material.
+model VpnSettings {
+  id              String    @id @default("vpn")
+  cidr            String    @default("10.88.0.0/16")
+  publicEndpoint  String?                                  // host:port the off-LAN machines dial (UDP)
+
+  caCert          String?
+  caKeyEnc        String?
+  caExpiresAt     DateTime?
+
+  // The CD-side node (lighthouse + relay)
+  nodeAddress     String?                                  // e.g. 10.88.0.1/16
+  nodeCert        String?
+  nodeKeyEnc      String?
+  nodeExpiresAt   DateTime?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("vpn_settings")
+}

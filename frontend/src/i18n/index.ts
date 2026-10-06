@@ -21,6 +21,7 @@ import enWaf from './en/waf.json';
 import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
 import enTour from './en/tour.json';
+import enVpn from './en/vpn.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -40,6 +41,7 @@ import frWaf from './fr/waf.json';
 import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
 import frTour from './fr/tour.json';
+import frVpn from './fr/vpn.json';
 
 i18n
   .use(LanguageDetector)
@@ -64,6 +66,7 @@ i18n
         auth: enAuth,
         setup: enSetup,
         tour: enTour,
+        vpn: enVpn,
       },
       fr: {
         common: frCommon,
@@ -83,6 +86,7 @@ i18n
         auth: frAuth,
         setup: frSetup,
         tour: frTour,
+        vpn: frVpn,
       },
     },
     defaultNS: 'common',

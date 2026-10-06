@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * VPN socle (L1): the Nebula CA and the CD node (lighthouse + relay). CD generates the CA
+ * on first activation, signs its own node, writes the files into the volume shared with
+ * the Nebula container, then signals it. Private keys are stored encrypted and only
+ * leave the process as files for Nebula (0600).
+ */
+import { promises as fs } from 'fs';
+import path from 'path';
+import prisma from '../../config/database.js';
+import { encrypt, decrypt } from '../../utils/encryption.js';
+import { createCa, signCert, certInfo, type KeyPair } from './nebulaCert.js';
+import { buildCdNodeConfig } from './nebulaConfig.js';
+import { applyConfig, containerState, type ContainerState } from './vpnContainer.js';
+import { readHostRoutes } from './hostRoutes.js';
+import { parseCidr, formatCidr, cdNodeAddress, overlaps } from './cidr.js';
+import { runPreflight, type PreflightResult } from './preflight.js';
+import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, NEBULA_LISTEN_PORT } from './vpnConstants.js';
+
+const ID = 'vpn';
+
+export interface VpnView {
+  cidr: string;
+  publicEndpoint: string | null;
+  suggestedEndpoint: string | null;
+  initialized: boolean;
+  caExpiresAt: Date | null;
+  nodeAddress: string | null;
+  nodeExpiresAt: Date | null;
+  listenPort: number;
+  container: ContainerState;
+  /** The host routing table shows nebula1 carrying the range (null = table not mounted). */
+  interfaceUp: boolean | null;
+}
+
+export class VpnSaveError extends Error {
+  constructor(public code: 'INVALID_RANGE', public preflight: PreflightResult) { super(code); }
+}
+
+async function row() {
+  return prisma.vpnSettings.upsert({ where: { id: ID }, update: {}, create: { id: ID, cidr: DEFAULT_VPN_CIDR } });
+}
+
+/** Default public endpoint: the first enabled DynHost name (CD already keeps it pointed at the WAN IP). */
+async function suggestedEndpoint(): Promise<string | null> {
+  const dyn = await prisma.dynHostConfig.findFirst({ where: { enabled: true }, select: { hostname: true }, orderBy: { createdAt: 'asc' } });
+  return dyn ? `${dyn.hostname}:${NEBULA_LISTEN_PORT}` : null;
+}
+
+async function interfaceUp(cidr: string): Promise<boolean | null> {
+  const routes = await readHostRoutes();
+  const range = parseCidr(cidr);
+  if (!routes || !range) return null;
+  return routes.some((r) => r.iface === NEBULA_INTERFACE && overlaps(r.cidr, range));
+}
+
+async function writeNodeFiles(caCert: string, node: KeyPair): Promise<void> {
+  await fs.mkdir(VPN_CONFIG_DIR, { recursive: true });
+  const write = (f: string, data: string, mode = 0o644) => fs.writeFile(path.join(VPN_CONFIG_DIR, f), data, { mode });
+  await write('ca.crt', caCert);
+  await write('node.crt', node.certPem);
+  await write('node.key', node.keyPem, 0o600);
+  await write('config.yml', buildCdNodeConfig());
+}
+
+class VpnService {
+  async getView(): Promise<VpnView> {
+    const r = await row();
+    const [container, up, suggested] = await Promise.all([containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestedEndpoint()]);
+    return {
+      cidr: r.cidr, publicEndpoint: r.publicEndpoint, suggestedEndpoint: suggested, initialized: !!(r.caCert && r.nodeCert),
+      caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
+      listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up,
+    };
+  }
+
+  preflight(cidr: string): Promise<PreflightResult> {
+    return runPreflight(cidr);
+  }
+
+  /** Save range + endpoint; create the CA on first save, (re)sign the CD node when its address changes. */
+  async save({ cidr, publicEndpoint }: { cidr: string; publicEndpoint: string | null }): Promise<VpnView> {
+    const range = parseCidr(cidr);
+    const check = await runPreflight(cidr);
+    if (!range || check.problem) throw new VpnSaveError('INVALID_RANGE', check);
+    const normalized = formatCidr(range);
+    const r = await row();
+    const ca = r.caCert && r.caKeyEnc ? { certPem: r.caCert, keyPem: decrypt(r.caKeyEnc)! } : await createCa({ name: CA_NAME, duration: CA_DURATION });
+    const address = cdNodeAddress(range);
+    const keepNode = r.nodeCert && r.nodeKeyEnc && r.nodeAddress === address && r.caCert === ca.certPem;
+    const node = keepNode ? { certPem: r.nodeCert!, keyPem: decrypt(r.nodeKeyEnc!)! }
+      : await signCert({ name: CD_NODE_NAME, address, groups: [CD_NODE_GROUP], duration: NODE_DURATION, ca });
+    const [caMeta, nodeMeta] = await Promise.all([r.caExpiresAt ? null : certInfo(ca.certPem), keepNode ? null : certInfo(node.certPem)]);
+    await prisma.vpnSettings.update({
+      where: { id: ID },
+      data: {
+        cidr: normalized, publicEndpoint: publicEndpoint?.trim() || null,
+        ...(caMeta ? { caCert: ca.certPem, caKeyEnc: encrypt(ca.keyPem), caExpiresAt: caMeta.notAfter } : {}),
+        ...(nodeMeta ? { nodeAddress: address, nodeCert: node.certPem, nodeKeyEnc: encrypt(node.keyPem), nodeExpiresAt: nodeMeta.notAfter } : {}),
+      },
+    });
+    await writeNodeFiles(ca.certPem, node);
+    await applyConfig().catch((e) => console.error('[VPN] Could not signal the Nebula container:', (e as Error).message));
+    console.log(`[VPN] Socle saved (range ${normalized}, CD node ${address}${caMeta ? ', new CA' : ''}).`);
+    return this.getView();
+  }
+
+  /** Re-write the files from the database and signal Nebula (e.g. after the container was recreated). */
+  async reload(): Promise<VpnView> {
+    const r = await row();
+    if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) return this.getView();
+    await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! });
+    await applyConfig();
+    return this.getView();
+  }
+}
+
+export default new VpnService();

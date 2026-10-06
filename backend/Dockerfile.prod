@@ -71,6 +71,10 @@ COPY --chown=nodejs:nodejs . .
 COPY --chown=nodejs:nodejs docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
+# nebula-cert (MIT) for the opt-in VPN module: static binary from the official image,
+# pinned by multi-arch digest (integrity). Dormant unless VPN_ENABLED=true.
+COPY --from=nebulaoss/nebula:1.11.2@sha256:355354d65739b74d4e4949e46c67aefb87a5de05593efdd5441782d5a0a18e9f /nebula-cert /usr/local/bin/nebula-cert
+
 # Environment
 ENV NODE_ENV=production
 ENV PORT=3000

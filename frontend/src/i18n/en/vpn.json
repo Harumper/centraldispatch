@@ -1,0 +1,54 @@
+{
+  "title": "VPN — machines outside the local network",
+  "intro": "The CentralDispatch VPN lets your Traefik instances reach backends on machines OUTSIDE your local network (another site, a server behind NAT), through an encrypted Nebula VPN that CentralDispatch manages. This host is the VPN's meeting point and relay.",
+  "status": {
+    "service": "VPN service",
+    "container": {
+      "running": "Running",
+      "stopped": "Stopped",
+      "absent": "Not started"
+    },
+    "containerAbsentHint": "Start it with: docker compose --profile vpn up -d",
+    "interface": "VPN network interface (nebula1)",
+    "up": "Up",
+    "down": "Down",
+    "unknown": "Unknown",
+    "routesNotMounted": "The host routing table is not mounted in the API container.",
+    "authority": "VPN authority (CA)",
+    "caValidUntil": "Valid until {{date}}",
+    "notGenerated": "Not generated yet",
+    "cdAddress": "CentralDispatch address in the VPN"
+  },
+  "form": {
+    "range": "VPN address range",
+    "rangeHint": "Private range used inside the VPN. It must not overlap your local network nor the Docker networks. Default: 10.88.0.0/16.",
+    "check": "Check the range",
+    "endpoint": "Public endpoint (host:port)",
+    "endpointHint": "The address machines outside your network dial to join the VPN (your public IP or a DNS name, UDP).",
+    "useSuggested": "Use {{endpoint}} (DynHost)",
+    "activate": "Activate the VPN",
+    "activateHint": "Activating generates the VPN authority and the CentralDispatch node, then starts the VPN service.",
+    "reload": "Reload the VPN service"
+  },
+  "prerequisite": "Prerequisite: forward UDP port {{port}} from your router/firewall to this host, otherwise machines outside your network cannot join the VPN.",
+  "preflight": {
+    "ok": "No overlap with the local network or the Docker networks.",
+    "okDockerOnly": "No overlap with the Docker networks (the host routes could not be read).",
+    "problem": {
+      "malformed": "Invalid range: expected an IPv4 range such as 10.88.0.0/16.",
+      "prefix": "The range must be between /8 and /24.",
+      "notPrivate": "The range must be private (10.x, 172.16-31.x or 192.168.x).",
+      "cgnat": "100.64.0.0/10 is reserved for carrier-grade NAT (and used by Tailscale): choose another range."
+    },
+    "conflict": {
+      "host": "Overlaps {{cidr}} on the host ({{name}}).",
+      "docker": "Overlaps the Docker network {{name}} ({{cidr}})."
+    }
+  },
+  "toasts": {
+    "activated": "VPN activated",
+    "saved": "VPN settings saved",
+    "reloaded": "VPN service reloaded",
+    "reloadFailed": "Could not reload the VPN service"
+  }
+}

@@ -31,6 +31,9 @@ COPY . .
 # Make startup script executable
 RUN chmod +x /app/scripts/start.sh
 
+# nebula-cert (MIT) for the opt-in VPN module — same pinned digest as Dockerfile.prod
+COPY --from=nebulaoss/nebula:1.11.2@sha256:355354d65739b74d4e4949e46c67aefb87a5de05593efdd5441782d5a0a18e9f /nebula-cert /usr/local/bin/nebula-cert
+
 # Expose port
 EXPOSE 3000
 

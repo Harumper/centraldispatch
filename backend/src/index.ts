@@ -19,6 +19,7 @@ import { devModeAuth, isDevAutoLoginActive } from './middleware/auth.js';
 import { metricsAuth } from './middleware/metricsAuth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createAppLimiters } from './middleware/rateLimiting.js';
+import { isVpnEnabled } from './utils/features.js';
 
 // Routes
 import authRoutes from './routes/auth.js';
@@ -214,6 +215,12 @@ app.use('/api/container-updates', devModeAuth, containerUpdateRoutes);
 app.use('/api/users', devModeAuth, usersRoutes);
 app.use('/api/errors', devModeAuth, errorRoutes);
 app.use('/api/snapshots', devModeAuth, snapshotsRoutes);
+
+// Opt-in modules: a disabled module is never even imported.
+if (isVpnEnabled()) {
+  const { default: vpnRoutes } = await import('./modules/vpn/vpnRoutes.js');
+  app.use('/api/vpn', devModeAuth, vpnRoutes);
+}
 
 // ===========================================
 // Error Handlers

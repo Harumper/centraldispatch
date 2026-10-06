@@ -125,9 +125,16 @@ services:
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:?DNS_ADMIN_PASSWORD must be set in .env}
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.53}
+      # Opt-in VPN module (Nebula) — also start the "vpn" profile: docker compose --profile vpn up -d
+      VPN_ENABLED: ${VPN_ENABLED:-false}
+      VPN_CONFIG_DIR: /app/vpn
     volumes:
       - traefik_instances:/app/traefik-instances
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
+      # VPN module: files of the CD node, read by the "vpn" container
+      - vpn_config:/app/vpn
+      # VPN module: host routing table (read-only) for the VPN range overlap preflight
+      - /proc/1/net/route:/host/proc/net/route:ro
     ports:
       # Localhost only (debugging): browsers and Prometheus reach the API through the
       # UI's nginx (/api, /metrics, /prometheus-sd), so X-Forwarded-For can't be forged.
@@ -201,6 +208,27 @@ services:
       retries: 3
       start_period: 30s
 
+  # ===========================================
+  # VPN node (opt-in) — Nebula lighthouse + relay of the CentralDispatch VPN
+  # ===========================================
+  # Started only with the "vpn" profile (and VPN_ENABLED=true). Host network: the
+  # nebula1 interface lives on the host, so every Traefik instance and the API reach
+  # the off-LAN machines through the host routing table. The API never creates this
+  # container: it writes /config (vpn_config volume) and sends SIGHUP.
+  # Prerequisite: forward UDP 4242 from your router to this host.
+  vpn:
+    image: nebulaoss/nebula:1.11.2
+    container_name: traefik-manager-vpn
+    profiles: ["vpn"]
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - vpn_config:/config:ro
+
 # ===========================================
 # Networks
 # ===========================================
@@ -219,3 +247,5 @@ volumes:
     name: traefik_manager_instances
   dns_data:
     name: traefik_manager_dns_data
+  vpn_config:
+    name: traefik_manager_vpn_config
