@@ -25,14 +25,22 @@
     "check": "Check the range",
     "endpoint": "Public endpoint (host:port)",
     "endpointHint": "The address machines outside your network dial to join the VPN (your public IP or a DNS name, UDP).",
-    "useSuggested": "Use {{endpoint}} (DynHost)",
+    "useSuggested": "Use {{endpoint}}",
     "activate": "Activate the VPN",
     "activateHint": "Activating generates the VPN authority and the CentralDispatch node, then starts the VPN service.",
     "reload": "Reload the VPN service",
     "rangeLocked_one": "The range is frozen: {{count}} remote backend exists and its machine's certificate carries an address of this range — changing it would invalidate it.",
     "rangeLocked_other": "The range is frozen: {{count}} remote backends exist and their machines' certificates carry addresses of this range — changing it would invalidate them.",
     "endpointChangeWarning_one": "{{count}} existing remote backend keeps the old endpoint until it is created again. Prefer a DNS name that follows your public IP.",
-    "endpointChangeWarning_other": "{{count}} existing remote backends keep the old endpoint until they are created again. Prefer a DNS name that follows your public IP."
+    "endpointChangeWarning_other": "{{count}} existing remote backends keep the old endpoint until they are created again. Prefer a DNS name that follows your public IP.",
+    "checkEndpoint": "Check the endpoint",
+    "suggestionSource": {
+      "host": "A dedicated name on the domain you reach CentralDispatch with.",
+      "hub": "A dedicated name on your ACME hub zone.",
+      "master": "A dedicated name on a domain served by your Master."
+    },
+    "suggestionCreate": "Create it as an A record pointing to your public IP, DNS only (not proxied).",
+    "otherZones": "Other zones:"
   },
   "prerequisite": "Prerequisite: forward UDP port {{port}} from your router/firewall to this host, otherwise machines outside your network cannot join the VPN.",
   "preflight": {
@@ -112,5 +120,13 @@
     "archived": "(archived)",
     "blockedHint": "Detach it from these services first — or cut its VPN access if it is urgent.",
     "blockedArchivedHint": "An archived service still holds its link until it is purged (Services → archived). Detach or purge it first — or cut the VPN access if it is urgent."
+  },
+  "endpointCheck": {
+    "ok": "{{host}} resolves to your public IP ({{publicIp}}). Remember to forward the UDP port to this host.",
+    "mismatch": "{{host}} does not point to your public IP: it resolves to {{resolved}}, your public IP is {{publicIp}}. Machines would dial the wrong address.",
+    "proxied": "{{host}} is proxied (Cloudflare: {{resolved}}) — the VPN's UDP will not pass. Use a DNS-only record pointing to your public IP.",
+    "unresolved": "{{host}} does not resolve (yet). Create an A record pointing to your public IP, DNS only.",
+    "private": "{{host}} resolves to a private address ({{resolved}}), unreachable from the Internet. Point it to your public IP.",
+    "unknownPublicIp": "{{host}} resolves to {{resolved}}, but your public IP could not be determined to compare."
   }
 }

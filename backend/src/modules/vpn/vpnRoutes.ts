@@ -5,13 +5,15 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import vpnService, { VpnSaveError } from './vpnService.js';
-import { SaveVpnSettingsSchema, PreflightSchema } from './vpnSchemas.js';
+import { SaveVpnSettingsSchema, PreflightSchema, EndpointCheckSchema } from './vpnSchemas.js';
+import { checkEndpoint } from './endpointCheck.js';
 
 const router = Router();
 
-router.get('/', requirePermission('settings:read'), async (_req, res) => {
+router.get('/', requirePermission('settings:read'), async (req, res) => {
   try {
-    res.json(await vpnService.getView());
+    // req.hostname: the host the browser used (nginx forwards Host) — the best hint of this server's zone.
+    res.json(await vpnService.getView(req.hostname));
   } catch (error) {
     console.error('[VPN] Read failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read VPN settings' });
@@ -43,6 +45,15 @@ router.put('/', requirePermission('settings:write'), validateBody(SaveVpnSetting
     if (error instanceof VpnSaveError) return res.status(400).json({ error: 'Invalid VPN range', code: error.code, preflight: error.preflight });
     console.error('[VPN] Save failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to save VPN settings' });
+  }
+});
+
+router.post('/endpoint-check', requirePermission('settings:read'), validateBody(EndpointCheckSchema), async (req, res) => {
+  try {
+    res.json(await checkEndpoint((req.body as { endpoint: string }).endpoint));
+  } catch (error) {
+    console.error('[VPN] Endpoint check failed:', (error as Error).message);
+    res.status(500).json({ error: 'Endpoint check failed' });
   }
 });
 

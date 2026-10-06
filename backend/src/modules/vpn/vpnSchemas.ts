@@ -14,6 +14,8 @@ export const SaveVpnSettingsSchema = z.object({
 
 export const PreflightSchema = z.object({ cidr: z.string().trim().min(1).max(18) }).strict();
 
+export const EndpointCheckSchema = z.object({ endpoint }).strict();
+
 /** Remote backend: its name is also the Nebula cert name of its machine — conservative charset. */
 export const RemoteBackendCreateSchema = z.object({
   name: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/, 'Letters, digits, dot, dash or underscore (max 63)'),

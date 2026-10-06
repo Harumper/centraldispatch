@@ -19,7 +19,10 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
     upsert: async () => { if (!row.id) row = { id: 'vpn', cidr: '10.88.0.0/16', publicEndpoint: null }; return row; },
     update: async ({ data }: { data: Record<string, unknown> }) => { updates.push(data); row = { ...row, ...data }; return row; },
   },
-  dynHostConfig: { findFirst: async () => ({ hostname: 'home.example.test' }) },
+  // E1: the suggestion comes from this server's zones, never from a DynHost.
+  dynHostConfig: { findFirst: async () => ({ hostname: 'other-domain.test' }) },
+  appSettings: { findUnique: async () => ({ acmeDelegationZone: null }) },
+  domain: { findMany: async () => [{ name: 'example.test' }] },
   backend: { count: async () => machines.live },
 } }));
 jest.unstable_mockModule('../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
@@ -72,10 +75,11 @@ describe('VPN socle service', () => {
     expect(applyConfig).not.toHaveBeenCalled();
   });
 
-  it('the view never carries key material; suggests the DynHost name as endpoint', async () => {
+  it('the view never carries key material; suggests a DEDICATED vpn.<zone> endpoint (not the DynHost)', async () => {
     const view = await vpnService.getView();
     expect(JSON.stringify(view)).not.toMatch(/PRIVATE|caKey|nodeKey|CA-CERT/);
-    expect(view.suggestedEndpoint).toBe('home.example.test:4242');
+    expect(view.suggestedEndpoint).toBe('vpn.example.test:4242');
+    expect(view.suggestionSource).toBe('master');
   });
 
   it('range LOCKED once a remote backend exists (its machine cert carries the address); same range still saves', async () => {

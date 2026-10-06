@@ -7,7 +7,10 @@ export type VpnContainerState = 'running' | 'stopped' | 'absent';
 export interface VpnView {
   cidr: string;
   publicEndpoint: string | null;
+  /** A DEDICATED vpn.<zone>:port on this server's zone — a DNS record to create (DNS only). */
   suggestedEndpoint: string | null;
+  suggestionSource: 'host' | 'hub' | 'master' | null;
+  endpointAlternatives: string[];
   initialized: boolean;
   caExpiresAt: string | null;
   nodeAddress: string | null;
@@ -32,7 +35,18 @@ export const vpnApi = {
   save: (body: { cidr: string; publicEndpoint: string | null }): Promise<VpnView> => api.put('/vpn', body).then((r) => r.data),
   preflight: (cidr: string): Promise<VpnPreflight> => api.post('/vpn/preflight', { cidr }).then((r) => r.data),
   reload: (): Promise<VpnView> => api.post('/vpn/reload').then((r) => r.data),
+  checkEndpoint: (endpoint: string): Promise<EndpointCheck> => api.post('/vpn/endpoint-check', { endpoint }).then((r) => r.data),
 };
+
+export type EndpointVerdict = 'ok' | 'mismatch' | 'proxied' | 'unresolved' | 'private' | 'unknownPublicIp';
+export interface EndpointCheck {
+  host: string;
+  port: number;
+  resolved: string[];
+  publicIp: string | null;
+  proxy: 'cloudflare' | null;
+  verdict: EndpointVerdict;
+}
 
 /** Remote backends — the machine behind one is internal; everything goes through /api/vpn/backends. */
 export type VpnState = 'PENDING' | 'ACTIVE' | 'REVOKED';

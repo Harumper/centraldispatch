@@ -15,6 +15,7 @@ import { applyConfig, containerState, type ContainerState } from './vpnContainer
 import { readHostRoutes } from './hostRoutes.js';
 import { parseCidr, formatCidr, cdNodeAddress, overlaps } from './cidr.js';
 import { runPreflight, type PreflightResult } from './preflight.js';
+import { suggestEndpoint, type ZoneSource } from './endpointZone.js';
 import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, NEBULA_LISTEN_PORT } from './vpnConstants.js';
 
 const ID = 'vpn';
@@ -22,7 +23,11 @@ const ID = 'vpn';
 export interface VpnView {
   cidr: string;
   publicEndpoint: string | null;
+  /** A DEDICATED vpn.<zone>:port on this server's own zone (E1) — to create, never an existing DynHost. */
   suggestedEndpoint: string | null;
+  suggestionSource: ZoneSource | null;
+  /** Other zones CD knows, as vpn.<zone>:port (when the guess is ambiguous). */
+  endpointAlternatives: string[];
   initialized: boolean;
   caExpiresAt: Date | null;
   nodeAddress: string | null;
@@ -49,11 +54,6 @@ async function row() {
   return prisma.vpnSettings.upsert({ where: { id: ID }, update: {}, create: { id: ID, cidr: DEFAULT_VPN_CIDR } });
 }
 
-/** Default public endpoint: the first enabled DynHost name (CD already keeps it pointed at the WAN IP). */
-async function suggestedEndpoint(): Promise<string | null> {
-  const dyn = await prisma.dynHostConfig.findFirst({ where: { enabled: true }, select: { hostname: true }, orderBy: { createdAt: 'asc' } });
-  return dyn ? `${dyn.hostname}:${NEBULA_LISTEN_PORT}` : null;
-}
 
 async function interfaceUp(cidr: string): Promise<boolean | null> {
   const routes = await readHostRoutes();
@@ -72,13 +72,14 @@ async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[]
 }
 
 class VpnService {
-  async getView(): Promise<VpnView> {
+  async getView(hostHint?: string | null): Promise<VpnView> {
     const r = await row();
     const [container, up, suggested, remoteCount] = await Promise.all([
-      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestedEndpoint(), remoteBackendCount(),
+      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestEndpoint(hostHint), remoteBackendCount(),
     ]);
     return {
-      cidr: r.cidr, publicEndpoint: r.publicEndpoint, suggestedEndpoint: suggested, initialized: !!(r.caCert && r.nodeCert),
+      cidr: r.cidr, publicEndpoint: r.publicEndpoint, suggestedEndpoint: suggested?.endpoint ?? null, suggestionSource: suggested?.source ?? null,
+      endpointAlternatives: suggested?.alternatives.filter((a) => a !== suggested.endpoint) ?? [], initialized: !!(r.caCert && r.nodeCert),
       caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
       listenPort: NEBULA_LISTEN_PORT, container, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
     };

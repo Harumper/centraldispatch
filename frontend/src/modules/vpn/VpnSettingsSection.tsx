@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ShieldCheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { INPUT_CLASS, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
-import { vpnApi, type VpnPreflight } from './vpnApi';
+import { vpnApi, type VpnPreflight, type EndpointCheck } from './vpnApi';
+import EndpointCheckResult from './EndpointCheckResult';
 import VpnStatusCard from './VpnStatusCard';
 
 type ApiError = { response?: { data?: { error?: string; preflight?: VpnPreflight } } };
@@ -37,12 +38,15 @@ export default function VpnSettingsSection() {
   const [cidr, setCidr] = useState('');
   const [endpoint, setEndpoint] = useState('');
   const [preflight, setPreflight] = useState<VpnPreflight | null>(null);
+  const [endpointCheck, setEndpointCheck] = useState<EndpointCheck | null>(null);
 
   useEffect(() => {
     if (view) { setCidr(view.cidr); setEndpoint(view.publicEndpoint ?? ''); }
   }, [view]);
 
   const check = useMutation({ mutationFn: () => vpnApi.preflight(cidr.trim()), onSuccess: setPreflight });
+  const checkEp = useMutation({ mutationFn: (ep: string) => vpnApi.checkEndpoint(ep), onSuccess: setEndpointCheck, onError: () => toast.error(t('common:errors.generic')) });
+  const applyEndpoint = (ep: string) => { setEndpoint(ep); setEndpointCheck(null); checkEp.mutate(ep); };
   const save = useMutation({
     mutationFn: () => vpnApi.save({ cidr: cidr.trim(), publicEndpoint: endpoint.trim() || null }),
     onSuccess: (next) => {
@@ -92,16 +96,31 @@ export default function VpnSettingsSection() {
 
         <div>
           <label htmlFor="vpn-endpoint" className="block text-sm text-content-secondary mb-1">{t('vpn:form.endpoint')}</label>
-          <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedEndpoint ?? 'vpn.example.com:4242'}
-            onChange={(e) => setEndpoint(e.target.value)} />
+          <div className="flex gap-2">
+            <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedEndpoint ?? 'vpn.example.com:4242'}
+              onChange={(e) => { setEndpoint(e.target.value); setEndpointCheck(null); }} />
+            <button type="button" className={BTN_SECONDARY} disabled={!/^[A-Za-z0-9.-]+:\d{1,5}$/.test(endpoint.trim()) || checkEp.isPending}
+              onClick={() => checkEp.mutate(endpoint.trim())}>{t('vpn:form.checkEndpoint')}</button>
+          </div>
           <p className="text-xs text-content-muted mt-1">{t('vpn:form.endpointHint')}</p>
+          {endpointCheck && <div className="mt-2"><EndpointCheckResult result={endpointCheck} /></div>}
           {view.remoteBackendCount > 0 && endpoint.trim() !== (view.publicEndpoint ?? '') && (
             <p className="text-xs text-amber-300 mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
           )}
           {view.suggestedEndpoint && endpoint.trim() !== view.suggestedEndpoint && (
-            <button type="button" className="text-xs text-primary-400 hover:underline mt-1" onClick={() => setEndpoint(view.suggestedEndpoint!)}>
-              {t('vpn:form.useSuggested', { endpoint: view.suggestedEndpoint })}
-            </button>
+            <div className="mt-2 text-xs text-content-muted space-y-1" data-testid="vpn-endpoint-suggestion">
+              <button type="button" className="text-primary-400 hover:underline" onClick={() => applyEndpoint(view.suggestedEndpoint!)}>
+                {t('vpn:form.useSuggested', { endpoint: view.suggestedEndpoint })}
+              </button>
+              <p>{t(`vpn:form.suggestionSource.${view.suggestionSource ?? 'master'}`)} {t('vpn:form.suggestionCreate')}</p>
+              {view.endpointAlternatives.length > 0 && (
+                <p>{t('vpn:form.otherZones')}{' '}
+                  {view.endpointAlternatives.map((a) => (
+                    <button key={a} type="button" className="text-primary-400 hover:underline mr-2" onClick={() => applyEndpoint(a)}>{a}</button>
+                  ))}
+                </p>
+              )}
+            </div>
           )}
         </div>
 

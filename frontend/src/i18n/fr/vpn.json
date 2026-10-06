@@ -25,14 +25,22 @@
     "check": "Vérifier la plage",
     "endpoint": "Point d'accès public (hôte:port)",
     "endpointHint": "L'adresse que les machines hors de votre réseau contactent pour rejoindre le VPN (votre IP publique ou un nom DNS, en UDP).",
-    "useSuggested": "Utiliser {{endpoint}} (DynHost)",
+    "useSuggested": "Utiliser {{endpoint}}",
     "activate": "Activer le VPN",
     "activateHint": "L'activation génère l'autorité du VPN et le nœud CentralDispatch, puis démarre le service VPN.",
     "reload": "Recharger le service VPN",
     "rangeLocked_one": "La plage est figée : {{count}} backend distant existe et le certificat de sa machine porte une adresse de cette plage — la changer l'invaliderait.",
     "rangeLocked_other": "La plage est figée : {{count}} backends distants existent et les certificats de leurs machines portent des adresses de cette plage — la changer les invaliderait.",
     "endpointChangeWarning_one": "{{count}} backend distant existant garde l'ancien point d'accès tant qu'il n'est pas recréé. Préférez un nom DNS qui suit votre IP publique.",
-    "endpointChangeWarning_other": "{{count}} backends distants existants gardent l'ancien point d'accès tant qu'ils ne sont pas recréés. Préférez un nom DNS qui suit votre IP publique."
+    "endpointChangeWarning_other": "{{count}} backends distants existants gardent l'ancien point d'accès tant qu'ils ne sont pas recréés. Préférez un nom DNS qui suit votre IP publique.",
+    "checkEndpoint": "Vérifier le point d'accès",
+    "suggestionSource": {
+      "host": "Un nom dédié sur le domaine par lequel vous joignez CentralDispatch.",
+      "hub": "Un nom dédié sur votre zone hub ACME.",
+      "master": "Un nom dédié sur un domaine servi par votre Master."
+    },
+    "suggestionCreate": "Créez-le en enregistrement A vers votre IP publique, en DNS seul (non proxifié).",
+    "otherZones": "Autres zones :"
   },
   "prerequisite": "Prérequis : redirigez le port UDP {{port}} de votre box/pare-feu vers cet hôte, sinon les machines hors de votre réseau ne pourront pas rejoindre le VPN.",
   "preflight": {
@@ -112,5 +120,13 @@
     "archived": "(archivé)",
     "blockedHint": "Détachez-le d'abord de ces services — ou coupez son accès VPN si c'est urgent.",
     "blockedArchivedHint": "Un service archivé garde son lien tant qu'il n'est pas purgé (Services → archivés). Détachez-le ou purgez-le d'abord — ou coupez l'accès VPN si c'est urgent."
+  },
+  "endpointCheck": {
+    "ok": "{{host}} résout vers votre IP publique ({{publicIp}}). Pensez à rediriger le port UDP vers cet hôte.",
+    "mismatch": "{{host}} ne pointe pas vers votre IP publique : il résout vers {{resolved}}, votre IP publique est {{publicIp}}. Les machines contacteraient la mauvaise adresse.",
+    "proxied": "{{host}} est proxifié (Cloudflare : {{resolved}}) — l'UDP du VPN ne passera pas. Utilisez un enregistrement DNS seul vers votre IP publique.",
+    "unresolved": "{{host}} ne résout pas (encore). Créez un enregistrement A vers votre IP publique, en DNS seul.",
+    "private": "{{host}} résout vers une adresse privée ({{resolved}}), injoignable depuis Internet. Faites-le pointer vers votre IP publique.",
+    "unknownPublicIp": "{{host}} résout vers {{resolved}}, mais votre IP publique n'a pas pu être déterminée pour comparer."
   }
 }
