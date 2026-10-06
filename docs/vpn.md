@@ -72,8 +72,16 @@ Noise protocol, NAT traversal built in).
 
    This is the only port the VPN needs.
 
-4. **On each remote machine**: Linux with systemd (amd64 or arm64), root or sudo, and outbound
-   Internet access (it downloads Nebula from GitHub and dials your endpoint over UDP).
+4. **CentralDispatch reachable over HTTPS from the remote machine, during enrollment.** The
+   machine fetches its install script and certificate from CentralDispatch's own address: the
+   first **HTTPS** one among the address you are using in your browser and `FRONTEND_URL`
+   (whose default is the LAN `http://` address), else the address you are using. So open
+   CentralDispatch through its public HTTPS address to enroll, or set `FRONTEND_URL` to it; the
+   wizard warns when the link is plain HTTP or a local address a machine outside your network
+   cannot reach.
+
+5. **On each remote machine**: Linux with systemd (amd64 or arm64), root or sudo, `curl`, and
+   outbound Internet access (it downloads Nebula from GitHub and dials your endpoint over UDP).
 
 ## Configure the VPN (Settings → VPN)
 
@@ -99,18 +107,30 @@ possible, but existing remote backends keep the old endpoint until they are crea
 
 1. **Name** the backend (it is also its machine's name in the VPN).
 2. CentralDispatch **creates the backend** right away (state *waiting for the machine*) and
-   shows **one command** to copy.
-3. **Run that command on the remote machine** (as root or with sudo). It downloads Nebula
-   (pinned version, checksum verified), writes its configuration and certificate under
-   `/etc/nebula`, installs a systemd service and joins the VPN. It never calls CentralDispatch
-   back.
+   shows **one short command** to copy:
+
+   ```bash
+   curl -fsSL "https://cd.example.com/api/vpn/enroll?token=…" | sh
+   ```
+
+   Its link is **single-use and valid 10 minutes**. **View the script** shows exactly what the
+   link serves, for inspection before you run it — it holds no secret.
+3. **Run that command on the remote machine as root** (or `| sudo sh`). The script checks root,
+   systemd and the architecture, downloads Nebula (pinned version, checksum verified), and only
+   then fetches the machine's certificate and key — signed at that moment, served once — writes
+   them under `/etc/nebula`, installs a systemd service and joins the VPN. A failed check (not
+   root, wrong architecture…) does not use up the link.
 4. The wizard **waits for the machine** and shows when it has joined.
 5. **Optionally test a service port**: it checks that the service answers on the machine's
    VPN address.
 
+If the link expired or the install failed, **Relaunch** gives a new link (the previous one stops
+working; a certificate fetched by an earlier link is revoked when the new one is fetched).
+
 You can leave the wizard at any time after step 2 — **Finish without waiting**: the backend
 already exists, shows *VPN · waiting*, turns *VPN · connected* as soon as the machine joins,
-and can be deleted from its **VPN** tab.
+and can be deleted from its **VPN** tab. While it waits, that tab also offers a **new
+enrollment command**.
 
 Then use the backend like any other: attach it to a service on the port the service listens
 on, add a route, and Traefik serves it through the VPN.
@@ -153,9 +173,12 @@ sudo systemctl daemon-reload
 
 ## Security notes
 
-- **The enrollment command contains the machine's private key.** It is shown **once** and
-  never stored — CentralDispatch keeps only the certificate's fingerprint. Copy it straight
-  into your own SSH session on that machine; treat it like an SSH private key.
+- **Just-in-time enrollment.** The pasted command carries no key: only a single-use link
+  (256-bit random token, 10 minutes; only its hash is stored). The public endpoint
+  `/api/vpn/enroll` answers **only** for a live link — anything else (unknown, expired, used,
+  revoked machine) gets the same plain 404, so there is no permanent surface — and it is
+  rate-limited. The machine's key is signed when the machine fetches it and never stored.
+  Serve CentralDispatch over HTTPS: that fetch carries the key.
 - **The VPN authority's private key** is stored encrypted (`ENCRYPTION_KEY`), like the DNS
   credentials, and never leaves the API.
 - **Isolation**: the CentralDispatch side accepts **no connection initiated by a remote

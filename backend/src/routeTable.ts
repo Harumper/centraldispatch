@@ -70,7 +70,9 @@ export const PROTECTED_MOUNTS: Mount[] = [
 ];
 
 /** Opt-in modules (session-authenticated), loaded only when their flag is on. */
-export const MODULE_MOUNTS: Array<{ prefix: string; flag: 'vpn' | 'delegation'; load: () => Promise<{ router: Router; startBackground?: () => void }> }> = [
+/** A module may also expose PUBLIC routes (no session): mounted under its prefix, before its protected router. */
+export interface ModuleExports { router: Router; publicRoutes?: Mount[]; startBackground?: () => void }
+export const MODULE_MOUNTS: Array<{ prefix: string; flag: 'vpn' | 'delegation'; load: () => Promise<ModuleExports> }> = [
   { prefix: '/api/vpn', flag: 'vpn', load: () => import('./modules/vpn/vpnModule.js') },
   { prefix: '/api/delegation', flag: 'delegation', load: () => import('./modules/delegation/delegationModule.js') },
 ];

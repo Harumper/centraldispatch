@@ -2,14 +2,14 @@
 /**
  * INTERNAL machine layer of the VPN module (F1): a machine is never managed on its own —
  * it is the hidden 1-1 detail of a remote backend (remoteBackendService). This service
- * prepares enrollments (address + cert + one-time command), revokes certificates, and
+ * reserves addresses, signs a machine's cert when it fetches it (JIT), revokes certificates, and
  * runs the presence detection that feeds the remote backends' reachability.
  */
 import prisma from '../../config/database.js';
 import { decrypt } from '../../utils/encryption.js';
 import { signCert, certInfo } from './nebulaCert.js';
 import { buildMachineConfig } from './machineConfig.js';
-import { buildEnrollCommand } from './enrollCommand.js';
+import type { MachineFiles } from './enrollCommand.js';
 import { probeMachine } from './machineProbe.js';
 import { parseCidr, allocateHostIp } from './cidr.js';
 import vpnService from './vpnService.js';
@@ -29,34 +29,48 @@ export const STATE_ERROR = {
   REVOKED: 'VPN: access cut',
 } as const;
 
-export interface PreparedEnrollment {
-  meshIp: string;
-  certFingerprint: string;
-  certExpiresAt: Date;
-  /** One-time: carries the machine's private key. Never stored. */
-  command: string;
-}
+interface NodeForBundle { id: string; name: string; meshIp: string; certFingerprint: string | null }
 
 class MachineService {
-  /** Allocate the next VPN address and sign a cert — writes nothing (the caller persists). */
-  async prepareEnrollment(name: string): Promise<PreparedEnrollment> {
+  private async readyVpn() {
     const vpn = await prisma.vpnSettings.findUnique({ where: { id: 'vpn' } });
     if (!vpn?.caCert || !vpn.caKeyEnc || !vpn.nodeAddress) throw new MachineError('VPN_NOT_READY');
     if (!vpn.publicHost) throw new MachineError('NO_ENDPOINT');
+    return { ...vpn, caCert: vpn.caCert, caKeyEnc: vpn.caKeyEnc, nodeAddress: vpn.nodeAddress, publicHost: vpn.publicHost };
+  }
+
+  /** Reserve the next VPN address — no cert yet: it is signed when the machine fetches it. */
+  async allocate(): Promise<string> {
+    const vpn = await this.readyVpn();
+    const range = parseCidr(vpn.cidr)!;
+    const used = (await prisma.meshNode.findMany({ select: { meshIp: true } })).map((m) => m.meshIp);
+    const meshIp = allocateHostIp(range, [vpn.nodeAddress.split('/')[0], ...used]);
+    if (!meshIp) throw new MachineError('RANGE_FULL');
+    return meshIp;
+  }
+
+  /**
+   * Sign the machine's cert at fetch time and return its files (served once, never stored).
+   * A previously fetched cert of the same machine (relaunch) is blocklisted: one live cert per machine.
+   */
+  async issueBundle(node: NodeForBundle): Promise<MachineFiles> {
+    const vpn = await this.readyVpn();
     const range = parseCidr(vpn.cidr)!;
     const cdIp = vpn.nodeAddress.split('/')[0];
-    const used = (await prisma.meshNode.findMany({ select: { meshIp: true } })).map((m) => m.meshIp);
-    const meshIp = allocateHostIp(range, [cdIp, ...used]);
-    if (!meshIp) throw new MachineError('RANGE_FULL');
     const ca = { certPem: vpn.caCert, keyPem: decrypt(vpn.caKeyEnc)! };
-    const signed = await signCert({ name, address: `${meshIp}/${range.prefix}`, groups: [MACHINE_GROUP], duration: NODE_DURATION, ca });
+    const signed = await signCert({ name: node.name, address: `${node.meshIp}/${range.prefix}`, groups: [MACHINE_GROUP], duration: NODE_DURATION, ca });
     const info = await certInfo(signed.certPem);
-    const command = buildEnrollCommand({
-      name, caCert: vpn.caCert, cert: signed.certPem, key: signed.keyPem,
+    const blocklist = node.certFingerprint ? [...new Set([...(vpn.blocklist ?? []), node.certFingerprint])] : null;
+    await prisma.$transaction([
+      prisma.meshNode.update({ where: { id: node.id }, data: { certFingerprint: info.fingerprint, certExpiresAt: info.notAfter } }),
+      ...(blocklist ? [prisma.vpnSettings.update({ where: { id: 'vpn' }, data: { blocklist } })] : []),
+    ]);
+    if (blocklist) await vpnService.reload().catch((e) => console.error('[VPN] Previous cert blocklisted but Nebula not signalled:', (e as Error).message));
+    return {
+      caCert: vpn.caCert, cert: signed.certPem, key: signed.keyPem,
       // Derived, never typed: the public host (settings) + the real public port (.env).
       config: buildMachineConfig({ lighthouseIp: cdIp, endpoint: `${vpn.publicHost}:${publicPort()}` }),
-    });
-    return { meshIp, certFingerprint: info.fingerprint, certExpiresAt: info.notAfter, command };
+    };
   }
 
   /** Blocklist the machine's cert and reload Nebula (its tunnel is torn down). Idempotent. */
@@ -64,7 +78,8 @@ class MachineService {
     const node = await prisma.meshNode.findUnique({ where: { id: meshNodeId } });
     if (!node || node.status === 'REVOKED') return;
     const vpn = await prisma.vpnSettings.findUnique({ where: { id: 'vpn' }, select: { blocklist: true } });
-    const blocklist = [...new Set([...(vpn?.blocklist ?? []), node.certFingerprint])];
+    // A machine that never fetched its cert has nothing to blocklist (its window is dropped with it).
+    const blocklist = [...new Set([...(vpn?.blocklist ?? []), ...(node.certFingerprint ? [node.certFingerprint] : [])])];
     await prisma.$transaction([
       prisma.vpnSettings.update({ where: { id: 'vpn' }, data: { blocklist } }),
       prisma.meshNode.update({ where: { id: meshNodeId }, data: { status: 'REVOKED', revokedAt: new Date() } }),

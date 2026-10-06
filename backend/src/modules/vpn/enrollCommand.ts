@@ -1,39 +1,52 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * The one-command enrollment (variant A): a self-contained installer, base64-wrapped so it
- * pastes as ONE line. It installs the pinned Nebula (checksum verified), writes /etc/nebula
- * (0600) and a systemd unit, then joins the VPN. It never calls CentralDispatch back: the
- * machine may not reach it. The private key travels inside — shown once, never stored.
+ * Just-in-time enrollment. The admin pastes ONE short line:
+ *   curl -fsSL "<CD>/api/vpn/enroll?token=<token>" | sh
+ * The link serves the install script below — POSIX sh (dash-safe), NO secret in it, and
+ * fetching it consumes nothing. The script checks root/systemd/arch, installs the pinned
+ * Nebula (checksum verified), and only THEN fetches the bundle (CA cert, the machine's cert
+ * and key, config), which closes the single-use session. The key is signed for that fetch
+ * and never stored, so a failed prerequisite never burns the link.
  */
 import { NEBULA_VERSION, NEBULA_SHA256 } from './vpnConstants.js';
 
-export interface MachineBundle { name: string; caCert: string; cert: string; key: string; config: string }
+export interface MachineFiles { caCert: string; cert: string; key: string; config: string }
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
+/** Only URL-safe characters ever reach the script (base URL is admin-side, token is base64url). */
+const shellSafe = (s: string) => s.replace(/[^A-Za-z0-9._~:/?#=&%+-]/g, '');
 
-export function buildInstallScript(b: MachineBundle): string {
+export const enrollUrl = (baseUrl: string, token: string) => `${shellSafe(baseUrl)}/api/vpn/enroll?token=${shellSafe(token)}`;
+const bundleUrl = (baseUrl: string, token: string) => `${shellSafe(baseUrl)}/api/vpn/enroll/bundle?token=${shellSafe(token)}`;
+
+/** The one line to paste on the machine. */
+export const buildEnrollCommand = (baseUrl: string, token: string) => `curl -fsSL "${enrollUrl(baseUrl, token)}" | sh`;
+
+export function buildInstallScript({ name, baseUrl, token }: { name: string; baseUrl: string; token: string }): string {
   return `#!/bin/sh
-# CentralDispatch VPN — enrollment of "${b.name.replace(/[^A-Za-z0-9._-]/g, '')}" (Nebula ${NEBULA_VERSION})
+# CentralDispatch VPN — enrollment of "${name.replace(/[^A-Za-z0-9._-]/g, '')}" (Nebula ${NEBULA_VERSION})
+# No secret in this script: the machine's certificate and key are fetched at the very end,
+# once, from a single-use link valid 10 minutes.
 set -eu
-[ "$(id -u)" = 0 ] || { echo "Run as root (sudo)." >&2; exit 1; }
-command -v systemctl >/dev/null 2>&1 || { echo "systemd is required." >&2; exit 1; }
+fail() { echo "$*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || fail "Run as root: curl -fsSL \\"${enrollUrl(baseUrl, token)}\\" | sudo sh"
+command -v systemctl >/dev/null 2>&1 || fail "systemd is required."
+for c in curl tar sha256sum base64 install; do command -v "$c" >/dev/null 2>&1 || fail "Missing command: $c"; done
 case "$(uname -m)" in
   x86_64|amd64) ARCH=amd64; SUM=${NEBULA_SHA256.amd64} ;;
   aarch64|arm64) ARCH=arm64; SUM=${NEBULA_SHA256.arm64} ;;
-  *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+  *) fail "Unsupported architecture: $(uname -m)" ;;
 esac
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-URL="https://github.com/slackhq/nebula/releases/download/v${NEBULA_VERSION}/nebula-linux-$ARCH.tar.gz"
-if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$TMP/n.tgz" "$URL"; else wget -qO "$TMP/n.tgz" "$URL"; fi
-echo "$SUM  $TMP/n.tgz" | sha256sum -c - >/dev/null || { echo "Checksum mismatch: aborting." >&2; exit 1; }
+curl -fsSL -o "$TMP/n.tgz" "https://github.com/slackhq/nebula/releases/download/v${NEBULA_VERSION}/nebula-linux-$ARCH.tar.gz"
+echo "$SUM  $TMP/n.tgz" | sha256sum -c - >/dev/null || fail "Checksum mismatch: aborting."
 tar -xzf "$TMP/n.tgz" -C "$TMP" nebula
 install -m 0755 "$TMP/nebula" /usr/local/bin/nebula
 umask 077
 mkdir -p /etc/nebula && chmod 0700 /etc/nebula
-echo '${b64(b.caCert)}' | base64 -d > /etc/nebula/ca.crt
-echo '${b64(b.cert)}' | base64 -d > /etc/nebula/host.crt
-echo '${b64(b.key)}' | base64 -d > /etc/nebula/host.key
-echo '${b64(b.config)}' | base64 -d > /etc/nebula/config.yml
+curl -fsSL -o "$TMP/bundle.sh" "${bundleUrl(baseUrl, token)}" \\
+  || fail "Could not fetch the certificate: the link has expired or was already used. Relaunch the enrollment in CentralDispatch."
+sh "$TMP/bundle.sh"
 chmod 0600 /etc/nebula/*
 cat > /etc/systemd/system/nebula.service <<'UNIT'
 [Unit]
@@ -56,10 +69,10 @@ echo "Joined the CentralDispatch VPN (Nebula ${NEBULA_VERSION})."
 `;
 }
 
-/** One line to paste on the machine (root or sudo). */
-export function buildEnrollCommand(b: MachineBundle): string {
-  // Root shells without sudo (minimal images) run it directly.
-  return `echo '${b64(buildInstallScript(b))}' | base64 -d | { [ "$(id -u)" = 0 ] && sh || sudo sh; }`;
+/** Served once, to the install script: writes the machine's files (base64 → no quoting concern). */
+export function buildBundle(f: MachineFiles): string {
+  const put = (content: string, file: string) => `printf '%s' '${b64(content)}' | base64 -d > /etc/nebula/${file}`;
+  return ['set -eu', put(f.caCert, 'ca.crt'), put(f.cert, 'host.crt'), put(f.key, 'host.key'), put(f.config, 'config.yml'), ''].join('\n');
 }
 
 /** Shown after a revocation: removes Nebula from the machine (the cert is already refused). */

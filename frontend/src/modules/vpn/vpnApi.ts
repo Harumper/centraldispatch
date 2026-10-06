@@ -60,9 +60,16 @@ export interface RemoteState {
   state: VpnState;
   meshIp: string;
   lastSeenAt: string | null;
-  certExpiresAt: string;
+  /** Null until the machine has fetched its certificate (just-in-time enrollment). */
+  certExpiresAt: string | null;
   revokedAt: string | null;
+  enrollment: EnrollWindow | null;
 }
+
+/** A just-in-time enrollment window (single use, 10 min). */
+export interface EnrollWindow { status: 'PENDING' | 'USED' | 'EXPIRED'; expiresAt: string; usedAt: string | null }
+/** What the admin pastes (short), the exact script the link serves (no secret in it), and when it stops working. */
+export interface Enrollment { command: string; script: string; expiresAt: string }
 
 export interface RemotePortTest {
   state: VpnState;
@@ -74,9 +81,11 @@ export interface RemotePortTest {
 export interface BlockingService { id: string; name: string; archived: boolean }
 
 export const remoteApi = {
-  /** Creates the backend (pending) and returns the copy-once command (machine private key). */
-  enroll: (body: { name: string; description?: string | null }): Promise<{ backend: { id: string; name: string; host: string }; command: string }> =>
+  /** Creates the backend (pending) and opens its enrollment window. */
+  enroll: (body: { name: string; description?: string | null }): Promise<{ backend: { id: string; name: string; host: string }; enrollment: Enrollment }> =>
     api.post('/vpn/backends', body).then((r) => r.data),
+  /** A new window for a machine that has not joined (the previous link stops working). */
+  relaunch: (id: string): Promise<Enrollment> => api.post(`/vpn/backends/${id}/enrollment`).then((r) => r.data),
   state: (id: string): Promise<RemoteState> => api.get(`/vpn/backends/${id}`).then((r) => r.data),
   check: (id: string): Promise<RemoteState> => api.post(`/vpn/backends/${id}/check`).then((r) => r.data),
   test: (id: string, port: number): Promise<RemotePortTest> => api.post(`/vpn/backends/${id}/test`, { port }).then((r) => r.data),

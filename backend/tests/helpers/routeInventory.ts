@@ -49,6 +49,10 @@ export async function listAllRoutes(): Promise<string[]> {
   const table = await import('../../src/routeTable.js');
   const out: string[] = [];
   for (const m of [...table.TOKEN_MOUNTS, ...table.PUBLIC_MOUNTS, ...table.PROTECTED_MOUNTS]) walk((m.router as unknown as { stack: Layer[] }).stack, m.prefix, out);
-  for (const m of table.MODULE_MOUNTS) walk(((await m.load()).router as unknown as { stack: Layer[] }).stack, m.prefix, out);
+  for (const m of table.MODULE_MOUNTS) {
+    const mod = await m.load();
+    for (const pub of mod.publicRoutes ?? []) walk((pub.router as unknown as { stack: Layer[] }).stack, `${m.prefix}${pub.prefix}`, out);
+    walk((mod.router as unknown as { stack: Layer[] }).stack, m.prefix, out);
+  }
   return [...new Set(out)].sort();
 }

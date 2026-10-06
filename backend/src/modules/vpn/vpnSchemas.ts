@@ -16,9 +16,20 @@ export const EndpointCheckSchema = z.object({ host: publicHost }).strict();
 
 /** Remote backend: its name is also the Nebula cert name of its machine — conservative charset. */
 export const RemoteBackendCreateSchema = z.object({
-  name: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/, 'Letters, digits, dot, dash or underscore (max 63)'),
+  name: z.string().trim().refine((n) => remoteNameProblem(n) === null, 'Letters, digits, dot, dash or underscore (max 63)'),
   description: z.string().trim().max(500).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
 }).strict();
 
 export const RemoteTestSchema = z.object({ port: z.number().int().min(1).max(65535) }).strict();
+
+/** Why a remote backend name is refused — the client shows it under the field (never a bare 400). */
+export type NameProblem = 'EMPTY' | 'TOO_LONG' | 'BAD_START' | 'BAD_CHARS';
+export function remoteNameProblem(raw: unknown): NameProblem | null {
+  const name = typeof raw === 'string' ? raw.trim() : '';
+  if (!name) return 'EMPTY';
+  if (name.length > 63) return 'TOO_LONG';
+  if (!/^[A-Za-z0-9]/.test(name)) return 'BAD_START';
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) return 'BAD_CHARS';
+  return null;
+}

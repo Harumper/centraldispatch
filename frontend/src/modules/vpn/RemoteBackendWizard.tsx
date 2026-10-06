@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Backend wizard, REMOTE branch (VPN module, lazy). Enrollment is a step: name → the
- * backend is created (pending) and the copy-once command is shown → wait for the machine
- * to join → optional port test. Leaving at any point after enrolling is fine: the backend
- * exists, shows « VPN · pending » and can be deleted.
+ * backend is created (pending) and a short single-use command is shown (just-in-time window,
+ * relaunchable) → wait for the machine to join → optional port test. Leaving at any point
+ * after enrolling is fine: the backend exists, shows « VPN · pending » and can be deleted.
  */
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { ClipboardDocumentIcon, ExclamationTriangleIcon, CheckCircleIcon, XCircleIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, XCircleIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { INPUT_CLASS, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
-import { copyText } from '../../lib/clipboard';
-import { vpnApi, remoteApi, type RemotePortTest } from './vpnApi';
+import { vpnApi, remoteApi, type RemotePortTest, type Enrollment } from './vpnApi';
+import EnrollmentWindow from './EnrollmentWindow';
 
-type ApiError = { response?: { data?: { code?: string } } };
-interface Enrolled { id: string; name: string; meshIp: string; command: string }
+type ApiError = { response?: { data?: { code?: string; reason?: string } } };
+interface Enrolled { id: string; name: string; meshIp: string; enrollment: Enrollment }
 
 function PortTest({ backendId }: { backendId: string }) {
   const { t } = useTranslation('vpn');
@@ -44,23 +44,17 @@ function PortTest({ backendId }: { backendId: string }) {
 
 function CommandStep({ enrolled, onDone }: { enrolled: Enrolled; onDone: (id: string) => void }) {
   const { t } = useTranslation('vpn');
+  const [enrollment, setEnrollment] = useState(enrolled.enrollment);
   const { data } = useQuery({
     queryKey: ['vpn-remote-state', enrolled.id], queryFn: () => remoteApi.check(enrolled.id),
     refetchInterval: (q) => (q.state.data?.state === 'ACTIVE' ? false : 4_000),
   });
+  const relaunch = useMutation({ mutationFn: () => remoteApi.relaunch(enrolled.id), onSuccess: setEnrollment, onError: () => toast.error(t('remote.errors.generic')) });
   const joined = data?.state === 'ACTIVE';
   return (
     <div className="bg-surface-secondary rounded-xl border border-border p-8 space-y-5" data-testid="remote-command-step">
-      <div role="alert" className="flex items-start gap-2 text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
-        <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /><span>{t('remote.onceWarning')}</span>
-      </div>
       <p className="text-sm text-content-secondary">{t('remote.runIt', { ip: enrolled.meshIp })}</p>
-      <div className="relative">
-        <pre className="text-xs font-mono bg-surface-primary border border-border rounded-lg p-3 pr-12 whitespace-pre-wrap break-all max-h-48 overflow-y-auto" data-testid="remote-command">{enrolled.command}</pre>
-        <button type="button" aria-label={t('copy')} className="absolute top-2 right-2 p-2 text-content-secondary hover:text-content-primary" onClick={() => copyText(enrolled.command, t('copied'))}>
-          <ClipboardDocumentIcon className="h-5 w-5" />
-        </button>
-      </div>
+      {!joined && <EnrollmentWindow enrollment={enrollment} live={data?.enrollment} onRelaunch={() => relaunch.mutate()} relaunching={relaunch.isPending} />}
       {joined ? (
         <>
           <p className="flex items-center gap-2 text-green-300 bg-green-500/10 border border-green-500/30 rounded-lg p-3" data-testid="remote-joined">
@@ -88,10 +82,16 @@ export default function RemoteBackendWizard({ onDone, onCancel }: { onDone: (id:
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [enrolled, setEnrolled] = useState<Enrolled | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const enroll = useMutation({
     mutationFn: () => remoteApi.enroll({ name: name.trim(), description: description.trim() || null }),
-    onSuccess: (r) => { setEnrolled({ id: r.backend.id, name: r.backend.name, meshIp: r.backend.host, command: r.command }); queryClient.invalidateQueries({ queryKey: ['backends'] }); },
-    onError: (e: ApiError) => toast.error(t(`vpn:remote.errors.${e.response?.data?.code ?? 'generic'}`, { defaultValue: t('vpn:remote.errors.generic') })),
+    onSuccess: (r) => { setEnrolled({ id: r.backend.id, name: r.backend.name, meshIp: r.backend.host, enrollment: r.enrollment }); queryClient.invalidateQueries({ queryKey: ['backends'] }); },
+    onError: (e: ApiError) => {
+      const data = e.response?.data;
+      // An invalid name says WHY, under the field (never a bare 400).
+      if (data?.code === 'INVALID_NAME') return setNameError(t(`vpn:remote.nameErrors.${data.reason ?? 'BAD_CHARS'}`));
+      toast.error(t(`vpn:remote.errors.${data?.code ?? 'generic'}`, { defaultValue: t('vpn:remote.errors.generic') }));
+    },
   });
 
   if (isLoading) return <p className="text-sm text-content-muted">{t('common:loading')}</p>;
@@ -109,7 +109,10 @@ export default function RemoteBackendWizard({ onDone, onCancel }: { onDone: (id:
     <form onSubmit={submit} className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6" data-testid="remote-name-step">
       <div>
         <label htmlFor="remote-name" className="block text-sm text-content-secondary mb-1">{t('vpn:remote.name')} *</label>
-        <input id="remote-name" className={INPUT_CLASS} value={name} maxLength={63} placeholder="nas-site-b" onChange={(e) => setName(e.target.value)} />
+        <input id="remote-name" className={INPUT_CLASS} value={name} maxLength={63} placeholder="nas-site-b"
+          aria-invalid={!!nameError} aria-describedby={nameError ? 'remote-name-error' : undefined}
+          onChange={(e) => { setName(e.target.value); setNameError(null); }} />
+        {nameError && <p id="remote-name-error" role="alert" className="text-xs text-red-400 mt-1" data-testid="remote-name-error">{nameError}</p>}
         <p className="text-xs text-content-muted mt-1">{t('vpn:remote.nameHint')}</p>
       </div>
       <div>

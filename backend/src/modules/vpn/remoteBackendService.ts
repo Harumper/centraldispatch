@@ -10,8 +10,10 @@ import prisma from '../../config/database.js';
 import { checkTcpConnection } from '../../routes/services/healthCheck.js';
 import machineService, { STATE_ERROR, type Probe } from './machineService.js';
 import { probeMachine } from './machineProbe.js';
+import enrollSessions, { type EnrollWindow } from './enrollSession.js';
+import { buildEnrollCommand, buildInstallScript } from './enrollCommand.js';
 
-export type RemoteErrorCode = 'NOT_FOUND' | 'NOT_REMOTE' | 'NAME_TAKEN' | 'HAS_SERVICES';
+export type RemoteErrorCode = 'NOT_FOUND' | 'NOT_REMOTE' | 'NAME_TAKEN' | 'HAS_SERVICES' | 'NOT_PENDING';
 export class RemoteBackendError extends Error {
   constructor(public code: RemoteErrorCode, public services?: Array<{ id: string; name: string; archived: boolean }>) { super(code); }
 }
@@ -22,9 +24,14 @@ export interface RemoteState {
   state: VpnState;
   meshIp: string;
   lastSeenAt: Date | null;
-  certExpiresAt: Date;
+  certExpiresAt: Date | null;
   revokedAt: Date | null;
+  /** Latest just-in-time enrollment window (null = none opened). */
+  enrollment: EnrollWindow | null;
 }
+
+/** What the wizard shows: the short command, the exact script the link serves, the window end. */
+export interface Enrollment { command: string; script: string; expiresAt: Date }
 
 export type PortCheck = (host: string, port: number) => Promise<{ online: boolean; responseTime: number | null }>;
 const defaultPortCheck: PortCheck = async (host, port) => (await checkTcpConnection(host, port)) as { online: boolean; responseTime: number | null };
@@ -36,24 +43,38 @@ async function remoteOf(backendId: string) {
   return { backend, node: backend.meshNode };
 }
 
-const toState = (backendId: string, n: { status: VpnState; meshIp: string; lastSeenAt: Date | null; certExpiresAt: Date; revokedAt: Date | null }): RemoteState =>
-  ({ backendId, state: n.status, meshIp: n.meshIp, lastSeenAt: n.lastSeenAt, certExpiresAt: n.certExpiresAt, revokedAt: n.revokedAt });
+type NodeRow = { id: string; name: string; status: VpnState; meshIp: string; lastSeenAt: Date | null; certExpiresAt: Date | null; revokedAt: Date | null };
+const toState = async (backendId: string, n: NodeRow): Promise<RemoteState> =>
+  ({ backendId, state: n.status, meshIp: n.meshIp, lastSeenAt: n.lastSeenAt, certExpiresAt: n.certExpiresAt, revokedAt: n.revokedAt, enrollment: await enrollSessions.latest(n.id) });
+
+async function openWindow(node: { id: string; name: string }, baseUrl: string): Promise<Enrollment> {
+  const { token, expiresAt } = await enrollSessions.open(node.id, baseUrl);
+  return { command: buildEnrollCommand(baseUrl, token), script: buildInstallScript({ name: node.name, baseUrl, token }), expiresAt };
+}
 
 class RemoteBackendService {
-  /** Enroll: address + cert, then MeshNode AND Backend together (pending). The command leaves once. */
-  async enroll({ name, description, tags }: { name: string; description?: string | null; tags?: string[] }) {
+  /** Enroll: address, then MeshNode AND Backend together (pending), then a just-in-time window. */
+  async enroll({ name, description, tags }: { name: string; description?: string | null; tags?: string[] }, baseUrl: string) {
     if (await prisma.backend.findUnique({ where: { name }, select: { id: true } })) throw new RemoteBackendError('NAME_TAKEN');
     if (await prisma.meshNode.findUnique({ where: { name }, select: { id: true } })) throw new RemoteBackendError('NAME_TAKEN');
-    const prepared = await machineService.prepareEnrollment(name);
-    const backend = await prisma.$transaction(async (tx) => {
-      const node = await tx.meshNode.create({ data: { name, meshIp: prepared.meshIp, certFingerprint: prepared.certFingerprint, certExpiresAt: prepared.certExpiresAt } });
-      return tx.backend.create({
-        data: { name, host: prepared.meshIp, meshNodeId: node.id, description: description || null, tags: tags ?? [],
+    const meshIp = await machineService.allocate();
+    const { backend, node } = await prisma.$transaction(async (tx) => {
+      const node = await tx.meshNode.create({ data: { name, meshIp } });
+      const backend = await tx.backend.create({
+        data: { name, host: meshIp, meshNodeId: node.id, description: description || null, tags: tags ?? [],
           reachable: false, lastError: STATE_ERROR.PENDING },
       });
+      return { backend, node };
     });
-    console.log(`[VPN] Remote backend "${name}" enrolled at ${prepared.meshIp} (pending).`);
-    return { backend, command: prepared.command };
+    console.log(`[VPN] Remote backend "${name}" enrolled at ${meshIp} (pending, enrollment window open).`);
+    return { backend, enrollment: await openWindow(node, baseUrl) };
+  }
+
+  /** Relaunch: a new window for a machine that has not joined yet (the previous link stops working). */
+  async relaunch(backendId: string, baseUrl: string): Promise<Enrollment> {
+    const { node } = await remoteOf(backendId);
+    if (node.status !== 'PENDING') throw new RemoteBackendError('NOT_PENDING');
+    return openWindow(node, baseUrl);
   }
 
   async state(backendId: string): Promise<RemoteState> {

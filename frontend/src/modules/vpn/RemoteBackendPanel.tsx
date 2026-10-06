@@ -12,7 +12,8 @@ import { ArrowPathIcon, NoSymbolIcon, TrashIcon } from '@heroicons/react/24/outl
 import Gate from '../../components/Gate';
 import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
-import { remoteApi, type VpnState, type BlockingService } from './vpnApi';
+import { remoteApi, type VpnState, type BlockingService, type Enrollment } from './vpnApi';
+import EnrollmentWindow from './EnrollmentWindow';
 
 const STATE_STYLE: Record<VpnState, string> = {
   PENDING: 'bg-amber-500/20 text-amber-300', ACTIVE: 'bg-green-500/20 text-green-300', REVOKED: 'bg-red-500/20 text-red-300',
@@ -24,6 +25,7 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [blocking, setBlocking] = useState<BlockingService[] | null>(null);
+  const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const { data: s } = useQuery({ queryKey: ['vpn-remote-state', backendId], queryFn: () => remoteApi.state(backendId), refetchInterval: 10_000 });
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['vpn-remote-state', backendId] });
@@ -31,6 +33,11 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
     queryClient.invalidateQueries({ queryKey: ['backends'] });
   };
   const check = useMutation({ mutationFn: () => remoteApi.check(backendId), onSuccess: refresh });
+  const relaunch = useMutation({
+    mutationFn: () => remoteApi.relaunch(backendId),
+    onSuccess: (e) => { setEnrollment(e); refresh(); },
+    onError: () => toast.error(t('vpn:remote.errors.generic')),
+  });
   const cut = useMutation({
     mutationFn: () => remoteApi.cut(backendId),
     onSuccess: () => { toast.success(t('vpn:panel.cutDone')); refresh(); },
@@ -65,7 +72,7 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
         <div className="flex items-center justify-between py-3"><span className="text-sm text-content-secondary">{t('vpn:panel.lastSeen')}</span><span className="text-sm">{s.lastSeenAt ? formatDateTime(s.lastSeenAt) : t('common:never')}</span></div>
         <div className="flex items-center justify-between py-3">
           <span className="text-sm text-content-secondary">{t(s.state === 'REVOKED' ? 'vpn:panel.cutAt' : 'vpn:panel.certExpires')}</span>
-          <span className="text-sm">{formatDate(s.state === 'REVOKED' ? s.revokedAt : s.certExpiresAt)}</span>
+          <span className="text-sm">{s.state === 'REVOKED' || s.certExpiresAt ? formatDate(s.state === 'REVOKED' ? s.revokedAt : s.certExpiresAt) : t('vpn:panel.certNotIssued')}</span>
         </div>
       </div>
       <button type="button" onClick={() => check.mutate()} disabled={check.isPending || s.state === 'REVOKED'}
@@ -73,6 +80,22 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
         <ArrowPathIcon className={`h-4 w-4 ${check.isPending ? 'animate-spin' : ''}`} />{t('vpn:panel.checkNow')}
       </button>
 
+      {s.state === 'PENDING' && (
+        <Gate permission="backends:write">
+          <div className="p-4 bg-surface-tertiary/50 border border-border rounded-lg space-y-3" data-testid="remote-enroll-again">
+            {enrollment ? (
+              <EnrollmentWindow enrollment={enrollment} live={s.enrollment} onRelaunch={() => relaunch.mutate()} relaunching={relaunch.isPending} />
+            ) : (
+              <>
+                <p className="text-sm text-content-secondary">{t('vpn:panel.enrollHelp')}</p>
+                <button type="button" onClick={() => relaunch.mutate()} disabled={relaunch.isPending} className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-surface-secondary border border-border hover:border-primary-500 rounded-lg disabled:opacity-50">
+                  <ArrowPathIcon className={`h-4 w-4 ${relaunch.isPending ? 'animate-spin' : ''}`} />{t('vpn:panel.enrollAgain')}
+                </button>
+              </>
+            )}
+          </div>
+        </Gate>
+      )}
       <Gate permission="backends:write">
         <div className="p-4 bg-red-500/5 border border-red-500/30 rounded-lg space-y-3">
           <p className="text-sm text-content-secondary">{t('vpn:panel.cutHelp')}</p>

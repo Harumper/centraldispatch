@@ -1,18 +1,32 @@
 /**
- * VPN F1 — the remote backend lifecycle (machine folded in, internal 1-1 MeshNode):
- * enrollment creates MeshNode + Backend together (pending, command once, key never stored),
+ * VPN F1 + JIT — the remote backend lifecycle (machine folded in, internal 1-1 MeshNode):
+ * enrollment creates MeshNode + Backend together (pending) and opens a single-use 10-min
+ * window; the cert/key are signed only when the machine fetches them (never stored);
  * state fed by the VPN presence detection (never checkHost), emergency cut keeps the
  * backend, deletion revokes THEN removes both, refused while services use it.
  */
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import yaml from 'js-yaml';
 
-type Node = { id: string; name: string; meshIp: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED'; certFingerprint: string; certExpiresAt: Date; lastSeenAt: Date | null; revokedAt: Date | null };
+type Node = { id: string; name: string; meshIp: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED'; certFingerprint: string | null; certExpiresAt: Date | null; lastSeenAt: Date | null; revokedAt: Date | null };
 type Back = { id: string; name: string; host: string; meshNodeId: string | null; reachable: boolean; lastError: string | null; lastCheckedAt?: Date; description: string | null; tags: string[] };
 let nodes: Node[] = []; let backends: Back[] = []; let vpn: Record<string, unknown> = {};
 let junctions: Array<{ backendId: string; port: number; service: { id: string; name: string; archivedAt?: Date | null } }> = [];
 const order: string[] = [];
+type Sess = { id: string; meshNodeId: string; tokenHash: string; baseUrl: string; status: 'PENDING' | 'USED'; expiresAt: Date; usedAt: Date | null; createdAt: Date };
+let sessions: Sess[] = [];
 const db = {
+  vpnEnrollmentSession: {
+    deleteMany: async ({ where }: { where: { meshNodeId: string } }) => { sessions = sessions.filter((x) => x.meshNodeId !== where.meshNodeId); },
+    create: async ({ data }: { data: Partial<Sess> }) => { const x = { id: `s${sessions.length + 1}-${Date.now()}`, status: 'PENDING', usedAt: null, createdAt: new Date(), ...data } as Sess; sessions.push(x); return x; },
+    findUnique: async ({ where }: { where: { tokenHash: string } }) => { const x = sessions.find((y) => y.tokenHash === where.tokenHash); return x ? { ...x, meshNode: nodes.find((n) => n.id === x.meshNodeId)! } : null; },
+    findFirst: async ({ where }: { where: { meshNodeId: string } }) => sessions.filter((x) => x.meshNodeId === where.meshNodeId).at(-1) ?? null,
+    updateMany: async ({ where, data }: { where: { id: string; status: string; expiresAt: { gt: Date } }; data: Partial<Sess> }) => {
+      const x = sessions.find((y) => y.id === where.id && y.status === where.status && y.expiresAt > where.expiresAt.gt);
+      if (x) Object.assign(x, data);
+      return { count: x ? 1 : 0 };
+    },
+  },
   vpnSettings: { findUnique: async () => vpn, update: async ({ data }: { data: object }) => { vpn = { ...vpn, ...data }; order.push('blocklist'); return vpn; } },
   meshNode: {
     findUnique: async ({ where }: { where: { id?: string; name?: string } }) => nodes.find((n) => (where.id ? n.id === where.id : n.name === where.name)) ?? null,
@@ -44,43 +58,85 @@ jest.unstable_mockModule('../src/modules/vpn/vpnService.js', () => ({ default: {
 
 const { default: remote, RemoteBackendError } = await import('../src/modules/vpn/remoteBackendService.js');
 const { default: machines } = await import('../src/modules/vpn/machineService.js');
+const { default: windows } = await import('../src/modules/vpn/enrollSession.js');
+
+const BASE = 'https://cd.example.test';
+const enroll = (name: string, extra: object = {}) => remote.enroll({ name, ...extra }, BASE);
+const tokenOf = (command: string) => command.match(/token=([A-Za-z0-9_-]+)/)![1];
+/** What the machine does at the end of the script: fetch the bundle once. */
+async function fetchCert(command: string) {
+  const session = await windows.consume(tokenOf(command));
+  return session ? machines.issueBundle(session.meshNode) : null;
+}
 
 beforeEach(() => {
-  nodes = []; backends = []; junctions = []; order.length = 0; reload.mockClear();
+  nodes = []; backends = []; junctions = []; sessions = []; order.length = 0; reload.mockClear();
   vpn = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: 'vpn.example.test', caCert: 'CA', caKeyEnc: 'enc:CAKEY', nodeAddress: '10.88.0.1/16', blocklist: [] };
 });
 
-describe('enroll', () => {
-  it('creates the internal machine AND the backend together: host = VPN address, pending (not reachable)', async () => {
-    const { backend, command } = await remote.enroll({ name: 'nas-site-b', description: 'NAS' });
-    expect(nodes).toHaveLength(1);
+describe('enroll (just-in-time)', () => {
+  it('creates the internal machine AND the backend together (pending), no cert yet; a SHORT command; the token is stored hashed', async () => {
+    const { backend, enrollment } = await enroll('nas-site-b', { description: 'NAS' });
     expect(backend).toMatchObject({ name: 'nas-site-b', host: '10.88.0.2', meshNodeId: nodes[0].id, reachable: false, lastError: 'VPN: waiting for the machine to join', description: 'NAS' });
-    expect(nodes[0]).toMatchObject({ name: 'nas-site-b', meshIp: '10.88.0.2', status: 'PENDING', certFingerprint: 'fp(CERT nas-site-b 10.88.0.2/16)' });
-    expect(command).toMatch(/^echo '/);
-    expect(JSON.stringify([nodes, backends])).not.toContain('PRIVATE-KEY'); // only the one-time command carries it
+    expect(nodes[0]).toMatchObject({ name: 'nas-site-b', meshIp: '10.88.0.2', status: 'PENDING' });
+    expect(nodes[0].certFingerprint).toBeUndefined();
+    expect(enrollment.command).toBe(`curl -fsSL "${BASE}/api/vpn/enroll?token=${tokenOf(enrollment.command)}" | sh`);
+    expect(enrollment.script).toContain(`${BASE}/api/vpn/enroll/bundle?token=`);
+    expect(enrollment.expiresAt.getTime() - Date.now()).toBeGreaterThan(9 * 60_000);
+    expect(JSON.stringify(sessions)).not.toContain(tokenOf(enrollment.command));
+    expect(JSON.stringify([nodes, backends, sessions, enrollment])).not.toContain('PRIVATE-KEY');
   });
-  it('the endpoint injected into the machine is DERIVED: public host + VPN_PUBLIC_PORT (remapped router included)', async () => {
-    const endpointOf = (command: string) => {
-      const script = Buffer.from(command.match(/^echo '([A-Za-z0-9+/=]+)'/)![1], 'base64').toString();
-      const cfg = Buffer.from(script.match(/echo '([A-Za-z0-9+/=]+)' \| base64 -d > \/etc\/nebula\/config\.yml/)![1], 'base64').toString();
-      return (yaml.load(cfg) as { static_host_map: Record<string, string[]> }).static_host_map['10.88.0.1'][0];
-    };
-    expect(endpointOf((await remote.enroll({ name: 'p1' })).command)).toBe('vpn.example.test:4242');
+  it('the machine fetches ONCE: cert+key signed at that moment (never stored), endpoint DERIVED (public host + VPN_PUBLIC_PORT)', async () => {
+    const { enrollment } = await enroll('p1');
+    const files = (await fetchCert(enrollment.command))!;
+    expect(files.key).toBe('PRIVATE-KEY-OF-p1');
+    expect((yaml.load(files.config) as { static_host_map: Record<string, string[]> }).static_host_map['10.88.0.1'][0]).toBe('vpn.example.test:4242');
+    expect(nodes[0].certFingerprint).toBe('fp(CERT p1 10.88.0.2/16)');
+    expect(await fetchCert(enrollment.command)).toBeNull(); // single use
+    expect(await windows.live(tokenOf(enrollment.command))).toBeNull();
+    expect(JSON.stringify([nodes, sessions])).not.toContain('PRIVATE-KEY');
     process.env.VPN_LISTEN_PORT = '4245'; process.env.VPN_PUBLIC_PORT = '443';
-    expect(endpointOf((await remote.enroll({ name: 'p2' })).command)).toBe('vpn.example.test:443');
+    const p2 = (await fetchCert((await enroll('p2')).enrollment.command))!;
+    expect((yaml.load(p2.config) as { static_host_map: Record<string, string[]> }).static_host_map['10.88.0.1'][0]).toBe('vpn.example.test:443');
     delete process.env.VPN_LISTEN_PORT; delete process.env.VPN_PUBLIC_PORT;
   });
+  it('dead links: unknown/guessed, malformed, expired (after 10 min) → no window', async () => {
+    const { enrollment } = await enroll('nas');
+    expect(await windows.live('B'.repeat(43))).toBeNull();
+    expect(await windows.live('short')).toBeNull();
+    expect(await windows.live(undefined)).toBeNull();
+    expect(await windows.live(tokenOf(enrollment.command), new Date(Date.now() + 11 * 60_000))).toBeNull();
+    expect(await windows.consume(tokenOf(enrollment.command), new Date(Date.now() + 11 * 60_000))).toBeNull();
+    expect((await remote.state(backends[0].id)).enrollment).toMatchObject({ status: 'PENDING' });
+  });
+  it('relaunch: a NEW window, the old link dies; a cert fetched by an earlier window is blocklisted when the new one is fetched', async () => {
+    const { backend, enrollment: first } = await enroll('nas');
+    await fetchCert(first.command); // fetched, but say the install failed: still PENDING
+    const second = await remote.relaunch(backend.id, BASE);
+    expect(tokenOf(second.command)).not.toBe(tokenOf(first.command));
+    expect(await windows.live(tokenOf(first.command))).toBeNull();
+    await fetchCert(second.command);
+    expect(vpn.blocklist).toEqual(['fp(CERT nas 10.88.0.2/16)']);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect((await remote.state(backend.id)).enrollment).toMatchObject({ status: 'USED' });
+  });
+  it('relaunch is for a machine that has not joined; a revoked machine\'s link is dead', async () => {
+    const { backend, enrollment } = await enroll('nas');
+    await remote.cut(backend.id);
+    expect(await windows.live(tokenOf(enrollment.command))).toBeNull();
+    await expect(remote.relaunch(backend.id, BASE)).rejects.toMatchObject({ code: 'NOT_PENDING' });
+  });
   it('refuses a taken name (backend or machine) and a VPN not ready', async () => {
-    await remote.enroll({ name: 'a' });
-    await expect(remote.enroll({ name: 'a' })).rejects.toMatchObject({ code: 'NAME_TAKEN' });
+    await enroll('a');
+    await expect(enroll('a')).rejects.toMatchObject({ code: 'NAME_TAKEN' });
     vpn.publicHost = null;
-    await expect(remote.enroll({ name: 'b' })).rejects.toMatchObject({ code: 'NO_ENDPOINT' });
+    await expect(enroll('b')).rejects.toMatchObject({ code: 'NO_ENDPOINT' });
   });
 });
 
 describe('state fed by the VPN presence detection (not checkHost)', () => {
   it('machine not seen → backend reachable=false; seen → ACTIVE and reachable=true; later lost → unreachable', async () => {
-    const { backend } = await remote.enroll({ name: 'nas' });
+    const { backend } = await enroll('nas');
     await machines.sweep(async () => false);
     expect(backends[0]).toMatchObject({ reachable: false, lastError: 'VPN: waiting for the machine to join' });
     await machines.sweep(async () => true);
@@ -91,11 +147,11 @@ describe('state fed by the VPN presence detection (not checkHost)', () => {
     expect((await remote.state(backend.id)).state).toBe('ACTIVE');
   });
   it('check: probes now (the wizard polls it)', async () => {
-    const { backend } = await remote.enroll({ name: 'nas' });
+    const { backend } = await enroll('nas');
     expect((await remote.check(backend.id, async () => true)).state).toBe('ACTIVE');
   });
   it('port test: joined + port answers on the VPN address; pending machine → port not probed', async () => {
-    const { backend } = await remote.enroll({ name: 'nas' });
+    const { backend } = await enroll('nas');
     const probe = jest.fn(async () => ({ online: true, responseTime: 2 }));
     expect(await remote.test(backend.id, 8080, probe)).toMatchObject({ joined: false, reachable: false });
     expect(probe).not.toHaveBeenCalled();
@@ -107,7 +163,8 @@ describe('state fed by the VPN presence detection (not checkHost)', () => {
 
 describe('cut access / delete', () => {
   it('cut: cert blocklisted + SIGHUP, the backend STAYS (access cut, unreachable), even with services attached', async () => {
-    const { backend } = await remote.enroll({ name: 'nas' });
+    const { backend, enrollment } = await enroll('nas');
+    await fetchCert(enrollment.command);
     junctions = [{ backendId: backend.id, port: 8080, service: { id: 's1', name: 'files' } }];
     const s = await remote.cut(backend.id);
     expect(s.state).toBe('REVOKED');
@@ -119,7 +176,8 @@ describe('cut access / delete', () => {
     expect(backends[0].reachable).toBe(false);
   });
   it('delete: refused while services use it (with their names); otherwise revoke THEN delete backend + machine', async () => {
-    const { backend } = await remote.enroll({ name: 'nas' });
+    const { backend, enrollment } = await enroll('nas');
+    await fetchCert(enrollment.command);
     junctions = [{ backendId: backend.id, port: 8080, service: { id: 's1', name: 'files', archivedAt: null } }, { backendId: backend.id, port: 9000, service: { id: 's2', name: 'old', archivedAt: new Date() } }];
     await expect(remote.remove(backend.id)).rejects.toMatchObject({ code: 'HAS_SERVICES', services: [{ id: 's1', name: 'files (:8080)', archived: false }, { id: 's2', name: 'old (:9000)', archived: true }] });
     junctions = [];
@@ -127,6 +185,11 @@ describe('cut access / delete', () => {
     expect(order).toEqual(['blocklist', 'sighup', 'delete-backend', 'delete-node']);
     expect([backends, nodes]).toEqual([[], []]);
     expect(vpn.blocklist).toHaveLength(1); // the cert stays refused after the purge
+  });
+  it('a machine that never fetched its cert is deleted without a blocklist entry (nothing was ever issued)', async () => {
+    const { backend } = await enroll('never');
+    await remote.remove(backend.id);
+    expect(vpn.blocklist).toEqual([]);
   });
   it('a LAN backend is not a remote one', async () => {
     backends.push({ id: 'lan', name: 'nas-lan', host: '10.0.20.5', meshNodeId: null, reachable: true, lastError: null, description: null, tags: [] });

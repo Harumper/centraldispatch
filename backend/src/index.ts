@@ -182,6 +182,7 @@ for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
 const moduleOn = { vpn: isVpnEnabled(), delegation: isDelegationEnabled() };
 for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.flag])) {
   const mod = await m.load();
+  for (const pub of mod.publicRoutes ?? []) app.use(`${m.prefix}${pub.prefix}`, pub.router);
   app.use(m.prefix, devModeAuth, mod.router);
   mod.startBackground?.();
 }

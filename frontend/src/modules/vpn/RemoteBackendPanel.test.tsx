@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** VPN F2 — VPN tab of a remote backend: live state, cut access (confirm), delete with HAS_SERVICES names + « (archived) ». */
+/** VPN F2 + JIT — VPN tab of a remote backend: live state, relaunch enrollment while pending, cut access (confirm), delete with HAS_SERVICES names + « (archived) ». */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,7 +8,7 @@ import i18n from '../../i18n';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import RemoteBackendPanel from './RemoteBackendPanel';
 
-const api = vi.hoisted(() => ({ state: vi.fn(), check: vi.fn(), cut: vi.fn(), remove: vi.fn() }));
+const api = vi.hoisted(() => ({ state: vi.fn(), check: vi.fn(), cut: vi.fn(), remove: vi.fn(), relaunch: vi.fn() }));
 vi.mock('./vpnApi', () => ({ remoteApi: api }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../components/Gate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
@@ -18,6 +18,22 @@ const renderIt = () => render(<QueryClientProvider client={new QueryClient({ def
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('fr'); });
 
 describe('RemoteBackendPanel', () => {
+  it('a machine that has not joined: cert « pas encore émis », and a NEW enrollment command on demand (just-in-time)', async () => {
+    api.state.mockResolvedValue(st('PENDING', { certExpiresAt: null, enrollment: null }));
+    api.relaunch.mockResolvedValue({ command: 'curl -fsSL "https://cd.example.test/api/vpn/enroll?token=NEW" | sh', script: '#!/bin/sh', expiresAt: new Date(Date.now() + 600_000).toISOString() });
+    renderIt();
+    expect(await screen.findByText('pas encore émis')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: "Nouvelle commande d'enrôlement" }));
+    expect(api.relaunch).toHaveBeenCalledWith('b1');
+    expect(await screen.findByTestId('remote-command')).toHaveTextContent('token=NEW');
+    expect(screen.getByTestId('enroll-status')).toHaveTextContent('Lien actif — expire dans environ 10 minutes.');
+  });
+  it('a connected machine is not offered a new enrollment', async () => {
+    api.state.mockResolvedValue(st('ACTIVE'));
+    renderIt();
+    await screen.findByTestId('remote-state');
+    expect(screen.queryByTestId('remote-enroll-again')).toBeNull();
+  });
   it('shows the live VPN state and the address', async () => {
     api.state.mockResolvedValue(st('ACTIVE'));
     renderIt();

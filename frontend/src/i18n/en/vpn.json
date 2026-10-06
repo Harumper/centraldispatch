@@ -82,8 +82,7 @@
     "needActivation": "The VPN is not activated yet: configure it first (Settings → VPN).",
     "needEndpoint": "The VPN has no public endpoint yet: set it first (Settings → VPN) — remote machines need it to join.",
     "openSettings": "Open the VPN settings",
-    "onceWarning": "This command contains the machine's private key. It is shown ONCE and never stored: copy it now and paste it only on that machine (over your own SSH session).",
-    "runIt": "Run it in a terminal on the remote machine. It installs Nebula (pinned version, checksum verified) and joins the VPN as {{ip}}.",
+    "runIt": "It installs Nebula (pinned version, checksum verified) and joins the VPN with the address {{ip}}.",
     "waiting": "Waiting for the machine to join the VPN…",
     "joined": "{{name}} joined the VPN ({{ip}}).",
     "portOptional": "Test a service port (optional)",
@@ -100,6 +99,12 @@
       "RANGE_FULL": "No free address left in the VPN range.",
       "NAME_TAKEN": "A backend with this name already exists.",
       "generic": "The operation failed."
+    },
+    "nameErrors": {
+      "EMPTY": "A name is required.",
+      "TOO_LONG": "At most 63 characters.",
+      "BAD_START": "The name must start with a letter or a digit.",
+      "BAD_CHARS": "Only letters, digits, dot, dash or underscore — no spaces or other signs."
     }
   },
   "panel": {
@@ -122,7 +127,10 @@
     "blocked": "Still used by these services:",
     "archived": "(archived)",
     "blockedHint": "Detach it from these services first — or cut its VPN access if it is urgent.",
-    "blockedArchivedHint": "An archived service still holds its link until it is purged (Services → archived). Detach or purge it first — or cut the VPN access if it is urgent."
+    "blockedArchivedHint": "An archived service still holds its link until it is purged (Services → archived). Detach or purge it first — or cut the VPN access if it is urgent.",
+    "certNotIssued": "not issued yet",
+    "enrollHelp": "The machine has not joined yet. Get a new enrollment command (single-use link, 10 minutes) — any previous link stops working.",
+    "enrollAgain": "New enrollment command"
   },
   "endpointCheck": {
     "ok": "{{host}} resolves to your public IP ({{publicIp}}). Remember to forward the UDP port to this host.",
@@ -132,5 +140,21 @@
     "private": "{{host}} resolves to a private address ({{resolved}}), unreachable from the Internet. Point it to your public IP.",
     "unknownPublicIp": "{{host}} resolves to {{resolved}}, but your public IP could not be determined to compare."
   },
-  "prerequisiteRemap": "Prerequisite: your router must map external UDP port {{publicPort}} to port {{listenPort}} on this host, otherwise remote machines cannot join the VPN."
+  "prerequisiteRemap": "Prerequisite: your router must map external UDP port {{publicPort}} to port {{listenPort}} on this host, otherwise remote machines cannot join the VPN.",
+  "enroll": {
+    "runIt": "Paste this command in a terminal on the remote machine, as root (or prefix sh with sudo). Its link is single-use and valid 10 minutes: it stops working once the machine has fetched its certificate.",
+    "viewScript": "View the script",
+    "scriptHint": "Exactly what the link serves. It holds no secret: the machine's certificate and key are fetched at the very end, once.",
+    "status": {
+      "PENDING_one": "Link active — expires in about {{count}} minute.",
+      "PENDING_other": "Link active — expires in about {{count}} minutes.",
+      "USED": "The machine fetched its certificate — waiting for it to join. If the install failed, relaunch for a new link.",
+      "EXPIRED": "The link has expired. Relaunch for a new one."
+    },
+    "relaunch": "Relaunch (new link)",
+    "warning": {
+      "http": "This link is plain HTTP: the machine's key would cross the network in clear. Open CentralDispatch through its HTTPS address (or set FRONTEND_URL to it), then relaunch.",
+      "privateHost": "This link points to a local address: a machine outside your network cannot reach it. Open CentralDispatch through its public HTTPS address (or set FRONTEND_URL to it), then relaunch."
+    }
+  }
 }
