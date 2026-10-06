@@ -17,6 +17,10 @@ router.post('/:id/check', requirePermission('backends:read'), async (req, res) =
   try {
     const backend = await prisma.backend.findUnique({ where: { id: req.params.id } });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
+    // checkHost is blind to a VPN address (an IP always "resolves"): the VPN module checks remote backends.
+    if (backend.meshNodeId) {
+      return res.status(409).json({ error: 'A remote backend is checked through the VPN module', code: 'REMOTE_BACKEND', route: `/api/vpn/backends/${backend.id}/check` });
+    }
 
     const result = await checkHost(backend.host);
 

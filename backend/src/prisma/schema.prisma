@@ -431,9 +431,10 @@ model Backend {
 
   services        ServiceBackend[]
 
-  // VPN module (opt-in): set when the backend lives on a machine outside the local
-  // network — host is then that machine's VPN address (managed, not typed). Null = LAN.
-  meshNodeId      String?
+  // VPN module (opt-in): set when the backend is REMOTE (reached through the VPN). host is
+  // then the VPN address of its machine — an internal 1-1 MeshNode that holds the cert,
+  // the VPN state and the address (not core columns). Null = local-network backend.
+  meshNodeId      String?          @unique
   meshNode        MeshNode?        @relation(fields: [meshNodeId], references: [id], onDelete: Restrict)
 
   createdAt       DateTime         @default(now())
@@ -441,7 +442,6 @@ model Backend {
 
   @@index([reachable])
   @@index([ephemeral])
-  @@index([meshNodeId])
 }
 
 // Junction Service × Backend — port and protocol are specific to each usage
@@ -1178,8 +1178,9 @@ model VpnSettings {
   @@map("vpn_settings")
 }
 
-// A machine outside the local network enrolled in the VPN (UI: « machine hors réseau local »).
-// Its private key is shown once in the enrollment command and never stored.
+// INTERNAL to the VPN module: the machine behind a remote backend (1-1, never shown as an
+// entity in the UI — the user manages the backend). Holds the cert identity, the VPN state
+// and the allocated address. Its private key is shown once in the enrollment command.
 enum MeshNodeStatus {
   PENDING   // command generated, the machine has not joined yet
   ACTIVE    // seen in the VPN at least once
@@ -1197,7 +1198,7 @@ model MeshNode {
   lastSeenAt      DateTime?
   revokedAt       DateTime?
 
-  backends        Backend[]       // off-LAN backends served from this machine (Restrict on delete)
+  backend         Backend?        // the remote backend it serves (1-1)
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt

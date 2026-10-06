@@ -45,7 +45,8 @@ export interface SweepResult { checked: number; reachable: number; unreachable: 
 
 /** Probe every backend host and persist the outcome. Never throws; one failing probe never blocks the others. */
 export async function runBackendReachabilitySweep(deps: SweepDeps = defaultDeps): Promise<SweepResult> {
-  const backends = await prisma.backend.findMany({ select: { id: true, host: true } });
+  // Remote backends (VPN) are left to the VPN presence detection: checkHost would mark any IP reachable.
+  const backends = await prisma.backend.findMany({ where: { meshNodeId: null }, select: { id: true, host: true } });
   const result: SweepResult = { checked: 0, reachable: 0, unreachable: 0 };
   for (let i = 0; i < backends.length; i += SWEEP_CONCURRENCY) {
     await Promise.all(backends.slice(i, i + SWEEP_CONCURRENCY).map(async (b) => {

@@ -14,19 +14,11 @@ export const SaveVpnSettingsSchema = z.object({
 
 export const PreflightSchema = z.object({ cidr: z.string().trim().min(1).max(18) }).strict();
 
-/** Machine name: also its Nebula cert name — conservative charset, no spaces. */
-export const EnrollMachineSchema = z.object({
+/** Remote backend: its name is also the Nebula cert name of its machine — conservative charset. */
+export const RemoteBackendCreateSchema = z.object({
   name: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/, 'Letters, digits, dot, dash or underscore (max 63)'),
-}).strict();
-
-export const OffLanTestSchema = z.object({
-  meshNodeId: z.string().uuid(),
-  port: z.number().int().min(1).max(65535),
-}).strict();
-
-export const OffLanCreateSchema = z.object({
-  meshNodeId: z.string().uuid(),
-  name: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, 'Letters, digits, dot, dash or underscore'),
   description: z.string().trim().max(500).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
 }).strict();
+
+export const RemoteTestSchema = z.object({ port: z.number().int().min(1).max(65535) }).strict();

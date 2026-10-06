@@ -1,111 +1,104 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Machines outside the local network (L2): enroll (one command, key shown once), list,
- * detect when they join (pending → active), revoke (blocklist + SIGHUP), purge history.
+ * INTERNAL machine layer of the VPN module (F1): a machine is never managed on its own —
+ * it is the hidden 1-1 detail of a remote backend (remoteBackendService). This service
+ * prepares enrollments (address + cert + one-time command), revokes certificates, and
+ * runs the presence detection that feeds the remote backends' reachability.
  */
 import prisma from '../../config/database.js';
 import { decrypt } from '../../utils/encryption.js';
 import { signCert, certInfo } from './nebulaCert.js';
 import { buildMachineConfig } from './machineConfig.js';
-import { buildEnrollCommand, UNINSTALL_COMMAND } from './enrollCommand.js';
+import { buildEnrollCommand } from './enrollCommand.js';
 import { probeMachine } from './machineProbe.js';
 import { parseCidr, allocateHostIp } from './cidr.js';
 import vpnService from './vpnService.js';
 import { MACHINE_GROUP, NODE_DURATION } from './vpnConstants.js';
 
-export type MachineErrorCode = 'VPN_NOT_READY' | 'NO_ENDPOINT' | 'NAME_TAKEN' | 'RANGE_FULL' | 'NOT_FOUND' | 'NOT_REVOKED' | 'HAS_BACKENDS';
+export type MachineErrorCode = 'VPN_NOT_READY' | 'NO_ENDPOINT' | 'RANGE_FULL';
 export class MachineError extends Error {
-  constructor(public code: MachineErrorCode, public backends?: Array<{ id: string; name: string }>) { super(code); }
+  constructor(public code: MachineErrorCode) { super(code); }
 }
-
-/** Everything about a machine that may leave the API (never a key, never the command again). */
-const PUBLIC = {
-  id: true, name: true, meshIp: true, status: true, certFingerprint: true, certExpiresAt: true,
-  platform: true, lastSeenAt: true, revokedAt: true, createdAt: true,
-  _count: { select: { backends: true } },
-} as const;
 
 export type Probe = (ip: string) => Promise<boolean>;
 
-class MachineService {
-  list() {
-    return prisma.meshNode.findMany({ select: PUBLIC, orderBy: [{ status: 'asc' }, { name: 'asc' }] });
-  }
+/** Reachability written on the remote backend for each VPN state (checkHost is blind to IPs). */
+export const STATE_ERROR = {
+  PENDING: 'VPN: waiting for the machine to join',
+  UNREACHABLE: 'VPN: machine not reachable',
+  REVOKED: 'VPN: access cut',
+} as const;
 
-  async enroll({ name }: { name: string }) {
+export interface PreparedEnrollment {
+  meshIp: string;
+  certFingerprint: string;
+  certExpiresAt: Date;
+  /** One-time: carries the machine's private key. Never stored. */
+  command: string;
+}
+
+class MachineService {
+  /** Allocate the next VPN address and sign a cert — writes nothing (the caller persists). */
+  async prepareEnrollment(name: string): Promise<PreparedEnrollment> {
     const vpn = await prisma.vpnSettings.findUnique({ where: { id: 'vpn' } });
     if (!vpn?.caCert || !vpn.caKeyEnc || !vpn.nodeAddress) throw new MachineError('VPN_NOT_READY');
     if (!vpn.publicEndpoint) throw new MachineError('NO_ENDPOINT');
-    if (await prisma.meshNode.findUnique({ where: { name } })) throw new MachineError('NAME_TAKEN');
     const range = parseCidr(vpn.cidr)!;
     const cdIp = vpn.nodeAddress.split('/')[0];
     const used = (await prisma.meshNode.findMany({ select: { meshIp: true } })).map((m) => m.meshIp);
-    const ip = allocateHostIp(range, [cdIp, ...used]);
-    if (!ip) throw new MachineError('RANGE_FULL');
+    const meshIp = allocateHostIp(range, [cdIp, ...used]);
+    if (!meshIp) throw new MachineError('RANGE_FULL');
     const ca = { certPem: vpn.caCert, keyPem: decrypt(vpn.caKeyEnc)! };
-    const signed = await signCert({ name, address: `${ip}/${range.prefix}`, groups: [MACHINE_GROUP], duration: NODE_DURATION, ca });
+    const signed = await signCert({ name, address: `${meshIp}/${range.prefix}`, groups: [MACHINE_GROUP], duration: NODE_DURATION, ca });
     const info = await certInfo(signed.certPem);
-    const machine = await prisma.meshNode.create({
-      data: { name, meshIp: ip, certFingerprint: info.fingerprint, certExpiresAt: info.notAfter },
-      select: PUBLIC,
-    });
     const command = buildEnrollCommand({
       name, caCert: vpn.caCert, cert: signed.certPem, key: signed.keyPem,
       config: buildMachineConfig({ lighthouseIp: cdIp, endpoint: vpn.publicEndpoint }),
     });
-    console.log(`[VPN] Machine "${name}" enrolled at ${ip} (pending).`);
-    return { machine, command };
+    return { meshIp, certFingerprint: info.fingerprint, certExpiresAt: info.notAfter, command };
   }
 
-  async revoke(id: string) {
-    const node = await prisma.meshNode.findUnique({ where: { id } });
-    if (!node) throw new MachineError('NOT_FOUND');
-    if (node.status !== 'REVOKED') {
-      const vpn = await prisma.vpnSettings.findUnique({ where: { id: 'vpn' }, select: { blocklist: true } });
-      const blocklist = [...new Set([...(vpn?.blocklist ?? []), node.certFingerprint])];
+  /** Blocklist the machine's cert and reload Nebula (its tunnel is torn down). Idempotent. */
+  async revoke(meshNodeId: string): Promise<void> {
+    const node = await prisma.meshNode.findUnique({ where: { id: meshNodeId } });
+    if (!node || node.status === 'REVOKED') return;
+    const vpn = await prisma.vpnSettings.findUnique({ where: { id: 'vpn' }, select: { blocklist: true } });
+    const blocklist = [...new Set([...(vpn?.blocklist ?? []), node.certFingerprint])];
+    await prisma.$transaction([
+      prisma.vpnSettings.update({ where: { id: 'vpn' }, data: { blocklist } }),
+      prisma.meshNode.update({ where: { id: meshNodeId }, data: { status: 'REVOKED', revokedAt: new Date() } }),
+      prisma.backend.updateMany({ where: { meshNodeId }, data: { reachable: false, lastCheckedAt: new Date(), lastError: STATE_ERROR.REVOKED } }),
+    ]);
+    await vpnService.reload().catch((e) => console.error('[VPN] Revocation saved but Nebula not signalled:', (e as Error).message));
+    console.log(`[VPN] Access cut for machine "${node.name}" (${node.meshIp}).`);
+  }
+
+  /** Probe machines and write the outcome on them AND on their remote backend. */
+  async refresh(nodes: Array<{ id: string; meshIp: string; status: string }>, probe: Probe = probeMachine): Promise<string[]> {
+    const now = new Date();
+    const seen: string[] = [];
+    await Promise.all(nodes.map(async (n) => {
+      const alive = await probe(n.meshIp);
+      if (alive) seen.push(n.id);
       await prisma.$transaction([
-        prisma.vpnSettings.update({ where: { id: 'vpn' }, data: { blocklist } }),
-        prisma.meshNode.update({ where: { id }, data: { status: 'REVOKED', revokedAt: new Date() } }),
+        ...(alive ? [prisma.meshNode.update({ where: { id: n.id }, data: { status: 'ACTIVE', lastSeenAt: now } })] : []),
+        prisma.backend.updateMany({
+          where: { meshNodeId: n.id },
+          data: { reachable: alive, lastCheckedAt: now, lastError: alive ? null : n.status === 'PENDING' ? STATE_ERROR.PENDING : STATE_ERROR.UNREACHABLE },
+        }),
       ]);
-      // Rewrites the CD node config with the blocklist and sends SIGHUP: its tunnel is torn down.
-      await vpnService.reload().catch((e) => console.error('[VPN] Revocation saved but Nebula not signalled:', (e as Error).message));
-      console.log(`[VPN] Machine "${node.name}" (${node.meshIp}) revoked.`);
-    }
-    const machine = await prisma.meshNode.findUnique({ where: { id }, select: PUBLIC });
-    return { machine, uninstallCommand: UNINSTALL_COMMAND };
+    }));
+    return seen;
   }
 
-  /** Purge a REVOKED machine from the list (frees its name and IP; its cert stays blocklisted). */
-  async remove(id: string) {
-    const node = await prisma.meshNode.findUnique({ where: { id } });
-    if (!node) throw new MachineError('NOT_FOUND');
-    if (node.status !== 'REVOKED') throw new MachineError('NOT_REVOKED');
-    // Backend → machine is Restrict: say which backends block the purge instead of a raw FK error.
-    const backends = await prisma.backend.findMany({ where: { meshNodeId: id }, select: { id: true, name: true } });
-    if (backends.length) throw new MachineError('HAS_BACKENDS', backends);
-    await prisma.meshNode.delete({ where: { id } });
-  }
-
-  /** Probe one machine now (the enrollment page polls this while it waits). */
-  async check(id: string, probe: Probe = probeMachine) {
-    const node = await prisma.meshNode.findUnique({ where: { id } });
-    if (!node) throw new MachineError('NOT_FOUND');
-    if (node.status !== 'REVOKED' && await probe(node.meshIp)) {
-      await prisma.meshNode.update({ where: { id }, data: { status: 'ACTIVE', lastSeenAt: new Date() } });
-    }
-    return prisma.meshNode.findUnique({ where: { id }, select: PUBLIC });
-  }
-
-  /** Background sweep: pending machines become active when seen; active ones refresh lastSeenAt. */
+  /** Background sweep over every non-revoked machine. */
   async sweep(probe: Probe = probeMachine): Promise<number> {
-    const nodes = await prisma.meshNode.findMany({ where: { status: { in: ['PENDING', 'ACTIVE'] } }, select: { id: true, meshIp: true } });
-    const seen = (await Promise.all(nodes.map(async (n) => ((await probe(n.meshIp)) ? n.id : null)))).filter((x): x is string => !!x);
-    if (seen.length) await prisma.meshNode.updateMany({ where: { id: { in: seen } }, data: { status: 'ACTIVE', lastSeenAt: new Date() } });
-    return seen.length;
+    const nodes = await prisma.meshNode.findMany({ where: { status: { in: ['PENDING', 'ACTIVE'] } }, select: { id: true, meshIp: true, status: true } });
+    return (await this.refresh(nodes, probe)).length;
   }
 
   startSweep(intervalMs = 20_000): NodeJS.Timeout {
-    const timer = setInterval(() => { this.sweep().catch((e) => console.error('[VPN] Machine sweep failed:', (e as Error).message)); }, intervalMs);
+    const timer = setInterval(() => { this.sweep().catch((e) => console.error('[VPN] Presence sweep failed:', (e as Error).message)); }, intervalMs);
     timer.unref();
     return timer;
   }

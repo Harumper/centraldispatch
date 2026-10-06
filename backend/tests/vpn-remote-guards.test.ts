@@ -1,0 +1,85 @@
+/**
+ * VPN F1 — routes of the remote backend lifecycle, and the CORE guards that keep a remote
+ * backend in the module's hands without importing it: delete → 409 (route), manual check →
+ * 409 (route), the checkHost sweep skips remote backends (it would mark any IP reachable).
+ */
+import { describe, it, expect, jest } from '@jest/globals';
+import express from 'express';
+import request from 'supertest';
+
+class RemoteBackendError extends Error { constructor(public code: string, public services?: unknown[]) { super(code); } }
+class MachineError extends Error { constructor(public code: string) { super(code); } }
+jest.unstable_mockModule('../src/modules/vpn/remoteBackendService.js', () => ({
+  RemoteBackendError,
+  default: {
+    enroll: async ({ name }: { name: string }) => { if (name === 'nope') throw new MachineError('NO_ENDPOINT'); return { backend: { id: 'b1', name, host: '10.88.0.2' }, command: "echo 'x' | base64 -d | sh" }; },
+    state: async (id: string) => { if (id === 'lan') throw new RemoteBackendError('NOT_REMOTE'); return { backendId: id, state: 'PENDING' }; },
+    check: async (id: string) => ({ backendId: id, state: 'ACTIVE' }),
+    test: async () => ({ joined: true, reachable: true }),
+    cut: async (id: string) => ({ backendId: id, state: 'REVOKED' }),
+    remove: async () => { throw new RemoteBackendError('HAS_SERVICES', [{ id: 's1', name: 'files (:8080)' }]); },
+  },
+}));
+jest.unstable_mockModule('../src/modules/vpn/machineService.js', () => ({ MachineError }));
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
+
+const rows: Record<string, Record<string, unknown>> = {
+  remote: { id: 'remote', name: 'nas', host: '10.88.0.2', meshNodeId: 'n1', services: [] },
+  lan: { id: 'lan', name: 'nas-lan', host: '10.0.20.5', meshNodeId: null, services: [] },
+};
+const sweepWhere: unknown[] = [];
+jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
+  backend: {
+    findUnique: async ({ where }: { where: { id: string } }) => rows[where.id] ?? null,
+    findMany: async ({ where }: { where?: unknown }) => { sweepWhere.push(where); return []; },
+    delete: async () => ({}),
+    update: async ({ where }: { where: { id: string } }) => rows[where.id],
+  },
+  auditLog: { create: async () => ({}) },
+} }));
+
+const remoteRoutes = (await import('../src/modules/vpn/remoteBackendRoutes.js')).default;
+const crud = (await import('../src/routes/backends/crud.js')).default;
+const actions = (await import('../src/routes/backends/actions.js')).default;
+const { runBackendReachabilitySweep } = await import('../src/services/backendReachability.js');
+const app = express(); app.use(express.json());
+app.use('/vpnb', remoteRoutes); app.use('/backends', actions); app.use('/backends', crud);
+
+describe('/api/vpn/backends', () => {
+  it('enroll: 201 + one-time command, no-store; strict body (a typed host is refused)', async () => {
+    const r = await request(app).post('/vpnb').send({ name: 'nas' }).expect(201);
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body).toMatchObject({ backend: { host: '10.88.0.2' }, command: expect.stringContaining('base64 -d') });
+    await request(app).post('/vpnb').send({ name: 'nas', host: '10.88.0.9' }).expect(400);
+    await request(app).post('/vpnb').send({ name: 'has space' }).expect(400);
+  });
+  it('error codes → HTTP: VPN not ready 409, not remote 409, services attached 409 with the hint', async () => {
+    expect((await request(app).post('/vpnb').send({ name: 'nope' }).expect(409)).body.code).toBe('NO_ENDPOINT');
+    expect((await request(app).get('/vpnb/lan').expect(409)).body.code).toBe('NOT_REMOTE');
+    const del = await request(app).delete('/vpnb/remote').expect(409);
+    expect(del.body).toMatchObject({ code: 'HAS_SERVICES', services: [{ name: 'files (:8080)' }], hint: expect.stringContaining('cut its VPN access') });
+  });
+  it('state / check / cut / port test', async () => {
+    expect((await request(app).get('/vpnb/remote').expect(200)).body.state).toBe('PENDING');
+    expect((await request(app).post('/vpnb/remote/check').expect(200)).body.state).toBe('ACTIVE');
+    expect((await request(app).post('/vpnb/remote/cut').expect(200)).body.state).toBe('REVOKED');
+    await request(app).post('/vpnb/remote/test').send({ port: 8080 }).expect(200);
+    await request(app).post('/vpnb/remote/test').send({ port: 0 }).expect(400);
+  });
+});
+
+describe('core guards (no import of the module)', () => {
+  it('DELETE /api/backends/:id on a remote backend → 409 pointing at the module route; a LAN one is deleted', async () => {
+    const r = await request(app).delete('/backends/remote').expect(409);
+    expect(r.body).toEqual({ error: expect.any(String), code: 'REMOTE_BACKEND', route: '/api/vpn/backends/remote' });
+    await request(app).delete('/backends/lan').expect(200);
+  });
+  it('manual check on a remote backend → 409 to the module check (checkHost is IP-blind)', async () => {
+    expect((await request(app).post('/backends/remote/check').expect(409)).body).toMatchObject({ code: 'REMOTE_BACKEND', route: '/api/vpn/backends/remote/check' });
+  });
+  it('the checkHost sweep only covers LAN backends', async () => {
+    await runBackendReachabilitySweep({ check: async () => ({ reachable: true }), now: () => new Date() });
+    expect(sweepWhere.at(-1)).toEqual({ meshNodeId: null });
+  });
+});

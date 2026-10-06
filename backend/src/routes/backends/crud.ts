@@ -46,7 +46,7 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
     let backends = await prisma.backend.findMany({
       where,
       // meshNode: name of the VPN machine an off-LAN backend lives on (null = LAN).
-      include: { _count: { select: { services: true } }, meshNode: { select: { id: true, name: true } } },
+      include: { _count: { select: { services: true } }, meshNode: { select: { id: true, name: true, status: true } } },
       orderBy: { createdAt: 'desc' }
     });
 
@@ -74,7 +74,7 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
             service: { select: { id: true, name: true, type: true } }
           }
         },
-        meshNode: { select: { id: true, name: true } }
+        meshNode: { select: { id: true, name: true, status: true } }
       }
     });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
@@ -215,6 +215,10 @@ router.delete('/:id', requirePermission('backends:delete'), async (req, res) => 
       }
     });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
+    // A remote backend owns a VPN cert: only the VPN module may delete it (it revokes first).
+    if (backend.meshNodeId) {
+      return res.status(409).json({ error: 'A remote backend is deleted through the VPN module (its VPN access is revoked first)', code: 'REMOTE_BACKEND', route: `/api/vpn/backends/${id}` });
+    }
 
     if (backend.services.length > 0) {
       // U2: standard dependency answer (same shape as instances, credentials, presets)
