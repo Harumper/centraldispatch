@@ -9,10 +9,14 @@ import grants, { GrantError } from './grantService.js';
 
 const router = Router();
 const SetGrantsSchema = z.object({ traefikIds: z.array(z.string().uuid()).max(100) }).strict();
-const STATUS: Record<GrantError['code'], number> = { USER_NOT_FOUND: 404, NOT_CLIENT: 409, INSTANCE_NOT_FOUND: 404 };
+const STATUS: Record<GrantError['code'], number> = { USER_NOT_FOUND: 404, NOT_CLIENT: 409, INSTANCE_NOT_FOUND: 404, CANNOT_GRANT_MASTER: 400 };
+const MESSAGE: Partial<Record<GrantError['code'], string>> = { CANNOT_GRANT_MASTER: 'A Master carries every client\'s traffic and can never be granted to a client' };
 
 function fail(res: Response, error: unknown, what: string) {
-  if (error instanceof GrantError) return res.status(STATUS[error.code]).json({ error: error.code, code: error.code, ...(error.missing ? { missing: error.missing } : {}) });
+  if (error instanceof GrantError) {
+    const ids = error.ids ? { [error.code === 'CANNOT_GRANT_MASTER' ? 'masters' : 'missing']: error.ids } : {};
+    return res.status(STATUS[error.code]).json({ error: MESSAGE[error.code] ?? error.code, code: error.code, ...ids });
+  }
   console.error(`[Delegation] ${what} failed:`, (error as Error).message);
   return res.status(500).json({ error: `${what} failed` });
 }

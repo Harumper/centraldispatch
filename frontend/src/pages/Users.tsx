@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFeatures } from '../hooks/useFeatures';
 import { useQuery } from '@tanstack/react-query';
 import { UsersIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { useNavigate } from 'react-router-dom';
@@ -20,6 +21,7 @@ interface MyInfo {
 
 export default function Users() {
   const { t } = useTranslation(['users', 'common']);
+  const { delegation } = useFeatures();
   const navigate = useNavigate();
   const { user: currentUser } = useAuthStore();
   const [search, setSearch] = useState('');
@@ -84,6 +86,7 @@ export default function Users() {
               <option value="ADMIN">{t('common:roles.admin')}</option>
               <option value="OPERATOR">Operator</option>
               <option value="VIEWER">Viewer</option>
+              {delegation && <option value="CLIENT">{t('users:badges.client')}</option>}
             </select>
           </>
         }

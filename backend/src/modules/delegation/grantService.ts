@@ -7,9 +7,10 @@
 import prisma from '../../config/database.js';
 import { revokeUserSessions } from '../../services/passwordManagement.js';
 
-export type GrantErrorCode = 'USER_NOT_FOUND' | 'NOT_CLIENT' | 'INSTANCE_NOT_FOUND';
+export type GrantErrorCode = 'USER_NOT_FOUND' | 'NOT_CLIENT' | 'INSTANCE_NOT_FOUND' | 'CANNOT_GRANT_MASTER';
 export class GrantError extends Error {
-  constructor(public code: GrantErrorCode, public missing?: string[]) { super(code); }
+  /** `ids`: the unknown instances (INSTANCE_NOT_FOUND) or the Masters (CANNOT_GRANT_MASTER). */
+  constructor(public code: GrantErrorCode, public ids?: string[]) { super(code); }
 }
 
 async function clientOf(userId: string) {
@@ -33,9 +34,13 @@ class GrantService {
   async set(userId: string, traefikIds: string[]): Promise<{ grants: Awaited<ReturnType<GrantService['list']>>; changed: boolean }> {
     await clientOf(userId);
     const wanted = [...new Set(traefikIds)];
-    const found = await prisma.traefikInstance.findMany({ where: { id: { in: wanted } }, select: { id: true } });
+    const found = await prisma.traefikInstance.findMany({ where: { id: { in: wanted } }, select: { id: true, role: true } });
     const missing = wanted.filter((id) => !found.some((f) => f.id === id));
     if (missing.length) throw new GrantError('INSTANCE_NOT_FOUND', missing);
+    // D5: a Master carries every client's traffic — never delegable. Refused at the source, on top of
+    // the usage-time guards (observableInstance / operableInstance) that already refuse it.
+    const masters = found.filter((f) => f.role === 'MASTER').map((f) => f.id);
+    if (masters.length) throw new GrantError('CANNOT_GRANT_MASTER', masters);
     const current = (await prisma.userInstanceGrant.findMany({ where: { userId }, select: { traefikId: true } })).map((g) => g.traefikId);
     const changed = current.length !== wanted.length || current.some((id) => !wanted.includes(id));
     if (changed) {

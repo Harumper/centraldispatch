@@ -27,5 +27,17 @@
     "healthResult": "Health-check : {{status}}",
     "backends_one": "{{count}} backend",
     "backends_other": "{{count}} backends"
+  },
+  "admin": {
+    "title": "Conteneurs délégués",
+    "intro": "Les conteneurs que ce compte client voit et opère : chacun avec son WAF, ses domaines, ses services et ses backends exclusifs. Un Master n'est jamais proposé — il porte le trafic de tous les clients.",
+    "legacyMaster": "{{name}} est un Master : il ne peut plus être délégué et reste hors de portée de ce client. Enregistrez pour le retirer.",
+    "noCandidate": "Aucun conteneur ne peut encore être délégué (créez d'abord un dispatcher).",
+    "revokeNote": "Enregistrer un ensemble différent déconnecte le client (ses sessions sont révoquées) pour que le nouveau périmètre s'applique aussitôt.",
+    "save": "Enregistrer l'affectation",
+    "savedRevoked": "Affectation enregistrée — les sessions du client ont été révoquées.",
+    "unchanged": "Aucun changement.",
+    "cannotGrantMaster": "Un Master ne peut jamais être délégué à un client.",
+    "saveFailed": "L'enregistrement de l'affectation a échoué."
   }
 }

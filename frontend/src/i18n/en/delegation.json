@@ -27,5 +27,17 @@
     "healthResult": "Health check: {{status}}",
     "backends_one": "{{count}} backend",
     "backends_other": "{{count}} backends"
+  },
+  "admin": {
+    "title": "Delegated containers",
+    "intro": "The containers this client account sees and operates: each one with its WAF, domains, services and exclusive backends. A Master is never offered — it carries every client's traffic.",
+    "legacyMaster": "{{name}} is a Master: it can no longer be granted and stays out of reach for this client. Save to remove it.",
+    "noCandidate": "No container can be granted yet (create a dispatcher first).",
+    "revokeNote": "Saving a different set signs the client out (its sessions are revoked) so the new perimeter applies at once.",
+    "save": "Save the assignment",
+    "savedRevoked": "Assignment saved — the client's sessions were revoked.",
+    "unchanged": "No change.",
+    "cannotGrantMaster": "A Master can never be granted to a client.",
+    "saveFailed": "Saving the assignment failed."
   }
 }

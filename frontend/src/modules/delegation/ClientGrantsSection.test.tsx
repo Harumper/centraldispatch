@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** Delegation D5 — the admin assignment section: dispatchers only (never a Master), save = sessions revoked, legacy Master flagged. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import i18n from '../../i18n';
+
+const api = vi.hoisted(() => ({ grants: vi.fn(), setGrants: vi.fn(), getInstances: vi.fn() }));
+vi.mock('./delegationApi', () => ({ delegationApi: { grants: api.grants, setGrants: api.setGrants } }));
+vi.mock('../../services/api', () => ({ traefikApi: { getInstances: api.getInstances } }));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+const { default: ClientGrantsSection } = await import('./ClientGrantsSection');
+
+const INSTANCES = [
+  { id: 'm1', name: 'master-prod', role: 'MASTER', containerName: 'traefik-master' },
+  { id: 'd1', name: 'disp-a', role: 'DISPATCHER', containerName: 'traefik-disp-a' },
+  { id: 'd2', name: 'disp-b', role: 'DISPATCHER', containerName: 'traefik-disp-b' },
+];
+const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ClientGrantsSection userId="c1" /></QueryClientProvider>);
+beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); api.getInstances.mockResolvedValue({ data: INSTANCES }); });
+
+describe('ClientGrantsSection', () => {
+  it('offers the dispatchers only (a Master is never offered) with the current grants checked', async () => {
+    api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
+    renderIt();
+    expect(await screen.findByRole('checkbox', { name: /disp-a/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /disp-b/ })).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /master-prod/ })).toBeNull();
+    expect(screen.getByText(/signs the client out/)).toBeInTheDocument();
+  });
+  it('saving a new set calls the API and says the client sessions were revoked', async () => {
+    api.grants.mockResolvedValue([]);
+    api.setGrants.mockResolvedValue({ grants: [], changed: true });
+    renderIt();
+    await userEvent.click(await screen.findByRole('checkbox', { name: /disp-b/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save the assignment' }));
+    expect(api.setGrants).toHaveBeenCalledWith('c1', ['d2']);
+    expect(toast.success).toHaveBeenCalledWith("Assignment saved — the client's sessions were revoked.");
+  });
+  it('a Master granted before D5 is flagged and dropped on save; a refusal by the API is explained', async () => {
+    api.grants.mockResolvedValue([{ traefikId: 'm1', name: 'master-prod', role: 'MASTER', grantedAt: '' }]);
+    api.setGrants.mockRejectedValue({ response: { data: { code: 'CANNOT_GRANT_MASTER' } } });
+    renderIt();
+    expect(await screen.findByRole('alert')).toHaveTextContent('master-prod is a Master');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the assignment' }));
+    expect(api.setGrants).toHaveBeenCalledWith('c1', []);
+    expect(toast.error).toHaveBeenCalledWith('A Master can never be granted to a client.');
+  });
+});

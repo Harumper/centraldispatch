@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useFeatures } from '../../hooks/useFeatures';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +20,8 @@ import type { User, UserRole, UserStatus } from '../../types/models';
 import { INPUT_CLASS } from '../../lib/ui';
 
 const SELECT_CLASS = INPUT_CLASS;
+// Delegation module (D5): fetched only when an admin opens a CLIENT account with the module on.
+const ClientGrantsSection = lazy(() => import('../../modules/delegation/ClientGrantsSection'));
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +30,7 @@ export default function UserDetail() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { user: currentUser } = useAuthStore();
+  const { delegation } = useFeatures();
 
   const { data: user, isLoading } = useQuery<User>({
     queryKey: ['users', id],
@@ -169,6 +172,10 @@ export default function UserDetail() {
           <ReadView user={user} />
         )}
       </div>
+
+      {delegation && user.role === 'CLIENT' && currentUser?.role === 'ADMIN' && (
+        <Suspense fallback={null}><ClientGrantsSection userId={user.id} /></Suspense>
+      )}
 
       {/* Danger zone */}
       <UserSecurityPanel user={user} isSelf={isSelf} />

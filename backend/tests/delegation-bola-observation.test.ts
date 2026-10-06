@@ -69,6 +69,7 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
     id.dB = (await prisma.domain.create({ data: { name: B, traefikId: id.iB } })).id;
     id.dShop = (await prisma.domain.create({ data: { name: SHOP, traefikId: id.iB } })).id;
     app = express();
+    app.use(express.json());
     app.use((req, _res, next) => {
       const who = req.header('x-test-user');
       if (who) (req as unknown as { session: object }).session = { user: { id: who, dbUserId: who, email: `${who}@x.test`, localAuth: true } };
@@ -76,6 +77,8 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
     });
     app.use(clientGate);
     for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
+    const delegation = await import('../src/modules/delegation/delegationModule.js');
+    app.use('/api/delegation', devModeAuth, delegation.router);
   });
 
   afterAll(async () => {
@@ -113,6 +116,14 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
       const r = await as('C', p);
       expect([p, r.status]).toEqual([p, 404]);
     }
+  });
+
+  it('D5 double protection: the grants API REFUSES a Master (source); a Master granted anyway stays unusable (usage, above)', async () => {
+    const put = (ids: string[]) => request(app).put(`/api/delegation/users/${id.userA}/grants`).set('x-test-user', id.userADMIN).send({ traefikIds: ids });
+    const r = await put([id.iA, id.master]);
+    expect([r.status, r.body.code, r.body.masters]).toEqual([400, 'CANNOT_GRANT_MASTER', [id.master]]);
+    expect((await prisma.userInstanceGrant.findMany({ where: { userId: id.userA } })).map((g) => g.traefikId)).toEqual([id.iA]);
+    expect((await put([id.iA])).status).toBe(200); // a dispatcher is fine
   });
 
   it('ACME leak fixed: from the Master\'s log, A gets ONLY lines about its own domain (no B, no mixed line, no keyword-less line)', async () => {

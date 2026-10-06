@@ -47,6 +47,18 @@ Configure via the web UI at **Notifications > Add Channel**:
 - **Discord** -- Webhook URL
 - **Signal** -- Signal CLI REST API
 
+### Optional: delegation — client accounts (module)
+
+Opt-in module for **client** accounts that see and operate only the containers granted to
+them. Off by default (single-tenant, the `CLIENT` role does not exist).
+
+```env
+DELEGATION_ENABLED=true
+```
+
+Then restart the API, create a local account with the **Client** role and assign its
+containers from the user's page. Model, limits and security: [delegation.md](delegation.md).
+
 ### Optional: VPN — remote backends (module)
 
 Opt-in module that lets a backend live **outside the local network** (another site, behind

@@ -49,6 +49,7 @@ Master. Full walkthrough (ports, DNS credential, certificates, first domain):
 - [Architecture](docs/architecture.md) — Master/dispatchers, canvas, providers, full feature list
 - [Monitoring](docs/monitoring.md) — Prometheus auto-discovery, live metrics, Globalping
 - [VPN — remote backends](docs/vpn.md) — optional: backends on machines outside your local network, through a managed Nebula VPN
+- [Delegation — client accounts](docs/delegation.md) — optional: give a client its own containers, and only them
 - [Development](docs/development.md) — dev environment, project structure, API overview
 - [Database migrations](docs/database-migrations.md) · [DynHost (OVH)](docs/dynhost-ovh.md)
 
@@ -56,8 +57,10 @@ Master. Full walkthrough (ports, DNS credential, certificates, first domain):
 listing; DynHost for OVH); Route53, DigitalOcean and Cloudflare DynHost are roadmap —
 details in [docs/architecture.md](docs/architecture.md#provider-support-honest-status).
 
-**Security:** CentralDispatch is single-tenant — RBAC gates the level of action, not the
-scope. Threat model and reporting: [SECURITY.md](SECURITY.md).
+**Security:** by default CentralDispatch is single-tenant — RBAC gates the level of action,
+not the scope. With the optional [delegation](docs/delegation.md) module on, client accounts
+are isolated per container and BOLA becomes the central risk. Threat model and reporting:
+[SECURITY.md](SECURITY.md).
 
 ## Contributing
 

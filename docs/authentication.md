@@ -38,8 +38,10 @@ out. Roles set the *level* of action, not the *scope*: see [Security](#security)
 ## Security model
 ## Security
 
-**CentralDispatch is single-tenant: there is no per-user isolation.** Every
-authenticated user acts on **all** managed instances, domains and containers. RBAC
+**By default CentralDispatch is single-tenant: there is no per-user isolation.** Every
+authenticated user acts on **all** managed instances, domains and containers. (The optional
+[delegation](delegation.md) module adds **client** accounts isolated per container; staff
+roles stay unscoped.) RBAC
 (`viewer` / `operator` / `admin`) gates the *level* of action, not the *scope* — it does
 not restrict *which* resources a user can see or touch. Only grant accounts to people you
 trust with the whole managed infrastructure, and do not expose the app as a partitioned

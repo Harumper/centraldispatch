@@ -31,6 +31,13 @@ critical issues, with coordinated disclosure once a fixed release is available.
 
 ## Security model and scope
 
+The model depends on one switch, `DELEGATION_ENABLED`:
+
+- **off (default): single-tenant** — described right below;
+- **on: multi-tenant for client accounts** — see [Delegation](#delegation-multi-tenant-client-accounts).
+
+### Single-tenant (delegation off)
+
 **CentralDispatch is single-tenant. There is no per-user isolation.**
 
 Every authenticated user acts on the **entire** set of managed Traefik instances,
@@ -58,6 +65,45 @@ Known limitations that follow from this single-tenant model (by design, not bugs
 Treat the whole application as a privileged infrastructure-management tool for a
 trusted team, behind your own network controls (see the deployment checklist in the
 README).
+
+### Delegation (multi-tenant client accounts)
+
+With `DELEGATION_ENABLED=true`, an admin can create **client** accounts (role `CLIENT`, local
+accounts only) and grant each one a set of containers. A client's perimeter is its granted
+containers and their sub-tree: WAF, domains, routes, and the services/backends used
+**exclusively** within that perimeter (anything shared with another perimeter is invisible).
+From then on, **broken object-level authorization (BOLA) is the central risk**: one client
+reaching another client's objects, or the operator's infrastructure.
+
+How it is enforced:
+
+- **Server-side filtering only.** The client UI hides what makes no sense; it protects nothing.
+- **Fail-closed gate**, mounted before every API route: a client session reaches only an
+  explicit allow-list (personal endpoints, scoped reads, observation of its containers,
+  restart / recreate / health check). Everything else — including any future route — is
+  refused. A route-inventory test fails if a registered route is neither allow-listed nor
+  explicitly refused.
+- **One perimeter helper** for every opened endpoint; out-of-scope objects answer **404**,
+  identical to a missing object (no existence oracle). Query parameters can only narrow the
+  perimeter, never widen it.
+- **Guards run before actions**: an out-of-scope or Master target is refused before any
+  Docker call (the inventory test checks each operation's guard comes first).
+- **Masters are never delegable** — refused by the grants API (source) and by every client
+  route (usage). A Master aggregates every client's traffic.
+- **No cross-client aggregation**: no Master logs or metrics; a client's ACME log lines are
+  strictly those of its own domain (lines naming a domain outside its perimeter are dropped);
+  Master hop metrics are computed server-side over that client's own series, by exact name.
+- **Grant changes revoke the client's sessions.**
+- Covered by BOLA matrices with two clients against a real database (reads, observation,
+  operations — including "no Docker call on refusal").
+
+Still true with delegation on: **staff roles** (viewer / operator / admin) remain unscoped —
+the single-tenant limitations above apply among staff. Clients cannot write, so route
+priority and domain ownership stay staff concerns.
+
+**Reporting:** any way for a client account to read, observe or operate an object outside
+its perimeter is a **critical** vulnerability — report it as described above. See
+[docs/delegation.md](docs/delegation.md) for the model as an operator sees it.
 
 ## Security Considerations
 

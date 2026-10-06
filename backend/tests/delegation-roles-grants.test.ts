@@ -6,13 +6,13 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
 const users: Record<string, { id: string; email: string; role: string; useKeycloakRole: boolean; status: string; passwordHash?: string | null }> = {};
-const instances = new Set(['i-1', 'i-2']);
+const instances = new Map([['i-1', 'DISPATCHER'], ['i-2', 'DISPATCHER'], ['m-1', 'MASTER']]);
 let grantRows: Array<{ userId: string; traefikId: string; createdAt: Date }> = [];
 const findUnique = jest.fn(async ({ where }: { where: { id?: string; email?: string } }) => (where.id ? users[where.id] ?? null : null));
 const revoke = jest.fn(async () => undefined);
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   user: { findUnique, findFirst: async () => null },
-  traefikInstance: { findMany: async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.filter((i) => instances.has(i)).map((id) => ({ id })) },
+  traefikInstance: { findMany: async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.filter((i) => instances.has(i)).map((id) => ({ id, role: instances.get(id) })) },
   userInstanceGrant: {
     findMany: async ({ where }: { where: { userId: string } }) => grantRows.filter((g) => g.userId === where.userId)
       .map((g) => ({ ...g, traefik: { id: g.traefikId, name: g.traefikId, role: 'DISPATCHER' } })),
@@ -86,7 +86,7 @@ describe('grants', () => {
   it('only for an existing CLIENT account; unknown containers are named', async () => {
     await expect(grants.set('nobody', [])).rejects.toMatchObject({ code: 'USER_NOT_FOUND' });
     await expect(grants.set('v1', ['i-1'])).rejects.toMatchObject({ code: 'NOT_CLIENT' });
-    await expect(grants.set('c1', ['i-1', 'i-404'])).rejects.toMatchObject({ code: 'INSTANCE_NOT_FOUND', missing: ['i-404'] });
+    await expect(grants.set('c1', ['i-1', 'i-404'])).rejects.toMatchObject({ code: 'INSTANCE_NOT_FOUND', ids: ['i-404'] });
     expect(revoke).not.toHaveBeenCalled();
   });
   it('set replaces the grants and revokes the client sessions; the same set again changes nothing', async () => {
@@ -99,6 +99,12 @@ describe('grants', () => {
     r = await grants.set('c1', ['i-2']); // a container withdrawn → sessions revoked again
     expect([r.changed, r.grants.map((g) => g.traefikId)]).toEqual([true, ['i-2']]);
     expect(revoke).toHaveBeenCalledTimes(2);
+  });
+  it('D5: a MASTER is never grantable (refused at the source, nothing written, no revocation); a dispatcher is', async () => {
+    await expect(grants.set('c1', ['i-1', 'm-1'])).rejects.toMatchObject({ code: 'CANNOT_GRANT_MASTER', ids: ['m-1'] });
+    expect(grantRows).toEqual([]);
+    expect(revoke).not.toHaveBeenCalled();
+    expect((await grants.set('c1', ['i-1'])).changed).toBe(true);
   });
   it('GrantError carries its code', () => { expect(new GrantError('NOT_CLIENT').code).toBe('NOT_CLIENT'); });
 });
