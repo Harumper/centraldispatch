@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** VPN F2 + JIT — VPN tab of a remote backend: live state, relaunch enrollment while pending, cut access (confirm), delete with HAS_SERVICES names + « (archived) ». */
+/** VPN F2 + JIT — VPN tab of a remote backend: live state, relaunch enrollment while pending, cut access (confirm), delete IN PLACE with the uninstall commands, HAS_SERVICES names + « (archived) ». */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -50,24 +50,49 @@ describe('RemoteBackendPanel', () => {
     expect(await screen.findByText('Accès coupé', { selector: '[data-testid="remote-state"]' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "Couper l'accès VPN" })).toBeDisabled();
   });
-  it('delete blocked: lists the services and flags an archived one, with the archived hint', async () => {
+  it('delete: the section changes IN PLACE (no modal) to the uninstall commands + confirmation; Cancel goes back', async () => {
+    api.state.mockResolvedValue(st('ACTIVE'));
+    renderIt();
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const confirmBox = screen.getByTestId('remote-delete-confirm');
+    expect(screen.getByTestId('remote-uninstall-commands').textContent).toBe(
+      'sudo systemctl disable --now nebula\nsudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service\nsudo systemctl daemon-reload');
+    expect(confirmBox).toHaveTextContent('retente en boucle');
+    expect(api.remove).not.toHaveBeenCalled();
+    await userEvent.click(within(confirmBox).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByTestId('remote-delete-confirm')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Supprimer le backend' })).toBeInTheDocument();
+  });
+  it('the copy button copies the three commands', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    api.state.mockResolvedValue(st('ACTIVE'));
+    renderIt();
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
+    await userEvent.click(within(screen.getByTestId('remote-delete-confirm')).getByRole('button', { name: 'Copier' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('sudo systemctl daemon-reload')));
+  });
+  it('delete blocked: lists the services and flags an archived one, with the archived hint; back to normal', async () => {
     api.state.mockResolvedValue(st('ACTIVE'));
     api.remove.mockRejectedValue({ response: { data: { code: 'HAS_SERVICES', services: [{ id: 's1', name: 'files (:8080)', archived: false }, { id: 's2', name: 'old (:9000)', archived: true }] } } });
     renderIt();
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }));
     const box = await screen.findByTestId('remote-blocking');
     expect(box).toHaveTextContent('files (:8080)');
     expect(box).toHaveTextContent('old (:9000) (archivé)');
     expect(box).toHaveTextContent('Services → archivés');
+    expect(screen.queryByTestId('remote-delete-confirm')).toBeNull();
     expect(onDeleted).not.toHaveBeenCalled();
   });
-  it('delete OK → onDeleted', async () => {
+  it('confirm → DELETE (revoke + delete) → onDeleted', async () => {
     api.state.mockResolvedValue(st('PENDING'));
     api.remove.mockResolvedValue(undefined);
     renderIt();
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }));
+    await waitFor(() => expect(api.remove).toHaveBeenCalledWith('b1'));
     await waitFor(() => expect(onDeleted).toHaveBeenCalled());
   });
 });

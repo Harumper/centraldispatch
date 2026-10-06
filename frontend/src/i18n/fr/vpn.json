@@ -121,8 +121,6 @@
     "cutDone": "Accès VPN coupé",
     "delete": "Supprimer le backend",
     "deleteHelp": "Révoque d'abord l'accès VPN de la machine, puis supprime le backend.",
-    "deleteTitle": "Supprimer ce backend distant ?",
-    "deleteMessage": "Son accès VPN est d'abord révoqué, puis le backend est supprimé.",
     "deleted": "Backend distant supprimé",
     "blocked": "Encore utilisé par ces services :",
     "archived": "(archivé)",
@@ -130,7 +128,10 @@
     "blockedArchivedHint": "Un service archivé garde son lien tant qu'il n'est pas purgé (Services → archivés). Détachez-le ou purgez-le d'abord — ou coupez l'accès VPN si c'est urgent.",
     "certNotIssued": "pas encore émis",
     "enrollHelp": "La machine n'a pas encore rejoint le VPN. Obtenez une nouvelle commande d'enrôlement (lien à usage unique, 10 minutes) — tout lien précédent cesse de fonctionner.",
-    "enrollAgain": "Nouvelle commande d'enrôlement"
+    "enrollAgain": "Nouvelle commande d'enrôlement",
+    "uninstallRevoke": "La suppression révoque la machine immédiatement : elle perd son accès VPN. Tant que Nebula n'y est pas désinstallé, elle retente en boucle (chaque tentative refusée est journalisée par le service VPN).",
+    "uninstallIntro": "Exécutez ces commandes sur la machine pour retirer Nebula proprement — CentralDispatch n'y a pas accès (en root, sans sudo).",
+    "confirmDelete": "Confirmer la suppression"
   },
   "endpointCheck": {
     "ok": "{{host}} résout vers votre IP publique ({{publicIp}}). Pensez à rediriger le port UDP vers cet hôte.",
