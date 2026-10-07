@@ -64,3 +64,26 @@ implicit side effect of booting.
 
 Day-to-day development may keep using `db push` against a dev database for quick
 iteration, but the migration must exist before the change is merged.
+
+## Core and Pro (`ee/`) migrations
+
+The Pro modules (VPN remote backends, per-container delegation — see
+[Editions](../README.md#editions)) keep their migrations in the **common** folder, next to the
+core ones, and their models in the single `schema.prisma`. One Prisma client serves both, and
+Prisma requires a relation on both sides (`Backend` → `MeshNode`, `User` / `TraefikInstance`
+→ grants), so the Pro schema cannot be split out without breaking the core schema.
+
+What this means for a **core install** (the `ee` directories absent):
+
+- `prisma migrate deploy` applies every migration, Pro ones included, without error.
+- The Pro tables are created but stay **empty and unused**: `vpn_settings`, `mesh_nodes`,
+  `vpn_enrollment_sessions`, `user_instance_grants`. No core code writes to them.
+- On core tables, the Pro migrations add only inert things: the nullable
+  `Backend.meshNodeId` (always null without the VPN module), the `CLIENT` value of the
+  `UserRole` enum (never granted without the delegation module), and foreign keys pointing to
+  the Pro tables.
+
+The Pro migrations are listed in `backend/tests/migrations-ee-inert.test.ts`. That test fails
+if a Pro migration changes a core table in any other way (a NOT NULL column, an update or a
+deletion of core rows, a dropped core column…), or if a migration that touches a Pro table is
+not declared Pro — so every future migration has to be classified.
