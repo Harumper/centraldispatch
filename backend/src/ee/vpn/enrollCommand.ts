@@ -10,6 +10,40 @@
  */
 import { NEBULA_VERSION, NEBULA_SHA256 } from './vpnConstants.js';
 
+/**
+ * Pinned Nebula download + checksum, then install (needs \`fail\` and \`$TMP\`). nebula-cert stays in
+ * $TMP: the throwaway enrollment uses it once, for the LOCAL key pair.
+ */
+export const NEBULA_INSTALL = `case "$(uname -m)" in
+  x86_64|amd64) ARCH=amd64; SUM=${NEBULA_SHA256.amd64} ;;
+  aarch64|arm64) ARCH=arm64; SUM=${NEBULA_SHA256.arm64} ;;
+  *) fail "Unsupported architecture: $(uname -m)" ;;
+esac
+curl -fsSL -o "$TMP/n.tgz" "https://github.com/slackhq/nebula/releases/download/v${NEBULA_VERSION}/nebula-linux-$ARCH.tar.gz" \\
+  || fail "Could not download Nebula from github.com (check this machine's Internet access)."
+echo "$SUM  $TMP/n.tgz" | sha256sum -c - >/dev/null 2>&1 || fail "Checksum mismatch on the Nebula download: aborting (nothing installed)."
+tar -xzf "$TMP/n.tgz" -C "$TMP" nebula nebula-cert
+install -m 0755 "$TMP/nebula" /usr/local/bin/nebula
+`;
+
+/** The systemd unit of the machine's Nebula. */
+export const SYSTEMD_UNIT = `cat > /etc/systemd/system/nebula.service <<'UNIT'
+[Unit]
+Description=CentralDispatch VPN (Nebula)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/nebula -config /etc/nebula/config.yml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+`;
+
 export interface MachineFiles { caCert: string; cert: string; key: string; config: string }
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
@@ -32,38 +66,14 @@ fail() { echo "$*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || fail "Run as root: curl -fsSL \\"${enrollUrl(baseUrl, token)}\\" | sudo sh"
 command -v systemctl >/dev/null 2>&1 || fail "systemd is required."
 for c in curl tar sha256sum base64 install; do command -v "$c" >/dev/null 2>&1 || fail "Missing command: $c"; done
-case "$(uname -m)" in
-  x86_64|amd64) ARCH=amd64; SUM=${NEBULA_SHA256.amd64} ;;
-  aarch64|arm64) ARCH=arm64; SUM=${NEBULA_SHA256.arm64} ;;
-  *) fail "Unsupported architecture: $(uname -m)" ;;
-esac
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-curl -fsSL -o "$TMP/n.tgz" "https://github.com/slackhq/nebula/releases/download/v${NEBULA_VERSION}/nebula-linux-$ARCH.tar.gz"
-echo "$SUM  $TMP/n.tgz" | sha256sum -c - >/dev/null || fail "Checksum mismatch: aborting."
-tar -xzf "$TMP/n.tgz" -C "$TMP" nebula
-install -m 0755 "$TMP/nebula" /usr/local/bin/nebula
-umask 077
+${NEBULA_INSTALL}umask 077
 mkdir -p /etc/nebula && chmod 0700 /etc/nebula
 curl -fsSL -o "$TMP/bundle.sh" "${bundleUrl(baseUrl, token)}" \\
   || fail "Could not fetch the certificate: the link has expired or was already used. Relaunch the enrollment in CentralDispatch."
 sh "$TMP/bundle.sh"
 chmod 0600 /etc/nebula/*
-cat > /etc/systemd/system/nebula.service <<'UNIT'
-[Unit]
-Description=CentralDispatch VPN (Nebula)
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-ExecStart=/usr/local/bin/nebula -config /etc/nebula/config.yml
-ExecReload=/bin/kill -HUP $MAINPID
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-UNIT
-systemctl daemon-reload
+${SYSTEMD_UNIT}systemctl daemon-reload
 systemctl enable --now nebula >/dev/null 2>&1 || systemctl restart nebula
 echo "Joined the CentralDispatch VPN (Nebula ${NEBULA_VERSION})."
 `;

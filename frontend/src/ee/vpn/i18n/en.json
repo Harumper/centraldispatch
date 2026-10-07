@@ -157,5 +157,13 @@
       "http": "This link is plain HTTP: the machine's key would cross the network in clear. Open CentralDispatch through its HTTPS address (or set FRONTEND_URL to it), then relaunch.",
       "privateHost": "This link points to a local address: a machine outside your network cannot reach it. Open CentralDispatch through its public HTTPS address (or set FRONTEND_URL to it), then relaunch."
     }
+  },
+  "throwaway": {
+    "runIt": "Paste this line in a terminal on the remote machine (it runs the script as root through sudo). It installs Nebula (pinned version, checksum verified), joins the VPN over UDP with a temporary identity, generates the machine's own key on the machine, then switches to its real certificate.",
+    "copyCommand": "Copy the line",
+    "copyScript": "Copy the script",
+    "secretHint": "This line contains a temporary identity valid 10 minutes and usable once: do not share it. The machine's real private key is created on the machine and never leaves it.",
+    "viewScript": "View the script",
+    "scriptHint": "Exactly what the line runs (POSIX sh). You can also save it as a file and run it with sudo sh."
   }
 }

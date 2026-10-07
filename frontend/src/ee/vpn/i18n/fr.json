@@ -157,5 +157,13 @@
       "http": "Ce lien est en HTTP simple : la clé de la machine traverserait le réseau en clair. Ouvrez CentralDispatch par son adresse HTTPS (ou réglez FRONTEND_URL dessus), puis relancez.",
       "privateHost": "Ce lien pointe vers une adresse locale : une machine hors de votre réseau ne peut pas la joindre. Ouvrez CentralDispatch par son adresse HTTPS publique (ou réglez FRONTEND_URL dessus), puis relancez."
     }
+  },
+  "throwaway": {
+    "runIt": "Collez cette ligne dans un terminal sur la machine distante (elle exécute le script en root via sudo). Il installe Nebula (version épinglée, somme de contrôle vérifiée), rejoint le VPN en UDP avec une identité temporaire, génère la clé propre de la machine sur la machine, puis bascule sur son vrai certificat.",
+    "copyCommand": "Copier la ligne",
+    "copyScript": "Copier le script",
+    "secretHint": "Cette ligne contient une identité temporaire valable 10 minutes et utilisable une seule fois : ne la partagez pas. La vraie clé privée de la machine est créée sur la machine et ne la quitte jamais.",
+    "viewScript": "Voir le script",
+    "scriptHint": "Exactement ce que la ligne exécute (sh POSIX). Vous pouvez aussi l'enregistrer dans un fichier et le lancer avec sudo sh."
   }
 }

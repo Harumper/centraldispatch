@@ -71,6 +71,9 @@ export interface EnrollWindow { status: 'PENDING' | 'USED' | 'EXPIRED'; expiresA
 /** What the admin pastes (short), the exact script the link serves (no secret in it), and when it stops working. */
 export interface Enrollment { command: string; script: string; expiresAt: string }
 
+/** Throwaway-identity enrollment (v2): the paste line, the readable script, until when it works. */
+export interface ThrowawaySession { sessionId: string; pendingIp: string; expiresAt: string; command: string; script: string }
+
 export interface RemotePortTest {
   state: VpnState;
   joined: boolean;
@@ -86,6 +89,8 @@ export const remoteApi = {
     api.post('/vpn/backends', body).then((r) => r.data),
   /** A new window for a machine that has not joined (the previous link stops working). */
   relaunch: (id: string): Promise<Enrollment> => api.post(`/vpn/backends/${id}/enrollment`).then((r) => r.data),
+  /** ADMIN: a new throwaway enrollment session (any previous one stops working). */
+  throwaway: (id: string): Promise<ThrowawaySession> => api.post(`/vpn/backends/${id}/throwaway`).then((r) => r.data),
   state: (id: string): Promise<RemoteState> => api.get(`/vpn/backends/${id}`).then((r) => r.data),
   check: (id: string): Promise<RemoteState> => api.post(`/vpn/backends/${id}/check`).then((r) => r.data),
   test: (id: string, port: number): Promise<RemotePortTest> => api.post(`/vpn/backends/${id}/test`, { port }).then((r) => r.data),

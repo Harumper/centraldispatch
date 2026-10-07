@@ -61,7 +61,7 @@ describe('/api/vpn/backends', () => {
     await request(app).post('/vpnb/remote/throwaway').set('x-role', 'OPERATOR').expect(403);
     const r = await request(app).post('/vpnb/remote/throwaway').expect(201);
     expect(r.headers['cache-control']).toBe('no-store');
-    expect(r.body).toMatchObject({ sessionId: 's1', pendingIp: '10.88.255.254', materials: { nodeName: 'nas' } });
+    expect(r.body).toMatchObject({ sessionId: 's1', pendingIp: '10.88.255.254', command: expect.stringMatching(/\| sudo sh$/), script: expect.stringContaining('#!/bin/sh') });
     expect((await request(app).post('/vpnb/full/throwaway').expect(503)).body.code).toBe('PENDING_POOL_FULL');
   });
   it('enroll: 201 + one-time command, no-store; strict body (a typed host is refused)', async () => {
