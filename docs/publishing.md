@@ -2,31 +2,22 @@
 
 (Maintainer notes.)
 
-**master** is the private working branch (GitLab, full history). **public** is an orphan branch —
-its own history, none of master's — and the only thing published: pushing `public` to GitLab
-runs the `mirror-github` CI job, which pushes it to GitHub as `main` (`GITHUB_PUSH_TOKEN`, a
-GitHub PAT with the `repo` scope, masked CI variable). It carries the core (AGPL) and the Pro
-modules in the `ee` directories (source-available under `ee/LICENSE`).
+There is one branch, **master** (GitLab). Pushing master builds the images (private GitLab
+registry, and ghcr.io when `GHCR_TOKEN` is set) and deploys — it does **not** publish the code.
 
-## Publish a new version
+**To publish on GitHub**, open the master pipeline in GitLab and start the manual job
+**`publish-github`**: it pushes master to GitHub as `main` (`GITHUB_PUSH_TOKEN`, a GitHub PAT
+with the `repo` scope, masked CI variable). The published code carries the core (AGPL) and the
+Pro modules in the `ee` directories (source-available under `ee/LICENSE`).
 
-From an up-to-date master, record master's tree as one new commit on `public`:
+## Before starting the job
 
-```bash
-git checkout public && git read-tree -u --reset master && git commit -m "Sync with master $(git rev-parse --short master)" && git checkout master
-git push origin public   # → mirror-github → GitHub main
-```
-
-`read-tree -u --reset master` makes the `public` tree identical to master's (files removed on
-master are removed too) without bringing master's history. Before pushing, check what leaves:
-`git diff --stat HEAD~1 HEAD` on `public`, and no secret or personal data (gitleaks, see below).
-
-The Docker images are not built from `public`: they come from master pipelines (private GitLab
-registry, and ghcr.io when `GHCR_TOKEN` is set).
-
-## Checks before the first push (and at each sync)
+Everything in master's history becomes public. Check that nothing secret or personal entered it:
 
 ```bash
-docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest dir /repo --no-banner --redact
+docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest git /repo --no-banner --redact
 git ls-files | grep -E '(^|/)\.env$|(^|/)certs/|(^|/)dist/|node_modules|\.vite/' # → nothing
 ```
+
+gitleaks reports a handful of known false positives (test fixtures, the weak-password deny
+list); anything else must be removed from the history before publishing.
