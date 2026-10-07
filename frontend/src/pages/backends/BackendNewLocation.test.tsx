@@ -10,7 +10,7 @@ import BackendNew from './BackendNew';
 
 const features = vi.hoisted(() => ({ vpn: false }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: features.vpn }) }));
-vi.mock('../../modules/vpn/RemoteBackendWizard', () => ({ default: () => <div>remote-module-wizard</div> }));
+vi.mock('../../ee/vpn/RemoteBackendWizard', () => ({ default: () => <div>remote-module-wizard</div> }));
 
 const renderIt = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><BackendNew /></MemoryRouter></QueryClientProvider>);
 

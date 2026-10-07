@@ -8,7 +8,7 @@ import Dashboard from './pages/Dashboard';
 
 // Lazy-load Canvas (pulls in reactflow, ~200KB)
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
-const ClientPerimeter = lazy(() => import('./modules/delegation/ClientPerimeter')); // delegation: CLIENT accounts
+const ClientPerimeter = lazy(() => import('./ee/delegation/ClientPerimeter')); // delegation: CLIENT accounts
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';

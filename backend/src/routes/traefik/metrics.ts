@@ -10,7 +10,7 @@ import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { parsePrometheusText, readTraefikMetrics, summarizeFlow, type FlowFilter } from '../../services/traefik/traefikMetrics.js';
 import { observableInstance } from '../../middleware/scopeGuards.js';
-import { readEdgeMetrics, EdgeMetricsError, type EdgeHop } from '../../services/traefik/edgeMetrics.js';
+import { readEdgeMetrics, EdgeMetricsError, type EdgeHop } from '../../ee/delegation/edgeMetrics.js';
 
 const router = Router();
 

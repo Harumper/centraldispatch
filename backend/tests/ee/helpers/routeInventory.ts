@@ -53,7 +53,7 @@ function walk(stack: Layer[], prefix: string, out: string[], visit?: Visit): voi
 
 /** "METHOD /full/path" for every route mounted by the app, modules included (visit: its handler chain). */
 export async function listAllRoutes(visit?: Visit): Promise<string[]> {
-  const table = await import('../../src/routeTable.js');
+  const table = await import('../../../src/routeTable.js');
   const out: string[] = [];
   for (const m of [...table.TOKEN_MOUNTS, ...table.PUBLIC_MOUNTS, ...table.PROTECTED_MOUNTS]) walk((m.router as unknown as { stack: Layer[] }).stack, m.prefix, out, visit);
   for (const m of table.MODULE_MOUNTS) {

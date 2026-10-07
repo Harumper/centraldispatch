@@ -23,7 +23,7 @@ import { isVpnEnabled, isDelegationEnabled } from './utils/features.js';
 
 // Routes
 import { TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS } from './routeTable.js';
-import { clientGate } from './middleware/clientGate.js';
+import { clientGate } from './ee/delegation/clientGate.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';

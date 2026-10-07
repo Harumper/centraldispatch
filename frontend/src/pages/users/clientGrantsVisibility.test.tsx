@@ -19,7 +19,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: state.delegation }) }));
-vi.mock('../../modules/delegation/ClientGrantsSection', () => ({ default: ({ userId }: { userId: string }) => <div data-testid="client-grants">{userId}</div> }));
+vi.mock('../../ee/delegation/ClientGrantsSection', () => ({ default: ({ userId }: { userId: string }) => <div data-testid="client-grants">{userId}</div> }));
 const { default: UserDetail } = await import('./UserDetail');
 
 const client = { id: 'c1', name: 'Client', email: 'client@example.fr', role: 'CLIENT', status: 'ACTIVE', useKeycloakRole: false, loginCount: 0, lastLoginAt: null, notes: '' };

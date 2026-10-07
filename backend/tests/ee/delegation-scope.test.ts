@@ -11,12 +11,12 @@ import { join } from 'path';
 const access = { role: 'CLIENT' as string | null };
 const grants = jest.fn(async () => [{ traefikId: 'i1' }, { traefikId: 'i2' }]);
 const count = jest.fn(async () => 0);
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ accessFor: async () => ({ role: access.role, status: 'ACTIVE' }) }));
-jest.unstable_mockModule('../src/config/database.js', () => ({
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ accessFor: async () => ({ role: access.role, status: 'ACTIVE' }) }));
+jest.unstable_mockModule('../../src/config/database.js', () => ({
   default: { userInstanceGrant: { findMany: grants }, domain: { count }, traefikInstance: { count } },
 }));
-const { resolveScope, scopeFor, scopeWhere, withScope, assertInScope } = await import('../src/utils/scope.js');
-const { redactDeep, silhouette } = await import('../src/utils/scopeRedact.js');
+const { resolveScope, scopeFor, scopeWhere, withScope, assertInScope } = await import('../../src/utils/scope.js');
+const { redactDeep, silhouette } = await import('../../src/ee/delegation/scopeRedact.js');
 
 const user = { id: 'u', dbUserId: 'u' } as never;
 beforeEach(() => { access.role = 'CLIENT'; grants.mockClear(); count.mockClear(); });
@@ -62,7 +62,7 @@ describe('scopeWhere', () => {
   it('no handler spreads a fragment into its own where (the key-collision bug class)', () => {
     const files: string[] = [];
     const walk = (d: string) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.ts')) files.push(p); });
-    walk(new URL('../src', import.meta.url).pathname);
+    walk(new URL('../../src', import.meta.url).pathname);
     expect(files.filter((f) => /\.\.\.scopeWhere\./.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 });

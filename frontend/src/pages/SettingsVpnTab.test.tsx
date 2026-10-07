@@ -11,7 +11,7 @@ for (const m of ['GeneralTab', 'AcmeSection', 'ContainerUpdatesSection', 'Import
   'LocalZonesSection', 'TraefikImageSection', 'PrometheusSdSection', 'KeycloakSection', 'GlobalpingSection', 'AccountTab']) {
   vi.doMock(`./settings/${m}`, () => ({ default: () => null }));
 }
-vi.mock('../modules/vpn/VpnSettingsSection', () => ({ default: () => <div>vpn-section</div> }));
+vi.mock('../ee/vpn/VpnSettingsSection', () => ({ default: () => <div>vpn-section</div> }));
 
 const { default: Settings } = await import('./Settings');
 const renderAt = (url = '/settings') => render(<MemoryRouter initialEntries={[url]}><Settings /></MemoryRouter>);

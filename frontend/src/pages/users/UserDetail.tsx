@@ -21,7 +21,7 @@ import { INPUT_CLASS } from '../../lib/ui';
 
 const SELECT_CLASS = INPUT_CLASS;
 // Delegation module (D5): fetched only when an admin opens a CLIENT account with the module on.
-const ClientGrantsSection = lazy(() => import('../../modules/delegation/ClientGrantsSection'));
+const ClientGrantsSection = lazy(() => import('../../ee/delegation/ClientGrantsSection'));
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();

@@ -22,7 +22,7 @@ import { useBackendLocation } from './useBackendLocation';
 import { useFeatures } from '../../hooks/useFeatures';
 
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
-const RemoteBackendPanel = lazy(() => import('../../modules/vpn/RemoteBackendPanel'));
+const RemoteBackendPanel = lazy(() => import('../../ee/vpn/RemoteBackendPanel'));
 
 type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn';
 

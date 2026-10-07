@@ -13,7 +13,7 @@ import { validateDirectIssuance, isInternalName } from '../../services/acme/dire
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { redactDeep } from '../../utils/scopeRedact.js';
+import { redactDeep } from '../../ee/delegation/scopeRedact.js';
 
 const router = Router();
 

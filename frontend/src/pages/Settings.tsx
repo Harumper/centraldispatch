@@ -28,7 +28,7 @@ import AccountTab from './settings/AccountTab';
 import { useFeatures } from '../hooks/useFeatures';
 
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
-const VpnSettingsSection = lazy(() => import('../modules/vpn/VpnSettingsSection'));
+const VpnSettingsSection = lazy(() => import('../ee/vpn/VpnSettingsSection'));
 
 type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'account';
 

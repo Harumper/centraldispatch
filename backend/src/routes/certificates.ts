@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
 import { scopeFor, scopeWhere, assertInScope, type Scope } from '../utils/scope.js';
-import { clientAcmeLines } from '../utils/acmeLogFilter.js';
+import { clientAcmeLines } from '../ee/delegation/acmeLogFilter.js';
 /**
  * Certificate diagnostics. Let's Encrypt is issued and renewed by Traefik (lego)
  * itself; the project keeps no private CA (mkcert was removed — split-DNS + public

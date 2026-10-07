@@ -14,17 +14,17 @@ const RANDOM_ID = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
 type Ids = Record<string, string>;
 
 (dbUrl ? describe : describe.skip)('delegation BOLA matrix (two clients, real database)', () => {
-  let prisma: typeof import('../src/config/database.js').default;
+  let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
   const id: Ids = {};
 
   beforeAll(async () => {
     process.env.DATABASE_URL = dbUrl;
     process.env.DELEGATION_ENABLED = 'true';
-    prisma = (await import('../src/config/database.js')).default;
-    const { clientGate } = await import('../src/middleware/clientGate.js');
-    const { devModeAuth } = await import('../src/middleware/auth.js');
-    const { PROTECTED_MOUNTS } = await import('../src/routeTable.js');
+    prisma = (await import('../../src/config/database.js')).default;
+    const { clientGate } = await import('../../src/ee/delegation/clientGate.js');
+    const { devModeAuth } = await import('../../src/middleware/auth.js');
+    const { PROTECTED_MOUNTS } = await import('../../src/routeTable.js');
     await seed(prisma, id);
     app = express();
     app.use(express.json());
@@ -136,7 +136,7 @@ type Ids = Record<string, string>;
   });
 });
 
-async function seed(prisma: typeof import('../src/config/database.js').default, id: Ids): Promise<void> {
+async function seed(prisma: typeof import('../../src/config/database.js').default, id: Ids): Promise<void> {
   const inst = (name: string, role: 'MASTER' | 'DISPATCHER', parentId?: string, extra: object = {}) =>
     prisma.traefikInstance.create({ data: { name: `${T}-${name}`, containerName: `${T}-${name}`, role, parentId, ...extra } });
   id.master = (await inst('master', 'MASTER')).id;

@@ -9,8 +9,8 @@ import { readFileSync } from 'fs';
 
 const { trackRouterMounts, listAllRoutes } = await import('./helpers/routeInventory.js');
 await trackRouterMounts(); // before any router module is imported
-const { CLIENT_ALLOWLIST, isClientAllowed } = await import('../src/middleware/clientGate.js');
-const { observableInstance, operableInstance, operableService } = await import('../src/middleware/scopeGuards.js');
+const { CLIENT_ALLOWLIST, isClientAllowed } = await import('../../src/ee/delegation/clientGate.js');
+const { observableInstance, operableInstance, operableService } = await import('../../src/middleware/scopeGuards.js');
 const denied: string[] = JSON.parse(readFileSync(new URL('./fixtures/clientDeniedRoutes.json', import.meta.url), 'utf8')).denied;
 const allowed = CLIENT_ALLOWLIST.map((e) => `${e.method} ${e.path}`);
 

@@ -16,21 +16,21 @@ const id: Record<string, string> = {};
 
 const restartInstance = jest.fn(async () => ({ success: true as const }));
 const startUpdateJob = jest.fn((instanceId: string) => ({ jobId: `job-${instanceId}`, status: 'started' }));
-jest.unstable_mockModule('../src/services/traefik/containerRestart.js', () => ({ restartInstance }));
-jest.unstable_mockModule('../src/services/containerUpdate/updateWorker.js', () => ({ startUpdateJob }));
+jest.unstable_mockModule('../../src/services/traefik/containerRestart.js', () => ({ restartInstance }));
+jest.unstable_mockModule('../../src/services/containerUpdate/updateWorker.js', () => ({ startUpdateJob }));
 const dockerCalls = () => restartInstance.mock.calls.length + startUpdateJob.mock.calls.length;
 
 (dbUrl ? describe : describe.skip)('delegation BOLA matrix — operations (real database)', () => {
-  let prisma: typeof import('../src/config/database.js').default;
+  let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = dbUrl;
     process.env.DELEGATION_ENABLED = 'true';
-    prisma = (await import('../src/config/database.js')).default;
-    const { clientGate } = await import('../src/middleware/clientGate.js');
-    const { devModeAuth } = await import('../src/middleware/auth.js');
-    const { PROTECTED_MOUNTS } = await import('../src/routeTable.js');
+    prisma = (await import('../../src/config/database.js')).default;
+    const { clientGate } = await import('../../src/ee/delegation/clientGate.js');
+    const { devModeAuth } = await import('../../src/middleware/auth.js');
+    const { PROTECTED_MOUNTS } = await import('../../src/routeTable.js');
     const inst = (k: string, role: 'MASTER' | 'DISPATCHER', parentId?: string) =>
       prisma.traefikInstance.create({ data: { name: `${T}-${k}`, containerName: `${T}-${k}`, role, parentId } });
     id.master = (await inst('master', 'MASTER')).id;

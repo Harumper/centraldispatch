@@ -26,16 +26,16 @@ const masterLines = () => [
   `acme: Trying to solve DNS-01 for app.${A}`,
 ].map((message) => ({ type: 'stdout', message }));
 const getContainerLogs = jest.fn(async (instanceId: string) => (instanceId === id.master ? masterLines() : [{ type: 'stdout', message: `own log of ${instanceId}` }]));
-jest.unstable_mockModule('../src/services/traefik/logsService.js', () => ({
+jest.unstable_mockModule('../../src/services/traefik/logsService.js', () => ({
   getContainerLogs,
   streamContainerLogs: async (_id: string, _d: unknown, _e: unknown, onEnd: () => void) => { setTimeout(onEnd, 5); return () => {}; },
 }));
-jest.unstable_mockModule('../src/services/traefik/containerStats.js', () => ({ normalizeDockerStats: () => ({}), collectContainerStats: async (name: string) => ({ found: true, available: true, container: name }) }));
-jest.unstable_mockModule('../src/services/traefik/traefikMetrics.js', () => ({
+jest.unstable_mockModule('../../src/services/traefik/containerStats.js', () => ({ normalizeDockerStats: () => ({}), collectContainerStats: async (name: string) => ({ found: true, available: true, container: name }) }));
+jest.unstable_mockModule('../../src/services/traefik/traefikMetrics.js', () => ({
   TRAEFIK_METRICS_PORT: 8082, parsePrometheusText: () => [], summarizeFlow: () => ({ requests: 1 }), estimateQuantileMs: () => null,
   execCapture: async () => '', readTraefikMetrics: async () => ({ text: '# metrics' }),
 }));
-jest.unstable_mockModule('../src/services/wafService.js', () => ({ default: {
+jest.unstable_mockModule('../../src/services/wafService.js', () => ({ default: {
   getStatus: async (dId: string) => ({ enabled: true, status: 'RUNNING', of: dId }), getLogs: async (dId: string) => ({ logs: `waf of ${dId}` }),
   getExclusions: async () => ({ enabled: true, exclusions: [] }),
 } }));
@@ -46,16 +46,16 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
   `/api/traefik/instances/${i}/version`];
 
 (dbUrl ? describe : describe.skip)('delegation BOLA matrix — observation (real database)', () => {
-  let prisma: typeof import('../src/config/database.js').default;
+  let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = dbUrl;
     process.env.DELEGATION_ENABLED = 'true';
-    prisma = (await import('../src/config/database.js')).default;
-    const { clientGate } = await import('../src/middleware/clientGate.js');
-    const { devModeAuth } = await import('../src/middleware/auth.js');
-    const { PROTECTED_MOUNTS } = await import('../src/routeTable.js');
+    prisma = (await import('../../src/config/database.js')).default;
+    const { clientGate } = await import('../../src/ee/delegation/clientGate.js');
+    const { devModeAuth } = await import('../../src/middleware/auth.js');
+    const { PROTECTED_MOUNTS } = await import('../../src/routeTable.js');
     const inst = (k: string, role: 'MASTER' | 'DISPATCHER', parentId?: string) =>
       prisma.traefikInstance.create({ data: { name: `${T}-${k}`, containerName: `${T}-${k}`, role, parentId, metricsPort: 8082 } });
     id.master = (await inst('master', 'MASTER')).id;
@@ -77,7 +77,7 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
     });
     app.use(clientGate);
     for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
-    const delegation = await import('../src/modules/delegation/delegationModule.js');
+    const delegation = await import('../../src/ee/delegation/delegationModule.js');
     app.use('/api/delegation', devModeAuth, delegation.router);
   });
 

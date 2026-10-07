@@ -17,7 +17,7 @@ import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { clientInstance, clientInstanceList } from '../../utils/scopeRedact.js';
+import { clientInstance, clientInstanceList } from '../../ee/delegation/scopeRedact.js';
 
 const router = Router();
 

@@ -9,9 +9,9 @@
  * aggregate of everyone: it is not isolable and has no endpoint.
  */
 import prisma from '../../config/database.js';
-import { domainSlug } from './naming.js';
-import { perHostTargets } from './acmeModes.js';
-import { parsePrometheusText, readTraefikMetrics, summarizeFlow, type FlowFilter } from './traefikMetrics.js';
+import { domainSlug } from '../../services/traefik/naming.js';
+import { perHostTargets } from '../../services/traefik/acmeModes.js';
+import { parsePrometheusText, readTraefikMetrics, summarizeFlow, type FlowFilter } from '../../services/traefik/traefikMetrics.js';
 
 export type EdgeHop = 'dispatcher' | 'domain';
 

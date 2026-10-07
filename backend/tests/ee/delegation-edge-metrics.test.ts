@@ -15,11 +15,11 @@ const domains = [
   { id: 'dA', traefikId: 'a', name: 'a.test', routes: [{ subdomain: 'app', name: 'app' }, { subdomain: '@', name: 'root' }] },
   { id: 'dB', traefikId: 'b', name: 'a.test.host.x', routes: [] }, // look-alike: its routers start with router-a-test-host-
 ];
-jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
+jest.unstable_mockModule('../../src/config/database.js', () => ({ default: {
   traefikInstance: { findUnique: async ({ where }: { where: { id: string } }) => instances[where.id] ?? null },
   domain: { findFirst: async ({ where }: { where: { id: string; traefikId: string } }) => domains.find((d) => d.id === where.id && d.traefikId === where.traefikId) ?? null },
 } }));
-const { readEdgeMetrics, masterRoutersFor } = await import('../src/services/traefik/edgeMetrics.js');
+const { readEdgeMetrics, masterRoutersFor } = await import('../../src/ee/delegation/edgeMetrics.js');
 
 const line = (kind: 'service' | 'router', name: string, n: number) => `traefik_${kind}_requests_total{code="200",method="GET",protocol="http",${kind}="${name}@file"} ${n}`;
 const MASTER_TEXT = [

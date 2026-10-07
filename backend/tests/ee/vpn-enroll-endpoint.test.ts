@@ -15,16 +15,16 @@ const node = { id: 'n1', name: 'nas', meshIp: '10.88.0.2', certFingerprint: null
 const live = jest.fn(async (t: unknown) => (t === LIVE && !used ? { id: 's1', baseUrl: 'https://cd.example.test', meshNode: node } : null));
 const consume = jest.fn(async (t: unknown) => { const s = await live(t); if (s) used = true; return s; });
 const issueBundle = jest.fn(async () => ({ caCert: 'CA', cert: 'CERT', key: 'KEY', config: 'cfg' }));
-jest.unstable_mockModule('../src/modules/vpn/enrollSession.js', () => ({ default: { live, consume } }));
-jest.unstable_mockModule('../src/modules/vpn/machineService.js', () => ({ default: { issueBundle }, MachineError: class extends Error {} }));
+jest.unstable_mockModule('../../src/ee/vpn/enrollSession.js', () => ({ default: { live, consume } }));
+jest.unstable_mockModule('../../src/ee/vpn/machineService.js', () => ({ default: { issueBundle }, MachineError: class extends Error {} }));
 const enrollRemote = jest.fn(async (_b: unknown, baseUrl: string) => ({ backend: { id: 'b1', name: 'nas', host: '10.88.0.2' }, enrollment: { command: `curl … ${baseUrl}`, script: '#!/bin/sh', expiresAt: new Date() } }));
 const relaunch = jest.fn(async () => ({ command: 'curl new', script: '#!/bin/sh', expiresAt: new Date() }));
-jest.unstable_mockModule('../src/modules/vpn/remoteBackendService.js', () => ({ default: { enroll: enrollRemote, relaunch }, RemoteBackendError: class extends Error {} }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
-jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'S' } }));
+jest.unstable_mockModule('../../src/ee/vpn/remoteBackendService.js', () => ({ default: { enroll: enrollRemote, relaunch }, RemoteBackendError: class extends Error {} }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'S' } }));
 
-const { createEnrollRouter } = await import('../src/modules/vpn/enrollRoutes.js');
-const remoteRoutes = (await import('../src/modules/vpn/remoteBackendRoutes.js')).default;
+const { createEnrollRouter } = await import('../../src/ee/vpn/enrollRoutes.js');
+const remoteRoutes = (await import('../../src/ee/vpn/remoteBackendRoutes.js')).default;
 
 const publicApp = (limiter = rateLimit({ windowMs: 60_000, max: 1000 })) => {
   const app = express();

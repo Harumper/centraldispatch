@@ -8,7 +8,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { clientRoutes, redactDeep } from '../../utils/scopeRedact.js';
+import { clientRoutes, redactDeep } from '../../ee/delegation/scopeRedact.js';
 import { validateServiceUrl, autoRedeployWafIfNeeded, findDuplicateRoute } from './routeHelpers.js';
 
 const router = Router();

@@ -9,7 +9,7 @@ import request from 'supertest';
 
 class RemoteBackendError extends Error { constructor(public code: string, public services?: unknown[]) { super(code); } }
 class MachineError extends Error { constructor(public code: string) { super(code); } }
-jest.unstable_mockModule('../src/modules/vpn/remoteBackendService.js', () => ({
+jest.unstable_mockModule('../../src/ee/vpn/remoteBackendService.js', () => ({
   RemoteBackendError,
   default: {
     enroll: async ({ name }: { name: string }) => { if (name === 'nope') throw new MachineError('NO_ENDPOINT'); return { backend: { id: 'b1', name, host: '10.88.0.2' }, command: "echo 'x' | base64 -d | sh" }; },
@@ -20,16 +20,16 @@ jest.unstable_mockModule('../src/modules/vpn/remoteBackendService.js', () => ({
     remove: async () => { throw new RemoteBackendError('HAS_SERVICES', [{ id: 's1', name: 'files (:8080)' }]); },
   },
 }));
-jest.unstable_mockModule('../src/modules/vpn/machineService.js', () => ({ MachineError }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
-jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
+jest.unstable_mockModule('../../src/ee/vpn/machineService.js', () => ({ MachineError }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
+jest.unstable_mockModule('../../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
 
 const rows: Record<string, Record<string, unknown>> = {
   remote: { id: 'remote', name: 'nas', host: '10.88.0.2', meshNodeId: 'n1', services: [] },
   lan: { id: 'lan', name: 'nas-lan', host: '10.0.20.5', meshNodeId: null, services: [] },
 };
 const sweepWhere: unknown[] = [];
-jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
+jest.unstable_mockModule('../../src/config/database.js', () => ({ default: {
   backend: {
     findUnique: async ({ where }: { where: { id: string } }) => rows[where.id] ?? null,
     findMany: async ({ where }: { where?: unknown }) => { sweepWhere.push(where); return []; },
@@ -39,10 +39,10 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   auditLog: { create: async () => ({}) },
 } }));
 
-const remoteRoutes = (await import('../src/modules/vpn/remoteBackendRoutes.js')).default;
-const crud = (await import('../src/routes/backends/crud.js')).default;
-const actions = (await import('../src/routes/backends/actions.js')).default;
-const { runBackendReachabilitySweep } = await import('../src/services/backendReachability.js');
+const remoteRoutes = (await import('../../src/ee/vpn/remoteBackendRoutes.js')).default;
+const crud = (await import('../../src/routes/backends/crud.js')).default;
+const actions = (await import('../../src/routes/backends/actions.js')).default;
+const { runBackendReachabilitySweep } = await import('../../src/services/backendReachability.js');
 const app = express(); app.use(express.json());
 app.use('/vpnb', remoteRoutes); app.use('/backends', actions); app.use('/backends', crud);
 

@@ -10,7 +10,7 @@ const instances = new Map([['i-1', 'DISPATCHER'], ['i-2', 'DISPATCHER'], ['m-1',
 let grantRows: Array<{ userId: string; traefikId: string; createdAt: Date }> = [];
 const findUnique = jest.fn(async ({ where }: { where: { id?: string; email?: string } }) => (where.id ? users[where.id] ?? null : null));
 const revoke = jest.fn(async () => undefined);
-jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
+jest.unstable_mockModule('../../src/config/database.js', () => ({ default: {
   user: { findUnique, findFirst: async () => null },
   traefikInstance: { findMany: async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.filter((i) => instances.has(i)).map((id) => ({ id, role: instances.get(id) })) },
   userInstanceGrant: {
@@ -21,12 +21,12 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   },
   $transaction: async (ops: Array<Promise<unknown>>) => Promise.all(ops),
 } }));
-jest.unstable_mockModule('../src/services/passwordManagement.js', () => ({ revokeUserSessions: revoke }));
+jest.unstable_mockModule('../../src/services/passwordManagement.js', () => ({ revokeUserSessions: revoke }));
 
-const { getEffectiveAccess, accessFor, requirePermission } = await import('../src/middleware/roleAuth.js');
-const { clientRoleProblem } = await import('../src/utils/clientRolePolicy.js');
-const { getAllRoles } = await import('../src/middleware/permissions.js');
-const { default: grants, GrantError } = await import('../src/modules/delegation/grantService.js');
+const { getEffectiveAccess, accessFor, requirePermission } = await import('../../src/middleware/roleAuth.js');
+const { clientRoleProblem } = await import('../../src/utils/clientRolePolicy.js');
+const { getAllRoles } = await import('../../src/middleware/permissions.js');
+const { default: grants, GrantError } = await import('../../src/ee/delegation/grantService.js');
 
 beforeEach(() => {
   for (const k of Object.keys(users)) delete users[k];

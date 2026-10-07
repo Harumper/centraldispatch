@@ -5,7 +5,7 @@
  * Dynamic keys (`state.${s}`) cover their whole subtree; plurals (_one/_other) count once.
  */
 import { describe, it, expect } from 'vitest';
-import en from '../../i18n/en/vpn.json';
+import en from './i18n/en.json';
 
 type Tree = { [k: string]: Tree | string };
 const flat = (t: Tree, p = ''): string[] => Object.entries(t).flatMap(([k, v]) => (typeof v === 'string' ? [p + k] : flat(v, `${p}${k}.`)));

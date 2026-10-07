@@ -47,18 +47,18 @@ const db = {
   serviceBackend: { findMany: async ({ where }: { where: { backendId: string } }) => junctions.filter((j) => j.backendId === where.backendId) },
   $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (tx: typeof db) => unknown)(db) : Promise.all(arg as Array<Promise<unknown>>)),
 };
-jest.unstable_mockModule('../src/config/database.js', () => ({ default: db }));
-jest.unstable_mockModule('../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
-jest.unstable_mockModule('../src/modules/vpn/nebulaCert.js', () => ({
+jest.unstable_mockModule('../../src/config/database.js', () => ({ default: db }));
+jest.unstable_mockModule('../../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
+jest.unstable_mockModule('../../src/ee/vpn/nebulaCert.js', () => ({
   signCert: async (i: { name: string; address: string }) => ({ certPem: `CERT ${i.name} ${i.address}`, keyPem: `PRIVATE-KEY-OF-${i.name}` }),
   certInfo: async (pem: string) => ({ fingerprint: `fp(${pem})`, notAfter: new Date('2027-10-09T00:00:00Z') }),
 }));
 const reload = jest.fn(async () => { order.push('sighup'); return {}; });
-jest.unstable_mockModule('../src/modules/vpn/vpnService.js', () => ({ default: { reload } }));
+jest.unstable_mockModule('../../src/ee/vpn/vpnService.js', () => ({ default: { reload } }));
 
-const { default: remote, RemoteBackendError } = await import('../src/modules/vpn/remoteBackendService.js');
-const { default: machines } = await import('../src/modules/vpn/machineService.js');
-const { default: windows } = await import('../src/modules/vpn/enrollSession.js');
+const { default: remote, RemoteBackendError } = await import('../../src/ee/vpn/remoteBackendService.js');
+const { default: machines } = await import('../../src/ee/vpn/machineService.js');
+const { default: windows } = await import('../../src/ee/vpn/enrollSession.js');
 
 const BASE = 'https://cd.example.test';
 const enroll = (name: string, extra: object = {}) => remote.enroll({ name, ...extra }, BASE);

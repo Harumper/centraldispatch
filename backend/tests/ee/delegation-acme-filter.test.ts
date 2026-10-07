@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from '@jest/globals';
 
-const { clientAcmeLines, ownerOf, hostsIn } = await import('../src/utils/acmeLogFilter.js');
+const { clientAcmeLines, ownerOf, hostsIn } = await import('../../src/ee/delegation/acmeLogFilter.js');
 const L = (...messages: string[]) => messages.map((message) => ({ type: 'stdout', message }));
 const msgs = (lines: Array<{ message: string }>) => lines.map((l) => l.message);
 const known = ['alpha.test', 'beta.test', 'shop.alpha.test', 'alpha.test.evil.net'];

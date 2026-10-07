@@ -14,7 +14,7 @@ process.env.VPN_CONFIG_DIR = dir;
 let row: Record<string, unknown> = {};
 const machines = { live: 0 };
 const updates: Array<Record<string, unknown>> = [];
-jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
+jest.unstable_mockModule('../../src/config/database.js', () => ({ default: {
   vpnSettings: {
     upsert: async () => { if (!row.id) row = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: null }; return row; },
     update: async ({ data }: { data: Record<string, unknown> }) => { updates.push(data); row = { ...row, ...data }; return row; },
@@ -25,22 +25,22 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   domain: { findMany: async () => [{ name: 'example.test' }] },
   backend: { count: async () => machines.live },
 } }));
-jest.unstable_mockModule('../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
+jest.unstable_mockModule('../../src/utils/encryption.js', () => ({ encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.replace(/^enc:/, '') }));
 const createCa = jest.fn(async () => ({ certPem: 'CA-CERT', keyPem: 'CA-PRIVATE-KEY' }));
 const signCert = jest.fn(async (i: { address: string }) => ({ certPem: `NODE-CERT ${i.address}`, keyPem: 'NODE-PRIVATE-KEY' }));
-jest.unstable_mockModule('../src/modules/vpn/nebulaCert.js', () => ({
+jest.unstable_mockModule('../../src/ee/vpn/nebulaCert.js', () => ({
   createCa, signCert, certInfo: async () => ({ fingerprint: 'f', notAfter: new Date('2031-01-01T00:00:00Z') }),
 }));
 const applyConfig = jest.fn(async () => 'running');
-jest.unstable_mockModule('../src/modules/vpn/vpnContainer.js', () => ({ applyConfig, containerState: async () => 'running' }));
-jest.unstable_mockModule('../src/modules/vpn/hostRoutes.js', () => ({ readHostRoutes: async () => null }));
-jest.unstable_mockModule('../src/modules/vpn/preflight.js', () => ({
+jest.unstable_mockModule('../../src/ee/vpn/vpnContainer.js', () => ({ applyConfig, containerState: async () => 'running' }));
+jest.unstable_mockModule('../../src/ee/vpn/hostRoutes.js', () => ({ readHostRoutes: async () => null }));
+jest.unstable_mockModule('../../src/ee/vpn/preflight.js', () => ({
   runPreflight: async (cidr: string) => (cidr.startsWith('100.')
     ? { valid: false, problem: 'cgnat', conflicts: [], hostRoutesChecked: false }
     : { valid: true, problem: null, conflicts: [], hostRoutesChecked: false }),
 }));
 
-const { default: vpnService, VpnSaveError } = await import('../src/modules/vpn/vpnService.js');
+const { default: vpnService, VpnSaveError } = await import('../../src/ee/vpn/vpnService.js');
 
 beforeEach(() => { createCa.mockClear(); signCert.mockClear(); applyConfig.mockClear(); updates.length = 0; });
 

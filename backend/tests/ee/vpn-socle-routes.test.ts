@@ -13,13 +13,13 @@ const save = jest.fn(async ({ cidr }: { cidr: string }) => {
   if (cidr.startsWith('10.66.')) throw new VpnSaveError(undefined, 'RANGE_LOCKED');
   return { ...view, cidr };
 });
-jest.unstable_mockModule('../src/modules/vpn/vpnService.js', () => ({
+jest.unstable_mockModule('../../src/ee/vpn/vpnService.js', () => ({
   default: { getView: async () => view, save, preflight: async () => ({ valid: true }), reload: async () => view }, VpnSaveError,
 }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
-jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { UPDATE: 'UPDATE' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { UPDATE: 'UPDATE' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
 
-const routes = (await import('../src/modules/vpn/vpnRoutes.js')).default;
+const routes = (await import('../../src/ee/vpn/vpnRoutes.js')).default;
 const app = express(); app.use(express.json()); app.use('/vpn', routes);
 
 describe('/api/vpn', () => {
@@ -45,7 +45,7 @@ describe('/api/vpn', () => {
 
 describe('VPN_ENABLED gate', () => {
   it('off unless exactly "true"', async () => {
-    const { isVpnEnabled } = await import('../src/utils/features.js');
+    const { isVpnEnabled } = await import('../../src/utils/features.js');
     for (const v of [undefined, '', 'false', '1', 'TRUE']) {
       if (v === undefined) delete process.env.VPN_ENABLED; else process.env.VPN_ENABLED = v;
       expect(isVpnEnabled()).toBe(false);

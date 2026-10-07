@@ -21,8 +21,8 @@ import enWaf from './en/waf.json';
 import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
 import enTour from './en/tour.json';
-import enVpn from './en/vpn.json';
-import enDelegation from './en/delegation.json';
+import enVpn from '../ee/vpn/i18n/en.json';
+import enDelegation from '../ee/delegation/i18n/en.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -42,8 +42,8 @@ import frWaf from './fr/waf.json';
 import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
 import frTour from './fr/tour.json';
-import frVpn from './fr/vpn.json';
-import frDelegation from './fr/delegation.json';
+import frVpn from '../ee/vpn/i18n/fr.json';
+import frDelegation from '../ee/delegation/i18n/fr.json';
 
 i18n
   .use(LanguageDetector)

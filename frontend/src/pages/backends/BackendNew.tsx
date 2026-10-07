@@ -13,7 +13,7 @@ import { useFormDraft } from '../../hooks/useFormDraft';
 import { useFeatures } from '../../hooks/useFeatures';
 
 // Remote branch (VPN module, enrollment as a step): fetched only when the server reports the feature.
-const RemoteBackendWizard = lazy(() => import('../../modules/vpn/RemoteBackendWizard'));
+const RemoteBackendWizard = lazy(() => import('../../ee/vpn/RemoteBackendWizard'));
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';

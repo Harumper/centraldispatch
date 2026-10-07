@@ -8,7 +8,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 
 import { cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { clientServices } from '../../utils/scopeRedact.js';
+import { clientServices } from '../../ee/delegation/scopeRedact.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';

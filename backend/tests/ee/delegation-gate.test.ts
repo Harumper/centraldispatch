@@ -9,14 +9,14 @@ import express from 'express';
 import request from 'supertest';
 
 const access = { role: 'CLIENT' as string | null };
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({
   accessFor: async () => ({ role: access.role, status: 'ACTIVE' }),
   getEffectiveAccess: async () => ({ role: access.role, status: 'ACTIVE' }),
   requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(),
   getEffectiveRole: async () => access.role,
   getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => ({}),
 }));
-const { clientGate, pathMatches } = await import('../src/middleware/clientGate.js');
+const { clientGate, pathMatches } = await import('../../src/ee/delegation/clientGate.js');
 const U = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
 
 /** A minimal app: a session (role claimed in the cookie, ignored by the gate) + the gate + stub routes. */
@@ -75,8 +75,8 @@ describe('clientGate', () => {
   });
   it('a failing role lookup never falls through (500, not next())', async () => {
     jest.resetModules();
-    jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ accessFor: async () => { throw new Error('db down'); } }));
-    const { clientGate: gate } = await import('../src/middleware/clientGate.js');
+    jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ accessFor: async () => { throw new Error('db down'); } }));
+    const { clientGate: gate } = await import('../../src/ee/delegation/clientGate.js');
     const app = express();
     app.use((req, _r, next) => { (req as unknown as { session: object }).session = { user: { id: 'u1', email: 'x', dbUserId: 'u1' } }; next(); });
     app.use(gate); app.all(/.*/, (_q, s) => { s.json({ reached: true }); });

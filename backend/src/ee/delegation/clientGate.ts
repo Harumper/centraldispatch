@@ -10,8 +10,8 @@
  * perimeter, with its BOLA tests. The route-inventory test forces that decision for every route.
  */
 import type { Request, Response, NextFunction } from 'express';
-import { accessFor } from './roleAuth.js';
-import { isDelegationEnabled } from '../utils/features.js';
+import { accessFor } from '../../middleware/roleAuth.js';
+import { isDelegationEnabled } from '../../utils/features.js';
 
 /**
  * `perm`: the single permission this entry vouches for, when the handler itself calls

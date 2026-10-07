@@ -5,8 +5,8 @@
  * secrets on in-scope rows, nested rows shared with another perimeter, and the parent Master,
  * reduced to a silhouette. Applied only when a scope is set; other roles get the raw rows.
  */
-import prisma from '../config/database.js';
-import { visibleIds, type Scope } from './scope.js';
+import prisma from '../../config/database.js';
+import { visibleIds, type Scope } from '../../utils/scope.js';
 
 /** Keys never sent to a client, at any depth. Add a key here when a model gains infra/secret data. */
 export const CLIENT_HIDDEN_KEYS = new Set([

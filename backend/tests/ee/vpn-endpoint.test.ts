@@ -6,8 +6,8 @@ import { describe, it, expect, jest } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
-const { pickServerZone } = await import('../src/modules/vpn/endpointZone.js');
-const { checkEndpoint, isCloudflareIp } = await import('../src/modules/vpn/endpointCheck.js');
+const { pickServerZone } = await import('../../src/ee/vpn/endpointZone.js');
+const { checkEndpoint, isCloudflareIp } = await import('../../src/ee/vpn/endpointCheck.js');
 
 describe('pickServerZone', () => {
   // The real case: the DynHost belonged to another domain (other-domain.example), the server is on cd-domain.example.
@@ -59,10 +59,10 @@ describe('checkEndpoint', () => {
 describe('routes', () => {
   it('GET passes the request host as the zone hint; POST /endpoint-check is strict', async () => {
     const getView = jest.fn(async () => ({}));
-    jest.unstable_mockModule('../src/modules/vpn/vpnService.js', () => ({ default: { getView, save: async () => ({}), preflight: async () => ({}), reload: async () => ({}) }, VpnSaveError: class extends Error {} }));
-    jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
-    jest.unstable_mockModule('../src/modules/vpn/endpointCheck.js', () => ({ checkEndpoint: async (h: string) => ({ host: h, verdict: 'ok' }) }));
-    const routes = (await import('../src/modules/vpn/vpnRoutes.js')).default;
+    jest.unstable_mockModule('../../src/ee/vpn/vpnService.js', () => ({ default: { getView, save: async () => ({}), preflight: async () => ({}), reload: async () => ({}) }, VpnSaveError: class extends Error {} }));
+    jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+    jest.unstable_mockModule('../../src/ee/vpn/endpointCheck.js', () => ({ checkEndpoint: async (h: string) => ({ host: h, verdict: 'ok' }) }));
+    const routes = (await import('../../src/ee/vpn/vpnRoutes.js')).default;
     const app = express(); app.use(express.json()); app.use('/vpn', routes);
     await request(app).get('/vpn').set('Host', 'cd.cd-domain.example').expect(200);
     expect(getView).toHaveBeenCalledWith('cd.cd-domain.example');

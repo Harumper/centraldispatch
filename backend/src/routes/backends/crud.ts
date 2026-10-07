@@ -12,7 +12,7 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { redactDeep } from '../../utils/scopeRedact.js';
+import { redactDeep } from '../../ee/delegation/scopeRedact.js';
 
 const router = Router();
 

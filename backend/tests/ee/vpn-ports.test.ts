@@ -6,8 +6,8 @@
 import { describe, it, expect, afterEach } from '@jest/globals';
 import yaml from 'js-yaml';
 
-const { listenPort, publicPort } = await import('../src/modules/vpn/vpnConstants.js');
-const { buildCdNodeConfig } = await import('../src/modules/vpn/nebulaConfig.js');
+const { listenPort, publicPort } = await import('../../src/ee/vpn/vpnConstants.js');
+const { buildCdNodeConfig } = await import('../../src/ee/vpn/nebulaConfig.js');
 const listenOf = () => (yaml.load(buildCdNodeConfig()) as { listen: { port: number } }).listen.port;
 afterEach(() => { delete process.env.VPN_LISTEN_PORT; delete process.env.VPN_PUBLIC_PORT; });
 

@@ -5,11 +5,11 @@
 import { describe, it, expect } from '@jest/globals';
 import yaml from 'js-yaml';
 
-const { parseCidr, formatCidr, overlaps, cdNodeAddress, vpnRangeProblem } = await import('../src/modules/vpn/cidr.js');
-const { parseRouteTable } = await import('../src/modules/vpn/hostRoutes.js');
-const { buildCdNodeConfig } = await import('../src/modules/vpn/nebulaConfig.js');
-const { parsePrinted } = await import('../src/modules/vpn/nebulaCert.js');
-const { runPreflight } = await import('../src/modules/vpn/preflight.js');
+const { parseCidr, formatCidr, overlaps, cdNodeAddress, vpnRangeProblem } = await import('../../src/ee/vpn/cidr.js');
+const { parseRouteTable } = await import('../../src/ee/vpn/hostRoutes.js');
+const { buildCdNodeConfig } = await import('../../src/ee/vpn/nebulaConfig.js');
+const { parsePrinted } = await import('../../src/ee/vpn/nebulaCert.js');
+const { runPreflight } = await import('../../src/ee/vpn/preflight.js');
 
 const c = (s: string) => parseCidr(s)!;
 

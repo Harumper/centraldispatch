@@ -6,8 +6,14 @@
 import { describe, it, expect } from 'vitest';
 
 type Tree = { [k: string]: Tree | string };
-const en = import.meta.glob('./en/*.json', { eager: true }) as Record<string, { default: Tree }>;
-const fr = import.meta.glob('./fr/*.json', { eager: true }) as Record<string, { default: Tree }>;
+type Files = Record<string, { default: Tree }>;
+/** Namespace files keyed `<ns>.json`: core (i18n/<lang>/<ns>.json) and Pro modules (ee/<ns>/i18n/<lang>.json, when present). */
+const byNs = (files: Files): Files => Object.fromEntries(Object.entries(files).map(([path, mod]) => {
+  const ee = path.match(/ee\/([^/]+)\/i18n\/[a-z]+\.json$/);
+  return [ee ? `${ee[1]}.json` : path.replace(/^.*\//, ''), mod];
+}));
+const en = byNs({ ...import.meta.glob('./en/*.json', { eager: true }), ...import.meta.glob('../ee/*/i18n/en.json', { eager: true }) } as Files);
+const fr = byNs({ ...import.meta.glob('./fr/*.json', { eager: true }), ...import.meta.glob('../ee/*/i18n/fr.json', { eager: true }) } as Files);
 
 function flat(tree: Tree, prefix = ''): Map<string, string> {
   const out = new Map<string, string>();
@@ -50,14 +56,14 @@ const IDENTICAL_OK = new Set<string>([
 ]);
 
 describe('i18n parity en/fr', () => {
-  const names = Object.keys(en).map((p) => p.replace('./en/', ''));
+  const names = Object.keys(en);
   it('same namespace files on both sides', () => {
-    expect(names.sort()).toEqual(Object.keys(fr).map((p) => p.replace('./fr/', '')).sort());
+    expect(names.sort()).toEqual(Object.keys(fr).sort());
   });
 
   it.each(names)('%s: every key exists in both locales', (name) => {
-    const e = flat(en[`./en/${name}`].default);
-    const f = flat(fr[`./fr/${name}`].default);
+    const e = flat(en[name].default);
+    const f = flat(fr[name].default);
     const missingFr = [...e.keys()].filter((k) => !f.has(k));
     const missingEn = [...f.keys()].filter((k) => !e.has(k));
     expect(missingFr, `keys missing in fr/${name}`).toEqual([]);
@@ -65,8 +71,8 @@ describe('i18n parity en/fr', () => {
   });
 
   it.each(names)('%s: no long English sentence copied verbatim into fr', (name) => {
-    const e = flat(en[`./en/${name}`].default);
-    const f = flat(fr[`./fr/${name}`].default);
+    const e = flat(en[name].default);
+    const f = flat(fr[name].default);
     const suspects = [...e.entries()]
       .filter(([k, v]) => f.get(k) === v && v.length > 15 && v.includes(' '))
       .filter(([k, v]) => !IDENTICAL_OK.has(`${name}:${k}`) && !/^[a-z]+:\/\//.test(v))

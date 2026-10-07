@@ -7,9 +7,9 @@ import { describe, it, expect } from '@jest/globals';
 import { execFileSync } from 'child_process';
 import yaml from 'js-yaml';
 
-const { parseCidr, allocateHostIp } = await import('../src/modules/vpn/cidr.js');
-const { buildMachineConfig } = await import('../src/modules/vpn/machineConfig.js');
-const { buildInstallScript, buildEnrollCommand, buildBundle } = await import('../src/modules/vpn/enrollCommand.js');
+const { parseCidr, allocateHostIp } = await import('../../src/ee/vpn/cidr.js');
+const { buildMachineConfig } = await import('../../src/ee/vpn/machineConfig.js');
+const { buildInstallScript, buildEnrollCommand, buildBundle } = await import('../../src/ee/vpn/enrollCommand.js');
 
 describe('allocateHostIp', () => {
   const r = parseCidr('10.88.0.0/16')!;
