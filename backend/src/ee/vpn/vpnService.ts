@@ -13,10 +13,10 @@ import { createCa, signCert, certInfo, type KeyPair } from './nebulaCert.js';
 import { buildCdNodeConfig } from './nebulaConfig.js';
 import { applyConfig, containerState, type ContainerState } from './vpnContainer.js';
 import { readHostRoutes } from './hostRoutes.js';
-import { parseCidr, formatCidr, cdNodeAddress, overlaps } from './cidr.js';
+import { parseCidr, formatCidr, cdNodeAddress, overlaps, pendingPool, intToIp } from './cidr.js';
 import { runPreflight, type PreflightResult } from './preflight.js';
 import { suggestPublicHost, type ZoneSource } from './endpointZone.js';
-import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, listenPort, publicPort } from './vpnConstants.js';
+import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, ENROLL_PORT, ENROLL_RELAY_FILE, listenPort, publicPort } from './vpnConstants.js';
 
 const ID = 'vpn';
 
@@ -66,13 +66,21 @@ async function interfaceUp(cidr: string): Promise<boolean | null> {
   return routes.some((r) => r.iface === NEBULA_INTERFACE && overlaps(r.cidr, range));
 }
 
-async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[]): Promise<void> {
+/** The phase-2 relay's config (enrollRelay.ts): listen on the CD node's VPN address, accept the pending pool only. */
+function relayConfig(cidr: string): string {
+  const range = parseCidr(cidr)!;
+  const pool = pendingPool(range);
+  return `${JSON.stringify({ listenIp: intToIp(range.network + 1), port: ENROLL_PORT, pendingFirst: intToIp(pool.first), pendingLast: intToIp(pool.last) })}\n`;
+}
+
+async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[], cidr: string): Promise<void> {
   await fs.mkdir(VPN_CONFIG_DIR, { recursive: true });
   const write = (f: string, data: string, mode = 0o644) => fs.writeFile(path.join(VPN_CONFIG_DIR, f), data, { mode });
   await write('ca.crt', caCert);
   await write('node.crt', node.certPem);
   await write('node.key', node.keyPem, 0o600);
   await write('config.yml', buildCdNodeConfig({ blocklist }));
+  await write(ENROLL_RELAY_FILE, relayConfig(cidr));
 }
 
 class VpnService {
@@ -115,7 +123,7 @@ class VpnService {
         ...(nodeMeta ? { nodeAddress: address, nodeCert: node.certPem, nodeKeyEnc: encrypt(node.keyPem), nodeExpiresAt: nodeMeta.notAfter } : {}),
       },
     });
-    await writeNodeFiles(ca.certPem, node, r.blocklist ?? []);
+    await writeNodeFiles(ca.certPem, node, r.blocklist ?? [], normalized);
     await applyConfig().catch((e) => console.error('[VPN] Could not signal the Nebula container:', (e as Error).message));
     console.log(`[VPN] Socle saved (range ${normalized}, CD node ${address}${caMeta ? ', new CA' : ''}).`);
     return this.getView();
@@ -125,7 +133,7 @@ class VpnService {
   async reload(): Promise<VpnView> {
     const r = await row();
     if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) return this.getView();
-    await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? []);
+    await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? [], r.cidr);
     await applyConfig();
     return this.getView();
   }

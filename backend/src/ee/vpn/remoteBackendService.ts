@@ -12,6 +12,7 @@ import machineService, { STATE_ERROR, type Probe } from './machineService.js';
 import { probeMachine } from './machineProbe.js';
 import enrollSessions, { type EnrollWindow } from './enrollSession.js';
 import { buildEnrollCommand, buildInstallScript } from './enrollCommand.js';
+import throwaway, { type ThrowawayView } from './throwawayService.js';
 
 export type RemoteErrorCode = 'NOT_FOUND' | 'NOT_REMOTE' | 'NAME_TAKEN' | 'HAS_SERVICES' | 'NOT_PENDING';
 export class RemoteBackendError extends Error {
@@ -28,6 +29,8 @@ export interface RemoteState {
   revokedAt: Date | null;
   /** Latest just-in-time enrollment window (null = none opened). */
   enrollment: EnrollWindow | null;
+  /** Latest throwaway-identity enrollment session (v2; null = none). */
+  throwaway: ThrowawayView | null;
 }
 
 /** What the wizard shows: the short command, the exact script the link serves, the window end. */
@@ -45,7 +48,8 @@ async function remoteOf(backendId: string) {
 
 type NodeRow = { id: string; name: string; status: VpnState; meshIp: string; lastSeenAt: Date | null; certExpiresAt: Date | null; revokedAt: Date | null };
 const toState = async (backendId: string, n: NodeRow): Promise<RemoteState> =>
-  ({ backendId, state: n.status, meshIp: n.meshIp, lastSeenAt: n.lastSeenAt, certExpiresAt: n.certExpiresAt, revokedAt: n.revokedAt, enrollment: await enrollSessions.latest(n.id) });
+  ({ backendId, state: n.status, meshIp: n.meshIp, lastSeenAt: n.lastSeenAt, certExpiresAt: n.certExpiresAt, revokedAt: n.revokedAt,
+    enrollment: await enrollSessions.latest(n.id), throwaway: await throwaway.latest(n.id) });
 
 async function openWindow(node: { id: string; name: string }, baseUrl: string): Promise<Enrollment> {
   const { token, expiresAt } = await enrollSessions.open(node.id, baseUrl);

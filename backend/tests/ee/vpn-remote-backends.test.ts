@@ -17,6 +17,7 @@ const order: string[] = [];
 type Sess = { id: string; meshNodeId: string; tokenHash: string; baseUrl: string; status: 'PENDING' | 'USED'; expiresAt: Date; usedAt: Date | null; createdAt: Date };
 let sessions: Sess[] = [];
 const db = {
+  vpnPendingEnrollment: { findFirst: async () => null },
   vpnEnrollmentSession: {
     deleteMany: async ({ where }: { where: { meshNodeId: string } }) => { sessions = sessions.filter((x) => x.meshNodeId !== where.meshNodeId); },
     create: async ({ data }: { data: Partial<Sess> }) => { const x = { id: `s${sessions.length + 1}-${Date.now()}`, status: 'PENDING', usedAt: null, createdAt: new Date(), ...data } as Sess; sessions.push(x); return x; },
@@ -53,6 +54,7 @@ jest.unstable_mockModule('../../src/utils/encryption.js', () => ({ encrypt: (v: 
 jest.unstable_mockModule('../../src/ee/vpn/nebulaCert.js', () => ({
   signCert: async (i: { name: string; address: string }) => ({ certPem: `CERT ${i.name} ${i.address}`, keyPem: `PRIVATE-KEY-OF-${i.name}` }),
   certInfo: async (pem: string) => ({ fingerprint: `fp(${pem})`, notAfter: new Date('2027-10-09T00:00:00Z') }),
+  signPublicKey: async () => 'unused', isNebulaPublicKey: () => false,
 }));
 const reload = jest.fn(async () => { order.push('sighup'); return {}; });
 jest.unstable_mockModule('../../src/ee/vpn/vpnService.js', () => ({ default: { reload } }));

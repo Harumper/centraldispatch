@@ -11,7 +11,7 @@ import { signCert, certInfo } from './nebulaCert.js';
 import { buildMachineConfig } from './machineConfig.js';
 import type { MachineFiles } from './enrollCommand.js';
 import { probeMachine } from './machineProbe.js';
-import { parseCidr, allocateHostIp } from './cidr.js';
+import { parseCidr, allocateHostIp, pendingPoolIps } from './cidr.js';
 import vpnService from './vpnService.js';
 import { MACHINE_GROUP, NODE_DURATION, publicPort } from './vpnConstants.js';
 
@@ -44,7 +44,8 @@ class MachineService {
     const vpn = await this.readyVpn();
     const range = parseCidr(vpn.cidr)!;
     const used = (await prisma.meshNode.findMany({ select: { meshIp: true } })).map((m) => m.meshIp);
-    const meshIp = allocateHostIp(range, [vpn.nodeAddress.split('/')[0], ...used]);
+    // the pending pool is reserved for throwaway identities (never a real machine's address)
+    const meshIp = allocateHostIp(range, [vpn.nodeAddress.split('/')[0], ...used, ...pendingPoolIps(range)]);
     if (!meshIp) throw new MachineError('RANGE_FULL');
     return meshIp;
   }

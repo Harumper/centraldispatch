@@ -22,7 +22,16 @@ jest.unstable_mockModule('../../src/ee/vpn/remoteBackendService.js', () => ({
   },
 }));
 jest.unstable_mockModule('../../src/ee/vpn/machineService.js', () => ({ MachineError }));
-jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
+type Mw = (r: { headers: Record<string, string | undefined> }, s: { status: (n: number) => { json: (b: unknown) => void } }, next: () => void) => void;
+const roleRank: Record<string, number> = { VIEWER: 0, OPERATOR: 1, ADMIN: 2 };
+/** requireRole double: the test picks the caller's role with the x-role header (default ADMIN). */
+const requireRole = (min: string): Mw => (r, s, next) => ((roleRank[r.headers['x-role'] ?? 'ADMIN'] ?? 0) >= roleRank[min] ? next() : s.status(403).json({ code: 'FORBIDDEN' }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), requireRole, accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
+class ThrowawayError extends Error { constructor(public code: string) { super(code); } }
+jest.unstable_mockModule('../../src/ee/vpn/throwawayService.js', () => ({
+  ThrowawayError,
+  default: { mint: async (id: string) => { if (id === 'full') throw new ThrowawayError('PENDING_POOL_FULL'); return { sessionId: 's1', nodeName: 'nas', pendingIp: '10.88.255.254', expiresAt: new Date(), nonce: 'n'.repeat(43), caCert: 'CA', cert: 'C', key: 'K', lighthouseIp: '10.88.0.1', endpoint: 'vpn.example.test:4242', enrollPort: 4243 }; } },
+}));
 jest.unstable_mockModule('../../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'SYSTEM' } }));
 
 const rows: Record<string, Record<string, unknown>> = {
@@ -48,6 +57,13 @@ const app = express(); app.use(express.json());
 app.use('/vpnb', remoteRoutes); app.use('/backends', actions); app.use('/backends', crud);
 
 describe('/api/vpn/backends', () => {
+  it('throwaway session: ADMIN only, 201 no-store; a full pending pool is 503', async () => {
+    await request(app).post('/vpnb/remote/throwaway').set('x-role', 'OPERATOR').expect(403);
+    const r = await request(app).post('/vpnb/remote/throwaway').expect(201);
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body).toMatchObject({ sessionId: 's1', pendingIp: '10.88.255.254', materials: { nodeName: 'nas' } });
+    expect((await request(app).post('/vpnb/full/throwaway').expect(503)).body.code).toBe('PENDING_POOL_FULL');
+  });
   it('enroll: 201 + one-time command, no-store; strict body (a typed host is refused)', async () => {
     const r = await request(app).post('/vpnb').send({ name: 'nas' }).expect(201);
     expect(r.headers['cache-control']).toBe('no-store');

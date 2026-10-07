@@ -19,6 +19,7 @@ const EE_MIGRATIONS = [
   '20261010000000_vpn_public_host',
   '20261011000000_delegation_client_grants',
   '20261012000000_vpn_jit_enrollment',
+  '20261013000000_vpn_throwaway_enrollment',
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;
@@ -83,7 +84,7 @@ describe('Pro migrations are inert for a core install', () => {
     expect(EE_MIGRATIONS.filter((n) => !migrations.includes(n))).toEqual([]);
   });
   it('the analysis sees the real schema (core vs Pro tables, Pro columns on core tables)', () => {
-    expect([...proTables].sort()).toEqual(['mesh_nodes', 'user_instance_grants', 'vpn_enrollment_sessions', 'vpn_settings']);
+    expect([...proTables].sort()).toEqual(['mesh_nodes', 'user_instance_grants', 'vpn_enrollment_sessions', 'vpn_pending_enrollments', 'vpn_settings']);
     for (const t of ['Backend', 'User', 'TraefikInstance', 'Domain']) expect(coreTables).toContain(t);
     expect([...eeColumns]).toEqual(['Backend.meshNodeId']);
   });

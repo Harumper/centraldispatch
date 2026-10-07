@@ -137,6 +137,8 @@ services:
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
       # VPN module: files of the CD node, read by the "vpn" container
       - vpn_config:/app/vpn
+      # VPN module: unix socket of the phase-2 enrollment service, reached through the vpn-enroll relay
+      - vpn_enroll:/run/vpn-enroll
       # VPN module: host routing table (read-only) for the VPN range overlap preflight
       - /proc/1/net/route:/host/proc/net/route:ro
     ports:
@@ -240,6 +242,22 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Phase-2 relay of the throwaway enrollment (opt-in, "vpn" profile). Host network: it binds
+  # ONLY the CD node's VPN address (port 4243, never 0.0.0.0) once nebula1 is up, accepts the
+  # pending pool only, and forwards to the API's unix socket (vpn_enroll volume). Nothing public.
+  vpn-enroll:
+    image: ${CI_REGISTRY_IMAGE:-ghcr.io/harumper/centraldispatch}/api:${IMAGE_TAG:-latest}
+    container_name: traefik-manager-vpn-enroll
+    profiles: ["vpn"]
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["node", "dist/ee/vpn/enrollRelay.js"]
+    healthcheck:
+      disable: true   # the image's check targets the API's HTTP port
+    volumes:
+      - vpn_config:/config:ro
+      - vpn_enroll:/sock
+
 # ===========================================
 # Networks
 # ===========================================
@@ -260,3 +278,5 @@ volumes:
     name: traefik_manager_dns_data
   vpn_config:
     name: traefik_manager_vpn_config
+  vpn_enroll:
+    name: traefik_manager_vpn_enroll

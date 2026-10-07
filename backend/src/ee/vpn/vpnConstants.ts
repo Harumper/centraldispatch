@@ -35,6 +35,19 @@ export const NODE_DURATION = '8760h';
 
 /** Machines outside the local network: their cert group, and the pinned Nebula they install. */
 export const MACHINE_GROUP = 'offlan';
+/**
+ * Throwaway-identity enrollment (v2): a short-lived cert of the pending group joins the mesh
+ * over UDP and may reach ONE thing — the phase-2 service on the CD node's VPN address — to
+ * trade the machine's PUBLIC key (+ a single-use nonce) for its real cert. CA 5 y > machine 1 y
+ * > throwaway 10 min.
+ */
+export const PENDING_GROUP = 'enroll-pending';
+export const ENROLL_PORT = 4243;
+export const THROWAWAY_DURATION = '10m';
+/** Unix socket the phase-2 service listens on (shared volume with the host-network relay — never a network port). */
+export const VPN_ENROLL_SOCKET = process.env.VPN_ENROLL_SOCKET || '/run/vpn-enroll/phase2.sock';
+/** Written next to the CD node config: where the relay listens (CD VPN address) and whom it accepts (pending pool). */
+export const ENROLL_RELAY_FILE = 'enroll-relay.json';
 export const NEBULA_VERSION = '1.11.2'; // >= 1.10 required: the CA issues v2 certificates
 /** SHA-256 of the official release archives (github.com/slackhq/nebula SHASUM256.txt). */
 export const NEBULA_SHA256: Record<'amd64' | 'arm64', string> = {

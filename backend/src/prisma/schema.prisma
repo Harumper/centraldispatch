@@ -1203,6 +1203,7 @@ model MeshNode {
 
   backend         Backend?        // the remote backend it serves (1-1)
   enrollments     VpnEnrollmentSession[]
+  pendingEnrollments VpnPendingEnrollment[]
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -1231,6 +1232,34 @@ model VpnEnrollmentSession {
 
   @@index([meshNodeId])
   @@map("vpn_enrollment_sessions")
+}
+
+enum VpnPendingStatus {
+  PENDING
+  USED
+  EXPIRED
+  SUPERSEDED
+}
+
+/// Throwaway-identity enrollment (v2): a 10-min cert of the pending group, a pending VPN
+/// address held while the session lives (unique: two live sessions never share one — null once
+/// released) and a single-use nonce (only its SHA-256 is stored). The throwaway private key and
+/// the machine's real private key are never stored.
+model VpnPendingEnrollment {
+  id                   String           @id @default(uuid())
+  meshNodeId           String
+  meshNode             MeshNode         @relation(fields: [meshNodeId], references: [id], onDelete: Cascade)
+  pendingIp            String?          @unique
+  nonceHash            String           @unique
+  throwawayFingerprint String           @unique
+  status               VpnPendingStatus @default(PENDING)
+  expiresAt            DateTime
+  usedAt               DateTime?
+  createdAt            DateTime         @default(now())
+
+  @@index([meshNodeId])
+  @@index([status])
+  @@map("vpn_pending_enrollments")
 }
 
 // ===========================================

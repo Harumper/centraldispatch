@@ -192,6 +192,7 @@
     "POST /api/vpn/backends/:id/cut",
     "POST /api/vpn/backends/:id/enrollment",
     "POST /api/vpn/backends/:id/test",
+    "POST /api/vpn/backends/:id/throwaway",
     "POST /api/vpn/endpoint-check",
     "POST /api/vpn/preflight",
     "POST /api/vpn/reload",

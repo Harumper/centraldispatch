@@ -48,6 +48,23 @@ export async function signCert(input: SignInput, run: Runner = defaultRunner): P
   });
 }
 
+/** A Nebula X25519 PUBLIC key, nothing else (a private key is refused outright — it must never reach CD). */
+const PUBLIC_KEY = /^-----BEGIN NEBULA X25519 PUBLIC KEY-----\n[A-Za-z0-9+/]{43}=\n-----END NEBULA X25519 PUBLIC KEY-----\n?$/;
+export const isNebulaPublicKey = (pem: string): boolean => !/PRIVATE/i.test(pem) && PUBLIC_KEY.test(pem);
+
+/** Sign a cert for a key pair generated ELSEWHERE (the machine): only its public key comes in (`sign -in-pub`). */
+export async function signPublicKey(input: Omit<SignInput, 'ca'> & { ca: KeyPair; publicKeyPem: string }, run: Runner = defaultRunner): Promise<string> {
+  if (!isNebulaPublicKey(input.publicKeyPem)) throw new Error('Not a Nebula X25519 public key');
+  return inTempDir(async (dir) => {
+    await fs.writeFile(path.join(dir, 'ca.crt'), input.ca.certPem, { mode: 0o600 });
+    await fs.writeFile(path.join(dir, 'ca.key'), input.ca.keyPem, { mode: 0o600 });
+    await fs.writeFile(path.join(dir, 'machine.pub'), input.publicKeyPem, { mode: 0o600 });
+    await run(['sign', '-ca-crt', 'ca.crt', '-ca-key', 'ca.key', '-in-pub', 'machine.pub', '-name', input.name, '-networks', input.address,
+      '-groups', input.groups.join(','), '-duration', input.duration, '-out-crt', 'node.crt'], dir);
+    return read(dir, 'node.crt');
+  });
+}
+
 export interface CertInfo { fingerprint: string; notAfter: Date }
 
 interface PrintedCert { fingerprint: string; details: { notAfter: string } }

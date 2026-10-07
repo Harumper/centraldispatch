@@ -21,7 +21,7 @@ jest.unstable_mockModule('../../src/ee/vpn/machineService.js', () => ({ default:
 const enrollRemote = jest.fn(async (_b: unknown, baseUrl: string) => ({ backend: { id: 'b1', name: 'nas', host: '10.88.0.2' }, enrollment: { command: `curl … ${baseUrl}`, script: '#!/bin/sh', expiresAt: new Date() } }));
 const relaunch = jest.fn(async () => ({ command: 'curl new', script: '#!/bin/sh', expiresAt: new Date() }));
 jest.unstable_mockModule('../../src/ee/vpn/remoteBackendService.js', () => ({ default: { enroll: enrollRemote, relaunch }, RemoteBackendError: class extends Error {} }));
-jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), requireRole: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
 jest.unstable_mockModule('../../src/utils/audit.js', () => ({ logAudit: async () => undefined, AuditAction: { CREATE: 'C', UPDATE: 'U', DELETE: 'D' }, AuditCategory: { SYSTEM: 'S' } }));
 
 const { createEnrollRouter } = await import('../../src/ee/vpn/enrollRoutes.js');

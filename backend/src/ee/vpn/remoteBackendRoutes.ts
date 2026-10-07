@@ -4,22 +4,24 @@
  * The enrollment response carries a single-use enrollment link (10 min): no-store.
  */
 import { Router, type Request, type RequestHandler, type Response } from 'express';
-import { requirePermission } from '../../middleware/roleAuth.js';
+import { requirePermission, requireRole } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import remoteBackends, { RemoteBackendError } from './remoteBackendService.js';
 import { MachineError } from './machineService.js';
+import throwaway, { ThrowawayError } from './throwawayService.js';
+import { throwawayResponse } from './throwawayResponse.js';
 import { RemoteBackendCreateSchema, RemoteTestSchema, remoteNameProblem } from './vpnSchemas.js';
 
 const router = Router();
 
-const STATUS: Record<RemoteBackendError['code'] | MachineError['code'], number> = {
+const STATUS: Record<RemoteBackendError['code'] | MachineError['code'] | ThrowawayError['code'], number> = {
   NOT_FOUND: 404, NOT_REMOTE: 409, NAME_TAKEN: 409, HAS_SERVICES: 409, NOT_PENDING: 409,
-  VPN_NOT_READY: 409, NO_ENDPOINT: 409, RANGE_FULL: 409,
+  VPN_NOT_READY: 409, NO_ENDPOINT: 409, RANGE_FULL: 409, PENDING_POOL_FULL: 503,
 };
 
 function fail(res: Response, error: unknown, what: string) {
-  if (error instanceof RemoteBackendError || error instanceof MachineError) {
+  if (error instanceof RemoteBackendError || error instanceof MachineError || error instanceof ThrowawayError) {
     const services = error instanceof RemoteBackendError && error.services ? { services: error.services, hint: 'Detach it from these services first, or cut its VPN access.' } : {};
     return res.status(STATUS[error.code]).json({ error: error.code, code: error.code, ...services });
   }
@@ -69,6 +71,16 @@ router.post('/:id/enrollment', requirePermission('backends:write'), async (req, 
     res.setHeader('Cache-Control', 'no-store');
     res.json(enrollment);
   } catch (e) { fail(res, e, 'Relaunching the enrollment'); }
+});
+
+/** Throwaway-identity enrollment (v2): ADMIN only — the response carries a short-lived identity. A new one supersedes the old. */
+router.post('/:id/throwaway', requireRole('ADMIN'), async (req, res) => {
+  try {
+    const m = await throwaway.mint(req.params.id);
+    await audit(req, AuditAction.UPDATE, req.params.id, m.nodeName, { throwawayEnrollment: m.sessionId, pendingIp: m.pendingIp });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json(throwawayResponse(m));
+  } catch (e) { fail(res, e, 'Creating the enrollment session'); }
 });
 
 router.get('/:id', requirePermission('backends:read'), async (req, res) => {

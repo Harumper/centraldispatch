@@ -71,3 +71,27 @@ export function allocateHostIp(range: Cidr, used: string[]): string | null {
   for (let n = range.network + 2; n < last; n++) if (!taken.has(n)) return intToIp(n);
   return null;
 }
+
+/**
+ * Pending pool: the last addresses of the range (before broadcast) are reserved for throwaway
+ * identities — up to 64, a quarter of a small range — and never handed to a real machine.
+ */
+export function pendingPool(range: Cidr): { first: number; last: number } {
+  const size = 2 ** (32 - range.prefix);
+  const count = Math.max(1, Math.min(64, Math.floor(size / 4)));
+  const last = range.network + size - 2;
+  return { first: last - count + 1, last };
+}
+
+export function pendingPoolIps(range: Cidr): string[] {
+  const { first, last } = pendingPool(range);
+  const out: string[] = [];
+  for (let n = first; n <= last; n++) out.push(intToIp(n));
+  return out;
+}
+
+export function inPendingPool(range: Cidr, ip: string): boolean {
+  const n = ipToNumber(ip);
+  const { first, last } = pendingPool(range);
+  return n !== null && n >= first && n <= last;
+}

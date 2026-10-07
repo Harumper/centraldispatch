@@ -95,6 +95,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./certs:/app/certs
       - vpn_config:/app/vpn
+      - vpn_enroll:/run/vpn-enroll
       - /proc/1/net/route:/host/proc/net/route:ro
     ports:
       - "${API_PORT:-23000}:3000"
@@ -184,6 +185,23 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Phase-2 relay of the throwaway enrollment (opt-in, profile "vpn") — see docker-compose.prod.yml
+  vpn-enroll:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: traefik-manager-vpn-enroll
+    profiles: ["vpn"]
+    restart: unless-stopped
+    network_mode: host
+    working_dir: /app
+    entrypoint: ["npx", "tsx", "src/ee/vpn/enrollRelay.ts"]
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - vpn_config:/config:ro
+      - vpn_enroll:/sock
+
 # ===========================================
 # Networks
 # ===========================================
@@ -204,3 +222,5 @@ volumes:
     name: traefik_manager_dns_data
   vpn_config:
     name: traefik_manager_vpn_config
+  vpn_enroll:
+    name: traefik_manager_vpn_enroll
