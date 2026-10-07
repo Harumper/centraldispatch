@@ -57,7 +57,7 @@ function enrollBaseUrl(req: Request): string {
 
 router.post('/', requirePermission('backends:write'), checkName, validateBody(RemoteBackendCreateSchema), async (req, res) => {
   try {
-    const result = await remoteBackends.enroll(req.body as { name: string; description?: string | null; tags?: string[] }, enrollBaseUrl(req));
+    const result = await remoteBackends.enroll(req.body as { name: string; description?: string | null; tags?: string[]; enrollment?: 'link' | 'throwaway' }, enrollBaseUrl(req));
     await audit(req, AuditAction.CREATE, result.backend.id, result.backend.name, { host: result.backend.host, remote: true });
     res.setHeader('Cache-Control', 'no-store');
     res.status(201).json(result);

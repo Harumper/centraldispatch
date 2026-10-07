@@ -78,6 +78,12 @@ beforeEach(() => {
 });
 
 describe('enroll (just-in-time)', () => {
+  it("enrollment 'throwaway' (v2, the UI): the backend is created pending and NO public link is opened", async () => {
+    const r = await remote.enroll({ name: 'v2-nas', enrollment: 'throwaway' }, BASE);
+    expect(r.enrollment).toBeNull();
+    expect(nodes[0]).toMatchObject({ name: 'v2-nas', status: 'PENDING' });
+    expect(sessions).toEqual([]);
+  });
   it('creates the internal machine AND the backend together (pending), no cert yet; a SHORT command; the token is stored hashed', async () => {
     const { backend, enrollment } = await enroll('nas-site-b', { description: 'NAS' });
     expect(backend).toMatchObject({ name: 'nas-site-b', host: '10.88.0.2', meshNodeId: nodes[0].id, reachable: false, lastError: 'VPN: waiting for the machine to join', description: 'NAS' });

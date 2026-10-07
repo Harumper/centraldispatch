@@ -64,7 +64,13 @@ export interface RemoteState {
   certExpiresAt: string | null;
   revokedAt: string | null;
   enrollment: EnrollWindow | null;
+  /** Latest throwaway-identity enrollment session (v2; null = none). */
+  throwaway: ThrowawayView | null;
 }
+
+/** Server view of a throwaway session: used = the machine got its real cert; superseded = relaunched. */
+export type ThrowawayStatus = 'PENDING' | 'USED' | 'EXPIRED' | 'SUPERSEDED';
+export interface ThrowawayView { sessionId: string; status: ThrowawayStatus; expiresAt: string; pendingIp: string | null }
 
 /** A just-in-time enrollment window (single use, 10 min). */
 export interface EnrollWindow { status: 'PENDING' | 'USED' | 'EXPIRED'; expiresAt: string; usedAt: string | null }
@@ -84,8 +90,8 @@ export interface RemotePortTest {
 export interface BlockingService { id: string; name: string; archived: boolean }
 
 export const remoteApi = {
-  /** Creates the backend (pending) and opens its enrollment window. */
-  enroll: (body: { name: string; description?: string | null }): Promise<{ backend: { id: string; name: string; host: string }; enrollment: Enrollment }> =>
+  /** Creates the backend (pending); `enrollment: 'throwaway'` (the UI) opens no just-in-time link. */
+  enroll: (body: { name: string; description?: string | null; enrollment?: 'link' | 'throwaway' }): Promise<{ backend: { id: string; name: string; host: string }; enrollment: Enrollment | null }> =>
     api.post('/vpn/backends', body).then((r) => r.data),
   /** A new window for a machine that has not joined (the previous link stops working). */
   relaunch: (id: string): Promise<Enrollment> => api.post(`/vpn/backends/${id}/enrollment`).then((r) => r.data),

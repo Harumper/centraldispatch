@@ -57,8 +57,8 @@ async function openWindow(node: { id: string; name: string }, baseUrl: string): 
 }
 
 class RemoteBackendService {
-  /** Enroll: address, then MeshNode AND Backend together (pending), then a just-in-time window. */
-  async enroll({ name, description, tags }: { name: string; description?: string | null; tags?: string[] }, baseUrl: string) {
+  /** Enroll: address, then MeshNode AND Backend together (pending), then a just-in-time window (design A) unless throwaway (v2). */
+  async enroll({ name, description, tags, enrollment = 'link' }: { name: string; description?: string | null; tags?: string[]; enrollment?: 'link' | 'throwaway' }, baseUrl: string) {
     if (await prisma.backend.findUnique({ where: { name }, select: { id: true } })) throw new RemoteBackendError('NAME_TAKEN');
     if (await prisma.meshNode.findUnique({ where: { name }, select: { id: true } })) throw new RemoteBackendError('NAME_TAKEN');
     const meshIp = await machineService.allocate();
@@ -70,8 +70,8 @@ class RemoteBackendService {
       });
       return { backend, node };
     });
-    console.log(`[VPN] Remote backend "${name}" enrolled at ${meshIp} (pending, enrollment window open).`);
-    return { backend, enrollment: await openWindow(node, baseUrl) };
+    console.log(`[VPN] Remote backend "${name}" enrolled at ${meshIp} (pending${enrollment === 'link' ? ', enrollment window open' : ''}).`);
+    return { backend, enrollment: enrollment === 'link' ? await openWindow(node, baseUrl) : null };
   }
 
   /** Relaunch: a new window for a machine that has not joined yet (the previous link stops working). */

@@ -1,32 +1,46 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
-/** VPN F2 + JIT — VPN tab of a remote backend: live state, relaunch enrollment while pending, cut access (confirm), delete IN PLACE with the uninstall commands, HAS_SERVICES names + « (archived) ». */
+/** VPN F2 + v2 — VPN tab of a remote backend: live state, throwaway enrollment while pending, cut access (confirm), delete IN PLACE with the uninstall commands, HAS_SERVICES names + « (archived) ». */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
+import { useAuthStore } from '../../stores/authStore';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import RemoteBackendPanel from './RemoteBackendPanel';
 
-const api = vi.hoisted(() => ({ state: vi.fn(), check: vi.fn(), cut: vi.fn(), remove: vi.fn(), relaunch: vi.fn() }));
+const api = vi.hoisted(() => ({ state: vi.fn(), check: vi.fn(), cut: vi.fn(), remove: vi.fn(), throwaway: vi.fn() }));
 vi.mock('./vpnApi', () => ({ remoteApi: api }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../components/Gate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 const onDeleted = vi.fn();
 const st = (state: string, extra = {}) => ({ backendId: 'b1', state, meshIp: '10.88.0.2', lastSeenAt: '2026-10-09T08:00:00Z', certExpiresAt: '2027-10-09T00:00:00Z', revokedAt: null, ...extra });
 const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConfirmProvider><RemoteBackendPanel backendId="b1" onDeleted={onDeleted} /></ConfirmProvider></QueryClientProvider>);
-beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('fr'); });
+beforeEach(async () => { vi.clearAllMocks(); useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never); await i18n.changeLanguage('fr'); });
 
 describe('RemoteBackendPanel', () => {
-  it('a machine that has not joined: cert « pas encore émis », and a NEW enrollment command on demand (just-in-time)', async () => {
-    api.state.mockResolvedValue(st('PENDING', { certExpiresAt: null, enrollment: null }));
-    api.relaunch.mockResolvedValue({ command: 'curl -fsSL "https://cd.example.test/api/vpn/enroll?token=NEW" | sh', script: '#!/bin/sh', expiresAt: new Date(Date.now() + 600_000).toISOString() });
+  it('a machine that has not joined: cert « pas encore émis », and a throwaway script on demand (ADMIN)', async () => {
+    api.state.mockResolvedValue(st('PENDING', { certExpiresAt: null, enrollment: null, throwaway: null }));
+    api.throwaway.mockResolvedValue({ sessionId: 's', pendingIp: '10.88.255.254', command: "printf '%s' 'NEW' | base64 -d | sudo sh", script: '#!/bin/sh', expiresAt: new Date(Date.now() + 600_000).toISOString() });
     renderIt();
     expect(await screen.findByText('pas encore émis')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: "Nouvelle commande d'enrôlement" }));
-    expect(api.relaunch).toHaveBeenCalledWith('b1');
-    expect(await screen.findByTestId('remote-command')).toHaveTextContent('token=NEW');
-    expect(screen.getByTestId('enroll-status')).toHaveTextContent('Lien actif — expire dans environ 10 minutes.');
+    await userEvent.click(screen.getByRole('button', { name: "Générer le script d'enrôlement" }));
+    expect(api.throwaway).toHaveBeenCalledWith('b1');
+    expect(await screen.findByTestId('throwaway-command')).toHaveTextContent('NEW');
+    expect(screen.getByTestId('throwaway-status')).toHaveTextContent(/le script expire dans (10:00|09:5\d)/);
+  });
+  it('reopened later: the live session state shows without the script (shown once) — expired, used', async () => {
+    api.state.mockResolvedValueOnce(st('PENDING', { certExpiresAt: null, throwaway: { sessionId: 's0', status: 'PENDING', expiresAt: new Date(Date.now() - 1000).toISOString(), pendingIp: '10.88.255.254' } }));
+    renderIt();
+    expect(await screen.findByTestId('throwaway-status')).toHaveTextContent('Le script a expiré sans être utilisé.');
+    expect(screen.queryByTestId('throwaway-command')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Relancer (nouveau script)' })).toBeInTheDocument();
+  });
+  it('a used session says the machine enrolled with its own key (no relaunch offered)', async () => {
+    api.state.mockResolvedValue(st('PENDING', { certExpiresAt: null, throwaway: { sessionId: 's0', status: 'USED', expiresAt: new Date().toISOString(), pendingIp: null } }));
+    renderIt();
+    expect(await screen.findByTestId('throwaway-status')).toHaveTextContent('Machine enrôlée avec sa propre clé');
+    expect(screen.queryByRole('button', { name: 'Relancer (nouveau script)' })).toBeNull();
   });
   it('a connected machine is not offered a new enrollment', async () => {
     api.state.mockResolvedValue(st('ACTIVE'));

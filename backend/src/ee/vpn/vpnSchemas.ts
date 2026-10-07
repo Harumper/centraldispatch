@@ -19,6 +19,8 @@ export const RemoteBackendCreateSchema = z.object({
   name: z.string().trim().refine((n) => remoteNameProblem(n) === null, 'Letters, digits, dot, dash or underscore (max 63)'),
   description: z.string().trim().max(500).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+  /** 'throwaway' (v2, the UI): no just-in-time link is opened — the admin then generates the paste-script. */
+  enrollment: z.enum(['link', 'throwaway']).optional(),
 }).strict();
 
 export const RemoteTestSchema = z.object({ port: z.number().int().min(1).max(65535) }).strict();

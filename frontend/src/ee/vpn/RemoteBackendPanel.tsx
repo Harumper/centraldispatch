@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Backend detail → VPN tab of a REMOTE backend (VPN module, lazy): live state of its machine
- * (pending / connected / access cut), a new enrollment command while it waits, emergency
+ * (pending / connected / access cut), the throwaway-enrollment script while it waits, emergency
  * « cut VPN access » (keeps the backend), and deletion in place (RemoteDeleteSection).
  */
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -12,9 +11,9 @@ import { ArrowPathIcon, NoSymbolIcon } from '@heroicons/react/24/outline';
 import Gate from '../../components/Gate';
 import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
-import { remoteApi, type VpnState, type Enrollment } from './vpnApi';
+import { remoteApi, type VpnState } from './vpnApi';
 import RemoteDeleteSection from './RemoteDeleteSection';
-import EnrollmentWindow from './EnrollmentWindow';
+import ThrowawayEnrollment from './ThrowawayEnrollment';
 
 const STATE_STYLE: Record<VpnState, string> = {
   PENDING: 'bg-amber-500/20 text-amber-300', ACTIVE: 'bg-green-500/20 text-green-300', REVOKED: 'bg-red-500/20 text-red-300',
@@ -24,7 +23,6 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
   const { t } = useTranslation(['vpn', 'common']);
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const { data: s } = useQuery({ queryKey: ['vpn-remote-state', backendId], queryFn: () => remoteApi.state(backendId), refetchInterval: 10_000 });
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['vpn-remote-state', backendId] });
@@ -32,11 +30,6 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
     queryClient.invalidateQueries({ queryKey: ['backends'] });
   };
   const check = useMutation({ mutationFn: () => remoteApi.check(backendId), onSuccess: refresh });
-  const relaunch = useMutation({
-    mutationFn: () => remoteApi.relaunch(backendId),
-    onSuccess: (e) => { setEnrollment(e); refresh(); },
-    onError: () => toast.error(t('vpn:remote.errors.generic')),
-  });
   const cut = useMutation({
     mutationFn: () => remoteApi.cut(backendId),
     onSuccess: () => { toast.success(t('vpn:panel.cutDone')); refresh(); },
@@ -70,16 +63,7 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
       {s.state === 'PENDING' && (
         <Gate permission="backends:write">
           <div className="p-4 bg-surface-tertiary/50 border border-border rounded-lg space-y-3" data-testid="remote-enroll-again">
-            {enrollment ? (
-              <EnrollmentWindow enrollment={enrollment} live={s.enrollment} onRelaunch={() => relaunch.mutate()} relaunching={relaunch.isPending} />
-            ) : (
-              <>
-                <p className="text-sm text-content-secondary">{t('vpn:panel.enrollHelp')}</p>
-                <button type="button" onClick={() => relaunch.mutate()} disabled={relaunch.isPending} className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-surface-secondary border border-border hover:border-primary-500 rounded-lg disabled:opacity-50">
-                  <ArrowPathIcon className={`h-4 w-4 ${relaunch.isPending ? 'animate-spin' : ''}`} />{t('vpn:panel.enrollAgain')}
-                </button>
-              </>
-            )}
+            <ThrowawayEnrollment backendId={backendId} live={s.throwaway} onChange={refresh} />
           </div>
         </Gate>
       )}

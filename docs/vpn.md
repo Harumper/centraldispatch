@@ -56,7 +56,9 @@ Noise protocol, NAT traversal built in).
 
    The `vpn` container uses the host network with `NET_ADMIN` and `/dev/net/tun`. It is
    declared in the compose file: the API never creates it, it only writes its configuration
-   and reloads it.
+   and reloads it. The same profile starts `vpn-enroll`, a small relay that listens **only on
+   CentralDispatch's VPN address** (TCP 4243, never on a public interface) for the enrollment
+   of new machines — see [Enrollment](#how-enrollment-works-throwaway-identity).
 
 2. **A dedicated DNS name for the VPN endpoint** — for example `vpn.example.com`, an
    **A record pointing to your public IP, DNS only**. Do not reuse a name that goes through a
@@ -72,17 +74,10 @@ Noise protocol, NAT traversal built in).
      if your router maps **another** external port to the listen port (e.g. external UDP 443 →
      internal 4242).
 
-   This is the only port the VPN needs.
+   This is the only port the VPN needs — **enrollment included**: CentralDispatch does not need
+   to be reachable over HTTPS from the remote machine, nothing else is exposed.
 
-4. **CentralDispatch reachable over HTTPS from the remote machine, during enrollment.** The
-   machine fetches its install script and certificate from CentralDispatch's own address: the
-   first **HTTPS** one among the address you are using in your browser and `FRONTEND_URL`
-   (whose default is the LAN `http://` address), else the address you are using. So open
-   CentralDispatch through its public HTTPS address to enroll, or set `FRONTEND_URL` to it; the
-   wizard warns when the link is plain HTTP or a local address a machine outside your network
-   cannot reach.
-
-5. **On each remote machine**: Linux with systemd (amd64 or arm64), root or sudo, `curl`, and
+4. **On each remote machine**: Linux with systemd (amd64 or arm64), root or sudo, `curl`, and
    outbound Internet access (it downloads Nebula from GitHub and dials your endpoint over UDP).
 
 ## Configure the VPN (Settings → VPN)
@@ -109,33 +104,67 @@ possible, but existing remote backends keep the old endpoint until they are crea
 
 1. **Name** the backend (it is also its machine's name in the VPN).
 2. CentralDispatch **creates the backend** right away (state *waiting for the machine*) and
-   shows **one short command** to copy:
+   generates the **enrollment script** (administrators only). Copy the **one line** shown:
 
    ```bash
-   curl -fsSL "https://cd.example.com/api/vpn/enroll?token=…" | sh
+   printf '%s' '…' | base64 -d | sudo sh
    ```
 
-   Its link is **single-use and valid 10 minutes**. **View the script** shows exactly what the
-   link serves, for inspection before you run it — it holds no secret.
-3. **Run that command on the remote machine as root** (or `| sudo sh`). The script checks root,
-   systemd and the architecture, downloads Nebula (pinned version, checksum verified), and only
-   then fetches the machine's certificate and key — signed at that moment, served once — writes
-   them under `/etc/nebula`, installs a systemd service and joins the VPN. A failed check (not
-   root, wrong architecture…) does not use up the link.
-4. The wizard **waits for the machine** and shows when it has joined.
+   It is the script, encoded so that it pastes safely. **View the script** shows it readable
+   (POSIX `sh`) — you can also save it as a file and run it with `sudo sh`. It is **valid 10
+   minutes and usable once**, and it carries a temporary VPN identity: do not share it.
+3. **Paste the line in a terminal on the remote machine.** The script checks root, systemd,
+   its tools and that it has not expired (a failed check uses nothing), installs Nebula (pinned
+   version, checksum verified), joins the VPN with the temporary identity, **generates the
+   machine's own key on the machine**, exchanges its *public* key for the machine's real
+   certificate, then restarts Nebula on it (systemd service `nebula`).
+4. The wizard shows a **10-minute countdown** and **waits for the machine**, then shows when
+   it has joined.
 5. **Optionally test a service port**: it checks that the service answers on the machine's
    VPN address.
 
-If the link expired or the install failed, **Relaunch** gives a new link (the previous one stops
-working; a certificate fetched by an earlier link is revoked when the new one is fetched).
+If the script expired or failed, **Relaunch** generates a new one — the previous one stops
+working at once.
 
 You can leave the wizard at any time after step 2 — **Finish without waiting**: the backend
 already exists, shows *VPN · waiting*, turns *VPN · connected* as soon as the machine joins,
-and can be deleted from its **VPN** tab. While it waits, that tab also offers a **new
-enrollment command**.
+and can be deleted from its **VPN** tab. While it waits, that tab shows the state of the last
+script (waiting with its countdown, expired, used) and can **generate** a new one. A script is
+shown only once, when it is generated: if you no longer have it, relaunch.
 
 Then use the backend like any other: attach it to a service on the port the service listens
 on, add a route, and Traefik serves it through the VPN.
+
+## How enrollment works (throwaway identity)
+
+```
+ admin (browser)          CentralDispatch host                          remote machine
+      │  generate  ──────►  API: temporary cert (10 min,
+      │                     group enroll-pending, unique
+      │  ◄── paste line ──  pending address) + one-time code
+      │
+      └──── copy / paste ─────────────────────────────────────────────►  sudo sh
+                                                                           │ install Nebula
+            vpn (UDP 4242, public) ◄════ joins with the temporary cert ════╡
+                                                                           │ keygen (LOCAL)
+            vpn-enroll (10.88.0.1:4243, VPN only) ◄── public key + code ───┤
+              └► API: checks code + source VPN address,
+                 signs the PUBLIC key (1 year, real address),
+                 revokes the temporary cert ──── real certificate ────────►│
+                                                                           │ restart nebula
+            vpn (UDP 4242) ◄════════ joins with its real certificate ═══════╛
+```
+
+- **Only the VPN's UDP endpoint is public.** The second step goes through the VPN itself, to
+  CentralDispatch's VPN address: there is no public HTTPS endpoint for enrollment.
+- **The machine's real private key never leaves the machine**: CentralDispatch only ever
+  receives its public key, and signs it.
+- The temporary identity can reach **one thing only**: the enrollment port on
+  CentralDispatch (TCP 4243). The machines accept nothing from it, CentralDispatch nothing
+  else. It is revoked as soon as it is used or replaced, and dies after 10 minutes anyway.
+- The second step is accepted **once**, only with the script's one-time code **and** from the
+  temporary identity's own VPN address (authenticated by the VPN's handshake). Every refusal
+  gets the same answer.
 
 ## State of a remote backend
 
@@ -175,22 +204,54 @@ sudo systemctl daemon-reload
 
 ## Security notes
 
-- **Just-in-time enrollment.** The pasted command carries no key: only a single-use link
-  (256-bit random token, 10 minutes; only its hash is stored). The public endpoint
-  `/api/vpn/enroll` answers **only** for a live link — anything else (unknown, expired, used,
-  revoked machine) gets the same plain 404, so there is no permanent surface — and it is
-  rate-limited. The machine's key is signed when the machine fetches it and never stored.
-  Serve CentralDispatch over HTTPS: that fetch carries the key.
+- **Enrollment** — see above: only the UDP endpoint is public, the machine's key stays on the
+  machine, the temporary identity is confined to the enrollment port, single use, 10 minutes.
+  Treat the paste line as a secret during those 10 minutes (it may end up in the shell
+  history: it is worthless once used or expired).
 - **The VPN authority's private key** is stored encrypted (`ENCRYPTION_KEY`), like the DNS
   credentials, and never leaves the API.
 - **Isolation**: the CentralDispatch side accepts **no connection initiated by a remote
-  machine** — a compromised machine cannot reach back into the CentralDispatch host, its
-  Docker networks or your LAN through the VPN. A remote machine accepts connections only
-  from CentralDispatch.
+  machine** (the only inbound rule is the enrollment port, for temporary identities) — a
+  compromised machine cannot reach back into the CentralDispatch host, its Docker networks or
+  your LAN through the VPN. A remote machine accepts connections only from CentralDispatch.
+  No generated configuration ever opens an inbound rule to *any* host (an automated test
+  enforces it).
 - **The UDP endpoint is exposed to the Internet.** Nebula answers only handshakes signed by
   your VPN authority; anything else is dropped.
 - **Certificates**: the authority is valid 5 years, each remote backend's certificate 1 year.
   Renewal is not automated yet: before a certificate expires, create the remote backend again.
+- **Earlier link-based enrollment.** The API still carries the previous enrollment by link
+  (`/api/vpn/enroll`, which required CentralDispatch reachable over HTTPS). The interface no
+  longer uses it; the endpoint stays silent (404) unless a link is opened through the API.
+
+## Threat model
+
+| Who | What they can do | What stops them |
+|-----|------------------|-----------------|
+| Anyone on the Internet | Send packets to the UDP endpoint | Nebula drops every handshake not signed by your authority. No HTTP surface for enrollment. |
+| Someone who gets the paste line **within its 10 minutes** (screen, clipboard, chat, shell history) | Join the VPN as a temporary identity; race the real machine to the second step and get a certificate for **their own** key — i.e. impersonate that backend | Single use: the real machine then fails with « already used », and the backend shows the script *used* while it never joins. **Cut access** and relaunch: the stolen certificate is revoked. Keep the line private and run it promptly. |
+| A temporary identity probing the VPN range | **Learn the underlay (public) address and port of other nodes**: the meeting point answers its lookups and Nebula handshakes complete — even though every connection is then refused by the firewall | Nothing more than the address leaks (no traffic passes, verified). The identity lives 10 minutes at most, is revoked as soon as it is used or replaced, and pending addresses are never shared. Residual risk: do not rely on the secrecy of your machines' public IPs. |
+| Replay of a second-step request (sniffed, repeated) | — | The code is single use (atomically), bound to one temporary identity and its VPN address; expired or replaced sessions are refused. |
+| A compromised remote machine | Use its own VPN address | Nothing initiated from it is accepted by CentralDispatch or the other machines. Cut its access. |
+| A compromised CentralDispatch host | Everything (it holds the authority) | Out of scope: protect the host and `ENCRYPTION_KEY`. |
+
+## Troubleshooting enrollment
+
+- **« Run this script as root »** — paste the line as given (it ends with `| sudo sh`), or run
+  the saved script with `sudo sh`. Nothing was used: run it again.
+- **« Cannot reach CentralDispatch's internal VPN address »** — the machine could not join the
+  VPN: check the UDP port forward and that the public name resolves to your public IP (Settings
+  → VPN → *Check the endpoint*), and that the `vpn` and `vpn-enroll` containers run
+  (`docker logs traefik-manager-vpn-enroll` shows `Listening on <VPN address>:4243`). Nothing was
+  used: run the script again once fixed, within its 10 minutes.
+- **« already used, has expired, or was replaced by a relaunch »** — relaunch in the backend's
+  VPN tab and paste the new line.
+- **« Checksum mismatch »** — the Nebula download was altered (proxy, interception) or
+  truncated: nothing was installed; fix the network path and run again.
+- **The script finished but the backend stays *waiting*** — on the machine:
+  `journalctl -u nebula -n 50` (a wrong system clock makes certificates look invalid).
+- **« Too many enrollments in progress »** — the pool of temporary addresses is full (up to 64
+  scripts at once): wait a few minutes; expired ones are freed every minute.
 
 ## Turning the module off
 

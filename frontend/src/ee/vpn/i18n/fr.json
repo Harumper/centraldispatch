@@ -82,7 +82,6 @@
     "needActivation": "Le VPN n'est pas encore activé : configurez-le d'abord (Réglages → VPN).",
     "needEndpoint": "Le VPN n'a pas encore de point d'accès public : renseignez-le d'abord (Réglages → VPN) — les machines distantes en ont besoin pour le rejoindre.",
     "openSettings": "Ouvrir les réglages du VPN",
-    "runIt": "Elle installe Nebula (version épinglée, somme de contrôle vérifiée) et rejoint le VPN avec l'adresse {{ip}}.",
     "waiting": "En attente que la machine rejoigne le VPN…",
     "joined": "{{name}} a rejoint le VPN ({{ip}}).",
     "portOptional": "Tester un port de service (facultatif)",
@@ -127,8 +126,6 @@
     "blockedHint": "Détachez-le d'abord de ces services — ou coupez son accès VPN si c'est urgent.",
     "blockedArchivedHint": "Un service archivé garde son lien tant qu'il n'est pas purgé (Services → archivés). Détachez-le ou purgez-le d'abord — ou coupez l'accès VPN si c'est urgent.",
     "certNotIssued": "pas encore émis",
-    "enrollHelp": "La machine n'a pas encore rejoint le VPN. Obtenez une nouvelle commande d'enrôlement (lien à usage unique, 10 minutes) — tout lien précédent cesse de fonctionner.",
-    "enrollAgain": "Nouvelle commande d'enrôlement",
     "uninstallRevoke": "La suppression révoque la machine immédiatement : elle perd son accès VPN. Tant que Nebula n'y est pas désinstallé, elle retente en boucle (chaque tentative refusée est journalisée par le service VPN).",
     "uninstallIntro": "Exécutez ces commandes sur la machine pour retirer Nebula proprement — CentralDispatch n'y a pas accès (en root, sans sudo).",
     "confirmDelete": "Confirmer la suppression"
@@ -164,6 +161,25 @@
     "copyScript": "Copier le script",
     "secretHint": "Cette ligne contient une identité temporaire valable 10 minutes et utilisable une seule fois : ne la partagez pas. La vraie clé privée de la machine est créée sur la machine et ne la quitte jamais.",
     "viewScript": "Voir le script",
-    "scriptHint": "Exactement ce que la ligne exécute (sh POSIX). Vous pouvez aussi l'enregistrer dans un fichier et le lancer avec sudo sh."
+    "scriptHint": "Exactement ce que la ligne exécute (sh POSIX). Vous pouvez aussi l'enregistrer dans un fichier et le lancer avec sudo sh.",
+    "intro": "Générez le script d'enrôlement : une ligne à coller sur la machine, valable 10 minutes et utilisable une seule fois.",
+    "generate": "Générer le script d'enrôlement",
+    "relaunch": "Relancer (nouveau script)",
+    "relaunchHint": "Relancer crée un nouveau script et invalide immédiatement celui-ci.",
+    "adminOnly": "Seul un administrateur peut générer le script d'enrôlement de cette machine.",
+    "status": {
+      "PENDING": "En attente de la machine — le script expire dans {{left}}.",
+      "PENDING_HIDDEN": "Un script est actif (affiché une seule fois à sa création) — il expire dans {{left}}. Relancez si vous ne l'avez plus.",
+      "EXPIRED": "Le script a expiré sans être utilisé. Relancez pour en obtenir un nouveau.",
+      "USED": "Machine enrôlée avec sa propre clé — elle rejoint le VPN.",
+      "SUPERSEDED": "Ce script a été remplacé par une relance."
+    },
+    "errors": {
+      "PENDING_POOL_FULL": "Trop d'enrôlements en cours en même temps : patientez quelques minutes, puis relancez.",
+      "NOT_PENDING": "Cette machine a déjà rejoint le VPN (ou son accès a été coupé).",
+      "VPN_NOT_READY": "Activez d'abord le VPN (Réglages → VPN).",
+      "NO_ENDPOINT": "Renseignez d'abord le point d'accès public du VPN (Réglages → VPN).",
+      "generic": "Impossible de générer le script d'enrôlement."
+    }
   }
 }

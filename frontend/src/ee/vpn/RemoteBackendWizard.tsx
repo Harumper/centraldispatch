@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Backend wizard, REMOTE branch (VPN module, lazy). Enrollment is a step: name → the
- * backend is created (pending) and a short single-use command is shown (just-in-time window,
- * relaunchable) → wait for the machine to join → optional port test. Leaving at any point
- * after enrolling is fine: the backend exists, shows « VPN · pending » and can be deleted.
+ * backend is created (pending) and the throwaway-enrollment script is generated (10 min,
+ * single use, relaunchable) → wait for the machine to join → optional port test. Leaving at
+ * any point after enrolling is fine: the backend exists, shows « VPN · pending » and can be deleted.
  */
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,11 +12,11 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { CheckCircleIcon, XCircleIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { INPUT_CLASS, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
-import { vpnApi, remoteApi, type RemotePortTest, type Enrollment } from './vpnApi';
-import EnrollmentWindow from './EnrollmentWindow';
+import { vpnApi, remoteApi, type RemotePortTest } from './vpnApi';
+import ThrowawayEnrollment from './ThrowawayEnrollment';
 
 type ApiError = { response?: { data?: { code?: string; reason?: string } } };
-interface Enrolled { id: string; name: string; meshIp: string; enrollment: Enrollment }
+interface Enrolled { id: string; name: string; meshIp: string }
 
 function PortTest({ backendId }: { backendId: string }) {
   const { t } = useTranslation('vpn');
@@ -44,17 +44,14 @@ function PortTest({ backendId }: { backendId: string }) {
 
 function CommandStep({ enrolled, onDone }: { enrolled: Enrolled; onDone: (id: string) => void }) {
   const { t } = useTranslation('vpn');
-  const [enrollment, setEnrollment] = useState(enrolled.enrollment);
   const { data } = useQuery({
     queryKey: ['vpn-remote-state', enrolled.id], queryFn: () => remoteApi.check(enrolled.id),
     refetchInterval: (q) => (q.state.data?.state === 'ACTIVE' ? false : 4_000),
   });
-  const relaunch = useMutation({ mutationFn: () => remoteApi.relaunch(enrolled.id), onSuccess: setEnrollment, onError: () => toast.error(t('remote.errors.generic')) });
   const joined = data?.state === 'ACTIVE';
   return (
     <div className="bg-surface-secondary rounded-xl border border-border p-8 space-y-5" data-testid="remote-command-step">
-      <p className="text-sm text-content-secondary">{t('remote.runIt', { ip: enrolled.meshIp })}</p>
-      {!joined && <EnrollmentWindow enrollment={enrollment} live={data?.enrollment} onRelaunch={() => relaunch.mutate()} relaunching={relaunch.isPending} />}
+      {!joined && <ThrowawayEnrollment backendId={enrolled.id} live={data?.throwaway} autoStart />}
       {joined ? (
         <>
           <p className="flex items-center gap-2 text-green-300 bg-green-500/10 border border-green-500/30 rounded-lg p-3" data-testid="remote-joined">
@@ -84,8 +81,8 @@ export default function RemoteBackendWizard({ onDone, onCancel }: { onDone: (id:
   const [enrolled, setEnrolled] = useState<Enrolled | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const enroll = useMutation({
-    mutationFn: () => remoteApi.enroll({ name: name.trim(), description: description.trim() || null }),
-    onSuccess: (r) => { setEnrolled({ id: r.backend.id, name: r.backend.name, meshIp: r.backend.host, enrollment: r.enrollment }); queryClient.invalidateQueries({ queryKey: ['backends'] }); },
+    mutationFn: () => remoteApi.enroll({ name: name.trim(), description: description.trim() || null, enrollment: 'throwaway' }),
+    onSuccess: (r) => { setEnrolled({ id: r.backend.id, name: r.backend.name, meshIp: r.backend.host }); queryClient.invalidateQueries({ queryKey: ['backends'] }); },
     onError: (e: ApiError) => {
       const data = e.response?.data;
       // An invalid name says WHY, under the field (never a bare 400).

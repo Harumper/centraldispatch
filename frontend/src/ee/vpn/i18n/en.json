@@ -82,7 +82,6 @@
     "needActivation": "The VPN is not activated yet: configure it first (Settings → VPN).",
     "needEndpoint": "The VPN has no public endpoint yet: set it first (Settings → VPN) — remote machines need it to join.",
     "openSettings": "Open the VPN settings",
-    "runIt": "It installs Nebula (pinned version, checksum verified) and joins the VPN with the address {{ip}}.",
     "waiting": "Waiting for the machine to join the VPN…",
     "joined": "{{name}} joined the VPN ({{ip}}).",
     "portOptional": "Test a service port (optional)",
@@ -127,8 +126,6 @@
     "blockedHint": "Detach it from these services first — or cut its VPN access if it is urgent.",
     "blockedArchivedHint": "An archived service still holds its link until it is purged (Services → archived). Detach or purge it first — or cut the VPN access if it is urgent.",
     "certNotIssued": "not issued yet",
-    "enrollHelp": "The machine has not joined yet. Get a new enrollment command (single-use link, 10 minutes) — any previous link stops working.",
-    "enrollAgain": "New enrollment command",
     "uninstallRevoke": "Deleting revokes the machine immediately: it loses its VPN access. Until Nebula is removed from it, it keeps retrying in a loop (every refused attempt is logged by the VPN service).",
     "uninstallIntro": "Run these commands on the machine to remove Nebula cleanly — CentralDispatch has no access to it (as root, drop sudo).",
     "confirmDelete": "Confirm deletion"
@@ -164,6 +161,25 @@
     "copyScript": "Copy the script",
     "secretHint": "This line contains a temporary identity valid 10 minutes and usable once: do not share it. The machine's real private key is created on the machine and never leaves it.",
     "viewScript": "View the script",
-    "scriptHint": "Exactly what the line runs (POSIX sh). You can also save it as a file and run it with sudo sh."
+    "scriptHint": "Exactly what the line runs (POSIX sh). You can also save it as a file and run it with sudo sh.",
+    "intro": "Generate the enrollment script: a line to paste on the machine, valid 10 minutes and usable once.",
+    "generate": "Generate the enrollment script",
+    "relaunch": "Relaunch (new script)",
+    "relaunchHint": "Relaunching creates a new script and immediately invalidates this one.",
+    "adminOnly": "Only an administrator can generate the enrollment script of this machine.",
+    "status": {
+      "PENDING": "Waiting for the machine — the script expires in {{left}}.",
+      "PENDING_HIDDEN": "A script is active (shown once when generated) — it expires in {{left}}. Relaunch if you no longer have it.",
+      "EXPIRED": "The script expired without being used. Relaunch to get a new one.",
+      "USED": "Machine enrolled with its own key — it is joining the VPN.",
+      "SUPERSEDED": "This script was replaced by a relaunch."
+    },
+    "errors": {
+      "PENDING_POOL_FULL": "Too many enrollments in progress at once: wait a few minutes, then relaunch.",
+      "NOT_PENDING": "This machine has already joined (or its access was cut).",
+      "VPN_NOT_READY": "Activate the VPN first (Settings → VPN).",
+      "NO_ENDPOINT": "Set the VPN public endpoint first (Settings → VPN).",
+      "generic": "Could not generate the enrollment script."
+    }
   }
 }
