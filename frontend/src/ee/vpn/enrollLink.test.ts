@@ -13,10 +13,10 @@ describe('linkWarnings', () => {
     expect(linkWarnings(cmd('http://cd.example.com'))).toEqual(['http']);
   });
   it('LAN addresses and local names cannot be reached from outside', () => {
-    for (const u of ['https://10.0.42.11:23001', 'https://192.168.1.5', 'https://172.20.0.2', 'https://localhost:23001', 'https://cd.lan', 'https://nas.local', 'https://cd']) {
+    for (const u of ['https://192.168.1.10:23001', 'https://192.168.1.5', 'https://172.20.0.2', 'https://localhost:23001', 'https://cd.lan', 'https://nas.local', 'https://cd']) {
       expect([u, linkWarnings(cmd(u))]).toEqual([u, ['privateHost']]);
     }
-    expect(linkWarnings(cmd('http://10.0.42.11:23001'))).toEqual(['http', 'privateHost']);
+    expect(linkWarnings(cmd('http://192.168.1.10:23001'))).toEqual(['http', 'privateHost']);
     expect(linkWarnings(cmd('https://172.32.0.1'))).toEqual([]); // outside 172.16/12
   });
 });

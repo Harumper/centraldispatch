@@ -83,9 +83,9 @@ describe('admin enrollment routes', () => {
       await request(app).post('/api/vpn/backends').set('Origin', origin).send({ name: 'nas-b' }).expect(201);
       return enrollRemote.mock.calls.at(-1)![1];
     };
-    expect(await baseFor('https://cd.example.test', 'http://10.0.42.11:23001')).toBe('https://cd.example.test'); // compose default is LAN http
-    expect(await baseFor('http://10.0.42.11:23001', 'https://cd.example.test/')).toBe('https://cd.example.test');
-    expect(await baseFor('http://10.0.42.11:23001', 'http://10.0.42.11:23001')).toBe('http://10.0.42.11:23001'); // the wizard warns
+    expect(await baseFor('https://cd.example.test', 'http://192.168.1.10:23001')).toBe('https://cd.example.test'); // compose default is LAN http
+    expect(await baseFor('http://192.168.1.10:23001', 'https://cd.example.test/')).toBe('https://cd.example.test');
+    expect(await baseFor('http://192.168.1.10:23001', 'http://192.168.1.10:23001')).toBe('http://192.168.1.10:23001'); // the wizard warns
     expect(await baseFor('https://admin.example.test')).toBe('https://admin.example.test');
     if (saved === undefined) delete process.env.FRONTEND_URL; else process.env.FRONTEND_URL = saved;
   });

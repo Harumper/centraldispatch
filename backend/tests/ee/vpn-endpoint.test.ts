@@ -18,7 +18,7 @@ describe('pickServerZone', () => {
     expect(pickServerZone({ hosts: ['x.lab.cd-domain.example'], domains, hubZone: null })?.zone).toBe('cd-domain.example');
   });
   it('reached by IP / localhost → the ACME hub zone, folded to its known parent domain', () => {
-    expect(pickServerZone({ hosts: ['10.0.42.11', 'localhost'], domains, hubZone: 'hub.cd-domain.example' })).toMatchObject({ zone: 'cd-domain.example', source: 'hub' });
+    expect(pickServerZone({ hosts: ['192.168.1.10', 'localhost'], domains, hubZone: 'hub.cd-domain.example' })).toMatchObject({ zone: 'cd-domain.example', source: 'hub' });
     expect(pickServerZone({ hosts: [], domains: [], hubZone: 'cd-domain.example' })).toMatchObject({ zone: 'cd-domain.example', source: 'hub' });
   });
   it('no host, no hub → the Master domains (apex-most, then oldest), with the others as alternatives', () => {
