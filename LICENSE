@@ -13,6 +13,13 @@ PARTICULAR PURPOSE.  See the GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License along
 with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+Scope: this license covers the CentralDispatch core — every file of the repository
+EXCEPT those located in a directory named "ee" (backend/src/ee/, backend/tests/ee/,
+frontend/src/ee/, ee/). Those directories hold the Pro modules: they are
+source-available under the CentralDispatch Commercial License (ee/LICENSE) and are
+not covered by the AGPL. Third-party components keep their own licenses
+(THIRD_PARTY.md).
+
 ================================================================================
 The complete, unmodified text of the GNU Affero General Public License v3.0
 follows.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** /api/delegation/users/:userId/grants — admin only (users:*). A CLIENT never reaches it (gate). */
 import { Router, type Response } from 'express';
 import { z } from 'zod';

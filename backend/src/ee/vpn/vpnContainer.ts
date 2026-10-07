@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * The Nebula container is declared in the compose file (profile "vpn"); the API only
  * signals it — SIGHUP to reload (CONTAINERS + POST on the socket proxy), or start it

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** Entry point of the opt-in VPN module — imported by index.ts only when VPN_ENABLED=true. */
 import { Router } from 'express';
 import vpnRoutes from './vpnRoutes.js';

@@ -2,6 +2,8 @@
 
 (Back to the [README](../README.md).)
 
+> **Pro module** — source-available under the [CentralDispatch Commercial License](../ee/LICENSE), not open source: free for personal or non-commercial use and within the free-use threshold; a commercial license is required above it ([Editions](../README.md#editions)).
+
 Delegation lets you give a **client** access to **its own containers** — and only to them.
 A client account sees and operates the containers you assign to it, with everything they
 serve, and nothing else of your infrastructure.

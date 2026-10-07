@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * /api/vpn/backends — the remote backend lifecycle (the machine behind it is internal).
  * The enrollment response carries a single-use enrollment link (10 min): no-store.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** VPN JIT — the enrollment link is fetched by the REMOTE machine: warn when it cannot work from outside or is plain HTTP. */
 import { describe, it, expect } from 'vitest';
 import { linkWarnings, minutesLeft } from './enrollLink';

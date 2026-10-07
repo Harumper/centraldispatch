@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Config of the CD-side Nebula node: lighthouse + relay in one process (spike S0).
  * Paths are those seen INSIDE the Nebula container (/config = the shared volume).

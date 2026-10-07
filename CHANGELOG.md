@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- **Editions: open core.** The core stays open source (AGPL-3.0-or-later); the Pro modules (VPN remote backends, per-container delegation) move to the `ee` directories, source-available under the CentralDispatch Commercial License (`ee/LICENSE`): free for personal or non-commercial use and within the free-use threshold, commercial license above it. The core builds and runs without them.
 - **License: relicensed from MIT to AGPL-3.0-or-later** (sole author). Contributions now go through the CLA (`CLA.md`, accepted by opening a PR).
 
 ### Added

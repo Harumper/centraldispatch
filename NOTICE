@@ -7,6 +7,9 @@ validation on real deployments were directed by, and are the responsibility
 of, the maintainer. AI was used as a productivity tool, not as a substitute
 for engineering judgment.
 
-Licensed under the GNU Affero General Public License v3.0 or later
-(AGPL-3.0-or-later). See the LICENSE file for the full license text and
-THIRD_PARTY.md for the licenses of bundled third-party components.
+The core is open source, licensed under the GNU Affero General Public License
+v3.0 or later (AGPL-3.0-or-later): see the LICENSE file. The Pro modules, in the
+directories named "ee" (backend/src/ee/, backend/tests/ee/, frontend/src/ee/, ee/),
+are source-available under the CentralDispatch Commercial License (ee/LICENSE) —
+they are not open source. THIRD_PARTY.md lists the licenses of bundled
+third-party components.

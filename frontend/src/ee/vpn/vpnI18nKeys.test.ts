@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * The `vpn` i18n namespace belongs to the VPN module: every key it uses must exist, and every
  * key it ships must be used (no dead keys left behind by removed screens — F2/F3).

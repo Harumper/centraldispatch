@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** VPN module (Nebula) — paths, names and lifetimes. Internal term: "mesh"; UI term: "VPN". */
 
 /** Shared volume: the API writes the CD node files here, the Nebula container reads them at /config. */

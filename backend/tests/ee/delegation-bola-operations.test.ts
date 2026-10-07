@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D3 — BOLA matrix for OPERATIONS, direct API calls, REAL database (container
  * actions mocked and COUNTED). A client restarts / recreates its own container and checks its

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN ports are infra (.env): VPN_LISTEN_PORT is what the CD node listens on (config.yml),
  * VPN_PUBLIC_PORT (default = listen) is what the machines dial — a router may remap it.

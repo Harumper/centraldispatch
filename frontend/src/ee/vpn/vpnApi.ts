@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** VPN module (opt-in) — /api/vpn exists only when the server runs with VPN_ENABLED=true. */
 import api from '../../services/httpClient';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Route inventory for the delegation tests: every route actually mounted (routeTable.ts +
  * the opt-in modules). Express 5 does not keep the path given to router.use(), so the caller

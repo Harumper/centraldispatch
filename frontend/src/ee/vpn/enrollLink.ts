@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * The enrollment link is fetched by the REMOTE machine: warn when it cannot work from outside
  * (a LAN-only address) or would carry the machine's key in clear (plain HTTP).

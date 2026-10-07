@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN tab → « Delete the backend », IN PLACE (no modal): the section turns into a confirmation
  * showing the commands that remove Nebula from the machine (CentralDispatch cannot reach it),

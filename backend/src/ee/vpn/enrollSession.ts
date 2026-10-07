@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Just-in-time enrollment windows. Opening one gives a strong random token (only its SHA-256
  * is stored), valid ENROLL_TTL_MS, single use; it replaces any earlier window of the same

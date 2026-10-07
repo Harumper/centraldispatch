@@ -11,7 +11,8 @@ operational canvas, per-dispatcher WAF and multi-provider ACME — from one web 
 - **Operational canvas** — the topology as it really is, live: node states, flow metrics per edge, live Docker stats, actionable detail windows.
 - **WAF per dispatcher** — optional ModSecurity / OWASP CRS container in front of any dispatcher, with per-domain exclusions.
 - **Multi-provider ACME** — OVH and Cloudflare, hub delegation or direct issuance per domain.
-- **Remote backends (optional VPN)** — a backend can live outside your local network (another site, behind NAT): CentralDispatch runs the Nebula VPN and enrolls the machine with one command. [docs/vpn.md](docs/vpn.md)
+- **Remote backends (optional VPN, Pro module)** — a backend can live outside your local network (another site, behind NAT): CentralDispatch runs the Nebula VPN and enrolls the machine with one command. [docs/vpn.md](docs/vpn.md)
+- **Delegation (optional, Pro module)** — give a client its own containers, and only them. [docs/delegation.md](docs/delegation.md)
 - **Local accounts and/or Keycloak SSO** — plus a break-glass emergency account, and a built-in Keycloak diagnostic with a prefilled setup guide.
 - **Guided first run** — install-token setup wizard, guided tour, first-steps checklist.
 
@@ -62,6 +63,22 @@ not the scope. With the optional [delegation](docs/delegation.md) module on, cli
 are isolated per container and BOLA becomes the central risk. Threat model and reporting:
 [SECURITY.md](SECURITY.md).
 
+## Editions
+
+CentralDispatch is **open core**:
+
+| | Core | Pro modules (`ee/`) |
+|---|---|---|
+| **What** | everything outside the `ee` directories | VPN remote backends, per-container delegation |
+| **License** | [GNU AGPL v3.0 or later](LICENSE) | [CentralDispatch Commercial License](ee/LICENSE) |
+| **Nature** | **open source** | **source-available** — readable and modifiable for internal use, **not open source** |
+| **Free use** | yes, under the AGPL terms | personal or non-commercial use, and organizations within the free-use threshold published by the licensor |
+| **Above that** | — | a commercial license from the licensor |
+
+The core builds and runs on its own: the Pro modules live in directories named `ee`
+(`backend/src/ee/`, `backend/tests/ee/`, `frontend/src/ee/`) and are loaded only when
+present and enabled (`VPN_ENABLED`, `DELEGATION_ENABLED`). See [ee/README.md](ee/README.md).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Opening a pull request means accepting the [Contributor License Agreement](CLA.md): you keep the copyright of your contribution and grant the maintainer the rights needed to distribute the project, including under other terms. Please read [SECURITY.md](SECURITY.md) before touching authentication, secrets or the Docker socket, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -72,4 +89,4 @@ CentralDispatch was developed with AI assistance (Anthropic's Claude), under the
 
 ## License
 
-CentralDispatch is licensed under the **GNU Affero General Public License v3.0 or later** — see [LICENSE](LICENSE). In plain words: you may use, study, modify and redistribute it; if you modify it and let others use it over a network (for example as a hosted service), you must publish your modified source under the same license. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+The CentralDispatch **core** is licensed under the **GNU Affero General Public License v3.0 or later** — see [LICENSE](LICENSE). The Pro modules in the `ee` directories are not: they are source-available under the [CentralDispatch Commercial License](ee/LICENSE) (see [Editions](#editions)). For the core, in plain words: you may use, study, modify and redistribute it; if you modify it and let others use it over a network (for example as a hosted service), you must publish your modified source under the same license. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).

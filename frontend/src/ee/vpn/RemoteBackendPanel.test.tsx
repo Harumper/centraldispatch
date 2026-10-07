@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** VPN F2 + JIT — VPN tab of a remote backend: live state, relaunch enrollment while pending, cut access (confirm), delete IN PLACE with the uninstall commands, HAS_SERVICES names + « (archived) ». */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';

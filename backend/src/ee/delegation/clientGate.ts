@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation — the FAIL-CLOSED gate. Mounted once, before every API route. A CLIENT session
  * may only reach the endpoints listed in CLIENT_ALLOWLIST; everything else is 403 by default,

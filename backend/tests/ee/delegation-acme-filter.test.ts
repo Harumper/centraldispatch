@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D2 — the strict ACME line filter for a client (pure): a line passes only if it is
  * an ACME line naming the requested domain (or a host under it) and naming no domain outside

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D0/D1 — CLIENT role rules and grants (and the D1 permission bridge): a CLIENT account never takes a Keycloak role
  * (no escalation), the role lookup is cached for ONE request only, the CLIENT role is refused

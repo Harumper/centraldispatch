@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D2 — BOLA matrix for OBSERVATION, direct API calls, REAL database (Docker reads
  * mocked). Clients A and B each own a dispatcher behind one Master; client C was (wrongly)

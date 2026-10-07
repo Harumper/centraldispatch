@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Backend wizard, REMOTE branch (VPN module, lazy). Enrollment is a step: name → the
  * backend is created (pending) and a short single-use command is shown (just-in-time window,

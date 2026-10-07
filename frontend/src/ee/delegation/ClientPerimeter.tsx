@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D4 — « My perimeter », the client's page: its containers, domains and services,
  * already filtered by the server. Read and the D3 operations only; nothing to create or delete.

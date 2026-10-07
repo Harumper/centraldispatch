@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN F1 + JIT — the remote backend lifecycle (machine folded in, internal 1-1 MeshNode):
  * enrollment creates MeshNode + Backend together (pending) and opens a single-use 10-min

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** /api/vpn — mounted only when VPN_ENABLED=true (index.ts). Never returns a private key. */
 import { Router } from 'express';
 import { requirePermission } from '../../middleware/roleAuth.js';

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D2 — ACME log lines for a CLIENT. ACME runs on the issuing instance (the Master
  * for an internal dispatcher), whose log mixes every client's domains. A line reaches a client

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D4 — the client canvas: its sub-tree plus the parent Master and Internet as
  * SILHOUETTES (own node type / flag, no data, no panel, no Internet metrics), Master hops read

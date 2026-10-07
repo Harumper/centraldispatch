@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * PUBLIC just-in-time enrollment endpoint — the only unauthenticated VPN route. It answers
  * solely for a live window (strong single-use token, 10 min); anything else gets the SAME

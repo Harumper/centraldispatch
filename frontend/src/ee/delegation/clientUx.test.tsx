@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D4 — client UX (cosmetic: the server enforces scope): reduced navigation, any
  * other page sends the client back to the canvas, « My perimeter » offers the D3 operations

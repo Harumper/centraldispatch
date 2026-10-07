@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** Minimal IPv4 CIDR arithmetic for the VPN range (no dependency). */
 
 export interface Cidr { network: number; prefix: number }

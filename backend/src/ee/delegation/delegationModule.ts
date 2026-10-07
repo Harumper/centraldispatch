@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Entry point of the delegation module — loaded by the core's eeRegistry only when
  * DELEGATION_ENABLED=true and the module is part of this edition. It brings the grants API,

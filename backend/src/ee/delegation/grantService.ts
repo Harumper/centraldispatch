@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D0 — which containers a CLIENT account is granted (its perimeter = their subtree,
  * enforced from D1). Any change revokes the client's sessions, so a new perimeter applies at

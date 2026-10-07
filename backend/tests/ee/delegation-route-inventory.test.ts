@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D0/D1 — every route the app mounts must be CLASSIFIED for client accounts: either
  * in the gate's allow-list (CLIENT_ALLOWLIST) or explicitly refused (fixtures/clientDeniedRoutes.json).

@@ -2,6 +2,8 @@
 
 (Back to the [README](../README.md).)
 
+> **Pro module** — source-available under the [CentralDispatch Commercial License](../ee/LICENSE), not open source: free for personal or non-commercial use and within the free-use threshold; a commercial license is required above it ([Editions](../README.md#editions)).
+
 A **backend** in CentralDispatch is a host your services point at. It can be:
 
 - **local** — reachable from this server's network (an IP or a name on your LAN): the usual case;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Backend detail → VPN tab of a REMOTE backend (VPN module, lazy): live state of its machine
  * (pending / connected / access cut), a new enrollment command while it waits, emergency

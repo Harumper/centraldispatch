@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * The just-in-time enrollment window: the short command to paste on the machine, the exact
  * script its link serves (inspect before running — there is no secret in it), the window

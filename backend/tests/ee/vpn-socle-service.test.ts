@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN L1 — the socle service: CA created ONCE (5 y), CD node signed (1 y, 10.88.0.1/16,
  * group cd-core), keys stored ENCRYPTED, files written for Nebula (key 0600), container

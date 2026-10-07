@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * E1 — suggest a DEDICATED VPN endpoint name, vpn.<zone>, on the CentralDispatch server's own
  * zone. Never an existing DynHost (it may belong to another domain, or be a proxied web name).

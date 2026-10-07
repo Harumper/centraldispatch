@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 import { z } from 'zod';
 
 /** The public NAME the remote machines dial (DNS name or IPv4) — no port: it comes from the .env. */

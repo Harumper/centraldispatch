@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN socle (L1): the Nebula CA and the CD node (lighthouse + relay). CD generates the CA
  * on first activation, signs its own node, writes the files into the volume shared with

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Thin wrapper around the embedded `nebula-cert` binary (MIT, copied from the pinned
  * official image). Keys only ever live in a private temp dir that is removed afterwards.

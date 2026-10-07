@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Has a machine joined the VPN? The CD node is the lighthouse, so CD can only route to a
  * machine once it has handshaked. A TCP connect to its VPN address answers either way when

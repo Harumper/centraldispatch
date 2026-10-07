@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Remote backends (F1): the ONE concept the user manages. A remote backend is a Backend
  * whose host is the VPN address of its machine — an internal 1-1 MeshNode (cert, state,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D4 — edge metrics isolated server-side: a client's Master→dispatcher and
  * Traefik→domain hops sum ONLY its own series of the Master's metrics (names derived from

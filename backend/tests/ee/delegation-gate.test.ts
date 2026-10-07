@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D0 — the fail-closed gate in a real Express app (stub routes; the route-inventory test covers the real table):
  * a CLIENT session reaches only its personal endpoints (everything else 403, guessed ids

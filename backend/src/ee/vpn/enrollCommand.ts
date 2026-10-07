@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Just-in-time enrollment. The admin pastes ONE short line:
  *   curl -fsSL "<CD>/api/vpn/enroll?token=<token>" | sh

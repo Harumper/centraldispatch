@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation — what a CLIENT gets back from a scoped read. The query is already filtered
  * (utils/scope.ts); this removes what the perimeter alone does not: admin infrastructure and

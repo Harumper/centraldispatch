@@ -216,4 +216,4 @@ If you're adding a new entity (e.g., "Widgets"):
 
 ## License
 
-CentralDispatch is licensed under the AGPL-3.0-or-later ([LICENSE](LICENSE)). By contributing you accept the [CLA](CLA.md); your contributions remain available under the project's open-source license and you keep their copyright.
+The CentralDispatch core is licensed under the AGPL-3.0-or-later ([LICENSE](LICENSE)); the Pro modules in the `ee` directories are source-available under the CentralDispatch Commercial License ([ee/LICENSE](ee/LICENSE)) — see [Editions](README.md#editions). By contributing you accept the [CLA](CLA.md) and you keep the copyright of your contribution; a contribution to the core stays available under the AGPL, a contribution to an `ee` directory falls under the commercial license.

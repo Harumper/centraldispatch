@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN L2 — pure pieces: VPN address allocation, machine config (interval 10, inbound only
  * from cd-core), and the just-in-time installer (short command, script without secret,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN E1 — dedicated vpn.<zone> endpoint suggestion (this server's zone, never a DynHost of
  * another domain) and the resolution check (public IP, Cloudflare proxy, private, unresolved).

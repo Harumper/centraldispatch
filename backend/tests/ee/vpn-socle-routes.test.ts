@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN L1 — /api/vpn routes: view passthrough, strict body validation, invalid range → 400
  * with the preflight, and the module is gated by VPN_ENABLED (features util).

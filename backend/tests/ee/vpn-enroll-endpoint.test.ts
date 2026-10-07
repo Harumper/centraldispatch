@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN JIT — the PUBLIC enrollment endpoint and the admin enrollment routes: silent outside a
  * live window (the same plain 404 for unknown / expired / used / malformed — no oracle),

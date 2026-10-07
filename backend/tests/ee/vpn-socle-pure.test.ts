@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN L1 — pure pieces: CIDR arithmetic, host route table parsing, CD node config
  * (lighthouse + relay, interval 10, inbound:[] so a machine can't reach back into CD).

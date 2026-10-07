@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * INTERNAL machine layer of the VPN module (F1): a machine is never managed on its own —
  * it is the hidden 1-1 detail of a remote backend (remoteBackendService). This service

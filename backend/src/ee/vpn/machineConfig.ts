@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Nebula config of a machine outside the local network. It dials the CD node (lighthouse +
  * relay) at the public endpoint, re-announces every 10 s (fast recovery after a CD restart,

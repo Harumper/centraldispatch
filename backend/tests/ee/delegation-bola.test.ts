@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D1 — BOLA matrix, direct API calls against a REAL database (the some/every
  * exclusivity is a Prisma/SQL semantic: a mock would prove nothing). Two clients A and B,

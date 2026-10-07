@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Host routing table from a bind-mounted /proc/1/net/route (read-only). The official
  * Nebula image is FROM scratch (no `ip`), so the API reads the host table itself.

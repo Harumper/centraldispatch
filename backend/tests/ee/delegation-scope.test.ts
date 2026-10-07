@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D1 — the perimeter helper (utils/scope.ts) and the client view (utils/scopeRedact.ts):
  * resolveScope (CLIENT → its grants, other roles → null so the core is unchanged), the Prisma

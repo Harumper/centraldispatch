@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * VPN F1 — routes of the remote backend lifecycle, and the CORE guards that keep a remote
  * backend in the module's hands without importing it: delete → 409 (route), manual check →

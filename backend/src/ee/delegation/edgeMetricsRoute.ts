@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** GET /api/traefik/instances/:id/edge-metrics — mounted by the delegation module under the core /api/traefik prefix. */
 import { Router } from 'express';
 import { requirePermission } from '../../middleware/roleAuth.js';

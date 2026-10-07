@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D4 — flow metrics of the hops a Master carries FOR one dispatcher, isolated
  * server-side. The Master's log/metrics aggregate every dispatcher; what belongs to one

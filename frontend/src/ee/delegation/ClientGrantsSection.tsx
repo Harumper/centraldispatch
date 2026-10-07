@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Delegation D5 — user detail → the containers granted to a CLIENT (admin only, module on).
  * Masters are not offered: they carry every client's traffic and the API refuses them anyway.

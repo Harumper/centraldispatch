@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** Delegation D5 — the admin grants API (/api/delegation/users/:id/grants). */
 import api from '../../services/httpClient';
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * E1 — does the VPN endpoint name really reach this server over UDP? It must resolve
  * (through PUBLIC resolvers: the internal split-DNS could answer with a LAN address) to the

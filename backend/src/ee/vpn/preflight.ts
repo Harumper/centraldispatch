@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /** Range preflight: the VPN range must not overlap the host's routes (LAN, bridges) nor Docker networks. */
 import type Docker from 'dockerode';
 import { docker as defaultClient } from '../../services/traefik/dockerClient.js';

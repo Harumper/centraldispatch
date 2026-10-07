@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Settings → VPN (opt-in module, lazy-loaded). The CentralDispatch VPN lets the Traefik
  * instances reach machines OUTSIDE the local network. This section sets the VPN range and

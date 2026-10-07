@@ -1,0 +1,137 @@
+================================================================================
+FIRST DRAFT — NOT LEGALLY REVIEWED. Have this license reviewed by an
+intellectual-property lawyer before publishing the Software or relying on it.
+Remove this notice once reviewed. The Threshold URL in section 2 must be set
+before publication.
+================================================================================
+
+CentralDispatch Commercial License
+Version 1.0
+
+Copyright (c) 2026 Jean-Sébastien Loiseau. All rights reserved.
+
+The Software covered by this license is source-available: you can read it, and
+use and modify it under the conditions below. It is NOT open source software.
+It is not licensed under the GNU Affero General Public License (AGPL) or under
+any license approved by the Open Source Initiative.
+
+
+1. Scope
+
+This license applies to every file located in a directory named "ee" in the
+CentralDispatch repository — currently backend/src/ee/, backend/tests/ee/,
+frontend/src/ee/ and this ee/ directory — and to any compiled or transformed
+form of those files (together, the "Software").
+
+Everything outside those directories is the CentralDispatch core, licensed under
+the GNU Affero General Public License v3.0 or later (see the LICENSE file at the
+root of the repository). Third-party components keep their own licenses (see
+THIRD_PARTY.md).
+
+
+2. Definitions
+
+"Licensor" means Jean-Sébastien Loiseau, the copyright holder of the Software,
+together with his successors and assigns.
+
+"You" means the individual or the legal entity exercising rights under this
+license. For a legal entity, "You" includes every entity that controls, is
+controlled by, or is under common control with it.
+
+"Threshold" means the free-use eligibility criteria (for example a maximum
+annual revenue or organization size) published by the Licensor at:
+
+    [THRESHOLD URL — TO BE SET BEFORE PUBLICATION]
+
+(the "Threshold Page"). If the Threshold Page cannot be reached, the most recent
+version the Licensor published applies.
+
+"Internal Use" means use of the Software by You, for Your own operations, on
+infrastructure You control.
+
+"Free Use" means use of the Software that meets section 3.
+
+
+3. Free Use
+
+Subject to the conditions of this license, the Licensor grants You a worldwide,
+non-exclusive, non-transferable, royalty-free license to use, copy and modify the
+Software for Internal Use, provided that You are, at the time of use:
+
+  (a) an individual using the Software for personal, non-commercial purposes; or
+  (b) a non-commercial organization using it for non-commercial purposes; or
+  (c) an organization that meets the Threshold.
+
+Free Use is free of charge and requires no license key.
+
+
+4. Commercial license
+
+Any use of the Software that is not Free Use requires a commercial license
+purchased from the Licensor — in particular use by, or on behalf of, an
+organization that exceeds the Threshold. Terms and contact details are available
+from the Threshold Page.
+
+If You stop meeting the conditions of section 3 (for example Your organization
+grows beyond the Threshold), You may keep using the Software for 90 days, during
+which You must either obtain a commercial license or stop using the Software.
+
+
+5. Restrictions
+
+Unless a commercial license from the Licensor allows it, You may not:
+
+  (a) provide the Software, or its functionality, to third parties as a hosted,
+      managed or software-as-a-service offering;
+  (b) sell, rent, lease, sublicense or otherwise distribute modified versions of
+      the Software — modifications are allowed for Internal Use only;
+  (c) remove, disable or circumvent any license-key check, usage limit or
+      license notice in the Software;
+  (d) remove or alter copyright or license notices.
+
+You may redistribute unmodified copies of the Software, in source form, provided
+this license accompanies them and is not altered.
+
+
+6. Relationship with the AGPL core
+
+The Software is designed to run with the CentralDispatch core. Running, linking
+or distributing the Software together with the core does not place the Software
+under the AGPL, and does not grant any right on the Software beyond this
+license. Your rights on the core are governed by the AGPL alone.
+
+
+7. Changes to the Threshold
+
+The Licensor may update the Threshold Page. A change that reduces Free Use
+applies to You 90 days after its publication; a change that extends Free Use
+applies immediately.
+
+
+8. Contributions
+
+Contributions to the Software are accepted under the Contributor License
+Agreement (CLA.md at the root of the repository).
+
+
+9. Termination
+
+This license terminates automatically if You breach it. If You cure the breach
+within 30 days after receiving written notice from the Licensor, Your license is
+reinstated, unless You were notified of a breach before.
+
+
+10. No warranty — limitation of liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE LICENSOR BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+11. Other rights
+
+All rights not expressly granted in this license are reserved by the Licensor.
+Copyright in the Software remains with the Licensor.
