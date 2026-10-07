@@ -1,8 +1,7 @@
 ================================================================================
 FIRST DRAFT — NOT LEGALLY REVIEWED. Have this license reviewed by an
-intellectual-property lawyer before publishing the Software or relying on it.
-Remove this notice once reviewed. The Threshold URL in section 2 must be set
-before publication.
+intellectual-property lawyer before relying on it. Remove this notice once
+reviewed.
 ================================================================================
 
 CentralDispatch Commercial License
@@ -41,7 +40,7 @@ controlled by, or is under common control with it.
 "Threshold" means the free-use eligibility criteria (for example a maximum
 annual revenue or organization size) published by the Licensor at:
 
-    [THRESHOLD URL — TO BE SET BEFORE PUBLICATION]
+    https://github.com/Harumper/centraldispatch/blob/main/COMMERCIAL.md
 
 (the "Threshold Page"). If the Threshold Page cannot be reached, the most recent
 version the Licensor published applies.

@@ -73,7 +73,7 @@ CentralDispatch is **open core**:
 | **License** | [GNU AGPL v3.0 or later](LICENSE) | [CentralDispatch Commercial License](ee/LICENSE) |
 | **Nature** | **open source** | **source-available** — readable and modifiable for internal use, **not open source** |
 | **Free use** | yes, under the AGPL terms | personal or non-commercial use, and organizations within the free-use threshold published by the licensor |
-| **Above that** | — | a commercial license from the licensor |
+| **Above that** | — | a commercial license from the licensor — see [COMMERCIAL.md](COMMERCIAL.md) |
 
 The core builds and runs on its own: the Pro modules live in directories named `ee`
 (`backend/src/ee/`, `backend/tests/ee/`, `frontend/src/ee/`) and are loaded only when
