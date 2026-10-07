@@ -32,9 +32,9 @@ const instanceIn = async (scope: Scope, id: string) =>
   (await prisma.traefikInstance.count({ where: withScope({ id }, scopeWhere.observableInstance(scope)) })) > 0;
 
 /** D2 — observation (logs, stats, metrics, WAF, entry points) of an own, non-Master instance. */
-export const observableInstance = guard('Instance not found', instanceIn);
+export const observableInstance: RequestHandler = guard('Instance not found', instanceIn);
 /** D3 — operations (restart, recreate) on an own, non-Master instance; distinct so the inventory can tell them apart. */
-export const operableInstance = guard('Instance not found', instanceIn);
+export const operableInstance: RequestHandler = guard('Instance not found', instanceIn);
 /** D3 — health-check of an own (exclusive) service. */
-export const operableService = guard('Service not found', async (scope, id) =>
+export const operableService: RequestHandler = guard('Service not found', async (scope, id) =>
   (await prisma.service.count({ where: withScope({ id }, scopeWhere.service(scope)) })) > 0);

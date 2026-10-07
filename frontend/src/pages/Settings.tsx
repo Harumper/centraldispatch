@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, lazy, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -26,9 +26,10 @@ import KeycloakSection from './settings/KeycloakSection';
 import GlobalpingSection from './settings/GlobalpingSection';
 import AccountTab from './settings/AccountTab';
 import { useFeatures } from '../hooks/useFeatures';
+import { eeLazy } from '../eeModules';
 
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
-const VpnSettingsSection = lazy(() => import('../ee/vpn/VpnSettingsSection'));
+const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
 
 type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'account';
 

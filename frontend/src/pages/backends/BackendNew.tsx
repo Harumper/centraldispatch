@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, lazy, Suspense, FormEvent } from 'react';
+import { useState, Suspense, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,9 +11,10 @@ import NewPageHeader from '../../components/NewPageHeader';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useFeatures } from '../../hooks/useFeatures';
+import { eeLazy } from '../../eeModules';
 
 // Remote branch (VPN module, enrollment as a step): fetched only when the server reports the feature.
-const RemoteBackendWizard = lazy(() => import('../../ee/vpn/RemoteBackendWizard'));
+const RemoteBackendWizard = eeLazy<{ onDone: (id: string) => void; onCancel: () => void }>('vpn', 'RemoteBackendWizard');
 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';

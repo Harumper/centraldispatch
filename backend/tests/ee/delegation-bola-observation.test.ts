@@ -56,6 +56,8 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
     const { clientGate } = await import('../../src/ee/delegation/clientGate.js');
     const { devModeAuth } = await import('../../src/middleware/auth.js');
     const { PROTECTED_MOUNTS } = await import('../../src/routeTable.js');
+    const delegationModule = await import('../../src/ee/delegation/delegationModule.js');
+    (await import('../../src/eeRegistry.js')).registerDelegationHooks(delegationModule.delegation);
     const inst = (k: string, role: 'MASTER' | 'DISPATCHER', parentId?: string) =>
       prisma.traefikInstance.create({ data: { name: `${T}-${k}`, containerName: `${T}-${k}`, role, parentId, metricsPort: 8082 } });
     id.master = (await inst('master', 'MASTER')).id;
@@ -77,9 +79,9 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
     });
     app.use(clientGate);
     for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
-    const delegation = await import('../../src/ee/delegation/delegationModule.js');
-    app.use('/api/delegation', devModeAuth, delegation.router);
-  });
+    for (const extra of delegationModule.protectedMounts) app.use(extra.prefix, devModeAuth, extra.router);
+    app.use('/api/delegation', devModeAuth, delegationModule.router);
+  }, 30_000); // seeding a real database under a full parallel run can exceed the 5 s default
 
   afterAll(async () => {
     if (!prisma) return;

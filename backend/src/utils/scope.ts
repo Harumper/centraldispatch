@@ -13,17 +13,21 @@ import type { Prisma } from '@prisma/client';
 import prisma from '../config/database.js';
 import { accessFor } from '../middleware/roleAuth.js';
 import type { SessionUser } from '../types/api.js';
+import { delegationHooks } from '../eeRegistry.js';
 
 export interface Scope { instanceIds: string[] }
 export type ScopeType = 'instance' | 'domain' | 'route' | 'service' | 'backend';
 
-/** Granted instances of a CLIENT, null for any other role. A CLIENT without DB id sees nothing. */
+/**
+ * Granted instances of a CLIENT (from the delegation module), null for any other role.
+ * A CLIENT without DB id, or without the delegation module, sees nothing (fail-closed).
+ */
 export async function resolveScope(req: object, user: SessionUser): Promise<Scope | null> {
   const { role } = await accessFor(req, user);
   if (role !== 'CLIENT') return null;
-  if (!user?.dbUserId) return { instanceIds: [] };
-  const grants = await prisma.userInstanceGrant.findMany({ where: { userId: user.dbUserId }, select: { traefikId: true } });
-  return { instanceIds: grants.map((g) => g.traefikId) };
+  const hooks = delegationHooks();
+  if (!user?.dbUserId || !hooks) return { instanceIds: [] };
+  return { instanceIds: await hooks.grantedInstances(user) };
 }
 
 interface ScopedReq { session?: { user?: SessionUser }; scope?: Promise<Scope | null>; scopeVisible?: Partial<Record<'service' | 'backend', Promise<Set<string>>>> }

@@ -21,8 +21,6 @@ import enWaf from './en/waf.json';
 import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
 import enTour from './en/tour.json';
-import enVpn from '../ee/vpn/i18n/en.json';
-import enDelegation from '../ee/delegation/i18n/en.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -42,8 +40,13 @@ import frWaf from './fr/waf.json';
 import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
 import frTour from './fr/tour.json';
-import frVpn from '../ee/vpn/i18n/fr.json';
-import frDelegation from '../ee/delegation/i18n/fr.json';
+
+// Pro modules (ee/<ns>/i18n/<lang>.json) bring their own namespace — absent in the core edition.
+const eeFiles = import.meta.glob('../ee/*/i18n/*.json', { eager: true, import: 'default' }) as Record<string, Record<string, unknown>>;
+const eeNamespaces = (lang: 'en' | 'fr') => Object.fromEntries(Object.entries(eeFiles)
+  .map(([path, res]) => [path.match(/ee\/([^/]+)\/i18n\/([a-z]+)\.json$/), res] as const)
+  .filter(([m]) => m?.[2] === lang)
+  .map(([m, res]) => [m![1], res]));
 
 i18n
   .use(LanguageDetector)
@@ -68,8 +71,7 @@ i18n
         auth: enAuth,
         setup: enSetup,
         tour: enTour,
-        vpn: enVpn,
-        delegation: enDelegation,
+        ...eeNamespaces('en'),
       },
       fr: {
         common: frCommon,
@@ -89,8 +91,7 @@ i18n
         auth: frAuth,
         setup: frSetup,
         tour: frTour,
-        vpn: frVpn,
-        delegation: frDelegation,
+        ...eeNamespaces('fr'),
       },
     },
     defaultNS: 'common',

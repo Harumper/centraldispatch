@@ -21,7 +21,7 @@ import {
   ShieldCheckIcon,
   BuildingStorefrontIcon,
 } from '@heroicons/react/24/outline';
-import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath } from '../ee/delegation/clientNav';
+import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath } from '../lib/clientNav';
 
 interface NavItem {
   key: string;

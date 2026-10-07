@@ -17,7 +17,7 @@ import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { clientInstance, clientInstanceList } from '../../ee/delegation/scopeRedact.js';
+import { clientViews } from '../../eeRegistry.js';
 
 const router = Router();
 
@@ -38,7 +38,7 @@ router.get('/instances', async (req: Request, res: Response) => {
       },
       orderBy: { createdAt: 'desc' }
     });
-    res.json(scope ? await clientInstanceList(instances, scope) : instances);
+    res.json(scope ? await clientViews().clientInstanceList(instances, scope) : instances);
   } catch (error) {
     console.error('Error fetching instances:', error);
     res.status(500).json({ error: 'Failed to fetch instances' });
@@ -68,7 +68,7 @@ router.get('/instances/:id', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Instance not found' });
     }
 
-    res.json(scope ? clientInstance(instance, scope) : instance);
+    res.json(scope ? clientViews().clientInstance(instance, scope) : instance);
   } catch (error) {
     console.error('Error fetching instance:', error);
     res.status(500).json({ error: 'Failed to fetch instance' });

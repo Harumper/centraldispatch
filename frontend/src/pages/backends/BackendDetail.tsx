@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, lazy, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,9 +20,10 @@ import BackendAdvancedTab from './AdvancedTab';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
 import { useFeatures } from '../../hooks/useFeatures';
+import { eeLazy } from '../../eeModules';
 
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
-const RemoteBackendPanel = lazy(() => import('../../ee/vpn/RemoteBackendPanel'));
+const RemoteBackendPanel = eeLazy<{ backendId: string; onDeleted: () => void }>('vpn', 'RemoteBackendPanel');
 
 type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn';
 

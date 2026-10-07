@@ -8,7 +8,7 @@ import Dashboard from './pages/Dashboard';
 
 // Lazy-load Canvas (pulls in reactflow, ~200KB)
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
-const ClientPerimeter = lazy(() => import('./ee/delegation/ClientPerimeter')); // delegation: CLIENT accounts
+const ClientPerimeter = eeLazy('delegation', 'ClientPerimeter'); // delegation: CLIENT accounts (Pro module)
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
@@ -37,6 +37,7 @@ import ChannelNew from './pages/notifications/ChannelNew';
 import Users from './pages/Users';
 import UserNew from './pages/users/UserNew';
 import UserDetail from './pages/users/UserDetail';
+import { eeLazy } from './eeModules';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;

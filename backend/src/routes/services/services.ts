@@ -8,7 +8,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 
 import { cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { clientServices } from '../../ee/delegation/scopeRedact.js';
+import { clientViews } from '../../eeRegistry.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
@@ -44,7 +44,7 @@ router.get('/', async (req, res) => {
       orderBy: { name: 'asc' }
     });
 
-    res.json(scope ? await clientServices(req, scope, services) : services);
+    res.json(scope ? await clientViews().clientServices(req, scope, services) : services);
   } catch (error) {
     console.error('Error fetching services:', error);
     res.status(500).json({ error: 'Failed to fetch services' });
@@ -60,7 +60,7 @@ router.get('/archived', async (req, res) => {
       include: { backends: { include: { backend: true } }, _count: { select: { routes: true } } },
       orderBy: { archivedAt: 'desc' }
     });
-    res.json(scope ? await clientServices(req, scope, services) : services);
+    res.json(scope ? await clientViews().clientServices(req, scope, services) : services);
   } catch (error) {
     console.error('Error fetching archived services:', error);
     res.status(500).json({ error: 'Failed to fetch archived services' });
@@ -90,7 +90,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Service not found' });
     }
 
-    res.json(scope ? (await clientServices(req, scope, [service]))[0] : service);
+    res.json(scope ? (await clientViews().clientServices(req, scope, [service]))[0] : service);
   } catch (error) {
     console.error('Error fetching service:', error);
     res.status(500).json({ error: 'Failed to fetch service' });

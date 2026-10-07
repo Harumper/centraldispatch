@@ -25,6 +25,8 @@ type Ids = Record<string, string>;
     const { clientGate } = await import('../../src/ee/delegation/clientGate.js');
     const { devModeAuth } = await import('../../src/middleware/auth.js');
     const { PROTECTED_MOUNTS } = await import('../../src/routeTable.js');
+    const delegationModule = await import('../../src/ee/delegation/delegationModule.js');
+    (await import('../../src/eeRegistry.js')).registerDelegationHooks(delegationModule.delegation);
     await seed(prisma, id);
     app = express();
     app.use(express.json());
@@ -35,7 +37,8 @@ type Ids = Record<string, string>;
     });
     app.use(clientGate);
     for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
-  });
+    for (const extra of delegationModule.protectedMounts) app.use(extra.prefix, devModeAuth, extra.router);
+  }, 30_000); // seeding a real database under a full parallel run can exceed the 5 s default
 
   afterAll(async () => {
     if (!prisma) return;

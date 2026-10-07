@@ -31,6 +31,8 @@ const db = {
   appSettings: { upsert: async (a: Record<string, unknown>) => { settingsWrites.push(a); return {}; } },
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ user: model, $executeRaw: async () => { txLog.push('lock'); return 1; } }),
 };
+const eeLoaded = new Set<string>();
+jest.unstable_mockModule('../src/eeRegistry.js', () => ({ isEeLoaded: (n: string) => eeLoaded.has(n) }));
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: db }));
 // K1: /setup/status auth.keycloak = really usable; here discovery follows the flag unless forced down.
 const kcUsable = { down: false };
@@ -84,8 +86,12 @@ describe('GET /setup/status', () => {
     const r = await request(app).get('/setup/status').expect(200);
     expect(r.body).toEqual({ needsSetup: true, setupCompleted: false, claim: null, auth: { keycloak: false, local: true }, features: { vpn: false, delegation: false } });
     expect(JSON.stringify(r.body)).not.toContain(token);
-    process.env.VPN_ENABLED = 'true'; // opt-in modules are reported so the UI shows their settings
+    // An opt-in module is reported only when its flag is on AND it is part of this edition (loaded).
+    process.env.VPN_ENABLED = 'true';
+    expect((await request(app).get('/setup/status')).body.features).toEqual({ vpn: false, delegation: false }); // not loaded
+    eeLoaded.add('vpn');
     expect((await request(app).get('/setup/status')).body.features).toEqual({ vpn: true, delegation: false });
+    eeLoaded.clear();
     delete process.env.VPN_ENABLED;
   });
   it('an active user (migrated install) → false even with setupCompletedAt null; emergency account alone does not count', async () => {

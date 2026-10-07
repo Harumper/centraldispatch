@@ -16,6 +16,9 @@ jest.unstable_mockModule('../../src/config/database.js', () => ({
   default: { userInstanceGrant: { findMany: grants }, domain: { count }, traefikInstance: { count } },
 }));
 const { resolveScope, scopeFor, scopeWhere, withScope, assertInScope } = await import('../../src/utils/scope.js');
+const { registerDelegationHooks } = await import('../../src/eeRegistry.js');
+// The delegation module's grant lookup (its real one reads the same table through Prisma).
+registerDelegationHooks({ gate: (_q, _s, next) => next(), grantedInstances: async () => (await grants()).map((g) => g.traefikId), views: {} as never, clientAcmeLogs: async () => null });
 const { redactDeep, silhouette } = await import('../../src/ee/delegation/scopeRedact.js');
 
 const user = { id: 'u', dbUserId: 'u' } as never;
@@ -28,6 +31,11 @@ describe('resolveScope / scopeFor', () => {
       access.role = role;
       expect(await resolveScope({}, user)).toBeNull();
     }
+  });
+  it('without the delegation module, a CLIENT sees nothing (fail-closed)', async () => {
+    registerDelegationHooks(null);
+    expect(await resolveScope({}, user)).toEqual({ instanceIds: [] });
+    registerDelegationHooks({ gate: (_q, _s, next) => next(), grantedInstances: async () => (await grants()).map((g) => g.traefikId), views: {} as never, clientAcmeLogs: async () => null });
   });
   it('a CLIENT without DB id sees nothing (fail-closed), and the scope is resolved once per request', async () => {
     expect(await resolveScope({}, { id: 'x' } as never)).toEqual({ instanceIds: [] });

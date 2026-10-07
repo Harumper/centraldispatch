@@ -8,7 +8,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { clientRoutes, redactDeep } from '../../ee/delegation/scopeRedact.js';
+import { clientViews } from '../../eeRegistry.js';
 import { validateServiceUrl, autoRedeployWafIfNeeded, findDuplicateRoute } from './routeHelpers.js';
 
 const router = Router();
@@ -36,7 +36,7 @@ router.get('/', async (req, res) => {
       orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }]
     });
 
-    res.json(scope ? await clientRoutes(req, scope, routes) : routes);
+    res.json(scope ? await clientViews().clientRoutes(req, scope, routes) : routes);
   } catch (error) {
     console.error('Error fetching routes:', error);
     res.status(500).json({ error: 'Failed to fetch routes' });
@@ -58,7 +58,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Route not found' });
     }
 
-    res.json(scope ? redactDeep(route) : route);
+    res.json(scope ? clientViews().redactDeep(route) : route);
   } catch (error) {
     console.error('Error fetching route:', error);
     res.status(500).json({ error: 'Failed to fetch route' });

@@ -25,6 +25,7 @@ jest.unstable_mockModule('../../src/services/passwordManagement.js', () => ({ re
 
 const { getEffectiveAccess, accessFor, requirePermission } = await import('../../src/middleware/roleAuth.js');
 const { clientRoleProblem } = await import('../../src/utils/clientRolePolicy.js');
+const { registerDelegationHooks } = await import('../../src/eeRegistry.js');
 const { getAllRoles } = await import('../../src/middleware/permissions.js');
 const { default: grants, GrantError } = await import('../../src/ee/delegation/grantService.js');
 
@@ -68,12 +69,15 @@ describe('CLIENT role', () => {
     users.c1.role = 'VIEWER'; // role changed by an admin: the NEXT request sees it, same session object or not
     expect((await accessFor({}, user)).role).toBe('VIEWER');
   });
-  it('policy: refused when the module is off, refused for an SSO account, fine for a local one; other roles unaffected', () => {
+  it('policy: refused when the module is off or not in this edition, refused for an SSO account, fine for a local one; other roles unaffected', () => {
+    expect(clientRoleProblem('CLIENT', { local: true })).toBe('DELEGATION_DISABLED'); // flag on, module not loaded
+    registerDelegationHooks({ gate: (_q, _s, next) => next(), grantedInstances: async () => [], views: {} as never, clientAcmeLogs: async () => null });
     expect(clientRoleProblem('CLIENT', { local: true })).toBeNull();
     expect(clientRoleProblem('CLIENT', { local: false })).toBe('CLIENT_LOCAL_ONLY');
     expect(clientRoleProblem('VIEWER', { local: false })).toBeNull();
     delete process.env.DELEGATION_ENABLED;
     expect(clientRoleProblem('CLIENT', { local: true })).toBe('DELEGATION_DISABLED');
+    registerDelegationHooks(null);
   });
   it('CLIENT is only offered in the role list when the module is on', () => {
     expect(getAllRoles()).toContain('CLIENT');

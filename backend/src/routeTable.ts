@@ -30,6 +30,7 @@ import errorRoutes from './routes/errors.js';
 import snapshotsRoutes from './routes/snapshots.js';
 import metricsRoute from './routes/metrics.js';
 import prometheusSdRoute from './routes/prometheusSd.js';
+import type { EeModuleName } from './eeRegistry.js';
 
 export interface Mount { prefix: string; router: Router }
 
@@ -69,10 +70,11 @@ export const PROTECTED_MOUNTS: Mount[] = [
   { prefix: '/api/snapshots', router: snapshotsRoutes },
 ];
 
-/** Opt-in modules (session-authenticated), loaded only when their flag is on. */
-/** A module may also expose PUBLIC routes (no session): mounted under its prefix, before its protected router. */
-export interface ModuleExports { router: Router; publicRoutes?: Mount[]; startBackground?: () => void }
-export const MODULE_MOUNTS: Array<{ prefix: string; flag: 'vpn' | 'delegation'; load: () => Promise<ModuleExports> }> = [
-  { prefix: '/api/vpn', flag: 'vpn', load: () => import('./ee/vpn/vpnModule.js') },
-  { prefix: '/api/delegation', flag: 'delegation', load: () => import('./ee/delegation/delegationModule.js') },
+/**
+ * Pro modules (ee/, loaded by eeRegistry when their flag is on AND they are part of this
+ * edition). A module may also expose public routes and routes under core prefixes.
+ */
+export const MODULE_MOUNTS: Array<{ prefix: string; name: EeModuleName }> = [
+  { prefix: '/api/vpn', name: 'vpn' },
+  { prefix: '/api/delegation', name: 'delegation' },
 ];

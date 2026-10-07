@@ -12,7 +12,7 @@ import BackendDetail from './BackendDetail';
 const state = vi.hoisted(() => ({ backend: {} as Record<string, unknown>, vpn: true }));
 vi.mock('../../services/api', () => ({ backendApi: { get: async () => ({ data: state.backend }), update: vi.fn(), check: vi.fn(), delete: vi.fn() } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: state.vpn }) }));
-vi.mock('../../ee/vpn/RemoteBackendPanel', () => ({ default: ({ backendId }: { backendId: string }) => <div>vpn-panel {backendId}</div> }));
+vi.mock('../../eeModules', () => ({ eeLazy: () => ({ backendId }: { backendId: string }) => <div>vpn-panel {backendId}</div>, isEeAvailable: () => true }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 const base = { id: 'b1', name: 'nas', host: '10.88.0.2', tags: [], reachable: false, lastCheckedAt: null, createdAt: '', updatedAt: '', services: [] };

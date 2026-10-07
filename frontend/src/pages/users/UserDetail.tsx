@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useFeatures } from '../../hooks/useFeatures';
-import { useState, lazy, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,10 +18,11 @@ import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
 import UserSecurityPanel from './UserSecurityPanel';
 import type { User, UserRole, UserStatus } from '../../types/models';
 import { INPUT_CLASS } from '../../lib/ui';
+import { eeLazy } from '../../eeModules';
 
 const SELECT_CLASS = INPUT_CLASS;
 // Delegation module (D5): fetched only when an admin opens a CLIENT account with the module on.
-const ClientGrantsSection = lazy(() => import('../../ee/delegation/ClientGrantsSection'));
+const ClientGrantsSection = eeLazy<{ userId: string }>('delegation', 'ClientGrantsSection');
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();

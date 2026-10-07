@@ -12,7 +12,7 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { redactDeep } from '../../ee/delegation/scopeRedact.js';
+import { clientViews } from '../../eeRegistry.js';
 
 const router = Router();
 
@@ -57,7 +57,7 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
       backends = backends.filter((b) => b._count.services === 0);
     }
 
-    res.json(scope ? redactDeep(backends) : backends);
+    res.json(scope ? clientViews().redactDeep(backends) : backends);
   } catch (error) {
     console.error('[Backends] List error:', error);
     res.status(500).json({ error: 'Failed to list backends' });
@@ -82,7 +82,7 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
       }
     });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
-    res.json(scope ? redactDeep(backend) : backend);
+    res.json(scope ? clientViews().redactDeep(backend) : backend);
   } catch (error) {
     console.error('[Backends] Get error:', error);
     res.status(500).json({ error: 'Failed to get backend' });

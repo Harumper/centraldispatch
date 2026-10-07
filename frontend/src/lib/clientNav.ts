@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Delegation D4 — what a CLIENT account navigates to. Cosmetic only: every other page would
+ * Delegation — what a CLIENT account navigates to (core: the CLIENT role exists in the core). Cosmetic only: every other page would
  * just collect 403s (the server enforces the perimeter); the layout sends the client back here.
  */
 export const CLIENT_HOME = '/canvas';

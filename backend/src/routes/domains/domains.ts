@@ -13,7 +13,7 @@ import { validateDirectIssuance, isInternalName } from '../../services/acme/dire
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
-import { redactDeep } from '../../ee/delegation/scopeRedact.js';
+import { clientViews } from '../../eeRegistry.js';
 
 const router = Router();
 
@@ -50,7 +50,7 @@ router.get('/', async (req, res) => {
     // Split-DNS S2: one Technitium round-trip for the whole list.
     const zones = await localZoneNames();
     const body = domains.map(d => withLocalZone(d, zones));
-    res.json(scope ? redactDeep(body) : body);
+    res.json(scope ? clientViews().redactDeep(body) : body);
   } catch (error) {
     console.error('Error fetching domains:', error);
     res.status(500).json({ error: 'Failed to fetch domains' });
@@ -82,7 +82,7 @@ router.get('/:id', async (req, res) => {
     }
 
     const body = withLocalZone(domain, await localZoneNames());
-    res.json(scope ? redactDeep(body) : body);
+    res.json(scope ? clientViews().redactDeep(body) : body);
   } catch (error) {
     console.error('Error fetching domain:', error);
     res.status(500).json({ error: 'Failed to fetch domain' });

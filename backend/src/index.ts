@@ -23,7 +23,8 @@ import { isVpnEnabled, isDelegationEnabled } from './utils/features.js';
 
 // Routes
 import { TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS } from './routeTable.js';
-import { clientGate } from './ee/delegation/clientGate.js';
+import { clientGate } from './middleware/clientGate.js';
+import { loadEeModule } from './eeRegistry.js';
 
 // Services
 import { initScheduler } from './services/schedulerService.js';
@@ -180,9 +181,14 @@ for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
 
 // Opt-in modules: a disabled module is never even imported.
 const moduleOn = { vpn: isVpnEnabled(), delegation: isDelegationEnabled() };
-for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.flag])) {
-  const mod = await m.load();
+for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.name])) {
+  const mod = await loadEeModule(m.name);
+  if (!mod) {
+    console.warn(`[Core] ${m.name.toUpperCase()}_ENABLED is set but the ${m.name} module is not available in this edition — ignored.`);
+    continue;
+  }
   for (const pub of mod.publicRoutes ?? []) app.use(`${m.prefix}${pub.prefix}`, pub.router);
+  for (const extra of mod.protectedMounts ?? []) app.use(extra.prefix, devModeAuth, extra.router);
   app.use(m.prefix, devModeAuth, mod.router);
   mod.startBackground?.();
 }
