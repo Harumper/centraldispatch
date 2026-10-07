@@ -8,6 +8,10 @@ The CentralDispatch **Pro modules** live in the directories named `ee`:
 | `backend/tests/ee/` | their tests |
 | `frontend/src/ee/` | their screens and translations |
 
+`backend/src/ee/LICENSE` and `frontend/src/ee/LICENSE` are exact copies of [LICENSE](LICENSE)
+(checked in CI): they put the license text inside each build context, so every Docker image
+ships it (`/usr/share/licenses/centraldispatch/LICENSE.ee`).
+
 They are **source-available** under the [CentralDispatch Commercial License](LICENSE) —
 **not open source**. Free for personal or non-commercial use and for organizations within
 the free-use threshold published by the licensor; a commercial license is required above it.

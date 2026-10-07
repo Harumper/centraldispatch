@@ -4,7 +4,7 @@
 # ===========================================
 # One-command install. Works standalone (downloads the deployment files) or
 # inside a clone of the repository (uses the local files).
-#   curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh
+#   curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD/setup.sh
 #   bash setup.sh
 # Usage: ./setup.sh [-y|--auto] [--env-only] [--host HOST] [--api-port PORT]
 #                   [--frontend-port PORT] [--postgres-port PORT] [--dns-port PORT]
@@ -16,7 +16,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/.env"
 COMPOSE_FILE="$SCRIPT_DIR/docker-compose.prod.yml"
-RAW_BASE="https://raw.githubusercontent.com/Harumper/centraldispatch/master"
+RAW_BASE="https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD"
 
 # Default values
 AUTO_MODE=false

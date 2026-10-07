@@ -48,6 +48,9 @@ lint:
   stage: test
   image: node:${NODE_VERSION}-alpine
   script:
+    # ee/LICENSE is copied into each build context (backend/src/ee, frontend/src/ee) so the
+    # images ship it: the copies must stay identical to the canonical text.
+    - cmp ee/LICENSE backend/src/ee/LICENSE && cmp ee/LICENSE frontend/src/ee/LICENSE
     - echo "Linting + type-checking backend..."
     # prisma generate first: a frozen install has no generated client, and the
     # backend types import it (tsc fails on @prisma/client exports otherwise).
@@ -128,13 +131,21 @@ build-images:
     # that list is where "blob unknown to registry" showed up on ui:latest. One target
     # server, one architecture: no multi-arch, no attestation list.
     BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
-    # Public registry (ghcr.io): NOTHING is pushed there from this job any more. These images
-    # carry the Pro modules (ee/, commercial license); only a core-only image built without
-    # ee/ may become public (open-core E1-e). Until then GHCR_TOKEN is ignored on purpose.
+    # Public registry (users `docker compose pull` from it). Pushed only when the masked
+    # CI variable GHCR_TOKEN (GitHub PAT, scope write:packages) is set. One full build: the
+    # images carry the core (AGPL) AND the Pro modules (ee/, CentralDispatch Commercial
+    # License, free under its threshold) — the license texts ship inside each image.
+    GHCR_IMAGE: ghcr.io/harumper/centraldispatch
   before_script:
     - docker version
     - docker info
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - |
+      if [ -n "${GHCR_TOKEN:-}" ]; then
+        echo "$GHCR_TOKEN" | docker login ghcr.io -u harumper --password-stdin
+      else
+        echo "WARNING: GHCR_TOKEN not set — images will NOT be published to $GHCR_IMAGE (public registry)"
+      fi
   script:
     # One shell block, strict mode: ANY failing command (build, push, verification) ends
     # the job with a non-zero exit. Before, each `docker push X && echo pushed` line let a
@@ -167,12 +178,20 @@ build-images:
         name="$1"; dockerfile="$2"; context="$3"
         echo "Building $name image..."
         docker build -f "$dockerfile" \
+                     --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
                      -t "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" \
                      -t "$CI_REGISTRY_IMAGE/$name:latest" \
                      "$context"
         push_verified "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
         push_verified "$CI_REGISTRY_IMAGE/$name:latest"
-        echo "$name image built, pushed and verified (private registry only)"
+        # Public copies on ghcr.io — same push_verified proof on the public registry.
+        if [ -n "${GHCR_TOKEN:-}" ]; then
+          docker tag "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" "$GHCR_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
+          docker tag "$CI_REGISTRY_IMAGE/$name:latest" "$GHCR_IMAGE/$name:latest"
+          push_verified "$GHCR_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
+          push_verified "$GHCR_IMAGE/$name:latest"
+        fi
+        echo "$name image built, pushed and verified"
       }
 
       build_and_push api backend/Dockerfile.prod ./backend

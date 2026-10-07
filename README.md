@@ -24,11 +24,11 @@ No clone, no build — `setup.sh` downloads the deployment files, pulls the publ
 from **ghcr.io/harumper/centraldispatch**, starts the stack and prints the install token:
 
 ```bash
-curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh
+curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD/setup.sh
 bash setup.sh
 ```
 
-<sub>In a hurry (same script, not inspectable first): `curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh | bash`</sub>
+<sub>In a hurry (same script, not inspectable first): `curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD/setup.sh | bash`</sub>
 
 Then open the URL it prints (`http://<host>:23001`) and paste the install token: the
 setup wizard creates the first administrator, asks the ACME email and creates the first

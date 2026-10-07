@@ -17,14 +17,14 @@ From `docker compose up` to a domain serving HTTPS. (Back to the [README](../REA
 From any empty directory:
 
 ```bash
-curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh
+curl -O https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD/setup.sh
 bash setup.sh
 ```
 
 Or, all in one (same script, without the chance to read it first):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/master/setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD/setup.sh | bash
 ```
 
 > **Cautious?** Use the two-command form and read `setup.sh` before running it — it is a

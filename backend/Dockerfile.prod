@@ -44,6 +44,10 @@ RUN npm run build
 
 # Stage 3: Production
 FROM node:20-alpine AS production
+LABEL org.opencontainers.image.title="api" \
+      org.opencontainers.image.source="https://github.com/harumper/centraldispatch" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later AND LicenseRef-CentralDispatch-Commercial" \
+      org.opencontainers.image.description="CentralDispatch api: core AGPL-3.0-or-later; Pro modules (ee/) source-available under the CentralDispatch Commercial License — see /usr/share/licenses/centraldispatch"
 
 WORKDIR /app
 
@@ -66,6 +70,8 @@ COPY --from=builder /app/dist ./dist
 
 # Copy source code (for .js files not yet migrated + prisma schema)
 COPY --chown=nodejs:nodejs . .
+# License texts at a fixed place (src/ee/LICENSE is also under /app/src when the Pro modules are present).
+RUN mkdir -p /usr/share/licenses/centraldispatch && if [ -f src/ee/LICENSE ]; then cp src/ee/LICENSE /usr/share/licenses/centraldispatch/LICENSE.ee; fi
 
 # Copy entrypoint script
 COPY --chown=nodejs:nodejs docker-entrypoint.sh /usr/local/bin/

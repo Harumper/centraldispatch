@@ -27,6 +27,9 @@ ENV VITE_APP_NAME=${VITE_APP_NAME}
 
 # Build the application
 RUN npm run build
+# License texts shipped with the image: the Pro modules (src/ee, when present) are under the
+# CentralDispatch Commercial License, the rest is AGPL (the root LICENSE is outside this context).
+RUN mkdir -p /licenses && if [ -f src/ee/LICENSE ]; then cp src/ee/LICENSE /licenses/LICENSE.ee; fi
 
 # Stage 2: Production with Nginx
 FROM nginx:alpine AS production
@@ -42,6 +45,11 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copy built assets from builder
 COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=builder /licenses /usr/share/licenses/centraldispatch
+LABEL org.opencontainers.image.title="ui" \
+      org.opencontainers.image.source="https://github.com/harumper/centraldispatch" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later AND LicenseRef-CentralDispatch-Commercial" \
+      org.opencontainers.image.description="CentralDispatch ui: core AGPL-3.0-or-later; Pro modules (ee/) source-available under the CentralDispatch Commercial License — see /usr/share/licenses/centraldispatch"
 
 # Create non-root user (optional, nginx runs as nginx user by default)
 RUN chown -R nginx:nginx /usr/share/nginx/html && \
