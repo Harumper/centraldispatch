@@ -388,3 +388,21 @@ notify-failure:
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
   when: on_failure
+
+# ===========================================
+# Publication: push the `public` branch to GitHub
+# ===========================================
+# `public` is an orphan branch (its own history, none of master's): it is the ONLY thing that
+# goes to GitHub, as `main`. master stays private on GitLab. See docs/publishing.md.
+# GITHUB_PUSH_TOKEN: GitHub PAT, scope `repo`, masked (distinct from GHCR_TOKEN, packages only).
+# --force: nobody pushes to GitHub `main` directly yet. Once external contributions land there,
+# merge them into `public` on GitLab instead of overwriting.
+mirror-github:
+  stage: deploy
+  image: alpine/git
+  variables:
+    GIT_DEPTH: 0  # a shallow clone cannot be pushed to another remote
+  script:
+    - git push --force "https://harumper:${GITHUB_PUSH_TOKEN}@github.com/Harumper/centraldispatch.git" "HEAD:refs/heads/main"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "public"'
