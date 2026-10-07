@@ -9,7 +9,7 @@ import { formatCidr, type Cidr } from './cidr.js';
 
 export interface HostRoute { iface: string; cidr: Cidr }
 
-/** /proc/net/route stores addresses as little-endian hex (00 28 00 0A → 10.0.42.0). */
+/** /proc/net/route stores addresses as little-endian hex (00 2A 00 0A → 10.0.42.0). */
 function hexLeToInt(hex: string): number {
   const b = hex.match(/../g) ?? [];
   return parseInt(b.reverse().join(''), 16) >>> 0;
