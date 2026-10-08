@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { CheckCircleIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import type { DomainWizardValues, BlockerCheckResult } from './types';
 import { challengeStatus } from './types';
 import TxtBlockerPanel from '../TxtBlockerPanel';
+import { copyText } from '../../../lib/clipboard';
 
 interface Props {
   values: DomainWizardValues;
@@ -28,7 +28,7 @@ export default function StepChallenge({ values, setValues, hubZone, onVerify, ve
   const result = values.challenge.result;
   const expected = `_acme-challenge.${name} CNAME _acme-challenge.${hubZone || '<hub-zone>'}`;
   const acknowledge = () => setValues((v) => ({ ...v, challenge: { ...v.challenge, acknowledged: true } }));
-  const copy = () => { navigator.clipboard?.writeText(expected); toast.success(t('domains:wizard.challenge.copied')); };
+  const copy = () => { void copyText(expected, t('domains:wizard.challenge.copied')); };
   const blocker = values.challenge.blocker ?? { result: null, acknowledged: false };
   const setBlockerResult = (result: BlockerCheckResult) => setValues((v) => ({ ...v, challenge: { ...v.challenge, blocker: { result, acknowledged: false } } }));
   const acknowledgeBlocker = () => setValues((v) => ({ ...v, challenge: { ...v.challenge, blocker: { result: blocker.result, acknowledged: true } } }));

@@ -81,6 +81,7 @@ describe('RemoteBackendPanel', () => {
   it('the copy button copies the three commands', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
     api.state.mockResolvedValue(st('ACTIVE'));
     renderIt();
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));

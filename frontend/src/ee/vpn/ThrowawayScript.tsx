@@ -4,19 +4,19 @@
  * readable script it decodes to (inspect, or copy it as a file). It carries a 10-min, single-use
  * identity — the machine's real key is generated on the machine and never leaves it.
  */
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardDocumentIcon, ShieldExclamationIcon } from '@heroicons/react/24/outline';
-import { copyText } from '../../lib/clipboard';
+import { ShieldExclamationIcon } from '@heroicons/react/24/outline';
+import CopyButton from '../../components/CopyButton';
 import type { ThrowawaySession } from './vpnApi';
 
 function Copyable({ text, testId, label, wrap }: { text: string; testId: string; label: string; wrap: boolean }) {
   const { t } = useTranslation('vpn');
+  const ref = useRef<HTMLPreElement>(null);
   return (
     <div className="relative">
-      <pre className={`text-sm leading-relaxed font-mono text-content-primary bg-surface-primary border border-border rounded-lg p-3 pr-12 ${wrap ? 'whitespace-pre-wrap break-all max-h-40 overflow-y-auto' : 'whitespace-pre overflow-x-auto max-h-[28rem]'}`} data-testid={testId}>{text}</pre>
-      <button type="button" aria-label={label} title={label} className="absolute top-2 right-2 p-2 text-content-secondary hover:text-content-primary" onClick={() => copyText(text, t('copied'))}>
-        <ClipboardDocumentIcon className="h-5 w-5" />
-      </button>
+      <pre ref={ref} className={`text-sm leading-relaxed font-mono text-content-primary bg-surface-primary border border-border rounded-lg p-3 pr-12 ${wrap ? 'whitespace-pre-wrap break-all max-h-40 overflow-y-auto' : 'whitespace-pre overflow-x-auto max-h-[28rem]'}`} data-testid={testId}>{text}</pre>
+      <CopyButton text={text} label={label} successMessage={t('copied')} sourceRef={ref} className="absolute top-2 right-2" />
     </div>
   );
 }

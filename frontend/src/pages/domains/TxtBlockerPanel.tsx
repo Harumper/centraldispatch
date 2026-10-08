@@ -7,6 +7,7 @@ import type { AxiosResponse } from 'axios';
 import { CheckCircleIcon, XCircleIcon, ExclamationTriangleIcon, ClipboardDocumentIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { domainApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
+import { copyText } from '../../lib/clipboard';
 import type { BlockerCheckResult } from './wizard/types';
 
 /** Value the doc recommends; any TXT works, its presence is what blocks the cascade. */
@@ -41,7 +42,7 @@ export default function TxtBlockerPanel({ domainName, result: controlled, onResu
     onSuccess: (r) => { setOwn(r); onResult?.(r); },
     onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:blocker.verifyFailed'))),
   });
-  const copy = (v: string) => { navigator.clipboard?.writeText(v); toast.success(t('domains:blocker.copied')); };
+  const copy = (v: string) => { void copyText(v, t('domains:blocker.copied')); };
   const Outcome = ({ label: l, outcome }: { label: string; outcome: 'nxdomain' | 'leaks' | 'error' }) => (
     <li className="flex items-center justify-between gap-3 text-sm">
       <span className="text-content-secondary">{l}</span>

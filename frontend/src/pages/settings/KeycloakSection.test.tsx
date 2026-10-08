@@ -64,6 +64,7 @@ describe('KeycloakSection', () => {
   it('guide: exact redirect URI, web origin and client ID prefilled, copy copies the exact value, secret never in the DOM', async () => {
     const writeText = vi.fn();
     Object.assign(navigator, { clipboard: { writeText } });
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true }); // https: the secure API is used
     const { container } = renderSection();
     const redirect = await screen.findByTestId('copy-redirect-uri');
     expect(redirect).toHaveTextContent(CONFIG.redirectUri);

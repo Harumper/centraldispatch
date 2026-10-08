@@ -5,12 +5,12 @@
  * then deletes via the existing endpoint (revoke first, then delete). Services still using the
  * backend → 409 HAS_SERVICES: their names are listed and the section goes back to normal.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { ClipboardDocumentIcon, TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import { copyText } from '../../lib/clipboard';
+import { TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import CopyButton from '../../components/CopyButton';
 import { remoteApi, type BlockingService } from './vpnApi';
 
 /** The exact paths the install script writes (enrollCommand.ts): binary, /etc/nebula, the systemd unit. */
@@ -37,6 +37,7 @@ export default function RemoteDeleteSection({ backendId, onDeleted }: { backendI
     },
   });
   const commands = UNINSTALL_COMMANDS.join('\n');
+  const commandsRef = useRef<HTMLPreElement>(null);
 
   return (
     <div className="p-4 bg-red-500/5 border border-red-500/30 rounded-lg space-y-3" data-testid="remote-delete">
@@ -57,10 +58,8 @@ export default function RemoteDeleteSection({ backendId, onDeleted }: { backendI
           </p>
           <p className="text-sm text-content-secondary">{t('vpn:panel.uninstallIntro')}</p>
           <div className="relative">
-            <pre className="text-xs font-mono bg-surface-primary border border-border rounded-lg p-3 pr-12 whitespace-pre-wrap break-all" data-testid="remote-uninstall-commands">{commands}</pre>
-            <button type="button" aria-label={t('vpn:copy')} className="absolute top-2 right-2 p-2 text-content-secondary hover:text-content-primary" onClick={() => copyText(commands, t('vpn:copied'))}>
-              <ClipboardDocumentIcon className="h-5 w-5" />
-            </button>
+            <pre ref={commandsRef} className="text-xs font-mono text-content-primary bg-surface-primary border border-border rounded-lg p-3 pr-12 whitespace-pre-wrap break-all" data-testid="remote-uninstall-commands">{commands}</pre>
+            <CopyButton text={commands} label={t('vpn:copy')} successMessage={t('vpn:copied')} sourceRef={commandsRef} className="absolute top-2 right-2" />
           </div>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className={DANGER_BTN}>
