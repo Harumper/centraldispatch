@@ -140,7 +140,7 @@
   },
   "prerequisiteRemap": "Prérequis : votre box doit rediriger le port UDP externe {{publicPort}} vers le port {{listenPort}} de cet hôte, sinon les machines distantes ne pourront pas rejoindre le VPN.",
   "throwaway": {
-    "runIt": "Sur la machine distante : téléchargez le script et lancez « sudo sh {{file}} », ou copiez-le en entier et collez-le dans un shell root ouvert avec « sudo sh ». Il installe Nebula (version épinglée, somme de contrôle vérifiée), rejoint le VPN en UDP avec une identité temporaire, génère la clé propre de la machine sur la machine, puis bascule sur son vrai certificat.",
+    "runIt": "Recommandé — sur la machine distante, téléchargez le script et lancez « sudo sh {{file}} », ou collez la ligne encodée ci-dessous : les deux s'exécutent dans leur propre shell, une erreur ne peut donc jamais fermer le vôtre. Le script installe Nebula (version épinglée, somme de contrôle vérifiée), rejoint le VPN en UDP avec une identité temporaire, génère la clé propre de la machine sur la machine, puis bascule sur son vrai certificat.",
     "copyCommand": "Copier la ligne",
     "secretHint": "Cette ligne contient une identité temporaire valable 10 minutes et utilisable une seule fois : ne la partagez pas. La vraie clé privée de la machine est créée sur la machine et ne la quitte jamais.",
     "intro": "Générez le script d'enrôlement : une ligne à coller sur la machine, valable 10 minutes et utilisable une seule fois.",
@@ -164,10 +164,13 @@
     },
     "download": "Télécharger {{file}}",
     "copyAll": "Copier tout",
-    "blocks": "Bloc par bloc",
-    "blocksHint": "Les 8 blocs peuvent aussi être lancés un par un, dans l'ordre, dans un même shell root (ouvert une fois avec « sudo sh »). En cas d'erreur, ce shell se ferme : recommencez au bloc 1.",
+    "blocksHint": "Collez les 8 blocs dans l'ordre. Chacun se termine par « Block N OK ». En cas d'ERROR, arrêtez-vous : votre shell reste ouvert ; lancez « cd_enroll_abort », puis recommencez au bloc 1.",
     "copyBlock": "Copier le bloc {{n}}",
-    "oneLine": "Ligne unique encodée",
-    "oneLineHint": "Le même script, encodé en base64 sur une ligne qui se termine par « | sudo sh » — pratique si votre terminal gère mal les longs collages."
+    "oneLine": "Ou collez cette ligne unique (elle exécute le script via « sudo sh »)",
+    "viewScript": "Voir le script",
+    "viewScriptHint": "Pour le lire, ou l'enregistrer dans un fichier et le lancer avec « sudo sh ». Ne le collez pas dans votre terminal : utilisez pour cela le mode bloc par bloc.",
+    "advanced": "Avancé : bloc par bloc",
+    "step0Title": "Étape 0 — ouvrez d'abord un shell root dédié :",
+    "step0": "Collez les blocs dans CE shell, pas dans votre shell habituel."
   }
 }

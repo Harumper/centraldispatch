@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
-/** K2 — the enrollment script in commented blocks: copy all, save as a file, block-by-block copy, the encoded line as an alternative. */
+/** The enrollment script: file / encoded line first (recommended), readable script, and the SAFE block-by-block rendering as « advanced », step 0 = sudo -s. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,7 +15,8 @@ const SCRIPT = [
   '# ───── 2. Install Nebula ─────', 'install -m 0755 n /usr/local/bin/nebula', '',
   '# ───── 3. Certificates ─────', "printf '%s' 'QQ==' | base64 -d > /etc/nebula/ca.crt", '',
 ].join('\n');
-const session = { sessionId: 's', pendingIp: '10.88.255.254', expiresAt: new Date().toISOString(), command: "printf '%s' 'B64' | base64 -d | sudo sh", script: SCRIPT, fileName: 'enroll-nas.sh' };
+const BLOCKS = ['# header', '', '# ───── 1. Preflight ─────', 'cd_ok && echo "Block 1 OK"', '', '# ───── 2. Install Nebula ─────', 'cd_ok && { install -m 0755 n /usr/local/bin/nebula || cd_err "x"; }', ''].join('\n');
+const session = { sessionId: 's', pendingIp: '10.88.255.254', expiresAt: new Date().toISOString(), command: "printf '%s' 'B64' | base64 -d | sudo sh", script: SCRIPT, fileName: 'enroll-nas.sh', blocks: BLOCKS };
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('fr'); });
 
 describe('scriptBlocks', () => {
@@ -26,10 +27,13 @@ describe('scriptBlocks', () => {
 });
 
 describe('ThrowawayScript', () => {
-  it('shows the readable script; « Copier tout » copies it whole', async () => {
+  it('recommended first: the file (sudo sh) and the encoded line; the readable script, « Copier tout », behind « Voir le script »', async () => {
     render(<ThrowawayScript session={session} />);
-    expect(screen.getByTestId('throwaway-script-body').textContent).toBe(SCRIPT);
+    expect(screen.getByText(/^Recommandé — /)).toBeInTheDocument();
     expect(screen.getByText(/sudo sh enroll-nas\.sh/, { selector: 'code' })).toBeInTheDocument();
+    expect(screen.getByTestId('throwaway-command')).toBeVisible();
+    expect(screen.getByTestId('throwaway-script-body').textContent).toBe(SCRIPT);
+    await userEvent.click(screen.getByText('Voir le script'));
     await userEvent.click(screen.getByRole('button', { name: 'Copier tout' }));
     expect(copy.copyText).toHaveBeenCalledWith(SCRIPT, expect.any(String), screen.getByTestId('throwaway-script-body'));
   });
@@ -43,12 +47,13 @@ describe('ThrowawayScript', () => {
     expect(click).toHaveBeenCalledTimes(1);
     expect(await created[0].text()).toBe(SCRIPT);
   });
-  it('block by block: one copy per block; the encoded line stays available', async () => {
+  it('advanced block by block: the SAFE rendering (not the script\'s blocks), step 0 « sudo -s » prominent, one copy per block', async () => {
     render(<ThrowawayScript session={session} />);
     const blocks = screen.getByTestId('throwaway-blocks');
-    await userEvent.click(within(blocks).getByText('Bloc par bloc'));
+    await userEvent.click(within(blocks).getByText('Avancé : bloc par bloc'));
+    expect(within(blocks).getByTestId('throwaway-step0')).toHaveTextContent('Étape 0 — ouvrez d\'abord un shell root dédié : sudo -s — Collez les blocs dans CE shell');
     await userEvent.click(within(blocks).getByRole('button', { name: 'Copier le bloc 2' }));
-    expect(copy.copyText).toHaveBeenCalledWith('# ───── 2. Install Nebula ─────\ninstall -m 0755 n /usr/local/bin/nebula\n', expect.any(String), screen.getByTestId('throwaway-block-2'));
-    expect(screen.getByTestId('throwaway-command')).toHaveTextContent('| sudo sh');
+    expect(copy.copyText).toHaveBeenCalledWith('# ───── 2. Install Nebula ─────\ncd_ok && { install -m 0755 n /usr/local/bin/nebula || cd_err "x"; }\n', expect.any(String), screen.getByTestId('throwaway-block-2'));
+    expect(within(blocks).queryByText(/set -eu/)).toBeNull();
   });
 });

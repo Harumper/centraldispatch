@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * The throwaway-enrollment script (v2), laid out in eight commented blocks: save it as a file
- * and run it, copy it whole into a root shell, or run it block by block in ONE root shell. The
- * same script as one encoded line stays available. It carries a 10-min, single-use identity —
- * the machine's real key is generated on the machine and never leaves it.
+ * The throwaway-enrollment script (v2). Recommended: run it as a file or through the encoded line
+ * — both in their own shell, so an error never closes the user's. Advanced: the block-by-block
+ * rendering (server-side, enrollBlocks.ts), safe to paste — never closes the shell — in a
+ * dedicated root shell (step 0: sudo -s). It carries a 10-min, single-use identity; the machine's
+ * real key is generated on the machine and never leaves it.
  */
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ShieldExclamationIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { ShieldExclamationIcon, ArrowDownTrayIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import CopyButton from '../../components/CopyButton';
 import { BTN_SECONDARY } from '../../lib/ui';
 import { scriptBlocks, downloadScript } from './scriptBlocks';
@@ -26,9 +27,30 @@ function Copyable({ text, testId, label, wrap, maxH = 'max-h-[28rem]' }: { text:
   );
 }
 
+function BlockByBlock({ blocks }: { blocks: string }) {
+  const { t } = useTranslation('vpn');
+  return (
+    <details className="text-sm" data-testid="throwaway-blocks">
+      <summary className="cursor-pointer text-content-secondary hover:text-content-primary">{t('throwaway.advanced')}</summary>
+      <div role="note" className="mt-3 flex items-start gap-2 text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3" data-testid="throwaway-step0">
+        <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
+        <span>{t('throwaway.step0Title')} <code className="font-mono font-semibold text-content-primary">sudo -s</code> — {t('throwaway.step0')}</span>
+      </div>
+      <p className="text-xs text-content-muted mt-2 mb-2">{t('throwaway.blocksHint')}</p>
+      <ol className="space-y-3">
+        {scriptBlocks(blocks).map((b) => (
+          <li key={b.n} className="space-y-1">
+            <p className="text-sm text-content-secondary">{b.n}. {b.title}</p>
+            <Copyable text={b.text} testId={`throwaway-block-${b.n}`} label={t('throwaway.copyBlock', { n: b.n })} maxH="max-h-60" />
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 export default function ThrowawayScript({ session }: { session: ThrowawaySession }) {
   const { t } = useTranslation('vpn');
-  const blocks = scriptBlocks(session.script);
   return (
     <div className="space-y-3" data-testid="throwaway-script">
       <p className="text-sm text-content-secondary">{t('throwaway.runIt', { file: session.fileName })}</p>
@@ -38,27 +60,17 @@ export default function ThrowawayScript({ session }: { session: ThrowawaySession
         </button>
         <code className="text-sm font-mono text-content-primary">sudo sh {session.fileName}</code>
       </div>
-      <Copyable text={session.script} testId="throwaway-script-body" label={t('throwaway.copyAll')} />
+      <p className="text-sm text-content-secondary">{t('throwaway.oneLine')}</p>
+      <Copyable text={session.command} testId="throwaway-command" label={t('throwaway.copyCommand')} wrap maxH="max-h-32" />
       <p className="flex items-start gap-2 text-xs text-content-muted">
         <ShieldExclamationIcon className="h-4 w-4 shrink-0" /><span>{t('throwaway.secretHint')}</span>
       </p>
-      <details className="text-sm" data-testid="throwaway-blocks">
-        <summary className="cursor-pointer text-content-secondary hover:text-content-primary">{t('throwaway.blocks')}</summary>
-        <p className="text-xs text-content-muted mt-2 mb-2">{t('throwaway.blocksHint')}</p>
-        <ol className="space-y-3">
-          {blocks.map((b) => (
-            <li key={b.n} className="space-y-1">
-              <p className="text-sm text-content-secondary">{b.n}. {b.title}</p>
-              <Copyable text={b.text} testId={`throwaway-block-${b.n}`} label={t('throwaway.copyBlock', { n: b.n })} maxH="max-h-60" />
-            </li>
-          ))}
-        </ol>
-      </details>
       <details className="text-sm">
-        <summary className="cursor-pointer text-content-secondary hover:text-content-primary">{t('throwaway.oneLine')}</summary>
-        <p className="text-xs text-content-muted mt-2 mb-2">{t('throwaway.oneLineHint')}</p>
-        <Copyable text={session.command} testId="throwaway-command" label={t('throwaway.copyCommand')} wrap maxH="max-h-40" />
+        <summary className="cursor-pointer text-content-secondary hover:text-content-primary">{t('throwaway.viewScript')}</summary>
+        <p className="text-xs text-content-muted mt-2 mb-2">{t('throwaway.viewScriptHint')}</p>
+        <Copyable text={session.script} testId="throwaway-script-body" label={t('throwaway.copyAll')} />
       </details>
+      <BlockByBlock blocks={session.blocks} />
     </div>
   );
 }

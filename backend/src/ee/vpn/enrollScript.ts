@@ -16,28 +16,38 @@ import { NEBULA_VERSION } from './vpnConstants.js';
 import type { ThrowawayMaterials } from './throwawayService.js';
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
-const put = (content: string, file: string) => `printf '%s' '${b64(content)}' | base64 -d > /etc/nebula/${file}`;
+export const put = (content: string, file: string) => `printf '%s' '${b64(content)}' | base64 -d > /etc/nebula/${file}`;
 const safe = (s: string, re: RegExp) => s.replace(re, '');
 /** The file name offered for saving the script (the machine's name is already shell-safe). */
 export const fileName = (nodeName: string) => `enroll-${safe(nodeName, /[^A-Za-z0-9._-]/g)}.sh`;
 
+/** The materials, made shell-safe — shared by the script and its block-by-block rendering (enrollBlocks.ts). */
+export function scriptInputs(m: ThrowawayMaterials) {
+  return {
+    name: safe(m.nodeName, /[^A-Za-z0-9._-]/g),
+    lh: safe(m.lighthouseIp, /[^0-9.]/g),
+    endpoint: safe(m.endpoint, /[^A-Za-z0-9.:-]/g),
+    nonce: safe(m.nonce, /[^A-Za-z0-9_-]/g),
+    port: m.enrollPort,
+    exp: Math.floor(m.expiresAt.getTime() / 1000),
+    until: m.expiresAt.toISOString().slice(11, 16),
+  };
+}
+
+export const RELAUNCH = 'In CentralDispatch, click \\"Relaunch\\" on this backend and paste the new script.';
+export const block = (n: number, title: string) => `# ───── ${n}. ${title} ─────`;
+
 export function buildThrowawayScript(m: ThrowawayMaterials): string {
-  const name = safe(m.nodeName, /[^A-Za-z0-9._-]/g);
-  const lh = safe(m.lighthouseIp, /[^0-9.]/g);
-  const endpoint = safe(m.endpoint, /[^A-Za-z0-9.:-]/g);
-  const exp = Math.floor(m.expiresAt.getTime() / 1000);
-  const until = m.expiresAt.toISOString().slice(11, 16);
-  const relaunch = 'In CentralDispatch, click \\"Relaunch\\" on this backend and paste the new script.';
-  const block = (n: number, title: string) => `# ───── ${n}. ${title} ─────`;
+  const { name, lh, endpoint, nonce, exp, until } = scriptInputs(m);
+  const relaunch = RELAUNCH;
   return `#!/bin/sh
 # CentralDispatch VPN — enrollment of "${name}" (Nebula ${NEBULA_VERSION})
 # Valid until ${until} UTC, single use. It contains a temporary VPN identity: do not share it.
 # The machine's real private key is generated HERE and never leaves this machine.
 #
-# Run it all at once:  sudo sh ${fileName(name)}   (or paste it whole into a root shell: sudo sh)
-# Or block by block:   open ONE root shell with "sudo sh", then paste blocks 1 to 8 in order into
-#                      that same shell. On an error that shell exits (cleanup done): start again
-#                      from block 1.
+# Run it as a file:  sudo sh ${fileName(name)}   (it runs in its own shell: an error never closes yours)
+# Do NOT paste the blocks of this file into a terminal one by one: to go step by step, use the
+# « block by block » version shown in CentralDispatch (it never closes your shell).
 
 ${block(1, 'Preflight: root, systemd, tools, expiry (a failure here uses nothing)')}
 set -eu
@@ -91,7 +101,7 @@ ${block(5, "Generate the machine's real key pair, LOCALLY")}
 "$TMP/nebula-cert" keygen -out-key "$TMP/host.key" -out-pub "$TMP/host.pub"
 
 ${block(6, 'Phase 2: public key + one-time code → real certificate')}
-{ printf '%s\\n' '${safe(m.nonce, /[^A-Za-z0-9_-]/g)}'; cat "$TMP/host.pub"; } > "$TMP/request"
+{ printf '%s\\n' '${nonce}'; cat "$TMP/host.pub"; } > "$TMP/request"
 CODE=$(curl -s -o "$TMP/host.crt" -w '%{http_code}' --max-time 30 -H 'Content-Type: text/plain' --data-binary @"$TMP/request" http://${lh}:${m.enrollPort}/phase2 || true)
 case "$CODE" in
   200) ;;

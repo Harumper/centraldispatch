@@ -109,12 +109,17 @@ possible, but existing remote backends keep the old endpoint until they are crea
    exchange, switch, cleanup). It is **valid 10 minutes and usable once**, and it carries a
    temporary VPN identity: do not share it. Run it on the remote machine in one of these ways:
 
-   - **Download** it (`enroll-<name>.sh`), copy it to the machine and run `sudo sh enroll-<name>.sh`;
-   - **Copy all** and paste it into a root shell opened with `sudo sh`;
-   - **Block by block**: open *one* root shell with `sudo sh` and paste blocks 1 to 8 in order
-     into it (state lives in that shell; on an error it exits, start again from block 1);
-   - or the **single encoded line** (`printf '%s' '…' | base64 -d | sudo sh`), handy when a
-     terminal handles long pastes badly.
+   - **Recommended — download** it (`enroll-<name>.sh`), copy it to the machine and run
+     `sudo sh enroll-<name>.sh`;
+   - **or paste the single encoded line** (`printf '%s' '…' | base64 -d | sudo sh`).
+
+   Both run in their own shell: an error can never close yours. Do not paste the script itself
+   into your terminal.
+
+   **Advanced — block by block**: a separate rendering made for pasting. First open a dedicated
+   root shell with `sudo -s`, then paste blocks 1 to 8 in order into *that* shell. Each block
+   ends with « Block N OK »; on an `ERROR` it stops without ever closing the shell (no `exit`,
+   no `set -e`): run `cd_enroll_abort`, then start again from block 1.
 3. **What the script does.** It checks root, systemd,
    its tools and that it has not expired (a failed check uses nothing), installs Nebula (pinned
    version, checksum verified), joins the VPN with the temporary identity, **generates the

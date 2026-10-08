@@ -28,7 +28,7 @@ describe('throwaway enrollment script', () => {
     expect(() => execFileSync('sh', ['-n', f])).not.toThrow();
   });
 
-  it('laid out in 8 commented blocks, in order, each one syntactically complete (pasteable one by one)', () => {
+  it('laid out in 8 commented blocks for readability; run as a file — its blocks are NOT for pasting (the block-by-block rendering is)', () => {
     const heads = [...script.matchAll(/^# ───── (\d)\. (.+) ─────$/gm)].map((h) => Number(h[1]));
     expect(heads).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const blocks = script.split(/^(?=# ───── \d\. )/m).slice(1);
@@ -37,7 +37,7 @@ describe('throwaway enrollment script', () => {
     blocks.forEach((b, i) => { const f = path.join(dir, `b${i + 1}.sh`); writeFileSync(f, b); expect(() => execFileSync('sh', ['-n', f])).not.toThrow(); });
     expect(blocks[0]).toMatch(/^set -eu$/m);
     expect(blocks[7]).toMatch(/^cleanup; trap - EXIT INT TERM$/m); // block by block leaves nothing behind
-    expect(script).toMatch(/Or block by block: +open ONE root shell with "sudo sh"/);
+    expect(script).toMatch(/Do NOT paste the blocks of this file into a terminal one by one/);
     expect(script).toContain('sudo sh enroll-nas-1.sh');
     expect(fileName('nas-1')).toBe('enroll-nas-1.sh');
   });

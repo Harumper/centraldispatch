@@ -140,7 +140,7 @@
   },
   "prerequisiteRemap": "Prerequisite: your router must map external UDP port {{publicPort}} to port {{listenPort}} on this host, otherwise remote machines cannot join the VPN.",
   "throwaway": {
-    "runIt": "On the remote machine: download the script and run « sudo sh {{file}} », or copy it whole and paste it into a root shell opened with « sudo sh ». It installs Nebula (pinned version, checksum verified), joins the VPN over UDP with a temporary identity, generates the machine's own key on the machine, then switches to its real certificate.",
+    "runIt": "Recommended — on the remote machine, download the script and run « sudo sh {{file}} », or paste the encoded line below: both run in their own shell, so an error can never close yours. The script installs Nebula (pinned version, checksum verified), joins the VPN over UDP with a temporary identity, generates the machine's own key on the machine, then switches to its real certificate.",
     "copyCommand": "Copy the line",
     "secretHint": "This line contains a temporary identity valid 10 minutes and usable once: do not share it. The machine's real private key is created on the machine and never leaves it.",
     "intro": "Generate the enrollment script: a line to paste on the machine, valid 10 minutes and usable once.",
@@ -164,10 +164,13 @@
     },
     "download": "Download {{file}}",
     "copyAll": "Copy all",
-    "blocks": "Block by block",
-    "blocksHint": "The 8 blocks can also be run one by one, in order, in the same root shell (open it once with « sudo sh »). On an error that shell exits: start again from block 1.",
+    "blocksHint": "Paste the 8 blocks in order. Each one ends with « Block N OK ». On an ERROR, stop there: your shell stays open; run « cd_enroll_abort », then start again from block 1.",
     "copyBlock": "Copy block {{n}}",
-    "oneLine": "Single encoded line",
-    "oneLineHint": "The same script, base64-encoded on one line ending with « | sudo sh » — handy if your terminal handles long pastes badly."
+    "oneLine": "Or paste this single line (it runs the script through « sudo sh »)",
+    "viewScript": "View the script",
+    "viewScriptHint": "For reading, or to save it as a file and run it with « sudo sh ». Do not paste it into your terminal: use the block-by-block mode for that.",
+    "advanced": "Advanced: block by block",
+    "step0Title": "Step 0 — open a dedicated root shell first:",
+    "step0": "Paste the blocks into THAT shell, not into your usual one."
   }
 }

@@ -20,7 +20,7 @@ const st = (state: string, throwaway: object | null = null) => ({ backendId: 'b1
 const CMD = "printf '%s' 'AAA' | base64 -d | sudo sh";
 const inMin = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 let sid = 0;
-const sess = (cmd = CMD, expiresAt = inMin(10)) => ({ sessionId: `s${++sid}`, pendingIp: '10.88.255.254', command: cmd, script: '#!/bin/sh\n# CentralDispatch VPN — enrollment', fileName: 'enroll-nas.sh', expiresAt });
+const sess = (cmd = CMD, expiresAt = inMin(10)) => ({ sessionId: `s${++sid}`, pendingIp: '10.88.255.254', command: cmd, script: '#!/bin/sh\n# CentralDispatch VPN — enrollment', fileName: 'enroll-nas.sh', blocks: '', expiresAt });
 beforeEach(async () => { vi.clearAllMocks(); useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never); await i18n.changeLanguage('en'); });
 
 describe('RemoteBackendWizard', () => {
