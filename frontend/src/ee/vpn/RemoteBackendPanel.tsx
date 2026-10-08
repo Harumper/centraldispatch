@@ -29,7 +29,7 @@ export default function RemoteBackendPanel({ backendId }: { backendId: string })
     queryClient.invalidateQueries({ queryKey: ['backend', backendId] });
     queryClient.invalidateQueries({ queryKey: ['backends'] });
   };
-  const check = useMutation({ mutationFn: () => remoteApi.check(backendId), onSuccess: refresh });
+  const check = useMutation({ mutationFn: () => remoteApi.check(backendId), onSuccess: refresh, onError: () => toast.error(t('vpn:remote.errors.generic')) });
   const cut = useMutation({
     mutationFn: () => remoteApi.cut(backendId),
     onSuccess: () => { toast.success(t('vpn:panel.cutDone')); refresh(); },
@@ -48,15 +48,15 @@ export default function RemoteBackendPanel({ backendId }: { backendId: string })
           <span className="text-sm text-content-secondary">{t('vpn:panel.state')}</span>
           <span className={`text-xs px-2 py-1 rounded ${STATE_STYLE[s.state]}`} data-testid="remote-state">{t(`vpn:state.${s.state}`)}</span>
         </div>
-        <div className="flex items-center justify-between py-3"><span className="text-sm text-content-secondary">{t('vpn:panel.address')}</span><span className="font-mono text-sm">{s.meshIp}</span></div>
-        <div className="flex items-center justify-between py-3"><span className="text-sm text-content-secondary">{t('vpn:panel.lastSeen')}</span><span className="text-sm">{s.lastSeenAt ? formatDateTime(s.lastSeenAt) : t('common:never')}</span></div>
+        <div className="flex items-center justify-between py-3"><span className="text-sm text-content-secondary">{t('vpn:panel.address')}</span><span className="font-mono text-sm text-content-primary">{s.meshIp}</span></div>
+        <div className="flex items-center justify-between py-3"><span className="text-sm text-content-secondary">{t('vpn:panel.lastSeen')}</span><span className="text-sm text-content-primary">{s.lastSeenAt ? formatDateTime(s.lastSeenAt) : t('common:never')}</span></div>
         <div className="flex items-center justify-between py-3">
           <span className="text-sm text-content-secondary">{t(s.state === 'REVOKED' ? 'vpn:panel.cutAt' : 'vpn:panel.certExpires')}</span>
-          <span className="text-sm">{s.state === 'REVOKED' || s.certExpiresAt ? formatDate(s.state === 'REVOKED' ? s.revokedAt : s.certExpiresAt) : t('vpn:panel.certNotIssued')}</span>
+          <span className="text-sm text-content-primary">{s.state === 'REVOKED' || s.certExpiresAt ? formatDate(s.state === 'REVOKED' ? s.revokedAt : s.certExpiresAt) : t('vpn:panel.certNotIssued')}</span>
         </div>
       </div>
       <button type="button" onClick={() => check.mutate()} disabled={check.isPending || s.state === 'REVOKED'}
-        className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-surface-secondary border border-border hover:border-primary-500 rounded-lg disabled:opacity-50">
+        className="inline-flex items-center gap-2 px-3 py-2 text-sm text-content-primary bg-surface-secondary border border-border hover:border-primary-500 rounded-lg disabled:opacity-50">
         <ArrowPathIcon className={`h-4 w-4 ${check.isPending ? 'animate-spin' : ''}`} />{t('vpn:panel.checkNow')}
       </button>
 
@@ -69,7 +69,7 @@ export default function RemoteBackendPanel({ backendId }: { backendId: string })
       )}
       <Gate permission="backends:write">
         <div className="p-4 bg-red-500/5 border border-red-500/30 rounded-lg space-y-3">
-          <p className="text-sm text-content-secondary">{t('vpn:panel.cutHelp')}</p>
+          <p className="text-sm text-content-primary">{t('vpn:panel.cutHelp')}</p>
           <button type="button" onClick={askCut} disabled={s.state === 'REVOKED' || cut.isPending}
             className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white disabled:opacity-50">
             <NoSymbolIcon className="h-4 w-4" />{t('vpn:panel.cut')}

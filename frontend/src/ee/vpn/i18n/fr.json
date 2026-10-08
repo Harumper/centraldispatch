@@ -69,7 +69,7 @@
     "started": "Service VPN démarré",
     "stopped": "Service VPN arrêté"
   },
-  "copied": "Copié dans le presse-papier",
+  "copied": "Copié dans le presse-papiers",
   "state": {
     "PENDING": "En attente de la machine",
     "ACTIVE": "Connecté",
@@ -120,7 +120,7 @@
     "cutTitle": "Couper l'accès VPN de ce backend ?",
     "cutMessage": "Le certificat de la machine est refusé immédiatement : le backend devient injoignable et ses services échouent. Irréversible — recréez le backend pour le rétablir.",
     "cutDone": "Accès VPN coupé",
-    "certNotIssued": "pas encore émis"
+    "certNotIssued": "Pas encore émis"
   },
   "endpointCheck": {
     "ok": "{{host}} résout vers votre IP publique ({{publicIp}}). Pensez à rediriger le port UDP vers cet hôte.",

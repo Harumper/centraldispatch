@@ -2,6 +2,7 @@
 /** VPN tab of a remote backend: live state, throwaway enrollment while pending, cut access (confirm) — its only destructive action (delete lives in « Avancé »). */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
@@ -18,11 +19,11 @@ const renderIt = () => render(<QueryClientProvider client={new QueryClient({ def
 beforeEach(async () => { vi.clearAllMocks(); useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never); await i18n.changeLanguage('fr'); });
 
 describe('RemoteBackendPanel', () => {
-  it('a machine that has not joined: cert « pas encore émis », and a throwaway script on demand (ADMIN)', async () => {
+  it('a machine that has not joined: cert « Pas encore émis », and a throwaway script on demand (ADMIN)', async () => {
     api.state.mockResolvedValue(st('PENDING', { certExpiresAt: null, throwaway: null }));
     api.throwaway.mockResolvedValue({ sessionId: 's', pendingIp: '10.88.255.254', command: "printf '%s' 'NEW' | base64 -d | sudo sh", script: '#!/bin/sh', fileName: 'enroll-nas.sh', blocks: '', expiresAt: new Date(Date.now() + 600_000).toISOString() });
     renderIt();
-    expect(await screen.findByText('pas encore émis')).toBeInTheDocument();
+    expect(await screen.findByText('Pas encore émis')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: "Générer le script d'enrôlement" }));
     expect(api.throwaway).toHaveBeenCalledWith('b1');
     expect(await screen.findByTestId('throwaway-command')).toHaveTextContent('NEW');
@@ -69,5 +70,21 @@ describe('RemoteBackendPanel', () => {
     expect(await screen.findByRole('button', { name: "Couper l'accès VPN" })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull();
     expect(screen.queryByText(/systemctl/)).toBeNull(); // no uninstall command shown here, ever
+  });
+  it('« Vérifier maintenant » that fails says so (toast) instead of failing silently', async () => {
+    api.state.mockResolvedValue(st('ACTIVE'));
+    api.check.mockRejectedValue(new Error('network'));
+    renderIt();
+    await userEvent.click(await screen.findByRole('button', { name: 'Vérifier maintenant' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("L'opération a échoué."));
+  });
+  it('the values and the check button carry a theme text token (nothing falls back to the browser black)', async () => {
+    api.state.mockResolvedValue(st('ACTIVE'));
+    renderIt();
+    const values = [await screen.findByText('10.88.0.2'), ...screen.getAllByText(/^\d{2}\/\d{2}\/\d{4}/, { selector: 'span' })];
+    expect(values).toHaveLength(3); // address, last seen, certificate expiry
+    for (const v of values) expect(v).toHaveClass('text-content-primary');
+    expect(screen.getByRole('button', { name: 'Vérifier maintenant' })).toHaveClass('text-content-primary');
+    expect(screen.getByText(/^Urgence/)).toHaveClass('text-content-primary');
   });
 });

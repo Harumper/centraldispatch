@@ -120,7 +120,7 @@
     "cutTitle": "Cut the VPN access of this backend?",
     "cutMessage": "The machine's certificate is refused immediately: the backend becomes unreachable and its services fail. This cannot be undone — create the backend again to bring it back.",
     "cutDone": "VPN access cut",
-    "certNotIssued": "not issued yet"
+    "certNotIssued": "Not issued yet"
   },
   "endpointCheck": {
     "ok": "{{host}} resolves to your public IP ({{publicIp}}). Remember to forward the UDP port to this host.",
