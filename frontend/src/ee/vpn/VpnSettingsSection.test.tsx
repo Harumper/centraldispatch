@@ -11,10 +11,10 @@ import type { VpnView } from './vpnApi';
 
 const base: VpnView = {
   cidr: '10.88.0.0/16', publicHost: null, suggestedHost: 'vpn.cd-domain.test', suggestionSource: 'host', hostAlternatives: ['vpn.other.test'], initialized: false,
-  caExpiresAt: null, nodeAddress: null, nodeExpiresAt: null, listenPort: 4242, publicPort: 4242, container: 'absent', interfaceUp: null,
+  caExpiresAt: null, nodeAddress: null, nodeExpiresAt: null, listenPort: 4242, publicPort: 4242, serviceEnabled: false, container: 'absent', relay: 'absent', stackError: null, interfaceUp: null,
   remoteBackendCount: 0, rangeLocked: false,
 };
-const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), preflight: vi.fn(), reload: vi.fn(), checkEndpoint: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), preflight: vi.fn(), reload: vi.fn(), checkEndpoint: vi.fn(), start: vi.fn(), stop: vi.fn() }));
 vi.mock('./vpnApi', () => ({ vpnApi: api }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
@@ -23,11 +23,12 @@ const renderIt = () => render(<QueryClientProvider client={new QueryClient({ def
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); });
 
 describe('VpnSettingsSection', () => {
-  it('not activated: status says not started + how to start it, CA not generated, button "Activate the VPN", UDP 4242 prerequisite', async () => {
+  it('not activated: status not running, NO docker command to type, CA not generated, button "Activate the VPN", UDP 4242 prerequisite', async () => {
     api.get.mockResolvedValue(base);
     renderIt();
-    expect(await screen.findByTestId('vpn-status')).toHaveTextContent('Not started');
-    expect(screen.getByText(/docker compose --profile vpn up -d/)).toBeInTheDocument();
+    expect(await screen.findByTestId('vpn-status')).toHaveTextContent('Not running');
+    expect(screen.queryByText(/docker compose/)).toBeNull();
+    expect(screen.queryByTestId('vpn-service')).toBeNull();
     expect(screen.getByTestId('vpn-status')).toHaveTextContent('Not generated yet');
     expect(screen.getByRole('button', { name: 'Activate the VPN' })).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent('UDP port 4242');
@@ -114,5 +115,30 @@ describe('VpnSettingsSection', () => {
     expect(screen.getByRole('note')).toHaveTextContent('map external UDP port 443 to port 4245');
     expect(screen.getByLabelText('Public name (DNS)')).toHaveValue('vpn.cd-domain.test');
     expect(screen.getByRole('button', { name: 'Check the endpoint' })).toBeEnabled();
+  });
+
+  it('J5: activated but stopped → « Start the VPN service » brings both containers up (no docker command)', async () => {
+    const on = { ...base, initialized: true, nodeAddress: '10.88.0.1/16', caExpiresAt: '2031-10-06T00:00:00Z' };
+    api.get.mockResolvedValue(on);
+    api.start.mockResolvedValue({ ...on, serviceEnabled: true, container: 'running', relay: 'running', interfaceUp: true });
+    renderIt();
+    expect(await screen.findByTestId('vpn-status')).toHaveTextContent('The VPN service is stopped');
+    await userEvent.click(screen.getByRole('button', { name: 'Start the VPN service' }));
+    await waitFor(() => expect(api.start).toHaveBeenCalled());
+    expect(await screen.findByRole('button', { name: 'Stop the VPN service' })).toBeInTheDocument();
+    expect(screen.getByTestId('vpn-status')).toHaveTextContent(/VPN service\s*Running/);
+    expect(screen.getByTestId('vpn-status')).toHaveTextContent(/Enrollment relay\s*Running/);
+  });
+
+  it('J5: running → « Stop the VPN service »; a failure to start is shown as it is', async () => {
+    const on = { ...base, initialized: true, nodeAddress: '10.88.0.1/16', serviceEnabled: true, container: 'absent' as const, relay: 'absent' as const, stackError: 'pull access denied for nebulaoss/nebula' };
+    api.get.mockResolvedValue(on);
+    api.stop.mockResolvedValue({ ...on, serviceEnabled: false, stackError: null });
+    renderIt();
+    expect(await screen.findByTestId('vpn-stack-error')).toHaveTextContent('The VPN service could not start: pull access denied for nebulaoss/nebula');
+    await userEvent.click(screen.getByRole('button', { name: 'Stop the VPN service' }));
+    await waitFor(() => expect(api.stop).toHaveBeenCalled());
+    expect(await screen.findByRole('button', { name: 'Start the VPN service' })).toBeInTheDocument();
+    expect(screen.queryByTestId('vpn-stack-error')).toBeNull();
   });
 });

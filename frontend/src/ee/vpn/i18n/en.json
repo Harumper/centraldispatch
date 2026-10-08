@@ -6,9 +6,8 @@
     "container": {
       "running": "Running",
       "stopped": "Stopped",
-      "absent": "Not started"
+      "absent": "Not running"
     },
-    "containerAbsentHint": "Start it with: docker compose --profile vpn up -d",
     "interface": "VPN network interface (nebula1)",
     "up": "Up",
     "down": "Down",
@@ -17,7 +16,9 @@
     "authority": "VPN authority (CA)",
     "caValidUntil": "Valid until {{date}}",
     "notGenerated": "Not generated yet",
-    "cdAddress": "CentralDispatch address in the VPN"
+    "cdAddress": "CentralDispatch address in the VPN",
+    "serviceOffHint": "The VPN service is stopped: « Start the VPN service » below.",
+    "relay": "Enrollment relay"
   },
   "form": {
     "range": "VPN address range",
@@ -64,7 +65,9 @@
     "activated": "VPN activated",
     "saved": "VPN settings saved",
     "reloaded": "VPN service reloaded",
-    "reloadFailed": "Could not reload the VPN service"
+    "reloadFailed": "Could not reload the VPN service",
+    "started": "VPN service started",
+    "stopped": "VPN service stopped"
   },
   "copy": "Copy",
   "copied": "Copied to the clipboard",
@@ -172,5 +175,13 @@
     "advanced": "Advanced: block by block",
     "step0Title": "Step 0 — open a dedicated root shell first:",
     "step0": "Paste the blocks into THAT shell, not into your usual one."
+  },
+  "service": {
+    "start": "Start the VPN service",
+    "stop": "Stop the VPN service",
+    "starting": "Starting…",
+    "stopping": "Stopping…",
+    "hint": "CentralDispatch creates and starts its two VPN containers (VPN node + enrollment relay) itself — no docker command to type. Stopping removes them; the choice is kept across restarts.",
+    "failed": "The VPN service could not start: {{error}}"
   }
 }

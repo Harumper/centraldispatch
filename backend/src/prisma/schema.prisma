@@ -1175,6 +1175,10 @@ model VpnSettings {
   // machine is purged from the list (otherwise purging would re-validate its cert).
   blocklist       String[]  @default([])
 
+  // « VPN service » switch (Settings): CentralDispatch creates/starts or stops the VPN node and the
+  // enrollment relay containers to match it (vpnStack.ts) — also reconciled at API start-up.
+  serviceEnabled  Boolean   @default(false)
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

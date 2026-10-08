@@ -20,7 +20,13 @@ export interface VpnView {
   listenPort: number;
   /** VPN_PUBLIC_PORT (.env, default = listenPort): the port the machines dial. */
   publicPort: number;
+  /** « VPN service » switch: CentralDispatch keeps the node + relay containers up, or removed. */
+  serviceEnabled: boolean;
+  /** The VPN node container and the enrollment relay container. */
   container: VpnContainerState;
+  relay: VpnContainerState;
+  /** Why the last attempt to start the service failed (null = none). */
+  stackError: string | null;
   interfaceUp: boolean | null;
   remoteBackendCount: number;
   rangeLocked: boolean;
@@ -39,6 +45,9 @@ export const vpnApi = {
   save: (body: { cidr: string; publicHost: string | null }): Promise<VpnView> => api.put('/vpn', body).then((r) => r.data),
   preflight: (cidr: string): Promise<VpnPreflight> => api.post('/vpn/preflight', { cidr }).then((r) => r.data),
   reload: (): Promise<VpnView> => api.post('/vpn/reload').then((r) => r.data),
+  /** CentralDispatch creates and starts its two VPN containers (no docker command to type). */
+  start: (): Promise<VpnView> => api.post('/vpn/start').then((r) => r.data),
+  stop: (): Promise<VpnView> => api.post('/vpn/stop').then((r) => r.data),
   checkEndpoint: (host: string): Promise<EndpointCheck> => api.post('/vpn/endpoint-check', { host }).then((r) => r.data),
 };
 

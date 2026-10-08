@@ -48,17 +48,23 @@ Noise protocol, NAT traversal built in).
 
 ## Prerequisites
 
-1. **Enable the module** — in `.env`: `VPN_ENABLED=true`, then start the `vpn` compose profile:
+1. **Enable the module** — in `.env`: `VPN_ENABLED=true`, then recreate the API
+   (`docker compose -f docker-compose.prod.yml up -d`). Nothing else to start by hand:
+   **Settings → VPN** runs the VPN service for you (see below).
 
-   ```bash
-   docker compose -f docker-compose.prod.yml --profile vpn up -d
-   ```
+   The VPN service is two containers that CentralDispatch creates, starts and stops itself,
+   through the Docker access it already has for Traefik instances (no extra permission on the
+   socket proxy):
+   - `traefik-manager-vpn` — the Nebula node (host network, `NET_ADMIN`, `/dev/net/tun`, image
+     pinned by digest);
+   - `traefik-manager-vpn-enroll` — a small relay that listens **only on CentralDispatch's VPN
+     address** (TCP 4243, never on a public interface) for the enrollment of new machines — see
+     [Enrollment](#how-enrollment-works-throwaway-identity).
 
-   The `vpn` container uses the host network with `NET_ADMIN` and `/dev/net/tun`. It is
-   declared in the compose file: the API never creates it, it only writes its configuration
-   and reloads it. The same profile starts `vpn-enroll`, a small relay that listens **only on
-   CentralDispatch's VPN address** (TCP 4243, never on a public interface) for the enrollment
-   of new machines — see [Enrollment](#how-enrollment-works-throwaway-identity).
+   Their definition is fixed in CentralDispatch's code (never derived from anything you type);
+   CentralDispatch never creates any other container this way. An install upgraded from the
+   former `vpn` compose profile keeps working: its existing containers are adopted (replaced in
+   place under the same names, never duplicated).
 
 2. **A dedicated DNS name for the VPN endpoint** — for example `vpn.example.com`, an
    **A record pointing to your public IP, DNS only**. Do not reuse a name that goes through a
@@ -91,7 +97,11 @@ Noise protocol, NAT traversal built in).
   one. **Check the endpoint** verifies the name resolves to your public IP and is not proxied.
 - **Activate the VPN** — generates the VPN authority (valid 5 years, its private key stored
   encrypted with `ENCRYPTION_KEY`, never returned by the API) and the CentralDispatch node,
-  then starts the VPN service. The status card shows the service, the `nebula1` interface on
+  then starts the VPN service (its node files are written first, then its two containers are
+  created and started).
+- **Start / Stop the VPN service** — brings the two containers up, or stops and removes them;
+  the choice is remembered, and the API restores it at start-up (containers missing while the
+  service is on → recreated). **Reload** rewrites the node's files and signals the node. The status card shows the service, the `nebula1` interface on
   the host and the authority's validity.
 
 Once at least one remote backend exists, the **range is frozen**: its machine's certificate
@@ -245,8 +255,8 @@ sudo systemctl daemon-reload
   line as given (it ends with `| sudo sh`). Nothing was used: run it again.
 - **« Cannot reach CentralDispatch's internal VPN address »** — the machine could not join the
   VPN: check the UDP port forward and that the public name resolves to your public IP (Settings
-  → VPN → *Check the endpoint*), and that the `vpn` and `vpn-enroll` containers run
-  (`docker logs traefik-manager-vpn-enroll` shows `Listening on <VPN address>:4243`). Nothing was
+  → VPN → *Check the endpoint*), and that the VPN service runs — Settings → VPN shows the node
+  and the relay (`docker logs traefik-manager-vpn-enroll` shows `Listening on <VPN address>:4243`). Nothing was
   used: run the script again once fixed, within its 10 minutes.
 - **The machine joins but enrollment never completes (no answer from the internal address)** —
   CentralDispatch's VPN node must accept the enrollment port from temporary identities. The API
@@ -265,7 +275,8 @@ sudo systemctl daemon-reload
 
 ## Turning the module off
 
-Set `VPN_ENABLED=false` (and stop the `vpn` profile): the VPN code is no longer loaded,
+First **Stop the VPN service** in Settings → VPN (its two containers are removed), then set
+`VPN_ENABLED=false`: the VPN code is no longer loaded,
 Traefik can no longer reach remote backends, and their state is no longer refreshed. They
 stay listed with their **VPN** badge, but they can only be managed (cut, deleted) with the
 module on — turn it back on to delete them cleanly (their certificates are revoked on

@@ -13,6 +13,7 @@ import { INPUT_CLASS, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
 import { vpnApi, type VpnPreflight, type EndpointCheck } from './vpnApi';
 import EndpointCheckResult from './EndpointCheckResult';
 import VpnStatusCard from './VpnStatusCard';
+import VpnServiceControls from './VpnServiceControls';
 
 type ApiError = { response?: { data?: { error?: string; preflight?: VpnPreflight } } };
 
@@ -145,6 +146,7 @@ export default function VpnSettingsSection() {
           )}
         </div>
         {!view.initialized && <p className="text-xs text-content-muted">{t('vpn:form.activateHint')}</p>}
+        {view.initialized && <VpnServiceControls view={view} />}
       </div>
     </div>
   );

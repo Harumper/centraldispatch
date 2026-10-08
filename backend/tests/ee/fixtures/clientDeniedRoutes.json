@@ -193,6 +193,8 @@
     "POST /api/vpn/endpoint-check",
     "POST /api/vpn/preflight",
     "POST /api/vpn/reload",
+    "POST /api/vpn/start",
+    "POST /api/vpn/stop",
     "PUT /api/backends/:id",
     "PUT /api/canvas/connections/:edgeId",
     "PUT /api/canvas/internet",

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * The Nebula container is declared in the compose file (profile "vpn"); the API only
- * signals it — SIGHUP to reload (CONTAINERS + POST on the socket proxy), or start it
- * when it gave up while no config existed yet.
+ * Signals the running VPN node (SIGHUP: CONTAINERS + POST on the socket proxy). Creating, starting
+ * and stopping the stack is vpnStack.ts, driven by the « VPN service » setting — never this file.
  */
 import { docker as defaultClient, findContainerByName } from '../../services/traefik/dockerClient.js';
 import type Docker from 'dockerode';
@@ -16,12 +15,9 @@ export async function containerState(client: Docker = defaultClient): Promise<Co
   return info.State === 'running' ? 'running' : 'stopped';
 }
 
-/** Apply a new config: HUP when running (no tunnel drop), restart otherwise. */
+/** Apply a new config to a RUNNING node (HUP: no tunnel drop). A stopped node stays stopped (the setting decides). */
 export async function applyConfig(client: Docker = defaultClient): Promise<ContainerState> {
   const state = await containerState(client);
-  if (state === 'absent') return state;
-  const container = client.getContainer(VPN_CONTAINER);
-  if (state === 'running') await container.kill({ signal: 'HUP' });
-  else await container.restart();
-  return containerState(client);
+  if (state === 'running') await client.getContainer(VPN_CONTAINER).kill({ signal: 'HUP' });
+  return state;
 }

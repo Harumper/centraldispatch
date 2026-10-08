@@ -78,7 +78,7 @@ services:
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:-TrM@n4g3r_DNS_2024!}
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.53}
-      # Opt-in VPN module (Nebula): docker compose --profile vpn up -d
+      # Opt-in VPN module (Nebula): Settings → VPN creates and starts its containers itself (no compose profile)
       VPN_ENABLED: ${VPN_ENABLED:-false}
       DELEGATION_ENABLED: ${DELEGATION_ENABLED:-false}
       VPN_CONFIG_DIR: /app/vpn
@@ -163,44 +163,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-
-  # VPN node (opt-in, profile "vpn") — see docker-compose.prod.yml
-  vpn:
-    image: nebulaoss/nebula:1.11.2
-    container_name: traefik-manager-vpn
-    profiles: ["vpn"]
-    restart: unless-stopped
-    network_mode: host
-    cap_add:
-      - NET_ADMIN
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    volumes:
-      - vpn_config:/config:ro
-    # A revoked machine that still runs Nebula retries ~2×/s and each refusal is an ERROR
-    # line: bound the disk use (run the uninstall command shown on revocation to stop it).
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  # Phase-2 relay of the throwaway enrollment (opt-in, profile "vpn") — see docker-compose.prod.yml
-  vpn-enroll:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: traefik-manager-vpn-enroll
-    profiles: ["vpn"]
-    restart: unless-stopped
-    network_mode: host
-    working_dir: /app
-    entrypoint: ["npx", "tsx", "src/ee/vpn/enrollRelay.ts"]
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
-      - vpn_config:/config:ro
-      - vpn_enroll:/sock
 
 # ===========================================
 # Networks

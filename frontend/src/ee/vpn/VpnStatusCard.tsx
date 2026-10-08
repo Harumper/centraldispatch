@@ -21,15 +21,16 @@ function Row({ label, value, tone, hint }: { label: string; value: string; tone:
   );
 }
 
-/** Live state of the CD side of the VPN: service container, host interface, CA. */
+/** Live state of the CD side of the VPN: its two containers (node, enrollment relay), host interface, CA. */
 export default function VpnStatusCard({ view }: { view: VpnView }) {
   const { t } = useTranslation('vpn');
-  const containerTone: Tone = view.container === 'running' ? 'ok' : 'bad';
+  const tone = (s: VpnView['container']): Tone => (s === 'running' ? 'ok' : view.serviceEnabled ? 'bad' : 'unknown');
+  const offHint = !view.serviceEnabled && view.initialized ? t('status.serviceOffHint') : undefined;
   const ifaceTone: Tone = view.interfaceUp === null ? 'unknown' : view.interfaceUp ? 'ok' : 'bad';
   return (
     <div className="bg-surface-tertiary/50 rounded-lg px-4 divide-y divide-border" data-testid="vpn-status">
-      <Row label={t('status.service')} value={t(`status.container.${view.container}`)} tone={containerTone}
-        hint={view.container === 'absent' ? t('status.containerAbsentHint') : undefined} />
+      <Row label={t('status.service')} value={t(`status.container.${view.container}`)} tone={tone(view.container)} hint={offHint} />
+      <Row label={t('status.relay')} value={t(`status.container.${view.relay}`)} tone={tone(view.relay)} />
       <Row label={t('status.interface')} value={t(view.interfaceUp === null ? 'status.unknown' : view.interfaceUp ? 'status.up' : 'status.down')} tone={ifaceTone}
         hint={view.interfaceUp === null ? t('status.routesNotMounted') : undefined} />
       <Row label={t('status.authority')} tone={view.initialized ? 'ok' : 'unknown'}

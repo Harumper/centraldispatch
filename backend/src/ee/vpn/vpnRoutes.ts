@@ -5,6 +5,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import vpnService, { VpnSaveError } from './vpnService.js';
+import { StackError } from './vpnStack.js';
 import { SaveVpnSettingsSchema, PreflightSchema, EndpointCheckSchema } from './vpnSchemas.js';
 import { checkEndpoint } from './endpointCheck.js';
 
@@ -54,6 +55,27 @@ router.post('/endpoint-check', requirePermission('settings:read'), validateBody(
   } catch (error) {
     console.error('[VPN] Endpoint check failed:', (error as Error).message);
     res.status(500).json({ error: 'Endpoint check failed' });
+  }
+});
+
+/** « VPN service » switch: CentralDispatch creates/starts or stops/removes the node + relay containers. */
+router.post('/start', requirePermission('settings:write'), async (_req, res) => {
+  try {
+    res.json(await vpnService.start());
+  } catch (error) {
+    if (error instanceof VpnSaveError) return res.status(409).json({ error: 'Activate the VPN first', code: error.code });
+    if (error instanceof StackError) return res.status(502).json({ error: error.message, code: `STACK_${error.code}` });
+    console.error('[VPN] Start failed:', (error as Error).message);
+    res.status(500).json({ error: 'Failed to start the VPN service' });
+  }
+});
+
+router.post('/stop', requirePermission('settings:write'), async (_req, res) => {
+  try {
+    res.json(await vpnService.stop());
+  } catch (error) {
+    console.error('[VPN] Stop failed:', (error as Error).message);
+    res.status(502).json({ error: (error as Error).message, code: 'STACK_DOCKER' });
   }
 });
 

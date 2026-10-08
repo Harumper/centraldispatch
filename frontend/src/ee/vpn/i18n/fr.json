@@ -8,7 +8,6 @@
       "stopped": "Arrêté",
       "absent": "Non démarré"
     },
-    "containerAbsentHint": "Démarrez-le avec : docker compose --profile vpn up -d",
     "interface": "Interface réseau du VPN (nebula1)",
     "up": "Active",
     "down": "Inactive",
@@ -17,7 +16,9 @@
     "authority": "Autorité du VPN (CA)",
     "caValidUntil": "Valide jusqu'au {{date}}",
     "notGenerated": "Pas encore générée",
-    "cdAddress": "Adresse de CentralDispatch dans le VPN"
+    "cdAddress": "Adresse de CentralDispatch dans le VPN",
+    "serviceOffHint": "Le service VPN est arrêté : « Démarrer le service VPN » ci-dessous.",
+    "relay": "Relais d'enrôlement"
   },
   "form": {
     "range": "Plage d'adresses du VPN",
@@ -64,7 +65,9 @@
     "activated": "VPN activé",
     "saved": "Réglages du VPN enregistrés",
     "reloaded": "Service VPN rechargé",
-    "reloadFailed": "Impossible de recharger le service VPN"
+    "reloadFailed": "Impossible de recharger le service VPN",
+    "started": "Service VPN démarré",
+    "stopped": "Service VPN arrêté"
   },
   "copy": "Copier",
   "copied": "Copié dans le presse-papier",
@@ -172,5 +175,13 @@
     "advanced": "Avancé : bloc par bloc",
     "step0Title": "Étape 0 — ouvrez d'abord un shell root dédié :",
     "step0": "Collez les blocs dans CE shell, pas dans votre shell habituel."
+  },
+  "service": {
+    "start": "Démarrer le service VPN",
+    "stop": "Arrêter le service VPN",
+    "starting": "Démarrage…",
+    "stopping": "Arrêt…",
+    "hint": "CentralDispatch crée et démarre lui-même ses deux conteneurs VPN (nœud VPN + relais d'enrôlement) — aucune commande docker à taper. L'arrêt les retire ; le choix est conservé aux redémarrages.",
+    "failed": "Le service VPN n'a pas pu démarrer : {{error}}"
   }
 }

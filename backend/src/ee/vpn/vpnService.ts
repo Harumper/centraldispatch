@@ -11,7 +11,8 @@ import prisma from '../../config/database.js';
 import { encrypt, decrypt } from '../../utils/encryption.js';
 import { createCa, signCert, certInfo, type KeyPair } from './nebulaCert.js';
 import { buildCdNodeConfig } from './nebulaConfig.js';
-import { applyConfig, containerState, type ContainerState } from './vpnContainer.js';
+import { applyConfig, type ContainerState } from './vpnContainer.js';
+import { stackUp, stackDown, stackState, StackError } from './vpnStack.js';
 import { readHostRoutes } from './hostRoutes.js';
 import { parseCidr, formatCidr, cdNodeAddress, overlaps, pendingPool, intToIp } from './cidr.js';
 import { runPreflight, type PreflightResult } from './preflight.js';
@@ -37,7 +38,13 @@ export interface VpnView {
   listenPort: number;
   /** VPN_PUBLIC_PORT (.env, default = listen): the port the machines dial. */
   publicPort: number;
+  /** « VPN service » switch: CentralDispatch keeps the node + relay containers up (true) or removed (false). */
+  serviceEnabled: boolean;
+  /** The VPN node container, and the enrollment relay container. */
   container: ContainerState;
+  relay: ContainerState;
+  /** Why the last attempt to bring the stack up failed (null = none). */
+  stackError: string | null;
   /** The host routing table shows nebula1 carrying the range (null = table not mounted). */
   interfaceUp: boolean | null;
   /** Remote backends (their machine's cert carries an address of the range). */
@@ -47,8 +54,11 @@ export interface VpnView {
 }
 
 export class VpnSaveError extends Error {
-  constructor(public code: 'INVALID_RANGE' | 'RANGE_LOCKED', public preflight?: PreflightResult) { super(code); }
+  constructor(public code: 'INVALID_RANGE' | 'RANGE_LOCKED' | 'VPN_NOT_READY', public preflight?: PreflightResult) { super(code); }
 }
+
+/** The last failure to bring the stack up — shown in Settings until a later attempt succeeds. */
+let stackError: string | null = null;
 
 function remoteBackendCount(): Promise<number> {
   return prisma.backend.count({ where: { meshNodeId: { not: null } } });
@@ -93,14 +103,15 @@ async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[]
 class VpnService {
   async getView(hostHint?: string | null): Promise<VpnView> {
     const r = await row();
-    const [container, up, suggested, remoteCount] = await Promise.all([
-      containerState().catch(() => 'absent' as const), interfaceUp(r.cidr), suggestPublicHost(hostHint), remoteBackendCount(),
+    const [stack, up, suggested, remoteCount] = await Promise.all([
+      stackState().catch(() => ({ node: 'absent' as const, relay: 'absent' as const })), interfaceUp(r.cidr), suggestPublicHost(hostHint), remoteBackendCount(),
     ]);
     return {
       cidr: r.cidr, publicHost: r.publicHost, suggestedHost: suggested?.host ?? null, suggestionSource: suggested?.source ?? null,
       hostAlternatives: suggested?.alternatives.filter((a) => a !== suggested.host) ?? [], initialized: !!(r.caCert && r.nodeCert),
       caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
-      listenPort: listenPort(), publicPort: publicPort(), container, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
+      listenPort: listenPort(), publicPort: publicPort(),
+      serviceEnabled: r.serviceEnabled, container: stack.node, relay: stack.relay, stackError, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
     };
   }
 
@@ -125,13 +136,13 @@ class VpnService {
     await prisma.vpnSettings.update({
       where: { id: ID },
       data: {
-        cidr: normalized, publicHost: publicHost?.trim().toLowerCase() || null,
+        cidr: normalized, publicHost: publicHost?.trim().toLowerCase() || null, serviceEnabled: true,
         ...(caMeta ? { caCert: ca.certPem, caKeyEnc: encrypt(ca.keyPem), caExpiresAt: caMeta.notAfter } : {}),
         ...(nodeMeta ? { nodeAddress: address, nodeCert: node.certPem, nodeKeyEnc: encrypt(node.keyPem), nodeExpiresAt: nodeMeta.notAfter } : {}),
       },
     });
     await writeNodeFiles(ca.certPem, node, r.blocklist ?? [], normalized);
-    await applyConfig().catch((e) => console.error('[VPN] Could not signal the Nebula container:', (e as Error).message));
+    await this.apply(true).catch(() => undefined); // saved anyway: the view carries stackError
     console.log(`[VPN] Socle saved (range ${normalized}, CD node ${address}${caMeta ? ', new CA' : ''}).`);
     return this.getView();
   }
@@ -141,7 +152,48 @@ class VpnService {
     const r = await row();
     if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) return this.getView();
     await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? [], r.cidr);
-    await applyConfig();
+    await this.apply(r.serviceEnabled).catch(() => undefined); // the view carries stackError
+    return this.getView();
+  }
+
+  /** New files on disk: HUP a running stack, bring up one that should run but does not; never start a switched-off one. */
+  private async apply(enabled: boolean): Promise<void> {
+    if (!enabled) return;
+    const s = await stackState();
+    if (s.node === 'running' && s.relay === 'running') { await applyConfig(); return; }
+    await this.up();
+  }
+
+  /** stackUp, remembering why it failed (shown in Settings) — never leaves a half stack behind. */
+  private async up(): Promise<void> {
+    try {
+      await stackUp();
+      stackError = null;
+    } catch (e) {
+      stackError = (e as Error).message;
+      console.error('[VPN] Could not start the VPN stack:', stackError);
+      if (!(e instanceof StackError && e.code === 'NO_SELF')) await stackDown().catch(() => undefined);
+      throw e;
+    }
+  }
+
+  /** « Start the VPN service »: node files written FIRST (a config-less node crash-loops), then the containers. */
+  async start(): Promise<VpnView> {
+    const r = await row();
+    if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) throw new VpnSaveError('VPN_NOT_READY');
+    await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? [], r.cidr);
+    await this.up();
+    await prisma.vpnSettings.update({ where: { id: ID }, data: { serviceEnabled: true } });
+    console.log('[VPN] VPN service started (node + enrollment relay).');
+    return this.getView();
+  }
+
+  /** « Stop the VPN service »: both containers stopped and removed; the setting remembers it. */
+  async stop(): Promise<VpnView> {
+    await stackDown();
+    stackError = null;
+    await prisma.vpnSettings.update({ where: { id: ID }, data: { serviceEnabled: false } });
+    console.log('[VPN] VPN service stopped.');
     return this.getView();
   }
 
@@ -152,10 +204,15 @@ class VpnService {
    */
   async syncOnStart(): Promise<string[]> {
     const r = await row();
-    if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) return [];
+    if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) { await stackDown().catch(() => undefined); return []; }
     const written = await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? [], r.cidr);
-    if (written.some((f) => f !== ENROLL_RELAY_FILE)) await applyConfig();
     if (written.length) console.log(`[VPN] Node files brought up to date at start-up: ${written.join(', ')}.`);
+    // then the containers follow the setting (J5) — AFTER the files, so the node never starts config-less
+    if (r.serviceEnabled) {
+      const s = await stackState();
+      if (s.node === 'running' && written.some((f) => f !== ENROLL_RELAY_FILE)) await applyConfig();
+      await this.up().catch(() => undefined);
+    } else await stackDown();
     return written;
   }
 }

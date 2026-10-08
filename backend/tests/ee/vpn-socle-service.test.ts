@@ -35,6 +35,11 @@ jest.unstable_mockModule('../../src/ee/vpn/nebulaCert.js', () => ({
 }));
 const applyConfig = jest.fn(async () => 'running');
 jest.unstable_mockModule('../../src/ee/vpn/vpnContainer.js', () => ({ applyConfig, containerState: async () => 'running' }));
+const stack = { node: 'running', relay: 'running' };
+const stackUp = jest.fn(async () => { stack.node = 'running'; stack.relay = 'running'; });
+const stackDown = jest.fn(async () => { stack.node = 'absent'; stack.relay = 'absent'; });
+class StackError extends Error { constructor(public code: string, m: string) { super(m); } }
+jest.unstable_mockModule('../../src/ee/vpn/vpnStack.js', () => ({ stackUp, stackDown, stackState: async () => ({ ...stack }), StackError }));
 jest.unstable_mockModule('../../src/ee/vpn/hostRoutes.js', () => ({ readHostRoutes: async () => null }));
 jest.unstable_mockModule('../../src/ee/vpn/preflight.js', () => ({
   runPreflight: async (cidr: string) => (cidr.startsWith('100.')
@@ -44,7 +49,7 @@ jest.unstable_mockModule('../../src/ee/vpn/preflight.js', () => ({
 
 const { default: vpnService, VpnSaveError } = await import('../../src/ee/vpn/vpnService.js');
 
-beforeEach(() => { createCa.mockClear(); signCert.mockClear(); applyConfig.mockClear(); updates.length = 0; });
+beforeEach(() => { createCa.mockClear(); signCert.mockClear(); applyConfig.mockClear(); stackUp.mockClear(); stackDown.mockClear(); updates.length = 0; });
 
 describe('VPN socle service', () => {
   it('first save: CA (5 y) + CD node (1 y, first address, cd-core), keys encrypted, files written, Nebula signalled', async () => {
@@ -121,5 +126,54 @@ describe('start-up sync (J4: an upgrade must not keep an older generated config)
     applyConfig.mockClear();
     expect(await vpnService.syncOnStart()).toEqual(['enroll-relay.json']);
     expect(applyConfig).not.toHaveBeenCalled();
+  });
+});
+
+describe('J5: the VPN service (node + relay containers) follows the Settings switch', () => {
+  it('first activation (save) turns the service on and brings the stack up AFTER writing the node files', async () => {
+    row = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: null }; stack.node = 'absent'; stack.relay = 'absent';
+    await fs.rm(path.join(dir, 'config.yml'), { force: true });
+    stackUp.mockImplementationOnce(async () => {
+      expect(await fs.readFile(path.join(dir, 'config.yml'), 'utf8')).toContain('group: enroll-pending'); // files first: no config-less node
+      stack.node = 'running'; stack.relay = 'running';
+    });
+    const view = await vpnService.save({ cidr: '10.88.0.0/16', publicHost: 'vpn.example.test' });
+    expect(stackUp).toHaveBeenCalledTimes(1);
+    expect(view).toMatchObject({ serviceEnabled: true, container: 'running', relay: 'running', stackError: null });
+  });
+  it('stop: both containers removed, the setting remembers it; a reload then never restarts them', async () => {
+    const view = await vpnService.stop();
+    expect(stackDown).toHaveBeenCalledTimes(1);
+    expect(view).toMatchObject({ serviceEnabled: false, container: 'absent', relay: 'absent' });
+    await vpnService.reload();
+    expect(stackUp).not.toHaveBeenCalled();
+    expect(applyConfig).not.toHaveBeenCalled();
+  });
+  it('API start-up with the service OFF: containers removed if any (compose leftovers), never started', async () => {
+    stack.node = 'running'; stack.relay = 'stopped';
+    await vpnService.syncOnStart();
+    expect(stackUp).not.toHaveBeenCalled();
+    expect(stackDown).toHaveBeenCalledTimes(1);
+  });
+  it('start: files then stack; on failure nothing half-started is left, the switch stays off and the error is shown', async () => {
+    stackUp.mockRejectedValueOnce(new StackError('DOCKER', 'pull access denied for nebulaoss/nebula'));
+    await expect(vpnService.start()).rejects.toThrow('pull access denied');
+    expect(stackDown).toHaveBeenCalledTimes(1); // the partial stack is cleaned up
+    const view = await vpnService.getView();
+    expect(view).toMatchObject({ serviceEnabled: false, stackError: 'pull access denied for nebulaoss/nebula' });
+    const ok = await vpnService.start();
+    expect(ok).toMatchObject({ serviceEnabled: true, container: 'running', relay: 'running', stackError: null });
+  });
+  it('API start-up with the service ON but the containers gone → brought back up (reconciled)', async () => {
+    stack.node = 'absent'; stack.relay = 'absent';
+    await vpnService.syncOnStart();
+    expect(stackUp).toHaveBeenCalledTimes(1);
+    expect(stack).toEqual({ node: 'running', relay: 'running' });
+  });
+  it('start refused before the VPN is activated (no CA, no node)', async () => {
+    const saved = row; row = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: null };
+    await expect(vpnService.start()).rejects.toMatchObject({ code: 'VPN_NOT_READY' });
+    expect(stackUp).not.toHaveBeenCalled();
+    row = saved;
   });
 });

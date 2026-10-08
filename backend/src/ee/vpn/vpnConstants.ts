@@ -5,6 +5,10 @@
 export const VPN_CONFIG_DIR = process.env.VPN_CONFIG_DIR || '/app/vpn';
 /** The Nebula container declared under the compose "vpn" profile (never created by the API). */
 export const VPN_CONTAINER = process.env.VPN_CONTAINER_NAME || 'traefik-manager-vpn';
+/** The phase-2 relay container (enrollRelay.ts), created by CD next to the VPN node. */
+export const VPN_ENROLL_CONTAINER = process.env.VPN_ENROLL_CONTAINER_NAME || 'traefik-manager-vpn-enroll';
+/** The VPN node image, pinned by multi-arch digest (the one the API image copies nebula-cert from). */
+export const NEBULA_IMAGE = 'nebulaoss/nebula:1.11.2@sha256:355354d65739b74d4e4949e46c67aefb87a5de05593efdd5441782d5a0a18e9f';
 /** Host routing table, bind-mounted read-only (/proc/1/net/route) for the range preflight. */
 export const HOST_ROUTE_FILE = process.env.VPN_HOST_ROUTE_FILE || '/host/proc/net/route';
 export const NEBULA_CERT_BIN = process.env.NEBULA_CERT_BIN || 'nebula-cert';

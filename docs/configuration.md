@@ -69,10 +69,10 @@ no VPN code is loaded and no VPN container runs.
 VPN_ENABLED=true
 ```
 
-Then start the `vpn` profile — `docker compose -f docker-compose.prod.yml --profile vpn up -d` —
-and configure the VPN range (default `10.88.0.0/16`) and the public endpoint in
+Then configure the VPN range (default `10.88.0.0/16`) and the public endpoint in
 **Settings → VPN**. The first save generates the VPN authority (its private key is stored
-encrypted with `ENCRYPTION_KEY` and never returned by the API).
+encrypted with `ENCRYPTION_KEY` and never returned by the API) and starts the VPN service:
+CentralDispatch creates its two containers itself — no docker command to type.
 
 - **Ports (infra, `.env`):** `VPN_LISTEN_PORT` (default `4242`) is the UDP port the VPN node
   listens on — forward it from your router/firewall to this host. `VPN_PUBLIC_PORT` (default =

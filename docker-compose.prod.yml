@@ -125,7 +125,8 @@ services:
       DNS_SERVER_URL: http://dns:5380
       DNS_ADMIN_PASSWORD: ${DNS_ADMIN_PASSWORD:?DNS_ADMIN_PASSWORD must be set in .env}
       DNS_SERVER_IP: ${DNS_SERVER_IP:-10.0.0.53}
-      # Opt-in VPN module (Nebula) — also start the "vpn" profile: docker compose --profile vpn up -d
+      # Opt-in VPN module (Nebula): Settings → VPN then creates and starts its two containers itself
+      # (VPN node + enrollment relay, host network) through the docker access above — no compose profile.
       VPN_ENABLED: ${VPN_ENABLED:-false}
       DELEGATION_ENABLED: ${DELEGATION_ENABLED:-false}
       VPN_CONFIG_DIR: /app/vpn
@@ -135,9 +136,9 @@ services:
     volumes:
       - traefik_instances:/app/traefik-instances
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
-      # VPN module: files of the CD node, read by the "vpn" container
+      # VPN module: files of the CD node — CD mounts this volume into the VPN containers it creates
       - vpn_config:/app/vpn
-      # VPN module: unix socket of the phase-2 enrollment service, reached through the vpn-enroll relay
+      # VPN module: unix socket of the phase-2 enrollment service — shared with the relay container CD creates
       - vpn_enroll:/run/vpn-enroll
       # VPN module: host routing table (read-only) for the VPN range overlap preflight
       - /proc/1/net/route:/host/proc/net/route:ro
@@ -213,50 +214,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-
-  # ===========================================
-  # VPN node (opt-in) — Nebula lighthouse + relay of the CentralDispatch VPN
-  # ===========================================
-  # Started only with the "vpn" profile (and VPN_ENABLED=true). Host network: the
-  # nebula1 interface lives on the host, so every Traefik instance and the API reach
-  # the off-LAN machines through the host routing table. The API never creates this
-  # container: it writes /config (vpn_config volume) and sends SIGHUP.
-  # Prerequisite: forward UDP ${VPN_LISTEN_PORT:-4242} (VPN_LISTEN_PORT) from your router to this host.
-  vpn:
-    image: nebulaoss/nebula:1.11.2
-    container_name: traefik-manager-vpn
-    profiles: ["vpn"]
-    restart: unless-stopped
-    network_mode: host
-    cap_add:
-      - NET_ADMIN
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    volumes:
-      - vpn_config:/config:ro
-    # A revoked machine that still runs Nebula retries ~2×/s and each refusal is an ERROR
-    # line: bound the disk use (run the uninstall command shown on revocation to stop it).
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  # Phase-2 relay of the throwaway enrollment (opt-in, "vpn" profile). Host network: it binds
-  # ONLY the CD node's VPN address (port 4243, never 0.0.0.0) once nebula1 is up, accepts the
-  # pending pool only, and forwards to the API's unix socket (vpn_enroll volume). Nothing public.
-  vpn-enroll:
-    image: ${CI_REGISTRY_IMAGE:-ghcr.io/harumper/centraldispatch}/api:${IMAGE_TAG:-latest}
-    container_name: traefik-manager-vpn-enroll
-    profiles: ["vpn"]
-    restart: unless-stopped
-    network_mode: host
-    entrypoint: ["node", "dist/ee/vpn/enrollRelay.js"]
-    healthcheck:
-      disable: true   # the image's check targets the API's HTTP port
-    volumes:
-      - vpn_config:/config:ro
-      - vpn_enroll:/sock
 
 # ===========================================
 # Networks
