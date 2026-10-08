@@ -299,6 +299,8 @@ export interface Route {
   enabled: boolean;
   stripPrefix: boolean;
   passHostHeader: boolean;
+  /** Branded error page for ALL errors (4xx too) — websites only. */
+  brandAllErrors?: boolean;
   websocket: boolean;
   customHeaders?: Record<string, string> | null;
   basicAuth?: string | null;

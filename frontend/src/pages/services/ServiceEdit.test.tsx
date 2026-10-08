@@ -146,9 +146,22 @@ describe('Routes tab', () => {
     await waitFor(() => expect(api.updateRoute).toHaveBeenCalledTimes(1));
     expect(api.updateRoute.mock.calls[0][1]).toEqual({
       domainId: DOM.id, subdomain: 'api', pathPrefix: '/v1', type: 'HTTP', enabled: true, tlsEnabled: true, websocket: false,
-      stripPrefix: true, passHostHeader: false,
+      stripPrefix: true, passHostHeader: false, brandAllErrors: false,
       serviceUrl: 'http://10.0.0.5:3000', serviceName: 'alpha', serviceId: 'svc-1',
     });
+  });
+
+  it('« brand all errors »: off by default, the website-only warning shows when ticked, and it is PUT', async () => {
+    renderWith(<ServiceRoutes service={service} onRefresh={() => {}} />);
+    await userEvent.click(screen.getAllByRole('button').find(b => b.querySelector('svg') && !b.textContent && b.className.includes('hover:text-content-primary'))!);
+    if (!screen.queryByText('services:routes.editRoute')) { const buttons = screen.getAllByRole('button'); await userEvent.click(buttons[buttons.length - 2]); }
+    expect(screen.getByLabelText('services:routes.brandAllErrors')).not.toBeChecked();
+    expect(screen.queryByTestId('brand-all-errors-warning')).toBeNull();
+    await userEvent.click(screen.getByLabelText('services:routes.brandAllErrors'));
+    expect(screen.getByTestId('brand-all-errors-warning')).toHaveTextContent('services:routes.brandAllErrorsWarning');
+    await save();
+    await waitFor(() => expect(api.updateRoute).toHaveBeenCalledTimes(1));
+    expect(api.updateRoute.mock.calls[0][1]).toMatchObject({ brandAllErrors: true });
   });
 
   it('creating a route from the tab names it like the wizard and includes the route options', async () => {

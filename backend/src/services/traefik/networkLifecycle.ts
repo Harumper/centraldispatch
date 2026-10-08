@@ -16,6 +16,8 @@ import {
   controlNetworkName, ensureControlNetwork, connectContainerToNetwork,
   disconnectContainerFromNetwork, removeNetworkIfExists, listNetworkContainerNames,
 } from './dockerClient.js';
+import { errorPagesContainerName } from './errorPagesConfig.js';
+import { removeErrorPages } from './errorPagesContainer.js';
 
 export interface LifecycleInstance {
   id: string;
@@ -29,7 +31,9 @@ export interface LifecycleInstance {
  * remove only when this is empty (the Master itself is expected + detached first).
  */
 export function nonMasterMembers(members: string[], masterContainerName: string | null): string[] {
-  return members.filter(name => name !== masterContainerName);
+  // the Master's error-page container rides along with it on every cd-ctrl (errorPagesContainer.ts)
+  const errors = masterContainerName ? errorPagesContainerName(masterContainerName) : null;
+  return members.filter(name => name !== masterContainerName && name !== errors);
 }
 
 /**
@@ -67,6 +71,7 @@ export async function provisionInstanceNetworks(instance: LifecycleInstance): Pr
  * the DB deletion.
  */
 export async function teardownInstanceNetwork(instance: LifecycleInstance): Promise<void> {
+  if (instance.role === 'MASTER') { await removeErrorPages(instance.containerName); return; } // its error-page container + cd-err
   if (instance.role !== 'DISPATCHER') return; // a Master owns no cd-ctrl of its own
 
   const net = controlNetworkName(instance.containerName);
@@ -90,8 +95,11 @@ export async function teardownInstanceNetwork(instance: LifecycleInstance): Prom
     return;
   }
 
-  // Only the Master (if any) is left → detach it, then remove the network.
-  if (masterName) await disconnectContainerFromNetwork(net, masterName);
+  // Only the Master (if any, with its error-page container) is left → detach them, then remove the network.
+  if (masterName) {
+    await disconnectContainerFromNetwork(net, masterName);
+    await disconnectContainerFromNetwork(net, errorPagesContainerName(masterName));
+  }
   await removeNetworkIfExists(net);
   console.log(`[A2-NETLIFE] removed control network ${net} (Master detached)`);
 }

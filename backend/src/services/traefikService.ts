@@ -84,7 +84,8 @@ class TraefikService {
             }
           },
           config: true,
-          entryPoints: true
+          entryPoints: true,
+          parent: { select: { containerName: true } },  // branded error pages: the Master's errors container
         }
       }),
       prisma.appSettings.findUnique({ where: { id: 'default' } }),

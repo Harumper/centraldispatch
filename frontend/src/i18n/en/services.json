@@ -107,7 +107,10 @@
     "routeDeleted": "Route deleted",
     "routeToggled": "Route toggled",
     "passHostHeader": "Pass host header",
-    "passHostHeaderHelp": "Forward the original Host header to the backend (usually on)."
+    "passHostHeaderHelp": "Forward the original Host header to the backend (usually on).",
+    "brandAllErrors": "Brand all errors",
+    "brandAllErrorsHelp": "Show the CentralDispatch error page for every error of this route (4xx included), not only 5xx.",
+    "brandAllErrorsWarning": "Websites only: the error body is replaced by an HTML page — an API's clients (JSON errors, 401 challenges) would break."
   },
   "advanced": {
     "archiveService": "Archive Service",

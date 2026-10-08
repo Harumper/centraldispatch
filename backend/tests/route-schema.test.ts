@@ -76,3 +76,10 @@ describe('customHeaders', () => {
     expect(UpdateRouteSchema.safeParse({ customHeaders: { X_Custom: 'v' } }).success).toBe(true);
   });
 });
+
+describe('brandAllErrors (branded error pages, websites only)', () => {
+  it('accepted as a boolean on create and update; anything else refused (strict schema)', () => {
+    expect(UpdateRouteSchema.safeParse({ brandAllErrors: true }).success).toBe(true);
+    expect(UpdateRouteSchema.safeParse({ brandAllErrors: 'yes' }).success).toBe(false);
+  });
+});

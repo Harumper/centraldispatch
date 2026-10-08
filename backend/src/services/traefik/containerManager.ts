@@ -16,6 +16,7 @@ import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH, findContainerByName } from './dockerClient.js';
 import { preflightInstanceTopology } from './networkPreflight.js';
 import { provisionInstanceNetworks } from './networkLifecycle.js';
+import { ensureErrorPages, attachErrorPagesToDispatcher } from './errorPagesContainer.js';
 import { bindingsMatch, dockerPortConfig } from './portBindings.js';
 import {
   generateDockerCompose,
@@ -123,6 +124,12 @@ export async function deployInstance(
       await createContainer(instance as InstanceForDeploy, configPath, credentialContext, networks);
     }
 
+    // Branded error pages: the Master's error-page container (created/adopted), or the dispatcher on it
+    if (instance.role === 'MASTER') await ensureErrorPages(instance);
+    else if (instance.parentId) {
+      const parent = await prisma.traefikInstance.findUnique({ where: { id: instance.parentId }, select: { containerName: true } });
+      if (parent) await attachErrorPagesToDispatcher(instance.containerName, parent.containerName);
+    }
     return { success: true, message: 'Instance deployed' };
   } catch (error: unknown) {
     console.error('Deploy error:', error);

@@ -81,7 +81,8 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
       tlsEnabled,
       certResolver,
       priority,
-      enabled
+      enabled,
+      brandAllErrors
     } = req.body;
 
     // Validate required fields
@@ -140,7 +141,8 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
         tlsEnabled: tlsEnabled !== false,
         certResolver: certResolver || 'letsencrypt',
         priority: priority || 0,
-        enabled: enabled !== false
+        enabled: enabled !== false,
+        brandAllErrors: brandAllErrors === true
       },
       include: {
         domain: { select: { id: true, name: true, traefikId: true } }
@@ -224,6 +226,7 @@ router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSc
         websocket: updates.websocket,
         stripPrefix: updates.stripPrefix,
         passHostHeader: updates.passHostHeader,
+        brandAllErrors: updates.brandAllErrors,
         // Timeouts
         responseTimeout: updates.responseTimeout,
         idleTimeout: updates.idleTimeout

@@ -118,6 +118,7 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       // Behaviour + security fields (Json values captured as-is, no re-encoding).
       priority: r.priority,
       passHostHeader: r.passHostHeader,
+      brandAllErrors: r.brandAllErrors,
       middlewares: r.middlewares,
       customHeaders: r.customHeaders,
       basicAuth: r.basicAuth,

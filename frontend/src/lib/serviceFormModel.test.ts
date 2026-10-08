@@ -152,7 +152,7 @@ describe('edition — reconciled behaviour (lot 1c)', () => {
     const create = toDetailRoutePayload(fromRoute(route), { service: full, domainName: DOM.name }, 'create');
     expect(create).toEqual({
       domainId: DOM.id, subdomain: '@', pathPrefix: '', type: 'HTTP', enabled: false, tlsEnabled: true, websocket: true,
-      stripPrefix: true, passHostHeader: false,
+      stripPrefix: true, passHostHeader: false, brandAllErrors: false,
       serviceUrl: 'https://10.0.0.5:8443', serviceName: 'Vaultwarden', serviceId: 'svc-10',
       name: 'alpha.example.test -> Vaultwarden',
     });

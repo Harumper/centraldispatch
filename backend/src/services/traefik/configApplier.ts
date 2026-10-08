@@ -9,6 +9,7 @@ import prisma from '../../config/database.js';
 import { logError } from '../errorLogService.js';
 
 // Q1 extraction: same public surface as before.
+import { ensureErrorPages } from './errorPagesContainer.js';
 export { getDockerRoutes, syncDockerBackends } from './liveRoutesReader.js';
 import { configAppliesTotal, configApplyDuration } from '../metrics/registry.js';
 
@@ -41,12 +42,12 @@ export async function autoApplyConfig(
   instanceId: string,
   generateConfigFn: (id: string) => Promise<void>
 ): Promise<AutoApplyResult> {
-  let instance: { id: string; name: string; status: string; containerName: string; parentId: string | null } | null = null;
+  let instance: { id: string; name: string; role: string; status: string; containerName: string; parentId: string | null } | null = null;
   try {
     // Check if instance exists and is deployed
     instance = await prisma.traefikInstance.findUnique({
       where: { id: instanceId },
-      select: { id: true, name: true, status: true, containerName: true, parentId: true }
+      select: { id: true, name: true, role: true, status: true, containerName: true, parentId: true }
     });
 
     if (!instance) {
@@ -70,6 +71,8 @@ export async function autoApplyConfig(
     });
 
     console.log(`[AutoApply] Config applied for ${instance.name}`);
+    // the config now references the Master's error-page container: make sure it exists (idempotent, never throws)
+    if (instance.role === 'MASTER') await ensureErrorPages(instance);
 
     // If this instance has a parent, also regenerate parent's config
     // (because Master routes to children based on their domains)

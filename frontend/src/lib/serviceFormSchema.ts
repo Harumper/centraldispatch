@@ -89,7 +89,7 @@ export const routeSchema = z.object({
 });
 
 export const routeOptionsSchema = z.object({
-  enabled: z.boolean(), tlsEnabled: z.boolean(), websocket: z.boolean(), stripPrefix: z.boolean(), passHostHeader: z.boolean(),
+  enabled: z.boolean(), tlsEnabled: z.boolean(), websocket: z.boolean(), stripPrefix: z.boolean(), passHostHeader: z.boolean(), brandAllErrors: z.boolean(),
 });
 
 export const serviceValuesSchema = identitySchema.merge(backendsSchema).merge(loadBalancerSchema).merge(healthCheckSchema).merge(monitoringSchema);

@@ -63,6 +63,8 @@ export interface RouteValues {
   websocket: boolean;
   stripPrefix: boolean;
   passHostHeader: boolean;
+  /** Branded error page for ALL errors (4xx too) — websites only (an API would get HTML). */
+  brandAllErrors: boolean;
 }
 
 export interface ServiceFormValues {
@@ -97,7 +99,7 @@ export function defaultValues(): ServiceFormValues {
     },
     route: {
       domainId: '', subdomain: '@', pathPrefix: '', type: 'HTTP',
-      enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false, passHostHeader: true,
+      enabled: true, tlsEnabled: true, websocket: false, stripPrefix: false, passHostHeader: true, brandAllErrors: false,
     },
   };
 }
@@ -151,6 +153,7 @@ export function fromRoute(route: Route): RouteValues {
     type: route.type, enabled: route.enabled, tlsEnabled: route.tlsEnabled,
     websocket: route.websocket, stripPrefix: route.stripPrefix,
     passHostHeader: route.passHostHeader ?? true,
+    brandAllErrors: route.brandAllErrors ?? false,
   };
 }
 
@@ -268,7 +271,7 @@ export function toDetailRoutePayload(r: RouteValues, ctx: DetailRouteContext, mo
   const data: Record<string, unknown> = {
     domainId: r.domainId, subdomain: r.subdomain, pathPrefix: r.pathPrefix, type: r.type,
     enabled: r.enabled, tlsEnabled: r.tlsEnabled, websocket: r.websocket,
-    stripPrefix: r.stripPrefix, passHostHeader: r.passHostHeader,
+    stripPrefix: r.stripPrefix, passHostHeader: r.passHostHeader, brandAllErrors: r.brandAllErrors,
     serviceUrl: deriveDetailServiceUrl(ctx.service), serviceName: ctx.service.name, serviceId: ctx.service.id,
   };
   if (mode === 'create') data.name = deriveRouteName(r.subdomain, ctx.domainName || '', ctx.service.name);

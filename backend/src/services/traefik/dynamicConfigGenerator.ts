@@ -8,6 +8,7 @@
 import { generateMasterRouting } from './masterRoutingGenerator.js';
 import { generateDomainRoutes } from './routeGenerator.js';
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
+import { addErrorPages } from './errorPagesConfig.js';
 import type { LanOnlyPolicy } from './lanOnly.js';
 
 /** Traefik router configuration */
@@ -226,9 +227,11 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
 
   // Generate routes for domains
   const entryPointSets: EntryPointSets = { httpEntryPoints, httpsEntryPoints, tcpEntryPoints, udpEntryPoints };
+  const brandAllRouters: string[] = [];
   generateDomainRoutes(config, instance as unknown as Parameters<typeof generateDomainRoutes>[1], entryPointSets, {
-    middlewarePresets: context.middlewarePresets ?? {}, lanOnly: context.lanOnly, hubProvider,
+    middlewarePresets: context.middlewarePresets ?? {}, lanOnly: context.lanOnly, hubProvider, brandAllRouters,
   });
+  addErrorPages(config, instance, { httpEntryPoints, httpsEntryPoints }, brandAllRouters); // branded error pages (Master + its dispatchers)
 
   // Generate WWW redirects for direct domains (one per domain)
   for (const domain of instance.domains) {

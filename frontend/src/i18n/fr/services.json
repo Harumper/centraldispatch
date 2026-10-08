@@ -107,7 +107,10 @@
     "routeDeleted": "Route supprimée",
     "routeToggled": "Route basculée",
     "passHostHeader": "Transmettre l'en-tête Host",
-    "passHostHeaderHelp": "Transmet l'en-tête Host d'origine au backend (généralement activé)."
+    "passHostHeaderHelp": "Transmet l'en-tête Host d'origine au backend (généralement activé).",
+    "brandAllErrors": "Brander toutes les erreurs",
+    "brandAllErrorsHelp": "Afficher la page d'erreur CentralDispatch pour toutes les erreurs de cette route (4xx compris), pas seulement les 5xx.",
+    "brandAllErrorsWarning": "Réservé aux sites web : le corps de l'erreur est remplacé par une page HTML — les clients d'une API (erreurs JSON, défis 401) casseraient."
   },
   "advanced": {
     "archiveService": "Archiver le service",

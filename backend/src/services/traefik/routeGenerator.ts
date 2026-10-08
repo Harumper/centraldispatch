@@ -42,6 +42,8 @@ interface RouteWithService {
   pathPrefix: string | null;
   serviceUrl: string;
   tlsEnabled: boolean;
+  /** Branded error page for ALL errors (4xx included) — websites only (errorPagesConfig.ts). */
+  brandAllErrors?: boolean;
   certResolver: string | null;
   priority: number;
   stripPrefix: boolean;
@@ -108,6 +110,8 @@ export interface RouteGenOptions {
   lanOnly?: LanOnlyPolicy;
   /** L2: provider of the hub credential — resolver of domains without their own credential. */
   hubProvider?: string | null;
+  /** OUT: HTTP routers of the routes that opted in to « brand all errors » (errorPagesConfig.ts). */
+  brandAllRouters?: string[];
 }
 
 export function generateDomainRoutes(
@@ -143,6 +147,7 @@ export function generateDomainRoutes(
         generateUdpRoute(config, routerName, serviceName, route.serviceUrl, entryPoint);
       } else {
         generateHttpRoute(config, route, domain, instance, routerName, serviceName, entryPointSets, options);
+        if (route.brandAllErrors) options.brandAllRouters?.push(routerName);
       }
     }
   }

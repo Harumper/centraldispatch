@@ -517,6 +517,7 @@ model Route {
   middlewares     Json        @default("[]")
 
   tlsEnabled      Boolean     @default(true)
+  brandAllErrors  Boolean     @default(false) // branded error page for ALL errors (4xx too) — websites only
   certResolver    String      @default("letsencrypt")
 
   priority        Int         @default(0)

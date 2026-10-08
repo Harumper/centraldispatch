@@ -10,6 +10,7 @@ import { generateDynamicConfig } from '../src/services/traefik/dynamicConfigGene
 import { generateStaticConfig } from '../src/services/traefik/staticConfigGenerator.js';
 import { lanOnlyPolicy } from '../src/services/traefik/lanOnly.js';
 import { BASELINE_CASES, GLOBAL_SETTINGS, MIDDLEWARE_PRESETS, LOCAL_ZONES } from './fixtures/acmeBaseline.js';
+import { withoutErrorPages } from './helpers/withoutErrorPages.js';
 
 const file = (name: string, kind: 'static' | 'dynamic') => new URL(`./fixtures/acme-baseline.${name}.${kind}.json`, import.meta.url);
 const stable = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
@@ -18,7 +19,8 @@ function generate(instance: unknown) {
   const lanOnly = lanOnlyPolicy(GLOBAL_SETTINGS as never, LOCAL_ZONES);
   return {
     static: generateStaticConfig(instance as never, GLOBAL_SETTINGS as never),
-    dynamic: generateDynamicConfig(instance as never, { globalSettings: GLOBAL_SETTINGS, middlewarePresets: MIDDLEWARE_PRESETS, lanOnly } as never),
+    // the branded error pages are added ON TOP of the ACME output: compared without them (helpers/withoutErrorPages.ts)
+    dynamic: withoutErrorPages(generateDynamicConfig(instance as never, { globalSettings: GLOBAL_SETTINGS, middlewarePresets: MIDDLEWARE_PRESETS, lanOnly } as never)),
   };
 }
 

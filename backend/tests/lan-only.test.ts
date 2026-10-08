@@ -39,11 +39,14 @@ const standalone = (domains: unknown[]) => ({ role: 'DISPATCHER', parentId: null
 const gen = (instance: unknown, lanOnly?: ReturnType<typeof policy>): Http =>
   (generateDynamicConfig(instance as never, { globalSettings: null, lanOnly }) as { http: Http }).http;
 
+/** Master content routers also brand 5xx (errorPagesConfig.ts) — appended AFTER lan-only, never before it. */
+const ERR = 'cd-errors';
+
 describe('S3 — lan-only on the Master', () => {
   it('localZone domain → root + wildcard routers carry lan-only; shared middleware emitted once with the configured ranges', () => {
     const http = gen(master([domain('lab.example.fr', [route('aaaaaaaa-1', 'app')])]), policy(['LAB.example.fr']));
-    expect(http.routers['router-lab-example-fr-root'].middlewares).toEqual([LAN_ONLY_MIDDLEWARE]);
-    expect(http.routers['router-lab-example-fr-wildcard'].middlewares).toEqual([LAN_ONLY_MIDDLEWARE]);
+    expect(http.routers['router-lab-example-fr-root'].middlewares).toEqual([LAN_ONLY_MIDDLEWARE, ERR]);
+    expect(http.routers['router-lab-example-fr-wildcard'].middlewares).toEqual([LAN_ONLY_MIDDLEWARE, ERR]);
     expect(http.middlewares[LAN_ONLY_MIDDLEWARE]).toEqual({ ipAllowList: { sourceRange: RANGES } });
     // redirects leak nothing: untouched
     expect(http.routers['redirect-lab-example-fr-root'].middlewares).toEqual(['redirect-to-https']);
@@ -52,22 +55,22 @@ describe('S3 — lan-only on the Master', () => {
 
   it('public domain (no Technitium zone) → no lan-only anywhere, middleware not emitted', () => {
     const http = gen(master([domain('public.example.fr', [route('bbbbbbbb-2', 'www')])]), policy(['lab.example.fr']));
-    expect(http.routers['router-public-example-fr-root'].middlewares).toBeUndefined();
-    expect(http.routers['router-public-example-fr-wildcard'].middlewares).toBeUndefined();
+    expect(http.routers['router-public-example-fr-root'].middlewares).toEqual([ERR]);
+    expect(http.routers['router-public-example-fr-wildcard'].middlewares).toEqual([ERR]);
     expect(http.middlewares[LAN_ONLY_MIDDLEWARE]).toBeUndefined();
   });
 
   it('disableLanOnly opt-out → routers identical to a public domain', () => {
     const http = gen(master([domain('lab.example.fr', [route('cccccccc-3', 'app')], { disableLanOnly: true })]), policy(['lab.example.fr']));
-    expect(http.routers['router-lab-example-fr-root'].middlewares).toBeUndefined();
-    expect(http.routers['router-lab-example-fr-wildcard'].middlewares).toBeUndefined();
+    expect(http.routers['router-lab-example-fr-root'].middlewares).toEqual([ERR]);
+    expect(http.routers['router-lab-example-fr-wildcard'].middlewares).toEqual([ERR]);
     expect(http.middlewares[LAN_ONLY_MIDDLEWARE]).toBeUndefined();
   });
 
   it('mixed: only the localZone child domain is restricted', () => {
     const http = gen(master([domain('lab.example.fr', [route('dddddddd-4', 'a')]), domain('site.example.fr', [route('eeeeeeee-5', 'b')])]), policy(['lab.example.fr']));
-    expect(http.routers['router-lab-example-fr-root'].middlewares).toEqual([LAN_ONLY_MIDDLEWARE]);
-    expect(http.routers['router-site-example-fr-root'].middlewares).toBeUndefined();
+    expect(http.routers['router-lab-example-fr-root'].middlewares).toEqual([LAN_ONLY_MIDDLEWARE, ERR]);
+    expect(http.routers['router-site-example-fr-root'].middlewares).toEqual([ERR]);
   });
 });
 

@@ -138,6 +138,7 @@ export async function restoreRoute(raw: Record<string, unknown>, ctx: Context): 
       // basic auth, IP whitelist, priority and timeouts). Json values re-injected as-is.
       priority: raw.priority as number | undefined,
       passHostHeader: raw.passHostHeader as boolean | undefined,
+      brandAllErrors: (raw.brandAllErrors as boolean) ?? false,
       middlewares: jsonValue(raw.middlewares),
       customHeaders: jsonValue(raw.customHeaders),
       basicAuth: raw.basicAuth as string | null | undefined,

@@ -57,6 +57,8 @@ export const CreateRouteSchema = z.object({
   stripPrefix: z.boolean().optional(),
   passHostHeader: z.boolean().optional(),
   websocket: z.boolean().optional(),
+  /** Branded error page for ALL errors (4xx too) — websites only: an API would get HTML bodies. */
+  brandAllErrors: z.boolean().optional(),
   customHeaders: CustomHeaderSchema.optional(),
   basicAuth: z.string().max(512).nullable().optional(),
   ipWhitelist: z.array(z.string().max(64)).max(64).optional(),

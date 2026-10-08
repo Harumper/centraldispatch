@@ -115,6 +115,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
       { key: 'websocket' as const, label: t('services:routes.websocket'), color: 'primary' },
       { key: 'stripPrefix' as const, label: t('services:routes.stripPrefix'), color: 'primary' },
       { key: 'passHostHeader' as const, label: t('services:routes.passHostHeader'), color: 'primary', help: t('services:routes.passHostHeaderHelp') },
+      { key: 'brandAllErrors' as const, label: t('services:routes.brandAllErrors'), color: 'primary', help: t('services:routes.brandAllErrorsHelp') },
     ] : []),
   ];
 
@@ -171,6 +172,9 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
               </label>
             ))}
           </div>
+          {isHttp && form.brandAllErrors && (
+            <p role="note" className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2" data-testid="brand-all-errors-warning">{t('services:routes.brandAllErrorsWarning')}</p>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={closeForm} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={!form.domainId || isSaving}
