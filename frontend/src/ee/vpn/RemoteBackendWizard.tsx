@@ -81,7 +81,7 @@ export default function RemoteBackendWizard({ onDone, onCancel }: { onDone: (id:
   const [enrolled, setEnrolled] = useState<Enrolled | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const enroll = useMutation({
-    mutationFn: () => remoteApi.enroll({ name: name.trim(), description: description.trim() || null, enrollment: 'throwaway' }),
+    mutationFn: () => remoteApi.enroll({ name: name.trim(), description: description.trim() || null }),
     onSuccess: (r) => { setEnrolled({ id: r.backend.id, name: r.backend.name, meshIp: r.backend.host }); queryClient.invalidateQueries({ queryKey: ['backends'] }); },
     onError: (e: ApiError) => {
       const data = e.response?.data;

@@ -20,6 +20,7 @@ const EE_MIGRATIONS = [
   '20261011000000_delegation_client_grants',
   '20261012000000_vpn_jit_enrollment',
   '20261013000000_vpn_throwaway_enrollment',
+  '20261014000000_vpn_drop_link_enrollment',
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;

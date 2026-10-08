@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * /api/vpn/backends — the remote backend lifecycle (the machine behind it is internal).
- * The enrollment response carries a single-use enrollment link (10 min): no-store.
+ * The throwaway-enrollment response carries a 10-min, single-use identity: no-store.
  */
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { requirePermission, requireRole } from '../../middleware/roleAuth.js';
@@ -45,32 +45,12 @@ const checkName: RequestHandler = (req, res, next) => {
   res.status(400).json({ error: `Invalid name — ${NAME_REASON[reason]}`, code: 'INVALID_NAME', field: 'name', reason });
 };
 
-/**
- * The URL the machine fetches from: the first HTTPS one among the address the admin is using
- * and FRONTEND_URL (the compose default is the LAN http address), else the admin's address.
- */
-function enrollBaseUrl(req: Request): string {
-  const candidates = [req.get('origin'), process.env.FRONTEND_URL].map((u) => u?.trim()).filter((u): u is string => !!u);
-  const base = candidates.find((u) => u.startsWith('https://')) ?? candidates[0] ?? `${req.protocol}://${req.get('host')}`;
-  return base.replace(/\/+$/, '');
-}
-
 router.post('/', requirePermission('backends:write'), checkName, validateBody(RemoteBackendCreateSchema), async (req, res) => {
   try {
-    const result = await remoteBackends.enroll(req.body as { name: string; description?: string | null; tags?: string[]; enrollment?: 'link' | 'throwaway' }, enrollBaseUrl(req));
+    const result = await remoteBackends.enroll(req.body as { name: string; description?: string | null; tags?: string[] });
     await audit(req, AuditAction.CREATE, result.backend.id, result.backend.name, { host: result.backend.host, remote: true });
-    res.setHeader('Cache-Control', 'no-store');
     res.status(201).json(result);
   } catch (e) { fail(res, e, 'Enrolling the remote backend'); }
-});
-
-router.post('/:id/enrollment', requirePermission('backends:write'), async (req, res) => {
-  try {
-    const enrollment = await remoteBackends.relaunch(req.params.id, enrollBaseUrl(req));
-    await audit(req, AuditAction.UPDATE, req.params.id, req.params.id, { enrollment: 'relaunched' });
-    res.setHeader('Cache-Control', 'no-store');
-    res.json(enrollment);
-  } catch (e) { fail(res, e, 'Relaunching the enrollment'); }
 });
 
 /** Throwaway-identity enrollment (v2): ADMIN only — the response carries a short-lived identity. A new one supersedes the old. */

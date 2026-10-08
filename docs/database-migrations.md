@@ -77,7 +77,7 @@ What this means for a **core install** (the `ee` directories absent):
 
 - `prisma migrate deploy` applies every migration, Pro ones included, without error.
 - The Pro tables are created but stay **empty and unused**: `vpn_settings`, `mesh_nodes`,
-  `vpn_enrollment_sessions`, `user_instance_grants`. No core code writes to them.
+  `vpn_pending_enrollments`, `user_instance_grants`. No core code writes to them.
 - On core tables, the Pro migrations add only inert things: the nullable
   `Backend.meshNodeId` (always null without the VPN module), the `CLIENT` value of the
   `UserRole` enum (never granted without the delegation module), and foreign keys pointing to

@@ -139,22 +139,6 @@
     "unknownPublicIp": "{{host}} résout vers {{resolved}}, mais votre IP publique n'a pas pu être déterminée pour comparer."
   },
   "prerequisiteRemap": "Prérequis : votre box doit rediriger le port UDP externe {{publicPort}} vers le port {{listenPort}} de cet hôte, sinon les machines distantes ne pourront pas rejoindre le VPN.",
-  "enroll": {
-    "runIt": "Collez cette commande dans un terminal sur la machine distante, en root (ou avec sudo devant sh). Son lien est à usage unique et valable 10 minutes : il cesse de fonctionner dès que la machine a récupéré son certificat.",
-    "viewScript": "Voir le script",
-    "scriptHint": "Exactement ce que le lien sert. Il ne contient aucun secret : le certificat et la clé de la machine sont récupérés tout à la fin, une seule fois.",
-    "status": {
-      "PENDING_one": "Lien actif — expire dans environ {{count}} minute.",
-      "PENDING_other": "Lien actif — expire dans environ {{count}} minutes.",
-      "USED": "La machine a récupéré son certificat — en attente qu'elle rejoigne. Si l'installation a échoué, relancez pour obtenir un nouveau lien.",
-      "EXPIRED": "Le lien a expiré. Relancez pour en obtenir un nouveau."
-    },
-    "relaunch": "Relancer (nouveau lien)",
-    "warning": {
-      "http": "Ce lien est en HTTP simple : la clé de la machine traverserait le réseau en clair. Ouvrez CentralDispatch par son adresse HTTPS (ou réglez FRONTEND_URL dessus), puis relancez.",
-      "privateHost": "Ce lien pointe vers une adresse locale : une machine hors de votre réseau ne peut pas la joindre. Ouvrez CentralDispatch par son adresse HTTPS publique (ou réglez FRONTEND_URL dessus), puis relancez."
-    }
-  },
   "throwaway": {
     "runIt": "Collez cette ligne dans un terminal sur la machine distante (elle exécute le script en root via sudo). Il installe Nebula (version épinglée, somme de contrôle vérifiée), rejoint le VPN en UDP avec une identité temporaire, génère la clé propre de la machine sur la machine, puis bascule sur son vrai certificat.",
     "copyCommand": "Copier la ligne",

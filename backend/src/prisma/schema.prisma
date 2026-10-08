@@ -1195,14 +1195,13 @@ model MeshNode {
   name            String          @unique
   meshIp          String          @unique                 // VPN address, e.g. 10.88.0.2
   status          MeshNodeStatus  @default(PENDING)
-  certFingerprint String?         @unique                 // null until the machine fetches its cert (JIT enrollment)
+  certFingerprint String?         @unique                 // null until the machine is enrolled (phase 2 signs its cert)
   certExpiresAt   DateTime?
   platform        String          @default("linux")
   lastSeenAt      DateTime?
   revokedAt       DateTime?
 
   backend         Backend?        // the remote backend it serves (1-1)
-  enrollments     VpnEnrollmentSession[]
   pendingEnrollments VpnPendingEnrollment[]
 
   createdAt       DateTime        @default(now())
@@ -1210,28 +1209,6 @@ model MeshNode {
 
   @@index([status])
   @@map("mesh_nodes")
-}
-
-enum VpnEnrollmentStatus {
-  PENDING
-  USED
-}
-
-/// Just-in-time enrollment window of a machine: single use, short-lived. Only the token's
-/// SHA-256 is stored; the cert and key are signed when the machine fetches them, never before.
-model VpnEnrollmentSession {
-  id          String              @id @default(uuid())
-  meshNodeId  String
-  meshNode    MeshNode            @relation(fields: [meshNodeId], references: [id], onDelete: Cascade)
-  tokenHash   String              @unique
-  baseUrl     String              // CentralDispatch URL the machine fetches from
-  status      VpnEnrollmentStatus @default(PENDING)
-  expiresAt   DateTime
-  usedAt      DateTime?
-  createdAt   DateTime            @default(now())
-
-  @@index([meshNodeId])
-  @@map("vpn_enrollment_sessions")
 }
 
 enum VpnPendingStatus {

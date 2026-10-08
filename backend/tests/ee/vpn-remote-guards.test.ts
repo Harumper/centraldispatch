@@ -13,7 +13,7 @@ class MachineError extends Error { constructor(public code: string) { super(code
 jest.unstable_mockModule('../../src/ee/vpn/remoteBackendService.js', () => ({
   RemoteBackendError,
   default: {
-    enroll: async ({ name }: { name: string }) => { if (name === 'nope') throw new MachineError('NO_ENDPOINT'); return { backend: { id: 'b1', name, host: '10.88.0.2' }, command: "echo 'x' | base64 -d | sh" }; },
+    enroll: async ({ name }: { name: string }) => { if (name === 'nope') throw new MachineError('NO_ENDPOINT'); return { backend: { id: 'b1', name, host: '10.88.0.2' } }; },
     state: async (id: string) => { if (id === 'lan') throw new RemoteBackendError('NOT_REMOTE'); return { backendId: id, state: 'PENDING' }; },
     check: async (id: string) => ({ backendId: id, state: 'ACTIVE' }),
     test: async () => ({ joined: true, reachable: true }),
@@ -64,10 +64,9 @@ describe('/api/vpn/backends', () => {
     expect(r.body).toMatchObject({ sessionId: 's1', pendingIp: '10.88.255.254', command: expect.stringMatching(/\| sudo sh$/), script: expect.stringContaining('#!/bin/sh') });
     expect((await request(app).post('/vpnb/full/throwaway').expect(503)).body.code).toBe('PENDING_POOL_FULL');
   });
-  it('enroll: 201 + one-time command, no-store; strict body (a typed host is refused)', async () => {
+  it('enroll: 201 + the pending backend; strict body (a typed host is refused)', async () => {
     const r = await request(app).post('/vpnb').send({ name: 'nas' }).expect(201);
-    expect(r.headers['cache-control']).toBe('no-store');
-    expect(r.body).toMatchObject({ backend: { host: '10.88.0.2' }, command: expect.stringContaining('base64 -d') });
+    expect(r.body).toEqual({ backend: { id: 'b1', name: 'nas', host: '10.88.0.2' } });
     await request(app).post('/vpnb').send({ name: 'nas', host: '10.88.0.9' }).expect(400);
     await request(app).post('/vpnb').send({ name: 'has space' }).expect(400);
   });

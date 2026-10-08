@@ -16,7 +16,7 @@ vi.mock('./vpnApi', () => ({ vpnApi: api.vpn, remoteApi: api.remote }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 const onDone = vi.fn();
 const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><RemoteBackendWizard onDone={onDone} onCancel={() => {}} /></MemoryRouter></QueryClientProvider>);
-const st = (state: string, throwaway: object | null = null) => ({ backendId: 'b1', state, meshIp: '10.88.0.2', lastSeenAt: null, certExpiresAt: null, revokedAt: null, enrollment: null, throwaway });
+const st = (state: string, throwaway: object | null = null) => ({ backendId: 'b1', state, meshIp: '10.88.0.2', lastSeenAt: null, certExpiresAt: null, revokedAt: null, throwaway });
 const CMD = "printf '%s' 'AAA' | base64 -d | sudo sh";
 const inMin = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 let sid = 0;
@@ -32,14 +32,14 @@ describe('RemoteBackendWizard', () => {
   });
   it('name → enroll (no public link) → throwaway script generated + countdown + waiting → joined → port test → Done(id)', async () => {
     api.vpn.get.mockResolvedValue(ready);
-    api.remote.enroll.mockResolvedValue({ backend: { id: 'b1', name: 'nas-site-b', host: '10.88.0.2' }, enrollment: null });
+    api.remote.enroll.mockResolvedValue({ backend: { id: 'b1', name: 'nas-site-b', host: '10.88.0.2' } });
     api.remote.throwaway.mockResolvedValue(sess());
     api.remote.check.mockResolvedValueOnce(st('PENDING')).mockResolvedValue(st('ACTIVE'));
     api.remote.test.mockResolvedValue({ state: 'ACTIVE', joined: true, port: { number: 8080, responds: true, responseTimeMs: 2 }, reachable: true });
     renderIt();
     await userEvent.type(await screen.findByLabelText('Backend name *'), 'nas-site-b');
     await userEvent.click(screen.getByRole('button', { name: 'Create and get the command' }));
-    expect(api.remote.enroll).toHaveBeenCalledWith({ name: 'nas-site-b', description: null, enrollment: 'throwaway' });
+    expect(api.remote.enroll).toHaveBeenCalledWith({ name: 'nas-site-b', description: null });
     expect(await screen.findByTestId('throwaway-command')).toHaveTextContent(CMD);
     expect(api.remote.throwaway).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('throwaway-status')).toHaveTextContent(/Waiting for the machine — the script expires in (10:00|09:5\d)\./);
@@ -54,7 +54,7 @@ describe('RemoteBackendWizard', () => {
   it('a non-admin creates the backend but is told an administrator must generate the script', async () => {
     useAuthStore.setState({ user: { id: 'u2', email: 'o@b.c', role: 'OPERATOR' } } as never);
     api.vpn.get.mockResolvedValue(ready);
-    api.remote.enroll.mockResolvedValue({ backend: { id: 'b4', name: 'op', host: '10.88.0.5' }, enrollment: null });
+    api.remote.enroll.mockResolvedValue({ backend: { id: 'b4', name: 'op', host: '10.88.0.5' } });
     api.remote.check.mockResolvedValue(st('PENDING'));
     renderIt();
     await userEvent.type(await screen.findByLabelText('Backend name *'), 'op');
@@ -64,7 +64,7 @@ describe('RemoteBackendWizard', () => {
   });
   it('leaving before the machine joins is allowed: « Finish without waiting » ends on the existing backend', async () => {
     api.vpn.get.mockResolvedValue(ready);
-    api.remote.enroll.mockResolvedValue({ backend: { id: 'b2', name: 'later', host: '10.88.0.3' }, enrollment: null });
+    api.remote.enroll.mockResolvedValue({ backend: { id: 'b2', name: 'later', host: '10.88.0.3' } });
     api.remote.check.mockResolvedValue(st('PENDING'));
     renderIt();
     await userEvent.type(await screen.findByLabelText('Backend name *'), 'later');
@@ -93,7 +93,7 @@ describe('RemoteBackendWizard', () => {
   it('« view the script » shows the readable script; expired (server) → relaunch gives a NEW script', async () => {
     api.vpn.get.mockResolvedValue(ready);
     const first = sess(CMD, inMin(10));
-    api.remote.enroll.mockResolvedValue({ backend: { id: 'b3', name: 'nas', host: '10.88.0.4' }, enrollment: null });
+    api.remote.enroll.mockResolvedValue({ backend: { id: 'b3', name: 'nas', host: '10.88.0.4' } });
     api.remote.throwaway.mockResolvedValueOnce(first).mockResolvedValue(sess("printf '%s' 'BBB' | base64 -d | sudo sh"));
     api.remote.check.mockResolvedValue(st('PENDING', { sessionId: first.sessionId, status: 'EXPIRED', expiresAt: first.expiresAt, pendingIp: null }));
     renderIt();

@@ -139,22 +139,6 @@
     "unknownPublicIp": "{{host}} resolves to {{resolved}}, but your public IP could not be determined to compare."
   },
   "prerequisiteRemap": "Prerequisite: your router must map external UDP port {{publicPort}} to port {{listenPort}} on this host, otherwise remote machines cannot join the VPN.",
-  "enroll": {
-    "runIt": "Paste this command in a terminal on the remote machine, as root (or prefix sh with sudo). Its link is single-use and valid 10 minutes: it stops working once the machine has fetched its certificate.",
-    "viewScript": "View the script",
-    "scriptHint": "Exactly what the link serves. It holds no secret: the machine's certificate and key are fetched at the very end, once.",
-    "status": {
-      "PENDING_one": "Link active — expires in about {{count}} minute.",
-      "PENDING_other": "Link active — expires in about {{count}} minutes.",
-      "USED": "The machine fetched its certificate — waiting for it to join. If the install failed, relaunch for a new link.",
-      "EXPIRED": "The link has expired. Relaunch for a new one."
-    },
-    "relaunch": "Relaunch (new link)",
-    "warning": {
-      "http": "This link is plain HTTP: the machine's key would cross the network in clear. Open CentralDispatch through its HTTPS address (or set FRONTEND_URL to it), then relaunch.",
-      "privateHost": "This link points to a local address: a machine outside your network cannot reach it. Open CentralDispatch through its public HTTPS address (or set FRONTEND_URL to it), then relaunch."
-    }
-  },
   "throwaway": {
     "runIt": "Paste this line in a terminal on the remote machine (it runs the script as root through sudo). It installs Nebula (pinned version, checksum verified), joins the VPN over UDP with a temporary identity, generates the machine's own key on the machine, then switches to its real certificate.",
     "copyCommand": "Copy the line",

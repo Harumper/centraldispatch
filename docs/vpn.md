@@ -220,9 +220,6 @@ sudo systemctl daemon-reload
   your VPN authority; anything else is dropped.
 - **Certificates**: the authority is valid 5 years, each remote backend's certificate 1 year.
   Renewal is not automated yet: before a certificate expires, create the remote backend again.
-- **Earlier link-based enrollment.** The API still carries the previous enrollment by link
-  (`/api/vpn/enroll`, which required CentralDispatch reachable over HTTPS). The interface no
-  longer uses it; the endpoint stays silent (404) unless a link is opened through the API.
 
 ## Threat model
 

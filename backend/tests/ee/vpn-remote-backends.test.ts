@@ -1,34 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * VPN F1 + JIT — the remote backend lifecycle (machine folded in, internal 1-1 MeshNode):
- * enrollment creates MeshNode + Backend together (pending) and opens a single-use 10-min
- * window; the cert/key are signed only when the machine fetches them (never stored);
- * state fed by the VPN presence detection (never checkHost), emergency cut keeps the
+ * VPN F1 — the remote backend lifecycle (machine folded in, internal 1-1 MeshNode):
+ * enrollment creates MeshNode + Backend together (pending), no cert until the machine enrolls
+ * (throwaway identity, tested in vpn-throwaway-abuse); state fed by the VPN presence detection (never checkHost), emergency cut keeps the
  * backend, deletion revokes THEN removes both, refused while services use it.
  */
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
-import yaml from 'js-yaml';
 
 type Node = { id: string; name: string; meshIp: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED'; certFingerprint: string | null; certExpiresAt: Date | null; lastSeenAt: Date | null; revokedAt: Date | null };
 type Back = { id: string; name: string; host: string; meshNodeId: string | null; reachable: boolean; lastError: string | null; lastCheckedAt?: Date; description: string | null; tags: string[] };
 let nodes: Node[] = []; let backends: Back[] = []; let vpn: Record<string, unknown> = {};
 let junctions: Array<{ backendId: string; port: number; service: { id: string; name: string; archivedAt?: Date | null } }> = [];
 const order: string[] = [];
-type Sess = { id: string; meshNodeId: string; tokenHash: string; baseUrl: string; status: 'PENDING' | 'USED'; expiresAt: Date; usedAt: Date | null; createdAt: Date };
-let sessions: Sess[] = [];
 const db = {
   vpnPendingEnrollment: { findFirst: async () => null },
-  vpnEnrollmentSession: {
-    deleteMany: async ({ where }: { where: { meshNodeId: string } }) => { sessions = sessions.filter((x) => x.meshNodeId !== where.meshNodeId); },
-    create: async ({ data }: { data: Partial<Sess> }) => { const x = { id: `s${sessions.length + 1}-${Date.now()}`, status: 'PENDING', usedAt: null, createdAt: new Date(), ...data } as Sess; sessions.push(x); return x; },
-    findUnique: async ({ where }: { where: { tokenHash: string } }) => { const x = sessions.find((y) => y.tokenHash === where.tokenHash); return x ? { ...x, meshNode: nodes.find((n) => n.id === x.meshNodeId)! } : null; },
-    findFirst: async ({ where }: { where: { meshNodeId: string } }) => sessions.filter((x) => x.meshNodeId === where.meshNodeId).at(-1) ?? null,
-    updateMany: async ({ where, data }: { where: { id: string; status: string; expiresAt: { gt: Date } }; data: Partial<Sess> }) => {
-      const x = sessions.find((y) => y.id === where.id && y.status === where.status && y.expiresAt > where.expiresAt.gt);
-      if (x) Object.assign(x, data);
-      return { count: x ? 1 : 0 };
-    },
-  },
   vpnSettings: { findUnique: async () => vpn, update: async ({ data }: { data: object }) => { vpn = { ...vpn, ...data }; order.push('blocklist'); return vpn; } },
   meshNode: {
     findUnique: async ({ where }: { where: { id?: string; name?: string } }) => nodes.find((n) => (where.id ? n.id === where.id : n.name === where.name)) ?? null,
@@ -61,79 +46,24 @@ jest.unstable_mockModule('../../src/ee/vpn/vpnService.js', () => ({ default: { r
 
 const { default: remote, RemoteBackendError } = await import('../../src/ee/vpn/remoteBackendService.js');
 const { default: machines } = await import('../../src/ee/vpn/machineService.js');
-const { default: windows } = await import('../../src/ee/vpn/enrollSession.js');
 
-const BASE = 'https://cd.example.test';
-const enroll = (name: string, extra: object = {}) => remote.enroll({ name, ...extra }, BASE);
-const tokenOf = (command: string) => command.match(/token=([A-Za-z0-9_-]+)/)![1];
-/** What the machine does at the end of the script: fetch the bundle once. */
-async function fetchCert(command: string) {
-  const session = await windows.consume(tokenOf(command));
-  return session ? machines.issueBundle(session.meshNode) : null;
-}
+const enroll = (name: string, extra: object = {}) => remote.enroll({ name, ...extra });
+/** What phase 2 leaves on the machine once it is enrolled: its cert fingerprint. */
+const issued = (name: string) => { const n = nodes.find((x) => x.name === name)!; n.certFingerprint = `fp(CERT ${name} ${n.meshIp}/16)`; };
 
 beforeEach(() => {
-  nodes = []; backends = []; junctions = []; sessions = []; order.length = 0; reload.mockClear();
+  nodes = []; backends = []; junctions = []; order.length = 0; reload.mockClear();
   vpn = { id: 'vpn', cidr: '10.88.0.0/16', publicHost: 'vpn.example.test', caCert: 'CA', caKeyEnc: 'enc:CAKEY', nodeAddress: '10.88.0.1/16', blocklist: [] };
 });
 
-describe('enroll (just-in-time)', () => {
-  it("enrollment 'throwaway' (v2, the UI): the backend is created pending and NO public link is opened", async () => {
-    const r = await remote.enroll({ name: 'v2-nas', enrollment: 'throwaway' }, BASE);
-    expect(r.enrollment).toBeNull();
-    expect(nodes[0]).toMatchObject({ name: 'v2-nas', status: 'PENDING' });
-    expect(sessions).toEqual([]);
-  });
-  it('creates the internal machine AND the backend together (pending), no cert yet; a SHORT command; the token is stored hashed', async () => {
-    const { backend, enrollment } = await enroll('nas-site-b', { description: 'NAS' });
-    expect(backend).toMatchObject({ name: 'nas-site-b', host: '10.88.0.2', meshNodeId: nodes[0].id, reachable: false, lastError: 'VPN: waiting for the machine to join', description: 'NAS' });
+describe('enroll', () => {
+  it('creates the internal machine AND the backend together (pending), no cert yet, nothing else', async () => {
+    const r = await enroll('nas-site-b', { description: 'NAS' });
+    expect(Object.keys(r)).toEqual(['backend']);
+    expect(r.backend).toMatchObject({ name: 'nas-site-b', host: '10.88.0.2', meshNodeId: nodes[0].id, reachable: false, lastError: 'VPN: waiting for the machine to join', description: 'NAS' });
     expect(nodes[0]).toMatchObject({ name: 'nas-site-b', meshIp: '10.88.0.2', status: 'PENDING' });
     expect(nodes[0].certFingerprint).toBeUndefined();
-    expect(enrollment.command).toBe(`curl -fsSL "${BASE}/api/vpn/enroll?token=${tokenOf(enrollment.command)}" | sh`);
-    expect(enrollment.script).toContain(`${BASE}/api/vpn/enroll/bundle?token=`);
-    expect(enrollment.expiresAt.getTime() - Date.now()).toBeGreaterThan(9 * 60_000);
-    expect(JSON.stringify(sessions)).not.toContain(tokenOf(enrollment.command));
-    expect(JSON.stringify([nodes, backends, sessions, enrollment])).not.toContain('PRIVATE-KEY');
-  });
-  it('the machine fetches ONCE: cert+key signed at that moment (never stored), endpoint DERIVED (public host + VPN_PUBLIC_PORT)', async () => {
-    const { enrollment } = await enroll('p1');
-    const files = (await fetchCert(enrollment.command))!;
-    expect(files.key).toBe('PRIVATE-KEY-OF-p1');
-    expect((yaml.load(files.config) as { static_host_map: Record<string, string[]> }).static_host_map['10.88.0.1'][0]).toBe('vpn.example.test:4242');
-    expect(nodes[0].certFingerprint).toBe('fp(CERT p1 10.88.0.2/16)');
-    expect(await fetchCert(enrollment.command)).toBeNull(); // single use
-    expect(await windows.live(tokenOf(enrollment.command))).toBeNull();
-    expect(JSON.stringify([nodes, sessions])).not.toContain('PRIVATE-KEY');
-    process.env.VPN_LISTEN_PORT = '4245'; process.env.VPN_PUBLIC_PORT = '443';
-    const p2 = (await fetchCert((await enroll('p2')).enrollment.command))!;
-    expect((yaml.load(p2.config) as { static_host_map: Record<string, string[]> }).static_host_map['10.88.0.1'][0]).toBe('vpn.example.test:443');
-    delete process.env.VPN_LISTEN_PORT; delete process.env.VPN_PUBLIC_PORT;
-  });
-  it('dead links: unknown/guessed, malformed, expired (after 10 min) → no window', async () => {
-    const { enrollment } = await enroll('nas');
-    expect(await windows.live('B'.repeat(43))).toBeNull();
-    expect(await windows.live('short')).toBeNull();
-    expect(await windows.live(undefined)).toBeNull();
-    expect(await windows.live(tokenOf(enrollment.command), new Date(Date.now() + 11 * 60_000))).toBeNull();
-    expect(await windows.consume(tokenOf(enrollment.command), new Date(Date.now() + 11 * 60_000))).toBeNull();
-    expect((await remote.state(backends[0].id)).enrollment).toMatchObject({ status: 'PENDING' });
-  });
-  it('relaunch: a NEW window, the old link dies; a cert fetched by an earlier window is blocklisted when the new one is fetched', async () => {
-    const { backend, enrollment: first } = await enroll('nas');
-    await fetchCert(first.command); // fetched, but say the install failed: still PENDING
-    const second = await remote.relaunch(backend.id, BASE);
-    expect(tokenOf(second.command)).not.toBe(tokenOf(first.command));
-    expect(await windows.live(tokenOf(first.command))).toBeNull();
-    await fetchCert(second.command);
-    expect(vpn.blocklist).toEqual(['fp(CERT nas 10.88.0.2/16)']);
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect((await remote.state(backend.id)).enrollment).toMatchObject({ status: 'USED' });
-  });
-  it('relaunch is for a machine that has not joined; a revoked machine\'s link is dead', async () => {
-    const { backend, enrollment } = await enroll('nas');
-    await remote.cut(backend.id);
-    expect(await windows.live(tokenOf(enrollment.command))).toBeNull();
-    await expect(remote.relaunch(backend.id, BASE)).rejects.toMatchObject({ code: 'NOT_PENDING' });
+    expect((await remote.state(r.backend.id)).throwaway).toBeNull();
   });
   it('refuses a taken name (backend or machine) and a VPN not ready', async () => {
     await enroll('a');
@@ -172,8 +102,8 @@ describe('state fed by the VPN presence detection (not checkHost)', () => {
 
 describe('cut access / delete', () => {
   it('cut: cert blocklisted + SIGHUP, the backend STAYS (access cut, unreachable), even with services attached', async () => {
-    const { backend, enrollment } = await enroll('nas');
-    await fetchCert(enrollment.command);
+    const { backend } = await enroll('nas');
+    issued('nas');
     junctions = [{ backendId: backend.id, port: 8080, service: { id: 's1', name: 'files' } }];
     const s = await remote.cut(backend.id);
     expect(s.state).toBe('REVOKED');
@@ -185,8 +115,8 @@ describe('cut access / delete', () => {
     expect(backends[0].reachable).toBe(false);
   });
   it('delete: refused while services use it (with their names); otherwise revoke THEN delete backend + machine', async () => {
-    const { backend, enrollment } = await enroll('nas');
-    await fetchCert(enrollment.command);
+    const { backend } = await enroll('nas');
+    issued('nas');
     junctions = [{ backendId: backend.id, port: 8080, service: { id: 's1', name: 'files', archivedAt: null } }, { backendId: backend.id, port: 9000, service: { id: 's2', name: 'old', archivedAt: new Date() } }];
     await expect(remote.remove(backend.id)).rejects.toMatchObject({ code: 'HAS_SERVICES', services: [{ id: 's1', name: 'files (:8080)', archived: false }, { id: 's2', name: 'old (:9000)', archived: true }] });
     junctions = [];

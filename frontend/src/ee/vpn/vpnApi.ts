@@ -60,10 +60,9 @@ export interface RemoteState {
   state: VpnState;
   meshIp: string;
   lastSeenAt: string | null;
-  /** Null until the machine has fetched its certificate (just-in-time enrollment). */
+  /** Null until the machine is enrolled (its real certificate is signed). */
   certExpiresAt: string | null;
   revokedAt: string | null;
-  enrollment: EnrollWindow | null;
   /** Latest throwaway-identity enrollment session (v2; null = none). */
   throwaway: ThrowawayView | null;
 }
@@ -71,11 +70,6 @@ export interface RemoteState {
 /** Server view of a throwaway session: used = the machine got its real cert; superseded = relaunched. */
 export type ThrowawayStatus = 'PENDING' | 'USED' | 'EXPIRED' | 'SUPERSEDED';
 export interface ThrowawayView { sessionId: string; status: ThrowawayStatus; expiresAt: string; pendingIp: string | null }
-
-/** A just-in-time enrollment window (single use, 10 min). */
-export interface EnrollWindow { status: 'PENDING' | 'USED' | 'EXPIRED'; expiresAt: string; usedAt: string | null }
-/** What the admin pastes (short), the exact script the link serves (no secret in it), and when it stops working. */
-export interface Enrollment { command: string; script: string; expiresAt: string }
 
 /** Throwaway-identity enrollment (v2): the paste line, the readable script, until when it works. */
 export interface ThrowawaySession { sessionId: string; pendingIp: string; expiresAt: string; command: string; script: string }
@@ -90,11 +84,9 @@ export interface RemotePortTest {
 export interface BlockingService { id: string; name: string; archived: boolean }
 
 export const remoteApi = {
-  /** Creates the backend (pending); `enrollment: 'throwaway'` (the UI) opens no just-in-time link. */
-  enroll: (body: { name: string; description?: string | null; enrollment?: 'link' | 'throwaway' }): Promise<{ backend: { id: string; name: string; host: string }; enrollment: Enrollment | null }> =>
+  /** Creates the backend (pending); the admin then generates its enrollment script (throwaway). */
+  enroll: (body: { name: string; description?: string | null }): Promise<{ backend: { id: string; name: string; host: string } }> =>
     api.post('/vpn/backends', body).then((r) => r.data),
-  /** A new window for a machine that has not joined (the previous link stops working). */
-  relaunch: (id: string): Promise<Enrollment> => api.post(`/vpn/backends/${id}/enrollment`).then((r) => r.data),
   /** ADMIN: a new throwaway enrollment session (any previous one stops working). */
   throwaway: (id: string): Promise<ThrowawaySession> => api.post(`/vpn/backends/${id}/throwaway`).then((r) => r.data),
   state: (id: string): Promise<RemoteState> => api.get(`/vpn/backends/${id}`).then((r) => r.data),
