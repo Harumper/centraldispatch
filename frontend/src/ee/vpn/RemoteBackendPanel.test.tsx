@@ -21,7 +21,7 @@ beforeEach(async () => { vi.clearAllMocks(); useAuthStore.setState({ user: { id:
 describe('RemoteBackendPanel', () => {
   it('a machine that has not joined: cert « pas encore émis », and a throwaway script on demand (ADMIN)', async () => {
     api.state.mockResolvedValue(st('PENDING', { certExpiresAt: null, throwaway: null }));
-    api.throwaway.mockResolvedValue({ sessionId: 's', pendingIp: '10.88.255.254', command: "printf '%s' 'NEW' | base64 -d | sudo sh", script: '#!/bin/sh', expiresAt: new Date(Date.now() + 600_000).toISOString() });
+    api.throwaway.mockResolvedValue({ sessionId: 's', pendingIp: '10.88.255.254', command: "printf '%s' 'NEW' | base64 -d | sudo sh", script: '#!/bin/sh', fileName: 'enroll-nas.sh', expiresAt: new Date(Date.now() + 600_000).toISOString() });
     renderIt();
     expect(await screen.findByText('pas encore émis')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: "Générer le script d'enrôlement" }));

@@ -71,8 +71,8 @@ export interface RemoteState {
 export type ThrowawayStatus = 'PENDING' | 'USED' | 'EXPIRED' | 'SUPERSEDED';
 export interface ThrowawayView { sessionId: string; status: ThrowawayStatus; expiresAt: string; pendingIp: string | null }
 
-/** Throwaway-identity enrollment (v2): the paste line, the readable script, until when it works. */
-export interface ThrowawaySession { sessionId: string; pendingIp: string; expiresAt: string; command: string; script: string }
+/** Throwaway-identity enrollment (v2): the encoded line, the readable script (in blocks), its file name, until when it works. */
+export interface ThrowawaySession { sessionId: string; pendingIp: string; expiresAt: string; command: string; script: string; fileName: string }
 
 export interface RemotePortTest {
   state: VpnState;

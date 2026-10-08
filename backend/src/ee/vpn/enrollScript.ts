@@ -7,6 +7,8 @@
  * nothing consumed on failure) → pinned Nebula (checksum) → join with the throwaway (pending
  * config: no inbound at all) → LOCAL key pair → phase 2 to CD's VPN address (public key + nonce
  * → real cert) → real files, then `systemctl restart nebula` (a new VPN address needs a restart).
+ * The script is laid out in eight commented blocks: it runs at once, or block by block in ONE
+ * root shell (state lives in shell variables; the last block cleans up).
  */
 import { buildMachineConfig } from './machineConfig.js';
 import { NEBULA_INSTALL, SYSTEMD_UNIT } from './enrollCommand.js';
@@ -16,6 +18,8 @@ import type { ThrowawayMaterials } from './throwawayService.js';
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 const put = (content: string, file: string) => `printf '%s' '${b64(content)}' | base64 -d > /etc/nebula/${file}`;
 const safe = (s: string, re: RegExp) => s.replace(re, '');
+/** The file name offered for saving the script (the machine's name is already shell-safe). */
+export const fileName = (nodeName: string) => `enroll-${safe(nodeName, /[^A-Za-z0-9._-]/g)}.sh`;
 
 export function buildThrowawayScript(m: ThrowawayMaterials): string {
   const name = safe(m.nodeName, /[^A-Za-z0-9._-]/g);
@@ -24,10 +28,18 @@ export function buildThrowawayScript(m: ThrowawayMaterials): string {
   const exp = Math.floor(m.expiresAt.getTime() / 1000);
   const until = m.expiresAt.toISOString().slice(11, 16);
   const relaunch = 'In CentralDispatch, click \\"Relaunch\\" on this backend and paste the new script.';
+  const block = (n: number, title: string) => `# ───── ${n}. ${title} ─────`;
   return `#!/bin/sh
 # CentralDispatch VPN — enrollment of "${name}" (Nebula ${NEBULA_VERSION})
-# Contains a short-lived enrollment identity (valid until ${until} UTC, single use): do not share it.
-# Your machine's real private key is generated HERE and never leaves this machine.
+# Valid until ${until} UTC, single use. It contains a temporary VPN identity: do not share it.
+# The machine's real private key is generated HERE and never leaves this machine.
+#
+# Run it all at once:  sudo sh ${fileName(name)}   (or paste it whole into a root shell: sudo sh)
+# Or block by block:   open ONE root shell with "sudo sh", then paste blocks 1 to 8 in order into
+#                      that same shell. On an error that shell exits (cleanup done): start again
+#                      from block 1.
+
+${block(1, 'Preflight: root, systemd, tools, expiry (a failure here uses nothing)')}
 set -eu
 umask 077
 fail() { printf 'ERROR: %s\\n' "$*" >&2; exit 1; }
@@ -37,24 +49,34 @@ for c in curl tar sha256sum base64 install mktemp; do command -v "$c" >/dev/null
 [ "$(date +%s)" -le ${exp + 120} ] || fail "This enrollment script has expired (valid 10 minutes). ${relaunch}"
 TMP=$(mktemp -d); PENDING=; STOPPED=; DONE=
 cleanup() {
-  [ -z "$PENDING" ] || { kill "$PENDING" 2>/dev/null || true; wait "$PENDING" 2>/dev/null || true; }
+  [ -z "$PENDING" ] || { kill "$PENDING" 2>/dev/null || true; wait "$PENDING" 2>/dev/null || true; PENDING=; }
   rm -rf "$TMP"; rm -f /etc/nebula/enroll.crt /etc/nebula/enroll.key /etc/nebula/enroll.yml
   # a previous Nebula service stopped for the enrollment comes back if the enrollment did not complete
   [ -z "$STOPPED" ] || [ -n "$DONE" ] || systemctl start nebula >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-${NEBULA_INSTALL}if systemctl is-active --quiet nebula 2>/dev/null; then
+
+${block(2, `Install Nebula ${NEBULA_VERSION} (pinned version, checksum verified)`)}
+${NEBULA_INSTALL}
+${block(3, 'Certificates and config of the TEMPORARY identity (base64)')}
+mkdir -p /etc/nebula && chmod 0700 /etc/nebula
+# VPN authority certificate (public)
+${put(m.caCert, 'ca.crt')}
+# temporary certificate (group enroll-pending, 10 min)
+${put(m.cert, 'enroll.crt')}
+# temporary private key (revoked as soon as it is used)
+${put(m.key, 'enroll.key')}
+# pending config: dials CentralDispatch, accepts NO inbound connection
+${put(buildMachineConfig({ lighthouseIp: lh, endpoint, pending: true }), 'enroll.yml')}
+
+${block(4, 'Join the VPN with the temporary identity (UDP)')}
+if systemctl is-active --quiet nebula 2>/dev/null; then
   if [ -f /etc/nebula/host.crt ] && "$TMP/nebula-cert" print -json -path /etc/nebula/host.crt 2>/dev/null | grep -q '"name": *"${name}"'; then
     fail "This machine is already enrolled as \\"${name}\\" and its VPN service is running: nothing to do (this script was not used)."
   fi
   systemctl stop nebula; STOPPED=1 # another, older enrollment: replaced below (restored if this one fails)
 fi
-mkdir -p /etc/nebula && chmod 0700 /etc/nebula
-${put(m.caCert, 'ca.crt')}
-${put(m.cert, 'enroll.crt')}
-${put(m.key, 'enroll.key')}
-${put(buildMachineConfig({ lighthouseIp: lh, endpoint, pending: true }), 'enroll.yml')}
 echo "Joining the VPN with the enrollment identity (UDP ${endpoint})..."
 /usr/local/bin/nebula -config /etc/nebula/enroll.yml </dev/null >"$TMP/pending.log" 2>&1 &
 PENDING=$!
@@ -64,7 +86,11 @@ until [ "$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time
   [ "$(date +%s)" -lt "$DEADLINE" ] || fail "No answer from CentralDispatch's internal VPN address ${lh} with this script's temporary identity. Either this script was already used or replaced by a relaunch (its identity is then refused): ${relaunch} Or UDP ${endpoint} is not reachable from this machine: check the router port forward, firewall and NAT; nothing was used then, run the script again once fixed (until ${until} UTC)."
   sleep 1
 done
+
+${block(5, "Generate the machine's real key pair, LOCALLY")}
 "$TMP/nebula-cert" keygen -out-key "$TMP/host.key" -out-pub "$TMP/host.pub"
+
+${block(6, 'Phase 2: public key + one-time code → real certificate')}
 { printf '%s\\n' '${safe(m.nonce, /[^A-Za-z0-9_-]/g)}'; cat "$TMP/host.pub"; } > "$TMP/request"
 CODE=$(curl -s -o "$TMP/host.crt" -w '%{http_code}' --max-time 30 -H 'Content-Type: text/plain' --data-binary @"$TMP/request" http://${lh}:${m.enrollPort}/phase2 || true)
 case "$CODE" in
@@ -74,15 +100,21 @@ case "$CODE" in
   *) fail "Enrollment refused by CentralDispatch (HTTP $CODE). ${relaunch}" ;;
 esac
 "$TMP/nebula-cert" verify -ca /etc/nebula/ca.crt -crt "$TMP/host.crt" >/dev/null 2>&1 || fail "The certificate received is not valid for this VPN. ${relaunch}"
+
+${block(7, 'Switch to the real certificate (systemctl restart: a new VPN address needs a restart)')}
 kill "$PENDING" 2>/dev/null || true; wait "$PENDING" 2>/dev/null || true; PENDING=
 install -m 0600 "$TMP/host.crt" /etc/nebula/host.crt
 install -m 0600 "$TMP/host.key" /etc/nebula/host.key
+# real config: accepts connections from CentralDispatch only
 ${put(buildMachineConfig({ lighthouseIp: lh, endpoint }), 'config.yml')}
 chmod 0600 /etc/nebula/*
 ${SYSTEMD_UNIT}systemctl daemon-reload
 systemctl enable nebula >/dev/null 2>&1
 systemctl restart nebula
 DONE=1
+
+${block(8, 'Done: remove the temporary files')}
+cleanup; trap - EXIT INT TERM
 echo "Joined the CentralDispatch VPN (Nebula ${NEBULA_VERSION}) with this machine's own key."
 `;
 }

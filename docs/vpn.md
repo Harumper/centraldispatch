@@ -104,16 +104,18 @@ possible, but existing remote backends keep the old endpoint until they are crea
 
 1. **Name** the backend (it is also its machine's name in the VPN).
 2. CentralDispatch **creates the backend** right away (state *waiting for the machine*) and
-   generates the **enrollment script** (administrators only). Copy the **one line** shown:
+   generates the **enrollment script** (administrators only): a POSIX `sh` script laid out in
+   eight commented blocks (preflight, Nebula install, temporary identity, join, local key,
+   exchange, switch, cleanup). It is **valid 10 minutes and usable once**, and it carries a
+   temporary VPN identity: do not share it. Run it on the remote machine in one of these ways:
 
-   ```bash
-   printf '%s' '…' | base64 -d | sudo sh
-   ```
-
-   It is the script, encoded so that it pastes safely. **View the script** shows it readable
-   (POSIX `sh`) — you can also save it as a file and run it with `sudo sh`. It is **valid 10
-   minutes and usable once**, and it carries a temporary VPN identity: do not share it.
-3. **Paste the line in a terminal on the remote machine.** The script checks root, systemd,
+   - **Download** it (`enroll-<name>.sh`), copy it to the machine and run `sudo sh enroll-<name>.sh`;
+   - **Copy all** and paste it into a root shell opened with `sudo sh`;
+   - **Block by block**: open *one* root shell with `sudo sh` and paste blocks 1 to 8 in order
+     into it (state lives in that shell; on an error it exits, start again from block 1);
+   - or the **single encoded line** (`printf '%s' '…' | base64 -d | sudo sh`), handy when a
+     terminal handles long pastes badly.
+3. **What the script does.** It checks root, systemd,
    its tools and that it has not expired (a failed check uses nothing), installs Nebula (pinned
    version, checksum verified), joins the VPN with the temporary identity, **generates the
    machine's own key on the machine**, exchanges its *public* key for the machine's real
@@ -141,7 +143,7 @@ on, add a route, and Traefik serves it through the VPN.
  admin (browser)          CentralDispatch host                          remote machine
       │  generate  ──────►  API: temporary cert (10 min,
       │                     group enroll-pending, unique
-      │  ◄── paste line ──  pending address) + one-time code
+      │  ◄──── script ────  pending address) + one-time code
       │
       └──── copy / paste ─────────────────────────────────────────────►  sudo sh
                                                                            │ install Nebula
@@ -206,8 +208,8 @@ sudo systemctl daemon-reload
 
 - **Enrollment** — see above: only the UDP endpoint is public, the machine's key stays on the
   machine, the temporary identity is confined to the enrollment port, single use, 10 minutes.
-  Treat the paste line as a secret during those 10 minutes (it may end up in the shell
-  history: it is worthless once used or expired).
+  Treat the script (and its encoded line) as a secret during those 10 minutes — a saved copy or
+  the shell history is worthless once it is used or expired.
 - **The VPN authority's private key** is stored encrypted (`ENCRYPTION_KEY`), like the DNS
   credentials, and never leaves the API.
 - **Isolation**: the CentralDispatch side accepts **no connection initiated by a remote
@@ -226,7 +228,7 @@ sudo systemctl daemon-reload
 | Who | What they can do | What stops them |
 |-----|------------------|-----------------|
 | Anyone on the Internet | Send packets to the UDP endpoint | Nebula drops every handshake not signed by your authority. No HTTP surface for enrollment. |
-| Someone who gets the paste line **within its 10 minutes** (screen, clipboard, chat, shell history) | Join the VPN as a temporary identity; race the real machine to the second step and get a certificate for **their own** key — i.e. impersonate that backend | Single use: the real machine then fails with « already used », and the backend shows the script *used* while it never joins. **Cut access** and relaunch: the stolen certificate is revoked. Keep the line private and run it promptly. |
+| Someone who gets the script **within its 10 minutes** (screen, clipboard, chat, saved file, shell history) | Join the VPN as a temporary identity; race the real machine to the second step and get a certificate for **their own** key — i.e. impersonate that backend | Single use: the real machine then fails with « already used », and the backend shows the script *used* while it never joins. **Cut access** and relaunch: the stolen certificate is revoked. Keep the script private and run it promptly. |
 | A temporary identity probing the VPN range | **Learn the underlay (public) address and port of other nodes**: the meeting point answers its lookups and Nebula handshakes complete — even though every connection is then refused by the firewall | Nothing more than the address leaks (no traffic passes, verified). The identity lives 10 minutes at most, is revoked as soon as it is used or replaced, and pending addresses are never shared. Residual risk: do not rely on the secrecy of your machines' public IPs. |
 | Replay of a second-step request (sniffed, repeated) | — | The code is single use (atomically), bound to one temporary identity and its VPN address; expired or replaced sessions are refused. |
 | A compromised remote machine | Use its own VPN address | Nothing initiated from it is accepted by CentralDispatch or the other machines. Cut its access. |
@@ -234,8 +236,8 @@ sudo systemctl daemon-reload
 
 ## Troubleshooting enrollment
 
-- **« Run this script as root »** — paste the line as given (it ends with `| sudo sh`), or run
-  the saved script with `sudo sh`. Nothing was used: run it again.
+- **« Run this script as root »** — run the saved script with `sudo sh`, or paste the encoded
+  line as given (it ends with `| sudo sh`). Nothing was used: run it again.
 - **« Cannot reach CentralDispatch's internal VPN address »** — the machine could not join the
   VPN: check the UDP port forward and that the public name resolves to your public IP (Settings
   → VPN → *Check the endpoint*), and that the `vpn` and `vpn-enroll` containers run

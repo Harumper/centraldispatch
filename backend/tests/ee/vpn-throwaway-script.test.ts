@@ -9,7 +9,7 @@ import { execFileSync } from 'child_process';
 import { writeFileSync, mkdtempSync } from 'fs';
 import os from 'os';
 import path from 'path';
-import { buildThrowawayScript, buildThrowawayCommand } from '../../src/ee/vpn/enrollScript.js';
+import { buildThrowawayScript, buildThrowawayCommand, fileName } from '../../src/ee/vpn/enrollScript.js';
 
 const m = {
   sessionId: 's1', nodeName: 'nas-1', pendingIp: '10.88.255.254', expiresAt: new Date('2026-10-13T10:10:00Z'),
@@ -25,6 +25,28 @@ describe('throwaway enrollment script', () => {
     const f = path.join(mkdtempSync(path.join(os.tmpdir(), 'ts-')), 's.sh');
     writeFileSync(f, script);
     expect(() => execFileSync('sh', ['-n', f])).not.toThrow();
+  });
+
+  it('laid out in 8 commented blocks, in order, each one syntactically complete (pasteable one by one)', () => {
+    const heads = [...script.matchAll(/^# ───── (\d)\. (.+) ─────$/gm)].map((h) => Number(h[1]));
+    expect(heads).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    const blocks = script.split(/^(?=# ───── \d\. )/m).slice(1);
+    expect(blocks).toHaveLength(8);
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'tb-'));
+    blocks.forEach((b, i) => { const f = path.join(dir, `b${i + 1}.sh`); writeFileSync(f, b); expect(() => execFileSync('sh', ['-n', f])).not.toThrow(); });
+    expect(blocks[0]).toMatch(/^set -eu$/m);
+    expect(blocks[7]).toMatch(/^cleanup; trap - EXIT INT TERM$/m); // block by block leaves nothing behind
+    expect(script).toMatch(/Or block by block: +open ONE root shell with "sudo sh"/);
+    expect(script).toContain('sudo sh enroll-nas-1.sh');
+    expect(fileName('nas-1')).toBe('enroll-nas-1.sh');
+  });
+
+  it('the temporary identity (CA, cert, key, pending config) sits in its own labelled block 3', () => {
+    const blocks = script.split(/^(?=# ───── \d\. )/m).slice(1);
+    const files = (b: string) => [...b.matchAll(/base64 -d > \/etc\/nebula\/(\S+)/g)].map((x) => x[1]);
+    expect(files(blocks[2])).toEqual(['ca.crt', 'enroll.crt', 'enroll.key', 'enroll.yml']);
+    expect(blocks.filter((_, i) => i !== 2 && i !== 6).flatMap(files)).toEqual([]);
+    expect(files(blocks[6])).toEqual(['config.yml']);
   });
 
   it('robust: set -eu, umask 077, cleanup trap (throwaway files and pending Nebula removed)', () => {

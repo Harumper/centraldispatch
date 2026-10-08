@@ -20,7 +20,7 @@ const st = (state: string, throwaway: object | null = null) => ({ backendId: 'b1
 const CMD = "printf '%s' 'AAA' | base64 -d | sudo sh";
 const inMin = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 let sid = 0;
-const sess = (cmd = CMD, expiresAt = inMin(10)) => ({ sessionId: `s${++sid}`, pendingIp: '10.88.255.254', command: cmd, script: '#!/bin/sh\n# CentralDispatch VPN — enrollment', expiresAt });
+const sess = (cmd = CMD, expiresAt = inMin(10)) => ({ sessionId: `s${++sid}`, pendingIp: '10.88.255.254', command: cmd, script: '#!/bin/sh\n# CentralDispatch VPN — enrollment', fileName: 'enroll-nas.sh', expiresAt });
 beforeEach(async () => { vi.clearAllMocks(); useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never); await i18n.changeLanguage('en'); });
 
 describe('RemoteBackendWizard', () => {
@@ -90,7 +90,7 @@ describe('RemoteBackendWizard', () => {
     expect(screen.getByLabelText('Backend name *')).toHaveAttribute('aria-invalid', 'true');
     expect(toast.error).not.toHaveBeenCalled();
   });
-  it('« view the script » shows the readable script; expired (server) → relaunch gives a NEW script', async () => {
+  it('the readable script is shown; expired (server) → relaunch gives a NEW script', async () => {
     api.vpn.get.mockResolvedValue(ready);
     const first = sess(CMD, inMin(10));
     api.remote.enroll.mockResolvedValue({ backend: { id: 'b3', name: 'nas', host: '10.88.0.4' } });
@@ -104,7 +104,6 @@ describe('RemoteBackendWizard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Relaunch (new script)' }));
     expect(api.remote.throwaway).toHaveBeenCalledTimes(2);
     expect(await screen.findByTestId('throwaway-command')).toHaveTextContent('BBB');
-    await userEvent.click(screen.getByText('View the script'));
     expect(screen.getByTestId('throwaway-script-body')).toHaveTextContent('# CentralDispatch VPN — enrollment');
   });
 });

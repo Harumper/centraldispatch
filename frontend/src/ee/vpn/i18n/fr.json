@@ -140,12 +140,9 @@
   },
   "prerequisiteRemap": "Prérequis : votre box doit rediriger le port UDP externe {{publicPort}} vers le port {{listenPort}} de cet hôte, sinon les machines distantes ne pourront pas rejoindre le VPN.",
   "throwaway": {
-    "runIt": "Collez cette ligne dans un terminal sur la machine distante (elle exécute le script en root via sudo). Il installe Nebula (version épinglée, somme de contrôle vérifiée), rejoint le VPN en UDP avec une identité temporaire, génère la clé propre de la machine sur la machine, puis bascule sur son vrai certificat.",
+    "runIt": "Sur la machine distante : téléchargez le script et lancez « sudo sh {{file}} », ou copiez-le en entier et collez-le dans un shell root ouvert avec « sudo sh ». Il installe Nebula (version épinglée, somme de contrôle vérifiée), rejoint le VPN en UDP avec une identité temporaire, génère la clé propre de la machine sur la machine, puis bascule sur son vrai certificat.",
     "copyCommand": "Copier la ligne",
-    "copyScript": "Copier le script",
     "secretHint": "Cette ligne contient une identité temporaire valable 10 minutes et utilisable une seule fois : ne la partagez pas. La vraie clé privée de la machine est créée sur la machine et ne la quitte jamais.",
-    "viewScript": "Voir le script",
-    "scriptHint": "Exactement ce que la ligne exécute (sh POSIX). Vous pouvez aussi l'enregistrer dans un fichier et le lancer avec sudo sh.",
     "intro": "Générez le script d'enrôlement : une ligne à coller sur la machine, valable 10 minutes et utilisable une seule fois.",
     "generate": "Générer le script d'enrôlement",
     "relaunch": "Relancer (nouveau script)",
@@ -164,6 +161,13 @@
       "VPN_NOT_READY": "Activez d'abord le VPN (Réglages → VPN).",
       "NO_ENDPOINT": "Renseignez d'abord le point d'accès public du VPN (Réglages → VPN).",
       "generic": "Impossible de générer le script d'enrôlement."
-    }
+    },
+    "download": "Télécharger {{file}}",
+    "copyAll": "Copier tout",
+    "blocks": "Bloc par bloc",
+    "blocksHint": "Les 8 blocs peuvent aussi être lancés un par un, dans l'ordre, dans un même shell root (ouvert une fois avec « sudo sh »). En cas d'erreur, ce shell se ferme : recommencez au bloc 1.",
+    "copyBlock": "Copier le bloc {{n}}",
+    "oneLine": "Ligne unique encodée",
+    "oneLineHint": "Le même script, encodé en base64 sur une ligne qui se termine par « | sudo sh » — pratique si votre terminal gère mal les longs collages."
   }
 }
