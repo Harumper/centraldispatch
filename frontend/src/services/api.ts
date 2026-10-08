@@ -42,7 +42,13 @@ export const backendApi = {
   get: (id: string) => api.get(`/backends/${id}`),
   create: (data: Record<string, unknown>) => api.post('/backends', data),
   update: (id: string, data: Record<string, unknown>) => api.put(`/backends/${id}`, data),
-  delete: (id: string) => api.delete(`/backends/${id}`),
+  // A remote backend is deleted by the VPN module (it revokes the machine first): the core answers
+  // 409 REMOTE_BACKEND with the route to follow — same pattern as check, no import of the module.
+  delete: (id: string) => api.delete(`/backends/${id}`).catch((e: { response?: { status?: number; data?: { code?: string; route?: string } } }) => {
+    const r = e.response;
+    if (r?.status === 409 && r.data?.code === 'REMOTE_BACKEND' && r.data.route) return api.delete(r.data.route.replace(/^\/api/, ''));
+    throw e;
+  }),
   // A remote backend is checked by the VPN module: the core answers 409 REMOTE_BACKEND with the
   // route to follow (no import of the module here).
   check: (id: string) => api.post(`/backends/${id}/check`).catch((e: { response?: { status?: number; data?: { code?: string; route?: string } } }) => {

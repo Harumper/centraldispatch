@@ -11,6 +11,7 @@ import remoteBackends, { RemoteBackendError } from './remoteBackendService.js';
 import { MachineError } from './machineService.js';
 import throwaway, { ThrowawayError } from './throwawayService.js';
 import { throwawayResponse } from './throwawayResponse.js';
+import { UNINSTALL_COMMANDS } from './enrollCommand.js';
 import { RemoteBackendCreateSchema, RemoteTestSchema, remoteNameProblem } from './vpnSchemas.js';
 
 const router = Router();
@@ -85,9 +86,10 @@ router.post('/:id/cut', requirePermission('backends:write'), async (req, res) =>
 
 router.delete('/:id', requirePermission('backends:delete'), async (req, res) => {
   try {
-    await remoteBackends.remove(req.params.id);
+    await remoteBackends.remove(req.params.id); // refused (HAS_SERVICES) BEFORE any revocation
     await audit(req, AuditAction.DELETE, req.params.id, req.params.id);
-    res.json({ message: 'Remote backend deleted' });
+    // only now — revoked and deleted — the commands that remove Nebula from the machine (never before)
+    res.json({ message: 'Remote backend deleted', uninstallCommands: UNINSTALL_COMMANDS });
   } catch (e) { fail(res, e, 'Deleting the remote backend'); }
 });
 

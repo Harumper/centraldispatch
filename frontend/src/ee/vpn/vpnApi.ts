@@ -74,8 +74,6 @@ export interface RemoteState {
   revokedAt: string | null;
   /** Latest throwaway-identity enrollment session (v2; null = none). */
   throwaway: ThrowawayView | null;
-  /** Commands that remove Nebula from the machine — defined once, server-side (the install paths). */
-  uninstallCommands: string[];
 }
 
 /** Server view of a throwaway session: used = the machine got its real cert; superseded = relaunched. */
@@ -96,8 +94,6 @@ export interface RemotePortTest {
   reachable: boolean;
 }
 
-export interface BlockingService { id: string; name: string; archived: boolean }
-
 export const remoteApi = {
   /** Creates the backend (pending); the admin then generates its enrollment script (throwaway). */
   enroll: (body: { name: string; description?: string | null }): Promise<{ backend: { id: string; name: string; host: string } }> =>
@@ -108,5 +104,4 @@ export const remoteApi = {
   check: (id: string): Promise<RemoteState> => api.post(`/vpn/backends/${id}/check`).then((r) => r.data),
   test: (id: string, port: number): Promise<RemotePortTest> => api.post(`/vpn/backends/${id}/test`, { port }).then((r) => r.data),
   cut: (id: string): Promise<RemoteState> => api.post(`/vpn/backends/${id}/cut`).then((r) => r.data),
-  remove: (id: string): Promise<void> => api.delete(`/vpn/backends/${id}`).then(() => undefined),
 };

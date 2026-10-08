@@ -97,10 +97,10 @@
     "dangerZone": "Danger zone",
     "deleteTitle": "Delete this backend",
     "deleteDescription": "Once deleted, this backend cannot be recovered. Its URL can be re-added later.",
-    "stillInUse_one": "Detach this backend from the {{count}} service still using it before deleting.",
-    "stillInUse_other": "Detach this backend from all {{count}} services before deleting.",
-    "remoteDelete": "This remote backend is deleted from its VPN tab (its VPN access is revoked first).",
-    "openVpnTab": "Open the VPN tab"
+    "usedBy_one": "Still used by this service — detach it first:",
+    "usedBy_other": "Still used by these {{count}} services — detach them first:",
+    "machineTitle": "To do on the machine",
+    "machineIntro": "The backend is deleted. Run these commands on its machine to clean it up — CentralDispatch has no access to it (already root? drop « sudo »). They are shown only now: copy them before closing."
   },
   "confirmDelete": {
     "title": "Delete backend",

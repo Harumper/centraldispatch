@@ -69,7 +69,6 @@
     "started": "VPN service started",
     "stopped": "VPN service stopped"
   },
-  "copy": "Copy",
   "copied": "Copied to the clipboard",
   "state": {
     "PENDING": "Waiting for the machine",
@@ -121,17 +120,7 @@
     "cutTitle": "Cut the VPN access of this backend?",
     "cutMessage": "The machine's certificate is refused immediately: the backend becomes unreachable and its services fail. This cannot be undone — create the backend again to bring it back.",
     "cutDone": "VPN access cut",
-    "delete": "Delete the backend",
-    "deleteHelp": "Revokes the machine's VPN access first, then deletes the backend.",
-    "deleted": "Remote backend deleted",
-    "blocked": "Still used by these services:",
-    "archived": "(archived)",
-    "blockedHint": "Detach it from these services first — or cut its VPN access if it is urgent.",
-    "blockedArchivedHint": "An archived service still holds its link until it is purged (Services → archived). Detach or purge it first — or cut the VPN access if it is urgent.",
-    "certNotIssued": "not issued yet",
-    "uninstallRevoke": "Deleting revokes the machine immediately: it loses its VPN access. Until Nebula is removed from it, it keeps retrying in a loop (every refused attempt is logged by the VPN service).",
-    "uninstallIntro": "Run these commands on the machine to remove Nebula cleanly — CentralDispatch has no access to it (already root? drop « sudo »).",
-    "confirmDelete": "Confirm deletion"
+    "certNotIssued": "not issued yet"
   },
   "endpointCheck": {
     "ok": "{{host}} resolves to your public IP ({{publicIp}}). Remember to forward the UDP port to this host.",

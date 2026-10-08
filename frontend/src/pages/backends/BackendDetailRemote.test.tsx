@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** VPN F2 — backend detail: a VPN tab only for a remote backend (module on); its delete lives there. */
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+/**
+ * Backend detail — ONE delete, in « Advanced », for every backend (local or remote); hard block while
+ * a service is attached (the services listed, each opening its page); a remote backend's uninstall
+ * commands appear only AFTER the delete succeeded. The VPN tab exists only for a remote backend.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -10,32 +14,90 @@ import { ConfirmProvider } from '../../components/ConfirmModal';
 import BackendDetail from './BackendDetail';
 
 const state = vi.hoisted(() => ({ backend: {} as Record<string, unknown>, vpn: true }));
-vi.mock('../../services/api', () => ({ backendApi: { get: async () => ({ data: state.backend }), update: vi.fn(), check: vi.fn(), delete: vi.fn() } }));
+const del = vi.hoisted(() => vi.fn());
+vi.mock('../../services/api', () => ({ backendApi: { get: async () => ({ data: state.backend }), update: vi.fn(), check: vi.fn(), delete: del } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: state.vpn }) }));
 vi.mock('../../eeModules', () => ({ eeLazy: () => ({ backendId }: { backendId: string }) => <div>vpn-panel {backendId}</div>, isEeAvailable: () => true }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('../../components/Gate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
 const base = { id: 'b1', name: 'nas', host: '10.88.0.2', tags: [], reachable: false, lastCheckedAt: null, createdAt: '', updatedAt: '', services: [] };
+const remote = { ...base, meshNodeId: 'm1', meshNode: { id: 'm1', name: 'nas', status: 'ACTIVE' } };
+const attached = [{ id: 'j1', port: 8080, protocol: 'http', weight: 1, service: { id: 's1', name: 'files' } }, { id: 'j2', port: 9000, protocol: 'http', weight: 1, service: { id: 's2', name: 'wiki' } }];
+const UNINSTALL = ['sudo systemctl disable --now nebula', 'sudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service', 'sudo systemctl daemon-reload'];
 const renderPage = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ConfirmProvider><MemoryRouter initialEntries={['/backends/b1']}><Routes><Route path="/backends/:id" element={<BackendDetail />} /></Routes></MemoryRouter></ConfirmProvider>
+    <ConfirmProvider><MemoryRouter initialEntries={['/backends/b1']}><Routes>
+      <Route path="/backends/:id" element={<BackendDetail />} />
+      <Route path="/backends" element={<div>backend-list</div>} />
+      <Route path="/services/:id" element={<div>service-page</div>} />
+    </Routes></MemoryRouter></ConfirmProvider>
   </QueryClientProvider>,
 );
+const openAdvanced = async () => { await screen.findByTestId('backend-location'); await userEvent.click(screen.getByRole('tab', { name: /Advanced/ })); };
+beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); state.vpn = true; });
 
-describe('BackendDetail — remote backend', () => {
-  it('remote + module on: VPN tab with the panel; Advanced points to it instead of a delete button; host not editable', async () => {
-    await i18n.changeLanguage('en'); state.vpn = true;
-    state.backend = { ...base, meshNodeId: 'm1', meshNode: { id: 'm1', name: 'nas', status: 'PENDING' } };
-    renderPage();
-    expect(await screen.findByTestId('backend-location')).toHaveTextContent('VPN · waiting');
-    await userEvent.click(screen.getByRole('tab', { name: /Advanced/ }));
-    expect(screen.getByTestId('remote-delete-hint')).toHaveTextContent('deleted from its VPN tab');
-    expect(screen.queryByRole('button', { name: /Delete backend/ })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Open the VPN tab' }));
+describe('BackendDetail — one delete, in Advanced', () => {
+  it('remote backend with services attached: delete BLOCKED, the services listed by name, each opening its page', async () => {
+    state.backend = { ...remote, services: attached };
+    renderPage(); await openAdvanced();
+    expect(screen.getByRole('button', { name: /Delete backend/ })).toBeDisabled();
+    const blocked = screen.getByTestId('delete-blocked');
+    expect(blocked).toHaveTextContent('Still used by these 2 services — detach them first:');
+    expect(blocked).toHaveTextContent('files (:8080)'); expect(blocked).toHaveTextContent('wiki (:9000)');
+    expect(screen.queryByText(/VPN tab/)).toBeNull();
+    await userEvent.click(within(blocked).getByRole('button', { name: /files/ }));
+    expect(await screen.findByText('service-page')).toBeInTheDocument();
+  });
+  it('local backend with a service attached: the same block (list by name replaces the old counter)', async () => {
+    state.backend = { ...base, host: '10.0.20.5', meshNodeId: null, services: [attached[0]] };
+    renderPage(); await openAdvanced();
+    expect(screen.getByRole('button', { name: /Delete backend/ })).toBeDisabled();
+    expect(screen.getByTestId('delete-blocked')).toHaveTextContent('Still used by this service — detach it first:');
+    expect(screen.getByTestId('delete-blocked')).toHaveTextContent('files (:8080)');
+  });
+  it('remote backend, no service: same button + confirmation; the uninstall commands appear only AFTER the delete succeeded', async () => {
+    state.backend = remote;
+    let resolve!: (v: unknown) => void;
+    del.mockReturnValue(new Promise((r) => { resolve = r; }));
+    renderPage(); await openAdvanced();
+    await userEvent.click(screen.getByRole('button', { name: /Delete backend/ }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('b1'));
+    expect(screen.queryByTestId('commands-dialog')).toBeNull(); // not before the delete answered
+    resolve({ data: { message: 'Remote backend deleted', uninstallCommands: UNINSTALL } });
+    const dialog = await screen.findByTestId('commands-dialog');
+    expect(dialog).toHaveTextContent('To do on the machine');
+    expect(screen.getByTestId('commands-dialog-commands').textContent).toBe(UNINSTALL.join('\n'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('backend-list')).toBeInTheDocument();
+  });
+  it('a refused delete (services attached server-side) never shows the commands', async () => {
+    state.backend = remote;
+    del.mockRejectedValue({ response: { status: 409, data: { error: 'Still used', code: 'HAS_SERVICES' } } });
+    renderPage(); await openAdvanced();
+    await userEvent.click(screen.getByRole('button', { name: /Delete backend/ }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(del).toHaveBeenCalled());
+    expect(screen.queryByTestId('commands-dialog')).toBeNull();
+    expect(screen.queryByText('backend-list')).toBeNull();
+  });
+  it('local backend, no service: deleted, no machine commands, back to the list', async () => {
+    state.backend = { ...base, host: '10.0.20.5', meshNodeId: null };
+    del.mockResolvedValue({ data: { message: 'Backend deleted' } });
+    renderPage(); await openAdvanced();
+    await userEvent.click(screen.getByRole('button', { name: /Delete backend/ }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('backend-list')).toBeInTheDocument();
+    expect(screen.queryByTestId('commands-dialog')).toBeNull();
+  });
+  it('VPN tab: only for a remote backend (module on)', async () => {
+    state.backend = remote; renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'VPN' }));
     expect(await screen.findByText('vpn-panel b1')).toBeInTheDocument();
   });
   it('local backend: no VPN tab (unchanged)', async () => {
-    state.vpn = true; state.backend = { ...base, host: '10.0.20.5', meshNodeId: null };
+    state.backend = { ...base, host: '10.0.20.5', meshNodeId: null };
     renderPage();
     await screen.findByTestId('backend-location');
     expect(screen.queryByRole('tab', { name: 'VPN' })).toBeNull();

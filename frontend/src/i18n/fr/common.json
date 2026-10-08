@@ -150,5 +150,7 @@
     "manual": "Votre navigateur a bloqué la copie (page non servie en HTTPS) : sélectionnez le texte puis Ctrl+C (⌘C sur Mac).",
     "manualSelected": "Votre navigateur a bloqué la copie (page non servie en HTTPS) : le texte est sélectionné — appuyez sur Ctrl+C (⌘C sur Mac).",
     "manualShort": "Copiez manuellement (Ctrl+C / ⌘C)"
-  }
+  },
+  "copy": "Copier",
+  "copied": "Copié dans le presse-papiers"
 }

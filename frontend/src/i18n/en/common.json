@@ -150,5 +150,7 @@
     "manual": "Your browser blocked the copy (page not served over HTTPS): select the text and press Ctrl+C (⌘C on Mac).",
     "manualSelected": "Your browser blocked the copy (page not served over HTTPS): the text is selected — press Ctrl+C (⌘C on Mac).",
     "manualShort": "Copy manually (Ctrl+C / ⌘C)"
-  }
+  },
+  "copy": "Copy",
+  "copied": "Copied to the clipboard"
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
-/** VPN F2 + v2 — VPN tab of a remote backend: live state, throwaway enrollment while pending, cut access (confirm), delete IN PLACE with the uninstall commands, HAS_SERVICES names + « (archived) ». */
+/** VPN tab of a remote backend: live state, throwaway enrollment while pending, cut access (confirm) — its only destructive action (delete lives in « Avancé »). */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,15 +9,12 @@ import { useAuthStore } from '../../stores/authStore';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import RemoteBackendPanel from './RemoteBackendPanel';
 
-const api = vi.hoisted(() => ({ state: vi.fn(), check: vi.fn(), cut: vi.fn(), remove: vi.fn(), throwaway: vi.fn() }));
+const api = vi.hoisted(() => ({ state: vi.fn(), check: vi.fn(), cut: vi.fn(), throwaway: vi.fn() }));
 vi.mock('./vpnApi', () => ({ remoteApi: api }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../components/Gate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-const onDeleted = vi.fn();
-/** As served by the API (backend enrollCommand.ts UNINSTALL_COMMANDS) — the panel renders them, it defines none. */
-const UNINSTALL = ['sudo systemctl disable --now nebula', 'sudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service', 'sudo systemctl daemon-reload'];
-const st = (state: string, extra = {}) => ({ backendId: 'b1', state, meshIp: '10.88.0.2', lastSeenAt: '2026-10-09T08:00:00Z', certExpiresAt: '2027-10-09T00:00:00Z', revokedAt: null, uninstallCommands: UNINSTALL, ...extra });
-const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConfirmProvider><RemoteBackendPanel backendId="b1" onDeleted={onDeleted} /></ConfirmProvider></QueryClientProvider>);
+const st = (state: string, extra = {}) => ({ backendId: 'b1', state, meshIp: '10.88.0.2', lastSeenAt: '2026-10-09T08:00:00Z', certExpiresAt: '2027-10-09T00:00:00Z', revokedAt: null, ...extra });
+const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConfirmProvider><RemoteBackendPanel backendId="b1" /></ConfirmProvider></QueryClientProvider>);
 beforeEach(async () => { vi.clearAllMocks(); useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never); await i18n.changeLanguage('fr'); });
 
 describe('RemoteBackendPanel', () => {
@@ -66,50 +63,11 @@ describe('RemoteBackendPanel', () => {
     expect(await screen.findByText('Accès coupé', { selector: '[data-testid="remote-state"]' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "Couper l'accès VPN" })).toBeDisabled();
   });
-  it('delete: the section changes IN PLACE (no modal) to the uninstall commands + confirmation; Cancel goes back', async () => {
+  it('its ONLY destructive action is « Couper l\'accès VPN » — deleting the backend lives in « Avancé »', async () => {
     api.state.mockResolvedValue(st('ACTIVE'));
     renderIt();
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    const confirmBox = screen.getByTestId('remote-delete-confirm');
-    expect(screen.getByTestId('remote-uninstall-commands').textContent).toBe(
-      'sudo systemctl disable --now nebula\nsudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service\nsudo systemctl daemon-reload');
-    expect(confirmBox).toHaveTextContent('retente en boucle');
-    expect(api.remove).not.toHaveBeenCalled();
-    await userEvent.click(within(confirmBox).getByRole('button', { name: 'Annuler' }));
-    expect(screen.queryByTestId('remote-delete-confirm')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Supprimer le backend' })).toBeInTheDocument();
-  });
-  it('the copy button copies the three commands', async () => {
-    const writeText = vi.fn(async () => undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
-    api.state.mockResolvedValue(st('ACTIVE'));
-    renderIt();
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
-    await userEvent.click(within(screen.getByTestId('remote-delete-confirm')).getByRole('button', { name: 'Copier' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('sudo systemctl daemon-reload')));
-  });
-  it('delete blocked: lists the services and flags an archived one, with the archived hint; back to normal', async () => {
-    api.state.mockResolvedValue(st('ACTIVE'));
-    api.remove.mockRejectedValue({ response: { data: { code: 'HAS_SERVICES', services: [{ id: 's1', name: 'files (:8080)', archived: false }, { id: 's2', name: 'old (:9000)', archived: true }] } } });
-    renderIt();
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }));
-    const box = await screen.findByTestId('remote-blocking');
-    expect(box).toHaveTextContent('files (:8080)');
-    expect(box).toHaveTextContent('old (:9000) (archivé)');
-    expect(box).toHaveTextContent('Services → archivés');
-    expect(screen.queryByTestId('remote-delete-confirm')).toBeNull();
-    expect(onDeleted).not.toHaveBeenCalled();
-  });
-  it('confirm → DELETE (revoke + delete) → onDeleted', async () => {
-    api.state.mockResolvedValue(st('PENDING'));
-    api.remove.mockResolvedValue(undefined);
-    renderIt();
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le backend' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }));
-    await waitFor(() => expect(api.remove).toHaveBeenCalledWith('b1'));
-    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+    expect(await screen.findByRole('button', { name: "Couper l'accès VPN" })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull();
+    expect(screen.queryByText(/systemctl/)).toBeNull(); // no uninstall command shown here, ever
   });
 });

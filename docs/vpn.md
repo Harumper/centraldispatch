@@ -145,7 +145,7 @@ working at once.
 
 You can leave the wizard at any time after step 2 — **Finish without waiting**: the backend
 already exists, shows *VPN · waiting*, turns *VPN · connected* as soon as the machine joins,
-and can be deleted from its **VPN** tab. While it waits, that tab shows the state of the last
+and can be deleted from its **Advanced** tab. While it waits, its **VPN** tab shows the state of the last
 script (waiting with its countdown, expired, used) and can **generate** a new one. A script is
 shown only once, when it is generated: if you no longer have it, relaunch.
 
@@ -197,21 +197,23 @@ certificate expiry, with a **Check now** button.
 
 ## Cut access, delete
 
-Both live in the backend's **VPN** tab.
-
-- **Cut VPN access** — the emergency action. The machine's certificate is refused
+- **Cut VPN access** — in the backend's **VPN** tab, its only destructive action: the emergency
+  switch. The machine's certificate is refused
   immediately (within about a second); the backend **stays**, marked *access cut*, and the
   services using it fail visibly. No need to detach it from its services first. This cannot
   be undone: create a new remote backend to bring the machine back.
-- **Delete the backend** — revokes the machine's access first, then deletes the backend.
-  It is refused while services still use it — including **archived** services, which keep
-  their link until they are purged (Services → archived). Detach or purge them first, or cut
-  the access if it is urgent.
+- **Delete the backend** — in the backend's **Advanced** tab, like any backend. It is blocked
+  while services still use it — they are listed there, each opening its page; that includes
+  **archived** services, which keep their link until they are purged (Services → archived).
+  Detach or purge them first, or cut the access if it is urgent. The deletion revokes the
+  machine's access, then removes the backend; **only then** a dialog shows the commands that
+  remove Nebula from the machine (copy them: they are shown once — they are also below).
 
 A revoked certificate stays refused for good, even after the backend is deleted.
 
-**Then remove Nebula from the machine.** A machine whose access was cut keeps trying to
-connect (every attempt is refused and logged by the VPN service), so uninstall it:
+**Then remove Nebula from the machine.** A machine whose access was cut or whose backend was
+deleted keeps trying to connect (every attempt is refused and logged by the VPN service), so
+uninstall it:
 
 ```bash
 sudo systemctl disable --now nebula

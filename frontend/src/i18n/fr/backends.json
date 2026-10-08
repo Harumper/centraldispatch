@@ -97,10 +97,10 @@
     "dangerZone": "Zone dangereuse",
     "deleteTitle": "Supprimer ce backend",
     "deleteDescription": "Une fois supprimé, ce backend ne peut pas être récupéré. Son URL pourra être recréée plus tard.",
-    "stillInUse_one": "Détachez ce backend du {{count}} service qui l'utilise encore avant de le supprimer.",
-    "stillInUse_other": "Détachez ce backend des {{count}} services qui l'utilisent encore avant de le supprimer.",
-    "remoteDelete": "Ce backend distant se supprime depuis son onglet VPN (son accès VPN est d'abord révoqué).",
-    "openVpnTab": "Ouvrir l'onglet VPN"
+    "usedBy_one": "Encore utilisé par ce service — détachez-le d'abord :",
+    "usedBy_other": "Encore utilisé par ces {{count}} services — détachez-les d'abord :",
+    "machineTitle": "À faire sur la machine",
+    "machineIntro": "Le backend est supprimé. Exécutez ces commandes sur sa machine pour la nettoyer — CentralDispatch n'y a pas accès (déjà root ? retirez « sudo »). Elles ne s'affichent que maintenant : copiez-les avant de fermer."
   },
   "confirmDelete": {
     "title": "Supprimer le backend",

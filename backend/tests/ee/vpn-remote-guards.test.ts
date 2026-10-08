@@ -18,7 +18,7 @@ jest.unstable_mockModule('../../src/ee/vpn/remoteBackendService.js', () => ({
     check: async (id: string) => ({ backendId: id, state: 'ACTIVE' }),
     test: async () => ({ joined: true, reachable: true }),
     cut: async (id: string) => ({ backendId: id, state: 'REVOKED' }),
-    remove: async () => { throw new RemoteBackendError('HAS_SERVICES', [{ id: 's1', name: 'files (:8080)' }]); },
+    remove: async (id: string) => { if (id !== 'free') throw new RemoteBackendError('HAS_SERVICES', [{ id: 's1', name: 'files (:8080)' }]); },
   },
 }));
 jest.unstable_mockModule('../../src/ee/vpn/machineService.js', () => ({ MachineError }));
@@ -37,6 +37,7 @@ jest.unstable_mockModule('../../src/utils/audit.js', () => ({ logAudit: async ()
 const rows: Record<string, Record<string, unknown>> = {
   remote: { id: 'remote', name: 'nas', host: '10.88.0.2', meshNodeId: 'n1', services: [] },
   lan: { id: 'lan', name: 'nas-lan', host: '10.0.20.5', meshNodeId: null, services: [] },
+  'lan-used': { id: 'lan-used', name: 'web-lan', host: '10.0.20.6', meshNodeId: null, services: [{ port: 8080, service: { id: 's9', name: 'site' } }] },
 };
 const sweepWhere: unknown[] = [];
 jest.unstable_mockModule('../../src/config/database.js', () => ({ default: {
@@ -75,6 +76,11 @@ describe('/api/vpn/backends', () => {
     expect((await request(app).get('/vpnb/lan').expect(409)).body.code).toBe('NOT_REMOTE');
     const del = await request(app).delete('/vpnb/remote').expect(409);
     expect(del.body).toMatchObject({ code: 'HAS_SERVICES', services: [{ name: 'files (:8080)' }], hint: expect.stringContaining('cut its VPN access') });
+    expect(del.body.uninstallCommands).toBeUndefined(); // refused → NO uninstall commands (the machine must keep Nebula)
+  });
+  it('delete succeeded (revoked + deleted) → only then the uninstall commands', async () => {
+    const r = await request(app).delete('/vpnb/free').expect(200);
+    expect(r.body).toEqual({ message: 'Remote backend deleted', uninstallCommands: ['sudo systemctl disable --now nebula', 'sudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service', 'sudo systemctl daemon-reload'] });
   });
   it('state / check / cut / port test', async () => {
     expect((await request(app).get('/vpnb/remote').expect(200)).body.state).toBe('PENDING');
@@ -90,6 +96,10 @@ describe('core guards (no import of the module)', () => {
     const r = await request(app).delete('/backends/remote').expect(409);
     expect(r.body).toEqual({ error: expect.any(String), code: 'REMOTE_BACKEND', route: '/api/vpn/backends/remote' });
     await request(app).delete('/backends/lan').expect(200);
+  });
+  it('DELETE /api/backends/:id on a LAN backend still used by a service → 409 listing the services (same guard as remote)', async () => {
+    const r = await request(app).delete('/backends/lan-used').expect(409);
+    expect(JSON.stringify(r.body)).toContain('site (:8080)');
   });
   it('manual check on a remote backend → 409 to the module check (checkHost is IP-blind)', async () => {
     expect((await request(app).post('/backends/remote/check').expect(409)).body).toMatchObject({ code: 'REMOTE_BACKEND', route: '/api/vpn/backends/remote/check' });

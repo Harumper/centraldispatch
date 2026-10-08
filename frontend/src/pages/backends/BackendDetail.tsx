@@ -17,13 +17,14 @@ import BackendGeneralTab from './GeneralTab';
 import BackendUsageTab from './UsageTab';
 import BackendHealthTab from './HealthTab';
 import BackendAdvancedTab from './AdvancedTab';
+import CommandsDialog from '../../components/CommandsDialog';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
 
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
-const RemoteBackendPanel = eeLazy<{ backendId: string; onDeleted: () => void }>('vpn', 'RemoteBackendPanel');
+const RemoteBackendPanel = eeLazy<{ backendId: string }>('vpn', 'RemoteBackendPanel');
 
 type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn';
 
@@ -65,9 +66,16 @@ export default function BackendDetail() {
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('backends:toasts.checkFailed')),
   });
 
+  /** Commands the server returned with a successful delete (remote backend: remove Nebula from its machine). */
+  const [machineCommands, setMachineCommands] = useState<string[] | null>(null);
+  const leave = () => { refresh(); navigate('/backends'); };
   const deleteMutation = useMutation({
     mutationFn: () => backendApi.delete(id!),
-    onSuccess: () => { toast.success(t('backends:toasts.deleted')); refresh(); navigate('/backends'); },
+    onSuccess: (res: { data?: { uninstallCommands?: string[] } }) => {
+      toast.success(t('backends:toasts.deleted'));
+      // shown only AFTER the delete succeeded (revoked + removed) — never before
+      if (res.data?.uninstallCommands?.length) setMachineCommands(res.data.uninstallCommands); else leave();
+    },
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('backends:toasts.deleteFailed')),
   });
 
@@ -130,11 +138,14 @@ export default function BackendDetail() {
       )}
       {activeTab === 'usage' && <BackendUsageTab backend={backend} />}
       {activeTab === 'health' && <BackendHealthTab backend={backend} onCheck={() => checkMutation.mutate()} isChecking={checkMutation.isPending} />}
-      {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} onOpenVpn={remote ? () => setActiveTab('vpn') : undefined} />}
+      {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
       {activeTab === 'vpn' && remote && (
         <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
-          <RemoteBackendPanel backendId={backend.id} onDeleted={() => navigate('/backends')} />
+          <RemoteBackendPanel backendId={backend.id} />
         </Suspense>
+      )}
+      {machineCommands && (
+        <CommandsDialog title={t('backends:advanced.machineTitle')} intro={t('backends:advanced.machineIntro')} commands={machineCommands} onClose={leave} />
       )}
     </DetailLayout>
   );

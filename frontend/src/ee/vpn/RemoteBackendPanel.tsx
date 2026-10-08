@@ -2,7 +2,8 @@
 /**
  * Backend detail → VPN tab of a REMOTE backend (VPN module, lazy): live state of its machine
  * (pending / connected / access cut), the throwaway-enrollment script while it waits, emergency
- * « cut VPN access » (keeps the backend), and deletion in place (RemoteDeleteSection).
+ * « cut VPN access » (keeps the backend) — its ONLY destructive action. Deleting the backend lives in
+ * the core « Advanced » tab, like any backend (the VPN module revokes the machine along the way).
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -12,14 +13,13 @@ import Gate from '../../components/Gate';
 import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
 import { remoteApi, type VpnState } from './vpnApi';
-import RemoteDeleteSection from './RemoteDeleteSection';
 import ThrowawayEnrollment from './ThrowawayEnrollment';
 
 const STATE_STYLE: Record<VpnState, string> = {
   PENDING: 'bg-amber-500/20 text-amber-300', ACTIVE: 'bg-green-500/20 text-green-300', REVOKED: 'bg-red-500/20 text-red-300',
 };
 
-export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId: string; onDeleted: () => void }) {
+export default function RemoteBackendPanel({ backendId }: { backendId: string }) {
   const { t } = useTranslation(['vpn', 'common']);
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -75,9 +75,6 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
             <NoSymbolIcon className="h-4 w-4" />{t('vpn:panel.cut')}
           </button>
         </div>
-      </Gate>
-      <Gate permission="backends:delete">
-        <RemoteDeleteSection backendId={backendId} uninstallCommands={s.uninstallCommands} onDeleted={() => { refresh(); onDeleted(); }} />
       </Gate>
     </div>
   );
