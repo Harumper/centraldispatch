@@ -10,6 +10,7 @@ import { writeFileSync, mkdtempSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import { buildThrowawayScript, buildThrowawayCommand, fileName } from '../../src/ee/vpn/enrollScript.js';
+import { UNINSTALL_COMMANDS } from '../../src/ee/vpn/enrollCommand.js';
 
 const m = {
   sessionId: 's1', nodeName: 'nas-1', pendingIp: '10.88.255.254', expiresAt: new Date('2026-10-13T10:10:00Z'),
@@ -101,6 +102,20 @@ describe('throwaway enrollment script', () => {
     const evil = buildThrowawayScript({ ...m, nodeName: 'x"; reboot; "', lighthouseIp: '10.88.0.1;id', endpoint: 'h$(id):1', nonce: "a';id;'" });
     expect(evil).toContain('enrollment of "xreboot"');
     expect(evil).not.toMatch(/; reboot|;id|\$\(id\)|a';/);
+  });
+
+  it('the uninstall commands remove EVERYTHING the script installs (no residue): every path it writes is covered', () => {
+    const written = new Set([
+      ...[...script.matchAll(/^\s*install -m \d+ \S+ (\/\S+)/gm)].map((m) => m[1]),
+      ...[...script.matchAll(/>\s*(\/(?:etc|usr|opt|var)\/[^\s<>;]+)/g)].map((m) => m[1]),
+      ...[...script.matchAll(/mkdir -p (\/\S+)/g)].map((m) => m[1]),
+    ]);
+    expect([...written].sort()).toEqual(expect.arrayContaining(['/etc/nebula', '/etc/nebula/host.crt', '/etc/nebula/config.yml', '/etc/systemd/system/nebula.service', '/usr/local/bin/nebula']));
+    const removed = UNINSTALL_COMMANDS.find((c) => c.startsWith('sudo rm -rf '))!.split(' ').slice(3);
+    expect([...written].filter((p) => !removed.some((r) => p === r || p.startsWith(`${r}/`)))).toEqual([]);
+    // the service is enabled by the script → disabled (stopped, wants-symlink removed) before the unit goes; then systemd reloads
+    expect(script).toMatch(/^systemctl enable nebula/m);
+    expect(UNINSTALL_COMMANDS).toEqual(['sudo systemctl disable --now nebula', 'sudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service', 'sudo systemctl daemon-reload']);
   });
 
   it('the paste line is the same script, base64, through sudo', () => {

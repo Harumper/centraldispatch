@@ -13,17 +13,11 @@ import { TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import CopyButton from '../../components/CopyButton';
 import { remoteApi, type BlockingService } from './vpnApi';
 
-/** The exact paths the install script writes (enrollCommand.ts): binary, /etc/nebula, the systemd unit. */
-const UNINSTALL_COMMANDS = [
-  'sudo systemctl disable --now nebula',
-  'sudo rm -rf /etc/nebula /usr/local/bin/nebula /etc/systemd/system/nebula.service',
-  'sudo systemctl daemon-reload',
-];
-
 type DeleteError = { response?: { data?: { code?: string; services?: BlockingService[] } } };
 const DANGER_BTN = 'inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white disabled:opacity-50';
 
-export default function RemoteDeleteSection({ backendId, onDeleted }: { backendId: string; onDeleted: () => void }) {
+/** `uninstallCommands` come from the server (RemoteState): one definition, derived from the install paths. */
+export default function RemoteDeleteSection({ backendId, uninstallCommands, onDeleted }: { backendId: string; uninstallCommands: string[]; onDeleted: () => void }) {
   const { t } = useTranslation(['vpn', 'common']);
   const [confirming, setConfirming] = useState(false);
   const [blocking, setBlocking] = useState<BlockingService[] | null>(null);
@@ -36,7 +30,7 @@ export default function RemoteDeleteSection({ backendId, onDeleted }: { backendI
       else toast.error(t('vpn:remote.errors.generic'));
     },
   });
-  const commands = UNINSTALL_COMMANDS.join('\n');
+  const commands = uninstallCommands.join('\n');
   const commandsRef = useRef<HTMLPreElement>(null);
 
   return (

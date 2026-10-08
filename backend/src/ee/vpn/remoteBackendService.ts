@@ -11,6 +11,7 @@ import { checkTcpConnection } from '../../routes/services/healthCheck.js';
 import machineService, { STATE_ERROR, type Probe } from './machineService.js';
 import { probeMachine } from './machineProbe.js';
 import throwaway, { type ThrowawayView } from './throwawayService.js';
+import { UNINSTALL_COMMANDS } from './enrollCommand.js';
 
 export type RemoteErrorCode = 'NOT_FOUND' | 'NOT_REMOTE' | 'NAME_TAKEN' | 'HAS_SERVICES';
 export class RemoteBackendError extends Error {
@@ -27,6 +28,8 @@ export interface RemoteState {
   revokedAt: Date | null;
   /** Latest throwaway-identity enrollment session (v2; null = none). */
   throwaway: ThrowawayView | null;
+  /** The commands that remove Nebula from the machine (enrollCommand.ts, the install paths). */
+  uninstallCommands: readonly string[];
 }
 
 export type PortCheck = (host: string, port: number) => Promise<{ online: boolean; responseTime: number | null }>;
@@ -42,7 +45,7 @@ async function remoteOf(backendId: string) {
 type NodeRow = { id: string; name: string; status: VpnState; meshIp: string; lastSeenAt: Date | null; certExpiresAt: Date | null; revokedAt: Date | null };
 const toState = async (backendId: string, n: NodeRow): Promise<RemoteState> =>
   ({ backendId, state: n.status, meshIp: n.meshIp, lastSeenAt: n.lastSeenAt, certExpiresAt: n.certExpiresAt, revokedAt: n.revokedAt,
-    throwaway: await throwaway.latest(n.id) });
+    throwaway: await throwaway.latest(n.id), uninstallCommands: UNINSTALL_COMMANDS });
 
 class RemoteBackendService {
   /** Enroll: address, then MeshNode AND Backend together (pending); the admin then generates the throwaway-enrollment script. */

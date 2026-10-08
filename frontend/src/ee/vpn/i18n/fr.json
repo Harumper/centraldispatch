@@ -127,7 +127,7 @@
     "blockedArchivedHint": "Un service archivé garde son lien tant qu'il n'est pas purgé (Services → archivés). Détachez-le ou purgez-le d'abord — ou coupez l'accès VPN si c'est urgent.",
     "certNotIssued": "pas encore émis",
     "uninstallRevoke": "La suppression révoque la machine immédiatement : elle perd son accès VPN. Tant que Nebula n'y est pas désinstallé, elle retente en boucle (chaque tentative refusée est journalisée par le service VPN).",
-    "uninstallIntro": "Exécutez ces commandes sur la machine pour retirer Nebula proprement — CentralDispatch n'y a pas accès (en root, sans sudo).",
+    "uninstallIntro": "Exécutez ces commandes sur la machine pour retirer Nebula proprement — CentralDispatch n'y a pas accès (déjà root ? retirez « sudo »).",
     "confirmDelete": "Confirmer la suppression"
   },
   "endpointCheck": {

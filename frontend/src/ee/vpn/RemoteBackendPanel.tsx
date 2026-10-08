@@ -77,7 +77,7 @@ export default function RemoteBackendPanel({ backendId, onDeleted }: { backendId
         </div>
       </Gate>
       <Gate permission="backends:delete">
-        <RemoteDeleteSection backendId={backendId} onDeleted={() => { refresh(); onDeleted(); }} />
+        <RemoteDeleteSection backendId={backendId} uninstallCommands={s.uninstallCommands} onDeleted={() => { refresh(); onDeleted(); }} />
       </Gate>
     </div>
   );

@@ -64,6 +64,7 @@ describe('enroll', () => {
     expect(nodes[0]).toMatchObject({ name: 'nas-site-b', meshIp: '10.88.0.2', status: 'PENDING' });
     expect(nodes[0].certFingerprint).toBeUndefined();
     expect((await remote.state(r.backend.id)).throwaway).toBeNull();
+    expect((await remote.state(r.backend.id)).uninstallCommands).toContain('sudo systemctl disable --now nebula');
   });
   it('refuses a taken name (backend or machine) and a VPN not ready', async () => {
     await enroll('a');

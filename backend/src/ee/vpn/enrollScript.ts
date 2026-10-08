@@ -11,7 +11,7 @@
  * root shell (state lives in shell variables; the last block cleans up).
  */
 import { buildMachineConfig } from './machineConfig.js';
-import { NEBULA_INSTALL, SYSTEMD_UNIT } from './enrollCommand.js';
+import { NEBULA_INSTALL, SYSTEMD_UNIT, NEBULA_BIN } from './enrollCommand.js';
 import { NEBULA_VERSION } from './vpnConstants.js';
 import type { ThrowawayMaterials } from './throwawayService.js';
 
@@ -78,7 +78,7 @@ if systemctl is-active --quiet nebula 2>/dev/null; then
   systemctl stop nebula; STOPPED=1 # another, older enrollment: replaced below (restored if this one fails)
 fi
 echo "Joining the VPN with the enrollment identity (UDP ${endpoint})..."
-/usr/local/bin/nebula -config /etc/nebula/enroll.yml </dev/null >"$TMP/pending.log" 2>&1 &
+${NEBULA_BIN} -config /etc/nebula/enroll.yml </dev/null >"$TMP/pending.log" 2>&1 &
 PENDING=$!
 DEADLINE=$(( $(date +%s) + 45 ))
 until [ "$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 3 http://${lh}:${m.enrollPort}/ 2>/dev/null || true)" = 404 ]; do

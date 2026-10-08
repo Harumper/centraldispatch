@@ -65,6 +65,8 @@ export interface RemoteState {
   revokedAt: string | null;
   /** Latest throwaway-identity enrollment session (v2; null = none). */
   throwaway: ThrowawayView | null;
+  /** Commands that remove Nebula from the machine — defined once, server-side (the install paths). */
+  uninstallCommands: string[];
 }
 
 /** Server view of a throwaway session: used = the machine got its real cert; superseded = relaunched. */
