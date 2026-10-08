@@ -8,6 +8,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
+import yaml from 'js-yaml';
 
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vpn-test-'));
 process.env.VPN_CONFIG_DIR = dir;
@@ -88,5 +89,37 @@ describe('VPN socle service', () => {
     await expect(vpnService.save({ cidr: '10.66.0.0/16', publicHost: null })).rejects.toMatchObject({ code: 'RANGE_LOCKED' });
     await expect(vpnService.save({ cidr: row.cidr as string, publicHost: 'vpn.example.test' })).resolves.toMatchObject({ rangeLocked: true, remoteBackendCount: 1 });
     machines.live = 0;
+  });
+});
+
+describe('start-up sync (J4: an upgrade must not keep an older generated config)', () => {
+  it('an install whose config.yml predates the phase-2 rule (inbound: []) and has no relay config is brought up to date, Nebula signalled', async () => {
+    await vpnService.save({ cidr: '10.88.0.0/16', publicHost: 'vpn.example.test' });
+    const cfg = path.join(dir, 'config.yml');
+    // what an install generated before J1 had on its volume
+    await fs.writeFile(cfg, (await fs.readFile(cfg, 'utf8')).replace(/ {2}inbound:\n(?: {4}.*\n)+/, '  inbound: []\n'));
+    await fs.rm(path.join(dir, 'enroll-relay.json'));
+    expect(await fs.readFile(cfg, 'utf8')).toContain('inbound: []');
+    applyConfig.mockClear();
+    expect((await vpnService.syncOnStart()).sort()).toEqual(['config.yml', 'enroll-relay.json']);
+    const yml = await fs.readFile(cfg, 'utf8');
+    expect(yml).toMatch(/inbound:\n {4}- port: 4243\n {6}proto: tcp\n {6}group: enroll-pending\n/);
+    expect(yml).not.toContain('inbound: []');
+    // the WRITTEN file, parsed: the phase-2 rule only, never an inbound host:any
+    const inbound = (yaml.load(yml.replace(/^#.*\n/, '')) as { firewall: { inbound: Array<Record<string, unknown>> } }).firewall.inbound;
+    expect(inbound).toEqual([{ port: 4243, proto: 'tcp', group: 'enroll-pending' }]);
+    expect(JSON.parse(await fs.readFile(path.join(dir, 'enroll-relay.json'), 'utf8'))).toMatchObject({ listenIp: '10.88.0.1', port: 4243 });
+    expect(applyConfig).toHaveBeenCalledTimes(1);
+  });
+  it('already up to date: nothing written, Nebula NOT signalled (no reload churn on every API restart)', async () => {
+    applyConfig.mockClear();
+    expect(await vpnService.syncOnStart()).toEqual([]);
+    expect(applyConfig).not.toHaveBeenCalled();
+  });
+  it('only the relay config missing: written, Nebula not signalled (the relay re-reads its file)', async () => {
+    await fs.rm(path.join(dir, 'enroll-relay.json'));
+    applyConfig.mockClear();
+    expect(await vpnService.syncOnStart()).toEqual(['enroll-relay.json']);
+    expect(applyConfig).not.toHaveBeenCalled();
   });
 });

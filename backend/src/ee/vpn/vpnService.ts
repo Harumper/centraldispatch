@@ -73,14 +73,21 @@ function relayConfig(cidr: string): string {
   return `${JSON.stringify({ listenIp: intToIp(range.network + 1), port: ENROLL_PORT, pendingFirst: intToIp(pool.first), pendingLast: intToIp(pool.last) })}\n`;
 }
 
-async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[], cidr: string): Promise<void> {
+/** Write the CD node's files (only those whose content differs); returns the names written. */
+async function writeNodeFiles(caCert: string, node: KeyPair, blocklist: string[], cidr: string): Promise<string[]> {
   await fs.mkdir(VPN_CONFIG_DIR, { recursive: true });
-  const write = (f: string, data: string, mode = 0o644) => fs.writeFile(path.join(VPN_CONFIG_DIR, f), data, { mode });
-  await write('ca.crt', caCert);
-  await write('node.crt', node.certPem);
-  await write('node.key', node.keyPem, 0o600);
-  await write('config.yml', buildCdNodeConfig({ blocklist }));
-  await write(ENROLL_RELAY_FILE, relayConfig(cidr));
+  const files: Array<[string, string, number]> = [
+    ['ca.crt', caCert, 0o644], ['node.crt', node.certPem, 0o644], ['node.key', node.keyPem, 0o600],
+    ['config.yml', buildCdNodeConfig({ blocklist }), 0o644], [ENROLL_RELAY_FILE, relayConfig(cidr), 0o644],
+  ];
+  const written: string[] = [];
+  for (const [f, data, mode] of files) {
+    const target = path.join(VPN_CONFIG_DIR, f);
+    if ((await fs.readFile(target, 'utf8').catch(() => null)) === data) continue;
+    await fs.writeFile(target, data, { mode });
+    written.push(f);
+  }
+  return written;
 }
 
 class VpnService {
@@ -136,6 +143,20 @@ class VpnService {
     await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? [], r.cidr);
     await applyConfig();
     return this.getView();
+  }
+
+  /**
+   * At start-up: bring the files on the volume in line with what THIS version generates (an
+   * upgrade must not keep an older config — e.g. a firewall without the phase-2 rule, or no relay
+   * config). Writes only what differs and signals Nebula only if its own files changed.
+   */
+  async syncOnStart(): Promise<string[]> {
+    const r = await row();
+    if (!r.caCert || !r.nodeCert || !r.nodeKeyEnc) return [];
+    const written = await writeNodeFiles(r.caCert, { certPem: r.nodeCert, keyPem: decrypt(r.nodeKeyEnc)! }, r.blocklist ?? [], r.cidr);
+    if (written.some((f) => f !== ENROLL_RELAY_FILE)) await applyConfig();
+    if (written.length) console.log(`[VPN] Node files brought up to date at start-up: ${written.join(', ')}.`);
+    return written;
   }
 }
 

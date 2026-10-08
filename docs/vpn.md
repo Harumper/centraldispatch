@@ -248,6 +248,12 @@ sudo systemctl daemon-reload
   → VPN → *Check the endpoint*), and that the `vpn` and `vpn-enroll` containers run
   (`docker logs traefik-manager-vpn-enroll` shows `Listening on <VPN address>:4243`). Nothing was
   used: run the script again once fixed, within its 10 minutes.
+- **The machine joins but enrollment never completes (no answer from the internal address)** —
+  CentralDispatch's VPN node must accept the enrollment port from temporary identities. The API
+  rewrites the node's configuration at start-up when it differs from what the running version
+  generates (an upgrade cannot keep an older one); **Settings → VPN → Reload** forces it. Check
+  `/config/config.yml` in the `vpn` container: `firewall.inbound` must hold the
+  `port: 4243, proto: tcp, group: enroll-pending` rule.
 - **« already used, has expired, or was replaced by a relaunch »** — relaunch in the backend's
   VPN tab and paste the new line.
 - **« Checksum mismatch »** — the Nebula download was altered (proxy, interception) or

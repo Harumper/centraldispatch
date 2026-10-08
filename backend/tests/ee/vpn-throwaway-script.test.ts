@@ -94,6 +94,8 @@ describe('throwaway enrollment script', () => {
     const files = Object.fromEntries(decoded);
     expect(Object.keys(files).sort()).toEqual(['ca.crt', 'config.yml', 'enroll.crt', 'enroll.key', 'enroll.yml']);
     expect(files['enroll.yml']).toMatch(/inbound: \[\]/);
+    // the lighthouse is referenced by its NAME (resolved on the machine — DNS64/NAT64 can then synthesize), never a pinned IP
+    for (const f of ['enroll.yml', 'config.yml']) expect(files[f]).toMatch(/static_host_map:\n {2}10\.88\.0\.1:\n {4}- vpn\.example\.test:4242\n/);
     expect(files['enroll.yml']).toContain('/etc/nebula/enroll.key');
     expect(files['config.yml']).toMatch(/group: cd-core/);
   });
