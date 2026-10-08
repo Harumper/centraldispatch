@@ -50,7 +50,8 @@ function message(lang: Lang, status: number | null): [string, string] {
 export function renderErrorPage({ status, lang, logo }: { status: number | null; lang: Lang; logo: string | null }): string {
   const [title, line] = message(lang, status);
   const code = status ?? 404;
-  const img = logo ? `<img src="${logo}" alt="CentralDispatch" width="96" height="96">` : '';
+  // 180 px wide (height auto), drawn from a 256 px source: sharp on high-density screens
+  const img = logo ? `<img src="${logo}" alt="CentralDispatch" width="180">` : '';
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -63,8 +64,8 @@ export function renderErrorPage({ status, lang, logo }: { status: number | null;
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#111827;color:#f9fafb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;text-align:center}
 main{max-width:32rem}
-img{display:block;margin:0 auto 24px;border-radius:20px}
-.code{font-size:clamp(4rem,18vw,7rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:#38bdf8;margin:0}
+img{display:block;width:180px;max-width:60vw;height:auto;margin:0 auto 32px}
+.code{font-size:clamp(4rem,18vw,7rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:#38bdf8;margin:0 0 8px}
 h1{font-size:1.5rem;font-weight:600;margin:16px 0 8px}
 p{margin:0;color:#d1d5db;line-height:1.5}
 footer{margin-top:40px;font-size:.8rem;color:#9ca3af}

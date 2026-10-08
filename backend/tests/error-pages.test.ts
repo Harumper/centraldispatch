@@ -38,6 +38,18 @@ describe('the page', () => {
   });
 });
 
+describe('the logo', () => {
+  it('shown 180 px wide (height auto) from a 256 px source, inline and light (< 45 KiB base64)', async () => {
+    const { readFileSync } = await import('fs');
+    const png = readFileSync(new URL('../assets/cd-error-logo.png', import.meta.url));
+    expect(png.readUInt32BE(16)).toBe(256); // IHDR width
+    expect(Math.ceil(png.length / 3) * 4).toBeLessThan(45 * 1024);
+    const page = renderErrorPage({ status: 404, lang: 'en', logo: 'data:image/png;base64,AAAA' });
+    expect(page).toContain('<img src="data:image/png;base64,AAAA" alt="CentralDispatch" width="180">');
+    expect(page).toMatch(/img\{[^}]*width:180px[^}]*height:auto/);
+  });
+});
+
 describe('the server', () => {
   const get = async (path: string, method = 'GET') => {
     const server = http.createServer(createErrorHandler(null)).listen(0);

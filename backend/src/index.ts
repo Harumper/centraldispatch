@@ -244,6 +244,11 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // Initialize scheduled tasks (DynHost, etc.)
   await initScheduler();
 
+  // Branded error pages on every deployed Master + its dispatchers — no manual edge redeploy (errorPagesBootstrap.ts)
+  void Promise.all([import('./services/traefik/errorPagesBootstrap.js'), import('./services/traefikService.js')])
+    .then(([{ reconcileErrorPagesOnStart }, { default: traefik }]) => reconcileErrorPagesOnStart({ build: (id) => traefik.buildConfigs(id), generate: (id) => traefik.generateConfig(id) }))
+    .catch((error) => console.error('[ErrorPages] Start-up reconcile not run:', (error as Error).message)); // never an unhandled rejection
+
   // Start archive cleanup (purge services archived > 30 days)
   startArchiveCleanup();
 

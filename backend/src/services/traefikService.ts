@@ -19,6 +19,7 @@ import { validateCustomDynamicConfig } from '../utils/customConfigValidator.js';
 import { detectCustomConfigCollisions } from '../utils/customConfigCollisions.js';
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
+import { writeIfChanged } from './traefik/writeIfChanged.js';
 import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/networkLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
@@ -149,7 +150,7 @@ class TraefikService {
         // custom.yml; Traefik merges every *.yml in the folder and hot-reloads.
         const dynDir = path.join(configPath, 'dynamic');
         await fs.mkdir(dynDir, { recursive: true });
-        await fs.writeFile(path.join(dynDir, 'generated.yml'), yaml.dump(dynamicConfig));
+        await writeIfChanged(path.join(dynDir, 'generated.yml'), yaml.dump(dynamicConfig)); // only on change: no needless reload
 
         const customPath = path.join(dynDir, 'custom.yml');
         const raw = (instance.customConfig || '').trim();
@@ -169,7 +170,7 @@ class TraefikService {
           await fs.rm(customPath, { force: true }); // empty → drop any stale custom.yml
         }
       } else {
-        await fs.writeFile(path.join(configPath, 'dynamic.yml'), yaml.dump(dynamicConfig));
+        await writeIfChanged(path.join(configPath, 'dynamic.yml'), yaml.dump(dynamicConfig));
       }
     } catch (err) {
       throw new Error(`Failed to write dynamic config for ${instance.name}: ${(err as Error).message}`);
