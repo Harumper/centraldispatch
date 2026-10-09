@@ -50,8 +50,8 @@ function message(lang: Lang, status: number | null): [string, string] {
 export function renderErrorPage({ status, lang, logo }: { status: number | null; lang: Lang; logo: string | null }): string {
   const [title, line] = message(lang, status);
   const code = status ?? 404;
-  // 180 px wide (height auto), drawn from a 256 px source: sharp on high-density screens
-  const img = logo ? `<img src="${logo}" alt="CentralDispatch" width="180">` : '';
+  // the logo is 125 % of its wrapper (sizes in relative units only — see the CSS)
+  const img = logo ? `<div class="logo"><img src="${logo}" alt="CentralDispatch"></div>` : '';
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -62,13 +62,15 @@ export function renderErrorPage({ status, lang, logo }: { status: number | null;
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#111827;color:#f9fafb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;text-align:center}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:#111827;color:#f9fafb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;text-align:center}
 main{max-width:32rem}
-img{display:block;width:180px;max-width:60vw;height:auto;margin:0 auto 32px}
-.code{font-size:clamp(4rem,18vw,7rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:#38bdf8;margin:0 0 8px}
-h1{font-size:1.5rem;font-weight:600;margin:16px 0 8px}
+/* wrapper: the reference width (relative); the logo is 125 % of it, centred — capped by 64vw so it never exceeds 80vw on a phone */
+.logo{width:min(11.25rem,64vw);margin:0 auto 2rem}
+.logo img{display:block;width:125%;height:auto;margin-left:-12.5%}
+.code{font-size:clamp(4rem,18vw,7rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:#38bdf8;margin:0 0 .5rem}
+h1{font-size:1.5rem;font-weight:600;margin:1rem 0 .5rem}
 p{margin:0;color:#d1d5db;line-height:1.5}
-footer{margin-top:40px;font-size:.8rem;color:#9ca3af}
+footer{margin-top:2.5rem;font-size:.8rem;color:#9ca3af}
 </style>
 </head>
 <body>

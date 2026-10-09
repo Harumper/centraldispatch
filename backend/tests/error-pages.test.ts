@@ -39,14 +39,20 @@ describe('the page', () => {
 });
 
 describe('the logo', () => {
-  it('shown 180 px wide (height auto) from a 256 px source, inline and light (< 45 KiB base64)', async () => {
+  it('125 % of a relative-width wrapper, from a 256 px source, inline and light (< 45 KiB base64)', async () => {
     const { readFileSync } = await import('fs');
     const png = readFileSync(new URL('../assets/cd-error-logo.png', import.meta.url));
     expect(png.readUInt32BE(16)).toBe(256); // IHDR width
     expect(Math.ceil(png.length / 3) * 4).toBeLessThan(45 * 1024);
     const page = renderErrorPage({ status: 404, lang: 'en', logo: 'data:image/png;base64,AAAA' });
-    expect(page).toContain('<img src="data:image/png;base64,AAAA" alt="CentralDispatch" width="180">');
-    expect(page).toMatch(/img\{[^}]*width:180px[^}]*height:auto/);
+    expect(page).toContain('<div class="logo"><img src="data:image/png;base64,AAAA" alt="CentralDispatch"></div>');
+    expect(page).toMatch(/\.logo\{width:min\(11\.25rem,64vw\)/);
+    expect(page).toMatch(/\.logo img\{[^}]*width:125%[^}]*height:auto/);
+  });
+  it('no absolute unit anywhere in the page (px, mm, cm, in, pt, pc) — relative units only', () => {
+    const page = renderErrorPage({ status: 502, lang: 'en', logo: 'data:image/png;base64,AAAA' }).replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/, '');
+    expect(page).not.toMatch(/\d(px|mm|cm|in|pt|pc)\b/);
+    expect(page).not.toMatch(/\swidth="\d+"|\sheight="\d+"/);
   });
 });
 
