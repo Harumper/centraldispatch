@@ -14,6 +14,9 @@ import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } f
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
+import { scopedDomain } from '../../middleware/scopeGuards.js';
+import { scopedDomainCreate, scopedDomainUpdate } from '../../middleware/scopeBodyGuards.js';
+import { domainCascade, purgeDetachedBackends } from '../../utils/scopeCascade.js';
 
 const router = Router();
 
@@ -90,7 +93,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create domain
-router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSchema), async (req, res) => {
+router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSchema), scopedDomainCreate, async (req, res) => {
   try {
     const result = await createDomainWithSetup(req.body as CreateDomainInput, req.session?.user?.id);
     if (!result.ok) return res.status(400).json({ error: result.error });
@@ -105,7 +108,7 @@ router.post('/', requirePermission('domains:write'), validateBody(CreateDomainSc
 });
 
 // Update domain
-router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomainSchema), async (req, res) => {
+router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBody(UpdateDomainSchema), scopedDomainUpdate, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -176,7 +179,7 @@ router.put('/:id', requirePermission('domains:write'), validateBody(UpdateDomain
 });
 
 // Update domain position
-router.patch('/:id/position', requirePermission('domains:write'), validateBody(UpdateDomainPositionSchema), async (req, res) => {
+router.patch('/:id/position', scopedDomain, requirePermission('domains:write'), validateBody(UpdateDomainPositionSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;
@@ -194,7 +197,7 @@ router.patch('/:id/position', requirePermission('domains:write'), validateBody(U
 });
 
 // Delete domain
-router.delete('/:id', requirePermission('domains:delete'), async (req, res) => {
+router.delete('/:id', scopedDomain, requirePermission('domains:delete'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -208,13 +211,18 @@ router.delete('/:id', requirePermission('domains:delete'), async (req, res) => {
     }
 
     const traefikIdToUpdate = domain.traefikId;
+    // Scoped delete: the services (and their backends) exclusive to this domain go too; shared ones
+    // only lose their route on it (utils/scopeCascade.ts). Unscoped: historical cascade, unchanged.
+    const cascade = (await scopeFor(req)) ? await domainCascade(id) : null;
 
     // Delete related records, routes, and domain atomically
     await prisma.$transaction([
       prisma.dnsRecord.deleteMany({ where: { domainId: id } }),
       prisma.route.deleteMany({ where: { domainId: id } }),
-      prisma.domain.delete({ where: { id } })
+      prisma.domain.delete({ where: { id } }),
+      ...(cascade ? [prisma.service.deleteMany({ where: { id: { in: cascade.serviceIds }, routes: { none: {} } } })] : [])
     ]);
+    if (cascade) await purgeDetachedBackends(cascade.backendIds);
 
     await logAudit({
       action: AuditAction.DELETE,

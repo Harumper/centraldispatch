@@ -7,13 +7,14 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { checkHost } from '../../services/backendReachability.js';
+import { scopedBackend } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
 // ===========================================
 // POST /api/backends/:id/check
 // ===========================================
-router.post('/:id/check', requirePermission('backends:read'), async (req, res) => {
+router.post('/:id/check', scopedBackend, requirePermission('backends:read'), async (req, res) => {
   try {
     const backend = await prisma.backend.findUnique({ where: { id: req.params.id } });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });

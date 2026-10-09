@@ -11,6 +11,7 @@ import { clientRoleProblem, CLIENT_ROLE_MESSAGE } from '../../utils/clientRolePo
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateUserSchema } from '../../schemas/user.js';
 import { removesLastUsableAdmin } from '../../utils/adminUsable.js';
+import { revokeUserSessions } from '../../services/passwordManagement.js';
 
 /** 400 body when a change would leave no administrator able to sign in. */
 const LAST_USABLE_ADMIN = { error: 'This is the last administrator who can sign in with the current login settings', code: 'LAST_USABLE_ADMIN' };
@@ -44,6 +45,10 @@ router.put('/:id', requirePermission('users:write'), validateBody(UpdateUserSche
       return res.status(400).json(LAST_USABLE_ADMIN);
     }
 
+    // Delegation: an administrator is never scoped — promoting a scoped account drops its perimeter
+    // (and its sessions), so a later demotion never silently revives a forgotten one.
+    const promoted = role === 'ADMIN' && existingUser.role !== 'ADMIN' && await prisma.userInstanceGrant.count({ where: { userId: existingUser.id } }) > 0;
+    if (promoted) await prisma.userInstanceGrant.deleteMany({ where: { userId: existingUser.id } });
     const user = await prisma.user.update({
       where: { id: req.params.id },
       data: {
@@ -55,6 +60,7 @@ router.put('/:id', requirePermission('users:write'), validateBody(UpdateUserSche
       },
       select: USER_PUBLIC_SELECT
     });
+    if (promoted) await revokeUserSessions(existingUser.id);
 
     res.json(user);
   } catch (error) {

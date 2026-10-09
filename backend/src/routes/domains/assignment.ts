@@ -6,6 +6,8 @@ import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { AssignDomainSchema } from '../../schemas/misc.js';
+import { scopedDomain } from '../../middleware/scopeGuards.js';
+import { scopedDomainAssign } from '../../middleware/scopeBodyGuards.js';
 
 const router = Router();
 
@@ -24,7 +26,7 @@ router.get('/unassigned', async (req, res) => {
 });
 
 // Assign domain to Traefik instance
-router.patch('/:id/assign', requirePermission('domains:write'), validateBody(AssignDomainSchema), async (req, res) => {
+router.patch('/:id/assign', scopedDomain, requirePermission('domains:write'), validateBody(AssignDomainSchema), scopedDomainAssign, async (req, res) => {
   try {
     const { id } = req.params;
     const { traefikId } = req.body;

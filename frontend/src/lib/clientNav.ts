@@ -8,3 +8,14 @@ export const CLIENT_PATHS = ['/canvas', '/perimeter', '/docs'];
 export const CLIENT_NAV_KEYS = ['canvas', 'perimeter', 'documentation'];
 
 export const isClientPath = (path: string) => CLIENT_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+
+/**
+ * A SCOPED viewer / operator (granted containers, module on — `user.scoped` from /auth/check) works in
+ * the content pages of its perimeter. Cosmetic too: the dashboard, canvas and admin pages read global
+ * endpoints the server refuses to a scoped account; the layout sends it back to its containers.
+ */
+export const SCOPED_HOME = '/containers';
+export const SCOPED_PATHS = ['/containers', '/domains', '/waf', '/services', '/backends', '/docs'];
+export const SCOPED_NAV_KEYS = ['containers', 'domains', 'waf', 'services', 'backends', 'documentation'];
+
+export const isScopedPath = (path: string) => SCOPED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));

@@ -21,8 +21,9 @@ import { INPUT_CLASS } from '../../lib/ui';
 import { eeLazy } from '../../eeModules';
 
 const SELECT_CLASS = INPUT_CLASS;
-// Delegation module (D5): fetched only when an admin opens a CLIENT account with the module on.
-const ClientGrantsSection = eeLazy<{ userId: string }>('delegation', 'ClientGrantsSection');
+// Delegation module: fetched only when an admin opens a CLIENT / VIEWER / OPERATOR account with the
+// module on — the client's containers, or a staff perimeter (none = full access). Never for an ADMIN.
+const ScopeSection = eeLazy<{ userId: string; role: 'CLIENT' | 'VIEWER' | 'OPERATOR' }>('delegation', 'ScopeSection');
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();
@@ -174,8 +175,8 @@ export default function UserDetail() {
         )}
       </div>
 
-      {delegation && user.role === 'CLIENT' && currentUser?.role === 'ADMIN' && (
-        <Suspense fallback={null}><ClientGrantsSection userId={user.id} /></Suspense>
+      {delegation && user.role !== 'ADMIN' && currentUser?.role === 'ADMIN' && (
+        <Suspense fallback={null}><ScopeSection userId={user.id} role={user.role} /></Suspense>
       )}
 
       {/* Danger zone */}

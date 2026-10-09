@@ -11,6 +11,8 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { AttachBackendSchema } from '../../schemas/backend.js';
 import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
+import { scopedService } from '../../middleware/scopeGuards.js';
+import { scopedBackendAttach } from '../../middleware/scopeBodyGuards.js';
 
 const UpdateJunctionSchema = z.object({
   port: z.number().int().min(1).max(65535).optional(),
@@ -22,7 +24,7 @@ const router = Router();
 
 // Attach a Backend to a Service on a given port. Accepts either an existing
 // backendId or a direct host (Quick IP — upserts a Backend behind the scenes).
-router.post('/:id/backends', requirePermission('services:write'), validateBody(AttachBackendSchema), async (req, res) => {
+router.post('/:id/backends', scopedService, requirePermission('services:write'), validateBody(AttachBackendSchema), scopedBackendAttach, async (req, res) => {
   try {
     const { id } = req.params;
     const service = await prisma.service.findUnique({ where: { id } });
@@ -61,7 +63,7 @@ router.post('/:id/backends', requirePermission('services:write'), validateBody(A
 });
 
 // Update a junction (port / protocol / weight)
-router.put('/:id/backends/:junctionId', requirePermission('services:write'), validateBody(UpdateJunctionSchema), async (req, res) => {
+router.put('/:id/backends/:junctionId', scopedService, requirePermission('services:write'), validateBody(UpdateJunctionSchema), async (req, res) => {
   try {
     const { id, junctionId } = req.params;
     const { port, protocol, weight } = req.body as {
@@ -91,7 +93,7 @@ router.put('/:id/backends/:junctionId', requirePermission('services:write'), val
 });
 
 // Detach a backend from a service (min 1 junction must remain)
-router.delete('/:id/backends/:junctionId', requirePermission('services:delete'), async (req, res) => {
+router.delete('/:id/backends/:junctionId', scopedService, requirePermission('services:delete'), async (req, res) => {
   try {
     const { id, junctionId } = req.params;
 
@@ -128,7 +130,7 @@ router.delete('/:id/backends/:junctionId', requirePermission('services:delete'),
 });
 
 // Check port-level health of all junctions for a service
-router.post('/:id/backends/health', requirePermission('services:write'), async (req, res) => {
+router.post('/:id/backends/health', scopedService, requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
 

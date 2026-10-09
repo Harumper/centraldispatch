@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import prisma from '../config/database.js';
-import { getEffectiveRole, getPermissionsForRole } from '../middleware/roleAuth.js';
+import { accessSummary } from '../middleware/roleAuth.js';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import {
   getKeycloakConfig,
@@ -118,8 +118,7 @@ router.use(keycloakCallbackRoutes);
 router.get('/check', async (req, res) => {
   if (req.session.user) {
     try {
-      const role = await getEffectiveRole(req.session.user);
-      const permissions = getPermissionsForRole(role || 'VIEWER');
+      const { role, permissions, scoped } = await accessSummary(req, req.session.user);
 
       let account: { hasLocalPassword?: boolean; hasKeycloak?: boolean; mustChangePassword?: boolean; onboardingDone?: boolean; checklistHidden?: boolean } = {};
       if (req.session.user.dbUserId) {
@@ -134,7 +133,7 @@ router.get('/check', async (req, res) => {
         if (dbUser) account = { hasLocalPassword: !!dbUser.passwordHash, hasKeycloak: !!dbUser.keycloakId, mustChangePassword: dbUser.mustChangePassword, onboardingDone: !!dbUser.onboardingDoneAt, checklistHidden: !!dbUser.checklistHiddenAt };
       }
 
-      res.json({ authenticated: true, user: { ...req.session.user, role, permissions, ...account } });
+      res.json({ authenticated: true, user: { ...req.session.user, role, permissions, scoped, ...account } });
     } catch (error) {
       console.error('[Auth Check] Error:', error);
       res.json({ authenticated: true, user: req.session.user });
@@ -150,9 +149,7 @@ router.get('/me', async (req, res) => {
     return res.status(401).json({ error: 'Not authenticated' });
   }
   try {
-    const role = await getEffectiveRole(req.session.user);
-    const permissions = getPermissionsForRole(role || 'VIEWER');
-    res.json({ ...req.session.user, role, permissions });
+    res.json({ ...req.session.user, ...(await accessSummary(req, req.session.user)) });
   } catch (error) {
     console.error('[Auth Me] Error:', error);
     res.json(req.session.user);

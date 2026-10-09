@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Delegation — route guards for a CLIENT, run BEFORE the handler (and before requirePermission):
+ * Delegation — route guards for a CLIENT or a scoped viewer / operator, run BEFORE the handler
+ * (and before requirePermission):
  *  - observableInstance (D2, reads) and operableInstance (D3, actions): the `:id` instance must
- *    be one of the client's granted instances and never a Master;
- *  - operableService (D3): the `:id` service must be in the client's perimeter (exclusive).
- * Anything else — another client's, a Master, a shared service, a missing id — is the same 404,
- * so an action is never started before the check. No effect for other roles.
+ *    be one of the account's granted instances and never a Master;
+ *  - operableService (D3): the `:id` service must be in the perimeter (exclusive);
+ *  - scopedDomain / scopedRoute / scopedService / scopedBackend (scoped writes and deletes):
+ *    the `:id` resource must be in the perimeter (exclusive for services and backends).
+ * Anything else — another perimeter's, a Master, a shared service, a missing id — is the same 404,
+ * so an action is never started before the check. No effect for unscoped accounts.
  */
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import prisma from '../config/database.js';
-import { scopeFor, scopeWhere, withScope, type Scope } from '../utils/scope.js';
+import { scopeFor, scopeWhere, withScope, isInScope, type Scope, type ScopeType } from '../utils/scope.js';
 
 function guard(notFound: string, inScope: (scope: Scope, id: string) => Promise<boolean>): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -38,3 +41,10 @@ export const operableInstance: RequestHandler = guard('Instance not found', inst
 /** D3 — health-check of an own (exclusive) service. */
 export const operableService: RequestHandler = guard('Service not found', async (scope, id) =>
   (await prisma.service.count({ where: withScope({ id }, scopeWhere.service(scope)) })) > 0);
+
+const inScope = (type: ScopeType) => (scope: Scope, id: string) => isInScope(scope, type, id);
+/** Scoped writes / deletes on a domain, route, service or backend of the perimeter. */
+export const scopedDomain: RequestHandler = guard('Domain not found', inScope('domain'));
+export const scopedRoute: RequestHandler = guard('Route not found', inScope('route'));
+export const scopedService: RequestHandler = guard('Service not found', inScope('service'));
+export const scopedBackend: RequestHandler = guard('Backend not found', inScope('backend'));

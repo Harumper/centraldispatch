@@ -10,7 +10,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: { user: 
 } } }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
   requirePermission: () => (req: { session?: unknown }, _s: unknown, next: () => void) => { (req as { session: unknown }).session = { user: { email: 'admin@x' } }; next(); },
-  getEffectiveRole: async () => 'ADMIN', getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => null,
+  getEffectiveRole: async () => 'ADMIN', accessSummary: async () => ({ role: 'ADMIN', permissions: [], scoped: false }), getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => null,
 }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: {}, AuditCategory: {} }));
 const { CreateChannelSchema, NotificationChannelTypeSchema, isEmailOrNamedEmail } = await import('../src/schemas/notification.js');

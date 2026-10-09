@@ -5,6 +5,7 @@ import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import traefikService from '../../services/traefikService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { operableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
@@ -67,7 +68,7 @@ router.get('/pending-changes', async (req, res) => {
 });
 
 // Mark instance as dirty (config needs regeneration)
-router.patch('/instances/:id/mark-dirty', requirePermission('traefik:write'), async (req, res) => {
+router.patch('/instances/:id/mark-dirty', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const instance = await prisma.traefikInstance.update({
@@ -82,7 +83,7 @@ router.patch('/instances/:id/mark-dirty', requirePermission('traefik:write'), as
 });
 
 // Apply changes to a single instance (generate config + hot reload)
-router.post('/instances/:id/apply', requirePermission('traefik:write'), async (req, res) => {
+router.post('/instances/:id/apply', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
 

@@ -61,6 +61,34 @@ container hop (the Master's service dedicated to that container) and the Traefik
 (the Master's routers of that domain, matched by exact name). The Internet → Master hop is the
 sum of every client: it is never shown to a client.
 
+## Scoped staff (viewer / operator)
+
+The same grants can confine a **viewer** or an **operator**: the perimeter (which containers)
+and the role (which actions) are two independent axes.
+
+- **Users → (a viewer or operator) → « Perimeter (containers) ».** No container checked =
+  **full access** (the default, shown as such): the account behaves exactly as before. Checked
+  containers = **scoped** to them and their sub-tree, like a client. Never offered for an admin.
+- A **scoped viewer** reads its perimeter only and changes nothing.
+- A **scoped operator** creates, edits, deploys **and deletes** inside its perimeter: domains on
+  its containers, their routes, the services and backends used only there, the WAF of its
+  containers, deploy / start / stop / apply / update. A global operator still deletes nothing:
+  the deletes are unlocked by the perimeter, on exclusive resources only.
+- **Never in scope**: the Master, creating or deleting a container, a container's wiring (its
+  settings, entry points, parent), users, settings, DNS and ACME credentials, raw Traefik
+  configuration, global actions. Its own perimeter is admin-only.
+- **Creations reference the perimeter**: a domain must sit on a granted container; a route on a
+  domain in scope, linked to a service in scope. A new service (or backend) not attached yet is
+  visible to its creator only, until its route attaches it. Attaching a host that a backend
+  outside the perimeter already uses is refused (409) rather than shared.
+- **Deletes respect exclusivity**: deleting a domain takes its routes and the services and
+  backends used only by them; a service or backend shared with anything else is only detached,
+  never deleted. Archiving a service still keeps it restorable.
+- A scoped account stays an **operator at most**, whatever Keycloak says (an IdP admin role
+  never lifts a perimeter). Promoting it to admin drops its perimeter; any perimeter change
+  signs it out. Its navigation shows its content pages only (containers, domains, WAF,
+  services, backends, documentation).
+
 ## Security
 
 With the module on, the central risk becomes **broken object-level authorization** (one
@@ -79,14 +107,16 @@ client reaching another's objects). The model that addresses it:
   shown to a client are strictly those of its own domain (a line naming any domain outside its
   perimeter is dropped).
 - **Tested with two clients** against a real database, per surface: reads, observation,
-  operations (no Docker call on a refusal).
+  operations (no Docker call on a refusal) — and for scoped staff: reads, writes, creations,
+  deletes and the exclusive cascade. Every route is classified by the capability it needs
+  (read / write / deploy / delete) or refused; an unclassified route stays closed.
 
 Details and the reporting policy: [SECURITY.md](../SECURITY.md).
 
 ## Limits
 
-- Staff roles (viewer / operator / admin) are **not** scoped: delegation isolates clients
-  from each other and from your infrastructure, not staff members from each other.
+- Staff are scoped **per container**, not per domain; an admin is never scoped. A viewer or
+  operator without a perimeter keeps global access.
 - Client accounts are local accounts only (no Keycloak client role yet).
 - A client cannot create or delete anything; ask an admin.
 - After **Recreate**, a client gets a confirmation but not the live progress window.

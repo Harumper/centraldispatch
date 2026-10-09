@@ -39,5 +39,18 @@
     "unchanged": "No change.",
     "cannotGrantMaster": "A Master can never be granted to a client.",
     "saveFailed": "Saving the assignment failed."
+  },
+  "scope": {
+    "title": "Perimeter (containers)",
+    "introOperator": "A scoped operator creates, edits, deletes and deploys only in these containers (their domains, routes and exclusive services and backends). Never the Master, users, settings or a container's wiring.",
+    "introViewer": "A scoped viewer sees only these containers and what depends on them, read-only.",
+    "fullAccess": "Full access — no container checked: this account sees and acts on everything, as its role allows.",
+    "scopedTo_one": "Scoped to {{count}} container.",
+    "scopedTo_other": "Scoped to {{count}} containers.",
+    "revokeNote": "Saving a different perimeter signs the account out (its sessions are revoked) so it applies at once.",
+    "save": "Save the perimeter",
+    "savedRevoked": "Perimeter saved — the account's sessions were revoked.",
+    "cannotGrantMaster": "A Master can never be part of a perimeter.",
+    "saveFailed": "Saving the perimeter failed."
   }
 }

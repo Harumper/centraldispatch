@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** Delegation D5 — the « delegated containers » section appears only for an ADMIN, with the module on, on a CLIENT account. */
+/**
+ * Delegation — the perimeter section appears only for an ADMIN viewer, with the module on, on a
+ * CLIENT (its delegated containers) or a VIEWER / OPERATOR account (its perimeter) — never on an ADMIN account.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +22,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: state.delegation }) }));
-vi.mock('../../eeModules', () => ({ eeLazy: () => ({ userId }: { userId: string }) => <div data-testid="client-grants">{userId}</div>, isEeAvailable: () => true }));
+vi.mock('../../eeModules', () => ({ eeLazy: () => ({ userId, role }: { userId: string; role: string }) => <div data-testid="scope-section">{userId}:{role}</div>, isEeAvailable: () => true }));
 const { default: UserDetail } = await import('./UserDetail');
 
 const client = { id: 'c1', name: 'Client', email: 'client@example.fr', role: 'CLIENT', status: 'ACTIVE', useKeycloakRole: false, loginCount: 0, lastLoginAt: null, notes: '' };
@@ -30,24 +33,25 @@ const renderPage = async () => {
 };
 beforeEach(() => { state.user = client; state.me = { email: 'admin@example.fr', role: 'ADMIN' }; state.delegation = true; });
 
-describe('delegated containers section', () => {
-  it('ADMIN + module on + CLIENT account → shown', async () => {
+describe('perimeter section', () => {
+  it.each(['CLIENT', 'VIEWER', 'OPERATOR'])('ADMIN + module on + %s account → shown, with that role', async (role) => {
+    state.user = { ...client, role };
     await renderPage();
-    expect(await screen.findByTestId('client-grants')).toHaveTextContent('c1');
+    expect(await screen.findByTestId('scope-section')).toHaveTextContent(`c1:${role}`);
   });
   it('module off → hidden', async () => {
     state.delegation = false;
     await renderPage();
-    expect(screen.queryByTestId('client-grants')).toBeNull();
+    expect(screen.queryByTestId('scope-section')).toBeNull();
   });
-  it('not a CLIENT account → hidden', async () => {
-    state.user = { ...client, role: 'OPERATOR' };
+  it('an ADMIN account → hidden (full access by definition)', async () => {
+    state.user = { ...client, role: 'ADMIN' };
     await renderPage();
-    expect(screen.queryByTestId('client-grants')).toBeNull();
+    expect(screen.queryByTestId('scope-section')).toBeNull();
   });
   it('viewer is not an ADMIN → hidden', async () => {
     state.me = { email: 'op@example.fr', role: 'OPERATOR' };
     await renderPage();
-    expect(screen.queryByTestId('client-grants')).toBeNull();
+    expect(screen.queryByTestId('scope-section')).toBeNull();
   });
 });

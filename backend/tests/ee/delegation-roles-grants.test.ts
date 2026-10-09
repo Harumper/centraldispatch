@@ -34,6 +34,7 @@ beforeEach(() => {
   for (const k of Object.keys(users)) delete users[k];
   users.c1 = { id: 'c1', email: 'c@x.test', role: 'CLIENT', useKeycloakRole: true, status: 'ACTIVE', passwordHash: 'h' };
   users.v1 = { id: 'v1', email: 'v@x.test', role: 'VIEWER', useKeycloakRole: false, status: 'ACTIVE' };
+  users.a1 = { id: 'a1', email: 'a@x.test', role: 'ADMIN', useKeycloakRole: false, status: 'ACTIVE' };
   grantRows = []; findUnique.mockClear(); revoke.mockClear();
   process.env.DELEGATION_ENABLED = 'true';
 });
@@ -88,11 +89,14 @@ describe('CLIENT role', () => {
 });
 
 describe('grants', () => {
-  it('only for an existing CLIENT account; unknown containers are named', async () => {
+  it('for an existing CLIENT / VIEWER / OPERATOR account, never an ADMIN; unknown containers are named', async () => {
     await expect(grants.set('nobody', [])).rejects.toMatchObject({ code: 'USER_NOT_FOUND' });
-    await expect(grants.set('v1', ['i-1'])).rejects.toMatchObject({ code: 'NOT_CLIENT' });
+    await expect(grants.set('a1', ['i-1'])).rejects.toMatchObject({ code: 'NOT_SCOPABLE' });
+    await expect(grants.list('a1')).rejects.toMatchObject({ code: 'NOT_SCOPABLE' });
     await expect(grants.set('c1', ['i-1', 'i-404'])).rejects.toMatchObject({ code: 'INSTANCE_NOT_FOUND', ids: ['i-404'] });
     expect(revoke).not.toHaveBeenCalled();
+    expect((await grants.set('v1', ['i-1'])).changed).toBe(true); // a VIEWER is scopable: its sessions are revoked too
+    expect(revoke).toHaveBeenCalledWith('v1');
   });
   it('set replaces the grants and revokes the client sessions; the same set again changes nothing', async () => {
     let r = await grants.set('c1', ['i-1', 'i-2']);
@@ -111,5 +115,5 @@ describe('grants', () => {
     expect(revoke).not.toHaveBeenCalled();
     expect((await grants.set('c1', ['i-1'])).changed).toBe(true);
   });
-  it('GrantError carries its code', () => { expect(new GrantError('NOT_CLIENT').code).toBe('NOT_CLIENT'); });
+  it('GrantError carries its code', () => { expect(new GrantError('NOT_SCOPABLE').code).toBe('NOT_SCOPABLE'); });
 });

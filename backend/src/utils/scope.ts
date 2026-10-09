@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Delegation — the ONE perimeter helper. Every endpoint opened to a CLIENT filters through
- * here, server-side. A scope is the list of Traefik instances granted to the client
- * (UserInstanceGrant); for every other role it is null and every fragment is `{}`, so the
- * core behaves exactly as before.
+ * Delegation — the ONE perimeter helper. Every endpoint opened to a CLIENT or to a scoped
+ * VIEWER / OPERATOR filters through here, server-side. A scope is the list of Traefik instances
+ * granted to the account (UserInstanceGrant); for every other account it is null and every
+ * fragment is `{}`, so the core behaves exactly as before.
  *
  * Exclusivity: a service is in scope only if ALL its routes are (and it has at least one);
  * a backend only if ALL the services using it are (and it has at least one). Anything shared
@@ -15,19 +15,24 @@ import { accessFor } from '../middleware/roleAuth.js';
 import type { SessionUser } from '../types/api.js';
 import { delegationHooks } from '../eeRegistry.js';
 
-export interface Scope { instanceIds: string[] }
+/**
+ * `ownerId` (scoped staff only): a service without routes / a backend without services is in the
+ * perimeter of the account that created it (createdById) — so a two-step creation can attach it.
+ */
+export interface Scope { instanceIds: string[]; ownerId?: string }
 export type ScopeType = 'instance' | 'domain' | 'route' | 'service' | 'backend';
 
 /**
- * Granted instances of a CLIENT (from the delegation module), null for any other role.
- * A CLIENT without DB id, or without the delegation module, sees nothing (fail-closed).
+ * Granted instances of a CLIENT or a scoped VIEWER / OPERATOR (from the delegation module), null
+ * for any other account (global access). Without DB id or without the module: nothing (fail-closed).
  */
 export async function resolveScope(req: object, user: SessionUser): Promise<Scope | null> {
-  const { role } = await accessFor(req, user);
-  if (role !== 'CLIENT') return null;
+  const { role, scoped } = await accessFor(req, user);
+  if (role !== 'CLIENT' && !scoped) return null;
   const hooks = delegationHooks();
   if (!user?.dbUserId || !hooks) return { instanceIds: [] };
-  return { instanceIds: await hooks.grantedInstances(user) };
+  const instanceIds = await hooks.grantedInstances(user);
+  return role === 'CLIENT' ? { instanceIds } : { instanceIds, ownerId: user.dbUserId };
 }
 
 interface ScopedReq { session?: { user?: SessionUser }; scope?: Promise<Scope | null>; scopeVisible?: Partial<Record<'service' | 'backend', Promise<Set<string>>>> }
@@ -41,10 +46,14 @@ export function scopeFor(req: object): Promise<Scope | null> {
 }
 
 const routeIn = (s: Scope): Prisma.RouteWhereInput => ({ domain: { traefikId: { in: s.instanceIds } } });
-const serviceIn = (s: Scope): Prisma.ServiceWhereInput => ({ routes: { some: routeIn(s), every: routeIn(s) } });
-const backendIn = (s: Scope): Prisma.BackendWhereInput => ({
-  services: { some: { service: serviceIn(s) }, every: { service: serviceIn(s) } },
-});
+const exclusiveService = (s: Scope): Prisma.ServiceWhereInput => ({ routes: { some: routeIn(s), every: routeIn(s) } });
+const serviceIn = (s: Scope): Prisma.ServiceWhereInput => (s.ownerId
+  ? { OR: [exclusiveService(s), { routes: { none: {} }, createdById: s.ownerId }] }
+  : exclusiveService(s));
+const backendIn = (s: Scope): Prisma.BackendWhereInput => {
+  const exclusive: Prisma.BackendWhereInput = { services: { some: { service: serviceIn(s) }, every: { service: serviceIn(s) } } };
+  return s.ownerId ? { OR: [exclusive, { services: { none: {} }, createdById: s.ownerId }] } : exclusive;
+};
 
 /** Prisma where-fragments; `{}` (no effect) when scope is null. */
 export const scopeWhere = {
@@ -78,6 +87,11 @@ async function countInScope(s: Scope, type: ScopeType, id: string): Promise<numb
     case 'service': return prisma.service.count({ where: withScope({ id }, scopeWhere.service(s)) });
     case 'backend': return prisma.backend.count({ where: withScope({ id }, scopeWhere.backend(s)) });
   }
+}
+
+/** True when `id` is inside the scope (exclusive for services and backends). */
+export async function isInScope(scope: Scope, type: ScopeType, id: string): Promise<boolean> {
+  return (await countInScope(scope, type, id)) > 0;
 }
 
 /** Throws OutOfScopeError (→ 404, same answer as a missing id) when `id` is outside the scope. */

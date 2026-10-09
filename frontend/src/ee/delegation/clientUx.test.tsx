@@ -25,12 +25,13 @@ const { default: Layout } = await import('../../components/Layout');
 const { default: ClientPerimeter } = await import('./ClientPerimeter');
 const { useTopologyEvents } = await import('../../hooks/useTopologyEvents');
 
-const asRole = (role: string) => useAuthStore.setState({ user: { id: 'u', email: 'c@x.test', name: 'C', role, permissions: [] } as never, isAuthenticated: true });
+const asRole = (role: string, scoped = false) => useAuthStore.setState({ user: { id: 'u', email: 'c@x.test', name: 'C', role, scoped, permissions: [] } as never, isAuthenticated: true });
 const qc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const renderAt = (path: string) => render(
   <QueryClientProvider client={qc()}><ConfirmProvider><MemoryRouter initialEntries={[path]}>
     <Routes><Route path="/" element={<Layout />}>
       <Route path="canvas" element={<p>CANVAS</p>} /><Route path="settings" element={<p>SETTINGS</p>} /><Route path="perimeter" element={<ClientPerimeter />} />
+      <Route path="containers" element={<p>CONTAINERS</p>} /><Route path="domains/*" element={<p>DOMAINS</p>} />
     </Route></Routes>
   </MemoryRouter></ConfirmProvider></QueryClientProvider>);
 
@@ -79,5 +80,28 @@ describe('client UX', () => {
     expect(api.service.checkHealth).toHaveBeenCalledWith('s1');
     expect(within(await screen.findByTestId('client-domains')).getByRole('button', { name: 'Check the certificate' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /\b(add|create|new|delete|remove)\b/i })).toBeNull();
+  });
+});
+
+describe('scoped viewer / operator UX (cosmetic: the server enforces the perimeter)', () => {
+  it('perimeter content pages only, no topology stream; admin, canvas and dashboard send it back to its containers', () => {
+    asRole('OPERATOR', true);
+    renderAt('/domains/new');
+    expect(screen.getByText('DOMAINS')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.getAttribute('href')))
+      .toEqual(['/containers', '/domains', '/waf', '/services', '/backends', '/docs']);
+    expect(useTopologyEvents).toHaveBeenCalledWith(false);
+  });
+  it.each(['/settings', '/canvas'])('%s → its containers', (path) => {
+    asRole('VIEWER', true);
+    renderAt(path);
+    expect(screen.getByText('CONTAINERS')).toBeInTheDocument();
+  });
+  it('an unscoped operator (empty perimeter = full access) keeps the full navigation', () => {
+    asRole('OPERATOR', false);
+    renderAt('/canvas');
+    expect(screen.getByText('CANVAS')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.getAttribute('href'))).toContain('/settings');
+    expect(useTopologyEvents).toHaveBeenCalledWith(true);
   });
 });

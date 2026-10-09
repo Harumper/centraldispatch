@@ -9,6 +9,8 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
+import { scopedRoute } from '../../middleware/scopeGuards.js';
+import { scopedRouteCreate, scopedRouteUpdate } from '../../middleware/scopeBodyGuards.js';
 import { validateServiceUrl, autoRedeployWafIfNeeded, findDuplicateRoute } from './routeHelpers.js';
 
 const router = Router();
@@ -66,7 +68,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create route
-router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSchema), async (req, res) => {
+router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSchema), scopedRouteCreate, async (req, res) => {
   try {
     const {
       name,
@@ -177,7 +179,7 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
 });
 
 // Update route
-router.put('/:id', requirePermission('routes:write'), validateBody(UpdateRouteSchema), async (req, res) => {
+router.put('/:id', scopedRoute, requirePermission('routes:write'), validateBody(UpdateRouteSchema), scopedRouteUpdate, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;

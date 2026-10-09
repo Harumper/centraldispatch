@@ -34,7 +34,7 @@ jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
     Object.defineProperty(req, 'session', { value: { user: { id: 'adm', email: 'admin@example.test', dbUserId: 'adm' } }, configurable: true });
     return String(req.headers['x-perms'] ?? '').split(',').includes(perm) ? next() : res.status(403).json({ error: 'FORBIDDEN' });
   },
-  getEffectiveRole: async () => 'ADMIN', getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => null,
+  getEffectiveRole: async () => 'ADMIN', accessSummary: async () => ({ role: 'ADMIN', permissions: [], scoped: false }), getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => null,
 }));
 const usersRoutes = (await import('../src/routes/users/users.js')).default;
 const app = express(); app.use(express.json()); app.use('/users', usersRoutes);

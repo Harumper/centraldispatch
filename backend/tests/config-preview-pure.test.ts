@@ -39,6 +39,7 @@ jest.unstable_mockModule('../src/services/dns/localZoneMarker.js', () => ({ loca
 const permissions: string[] = [];
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
   requirePermission: (perm: string) => (_req: unknown, _res: unknown, next: () => void) => { permissions.push(perm); next(); },
+  accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE', scoped: false }),
 }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: {}, AuditCategory: {} }));
 

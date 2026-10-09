@@ -404,9 +404,14 @@ model Service {
 
   archivedAt      DateTime?
 
+  // Delegation: the account that created it. A route-less service is in the perimeter of its
+  // scoped creator only (utils/scope.ts) — so the wizard can attach its route. Neutral otherwise.
+  createdById     String?
+
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  @@index([createdById])
   @@index([status])
   @@index([loadBalancer])
   @@index([archivedAt])
@@ -438,9 +443,14 @@ model Backend {
   meshNodeId      String?          @unique
   meshNode        MeshNode?        @relation(fields: [meshNodeId], references: [id], onDelete: Restrict)
 
+  // Delegation: the account that created it. A service-less backend is in the perimeter of its
+  // scoped creator only (utils/scope.ts). Neutral otherwise.
+  createdById     String?
+
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
+  @@index([createdById])
   @@index([reachable])
   @@index([ephemeral])
 }

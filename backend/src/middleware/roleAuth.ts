@@ -16,6 +16,8 @@ import {
 import type { SessionUser } from '../types/api.js';
 import type { UserStatus } from '@prisma/client';
 import type { AuthenticatedRequest } from '../types/api.js';
+import { isDelegationEnabled } from '../utils/features.js';
+import { delegationHooks } from '../eeRegistry.js';
 
 // Re-export everything from permissions.js for backward compatibility
 export {
@@ -32,7 +34,15 @@ export interface EffectiveAccess {
   role: string | null;
   /** Null when the session user has no DB row (dev fallback, pure-Keycloak user). */
   status: UserStatus | null;
+  /**
+   * Delegation: a VIEWER / OPERATOR account with granted containers, while the delegation module
+   * is on — confined to that perimeter (ee gate + utils/scope.ts). Never an ADMIN, never a CLIENT
+   * (which has its own path). Empty perimeter, module off or core edition: false = global access.
+   */
+  scoped: boolean;
 }
+
+const scopingActive = (): boolean => isDelegationEnabled() && delegationHooks() !== null;
 
 /** Effective role of a user: Keycloak roles if enabled, else the local role. */
 export async function getEffectiveRole(user: SessionUser): Promise<string | null> {
@@ -47,20 +57,27 @@ export function accessFor(req: object, user: SessionUser): Promise<EffectiveAcce
 
 /** Role + account status, so gates refuse a deactivated account at request time (no DB row → status null, not blocked). */
 export async function getEffectiveAccess(user: SessionUser): Promise<EffectiveAccess> {
-  if (!user) return { role: null, status: null };
+  if (!user) return { role: null, status: null, scoped: false };
   // The session's own row first (every login path sets dbUserId); legacy sessions fall back to sub / email.
+  const grants = { _count: { select: { instanceGrants: true } } } as const;
   const dbUser = user.dbUserId
-    ? await prisma.user.findUnique({ where: { id: user.dbUserId } })
+    ? await prisma.user.findUnique({ where: { id: user.dbUserId }, include: grants })
     : await prisma.user.findFirst({
       where: {
         OR: [
           { keycloakId: user.id },
           { email: user.email?.toLowerCase() }
         ]
-      }
+      },
+      include: grants
     });
   const status: UserStatus | null = dbUser?.status ?? null;
-  return { role: resolveRole(user, dbUser), status };
+  const role = resolveRole(user, dbUser);
+  const scoped = !!dbUser && dbUser.role !== 'ADMIN' && role !== 'CLIENT'
+    && (dbUser._count?.instanceGrants ?? 0) > 0 && scopingActive(); // ?. : test doubles may omit _count
+  // A scoped account is capped at OPERATOR whatever Keycloak says: an IdP admin role must never lift
+  // the perimeter an admin set here (the counterpart of « a CLIENT stays a CLIENT »).
+  return { role: scoped && role === 'ADMIN' ? 'OPERATOR' : role, status, scoped };
 }
 
 function resolveRole(user: SessionUser, dbUser: { role: string; useKeycloakRole: boolean } | null): string | null {
@@ -101,6 +118,19 @@ function resolveRole(user: SessionUser, dbUser: { role: string; useKeycloakRole:
   return dbUser.role;
 }
 
+/** Deletes a scoped OPERATOR may run inside its perimeter (vouched by the delegation gate, exclusive resources only). */
+const SCOPED_DELETES = ['domains:delete', 'routes:delete', 'services:delete', 'backends:delete'];
+
+/**
+ * What the UI is told about the session's access: role, permissions and whether it is scoped.
+ * Informational only — every check is server-side (gate, scope guards, requirePermission).
+ */
+export async function accessSummary(req: object, user: SessionUser): Promise<{ role: string | null; permissions: string[]; scoped: boolean }> {
+  const { role, scoped } = await accessFor(req, user);
+  const permissions: string[] = [...getPermissionsForRole(role || 'VIEWER')];
+  return { role, scoped, permissions: scoped && role === 'OPERATOR' ? [...permissions, ...SCOPED_DELETES] : permissions };
+}
+
 /** 403 ACCOUNT_INACTIVE for a deactivated / not-yet-approved account. Returns true when a response was sent. */
 export function respondIfInactive(res: Response, status: UserStatus | null): boolean {
   if (status === null || status === 'ACTIVE') return false;
@@ -114,11 +144,12 @@ export function respondIfInactive(res: Response, status: UserStatus | null): boo
 
 /**
  * A CLIENT holds no global permission; it passes a requirePermission check only for the one
- * permission its allow-list entry vouches for on this route (set by the client gate).
+ * permission its allow-list entry vouches for on this route (set by the delegation gate). A scoped
+ * OPERATOR is vouched the same way for the in-perimeter deletes its role lacks globally.
  */
-function clientVouched(req: AuthenticatedRequest, role: string, permissions: string[]): boolean {
+function gateVouched(req: AuthenticatedRequest, access: EffectiveAccess, permissions: string[]): boolean {
   const vouched = (req as { clientPermission?: string }).clientPermission;
-  return role === 'CLIENT' && !!vouched && permissions.includes(vouched);
+  return (access.role === 'CLIENT' || access.scoped) && !!vouched && permissions.includes(vouched);
 }
 
 /** Shared body of requirePermission / requireAnyPermission: auth, account status, role, permission. */
@@ -131,13 +162,14 @@ function permissionGate(permissions: string[], required: string | string[]) {
         return;
       }
       // Effective role + account status (one DB lookup per request)
-      const { role, status } = await accessFor(req, user);
+      const access = await accessFor(req, user);
+      const { role, status } = access;
       if (respondIfInactive(res, status)) return;
       if (!role) {
         res.status(403).json({ error: 'No role assigned', code: 'NO_ROLE' });
         return;
       }
-      const allowed = permissions.some((perm) => roleHasPermission(role, perm)) || clientVouched(req, role, permissions);
+      const allowed = permissions.some((perm) => roleHasPermission(role, perm)) || gateVouched(req, access, permissions);
       if (!allowed) {
         res.status(403).json({ error: 'Insufficient permissions', code: 'FORBIDDEN', required, userRole: role });
         return;

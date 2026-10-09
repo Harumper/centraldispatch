@@ -11,6 +11,8 @@ interface User {
   email?: string;
   role: string;
   permissions?: string[];
+  /** Delegation: a viewer / operator confined to granted containers (the server enforces it). */
+  scoped?: boolean;
   /** Local account facts from /auth/check (never the hash). */
   hasLocalPassword?: boolean;
   hasKeycloak?: boolean;

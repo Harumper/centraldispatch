@@ -7,7 +7,7 @@ import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateWafSettingsSchema, UpdateWafExclusionsSchema } from '../../schemas/traefikEntryPoint.js';
-import { observableInstance } from '../../middleware/scopeGuards.js';
+import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
 
 const router = Router();
 
@@ -24,7 +24,7 @@ router.get('/instances/:id/waf/status', observableInstance, async (req, res) => 
 });
 
 // Deploy WAF container for a dispatcher
-router.post('/instances/:id/waf/deploy', requirePermission('traefik:write'), async (req, res) => {
+router.post('/instances/:id/waf/deploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -77,7 +77,7 @@ router.post('/instances/:id/waf/deploy', requirePermission('traefik:write'), asy
 });
 
 // Undeploy WAF container
-router.post('/instances/:id/waf/undeploy', requirePermission('traefik:write'), async (req, res) => {
+router.post('/instances/:id/waf/undeploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
     // undeploy() flips the Master back to direct routing BEFORE removing the
@@ -114,7 +114,7 @@ router.get('/instances/:id/waf/logs', observableInstance, async (req, res) => {
 });
 
 // Update WAF settings
-router.patch('/instances/:id/waf/settings', requirePermission('traefik:write'), validateBody(UpdateWafSettingsSchema), async (req, res) => {
+router.patch('/instances/:id/waf/settings', operableInstance, requirePermission('traefik:write'), validateBody(UpdateWafSettingsSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { wafEnabled, wafMode, wafLevel } = req.body;
@@ -185,7 +185,7 @@ router.patch('/instances/:id/waf/settings', requirePermission('traefik:write'), 
 });
 
 // Redeploy WAF container (useful when routes change)
-router.post('/instances/:id/waf/redeploy', requirePermission('traefik:write'), async (req, res) => {
+router.post('/instances/:id/waf/redeploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -242,7 +242,7 @@ router.get('/instances/:id/waf/exclusions', observableInstance, async (req, res)
 });
 
 // Update WAF exclusions
-router.put('/instances/:id/waf/exclusions', requirePermission('traefik:write'), validateBody(UpdateWafExclusionsSchema), async (req, res) => {
+router.put('/instances/:id/waf/exclusions', operableInstance, requirePermission('traefik:write'), validateBody(UpdateWafExclusionsSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { exclusions } = req.body;

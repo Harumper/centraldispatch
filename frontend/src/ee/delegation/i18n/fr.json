@@ -39,5 +39,18 @@
     "unchanged": "Aucun changement.",
     "cannotGrantMaster": "Un Master ne peut jamais être délégué à un client.",
     "saveFailed": "L'enregistrement de l'affectation a échoué."
+  },
+  "scope": {
+    "title": "Périmètre (conteneurs)",
+    "introOperator": "Un opérateur cloisonné crée, modifie, supprime et déploie uniquement dans ces conteneurs (domaines, routes, services et backends exclusifs). Jamais le Master, les utilisateurs, les réglages ni le câblage d'un conteneur.",
+    "introViewer": "Un lecteur cloisonné ne voit que ces conteneurs et ce qui en dépend, en lecture seule.",
+    "fullAccess": "Accès complet — aucun conteneur coché : ce compte voit et agit sur tout, selon son rôle.",
+    "scopedTo_one": "Cloisonné à {{count}} conteneur.",
+    "scopedTo_other": "Cloisonné à {{count}} conteneurs.",
+    "revokeNote": "Enregistrer un périmètre différent déconnecte le compte (ses sessions sont révoquées) pour qu'il s'applique aussitôt.",
+    "save": "Enregistrer le périmètre",
+    "savedRevoked": "Périmètre enregistré — les sessions du compte ont été révoquées.",
+    "cannotGrantMaster": "Un Master ne peut jamais faire partie d'un périmètre.",
+    "saveFailed": "L'enregistrement du périmètre a échoué."
   }
 }

@@ -13,6 +13,8 @@ import traefikService from '../../services/traefikService.js';
 import { dependencyConflict } from '../../utils/deletionGuard.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
+import { scopedBackend } from '../../middleware/scopeGuards.js';
+import { scopedBackendCreate } from '../../middleware/scopeBodyGuards.js';
 
 const router = Router();
 
@@ -92,7 +94,7 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
 // ===========================================
 // POST /api/backends  (idempotent on host)
 // ===========================================
-router.post('/', requirePermission('backends:write'), validateBody(CreateBackendSchema), async (req, res) => {
+router.post('/', requirePermission('backends:write'), validateBody(CreateBackendSchema), scopedBackendCreate, async (req, res) => {
   try {
     const { name, host, description, tags } = (req.body as BackendBody) || {};
     if (!name || !host) {
@@ -109,7 +111,8 @@ router.post('/', requirePermission('backends:write'), validateBody(CreateBackend
         name,
         host,
         description: description || null,
-        tags: tags || []
+        tags: tags || [],
+        createdById: (await scopeFor(req))?.ownerId ?? null // scoped creator: owns it until a service uses it
       }
     });
 
@@ -136,7 +139,7 @@ router.post('/', requirePermission('backends:write'), validateBody(CreateBackend
 // ===========================================
 // PUT /api/backends/:id
 // ===========================================
-router.put('/:id', requirePermission('backends:write'), validateBody(UpdateBackendSchema), async (req, res) => {
+router.put('/:id', scopedBackend, requirePermission('backends:write'), validateBody(UpdateBackendSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const updates = (req.body as BackendBody) || {};
@@ -207,7 +210,7 @@ router.put('/:id', requirePermission('backends:write'), validateBody(UpdateBacke
 // ===========================================
 // DELETE /api/backends/:id
 // ===========================================
-router.delete('/:id', requirePermission('backends:delete'), async (req, res) => {
+router.delete('/:id', scopedBackend, requirePermission('backends:delete'), async (req, res) => {
   try {
     const { id } = req.params;
     const backend = await prisma.backend.findUnique({

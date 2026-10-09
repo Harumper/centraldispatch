@@ -11,8 +11,7 @@ import { toPublicUser } from '../../utils/authProvider.js';
 import { createUserByAdmin, type CreateUserInput } from '../../services/userCreation.js';
 import {
   requirePermission,
-  getEffectiveRole,
-  getPermissionsForRole,
+  accessSummary,
   getAllRoles,
   getRoleInfo
 } from '../../middleware/roleAuth.js';
@@ -47,9 +46,8 @@ router.get('/me', async (req, res) => {
       }
     });
 
-    // Get effective role
-    const role = await getEffectiveRole(sessionUser);
-    const permissions = getPermissionsForRole(role ?? '');
+    // Effective role, permissions and perimeter flag
+    const { role, permissions, scoped } = await accessSummary(req, sessionUser);
 
     res.json({
       id: user?.id || sessionUser.id,
@@ -58,6 +56,7 @@ router.get('/me', async (req, res) => {
       role,
       status: user?.status || 'ACTIVE',
       permissions,
+      scoped,
       useKeycloakRole: user?.useKeycloakRole ?? true,
       keycloakRoles: sessionUser.roles || [],
       devMode: sessionUser.devMode || false

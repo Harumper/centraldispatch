@@ -1,28 +1,31 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Delegation D0 — which containers a CLIENT account is granted (its perimeter = their subtree,
- * enforced from D1). Any change revokes the client's sessions, so a new perimeter applies at
+ * Delegation D0 — which containers an account is granted (its perimeter = their subtree). A CLIENT
+ * sees only that; a VIEWER / OPERATOR with grants is SCOPED to it (none = global access). An ADMIN
+ * is never scopable. Any change revokes the account's sessions, so a new perimeter applies at
  * once and a withdrawn container is not reachable from an already open session.
  */
 import prisma from '../../config/database.js';
 import { revokeUserSessions } from '../../services/passwordManagement.js';
 
-export type GrantErrorCode = 'USER_NOT_FOUND' | 'NOT_CLIENT' | 'INSTANCE_NOT_FOUND' | 'CANNOT_GRANT_MASTER';
+export type GrantErrorCode = 'USER_NOT_FOUND' | 'NOT_SCOPABLE' | 'INSTANCE_NOT_FOUND' | 'CANNOT_GRANT_MASTER';
 export class GrantError extends Error {
   /** `ids`: the unknown instances (INSTANCE_NOT_FOUND) or the Masters (CANNOT_GRANT_MASTER). */
   constructor(public code: GrantErrorCode, public ids?: string[]) { super(code); }
 }
 
-async function clientOf(userId: string) {
+const SCOPABLE = ['CLIENT', 'VIEWER', 'OPERATOR'];
+
+async function scopableOf(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, role: true } });
   if (!user) throw new GrantError('USER_NOT_FOUND');
-  if (user.role !== 'CLIENT') throw new GrantError('NOT_CLIENT');
+  if (!SCOPABLE.includes(user.role)) throw new GrantError('NOT_SCOPABLE'); // an ADMIN has full access by definition
   return user;
 }
 
 class GrantService {
   async list(userId: string) {
-    await clientOf(userId);
+    await scopableOf(userId);
     const grants = await prisma.userInstanceGrant.findMany({
       where: { userId }, orderBy: { createdAt: 'asc' },
       select: { traefikId: true, createdAt: true, traefik: { select: { id: true, name: true, role: true } } },
@@ -30,9 +33,9 @@ class GrantService {
     return grants.map((g) => ({ traefikId: g.traefikId, name: g.traefik.name, role: g.traefik.role, grantedAt: g.createdAt }));
   }
 
-  /** Replace the client's granted containers (idempotent). Revokes its sessions when the set changes. */
+  /** Replace the account's granted containers (idempotent). Revokes its sessions when the set changes. */
   async set(userId: string, traefikIds: string[]): Promise<{ grants: Awaited<ReturnType<GrantService['list']>>; changed: boolean }> {
-    await clientOf(userId);
+    await scopableOf(userId);
     const wanted = [...new Set(traefikIds)];
     const found = await prisma.traefikInstance.findMany({ where: { id: { in: wanted } }, select: { id: true, role: true } });
     const missing = wanted.filter((id) => !found.some((f) => f.id === id));
@@ -49,7 +52,7 @@ class GrantService {
         ...wanted.filter((id) => !current.includes(id)).map((traefikId) => prisma.userInstanceGrant.create({ data: { userId, traefikId } })),
       ]);
       await revokeUserSessions(userId);
-      console.log(`[Delegation] Grants of client ${userId} set to ${wanted.length} container(s); sessions revoked.`);
+      console.log(`[Delegation] Grants of account ${userId} set to ${wanted.length} container(s); sessions revoked.`);
     }
     return { grants: await this.list(userId), changed };
   }

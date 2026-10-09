@@ -97,12 +97,18 @@ How it is enforced:
 - Covered by BOLA matrices with two clients against a real database (reads, observation,
   operations — including "no Docker call on refusal").
 
-Still true with delegation on: **staff roles** (viewer / operator / admin) remain unscoped —
-the single-tenant limitations above apply among staff. Clients cannot write, so route
-priority and domain ownership stay staff concerns.
+**Scoped staff.** The same grants can confine a viewer or an operator (empty perimeter =
+global access, unchanged). The same gate applies with a role-dependent allow-list — a scoped
+viewer reads its perimeter only; a scoped operator also creates, edits, deploys and deletes
+there — and every route is classified by the capability it needs, an unclassified one staying
+closed. Mutations run their perimeter guard first (on the `:id`, and on what a creation
+references); deletes and their cascade touch only resources exclusive to the perimeter
+(shared ones are detached, never deleted). A scoped account is capped at operator whatever
+Keycloak says; admins are never scoped; containers, the Master, users, settings and
+credentials stay admin concerns. Unscoped staff keep the single-tenant limitations above.
 
-**Reporting:** any way for a client account to read, observe or operate an object outside
-its perimeter is a **critical** vulnerability — report it as described above. See
+**Reporting:** any way for a client or scoped account to read, observe, change or delete an
+object outside its perimeter is a **critical** vulnerability — report it as described above. See
 [docs/delegation.md](docs/delegation.md) for the model as an operator sees it.
 
 ## Security Considerations

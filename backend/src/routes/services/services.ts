@@ -9,6 +9,8 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
+import { scopedService } from '../../middleware/scopeGuards.js';
+import { backendsExclusiveTo, purgeDetachedBackends } from '../../utils/scopeCascade.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
@@ -98,7 +100,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Update service position
-router.patch('/:id/position', requirePermission('services:write'), async (req, res) => {
+router.patch('/:id/position', scopedService, requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const { positionX, positionY } = req.body;
@@ -116,7 +118,7 @@ router.patch('/:id/position', requirePermission('services:write'), async (req, r
 });
 
 // Archive service (soft-delete — purged after 30 days)
-router.delete('/:id', requirePermission('services:delete'), async (req, res) => {
+router.delete('/:id', scopedService, requirePermission('services:delete'), async (req, res) => {
   try {
     const { id } = req.params;
     const { permanent } = req.query;
@@ -136,9 +138,12 @@ router.delete('/:id', requirePermission('services:delete'), async (req, res) => 
 
     if (permanent === 'true') {
       // Hard-delete: the FK cascades routes and backend junctions (Route.serviceId
-      // ON DELETE CASCADE) — no ghost route can survive its service.
+      // ON DELETE CASCADE) — no ghost route can survive its service. Scoped: the backends
+      // exclusive to it go too, shared ones are only detached (utils/scopeCascade.ts).
+      const exclusiveBackends = (await scopeFor(req)) ? await backendsExclusiveTo([id]) : [];
       await prisma.service.delete({ where: { id } });
       await cleanupOrphanEphemeralBackends();
+      await purgeDetachedBackends(exclusiveBackends);
     } else {
       // Archive: routes STAY attached (they used to be detached to serviceId=NULL,
       // which made them orphans the generator kept routing to a dead target, and
@@ -171,7 +176,7 @@ router.delete('/:id', requirePermission('services:delete'), async (req, res) => 
 });
 
 // Restore archived service
-router.post('/:id/restore', requirePermission('services:write'), async (req, res) => {
+router.post('/:id/restore', scopedService, requirePermission('services:write'), async (req, res) => {
   try {
     const { id } = req.params;
     const service = await prisma.service.findUnique({

@@ -21,7 +21,7 @@ import {
   ShieldCheckIcon,
   BuildingStorefrontIcon,
 } from '@heroicons/react/24/outline';
-import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath } from '../lib/clientNav';
+import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath, SCOPED_HOME, SCOPED_NAV_KEYS, isScopedPath } from '../lib/clientNav';
 
 interface NavItem {
   key: string;
@@ -54,7 +54,8 @@ export default function Layout() {
   const { user, logout } = useAuthStore();
   // SSE Lot 2: one topology stream per tab; every page under the layout refetches on change.
   const isClient = useAuthStore((s) => s.user?.role === 'CLIENT');
-  useTopologyEvents(!isClient); // the topology stream is not open to client accounts
+  const isScoped = useAuthStore((s) => !!s.user?.scoped && s.user?.role !== 'CLIENT');
+  useTopologyEvents(!isClient && !isScoped); // the topology stream is not open to client / scoped accounts
   const { t } = useTranslation('nav');
   const { pathname } = useLocation();
 
@@ -78,7 +79,7 @@ export default function Layout() {
 
         {/* Navigation */}
         <nav className="flex-1 px-4 py-3 space-y-0.5 overflow-y-auto">
-          {navigation.filter((item) => (isClient ? CLIENT_NAV_KEYS.includes(item.key) : item.key !== 'perimeter')).map((item) => (
+          {navigation.filter((item) => (isClient ? CLIENT_NAV_KEYS.includes(item.key) : isScoped ? SCOPED_NAV_KEYS.includes(item.key) : item.key !== 'perimeter')).map((item) => (
             <NavLink
               key={item.key}
               to={item.href}
@@ -126,7 +127,8 @@ export default function Layout() {
       <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           {/* Delegation: a client's other pages would only collect 403s (cosmetic — the server enforces scope). */}
-          {isClient && !isClientPath(pathname) ? <Navigate to={CLIENT_HOME} replace /> : <Outlet />}
+          {isClient && !isClientPath(pathname) ? <Navigate to={CLIENT_HOME} replace />
+            : isScoped && !isScopedPath(pathname) ? <Navigate to={SCOPED_HOME} replace /> : <Outlet />}
           {/* Guided tour: inert until started (wizard, dashboard offer or Settings replay). */}
           <TourController />
         </ErrorBoundary>

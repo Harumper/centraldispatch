@@ -8,11 +8,15 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { BulkCreateRoutesSchema } from '../../schemas/misc.js';
 import { cleanupOrphanEphemeralBackends } from '../services/backendHelpers.js';
+import { scopedRoute } from '../../middleware/scopeGuards.js';
+import { scopedRouteBulk } from '../../middleware/scopeBodyGuards.js';
+import { scopeFor } from '../../utils/scope.js';
+import { backendsExclusiveTo, purgeDetachedBackends } from '../../utils/scopeCascade.js';
 
 const router = Router();
 
 // Toggle route enabled/disabled
-router.patch('/:id/toggle', requirePermission('routes:write'), async (req, res) => {
+router.patch('/:id/toggle', scopedRoute, requirePermission('routes:write'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -47,7 +51,7 @@ router.patch('/:id/toggle', requirePermission('routes:write'), async (req, res) 
 });
 
 // Delete route
-router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
+router.delete('/:id', scopedRoute, requirePermission('routes:delete'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -61,6 +65,8 @@ router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
 
     const traefikIdToUpdate = route.domain?.traefikId;
     const orphanServiceId = route.serviceId;
+    // Scoped delete: backends exclusive to the service this route may orphan go with it (scopeCascade).
+    const exclusiveBackends = orphanServiceId && (await scopeFor(req)) ? await backendsExclusiveTo([orphanServiceId]) : [];
 
     await prisma.route.delete({ where: { id } });
 
@@ -76,6 +82,7 @@ router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
         // Cascade dropped its junctions — sweep any ephemeral backend left orphaned.
         await cleanupOrphanEphemeralBackends().catch(err =>
           console.warn('[Route Delete] Ephemeral cleanup failed:', (err as Error).message));
+        await purgeDetachedBackends(exclusiveBackends);
         console.log(`[Route Delete] Cleaned up orphaned service ${orphanServiceId}`);
       }
     }
@@ -108,7 +115,7 @@ router.delete('/:id', requirePermission('routes:delete'), async (req, res) => {
 });
 
 // Bulk create routes for a domain
-router.post('/bulk', requirePermission('routes:write'), validateBody(BulkCreateRoutesSchema), async (req, res) => {
+router.post('/bulk', requirePermission('routes:write'), validateBody(BulkCreateRoutesSchema), scopedRouteBulk, async (req, res) => {
   try {
     const { domainId, routes } = req.body;
 

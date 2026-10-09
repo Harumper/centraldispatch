@@ -22,7 +22,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 } }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({
   requirePermission: () => (req: { session?: unknown }, _s: unknown, next: () => void) => { (req as { session: unknown }).session = { user: { email: 'admin@x' } }; next(); },
-  getEffectiveRole: async () => 'ADMIN', getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => null, PERMISSIONS: {}, ROLE_HIERARCHY: {},
+  getEffectiveRole: async () => 'ADMIN', accessSummary: async () => ({ role: 'ADMIN', permissions: [], scoped: false }), getPermissionsForRole: () => [], getAllRoles: () => [], getRoleInfo: () => null, PERMISSIONS: {}, ROLE_HIERARCHY: {},
 }));
 jest.unstable_mockModule('../src/utils/audit.js', () => ({ logAudit: async () => {}, AuditAction: {}, AuditCategory: {} }));
 

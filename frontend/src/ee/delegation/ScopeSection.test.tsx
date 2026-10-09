@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
-/** Delegation D5 — the admin assignment section: dispatchers only (never a Master), save = sessions revoked, legacy Master flagged. */
+/**
+ * Delegation — the admin perimeter section. CLIENT (D5, unchanged): dispatchers only (never a Master),
+ * save = sessions revoked, legacy Master flagged. VIEWER / OPERATOR: none checked = « Full access »,
+ * said explicitly; checked = scoped.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,17 +15,18 @@ const api = vi.hoisted(() => ({ grants: vi.fn(), setGrants: vi.fn(), getInstance
 vi.mock('./delegationApi', () => ({ delegationApi: { grants: api.grants, setGrants: api.setGrants } }));
 vi.mock('../../services/api', () => ({ traefikApi: { getInstances: api.getInstances } }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
-const { default: ClientGrantsSection } = await import('./ClientGrantsSection');
+const { default: ScopeSection } = await import('./ScopeSection');
 
 const INSTANCES = [
   { id: 'm1', name: 'master-prod', role: 'MASTER', containerName: 'traefik-master' },
   { id: 'd1', name: 'disp-a', role: 'DISPATCHER', containerName: 'traefik-disp-a' },
   { id: 'd2', name: 'disp-b', role: 'DISPATCHER', containerName: 'traefik-disp-b' },
 ];
-const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ClientGrantsSection userId="c1" /></QueryClientProvider>);
+const renderIt = (role: 'CLIENT' | 'VIEWER' | 'OPERATOR' = 'CLIENT', userId = 'c1') =>
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ScopeSection userId={userId} role={role} /></QueryClientProvider>);
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); api.getInstances.mockResolvedValue({ data: INSTANCES }); });
 
-describe('ClientGrantsSection', () => {
+describe('ScopeSection — CLIENT (unchanged)', () => {
   it('offers the dispatchers only (a Master is never offered) with the current grants checked', async () => {
     api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
     renderIt();
@@ -47,5 +52,29 @@ describe('ClientGrantsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save the assignment' }));
     expect(api.setGrants).toHaveBeenCalledWith('c1', []);
     expect(toast.error).toHaveBeenCalledWith('A Master can never be granted to a client.');
+  });
+});
+
+describe('ScopeSection — VIEWER / OPERATOR perimeter', () => {
+  it('no container = « Full access », said explicitly; checking one turns it into a scoped perimeter', async () => {
+    api.grants.mockResolvedValue([]);
+    renderIt('OPERATOR', 'o1');
+    expect(await screen.findByText('Perimeter (containers)')).toBeInTheDocument();
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
+    expect(screen.getByText(/creates, edits, deletes and deploys only/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('checkbox', { name: /disp-a/ }));
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Scoped to 1 container');
+    expect(screen.queryByRole('checkbox', { name: /master-prod/ })).toBeNull();
+  });
+  it('saving the perimeter calls the API and says the account was signed out; emptying it restores full access', async () => {
+    api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
+    api.setGrants.mockResolvedValue({ grants: [], changed: true });
+    renderIt('VIEWER', 'v1');
+    expect(await screen.findByText(/sees only these containers/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('checkbox', { name: /disp-a/ }));
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the perimeter' }));
+    expect(api.setGrants).toHaveBeenCalledWith('v1', []);
+    expect(toast.success).toHaveBeenCalledWith("Perimeter saved — the account's sessions were revoked.");
   });
 });

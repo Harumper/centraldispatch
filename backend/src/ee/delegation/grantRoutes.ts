@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
-/** /api/delegation/users/:userId/grants — admin only (users:*). A CLIENT never reaches it (gate). */
+/** /api/delegation/users/:userId/grants — admin only (users:*). A CLIENT or scoped account never reaches it (gate). */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { requirePermission } from '../../middleware/roleAuth.js';
@@ -9,8 +9,11 @@ import grants, { GrantError } from './grantService.js';
 
 const router = Router();
 const SetGrantsSchema = z.object({ traefikIds: z.array(z.string().uuid()).max(100) }).strict();
-const STATUS: Record<GrantError['code'], number> = { USER_NOT_FOUND: 404, NOT_CLIENT: 409, INSTANCE_NOT_FOUND: 404, CANNOT_GRANT_MASTER: 400 };
-const MESSAGE: Partial<Record<GrantError['code'], string>> = { CANNOT_GRANT_MASTER: 'A Master carries every client\'s traffic and can never be granted to a client' };
+const STATUS: Record<GrantError['code'], number> = { USER_NOT_FOUND: 404, NOT_SCOPABLE: 409, INSTANCE_NOT_FOUND: 404, CANNOT_GRANT_MASTER: 400 };
+const MESSAGE: Partial<Record<GrantError['code'], string>> = {
+  CANNOT_GRANT_MASTER: 'A Master carries every client\'s traffic and can never be granted to a client',
+  NOT_SCOPABLE: 'An administrator has full access and cannot be given a perimeter',
+};
 
 function fail(res: Response, error: unknown, what: string) {
   if (error instanceof GrantError) {

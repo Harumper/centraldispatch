@@ -7,6 +7,9 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateServiceSchema, UpdateServiceSchema } from '../../schemas/service.js';
 import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
+import { scopeFor } from '../../utils/scope.js';
+import { scopedService } from '../../middleware/scopeGuards.js';
+import { scopedServiceBackends } from '../../middleware/scopeBodyGuards.js';
 
 /**
  * Auto-apply Traefik config for all instances using this service.
@@ -14,24 +17,13 @@ import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelp
  */
 export async function autoApplyForService(serviceId: string): Promise<number> {
   try {
-    // Find all routes using this service
-    const routes = await prisma.route.findMany({
-      where: { serviceId },
-      include: {
-        domain: {
-          select: { traefikId: true }
-        }
-      }
-    });
-
-    // Collect unique Traefik instance IDs
+    const routes = await prisma.route.findMany({ where: { serviceId }, include: { domain: { select: { traefikId: true } } } });
     const traefikIds = [...new Set(
       routes
         .filter((r): r is typeof r & { domain: { traefikId: string } } => !!r.domain?.traefikId)
         .map(r => r.domain.traefikId)
     )];
 
-    // Auto-apply config for each instance
     for (const traefikId of traefikIds) {
       console.log(`[Service Update] Auto-applying config for Traefik instance ${traefikId}`);
       await traefikService.autoApplyConfig(traefikId);
@@ -47,7 +39,7 @@ export async function autoApplyForService(serviceId: string): Promise<number> {
 const router = Router();
 
 // Create service
-router.post('/', requirePermission('services:write'), validateBody(CreateServiceSchema), async (req, res) => {
+router.post('/', requirePermission('services:write'), validateBody(CreateServiceSchema), scopedServiceBackends, async (req, res) => {
   try {
     const {
       name,
@@ -110,6 +102,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
         lbHealthTimeout: lbHealthTimeout || '3s',
         lbPassHostHeader: lbPassHostHeader !== false,
         insecureSkipVerify: insecureSkipVerify === true,
+        createdById: (await scopeFor(req))?.ownerId ?? null, // scoped creator: owns it until a route attaches it
         backends: {
           create: normalizedBackends.map((b) => ({
             backendId: b.backendId,
@@ -145,7 +138,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
 });
 
 // Update service
-router.put('/:id', requirePermission('services:write'), validateBody(UpdateServiceSchema), async (req, res) => {
+router.put('/:id', scopedService, requirePermission('services:write'), validateBody(UpdateServiceSchema), scopedServiceBackends, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
