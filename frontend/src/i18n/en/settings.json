@@ -252,12 +252,16 @@
     "intro": "Optional THIRD-PARTY service (api.globalping.io, jsDelivr): the Internet box on the canvas can show the latency from 5 continents toward a PUBLIC target. Off by default; only useful when this instance is reachable from the internet. The API container needs outbound access to api.globalping.io.",
     "enable": "Enable world measurements",
     "target": "Public target (domain or IP)",
-    "targetHint": "What the probes ping — e.g. the domain of an exposed Master. Probes cannot reach a LAN-only instance.",
+    "targetHint": "What the probes measure — e.g. the domain of an exposed Master. Probes cannot reach a LAN-only instance.",
     "token": "Globalping token (optional)",
     "tokenHint": "Raises the free quota (250 tests/h per IP). Stored encrypted; never shown again.",
     "tokenSet": "A token is set.",
     "tokenClear": "Clear the token",
-    "saved": "Globalping settings saved"
+    "saved": "Globalping settings saved",
+    "mode": "Measurement",
+    "modeHttp": "HTTP (recommended)",
+    "modePing": "Ping",
+    "modeHint": "HTTP: an HTTPS HEAD request, latency = TCP connect (~1 round trip); works even when the firewall blocks ping. Ping: ICMP, fails everywhere when the firewall does not answer pings."
   },
   "reset": "Reset",
   "acmeSection": {

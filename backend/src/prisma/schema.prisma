@@ -869,6 +869,12 @@ model UserSession {
   @@map("user_sessions")
 }
 
+/// How the Globalping world-latency probes measure the target.
+enum GlobalpingMode {
+  HTTP
+  PING
+}
+
 model AppSettings {
   id          String      @id @default("default")
 
@@ -896,10 +902,13 @@ model AppSettings {
   // General settings
 
   // Globalping world-latency popover (G1): OPT-IN third-party dependency, off by default.
-  // target = the PUBLIC domain/IP probes ping; token (encrypted at rest) raises the quota.
+  // target = the PUBLIC domain/IP the probes measure; token (encrypted at rest) raises the quota.
   globalpingEnabled   Boolean     @default(false)
   globalpingTarget    String?
   globalpingToken     String?
+  // HTTP (default): an HTTPS HEAD, latency = TCP connect (~1 RTT) — works behind a WAN that
+  // filters ICMP. PING: ICMP echo, only meaningful when the firewall answers pings.
+  globalpingMode      GlobalpingMode @default(HTTP)
 
   // Pinned Traefik image for managed instances (e.g. "traefik:v3.7.5").
   // Null = fall back to TRAEFIK_IMAGE env / built-in default.

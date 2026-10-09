@@ -112,7 +112,7 @@ export const dnsApi = {
 export interface GlobalRegionLatency { continent: string; country: string; city: string; status: 'ok' | 'failed'; latencyMs: number | null; lossPct: number | null }
 /** POST /system/global-latency (G1): explicit non-measuring states, never a throw-shaped contract. */
 export type GlobalLatencyAnswer =
-  | { status: 'ok'; target: string; regions: GlobalRegionLatency[]; measuredAt: string }
+  | { status: 'ok'; mode?: 'HTTP' | 'PING'; target: string; regions: GlobalRegionLatency[]; measuredAt: string }
   | { status: 'unavailable'; reason: string }
   | { status: 'disabled' }
   | { status: 'no_target' };

@@ -52,6 +52,7 @@ const UpdateAppSettingsSchemaBase = z.object({
     'must be a public domain name or IP'
   ).nullable().optional(),
   globalpingToken: z.string().max(200).nullable().optional(),
+  globalpingMode: z.enum(['HTTP', 'PING']).optional(),
   metricsScrapeHost: z.string().min(1).max(253).regex(
     /^[a-zA-Z0-9.-]+$/,
     'must be a hostname or IP'

@@ -28,13 +28,16 @@ function RegionRows({ answer }: { answer: Extract<GlobalLatencyAnswer, { status:
         <li key={`${r.continent}-${r.city}`} className={ROW} data-status={r.status}>
           <span className="text-content-secondary">{r.continent} · {r.city} ({r.country})</span>
           {r.status === 'ok'
-            ? <span className="font-semibold text-content-primary">{r.latencyMs}ms</span>
+            ? <span className="font-semibold text-content-primary">{r.latencyMs !== null ? `${r.latencyMs}ms` : '—'}</span>
             : <span className="font-semibold text-amber-300">{t('canvas:internetPopover.probeFailed')}</span>}
         </li>
       ))}
     </ul>
   );
 }
+
+/** PING mode and every probe lost every packet: the WAN filters ICMP, not a CD or Globalping fault. */
+const icmpFiltered = (a: Extract<GlobalLatencyAnswer, { status: 'ok' }>) => a.mode === 'PING' && a.regions.length > 0 && a.regions.every((r) => r.lossPct === 100);
 
 export default function InternetPopover({ windowId, onClose }: Props) {
   const { t } = useTranslation(['canvas']);
@@ -82,6 +85,7 @@ export default function InternetPopover({ windowId, onClose }: Props) {
             </button>
             {world.isError && <p className="text-xs text-amber-300" data-testid="global-unavailable">{t('canvas:internetPopover.unavailable')}</p>}
             {answer?.status === 'ok' && <RegionRows answer={answer} />}
+            {answer?.status === 'ok' && icmpFiltered(answer) && <p className="text-xs text-amber-300" data-testid="global-icmp-hint">{t('canvas:internetPopover.icmpFiltered')}</p>}
             {answer?.status === 'unavailable' && <p className="text-xs text-amber-300" data-testid="global-unavailable">{t('canvas:internetPopover.unavailable')} — {answer.reason}</p>}
             {(answer?.status === 'disabled' || answer?.status === 'no_target') && (
               <p className="text-xs text-content-muted" data-testid="global-hint">{t('canvas:internetPopover.notConfigured')}</p>

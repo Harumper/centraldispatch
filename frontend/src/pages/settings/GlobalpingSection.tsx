@@ -21,6 +21,7 @@ export default function GlobalpingSection() {
   const [enabled, setEnabled] = useState(false);
   const [target, setTarget] = useState('');
   const [token, setToken] = useState(''); // write-only: empty = leave unchanged
+  const [mode, setMode] = useState<'HTTP' | 'PING'>('HTTP');
 
   const { data: settings } = useQuery<AppSettings>({
     queryKey: ['app-settings'],
@@ -28,7 +29,7 @@ export default function GlobalpingSection() {
     enabled: isAdmin,
   });
   useEffect(() => {
-    if (settings) { setEnabled(!!settings.globalpingEnabled); setTarget(settings.globalpingTarget ?? ''); }
+    if (settings) { setEnabled(!!settings.globalpingEnabled); setTarget(settings.globalpingTarget ?? ''); setMode(settings.globalpingMode ?? 'HTTP'); }
   }, [settings]);
 
   const save = useMutation({
@@ -45,6 +46,7 @@ export default function GlobalpingSection() {
   const submit = () => save.mutate({
     globalpingEnabled: enabled,
     globalpingTarget: target.trim(),
+    globalpingMode: mode,
     ...(token.trim() ? { globalpingToken: token.trim() } : {}),
   });
 
@@ -64,6 +66,14 @@ export default function GlobalpingSection() {
           <label htmlFor="gp-target" className="block text-xs text-content-secondary mb-1">{t('settings:globalping.target')}</label>
           <input id="gp-target" type="text" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="app.example.com" className={INPUT_CLASS} />
           <p className="text-xs text-content-muted mt-1">{t('settings:globalping.targetHint')}</p>
+        </div>
+        <div>
+          <label htmlFor="gp-mode" className="block text-xs text-content-secondary mb-1">{t('settings:globalping.mode')}</label>
+          <select id="gp-mode" value={mode} onChange={(e) => setMode(e.target.value as 'HTTP' | 'PING')} className={INPUT_CLASS}>
+            <option value="HTTP">{t('settings:globalping.modeHttp')}</option>
+            <option value="PING">{t('settings:globalping.modePing')}</option>
+          </select>
+          <p className="text-xs text-content-muted mt-1">{t('settings:globalping.modeHint')}</p>
         </div>
         <div>
           <label htmlFor="gp-token" className="block text-xs text-content-secondary mb-1">{t('settings:globalping.token')}</label>

@@ -26,7 +26,7 @@ router.post('/global-latency', requirePermission('traefik:read'), async (_req, r
       try { token = decrypt(settings.globalpingToken) || null; }
       catch (error) { console.warn('[GlobalLatency] stored token cannot be decrypted — measuring anonymously:', (error as Error).message); }
     }
-    res.json(await measureGlobalLatency(target, token));
+    res.json(await measureGlobalLatency(target, token, settings.globalpingMode === 'PING' ? 'PING' : 'HTTP'));
   } catch (error) {
     console.error('[GlobalLatency] failed:', (error as Error).message);
     res.status(500).json({ status: 'unavailable', reason: 'Internal error' });

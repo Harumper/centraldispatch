@@ -410,6 +410,8 @@ export interface AppSettings {
   lanRanges?: string[];
   globalpingEnabled?: boolean;
   globalpingTarget?: string | null;
+  /** HTTP (default: HTTPS HEAD, latency = TCP connect) or PING (ICMP — fails behind a WAN filtering it). */
+  globalpingMode?: 'HTTP' | 'PING';
   /** The token itself never reaches the client — only its presence. */
   globalpingTokenSet?: boolean;
   traefikImage?: string | null;

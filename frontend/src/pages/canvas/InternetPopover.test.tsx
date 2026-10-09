@@ -70,4 +70,32 @@ describe('InternetPopover', () => {
     expect(await screen.findByTestId('global-unavailable')).toHaveTextContent(/unavailable.*quota reached/);
     expect(screen.getByText('12ms')).toBeInTheDocument();
   });
+  it('HTTP mode: a reachable region without a TCP timing shows « — », never « nullms »; no ICMP hint', async () => {
+    api.systemApi.globalLatency.mockResolvedValue({ status: 'ok', mode: 'HTTP', target: 'cd.example', measuredAt: 'now', regions: [
+      { continent: 'EU', country: 'FI', city: 'Helsinki', status: 'ok', latencyMs: 41.3, lossPct: null },
+      { continent: 'SA', country: 'BR', city: 'Sao Paulo', status: 'ok', latencyMs: null, lossPct: null },
+    ] });
+    wrap();
+    await userEvent.click(await screen.findByRole('button', { name: /internetPopover.run/ }));
+    const rows = await screen.findByTestId('global-regions');
+    expect(rows).toHaveTextContent('41.3ms');
+    expect(rows).toHaveTextContent('SA · Sao Paulo (BR)—');
+    expect(rows).not.toHaveTextContent('null');
+    expect(screen.queryByTestId('global-icmp-hint')).toBeNull();
+  });
+  it('PING mode with 100 % loss on EVERY region → the « ICMP filtered, try HTTP » hint; one region answering → no hint', async () => {
+    const lost = (c: string) => ({ continent: c, country: 'XX', city: c, status: 'failed', latencyMs: null, lossPct: 100 });
+    api.systemApi.globalLatency.mockResolvedValue({ status: 'ok', mode: 'PING', target: 'cd.example', measuredAt: 'now', regions: ['EU', 'NA', 'SA', 'AS', 'OC'].map(lost) });
+    const first = wrap();
+    await userEvent.click(await screen.findByRole('button', { name: /internetPopover.run/ }));
+    expect(await screen.findByTestId('global-icmp-hint')).toHaveTextContent('canvas:internetPopover.icmpFiltered');
+    first.unmount();
+    api.systemApi.globalLatency.mockResolvedValue({ status: 'ok', mode: 'PING', target: 'cd.example', measuredAt: 'now', regions: [
+      lost('EU'), { continent: 'NA', country: 'US', city: 'Dallas', status: 'ok', latencyMs: 95.2, lossPct: 0 },
+    ] });
+    wrap();
+    await userEvent.click(await screen.findByRole('button', { name: /internetPopover.run/ }));
+    await screen.findByTestId('global-regions');
+    expect(screen.queryByTestId('global-icmp-hint')).toBeNull();
+  });
 });

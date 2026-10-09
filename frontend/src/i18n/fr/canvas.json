@@ -114,7 +114,8 @@
     "run": "Tester {{target}} depuis 5 continents",
     "measuring": "Mesure en cours… (quelques secondes)",
     "unavailable": "Mesures mondiales indisponibles pour le moment",
-    "probeFailed": "échec"
+    "probeFailed": "échec",
+    "icmpFiltered": "100 % de perte partout : l'ICMP est probablement filtré par le pare-feu, essayez le mode HTTP (Réglages)."
   },
   "node": {
     "recreateRequired": "Recréation requise",

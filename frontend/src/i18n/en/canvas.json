@@ -114,7 +114,8 @@
     "run": "Test {{target}} from 5 continents",
     "measuring": "Measuring… (a few seconds)",
     "unavailable": "World measurements unavailable right now",
-    "probeFailed": "failed"
+    "probeFailed": "failed",
+    "icmpFiltered": "100% loss everywhere: ICMP is probably filtered by the firewall — try the HTTP mode (Settings)."
   },
   "node": {
     "recreateRequired": "Recreate required",

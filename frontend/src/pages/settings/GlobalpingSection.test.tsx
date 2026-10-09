@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** G2 — Globalping settings: admin-only opt-in, target, write-only token (never displayed). */
+/** G2 — Globalping settings: admin-only opt-in, target, measurement mode (HTTP by default), write-only token (never displayed). */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -38,11 +38,24 @@ describe('GlobalpingSection', () => {
     wrap();
     await waitFor(() => expect(screen.getByLabelText('settings:globalping.target')).toHaveValue('cd.example'));
     await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
-    expect(api.settingsApi.updateSettings).toHaveBeenCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example' });
+    expect(api.settingsApi.updateSettings).toHaveBeenCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'HTTP' });
     await userEvent.type(screen.getByLabelText('settings:globalping.token'), 'gp_new');
     await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
-    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingToken: 'gp_new' });
+    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'HTTP', globalpingToken: 'gp_new' });
     await userEvent.click(screen.getByRole('button', { name: 'settings:globalping.tokenClear' }));
     expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingToken: '' });
+  });
+  it('mode: HTTP (recommended) by default when none is stored, the stored one prefilled, PING sent when chosen', async () => {
+    const first = wrap();
+    await waitFor(() => expect(screen.getByLabelText('settings:globalping.mode')).toHaveValue('HTTP'));
+    expect(screen.getByRole('option', { name: 'settings:globalping.modeHttp' })).toBeInTheDocument();
+    first.unmount();
+    api.settingsApi.getSettings.mockResolvedValue({ data: { globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'PING' } });
+    wrap();
+    await waitFor(() => expect(screen.getByLabelText('settings:globalping.mode')).toHaveValue('PING'));
+    await userEvent.selectOptions(screen.getByLabelText('settings:globalping.mode'), 'HTTP');
+    await userEvent.selectOptions(screen.getByLabelText('settings:globalping.mode'), 'PING');
+    await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
+    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'PING' });
   });
 });
