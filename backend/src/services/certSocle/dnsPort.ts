@@ -48,7 +48,8 @@ export async function buildDnsPort(): Promise<Dns01Port> {
       await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
     },
     async cleanupAll() {
-      const rows = await prisma.acmeChallengeRecord.findMany({ where: { credentialId: { not: null }, fqdn: { not: null } } });
+      // The socle's own rows only: a broker consumer's in-flight TXT (consumerId set) is never purged here.
+      const rows = await prisma.acmeChallengeRecord.findMany({ where: { credentialId: { not: null }, fqdn: { not: null }, consumerId: null } });
       for (const row of rows) {
         // Forget ONLY after the delete resolved: a transient provider error keeps the value for the next run.
         await txtOpsFor(await credential(row.credentialId!)).deleteByValue(row.zone, row.fqdn!, row.value);
@@ -60,6 +61,37 @@ export async function buildDnsPort(): Promise<Dns01Port> {
       const ips = (await Promise.all(hosts.map((h) => resolver.resolve4(h).catch(() => [] as string[])))).flat();
       if (ips.length === 0) throw new Error(`no authoritative NS IP resolved for ${zone}`);
       return Promise.all(ips.map((ip) => resolver.resolveTxtOn(ip, fqdn).catch(() => [] as string[])));
+    },
+  };
+}
+
+/**
+ * Lot 4 — the TXT primitive of the DNS-01 broker (its exposure — token, perimeter — is ee/delegation):
+ * locate a name's target like the socle does, present a value FOR a consumer (tracked with its id,
+ * persisted before the provider call), withdraw only THAT consumer's value. Never another
+ * consumer's TXT, never the socle's.
+ */
+export interface BrokerTxt {
+  locate(identifier: string): Promise<TxtTarget>;
+  present(target: TxtTarget, value: string, consumerId: string): Promise<void>;
+  withdraw(value: string, consumerId: string): Promise<number>;
+}
+
+export async function buildBrokerTxt(): Promise<BrokerTxt> {
+  const port = await buildDnsPort();
+  return {
+    locate: port.locate,
+    async present(target, value, consumerId) {
+      await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId, consumerId } });
+      await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
+    },
+    async withdraw(value, consumerId) {
+      const rows = await prisma.acmeChallengeRecord.findMany({ where: { value, consumerId } });
+      for (const row of rows) {
+        if (row.credentialId && row.fqdn) await txtOpsFor(await credential(row.credentialId)).deleteByValue(row.zone, row.fqdn, row.value);
+        await prisma.acmeChallengeRecord.delete({ where: { id: row.id } });
+      }
+      return rows.length;
     },
   };
 }

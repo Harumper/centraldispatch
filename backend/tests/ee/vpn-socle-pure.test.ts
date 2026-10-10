@@ -60,8 +60,8 @@ describe('CD node config', () => {
     expect(cfg.listen).toEqual({ host: '0.0.0.0', port: 4242 });
     expect(cfg.tun.dev).toBe('nebula1');
   });
-  it('firewall: inbound only the phase-2 port for the pending group (no machine-initiated traffic), outbound open for returns', () => {
-    expect(cfg.firewall.inbound).toEqual([{ port: 4243, proto: 'tcp', group: 'enroll-pending' }]);
+  it('firewall: inbound only the phase-2 port (pending group) and the cert broker port (enrolled machines, lot 4), outbound open for returns', () => {
+    expect(cfg.firewall.inbound).toEqual([{ port: 4243, proto: 'tcp', group: 'enroll-pending' }, { port: 4244, proto: 'tcp', group: 'offlan' }]);
     expect(cfg.firewall.outbound).toEqual([{ port: 'any', proto: 'any', host: 'any' }]);
   });
   it('reads its PKI from the shared volume and carries the blocklist', () => {

@@ -280,6 +280,9 @@ model Domain {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
+  /// Lot 4 (ee/delegation): broker consumers whose perimeter includes this domain.
+  certConsumers   CertConsumerDomain[]
+
   @@index([provider])
   @@index([syncStatus])
   @@index([acmeCredentialId])
@@ -674,9 +677,13 @@ model AcmeChallengeRecord {
   // purged at the exact name with the right credential. Null = an EXP-02 B2 (single-zone) row.
   fqdn         String?
   credentialId String?
+  // Lot 4 (ee/delegation cert broker): the consumer whose brokered challenge this is — the socle's
+  // own crash purge never touches another consumer's in-flight TXT. Null = the socle's.
+  consumerId   String?
   createdAt    DateTime @default(now())
 
   @@index([zone])
+  @@index([consumerId])
 }
 
 // ===========================================
@@ -694,6 +701,34 @@ enum CertCustody {
 enum CertChallenge {
   DNS01
   HTTP01
+}
+
+/// Lot 4 (ee/delegation) — a machine consumer of the DNS-01 broker (a Dispatcher, a backend…): it runs
+/// its OWN ACME client and asks CD to present / clean up the `_acme-challenge` TXT, only for the
+/// domains of its perimeter. Authenticated by a token (only its SHA-256 is stored). ISOLATED (default):
+/// its key never leaves it, CD keeps the public certificate only; CENTRAL: CD issues and holds the key.
+model CertConsumer {
+  id          String               @id @default(uuid())
+  name        String               @unique
+  tokenHash   String
+  custody     CertCustody          @default(ISOLATED)
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  domains     CertConsumerDomain[]
+}
+
+/// The perimeter of a broker consumer: CD domains (and their subdomains).
+model CertConsumerDomain {
+  consumerId  String
+  consumer    CertConsumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  domainId    String
+  domain      Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+
+  @@id([consumerId, domainId])
+  @@index([domainId])
 }
 
 /// One current certificate per name set and ACME directory (staging and production never mix).

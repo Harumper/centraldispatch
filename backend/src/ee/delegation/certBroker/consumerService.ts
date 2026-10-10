@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
+/**
+ * Cert broker (lot 4) — the consumers: create (the secret is shown ONCE), perimeter (CD domains),
+ * custody (ISOLATED default / CENTRAL), rotate, revoke, authenticate. A revoked consumer, an unknown
+ * id or a wrong secret all get the same answer (no oracle). The perimeter is checked on the NAME
+ * asked: a domain of the perimeter or one of its subdomains (a wildcard counts as its base name).
+ */
+import prisma from '../../../config/database.js';
+import { newSecret, hashSecret, secretMatches } from './consumerToken.js';
+
+export type Custody = 'ISOLATED' | 'CENTRAL';
+export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN', message: string) { super(message); } }
+
+const view = { id: true, name: true, custody: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } } } as const;
+const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R) => ({ ...r, domains: r.domains.map((d) => d.domain) });
+
+async function checkDomains(domainIds: string[]): Promise<string[]> {
+  const ids = [...new Set(domainIds)];
+  const found = await prisma.domain.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  if (found.length !== ids.length) throw new ConsumerError('UNKNOWN_DOMAIN', 'unknown domain in the perimeter');
+  return ids;
+}
+
+export async function createConsumer(input: { name: string; domainIds: string[]; custody?: Custody }) {
+  const ids = await checkDomains(input.domainIds);
+  const secret = newSecret();
+  try {
+    const row = await prisma.certConsumer.create({
+      data: { name: input.name, tokenHash: hashSecret(secret), custody: input.custody ?? 'ISOLATED', domains: { create: ids.map((domainId) => ({ domainId })) } },
+      select: view,
+    });
+    return { consumer: flat(row), username: row.id, password: secret };
+  } catch (e) {
+    if ((e as { code?: string }).code === 'P2002') throw new ConsumerError('NAME_TAKEN', 'a consumer with this name already exists');
+    throw e;
+  }
+}
+
+export const listConsumers = async () => (await prisma.certConsumer.findMany({ orderBy: { createdAt: 'asc' }, select: view })).map(flat);
+
+async function existing(id: string) {
+  if (!(await prisma.certConsumer.findUnique({ where: { id }, select: { id: true } }))) throw new ConsumerError('NOT_FOUND', 'consumer not found');
+}
+
+export async function setDomains(id: string, domainIds: string[]) {
+  await existing(id);
+  const ids = await checkDomains(domainIds);
+  await prisma.$transaction([prisma.certConsumerDomain.deleteMany({ where: { consumerId: id } }), prisma.certConsumerDomain.createMany({ data: ids.map((domainId) => ({ consumerId: id, domainId })) })]);
+  return flat(await prisma.certConsumer.findUniqueOrThrow({ where: { id }, select: view }));
+}
+
+export async function rotateSecret(id: string) {
+  await existing(id);
+  const secret = newSecret();
+  await prisma.certConsumer.update({ where: { id }, data: { tokenHash: hashSecret(secret), revokedAt: null } });
+  return { username: id, password: secret };
+}
+
+export async function revokeConsumer(id: string) {
+  await existing(id);
+  return flat(await prisma.certConsumer.update({ where: { id }, data: { revokedAt: new Date() }, select: view }));
+}
+
+export interface AuthedConsumer { id: string; name: string; custody: Custody; domains: string[] }
+
+/** The consumer behind Basic credentials, or null (unknown, revoked, wrong secret — same answer). */
+export async function authenticate(user: string, pass: string): Promise<AuthedConsumer | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(user)) return null;
+  const row = await prisma.certConsumer.findUnique({ where: { id: user }, select: { id: true, name: true, custody: true, tokenHash: true, revokedAt: true, domains: { select: { domain: { select: { name: true } } } } } });
+  if (!row || row.revokedAt || !secretMatches(pass, row.tokenHash)) return null;
+  await prisma.certConsumer.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
+  return { id: row.id, name: row.name, custody: row.custody as Custody, domains: row.domains.map((d) => d.domain.name.toLowerCase()) };
+}
+
+/** Is `name` (a wildcard counts as its base) a perimeter domain or one of its subdomains? */
+export function inPerimeter(name: string, domains: string[]): boolean {
+  const base = name.toLowerCase().replace(/\.$/, '').replace(/^\*\./, '');
+  return domains.some((d) => base === d || base.endsWith(`.${d}`));
+}

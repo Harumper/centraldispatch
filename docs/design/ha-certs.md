@@ -146,6 +146,26 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
   est un arrêt manuel pour Docker (`unless-stopped` ne relance pas) ; un réplica arrêté n'est
   recréé qu'au prochain déploiement / démarrage de l'API.
 
+- **Étape 4a (brokeur exposé)** — code livré, éprouvé en dev contre Pebble. Module **Pro**
+  `backend/src/ee/delegation/certBroker/` (jeton, périmètre, relais = cloisonnement multi-tenant).
+  `CertConsumer` (nom, empreinte sha256 du secret, garde `ISOLATED` par défaut / `CENTRAL`,
+  révocation) + `CertConsumerDomain` (périmètre = domaines CD **et leurs sous-domaines**) ; migration
+  Pro inerte `20261022000000_cert_broker_consumers` (`AcmeChallengeRecord.consumerId` nullable).
+  Admin : `GET/POST /api/delegation/cert-consumers`, `PUT /:id/domains`, `POST /:id/rotate|revoke`
+  (secret montré **une seule fois**). Brokeur public (Basic, identifiant = id du consommateur) :
+  `POST /api/delegation/cert-broker/present|cleanup` (format lego `httpreq` en mode `RAW` :
+  `{domain, token, keyAuth}` ; TXT = base64url(sha256(keyAuth))) et `/certificate` (dépôt du
+  certificat **public** du mode isolé ; toute clé privée est refusée). Codes : 401 uniforme
+  (inconnu / révoqué / mauvais secret), **403 hors périmètre (aucun TXT écrit)**, 429 par
+  consommateur, 502 côté DNS. Purge des défis orphelins (> 1 h) toutes les 15 min.
+  Côté consommateur : `lego --dns httpreq` avec `HTTPREQ_ENDPOINT=https://<cd>/api/delegation/cert-broker`,
+  `HTTPREQ_MODE=RAW`, `HTTPREQ_USERNAME=<id>`, `HTTPREQ_PASSWORD=<secret>`.
+  **Relais VPN** : une machine enrôlée (groupe `offlan`) joint le brokeur sur `‹ip relais›:4244`
+  (règle Nebula entrante TCP 4244, sources limitées à la plage machines) → socket unix
+  `/run/vpn-enroll/broker.sock` de l'API. Banc : lego réel → certificat Pebble émis par le
+  brokeur (y compris par le relais), demande hors périmètre refusée 403, clé privée absente de la
+  base, des journaux et des fichiers ; mode centralisé : clé chiffrée en base, déchiffrable.
+
 ## 10. Runbook de bascule prod (étape 2) — gaté
 
 **Ne pas exécuter avant** : (a) le socle prouvé contre le **vrai OVH en Let's Encrypt staging** ;

@@ -50,6 +50,12 @@ export const ENROLL_PORT = 4243;
 export const THROWAWAY_DURATION = '10m';
 /** Unix socket the phase-2 service listens on (shared volume with the host-network relay — never a network port). */
 export const VPN_ENROLL_SOCKET = process.env.VPN_ENROLL_SOCKET || '/run/vpn-enroll/phase2.sock';
+/**
+ * Cert broker (lot 4, ee/delegation): the ONE port an ENROLLED machine (offlan group) may reach on the
+ * CD node — relayed to the broker's unix socket only, still behind its token and perimeter.
+ */
+export const BROKER_PORT = 4244;
+export const VPN_BROKER_SOCKET = process.env.VPN_BROKER_SOCKET || '/run/vpn-enroll/broker.sock';
 /** Written next to the CD node config: where the relay listens (CD VPN address) and whom it accepts (pending pool). */
 export const ENROLL_RELAY_FILE = 'enroll-relay.json';
 export const NEBULA_VERSION = '1.11.2'; // >= 1.10 required: the CA issues v2 certificates

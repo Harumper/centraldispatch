@@ -43,7 +43,7 @@ export function buildSpecs(self: SelfInfo): Docker.ContainerCreateOptions[] {
     },
     {
       name: VPN_ENROLL_CONTAINER, Image: self.image, Entrypoint: self.relayEntrypoint, Cmd: [], WorkingDir: '/app',
-      Env: ['ENROLL_RELAY_CONFIG=/config/enroll-relay.json', 'ENROLL_RELAY_SOCKET=/sock/phase2.sock'],
+      Env: ['ENROLL_RELAY_CONFIG=/config/enroll-relay.json', 'ENROLL_RELAY_SOCKET=/sock/phase2.sock', 'ENROLL_RELAY_BROKER_SOCKET=/sock/broker.sock'],
       Healthcheck: { Test: ['NONE'] }, Labels: { [MANAGED_LABEL]: 'relay' },
       HostConfig: { ...common, Binds: [`${self.configMount}:/config:ro`, `${self.enrollMount}:/sock`] },
     },
