@@ -10,6 +10,9 @@ export type WwwRedirect = 'NONE' | 'APEX_TO_WWW' | 'WWW_TO_APEX';
 export type CertificateType = 'LETSENCRYPT' | 'NONE';
 /** Lot A1: how a domain obtains its certificates (UI choice lands in A4). */
 export type CertMode = 'DNS_WILDCARD' | 'HTTP_PER_HOST';
+/** Lot 5: where a domain's public TLS ends, and who holds the key when it is the Dispatcher. */
+export type TlsTermination = 'MASTER' | 'DISPATCHER';
+export type CertCustody = 'ISOLATED' | 'CENTRAL';
 export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT' | 'MX' | 'SRV' | 'NS' | 'PTR' | 'CAA';
 export type DnsRecordStatus = 'SYNCED' | 'PENDING' | 'ERROR' | 'LOCAL_ONLY';
 export type DynHostProvider = 'OVH' | 'OVH_API' | 'NOIP' | 'DYNDNS' | 'CLOUDFLARE';
@@ -168,6 +171,8 @@ export interface Domain {
   wwwRedirect: WwwRedirect;
   certificateType: CertificateType;
   certMode?: CertMode;
+  tlsTermination?: TlsTermination;
+  dispatcherCustody?: CertCustody;
   wildcardSans: string[];
   dynHost?: DynHostConfig | null;
   records?: DnsRecord[];

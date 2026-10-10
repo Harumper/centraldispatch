@@ -20,7 +20,8 @@ import { detectCustomConfigCollisions } from '../utils/customConfigCollisions.js
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
 import { writeIfChanged } from './traefik/writeIfChanged.js';
-import { withMasterFileTls, syncMasterTlsFile } from './certSocle/master/masterTls.js';
+import { syncMasterTlsFile } from './certSocle/master/masterTls.js';
+import { finishDynamicConfig, syncDispatcherCertFiles, dispatcherEnv } from './traefik/dispatcherTls/index.js';
 import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/networkLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
@@ -37,6 +38,8 @@ class TraefikService {
   private _ovhCredential: DnsCredential | null;
   /** L3: direct-emission credentials of the domains in scope (hub excluded). */
   private _extraCredentials: DnsCredential[];
+  /** Lot 5: a terminating Dispatcher's env (broker identity, private ACME CA). */
+  private _dispatcherEnv: string[] = [];
 
   constructor() {
     // Paths now come from dockerClient.js, but keep references for generateConfig
@@ -110,6 +113,7 @@ class TraefikService {
 
     // L3: credentials of domains issuing directly (any provider), injected next to the hub's.
     this._extraCredentials = instance ? await loadExtraCredentials(instance) : [];
+    this._dispatcherEnv = instance ? await dispatcherEnv(instance) : [];
 
     if (!instance) {
       throw new Error('Instance not found');
@@ -121,7 +125,7 @@ class TraefikService {
     // Generate dynamic config
     const middlewarePresets = Object.fromEntries(presetRows.map(r => [r.name, r.config as Record<string, unknown>]));
     const lanOnly = lanOnlyPolicy(globalSettings, localZones);
-    const dynamicConfig = withMasterFileTls(generateDynamicConfig(instance, { globalSettings, middlewarePresets, lanOnly }), instance, globalSettings); // lot 2 files mode
+    const dynamicConfig = await finishDynamicConfig(generateDynamicConfig(instance, { globalSettings, middlewarePresets, lanOnly }), instance, globalSettings); // lot 2 files mode, lot 5 Dispatcher TLS
 
     return { instance, staticConfig, dynamicConfig };
   }
@@ -172,7 +176,9 @@ class TraefikService {
           await fs.rm(customPath, { force: true }); // empty → drop any stale custom.yml
         }
       } else {
+        const prune = await syncDispatcherCertFiles(instance); // lot 5: its /certs BEFORE dynamic.yml points at them
         await writeIfChanged(path.join(configPath, 'dynamic.yml'), yaml.dump(dynamicConfig));
+        await prune();
       }
     } catch (err) {
       throw new Error(`Failed to write dynamic config for ${instance.name}: ${(err as Error).message}`);
@@ -202,26 +208,21 @@ class TraefikService {
     return deployInstance(
       instanceId,
       this._generateConfigVoid.bind(this),
-      () => ({ globalSettings: this._globalSettings, ovhCredential: this._ovhCredential, extraCredentials: this._extraCredentials })
+      () => this.credentialContext()
     );
   }
 
+  /** What the container env is built from (loaded by the last buildConfigs). */
+  private credentialContext(): CredentialContext {
+    return { globalSettings: this._globalSettings, ovhCredential: this._ovhCredential, extraCredentials: this._extraCredentials, dispatcherEnv: this._dispatcherEnv };
+  }
+
   async generateDockerCompose(instance: InstanceForDeploy, configPath: string): Promise<DockerComposeStructure> {
-    const credentialContext: CredentialContext = {
-      globalSettings: this._globalSettings,
-      ovhCredential: this._ovhCredential,
-      extraCredentials: this._extraCredentials
-    };
-    return generateDockerCompose(instance, configPath, credentialContext);
+    return generateDockerCompose(instance, configPath, this.credentialContext());
   }
 
   async createContainer(instance: InstanceForDeploy, configPath: string): ReturnType<typeof createContainer> {
-    const credentialContext: CredentialContext = {
-      globalSettings: this._globalSettings,
-      ovhCredential: this._ovhCredential,
-      extraCredentials: this._extraCredentials
-    };
-    return createContainer(instance, configPath, credentialContext);
+    return createContainer(instance, configPath, this.credentialContext());
   }
 
   // --- Container Lifecycle ---

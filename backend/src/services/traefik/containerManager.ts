@@ -18,6 +18,7 @@ import { preflightInstanceTopology } from './networkPreflight.js';
 import { provisionInstanceNetworks } from './networkLifecycle.js';
 import { ensureErrorPages, attachErrorPagesToDispatcher } from './errorPagesContainer.js';
 import { ensureAcmeChannelIfFiles } from '../certSocle/master/acmeChannel.js';
+import { ensureDispatcherChannelFor } from './dispatcherTls/dispatcherEnv.js';
 import { bindingsMatch, dockerPortConfig } from './portBindings.js';
 import { masterHaHooks } from '../../eeRegistry.js';
 import {
@@ -57,7 +58,7 @@ export async function deployInstance(
 ): Promise<DeployInstanceResult> {
   const instance = await prisma.traefikInstance.findUnique({
     where: { id: instanceId },
-    include: { config: true, entryPoints: true, domains: { select: { certMode: true } }, children: { select: { domains: { select: { certMode: true } } } } }
+    include: { config: true, entryPoints: true, domains: { select: { certMode: true, tlsTermination: true, certificateType: true } }, children: { select: { domains: { select: { certMode: true } } } } }
   });
 
   if (!instance) {
@@ -131,6 +132,7 @@ export async function deployInstance(
     else if (instance.parentId) {
       const parent = await prisma.traefikInstance.findUnique({ where: { id: instance.parentId }, select: { containerName: true } });
       if (parent) await attachErrorPagesToDispatcher(instance.containerName, parent.containerName);
+      await ensureDispatcherChannelFor(instance); // lot 5: a terminating Dispatcher ↔ CD's broker (never throws)
     }
     return { success: true, message: 'Instance deployed' };
   } catch (error: unknown) {

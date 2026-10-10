@@ -99,6 +99,7 @@ model TraefikInstance {
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")
+  certConsumer CertConsumer?
 
   domains     Domain[]
   config      TraefikConfig?
@@ -259,6 +260,10 @@ model Domain {
   // domains only (a local suffix / Technitium zone is forced to DNS_WILDCARD). Generators
   // start honouring it in lots A2/A3; until then every domain generates as before.
   certMode        CertMode        @default(DNS_WILDCARD)
+  /// Lot 5: where public TLS ends — MASTER (default) or the domain's DISPATCHER (Master = SNI passthrough).
+  tlsTermination  TlsTermination  @default(MASTER)
+  /// Lot 5, DISPATCHER termination: ISOLATED = the key is born on the Dispatcher; CENTRAL = CD issues and materializes it.
+  dispatcherCustody CertCustody   @default(ISOLATED)
 
   // Additional wildcard SANs for multi-level subdomains (e.g., ["*.api.example.com", "*.dev.example.com"])
   wildcardSans    String[]        @default([])
@@ -626,6 +631,12 @@ enum CertMode {
   HTTP_PER_HOST
 }
 
+/// Lot 5: the instance that terminates a domain's public TLS.
+enum TlsTermination {
+  MASTER
+  DISPATCHER
+}
+
 // ===========================================
 // OVH Integration
 // ===========================================
@@ -717,6 +728,10 @@ model CertConsumer {
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
   domains     CertConsumerDomain[]
+  /// Lot 5: the machine identity of a Dispatcher terminating TLS (CD keeps its secret, encrypted, to inject it).
+  instanceId  String?              @unique
+  instance    TraefikInstance?     @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  secretEnc   String?
 }
 
 /// The perimeter of a broker consumer: CD domains (and their subdomains).

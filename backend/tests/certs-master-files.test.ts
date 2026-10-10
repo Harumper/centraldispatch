@@ -92,8 +92,8 @@ describe('the Master loses its ACME state in files mode — and only then', () =
     expect(emissionCredentials({ globalSettings: settings, ovhCredential: cred }, inst as never)).toHaveLength(1);
   });
   it('mounts: /certs on the Master ONLY (C4); no /letsencrypt for a Master in files mode; a dispatcher keeps /letsencrypt, never /certs', () => {
-    expect(instanceBinds({ role: 'MASTER' }, '/h', ACME)).toEqual(['/h/traefik.yml:/etc/traefik/traefik.yml:ro', '/h/dynamic:/etc/traefik/dynamic', '/h/letsencrypt:/letsencrypt', expect.stringMatching(/:\/certs:ro$/)]);
-    expect(instanceBinds({ role: 'MASTER' }, '/h', FILES)).toEqual(['/h/traefik.yml:/etc/traefik/traefik.yml:ro', '/h/dynamic:/etc/traefik/dynamic', expect.stringMatching(/:\/certs:ro$/)]);
+    expect(instanceBinds({ role: 'MASTER' }, '/h', ACME)).toEqual(['/h/traefik.yml:/etc/traefik/traefik.yml:ro', '/h/dynamic:/etc/traefik/dynamic', '/h/letsencrypt:/letsencrypt', expect.stringMatching(/\/cd:\/certs\/cd:ro$/)]);
+    expect(instanceBinds({ role: 'MASTER' }, '/h', FILES)).toEqual(['/h/traefik.yml:/etc/traefik/traefik.yml:ro', '/h/dynamic:/etc/traefik/dynamic', expect.stringMatching(/\/cd:\/certs\/cd:ro$/)]);
     const d = instanceBinds({ role: 'DISPATCHER' }, '/h', FILES);
     expect([d.some((b) => b.endsWith(':/letsencrypt')), d.some((b) => b.includes(':/certs'))]).toEqual([true, false]);
   });

@@ -3,7 +3,7 @@
  * Zod schemas for Domain create/update.
  */
 import { z } from 'zod';
-import { CertificateType, CertMode } from '@prisma/client';
+import { CertificateType, CertMode, TlsTermination, CertCustody } from '@prisma/client';
 import { DomainName, Description } from './common.js';
 
 // `provider` is NOT accepted: it is derived server-side from the name's suffix (LOCAL / MANUAL).
@@ -46,6 +46,9 @@ const UpdateDomainBase = CreateDomainBase.partial().extend({
   syncStatus: z.enum(['OK', 'SYNC_FAILED']).optional(),
   // Split-DNS S3: opt out of the automatic lan-only ipAllowList (existing localZone domain only)
   disableLanOnly: z.boolean().optional(),
+  /** Lot 5 (update only — a domain is assigned first): where public TLS ends (MASTER default; DISPATCHER = SNI passthrough at the Master) and who holds the key there. */
+  tlsTermination: z.nativeEnum(TlsTermination).optional(),
+  dispatcherCustody: z.nativeEnum(CertCustody).optional(),
 }).strict();
 export const UpdateDomainSchema = z.preprocess(legacyCredentialKey, UpdateDomainBase);
 

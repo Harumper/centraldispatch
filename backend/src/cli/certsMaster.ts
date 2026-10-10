@@ -16,6 +16,7 @@ import { importAcmeFiles, masterAcmeFiles } from '../services/certSocle/master/a
 import { issueMissing } from '../services/certSocle/certPlanner.js';
 import { ensureAcmeChannel } from '../services/certSocle/master/acmeChannel.js';
 import { loadEeModule } from '../eeRegistry.js';
+import { isDelegationEnabled } from '../utils/features.js';
 
 const print = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 const flag = (args: string[], name: string) => args.includes(name);
@@ -33,6 +34,7 @@ async function setMode(mode: 'CD_FILES' | 'TRAEFIK_ACME') {
 
 export async function main(argv: string[]): Promise<number> {
   await loadEeModule('masterHa'); // regenerated configs keep the HA bits when the edition has them
+  if (isDelegationEnabled()) await loadEeModule('delegation'); // lot 5: a regenerated Dispatcher keeps its broker resolver
   const [cmd, ...args] = argv;
   if (cmd === 'status') {
     const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });

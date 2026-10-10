@@ -8,6 +8,7 @@ import { isAcmeEmitter } from './acmeEmitter.js';
 import { applyEntryPoints } from './entryPointsConfig.js';
 import { DNS_RESOLVER, HTTP_RESOLVER, DEFAULT_ACME_STORAGE, HTTP_ACME_STORAGE, needsDnsResolver, needsHttpResolver, dnsProvidersInScope, dnsResolverName, dnsAcmeStorage, type InstanceCertScope } from './acmeModes.js';
 import { masterHaHooks } from '../../eeRegistry.js';
+import { withDispatcherStatic } from './dispatcherTls/dispatcherStatic.js';
 
 /** Instance with entryPoints, config, and hierarchy info from Prisma (+ domains' certMode, A2) */
 export interface InstanceForStaticConfig extends InstanceCertScope {
@@ -236,5 +237,6 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
     };
   }
 
+  withDispatcherStatic(config, instance, globalSettings); // lot 5: a Dispatcher terminating TLS — :443 + PROXY protocol + its resolvers
   return masterHaHooks()?.applyHaStatic(config, instance, globalSettings) ?? config; // ee Master HA: /ping + PROXY protocol from the edge only
 }

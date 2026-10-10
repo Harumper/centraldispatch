@@ -68,6 +68,8 @@ export interface CredentialContext {
   ovhCredential?: OvhCredential | null;
   /** Direct-emission credentials of domains in scope (L3). */
   extraCredentials?: OvhCredential[] | null;
+  /** Lot 5: a terminating Dispatcher's env (broker identity, private ACME CA) — dispatcherTls/dispatcherEnv.ts. */
+  dispatcherEnv?: string[] | null;
 }
 
 /** Docker compose service configuration */

@@ -13,7 +13,8 @@ import { masterServesFiles } from '../../traefik/acmeEmitter.js';
 import { writeIfChanged } from '../../traefik/writeIfChanged.js';
 import { CONFIG_BASE_PATH } from '../../traefik/dockerClient.js';
 import { applyFileTls, buildTlsFile } from './fileTls.js';
-import { materializeCertFiles, clearCertFiles } from './certFiles.js';
+import { materializeCertFiles, clearCertFiles, MASTER_CERTS_DIR, type MaterializeScope } from './certFiles.js';
+import { CENTRAL_DISPATCHER_WHERE } from '../../traefik/dispatcherTls/termination.js';
 
 type Settings = { masterTlsSource?: string | null; acmeDelegationZone?: string | null } | null | undefined;
 type InstanceLike = { role: string; entryPoints?: Array<{ name: string; routingMode: string; transport?: string | null }> | null };
@@ -27,11 +28,18 @@ export function withMasterFileTls<T extends object>(config: T, instance: Instanc
   return applyFileTls(config as never, eps.length ? eps : ['web'], apiPort()) as T;
 }
 
+/** Lot 5: a certificate whose names all belong to Dispatcher-terminated CENTRAL domains is that Dispatcher's — never on the Master. */
+async function masterScope(): Promise<MaterializeScope> {
+  const theirs = (await prisma.domain.findMany({ where: CENTRAL_DISPATCHER_WHERE, select: { name: true } })).map((d) => d.name.toLowerCase());
+  const dispatcherOnly = (names: string[]) => names.length > 0 && names.every((n) => theirs.some((d) => n === d || n.endsWith(`.${d}`)));
+  return { mount: MASTER_CERTS_DIR, select: (names) => !dispatcherOnly(names) };
+}
+
 /** tls.yml in a Master's dynamic directory — written BEFORE generated.yml by the caller. */
 export async function syncMasterTlsFile(dynDir: string, settings: Settings): Promise<void> {
   const file = path.join(dynDir, 'tls.yml');
   if (settings?.masterTlsSource !== 'CD_FILES') { await fs.rm(file, { force: true }); await clearCertFiles(); return; }
-  const { served, prune } = await materializeCertFiles();
+  const { served, prune } = await materializeCertFiles(undefined, undefined, await masterScope());
   await writeIfChanged(file, yaml.dump(buildTlsFile(served, settings.acmeDelegationZone ?? null)));
   await prune();
 }

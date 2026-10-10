@@ -7,11 +7,12 @@
  */
 import prisma from '../../../config/database.js';
 import { newSecret, hashSecret, secretMatches } from './consumerToken.js';
+import { encrypt } from '../../../utils/encryption.js';
 
 export type Custody = 'ISOLATED' | 'CENTRAL';
-export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN', message: string) { super(message); } }
+export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED', message: string) { super(message); } }
 
-const view = { id: true, name: true, custody: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } } } as const;
+const view = { id: true, name: true, custody: true, instanceId: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } } } as const;
 const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R) => ({ ...r, domains: r.domains.map((d) => d.domain) });
 
 async function checkDomains(domainIds: string[]): Promise<string[]> {
@@ -39,20 +40,24 @@ export async function createConsumer(input: { name: string; domainIds: string[];
 export const listConsumers = async () => (await prisma.certConsumer.findMany({ orderBy: { createdAt: 'asc' }, select: view })).map(flat);
 
 async function existing(id: string) {
-  if (!(await prisma.certConsumer.findUnique({ where: { id }, select: { id: true } }))) throw new ConsumerError('NOT_FOUND', 'consumer not found');
+  const row = await prisma.certConsumer.findUnique({ where: { id }, select: { instanceId: true } });
+  if (!row) throw new ConsumerError('NOT_FOUND', 'consumer not found');
+  return row;
 }
 
 export async function setDomains(id: string, domainIds: string[]) {
-  await existing(id);
+  // lot 5: a Dispatcher's identity follows its Dispatcher-terminated domains (dispatcherIdentity.ts)
+  if ((await existing(id)).instanceId) throw new ConsumerError('MANAGED', 'the perimeter of a Dispatcher identity follows its domains');
   const ids = await checkDomains(domainIds);
   await prisma.$transaction([prisma.certConsumerDomain.deleteMany({ where: { consumerId: id } }), prisma.certConsumerDomain.createMany({ data: ids.map((domainId) => ({ consumerId: id, domainId })) })]);
   return flat(await prisma.certConsumer.findUniqueOrThrow({ where: { id }, select: view }));
 }
 
 export async function rotateSecret(id: string) {
-  await existing(id);
+  const { instanceId } = await existing(id);
   const secret = newSecret();
-  await prisma.certConsumer.update({ where: { id }, data: { tokenHash: hashSecret(secret), revokedAt: null } });
+  // a Dispatcher identity keeps its secret (encrypted) for injection — effective at its next recreate
+  await prisma.certConsumer.update({ where: { id }, data: { tokenHash: hashSecret(secret), revokedAt: null, ...(instanceId ? { secretEnc: encrypt(secret) } : {}) } });
   return { username: id, password: secret };
 }
 

@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Lot 5 — where the domain's public TLS ends: on the Master (default) or on its Dispatcher (the
+ * Master then passes the TLS stream through by SNI and holds no key for it). Offered only for a
+ * domain served by a Dispatcher behind a Master, without WAF. Saved on its own (update-only fields:
+ * never part of the create payload). The Dispatcher must be recreated to open its :443.
+ */
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import { domainApi, traefikApi } from '../../services/api';
+import { getApiErrorMessage } from '../../lib/apiError';
+import type { Domain, TraefikInstance, TlsTermination, CertCustody } from '../../types';
+
+const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
+
+export default function TerminationSection({ domain }: { domain: Domain }) {
+  const { t } = useTranslation(['domains']);
+  const queryClient = useQueryClient();
+  const [termination, setTermination] = useState<TlsTermination>(domain.tlsTermination ?? 'MASTER');
+  const [custody, setCustody] = useState<CertCustody>(domain.dispatcherCustody ?? 'ISOLATED');
+  useEffect(() => { setTermination(domain.tlsTermination ?? 'MASTER'); setCustody(domain.dispatcherCustody ?? 'ISOLATED'); }, [domain.tlsTermination, domain.dispatcherCustody]);
+
+  const { data: instances } = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
+  const instance = instances?.find((i) => i.id === domain.traefikId);
+
+  const save = useMutation({
+    mutationFn: () => domainApi.updateDomain(domain.id, { tlsTermination: termination, dispatcherCustody: custody }),
+    onSuccess: (res: { data: { terminationWarning?: string } }) => {
+      toast.success(t('domains:termination.saved'));
+      if (res.data.terminationWarning) toast(res.data.terminationWarning, { icon: '⚠️', duration: 10_000 });
+      queryClient.invalidateQueries({ queryKey: ['domain', domain.id] });
+    },
+    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:termination.saveFailed'))),
+  });
+
+  if (!instance || instance.role !== 'DISPATCHER' || !instance.parentId) return null;
+  const dirty = termination !== (domain.tlsTermination ?? 'MASTER') || custody !== (domain.dispatcherCustody ?? 'ISOLATED');
+
+  return (
+    <section className="border-b border-gray-700 pb-6" data-testid="termination-section">
+      <h4 className={sectionTitle}>{t('domains:termination.title')}</h4>
+      {instance.wafEnabled ? (
+        <p className="mt-3 text-sm text-gray-400" data-testid="termination-waf">{t('domains:termination.wafBlocked')}</p>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <div>
+            <label className="block text-sm text-gray-400 mb-1" htmlFor="tls-termination">{t('domains:termination.label')}</label>
+            <select id="tls-termination" value={termination} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
+              <option value="MASTER">{t('domains:termination.MASTER')}</option>
+              <option value="DISPATCHER">{t('domains:termination.DISPATCHER', { name: instance.name })}</option>
+            </select>
+            <p className="text-xs text-gray-500 mt-1">{t(`domains:termination.${termination}Desc`)}</p>
+          </div>
+          {termination === 'DISPATCHER' && (
+            <div>
+              <label className="block text-sm text-gray-400 mb-1" htmlFor="dispatcher-custody">{t('domains:termination.custody')}</label>
+              <select id="dispatcher-custody" value={custody} onChange={(e) => setCustody(e.target.value as CertCustody)} className={inputClass}>
+                <option value="ISOLATED">{t('domains:termination.ISOLATED')}</option>
+                <option value="CENTRAL">{t('domains:termination.CENTRAL')}</option>
+              </select>
+              <p className="text-xs text-gray-500 mt-1">{t(`domains:termination.${custody}Desc`)}</p>
+            </div>
+          )}
+          {dirty && <p className="text-xs text-yellow-300">{t('domains:termination.recreateHint', { name: instance.name })}</p>}
+          <div className="flex justify-end">
+            <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}
+              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white transition-colors disabled:opacity-50">
+              {t('domains:termination.save')}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

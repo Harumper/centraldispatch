@@ -14,6 +14,7 @@
  * trigger an ACME issuance.
  */
 import type { DynamicConfigMutable } from './dynamicConfigGenerator.js';
+import { PASSTHROUGH_HTTP_PREFIX } from './dispatcherTls/masterPassthrough.js';
 
 export const ERRORS_SERVICE = 'cd-errors';
 export const ERRORS_MW = 'cd-errors';
@@ -51,8 +52,9 @@ function catchAll(config: DynamicConfigMutable, entryPoints: string[], tls: bool
 export function addMasterErrorPages(config: DynamicConfigMutable, masterContainerName: string, ep: { httpEntryPoints: string[]; httpsEntryPoints: string[] }, brandAllRouters: string[] = []): void {
   declare(config, masterContainerName);
   for (const [name, router] of Object.entries(config.http.routers)) {
-    // a redirect router answers 30x itself; an opted-in route gets the 400-599 one below
-    if (router.middlewares?.some((m) => m.includes('redirect')) || brandAllRouters.includes(name)) continue;
+    // a redirect router answers 30x itself; an opted-in route gets the 400-599 one below; a domain
+    // terminated by its Dispatcher (lot 5) is branded there
+    if (router.middlewares?.some((m) => m.includes('redirect')) || brandAllRouters.includes(name) || name.startsWith(PASSTHROUGH_HTTP_PREFIX)) continue;
     router.middlewares = [...(router.middlewares ?? []), ERRORS_MW];
   }
   brandAll(config, brandAllRouters);

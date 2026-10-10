@@ -5,11 +5,12 @@
  * exactly as before. 03:17 local time — off the hour, away from the backup and update jobs.
  * Lot 2: while the Master serves CD's certificates, every 15 min the names of its perimeter that
  * no certificate covers yet (a new domain, a new HTTP-01 host) are issued — bounded, rate-limited.
+ * Lot 5: the same for the CENTRAL Dispatcher-terminated domains, files mode or not.
  */
 import cron from 'node-cron';
 import { issuerEnabled } from '../certSocle/certDirectory.js';
 import { renewDue } from '../certSocle/certRenewal.js';
-import { issueMissing } from '../certSocle/certPlanner.js';
+import { issueMissing, CENTRAL_DISPATCHER_WHERE } from '../certSocle/certPlanner.js';
 import prisma from '../../config/database.js';
 
 export const CERT_RENEWAL_CRON = '17 3 * * *';
@@ -19,8 +20,10 @@ let missingTask: ReturnType<typeof cron.schedule> | null = null;
 
 async function issueMissingIfFiles(): Promise<void> {
   const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });
-  if (s?.masterTlsSource !== 'CD_FILES') return;
-  const r = await issueMissing();
+  const filesMode = s?.masterTlsSource === 'CD_FILES';
+  // lot 5: a Dispatcher terminating in CENTRAL custody needs CD's certificates whatever the Master does
+  if (!filesMode && (await prisma.domain.count({ where: CENTRAL_DISPATCHER_WHERE })) === 0) return;
+  const r = await issueMissing({ filesMode });
   if (r.missing) console.log(`[Certs] missing certificates: ${r.missing} set(s), ${r.issued.length} issued${r.errors.length ? `, errors: ${r.errors.join(' | ')}` : ''}`);
 }
 
@@ -33,7 +36,7 @@ export function applyCertRenewalSchedule(enabled: boolean = issuerEnabled()): bo
   missingTask = cron.schedule(CERT_MISSING_CRON, () => {
     issueMissingIfFiles().catch((error) => console.error('[Certs] missing-certificates run failed:', (error as Error).message));
   });
-  console.log(`Scheduler: certificate renewal scheduled (${CERT_RENEWAL_CRON}), missing certificates (${CERT_MISSING_CRON}, files mode only)`);
+  console.log(`Scheduler: certificate renewal scheduled (${CERT_RENEWAL_CRON}), missing certificates (${CERT_MISSING_CRON}, files mode / central Dispatchers)`);
   return true;
 }
 

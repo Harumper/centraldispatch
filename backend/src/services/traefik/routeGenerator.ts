@@ -10,6 +10,7 @@
  */
 
 import type { EntryPointSets, DynamicConfigMutable } from './dynamicConfigGenerator.js';
+import { plainBehindMaster, terminatesAtDispatcher, httpsEntryPointsFor, dispatcherRouterTls } from './dispatcherTls/termination.js';
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
@@ -189,9 +190,11 @@ function generateHttpRoute(
     rule += ` && PathPrefix(\`${assertRuleSafe(route.pathPrefix, 'pathPrefix')}\`)`;
   }
 
-  // Internal dispatchers receive HTTP from Master (TLS already terminated)
-  const isInternalDispatcher: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
+  // Internal dispatchers receive HTTP from Master (TLS already terminated) — unless the domain
+  // ends its TLS on this dispatcher (lot 5: its own :443, see dispatcherTls/)
+  const isInternalDispatcher: boolean = plainBehindMaster(instance, domain);
   const useTls: boolean = route.tlsEnabled && !isInternalDispatcher;
+  const tlsEntryPoints: string[] = httpsEntryPointsFor(instance, domain, httpsEntryPoints);
 
   config.http.routers[routerName] = {
     rule,
@@ -199,7 +202,7 @@ function generateHttpRoute(
     entryPoints: isInternalDispatcher
       ? (httpEntryPoints.length > 0 ? httpEntryPoints : ['web'])
       : (useTls
-        ? (httpsEntryPoints.length > 0 ? httpsEntryPoints : ['websecure'])
+        ? (tlsEntryPoints.length > 0 ? tlsEntryPoints : ['websecure'])
         : (httpEntryPoints.length > 0 ? httpEntryPoints : ['web'])),
     priority: route.priority || 0
   };
@@ -209,6 +212,8 @@ function generateHttpRoute(
     if (domain.certificateType === 'NONE') {
       // No TLS configured — skip
       console.warn(`[Config] Route "${route.name}": domain "${domain.name}" has no certificate type, TLS disabled`);
+    } else if (terminatesAtDispatcher(instance, domain)) {
+      config.http.routers[routerName].tls = dispatcherRouterTls(domain); // lot 5: the Dispatcher's resolver / CD's files
     } else if (!route.certResolver || route.certResolver === DNS_RESOLVER) {
       // Let's Encrypt — resolver chosen by the domain's certMode (A3); the route's
       // legacy `letsencrypt` value is the "default" marker, not a resolver choice.

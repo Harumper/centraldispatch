@@ -5,7 +5,8 @@
  * DNS_WILDCARD → `name` + `*.name` over DNS-01; HTTP_PER_HOST → the hosts of its enabled routes
  * over HTTP-01. A planned name is MISSING only when no served certificate COVERS it (exact name or
  * one-label wildcard) — so certificates imported from acme.json (lot 2), whatever their grouping,
- * are never re-issued. `issueMissing` issues the missing sets, bounded.
+ * are never re-issued. `issueMissing` issues the missing sets, bounded. Lot 5: a domain terminated by
+ * its Dispatcher is CD's to issue only in CENTRAL custody.
  */
 import prisma from '../../config/database.js';
 import { isLocalSuffixName } from '../dns/localSuffixes.js';
@@ -13,6 +14,9 @@ import { normalizeNames } from './certNames.js';
 import { issueAndStore, type IssuedSummary } from './certIssuance.js';
 import { covers, servedRows } from './master/certFiles.js';
 import type { Challenge } from './certStore.js';
+import { TERMINATED_BY_DISPATCHER_WHERE, CENTRAL_DISPATCHER_WHERE } from '../traefik/dispatcherTls/termination.js';
+
+export { CENTRAL_DISPATCHER_WHERE };
 
 export interface PlannedCert { names: string[]; challenge: Challenge }
 interface DomainRow { name: string; certMode: string | null; routes: Array<{ subdomain: string | null; enabled: boolean }> }
@@ -40,17 +44,23 @@ export function uncoveredSets(plan: PlannedCert[], served: Array<{ names: string
   });
 }
 
-/** Domains terminated by a Master: its own and its dispatchers'. */
-export async function masterPerimeterPlan(): Promise<PlannedCert[]> {
+/**
+ * The domains whose certificate CD holds. Files mode: every domain terminated by a Master (its own
+ * and its dispatchers'); always: the CENTRAL Dispatcher-terminated ones. NEVER an ISOLATED
+ * Dispatcher-terminated domain — its key is born on the Dispatcher and must not exist here.
+ */
+export async function masterPerimeterPlan(filesMode: boolean = true): Promise<PlannedCert[]> {
   const domains = await prisma.domain.findMany({
-    where: { traefik: { OR: [{ role: 'MASTER' }, { parent: { role: 'MASTER' } }] } },
+    where: filesMode
+      ? { traefik: { OR: [{ role: 'MASTER' }, { parent: { role: 'MASTER' } }] }, NOT: { ...TERMINATED_BY_DISPATCHER_WHERE, dispatcherCustody: 'ISOLATED' } }
+      : CENTRAL_DISPATCHER_WHERE,
     select: { name: true, certMode: true, routes: { select: { subdomain: true, enabled: true } } },
   });
   return planFromDomains(domains);
 }
 
-export async function issueMissing(opts: { max?: number; issue?: typeof issueAndStore } = {}): Promise<{ planned: number; missing: number; issued: IssuedSummary[]; errors: string[] }> {
-  const plan = await masterPerimeterPlan();
+export async function issueMissing(opts: { max?: number; issue?: typeof issueAndStore; filesMode?: boolean } = {}): Promise<{ planned: number; missing: number; issued: IssuedSummary[]; errors: string[] }> {
+  const plan = await masterPerimeterPlan(opts.filesMode ?? true);
   const missing = uncoveredSets(plan, await servedRows());
   const issued: IssuedSummary[] = []; const errors: string[] = [];
   for (const p of missing.slice(0, opts.max ?? 3)) {

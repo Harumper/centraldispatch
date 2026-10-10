@@ -23,6 +23,7 @@ const EE_MIGRATIONS = [
   '20261014000000_vpn_drop_link_enrollment',
   '20261015000000_vpn_service_switch',
   '20261022000000_cert_broker_consumers',
+  '20261023000001_cert_broker_dispatcher_identity',
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;

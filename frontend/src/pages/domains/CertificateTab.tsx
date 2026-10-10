@@ -8,6 +8,7 @@ import { certModeWarnings, isCertModeLocked, perHostCertCount } from '../../lib/
 import { isLocalDomainName } from './wizard/localDomain';
 import { useAcmeStatus } from '../../hooks/useAcmeStatus';
 import WildcardSansSection from './WildcardSansSection';
+import TerminationSection from './TerminationSection';
 import AcmeLogsPanel from './AcmeLogsPanel';
 import LiveCertPanel, { type LiveCertInfo } from './LiveCertPanel';
 import type { Domain, CertificateType, Route, AppSettings } from '../../types';
@@ -114,6 +115,9 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
           </div>
         </div>
       </section>
+
+      {/* Lot 5: TLS termination (Master or Dispatcher) — a domain served by a Dispatcher behind a Master only */}
+      {domain.certificateType === 'LETSENCRYPT' && <TerminationSection domain={domain} />}
 
       {/* Certificate Status & Actions */}
       <section>

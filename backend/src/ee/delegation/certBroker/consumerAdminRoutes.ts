@@ -15,7 +15,7 @@ import { createConsumer, listConsumers, setDomains, rotateSecret, revokeConsumer
 const router = Router();
 const Create = z.object({ name: z.string().min(1).max(80).regex(/^[\w.@ -]+$/), domainIds: z.array(z.string().uuid()).min(1).max(200), custody: z.enum(['ISOLATED', 'CENTRAL']).optional() }).strict();
 const Domains = z.object({ domainIds: z.array(z.string().uuid()).min(1).max(200) }).strict();
-const STATUS: Record<ConsumerError['code'], number> = { NOT_FOUND: 404, UNKNOWN_DOMAIN: 400, NAME_TAKEN: 409 };
+const STATUS: Record<ConsumerError['code'], number> = { NOT_FOUND: 404, UNKNOWN_DOMAIN: 400, NAME_TAKEN: 409, MANAGED: 409 };
 
 function fail(res: Response, e: unknown, what: string) {
   if (e instanceof ConsumerError) return res.status(STATUS[e.code]).json({ error: e.message, code: e.code });

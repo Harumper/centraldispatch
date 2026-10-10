@@ -10,6 +10,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
 import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
+import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
@@ -123,6 +124,8 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     const effectiveMode = mode?.certMode ?? previous.certMode;
     const direct = await validateDirectIssuance(updates.acmeCredentialId !== undefined ? updates.acmeCredentialId : previous.acmeCredentialId, { certMode: effectiveMode, isLocal: await isInternalName(previous.name) });
     if (!direct.ok) return res.status(400).json({ error: direct.error });
+    const termination = await validateTermination({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, dispatcherCustody: updates.dispatcherCustody ?? previous.dispatcherCustody, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certificateType: updates.certificateType ?? previous.certificateType, certMode: effectiveMode });
+    if (!termination.ok) return res.status(400).json({ error: termination.error }); // lot 5
 
     const domain = await prisma.domain.update({
       where: { id },
@@ -140,7 +143,9 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
         wildcardSans: updates.wildcardSans,
         wwwRedirect: updates.wwwRedirect,
         forceHttps: updates.forceHttps,
-        disableLanOnly: updates.disableLanOnly
+        disableLanOnly: updates.disableLanOnly,
+        tlsTermination: updates.tlsTermination,
+        dispatcherCustody: updates.dispatcherCustody
       } as Prisma.DomainUncheckedUpdateInput,
       include: {
         traefik: { select: { id: true, name: true } }
@@ -171,7 +176,7 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
       });
     }
 
-    res.json(mode?.forced ? { ...domain, certModeWarning: mode.reason } : domain);
+    res.json({ ...domain, ...(mode?.forced ? { certModeWarning: mode.reason } : {}), ...(termination.warning ? { terminationWarning: termination.warning } : {}) });
   } catch (error) {
     console.error('Error updating domain:', error);
     res.status(500).json({ error: 'Failed to update domain' });

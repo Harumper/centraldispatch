@@ -166,6 +166,49 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
   brokeur (y compris par le relais), demande hors périmètre refusée 403, clé privée absente de la
   base, des journaux et des fichiers ; mode centralisé : clé chiffrée en base, déchiffrable.
 
+- **Étape 4b (cran Dispatcher)** — code livré, éprouvé en dev contre Pebble, **frontière open-core
+  à trancher** (proposition : cran cœur `services/traefik/dispatcherTls/`, identité brokeur ee
+  `ee/delegation/certBroker/dispatcherIdentity.ts` via le crochet `certBrokerHooks()`). Par domaine,
+  `Domain.tlsTermination` `MASTER` (défaut, inchangé) | `DISPATCHER`, et `dispatcherCustody`
+  `ISOLATED` (défaut) | `CENTRAL` (migration cœur `20261023000000_dispatcher_tls_termination`).
+  Seulement pour un Dispatcher **derrière un Master, sans WAF** (un passthrough contournerait le
+  WAF), domaine avec certificat ; ailleurs le champ est inerte. Réglage : onglet Certificat du domaine.
+  - **Master** : routeur TCP `HostSNI(nom) || HostSNIRegexp(*.nom)` en `tls.passthrough` sur ses
+    entrypoints HTTPS → `‹dispatcher›:443` enveloppé en **PROXY v2** (serversTransport `cd-proxy-v2`).
+    Traefik évalue les routeurs TCP par SNI avant les routeurs HTTP : les autres domaines restent
+    terminés par le Master (isolation SNI) ; un autre domaine déclaré SOUS le domaine passthrough
+    (`shop.x` à côté de `x`) en est retranché (`&& !(HostSNI(shop.x) || HostSNIRegexp(*.shop.x))`,
+    idem sur `:80`) et garde sa propre terminaison. `:80` du domaine remis tel quel au Dispatcher
+    (`dispatch-‹slug›-http`, priorité au-dessus du routeur ACME du mode fichiers). Aucun certificat
+    ni aucune clé du domaine sur le Master ; son montage est désormais **`/certs/cd` seul**.
+  - **Dispatcher** : entrypoint `websecure :443` avec PROXY protocol (plages privées ; aucun port
+    hôte), L7 déplacé ici (lan-only sur l'IP client réelle, forceHttps hors chemin ACME, www/apex,
+    `cd-errors` + catch-all HTTPS). Isolé : la clé naît sur le Dispatcher — résolveur `cd-broker`
+    (DNS-01 via le brokeur, lego `httpreq`, identité machine `dispatcher:‹nom›` créée au premier
+    build, secret chiffré, périmètre = ses domaines brokeur, réseau `cd-acme-‹dispatcher›` alias
+    `cd-api`) quand le module Pro est actif, sinon `letsencrypt-http` (HTTP-01 sur son `:80`).
+    Centralisé : CD émet (socle) et matérialise **dans le seul répertoire du Dispatcher**
+    (`‹certs›/dispatchers/‹nom›` → `/certs`), uniquement les certificats dont **tous** les noms sont
+    à lui ; jamais sur le Master. Annuaire ACME = celui du socle (`CERTS_ACME_DIRECTORY`, staging
+    par défaut). Bancs : `CERTS_ACME_CA_FILE`, `CERTS_ACME_DNS_RESOLVERS`, `CERTS_ACME_DNS_SKIP_ANS`.
+  - **Renouvellement** : isolé = Traefik du Dispatcher (natif) ; centralisé = `renewDue` du socle,
+    puis régénération du Dispatcher (nouvelle empreinte → rechargement à chaud). Le planificateur ne
+    planifie **jamais** un domaine isolé terminé au Dispatcher et planifie les centralisés même hors
+    mode fichiers.
+  - **Pièges** : HTTP-01 au Dispatcher impossible tant que le Master a son propre résolveur HTTP-01
+    (son routeur ACME interne répond en premier) — la validation l'annonce ; utiliser le brokeur, le
+    centralisé ou un Master en mode fichiers. Passer un domaine en `DISPATCHER` exige de **recréer le
+    Dispatcher** (`:443` et résolveurs = config statique). Rotation d'une identité Dispatcher :
+    effective à sa recréation.
+  - Banc (dev, Pebble) : brokeur DNS-01 (wildcard émis sur le Dispatcher, clé absente de la base,
+    des journaux et des fichiers de CD, contrôle = 1), HTTP-01 (Master en mode fichiers), centralisé
+    (certificat servi = fichier matérialisé, rien côté Master) ; renouvellements sur expiration
+    proche : centralisé (socle, rechargement à chaud) et isolé (Traefik du Dispatcher, brokeur et
+    HTTP-01 — certificats Pebble à 10 jours) ; isolation SNI y compris un domaine Master imbriqué
+    sous le domaine passthrough ; lan-only évalué sur l'IP client réelle (plage client → 200, plage
+    Master↔Dispatcher → 403) ; forceHttps, www/apex, catch-all et marquage 5xx (`/__cd_error/500`)
+    au Dispatcher.
+
 ## 10. Runbook de bascule prod (étape 2) — gaté
 
 **Ne pas exécuter avant** : (a) le socle prouvé contre le **vrai OVH en Let's Encrypt staging** ;

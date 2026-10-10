@@ -41,5 +41,5 @@ export function envForCredential(cred: DnsCredentialLike): string[] {
 }
 
 export function buildDnsEnvVars(credentialContext: CredentialContext, instance: InstanceForDeploy): string[] {
-  return emissionCredentials(credentialContext, instance).flatMap(envForCredential);
+  return [...emissionCredentials(credentialContext, instance).flatMap(envForCredential), ...(credentialContext.dispatcherEnv ?? [])];
 }

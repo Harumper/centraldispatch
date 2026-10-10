@@ -375,5 +375,23 @@
     "addRoutesHint": "Add routes with sub-subdomains to enable detection",
     "addManually": "+ Add wildcard SAN manually",
     "hint": "For sub-subdomains (e.g. dev.api.example.com), add *.api.example.com"
+  },
+  "termination": {
+    "title": "TLS termination",
+    "label": "Where public TLS ends",
+    "MASTER": "Master (default)",
+    "DISPATCHER": "Dispatcher {{name}}",
+    "MASTERDesc": "The Master decrypts the traffic, applies lan-only, the HTTPS redirect, www/apex and the error pages, then forwards plain HTTP to the Dispatcher.",
+    "DISPATCHERDesc": "The Master passes the encrypted stream through by name (SNI) and holds no key for this domain. The Dispatcher terminates on its own port 443 and applies lan-only, the HTTPS redirect, www/apex and the error pages itself.",
+    "custody": "Key custody",
+    "ISOLATED": "Isolated (key born on the Dispatcher)",
+    "CENTRAL": "Centralized (issued by CentralDispatch)",
+    "ISOLATEDDesc": "The Dispatcher obtains its own certificate: DNS-01 through the CentralDispatch broker when available (Pro), otherwise HTTP-01 on port 80. The private key never leaves the Dispatcher.",
+    "CENTRALDesc": "CentralDispatch issues and renews the certificate and places it, with its key, in the Dispatcher's own certificate folder (its domains only). Needs the certificate socle.",
+    "recreateHint": "Recreate the Dispatcher {{name}} after saving so it opens its port 443 (and its ACME client).",
+    "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so the Master keeps terminating TLS.",
+    "save": "Save termination",
+    "saved": "TLS termination saved",
+    "saveFailed": "Could not save the TLS termination"
   }
 }

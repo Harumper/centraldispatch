@@ -9,6 +9,8 @@ import { generateWwwRedirect } from './wwwRedirectGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 import { HTTP_RESOLVER, isPerHostDomain, perHostTargets, resolverForDomain } from './acmeModes.js';
+import { childTerminates } from './dispatcherTls/termination.js';
+import { emitPassthroughDomain } from './dispatcherTls/masterPassthrough.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -23,6 +25,8 @@ interface ChildDomain {
   disableLanOnly?: boolean;
   /** A3: DNS_WILDCARD (default) → root + wildcard routers; HTTP_PER_HOST → one router per known host. */
   certMode?: string | null;
+  /** Lot 5: DISPATCHER → the Master passes the TLS stream through by SNI (dispatcherTls/). */
+  tlsTermination?: string | null;
   routes: Array<{ id: string; name: string; subdomain?: string | null }>;
 }
 
@@ -75,6 +79,9 @@ export function generateMasterRouting(
     return;
   }
 
+  // lot 5: a passthrough wildcard must not capture another domain declared under it
+  const scopeNames: string[] = [...((instance.domains as Array<{ name: string }> | undefined) ?? []), ...instance.children.flatMap(c => c.domains || [])].map(d => d.name);
+
   for (const child of instance.children) {
     // Get domains assigned to this child
     const childDomains: ChildDomain[] = child.domains || [];
@@ -122,6 +129,7 @@ export function generateMasterRouting(
       }
 
       const ctx: DomainEmitContext = { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider };
+      if (childTerminates(child, domain)) { emitPassthroughDomain(config, domain, child, { ...ctx, scopeNames }); continue; } // lot 5
       // A3: the domain's certMode decides HOW the Master issues its certificates.
       if (isPerHostDomain(domain)) emitPerHostDomain(config, domain, ctx);
       else emitWildcardDomain(config, domain, ctx);

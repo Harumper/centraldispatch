@@ -375,5 +375,23 @@
     "addRoutesHint": "Ajoutez des routes avec des sous-sous-domaines pour activer la détection",
     "addManually": "+ Ajouter un SAN wildcard manuellement",
     "hint": "Pour les sous-sous-domaines (ex. dev.api.example.com), ajoutez *.api.example.com"
+  },
+  "termination": {
+    "title": "Terminaison TLS",
+    "label": "Où se termine le TLS public",
+    "MASTER": "Master (défaut)",
+    "DISPATCHER": "Sur le Dispatcher {{name}}",
+    "MASTERDesc": "Le Master déchiffre le trafic, applique lan-only, la redirection HTTPS, www/apex et les pages d'erreur, puis transmet en HTTP au Dispatcher.",
+    "DISPATCHERDesc": "Le Master laisse passer le flux chiffré selon le nom (SNI) et ne détient aucune clé pour ce domaine. Le Dispatcher termine sur son propre port 443 et applique lui-même lan-only, la redirection HTTPS, www/apex et les pages d'erreur.",
+    "custody": "Garde de la clé",
+    "ISOLATED": "Isolé (clé née sur le Dispatcher)",
+    "CENTRAL": "Centralisé (émis par CentralDispatch)",
+    "ISOLATEDDesc": "Le Dispatcher obtient lui-même son certificat : DNS-01 via le brokeur CentralDispatch quand il est disponible (Pro), sinon HTTP-01 sur le port 80. La clé privée ne quitte jamais le Dispatcher.",
+    "CENTRALDesc": "CentralDispatch émet et renouvelle le certificat et le dépose, avec sa clé, dans le dossier de certificats propre au Dispatcher (ses domaines uniquement). Nécessite le socle de certificats.",
+    "recreateHint": "Recréez le Dispatcher {{name}} après l'enregistrement pour qu'il ouvre son port 443 (et son client ACME).",
+    "wafBlocked": "Ce Dispatcher est derrière un WAF : un passthrough TLS le contournerait, le Master garde donc la terminaison TLS.",
+    "save": "Enregistrer la terminaison",
+    "saved": "Terminaison TLS enregistrée",
+    "saveFailed": "Impossible d'enregistrer la terminaison TLS"
   }
 }

@@ -21,7 +21,7 @@ jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
 }));
 const ensureErrorPages = jest.fn(async (m: { containerName: string }) => { order.push(`ensure ${m.containerName}`); });
 jest.unstable_mockModule('../src/services/traefik/errorPagesContainer.js', () => ({ ensureErrorPages }));
-jest.unstable_mockModule('../src/services/certSocle/master/acmeChannel.js', () => ({ ensureAcmeChannelIfFiles: async () => false }));
+jest.unstable_mockModule('../src/services/certSocle/master/acmeChannel.js', () => ({ ensureAcmeChannelIfFiles: async () => false, ensureAcmeChannel: async () => false }));
 const { reconcileErrorPagesOnStart } = await import('../src/services/traefik/errorPagesBootstrap.js');
 
 /** What generation produces now (with the error pages) and what an older version left on disk. */

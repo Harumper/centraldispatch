@@ -8,6 +8,7 @@
 import { generateMasterRouting } from './masterRoutingGenerator.js';
 import { generateDomainRoutes } from './routeGenerator.js';
 import { generateWwwRedirect } from './wwwRedirectGenerator.js';
+import { httpsEntryPointsFor } from './dispatcherTls/termination.js';
 import { addErrorPages } from './errorPagesConfig.js';
 import type { LanOnlyPolicy } from './lanOnly.js';
 
@@ -239,7 +240,7 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     const serviceName: string | null = firstRoute
       ? `service-${firstRoute.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${firstRoute.id.slice(0, 8)}`
       : null;
-    generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPoints, serviceName, hubProvider);
+    generateWwwRedirect(config, domain, httpEntryPoints, httpsEntryPointsFor(instance, domain, httpsEntryPoints), serviceName, hubProvider); // lot 5: a terminating Dispatcher's :443
   }
 
   // If any service references the shared insecure transport, define it once.

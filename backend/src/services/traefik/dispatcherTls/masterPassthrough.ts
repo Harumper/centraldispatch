@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Lot 5 — the Master side of a domain terminated by its Dispatcher. No HTTP router, no certificate,
+ * no key on the Master for it:
+ *  - :443 — a TCP router `HostSNI(name) || HostSNIRegexp(*.name)` with `tls.passthrough` on the
+ *    Master's HTTPS entry points. Traefik matches TCP routers by SNI BEFORE its HTTP routers on the
+ *    same entry point, so the Master keeps terminating every other domain there (SNI isolation).
+ *    The stream goes to the Dispatcher's :443 wrapped in PROXY protocol v2: the Dispatcher sees the
+ *    real client address (lan-only stays meaningful there).
+ *  - :80 — every request for the domain is handed to the Dispatcher as is (its ACME HTTP-01
+ *    challenge, its forceHttps, its www redirect), at a priority above the Master's own ACME router
+ *    (files mode) and every redirect — nothing of the Master's L7 applies to the domain.
+ */
+import { domainSlug } from '../naming.js';
+import { ACME_ROUTER_PRIORITY } from '../../certSocle/master/fileTls.js';
+import { dispatcherHttpsPort } from './termination.js';
+import type { DynamicConfigMutable } from '../dynamicConfigGenerator.js';
+
+/** Above the files-mode ACME router: the Dispatcher answers its own HTTP-01 challenges. */
+export const PASSTHROUGH_HTTP_PRIORITY = ACME_ROUTER_PRIORITY + 1000;
+export const PROXY_V2_TRANSPORT = 'cd-proxy-v2';
+/** The Master's :80 routers handing a domain to its Dispatcher — its error pages skip them (the Dispatcher brands). */
+export const PASSTHROUGH_HTTP_PREFIX = 'dispatch-';
+
+interface PassthroughChild { containerName: string; entryPoints?: Array<{ name?: string; port: number; routingMode: string }> | null }
+interface EmitContext {
+  childServiceName: string; httpEntryPoints: string[]; httpsEntryPoints: string[];
+  /** Every domain name the Master routes (its own and its children's) — the nested ones are carved out. */
+  scopeNames?: string[];
+}
+
+export const tcpServiceName = (child: { containerName: string }) => `tcp-dispatcher-${child.containerName}`;
+
+const esc = (name: string) => name.replace(/\./g, '[.]');
+const apexAndSubs = (fn: 'Host' | 'HostSNI', name: string) => `${fn}(\`${name}\`) || ${fn}Regexp(\`^[a-z0-9.-]+[.]${esc(name)}$\`)`;
+
+/**
+ * The apex and every sub-domain of `name` — MINUS every other domain declared under it (`shop.x`
+ * next to `x`) and its sub-domains: such a domain has its own termination (the Master's routers, or
+ * its own passthrough) and must never be captured by this one's wildcard (SNI isolation).
+ */
+export function hostRule(fn: 'Host' | 'HostSNI', name: string, scopeNames: string[] = []): string {
+  const nested = [...new Set(scopeNames.filter((n) => n !== name && n.endsWith(`.${name}`)))].sort();
+  if (!nested.length) return apexAndSubs(fn, name);
+  return `(${apexAndSubs(fn, name)})${nested.map((n) => ` && !(${apexAndSubs(fn, n)})`).join('')}`;
+}
+
+function ensureTcpService(config: DynamicConfigMutable, child: PassthroughChild): string {
+  const name = tcpServiceName(child);
+  const tcp = config.tcp as DynamicConfigMutable['tcp'] & { serversTransports?: Record<string, unknown> };
+  tcp.serversTransports = { ...(tcp.serversTransports ?? {}), [PROXY_V2_TRANSPORT]: { proxyProtocol: { version: 2 } } };
+  (tcp.services as Record<string, unknown>)[name] = {
+    loadBalancer: { servers: [{ address: `${child.containerName}:${dispatcherHttpsPort(child as never)}` }], serversTransport: PROXY_V2_TRANSPORT },
+  };
+  return name;
+}
+
+export function emitPassthroughDomain(config: DynamicConfigMutable, domain: { name: string }, child: PassthroughChild, ctx: EmitContext): void {
+  const slug = domainSlug(domain.name);
+  config.tcp.routers[`tcp-${slug}-sni`] = {
+    rule: hostRule('HostSNI', domain.name, ctx.scopeNames),
+    service: ensureTcpService(config, child),
+    entryPoints: ctx.httpsEntryPoints.length > 0 ? ctx.httpsEntryPoints : ['websecure'],
+    tls: { passthrough: true },
+  };
+  if (ctx.httpEntryPoints.length === 0) return;
+  config.http.routers[`${PASSTHROUGH_HTTP_PREFIX}${slug}-http`] = {
+    rule: hostRule('Host', domain.name, ctx.scopeNames),
+    service: ctx.childServiceName,
+    entryPoints: ctx.httpEntryPoints,
+    priority: PASSTHROUGH_HTTP_PRIORITY,
+  };
+}

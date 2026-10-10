@@ -20,7 +20,7 @@ import type { ServedFile } from './fileTls.js';
 export const SUBDIR = 'cd';
 /** <CERTS_DIR>/cd, read at call time (CERTS_DIR = the API-side mount of HOST_CERTS_PATH). */
 export const certsSubdir = () => path.join(process.env.CERTS_DIR || '/app/certs', SUBDIR);
-const MASTER_CERTS_DIR = `/certs/${SUBDIR}`;
+export const MASTER_CERTS_DIR = `/certs/${SUBDIR}`;
 
 /** Does a certificate holding `names` cover `host`? (exact, or a `*.` wildcard of one label) */
 export function covers(names: string[], host: string): boolean {
@@ -43,13 +43,25 @@ async function own(p: string, mode: number) {
   await fs.chown(p, TRAEFIK_RUN_UID, TRAEFIK_RUN_GID).catch(() => {}); // best effort (the API runs as root in its image)
 }
 
-/** Write the served certificates; returns their paths as the Master sees them, and `prune` for the stale files. */
-export async function materializeCertFiles(dir: string = certsSubdir(), now: Date = new Date()): Promise<{ served: ServedFile[]; prune: () => Promise<void> }> {
+/** Where the files are seen by the instance (`mount`) and which certificates it gets (lot 5: a Dispatcher, its domains only). */
+export interface MaterializeScope { mount: string; select?: (names: string[]) => boolean }
+const MASTER_SCOPE: MaterializeScope = { mount: MASTER_CERTS_DIR };
+
+/** The files an instance is served, as it sees them — no disk access (the config generation). */
+export async function servedFiles(scope: MaterializeScope, now: Date = new Date()): Promise<ServedFile[]> {
+  return (await servedRows(now)).filter((r) => !scope.select || scope.select(r.names)).map((r) => {
+    const base = fileBase(r.names, r.fingerprint);
+    return { names: r.names, certFile: `${scope.mount}/${base}.crt`, keyFile: `${scope.mount}/${base}.key` };
+  });
+}
+
+/** Write the served certificates; returns their paths as the instance sees them, and `prune` for the stale files. */
+export async function materializeCertFiles(dir: string = certsSubdir(), now: Date = new Date(), scope: MaterializeScope = MASTER_SCOPE): Promise<{ served: ServedFile[]; prune: () => Promise<void> }> {
   await fs.mkdir(dir, { recursive: true });
   await own(dir, 0o700);
   const served: ServedFile[] = [];
   const keep = new Set<string>();
-  for (const row of await servedRows(now)) {
+  for (const row of (await servedRows(now)).filter((r) => !scope.select || scope.select(r.names))) {
     const key = centralKey(row);
     if (!key) continue;
     const base = fileBase(row.names, row.fingerprint);
@@ -58,7 +70,7 @@ export async function materializeCertFiles(dir: string = certsSubdir(), now: Dat
     if ((await fs.readFile(keyFile, 'utf8').catch(() => null)) !== key) await fs.writeFile(keyFile, key, { mode: 0o600 });
     await own(crt, 0o644); await own(keyFile, 0o600);
     keep.add(`${base}.crt`); keep.add(`${base}.key`);
-    served.push({ names: row.names, certFile: `${MASTER_CERTS_DIR}/${base}.crt`, keyFile: `${MASTER_CERTS_DIR}/${base}.key` });
+    served.push({ names: row.names, certFile: `${scope.mount}/${base}.crt`, keyFile: `${scope.mount}/${base}.key` });
   }
   const prune = async () => {
     for (const f of await fs.readdir(dir)) if (!keep.has(f) && /\.(crt|key)$/.test(f)) await fs.rm(path.join(dir, f), { force: true });
