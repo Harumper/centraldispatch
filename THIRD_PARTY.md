@@ -8,15 +8,15 @@ The npm tables below are produced by `node scripts/license-tally.mjs` from the c
 `package-lock.json` files: the result depends only on the commit, not on what happens to be
 installed. They count unique `name@version` entries — production, development and optional
 platform binaries alike (one per OS/CPU for native packages such as lightningcss). Last
-regenerated on 2026-10-03.
+regenerated on 2026-10-10.
 
-## npm dependencies — backend (797 packages)
+## npm dependencies — backend (800 packages)
 
 | License | Packages |
 |---|---|
-| MIT | 615 |
+| MIT | 617 |
 | ISC | 62 |
-| Apache-2.0 | 48 |
+| Apache-2.0 | 49 |
 | BSD-3-Clause | 32 |
 | (not recorded in the lockfile) | 10 |
 | BSD-2-Clause | 9 |
@@ -31,12 +31,12 @@ regenerated on 2026-10-03.
 | MIT-0 | 1 |
 | Python-2.0 | 1 |
 
-## npm dependencies — frontend (493 packages)
+## npm dependencies — frontend (494 packages)
 
 | License | Packages |
 |---|---|
 | MIT | 418 |
-| Apache-2.0 | 20 |
+| Apache-2.0 | 21 |
 | ISC | 19 |
 | MPL-2.0 | 13 |
 | BSD-2-Clause | 9 |
@@ -69,6 +69,14 @@ All of the above are permissive licenses compatible with the AGPL, with the foll
 - `BlueOak-1.0.0`, `0BSD`, `Unlicense`, `MIT-0`, `CC0-1.0`, `Python-2.0` (argparse),
   `CC-BY-4.0` (caniuse-lite data), `MIT OR CC0-1.0` and `MIT and ISC` are permissive or
   public-domain-equivalent terms.
+
+## Go modules — backend certificate agent (`ee/agent`, `cd-agent`)
+
+| Module | License |
+|---|---|
+| `golang.org/x/crypto` (ACME client) | BSD-3-Clause |
+| `github.com/coder/websocket` (agent channel) | ISC |
+| Go standard library (statically linked) | BSD-3-Clause |
 
 ## Container images used by the deployment
 

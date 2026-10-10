@@ -94,6 +94,25 @@ unit-tests:
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
+# Backend cert agent (ee/agent, Go): format, vet, unit tests, static build. The signed release
+# chain (published binaries) arrives with lot 6b.
+agent-go:
+  stage: test
+  image: golang:1.26-alpine
+  variables:
+    CGO_ENABLED: "0"
+  script:
+    - cd ee/agent
+    - test -z "$(gofmt -l .)" || (gofmt -l . && echo "gofmt needed" && exit 1)
+    - go vet ./...
+    - go test ./...
+    - go build -trimpath -ldflags "-s -w -X main.version=${CI_COMMIT_SHORT_SHA}" -o cd-agent ./cmd/cd-agent
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
 # ===========================================
 # Renovate — automated dependency-update MRs (GitLab has no hosted Dependabot)
 # ===========================================

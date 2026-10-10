@@ -10,7 +10,7 @@ import type { Request, RequestHandler, Router } from 'express';
 import type { Scope } from './utils/scope.js';
 import type { SessionUser } from './types/api.js';
 
-export type EeModuleName = 'vpn' | 'delegation' | 'masterHa';
+export type EeModuleName = 'vpn' | 'delegation' | 'masterHa' | 'agent';
 export interface Mount { prefix: string; router: Router }
 type Row = Record<string, unknown>;
 

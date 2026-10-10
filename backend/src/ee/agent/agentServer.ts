@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
+/**
+ * Backend cert agent (lot 6) — the agent port (AGENT_PORT, 4245): HTTPS with the agents' private CA,
+ * client certificates requested but optional at the TLS layer:
+ *  - POST /register {token, csr} — no client certificate yet; the one-time nonce authenticates;
+ *  - GET  /ws (WebSocket upgrade) — ONLY with a client certificate signed by the CA whose SHA-256
+ *    matches an active (not revoked) agent; anything else is refused before the upgrade.
+ * Outbound from the backend, independent from the VPN and from the UI's nginx.
+ */
+import https from 'node:https';
+import type { TLSSocket } from 'node:tls';
+import express from 'express';
+import { WebSocketServer } from 'ws';
+import prisma from '../../config/database.js';
+import { ensureAgentPki, normalizeFingerprint } from './agentPki.js';
+import { register, RegistrationRefused } from './registrationService.js';
+import { serveChannel } from './agentChannel.js';
+import { agentPort } from './agentConstants.js';
+
+const attempts = new Map<string, { n: number; since: number }>();
+/** 10 registration attempts per source per 10 minutes. */
+function throttled(ip: string): boolean {
+  const now = Date.now(); const a = attempts.get(ip);
+  if (!a || now - a.since > 600_000) { attempts.set(ip, { n: 1, since: now }); return false; }
+  a.n += 1; return a.n > 10;
+}
+
+export function agentApp(): express.Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.post('/register', express.json({ limit: '16kb' }), async (req, res) => {
+    if (throttled(req.socket.remoteAddress ?? '?')) return res.status(429).json({ error: 'too many attempts' });
+    try { res.set('Cache-Control', 'no-store').json(await register(req.body ?? {})); } catch (e) {
+      if (!(e instanceof RegistrationRefused)) console.error('[Agent] registration failed:', (e as Error).message);
+      res.status(403).json({ error: 'registration refused' });
+    }
+  });
+  app.get('/healthz', (_req, res) => res.json({ ok: true }));
+  return app;
+}
+
+/** The consumer id of an authenticated client certificate, or null. */
+async function identify(socket: TLSSocket): Promise<string | null> {
+  if (!socket.authorized) return null;
+  const fp = socket.getPeerCertificate()?.fingerprint256;
+  if (!fp) return null;
+  const row = await prisma.certConsumer.findUnique({ where: { agentFingerprint: normalizeFingerprint(fp) }, select: { id: true, revokedAt: true, backendId: true } });
+  return row && !row.revokedAt && row.backendId ? row.id : null;
+}
+
+export async function startAgentServer(port: number = agentPort()): Promise<https.Server> {
+  const tls = await ensureAgentPki();
+  const server = https.createServer({ key: tls.serverKey, cert: tls.serverCert, ca: [tls.caCert], requestCert: true, rejectUnauthorized: false, minVersion: 'TLSv1.3' }, agentApp());
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  server.on('upgrade', (req, socket, head) => {
+    const deny = () => { socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); };
+    if (new URL(req.url ?? '/', 'https://agent').pathname !== '/ws') return deny();
+    identify(socket as TLSSocket).then((consumerId) => {
+      if (!consumerId) return deny();
+      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, consumerId));
+    }).catch(() => deny());
+  });
+  await new Promise<void>((resolve) => server.listen(port, '0.0.0.0', resolve));
+  console.log(`[Agent] agent port listening on ${port} (mTLS)`);
+  return server;
+}

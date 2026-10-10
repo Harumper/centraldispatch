@@ -209,6 +209,39 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     Master↔Dispatcher → 403) ; forceHttps, www/apex, catch-all et marquage 5xx (`/__cd_error/500`)
     au Dispatcher.
 
+- **Étape 4c (cran backend + agent) — lot 6a livré, éprouvé en dev contre Pebble ; 6b à venir**
+  (poussée centralisée, auto-update signé + chaîne de release, UI). Tout en **ee** :
+  `backend/src/ee/agent/` (flag `AGENT_ENABLED`, admin `/api/agent`) et l'agent Go `ee/agent/`
+  (`cd-agent`, dépendances : `golang.org/x/crypto`, `coder/websocket` ; job CI `agent-go`).
+  - **Canal** : port mTLS dédié `AGENT_PORT` (4245), **hors VPN et hors nginx** (le contrôle et les
+    certificats passent VPN coupé). CA X.509 privée des agents dans CD (`agent_pki`, clé chiffrée
+    `ENCRYPTION_KEY`) : certificat serveur (SAN = `AGENT_SERVER_NAMES`) et certificats clients.
+    WebSocket sortant `/ws` accepté **seulement** pour un certificat signé par la CA dont l'empreinte
+    est celle d'un agent actif ; ping 30 s, reconnexion à backoff exponentiel + jitter.
+  - **Enregistrement** (modèle throwaway du VPN) : `POST /api/agent/backends/:id/registration` → commande
+    `cd-agent register --url … --ca <CA épinglée> --token <nonce>` (nonce haché, usage unique, 15 min,
+    le suivant remplace le précédent, refus uniforme). L'agent génère sa clé et sa CSR **sur le
+    backend** ; CD signe (identité = CN + URI SAN = id du consommateur). L'agent se rattache au
+    `Backend` existant (LAN ou VPN) : identité = `CertConsumer` étendu (`backendId`, empreinte,
+    version, hôte), son périmètre brokeur, sa révocation (canal coupé, 401 ensuite).
+  - **Isolé** : clé de compte ACME et clé du certificat nées sur le backend ; DNS-01 par le brokeur du
+    lot 4 **via le canal** (BOLA : périmètre relu à chaque requête) ; seule la chaîne publique remonte.
+    L'agent porte l'horloge : `--renew-before` (30 j) + jitter par déploiement (≤ 12 h), échecs en
+    backoff 5 min → 6 h.
+  - **Installation / reload** (`agent_deployments`) : chemins absolus que l'agent n'accepte que sous
+    `--install-root` (local) ; paire vérifiée avant toute écriture ; échange atomique (temp + fsync +
+    rename) ; reload par **stratégie sans shell** (`DOCKER_SIGNAL|DOCKER_RESTART` via l'API Docker,
+    `SYSTEMD_RELOAD|SYSTEMD_RESTART`, `COMMAND` seulement si l'agent est lancé avec
+    `--allow-command-reload`, `NONE`) ; `checkAddress` optionnelle = le service doit présenter le
+    nouveau certificat. Reload en échec ou contrôle négatif → anciens fichiers remis + reload dessus.
+  - Banc (dev, Pebble, nginx) : enregistrement (jeton réutilisé → 403), canal up ; émission isolée
+    `agenta.net` + wildcard servie par nginx, clé absente de la base, des journaux et des fichiers de
+    CD (contrôle = 1) ; renouvellement piloté par l'agent sur expiration simulée (et rien dans la
+    fenêtre normale) ; reload en échec → ancien certificat remis et toujours servi, `lastError`
+    remonté ; coupure de CD → reconnexion automatique ; révocation → 401, service intact.
+  - Restes 6a : le certificat client de l'agent vaut 1 an (rotation par le canal en 6b) ; l'exposition
+    prod du port 4245 (publication / passthrough TCP) reste à décider avec la bascule.
+
 ## 10. Runbook de bascule prod (étape 2) — gaté
 
 **Ne pas exécuter avant** : (a) le socle prouvé contre le **vrai OVH en Let's Encrypt staging** ;

@@ -22,3 +22,8 @@ export function isVpnEnabled(): boolean {
 export function isDelegationEnabled(): boolean {
   return process.env.DELEGATION_ENABLED === 'true';
 }
+
+/** Backend cert agents (lot 6, ee/agent): the admin API and the agents' mTLS port. */
+export function isAgentEnabled(): boolean {
+  return process.env.AGENT_ENABLED === 'true';
+}

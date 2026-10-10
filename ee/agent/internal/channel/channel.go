@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
+
+// Package channel keeps the agent's outbound WebSocket to CentralDispatch over mTLS (its client
+// certificate, the pinned CA): a JSON ping every 30 s, reconnection with exponential backoff and
+// jitter, requests correlated by id. It does not depend on the VPN.
+package channel
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"math/big"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+// Message is one JSON frame.
+type Message map[string]any
+
+// Client is the persistent channel.
+type Client struct {
+	URL      string // https://host:port — the WebSocket is at /ws
+	HTTP     *http.Client
+	Hello    Message
+	OnConfig func(Message)
+
+	mu      sync.Mutex
+	conn    *websocket.Conn
+	pending map[string]chan Message
+}
+
+// ErrOffline is returned by Request while the channel is down.
+var ErrOffline = errors.New("channel offline")
+
+func jitter(d time.Duration) time.Duration {
+	n, _ := rand.Int(rand.Reader, big.NewInt(int64(d/2)+1))
+	return d/2 + time.Duration(n.Int64())
+}
+
+// Run keeps the channel up until ctx ends.
+func (c *Client) Run(ctx context.Context) {
+	backoff := time.Second
+	for ctx.Err() == nil {
+		started := time.Now()
+		err := c.session(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		if time.Since(started) > time.Minute {
+			backoff = time.Second // it had been up: start over
+		}
+		wait := jitter(backoff)
+		log.Printf("[channel] down (%v) — reconnecting in %s", err, wait.Round(time.Millisecond))
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		if backoff < time.Minute {
+			backoff *= 2
+		}
+	}
+}
+
+func (c *Client) session(ctx context.Context) error {
+	wsURL := "wss://" + strings.TrimPrefix(strings.TrimRight(c.URL, "/"), "https://") + "/ws"
+	dialCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	conn, _, err := websocket.Dial(dialCtx, wsURL, &websocket.DialOptions{HTTPClient: c.HTTP})
+	cancel()
+	if err != nil {
+		return err
+	}
+	conn.SetReadLimit(1 << 20)
+	c.mu.Lock()
+	c.conn, c.pending = conn, map[string]chan Message{}
+	c.mu.Unlock()
+	defer c.drop(conn)
+	log.Printf("[channel] up (%s)", wsURL)
+	sctx, stop := context.WithCancel(ctx)
+	defer stop()
+	_ = c.send(sctx, c.Hello)
+	go c.heartbeat(sctx, stop)
+	for {
+		_, raw, err := conn.Read(sctx)
+		if err != nil {
+			return err
+		}
+		var m Message
+		if json.Unmarshal(raw, &m) != nil {
+			continue
+		}
+		c.dispatch(m)
+	}
+}
+
+func (c *Client) heartbeat(ctx context.Context, stop context.CancelFunc) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if c.send(ctx, Message{"type": "ping"}) != nil {
+				stop()
+				return
+			}
+		}
+	}
+}
+
+func (c *Client) dispatch(m Message) {
+	switch m["type"] {
+	case "config":
+		if c.OnConfig != nil {
+			go c.OnConfig(m)
+		}
+	case "result":
+		id, _ := m["id"].(string)
+		c.mu.Lock()
+		ch := c.pending[id]
+		delete(c.pending, id)
+		c.mu.Unlock()
+		if ch != nil {
+			ch <- m
+		}
+	}
+}
+
+func (c *Client) drop(conn *websocket.Conn) {
+	c.mu.Lock()
+	if c.conn == conn {
+		c.conn = nil
+		for _, ch := range c.pending {
+			close(ch)
+		}
+		c.pending = nil
+	}
+	c.mu.Unlock()
+	conn.CloseNow()
+}
+
+func (c *Client) send(ctx context.Context, m Message) error {
+	c.mu.Lock()
+	conn := c.conn
+	c.mu.Unlock()
+	if conn == nil {
+		return ErrOffline
+	}
+	raw, _ := json.Marshal(m)
+	wctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	return conn.Write(wctx, websocket.MessageText, raw)
+}
+
+// Request sends m with a fresh id and waits for CentralDispatch's result.
+func (c *Client) Request(ctx context.Context, m Message) error {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	id := hex.EncodeToString(b)
+	ch := make(chan Message, 1)
+	c.mu.Lock()
+	if c.pending == nil {
+		c.mu.Unlock()
+		return ErrOffline
+	}
+	c.pending[id] = ch
+	c.mu.Unlock()
+	m["id"] = id
+	if err := c.send(ctx, m); err != nil {
+		return err
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case res, ok := <-ch:
+		if !ok {
+			return ErrOffline
+		}
+		if res["ok"] == true {
+			return nil
+		}
+		return fmt.Errorf("refused by CentralDispatch: %v", res["error"])
+	}
+}

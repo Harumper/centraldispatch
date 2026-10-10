@@ -86,4 +86,5 @@ export const PROTECTED_MOUNTS: Mount[] = [
 export const MODULE_MOUNTS: Array<{ prefix: string; name: Exclude<EeModuleName, 'masterHa'> }> = [
   { prefix: '/api/vpn', name: 'vpn' },
   { prefix: '/api/delegation', name: 'delegation' },
+  { prefix: '/api/agent', name: 'agent' },
 ];

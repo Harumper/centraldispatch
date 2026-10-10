@@ -409,6 +409,8 @@ model Service {
   environment     String?
 
   routes          Route[]
+  /// Lot 6 (ee/agent): certificates installed by a backend agent for this service.
+  agentDeployments AgentDeployment[]
 
   archivedAt      DateTime?
 
@@ -450,6 +452,8 @@ model Backend {
   // the VPN state and the address (not core columns). Null = local-network backend.
   meshNodeId      String?          @unique
   meshNode        MeshNode?        @relation(fields: [meshNodeId], references: [id], onDelete: Restrict)
+  /// Lot 6 (ee/agent): the cert agent running on this backend (a CertConsumer bound to it).
+  certAgent       CertConsumer?    @relation("BackendCertAgent")
 
   // Delegation: the account that created it. A service-less backend is in the perimeter of its
   // scoped creator only (utils/scope.ts). Neutral otherwise.
@@ -732,6 +736,87 @@ model CertConsumer {
   instanceId  String?              @unique
   instance    TraefikInstance?     @relation(fields: [instanceId], references: [id], onDelete: Cascade)
   secretEnc   String?
+  /// Lot 6 (ee/agent): the backend whose cert agent this consumer is; its mTLS client certificate.
+  backendId          String?              @unique
+  backend            Backend?             @relation("BackendCertAgent", fields: [backendId], references: [id], onDelete: Cascade)
+  agentFingerprint   String?              @unique
+  agentCertExpiresAt DateTime?
+  agentVersion       String?
+  agentHost          String?
+  agentRegistrations AgentRegistration[]
+  agentDeployments   AgentDeployment[]
+}
+
+/// Lot 6 (ee/agent): the agents' private X.509 CA and the mTLS server certificate of the agent port.
+model AgentPki {
+  id           String   @id @default("default")
+  caCert       String   @db.Text
+  caKeyEnc     String   @db.Text
+  serverCert   String   @db.Text
+  serverKeyEnc String   @db.Text
+  serverNames  String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("agent_pki")
+}
+
+/// Lot 6 (ee/agent): a one-time registration of an agent (nonce hashed, single use, short-lived).
+model AgentRegistration {
+  id         String                  @id @default(uuid())
+  consumerId String
+  consumer   CertConsumer            @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  nonceHash  String                  @unique
+  status     AgentRegistrationStatus @default(PENDING)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime                @default(now())
+
+  @@index([consumerId])
+  @@map("agent_registrations")
+}
+
+enum AgentRegistrationStatus {
+  PENDING
+  USED
+  EXPIRED
+  SUPERSEDED
+}
+
+/// Lot 6 (ee/agent): a certificate an agent installs on its backend, and how the service reloads it.
+model AgentDeployment {
+  id              String          @id @default(uuid())
+  consumerId      String
+  consumer        CertConsumer    @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  serviceId       String?
+  service         Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  names           String[]
+  custody         CertCustody     @default(ISOLATED)
+  certPath        String
+  keyPath         String
+  reloadKind      AgentReloadKind @default(NONE)
+  reloadTarget    String?
+  reloadArgs      String[]        @default([])
+  checkAddress    String?
+  lastFingerprint String?
+  lastNotAfter    DateTime?
+  lastInstalledAt DateTime?
+  lastError       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([consumerId])
+  @@index([serviceId])
+  @@map("agent_deployments")
+}
+
+enum AgentReloadKind {
+  NONE
+  DOCKER_SIGNAL
+  DOCKER_RESTART
+  SYSTEMD_RELOAD
+  SYSTEMD_RESTART
+  COMMAND
 }
 
 /// The perimeter of a broker consumer: CD domains (and their subdomains).
