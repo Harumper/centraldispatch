@@ -15,6 +15,7 @@ import { masterFilesPreflight } from '../services/certSocle/master/preflight.js'
 import { importAcmeFiles, masterAcmeFiles } from '../services/certSocle/master/acmeImport.js';
 import { issueMissing } from '../services/certSocle/certPlanner.js';
 import { ensureAcmeChannel } from '../services/certSocle/master/acmeChannel.js';
+import { loadEeModule } from '../eeRegistry.js';
 
 const print = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 const flag = (args: string[], name: string) => args.includes(name);
@@ -31,6 +32,7 @@ async function setMode(mode: 'CD_FILES' | 'TRAEFIK_ACME') {
 }
 
 export async function main(argv: string[]): Promise<number> {
+  await loadEeModule('masterHa'); // regenerated configs keep the HA bits when the edition has them
   const [cmd, ...args] = argv;
   if (cmd === 'status') {
     const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });

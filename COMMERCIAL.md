@@ -1,7 +1,7 @@
 # Commercial license — CentralDispatch Pro modules
 
 The Pro modules of CentralDispatch (the directories named `ee`: VPN remote backends,
-per-container delegation) are **source-available** under the
+per-container delegation, Master high availability) are **source-available** under the
 [CentralDispatch Commercial License](ee/LICENSE) — they are **not open source**. The core is
 open source under the [GNU AGPL v3.0 or later](LICENSE). See [Editions](README.md#editions).
 

@@ -104,9 +104,9 @@ Crans ultérieurs (TLS plus profond) :
 
 ## 8. Open-core
 
-La **HA/clustering** est un candidat **Pro / `ee`** (Pangolin la met en Enterprise). Le socle
-d'émission reste **cœur** (c'est l'infra de base) ; le cloisonnement multi-tenant du brokeur
-relève de `ee/delegation`.
+La **HA/clustering** est **Pro / `ee`** (tranché : `backend/src/ee/masterHa/`, Pangolin la met
+aussi en Enterprise). Le socle d'émission reste **cœur** (c'est l'infra de base) ; le
+cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
 
 ## 9. Avancement
 
@@ -128,6 +128,24 @@ relève de `ee/delegation`.
   gestionnaire HTTP-01 **interne** de Traefik intercepte le chemin ACME → le HTTP-01 piloté par CD
   n'aboutit qu'après la recréation (le service par fichiers, lui, est pris à chaud).
 
+- **Étape 3 (HA une machine)** — code livré, éprouvé en dev, **aucune bascule prod**. Module **Pro**
+  `backend/src/ee/masterHa/` (licence commerciale, décision open-core (b)) : le cœur ne l'appelle que
+  par les crochets `masterHaHooks()` d'`eeRegistry` ; édition cœur = Master unique, inchangé.
+  Réglages `masterReplicas` (1 = pas de HA) et `masterEdgeSubnet` (colonnes du cœur, inertes sans
+  le module), posés **uniquement** par la commande `masterHaCli` ; HA active seulement
+  avec `masterTlsSource = CD_FILES`. Topologie : `‹master›` (réplica 1, garde son nom) +
+  `‹master›-r2…rN` (clones du Master sans ports hôte, mêmes montages → une seule config dynamique et
+  un seul `/certs`, rechargés par tous) ; `‹master›-edge` (HAProxy épinglé) seul détenteur des ports
+  publics, passthrough TCP, PROXY v2, santé `/ping`, round-robin, `retries` + `redispatch`.
+  PROXY protocol des Masters : confiance au **seul sous-réseau `cd-edge-‹master›`** (un en-tête forgé
+  depuis un autre réseau est ignoré). Rolling (recréation / mise à jour du Master) : drain →
+  maintenance → recréation → le **nouveau** conteneur répond à `/ping` → nouvelle IP poussée → prêt,
+  un réplica à la fois. Mesuré en dev : rolling et crash d'un réplica **0 échec** ; `enable` /
+  `disable` = une coupure unique d'environ 2-3 s (bascule des ports hôte). Ne protège **pas** la
+  panne hôte (l'hôte et `cd-edge` restent des points uniques — étape 5). Piège : un `docker kill`
+  est un arrêt manuel pour Docker (`unless-stopped` ne relance pas) ; un réplica arrêté n'est
+  recréé qu'au prochain déploiement / démarrage de l'API.
+
 ## 10. Runbook de bascule prod (étape 2) — gaté
 
 **Ne pas exécuter avant** : (a) le socle prouvé contre le **vrai OVH en Let's Encrypt staging** ;
@@ -148,4 +166,16 @@ relève de `ee/delegation`.
    SNI inconnu reçoit le certificat par défaut, `GET /.well-known/acme-challenge/x` sur `:80`
    répond `Not found` **de CD**, `docker inspect` du Master sans `/letsencrypt` ni `OVH_*`.
 9. Pépin : `disable` + recréation (l'ancien `acme.json` est resté en place), ou restaurer le snapshot.
+
+## 11. Activer la HA une machine (étape 3) — après l'étape 2
+
+Prérequis : le Master sert les fichiers (`certsMaster status` → `CD_FILES`), aucun entrypoint UDP.
+`node dist/ee/masterHa/masterHaCli.js <commande>` dans le conteneur API (édition complète) :
+1. `status` ; puis `enable --replicas 2` : réplicas créés, puis le Master libère les ports hôte et
+   `cd-edge` les prend (coupure unique ~2 s), puis rolling du Master derrière `cd-edge`.
+2. Vérifs : `status` → chaque réplica `UP` dans chaque backend ; `docker ps` → seul `‹master›-edge`
+   publie les ports publics ; un domaine en HTTPS avec le bon certificat ; l'IP client réelle dans
+   les en-têtes vus par les backends.
+3. Les recréations / mises à jour du Master (UI ou planificateur) passent alors en rolling.
+4. Retour : `disable` (coupure unique ~3 s), le Master unique reprend les ports hôte.
 

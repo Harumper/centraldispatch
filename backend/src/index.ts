@@ -194,6 +194,9 @@ for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.name])) {
   app.use(m.prefix, devModeAuth, mod.router);
   mod.startBackground?.();
 }
+// ee Master HA (no route): its hooks registered whenever this edition carries it — inert until
+// enabled by its CLI (masterReplicas ≥ 2); absent → the single Master, unchanged.
+await loadEeModule('masterHa');
 
 // ===========================================
 // Error Handlers

@@ -15,6 +15,7 @@ import { resolveTraefikImage } from '../appSettingsService.js';
 import { dockerPortConfig } from './portBindings.js';
 import { buildDnsEnvVars } from './dnsEnvVars.js';
 import { TRAEFIK_RUN_UID, TRAEFIK_RUN_GID, type CredentialContext, type InstanceForDeploy } from './composeGenerator.js';
+import { masterHaHooks } from '../../eeRegistry.js';
 
 /**
  * Ensure an image is present locally, pulling it if missing. Without this,
@@ -61,7 +62,7 @@ export async function createContainer(
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   // Same mappings as the compose preview, and as the stale-container check in deployInstance.
-  const { ExposedPorts, PortBindings } = dockerPortConfig(instance);
+  const { ExposedPorts, PortBindings } = dockerPortConfig(masterHaHooks()?.withHaPorts(instance, credentialContext.globalSettings) ?? instance); // ee Master HA: behind the edge, no public host port
 
   const Env: string[] = buildDnsEnvVars(credentialContext, instance);
 

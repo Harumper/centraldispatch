@@ -19,6 +19,7 @@ import { provisionInstanceNetworks } from './networkLifecycle.js';
 import { ensureErrorPages, attachErrorPagesToDispatcher } from './errorPagesContainer.js';
 import { ensureAcmeChannelIfFiles } from '../certSocle/master/acmeChannel.js';
 import { bindingsMatch, dockerPortConfig } from './portBindings.js';
+import { masterHaHooks } from '../../eeRegistry.js';
 import {
   generateDockerCompose,
   createContainer,
@@ -112,7 +113,7 @@ export async function deployInstance(
         // A container that never started (Created) or stopped (Exited) keeps the bindings it
         // was created with: if the ports changed since, start() would replay the old ones.
         const stale = DEAD_STATES.has(existing.State)
-          && !bindingsMatch((await container.inspect()).HostConfig?.PortBindings, dockerPortConfig(instance).PortBindings);
+          && !bindingsMatch((await container.inspect()).HostConfig?.PortBindings, dockerPortConfig(masterHaHooks()?.withHaPorts(instance, credentialContext.globalSettings) ?? instance).PortBindings);
         if (stale) {
           console.log(`[ContainerManager] ${instance.containerName}: ports changed since creation, recreating`);
           await container.remove({ force: true });
@@ -126,7 +127,7 @@ export async function deployInstance(
     }
 
     // Branded error pages: the Master's error-page container (created/adopted), or the dispatcher on it
-    if (instance.role === 'MASTER') { await ensureErrorPages(instance); await ensureAcmeChannelIfFiles(instance); }
+    if (instance.role === 'MASTER') { await ensureErrorPages(instance); await ensureAcmeChannelIfFiles(instance); await masterHaHooks()?.reconcile(instance); }
     else if (instance.parentId) {
       const parent = await prisma.traefikInstance.findUnique({ where: { id: instance.parentId }, select: { containerName: true } });
       if (parent) await attachErrorPagesToDispatcher(instance.containerName, parent.containerName);

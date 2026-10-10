@@ -83,7 +83,7 @@ export const PROTECTED_MOUNTS: Mount[] = [
  * Pro modules (ee/, loaded by eeRegistry when their flag is on AND they are part of this
  * edition). A module may also expose public routes and routes under core prefixes.
  */
-export const MODULE_MOUNTS: Array<{ prefix: string; name: EeModuleName }> = [
+export const MODULE_MOUNTS: Array<{ prefix: string; name: Exclude<EeModuleName, 'masterHa'> }> = [
   { prefix: '/api/vpn', name: 'vpn' },
   { prefix: '/api/delegation', name: 'delegation' },
 ];

@@ -18,6 +18,7 @@ import {
 } from './dockerClient.js';
 import { errorPagesContainerName } from './errorPagesConfig.js';
 import { removeErrorPages } from './errorPagesContainer.js';
+import { masterHaHooks } from '../../eeRegistry.js';
 
 export interface LifecycleInstance {
   id: string;
@@ -31,9 +32,10 @@ export interface LifecycleInstance {
  * remove only when this is empty (the Master itself is expected + detached first).
  */
 export function nonMasterMembers(members: string[], masterContainerName: string | null): string[] {
-  // the Master's error-page container rides along with it on every cd-ctrl (errorPagesContainer.ts)
+  // the Master's error-page container rides along with it on every cd-ctrl (errorPagesContainer.ts),
+  // and so do its HA replicas (ee/masterHa)
   const errors = masterContainerName ? errorPagesContainerName(masterContainerName) : null;
-  return members.filter(name => name !== masterContainerName && name !== errors);
+  return members.filter(name => name !== masterContainerName && name !== errors && !(masterContainerName && masterHaHooks()?.isReplicaOf(masterContainerName, name)));
 }
 
 /**
@@ -58,7 +60,10 @@ export async function provisionInstanceNetworks(instance: LifecycleInstance): Pr
     const parent = await prisma.traefikInstance.findUnique({
       where: { id: instance.parentId }, select: { containerName: true },
     });
-    if (parent) await connectContainerToNetwork(net, parent.containerName); // hot-attach Master, idempotent
+    if (parent) {
+      await connectContainerToNetwork(net, parent.containerName); // hot-attach Master, idempotent
+      await masterHaHooks()?.attachReplicas(net, parent.containerName); // ee Master HA: and its replicas
+    }
   }
 }
 
@@ -71,7 +76,7 @@ export async function provisionInstanceNetworks(instance: LifecycleInstance): Pr
  * the DB deletion.
  */
 export async function teardownInstanceNetwork(instance: LifecycleInstance): Promise<void> {
-  if (instance.role === 'MASTER') { await removeErrorPages(instance.containerName); return; } // its error-page container + cd-err
+  if (instance.role === 'MASTER') { await removeErrorPages(instance.containerName); await masterHaHooks()?.teardown(instance.containerName); return; } // + cd-err; ee Master HA: replicas, edge
   if (instance.role !== 'DISPATCHER') return; // a Master owns no cd-ctrl of its own
 
   const net = controlNetworkName(instance.containerName);
@@ -99,6 +104,7 @@ export async function teardownInstanceNetwork(instance: LifecycleInstance): Prom
   if (masterName) {
     await disconnectContainerFromNetwork(net, masterName);
     await disconnectContainerFromNetwork(net, errorPagesContainerName(masterName));
+    await masterHaHooks()?.detachReplicas(net, masterName);
   }
   await removeNetworkIfExists(net);
   console.log(`[A2-NETLIFE] removed control network ${net} (Master detached)`);

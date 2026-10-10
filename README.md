@@ -69,7 +69,7 @@ CentralDispatch is **open core**:
 
 | | Core | Pro modules (`ee/`) |
 |---|---|---|
-| **What** | everything outside the `ee` directories | VPN remote backends, per-container delegation |
+| **What** | everything outside the `ee` directories | VPN remote backends, per-container delegation, Master high availability |
 | **License** | [GNU AGPL v3.0 or later](LICENSE) | [CentralDispatch Commercial License](ee/LICENSE) |
 | **Nature** | **open source** | **source-available** — readable and modifiable for internal use, **not open source** |
 | **Free use** | yes, under the AGPL terms | personal or non-commercial use, and organizations within the free-use threshold published by the licensor |

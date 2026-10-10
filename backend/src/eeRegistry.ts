@@ -10,7 +10,7 @@ import type { Request, RequestHandler, Router } from 'express';
 import type { Scope } from './utils/scope.js';
 import type { SessionUser } from './types/api.js';
 
-export type EeModuleName = 'vpn' | 'delegation';
+export type EeModuleName = 'vpn' | 'delegation' | 'masterHa';
 export interface Mount { prefix: string; router: Router }
 type Row = Record<string, unknown>;
 
@@ -33,6 +33,26 @@ export interface DelegationHooks {
   clientAcmeLogs(domainId: string, scope: Scope): Promise<unknown>;
 }
 
+/**
+ * Master HA, one machine (ee/masterHa, lot 3): the touch points the core calls. Without the module
+ * (core edition) every one falls back to the single Master: ports kept, static untouched, no
+ * replica, the usual swap.
+ */
+export interface MasterHaHooks {
+  /** A Master behind the edge publishes no public host port (`haFronted`). */
+  withHaPorts<T extends { role: string }>(instance: T, settings: unknown): T & { haFronted?: boolean };
+  /** Replicas' static config: /ping + PROXY protocol trusting the edge subnet only. */
+  applyHaStatic<T extends object>(config: T, instance: { role: string; httpPort: number; httpsPort: number; entryPoints?: Array<{ name: string; port: number; transport: string }> | null }, settings: unknown): T;
+  /** Is `name` one of `master`'s replicas (they ride along with it on a cd-ctrl)? */
+  isReplicaOf(master: string, name: string): boolean;
+  reconcile(master: { id: string; containerName: string }): Promise<void>;
+  attachReplicas(network: string, master: string): Promise<void>;
+  detachReplicas(network: string, master: string): Promise<void>;
+  teardown(master: string): Promise<void>;
+  /** Rolling recreate over the replicas; `swap` = the single recreate of the Master container. */
+  haSwap(instance: { role: string; containerName: string }, emit: (step: string, status: 'in_progress' | 'done' | 'error', message: string) => void, swap: () => Promise<void>): Promise<void>;
+}
+
 export interface ModuleExports {
   router: Router;
   /** Mounted under the module prefix, WITHOUT session auth, before its router. */
@@ -41,10 +61,12 @@ export interface ModuleExports {
   protectedMounts?: Mount[];
   startBackground?: () => void;
   delegation?: DelegationHooks;
+  masterHa?: MasterHaHooks;
 }
 
 const loaded = new Set<EeModuleName>();
 let delegation: DelegationHooks | null = null;
+let masterHa: MasterHaHooks | null = null;
 
 /** Load a Pro module; null when it is not part of this edition (ee/ absent). */
 export async function loadEeModule(name: EeModuleName): Promise<ModuleExports | null> {
@@ -53,16 +75,25 @@ export async function loadEeModule(name: EeModuleName): Promise<ModuleExports | 
     const mod = (await import(spec)) as ModuleExports;
     loaded.add(name);
     if (mod.delegation) delegation = mod.delegation;
+    if (mod.masterHa) masterHa = mod.masterHa;
     return mod;
   } catch (error) {
     const e = error as { code?: string; message?: string };
-    if ((e.code === 'ERR_MODULE_NOT_FOUND' || e.code === 'MODULE_NOT_FOUND') && String(e.message).includes(`ee/${name}/`)) return null;
+    const missing = e.code === 'ERR_MODULE_NOT_FOUND' || e.code === 'MODULE_NOT_FOUND' || /Could not locate module|Cannot find module/.test(String(e.message)); // the last: Jest's resolver
+    if (missing && String(e.message).includes(`ee/${name}/`)) return null;
     throw error;
   }
 }
 
 export const isEeLoaded = (name: EeModuleName): boolean => loaded.has(name);
 export const delegationHooks = (): DelegationHooks | null => delegation;
+/** Master HA hooks; null in the core edition (single Master). */
+export const masterHaHooks = (): MasterHaHooks | null => masterHa;
+/** Tests (and only tests) wire the Master HA hooks without going through loadEeModule. */
+export function registerMasterHaHooks(hooks: MasterHaHooks | null): void {
+  masterHa = hooks;
+  if (hooks) loaded.add('masterHa'); else loaded.delete('masterHa');
+}
 
 /** Tests (and only tests) wire the delegation hooks without going through loadEeModule. */
 export function registerDelegationHooks(hooks: DelegationHooks | null): void {

@@ -7,6 +7,7 @@
 import { isAcmeEmitter } from './acmeEmitter.js';
 import { applyEntryPoints } from './entryPointsConfig.js';
 import { DNS_RESOLVER, HTTP_RESOLVER, DEFAULT_ACME_STORAGE, HTTP_ACME_STORAGE, needsDnsResolver, needsHttpResolver, dnsProvidersInScope, dnsResolverName, dnsAcmeStorage, type InstanceCertScope } from './acmeModes.js';
+import { masterHaHooks } from '../../eeRegistry.js';
 
 /** Instance with entryPoints, config, and hierarchy info from Prisma (+ domains' certMode, A2) */
 export interface InstanceForStaticConfig extends InstanceCertScope {
@@ -48,6 +49,9 @@ interface GlobalSettingsForStaticConfig {
   dnsResolvers?: string[];
   /** Lot 2: CD_FILES → the Master declares no resolver (it serves CD's certificates as files). */
   masterTlsSource?: string | null;
+  /** Lot 3 (Master HA): replicas behind the edge, and the edge subnet (only PROXY-protocol trusted source). */
+  masterReplicas?: number | null;
+  masterEdgeSubnet?: string | null;
 }
 
 /** Entry point config in static config */
@@ -232,5 +236,5 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
     };
   }
 
-  return config;
+  return masterHaHooks()?.applyHaStatic(config, instance, globalSettings) ?? config; // ee Master HA: /ping + PROXY protocol from the edge only
 }

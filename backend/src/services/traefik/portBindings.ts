@@ -17,6 +17,8 @@ export interface PortBindingInstance {
   dashboardPort: number | null;
   metricsPort: number | null;
   entryPoints?: Array<{ port: number; transport: string }>;
+  /** Master HA (lot 3): the edge holds the public ports — the Master publishes only its metrics. */
+  haFronted?: boolean;
 }
 
 export interface PortMapping { hostPort: number; containerPort: number; proto: 'tcp' | 'udp'; hostIp?: string }
@@ -34,7 +36,7 @@ const METRICS_PORT = 8082; // metrics entry point (staticConfigGenerator)
 export function portMappings(i: PortBindingInstance): PortMapping[] {
   const out: PortMapping[] = [];
   const internal = i.role === 'DISPATCHER' && !!i.parentId;
-  if (!internal) {
+  if (!internal && !i.haFronted) {
     if (i.entryPoints && i.entryPoints.length > 0) {
       for (const ep of i.entryPoints) out.push({ hostPort: ep.port, containerPort: ep.port, proto: ep.transport === 'UDP' ? 'udp' : 'tcp' });
     } else {

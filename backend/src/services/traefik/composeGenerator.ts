@@ -13,6 +13,7 @@ import { composePorts } from './portBindings.js';
 import { buildDnsEnvVars } from './dnsEnvVars.js';
 import type { InstanceCertScope } from './acmeModes.js';
 import type { DnsCredentialLike } from './emissionCredentials.js';
+import { masterHaHooks } from '../../eeRegistry.js';
 
 // Q1 extraction: same public surface as before, served by the dedicated modules.
 export { envForCredential, buildDnsEnvVars } from './dnsEnvVars.js';
@@ -106,7 +107,7 @@ export async function generateDockerCompose(
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
   const isInternalOnly: boolean = instance.role === 'DISPATCHER' && !!instance.parentId;
   // Host port N → container port N, where the static config makes Traefik listen (portBindings).
-  const ports: string[] = composePorts(instance);
+  const ports: string[] = composePorts(masterHaHooks()?.withHaPorts(instance, credentialContext.globalSettings) ?? instance);
 
   const environment: string[] = buildDnsEnvVars(credentialContext, instance);
 

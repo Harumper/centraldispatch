@@ -994,6 +994,13 @@ model AppSettings {
   // Switched only by the guarded CLI (import + coverage check first), never by a deploy.
   masterTlsSource     MasterTlsSource @default(TRAEFIK_ACME)
 
+  // Master HA, one machine (lot 3, docs/design/ha-certs.md): number of Master replicas behind the
+  // `cd-edge` L4 front (1 = no HA, today's single Master). Only with masterTlsSource = CD_FILES
+  // (stateless Masters). The edge network's subnet is the ONLY source trusted for the PROXY
+  // protocol on the Masters' entry points. Set by the guarded CLI (masterHa), never by a deploy.
+  masterReplicas      Int         @default(1)
+  masterEdgeSubnet    String?
+
   // Pinned Traefik image for managed instances (e.g. "traefik:v3.7.5").
   // Null = fall back to TRAEFIK_IMAGE env / built-in default.
   traefikImage        String?

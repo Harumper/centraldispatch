@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
+/**
+ * Entry point of the Master HA module (one machine, lot 3 — docs/design/ha-certs.md), loaded by the
+ * core's eeRegistry when this edition carries it. No route: it only registers the hooks the core
+ * calls at its touch points (ports, static config, deploy, networks, delete, rolling). Inert until
+ * enabled by its CLI (masterHaCli.ts): with masterReplicas = 1 every hook behaves as a single Master.
+ */
+import { Router } from 'express';
+import type { MasterHaHooks } from '../../eeRegistry.js';
+import { isReplicaOf } from './haTopology.js';
+import { applyHaStatic } from './haStatic.js';
+import { withHaPorts, reconcileMasterHa, attachReplicas, detachReplicas, teardownMasterHa } from './haReconcile.js';
+import { haSwap } from './rolling.js';
+import type { HaSettings } from './haTopology.js';
+
+export const router = Router();
+
+export const masterHa: MasterHaHooks = {
+  withHaPorts: (instance, settings) => withHaPorts(instance, settings as HaSettings),
+  applyHaStatic: (config, instance, settings) => applyHaStatic(config as never, instance, settings as HaSettings) as typeof config,
+  isReplicaOf,
+  reconcile: reconcileMasterHa,
+  attachReplicas,
+  detachReplicas,
+  teardown: teardownMasterHa,
+  haSwap,
+};

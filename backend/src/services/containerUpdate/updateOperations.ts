@@ -7,6 +7,7 @@ import { TRAEFIK_IMAGE, findContainerByName as findExact } from '../traefik/dock
 import { resolveTargetImageOrNull } from './scheduledCheck.js';
 import { logUpdateSuccess, logUpdateFailure } from './updateLog.js';
 import { waitForHealthy } from './healthWait.js';
+import { masterHaHooks } from '../../eeRegistry.js';
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
 export interface PullProgressEvent {
@@ -64,6 +65,12 @@ type InstanceRow = { id: string; name: string; containerName: string };
  * verify it; on any failure restore the preserved container so the instance is never
  * left down. Shared by Update (after a pull) and Recreate (same image, no pull).
  */
+/** ee Master HA: a rolling recreate over the replicas when the module is there; the single swap otherwise. */
+const rollingOrSwap = (instance: { role: string; containerName: string }, emit: ProgressCallback, swap: () => Promise<void>): Promise<void> => {
+  const ha = masterHaHooks();
+  return ha ? ha.haSwap(instance, emit as never, swap) : swap();
+};
+
 async function swapWithRollback(
   instance: InstanceRow,
   container: Docker.Container,
@@ -201,7 +208,7 @@ async function updateInstanceWithProgress(
     });
     emit('pulling', 'done', `Image pulled: ${targetImage}`);
 
-    await swapWithRollback(instance, container, containerInfo.State, isInternalDispatcher, emit);
+    await rollingOrSwap(instance, emit, () => swapWithRollback(instance, container, containerInfo.State, isInternalDispatcher, emit)); // ee Master HA: rolling over the replicas
     // Log the update
     await logUpdateSuccess(instance, imageName);
 
@@ -252,7 +259,7 @@ async function recreateInstanceWithProgress(
     const traefikService = (await import('../traefikService.js')).default;
     await traefikService.generateConfig(instanceId);
 
-    await swapWithRollback(instance, container, containerInfo.State, isInternalDispatcher, emit);
+    await rollingOrSwap(instance, emit, () => swapWithRollback(instance, container, containerInfo.State, isInternalDispatcher, emit)); // ee Master HA: rolling over the replicas
     emit('complete', 'done', `Instance ${instance.name} recreated with the current configuration`);
     return { success: true };
   } catch (error: unknown) {
