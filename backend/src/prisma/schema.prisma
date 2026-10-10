@@ -941,6 +941,12 @@ model UserSession {
   @@map("user_sessions")
 }
 
+/// Where the Master's certificates come from (certificate socle, lot 2).
+enum MasterTlsSource {
+  TRAEFIK_ACME
+  CD_FILES
+}
+
 /// How the Globalping world-latency probes measure the target.
 enum GlobalpingMode {
   HTTP
@@ -981,6 +987,12 @@ model AppSettings {
   // HTTP (default): an HTTPS HEAD, latency = TCP connect (~1 RTT) — works behind a WAN that
   // filters ICMP. PING: ICMP echo, only meaningful when the firewall answers pings.
   globalpingMode      GlobalpingMode @default(HTTP)
+
+  // Certificate socle, lot 2 (docs/design/ha-certs.md): where the Master's certificates come from.
+  // TRAEFIK_ACME (default, historical): its own resolvers + acme.json. CD_FILES: CD issues them and
+  // the Master serves files (/certs, tls.yml) — no resolver, no DNS credential, no acme.json.
+  // Switched only by the guarded CLI (import + coverage check first), never by a deploy.
+  masterTlsSource     MasterTlsSource @default(TRAEFIK_ACME)
 
   // Pinned Traefik image for managed instances (e.g. "traefik:v3.7.5").
   // Null = fall back to TRAEFIK_IMAGE env / built-in default.

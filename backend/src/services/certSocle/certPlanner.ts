@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Certificate socle — what the perimeter needs, from the CD domains (local-suffix ones have no
- * public certificate): DNS_WILDCARD → one certificate `name` + `*.name` over DNS-01; HTTP_PER_HOST
- * → one certificate with the hosts of its enabled routes over HTTP-01. `issueMissing` issues the
- * planned sets that have no row yet for the current directory — bounded, called on demand (no
- * schedule in lot 1: HTTP-01 only completes once the Master forwards the challenge path, lot 2).
+ * Certificate socle — what the Master's perimeter needs: the domains of every Master and of their
+ * dispatchers (the Master terminates their TLS); local-suffix ones have no public certificate.
+ * DNS_WILDCARD → `name` + `*.name` over DNS-01; HTTP_PER_HOST → the hosts of its enabled routes
+ * over HTTP-01. A planned name is MISSING only when no served certificate COVERS it (exact name or
+ * one-label wildcard) — so certificates imported from acme.json (lot 2), whatever their grouping,
+ * are never re-issued. `issueMissing` issues the missing sets, bounded.
  */
 import prisma from '../../config/database.js';
 import { isLocalSuffixName } from '../dns/localSuffixes.js';
-import { normalizeNames, nameKeyOf } from './certNames.js';
-import { acmeDirectory } from './certDirectory.js';
+import { normalizeNames } from './certNames.js';
 import { issueAndStore, type IssuedSummary } from './certIssuance.js';
+import { covers, servedRows } from './master/certFiles.js';
 import type { Challenge } from './certStore.js';
 
 export interface PlannedCert { names: string[]; challenge: Challenge }
@@ -31,12 +32,26 @@ export function planFromDomains(domains: DomainRow[], isLocal: (name: string) =>
   return out;
 }
 
+/** Sets with at least one name no certificate covers (DNS-01 sets re-issued whole, HTTP-01 only the uncovered hosts). */
+export function uncoveredSets(plan: PlannedCert[], served: Array<{ names: string[] }>): PlannedCert[] {
+  return plan.flatMap((p) => {
+    const uncovered = p.names.filter((n) => !served.some((s) => covers(s.names, n)));
+    return uncovered.length ? [{ names: p.challenge === 'DNS01' ? p.names : uncovered, challenge: p.challenge }] : [];
+  });
+}
+
+/** Domains terminated by a Master: its own and its dispatchers'. */
+export async function masterPerimeterPlan(): Promise<PlannedCert[]> {
+  const domains = await prisma.domain.findMany({
+    where: { traefik: { OR: [{ role: 'MASTER' }, { parent: { role: 'MASTER' } }] } },
+    select: { name: true, certMode: true, routes: { select: { subdomain: true, enabled: true } } },
+  });
+  return planFromDomains(domains);
+}
+
 export async function issueMissing(opts: { max?: number; issue?: typeof issueAndStore } = {}): Promise<{ planned: number; missing: number; issued: IssuedSummary[]; errors: string[] }> {
-  const directory = acmeDirectory();
-  const domains = await prisma.domain.findMany({ select: { name: true, certMode: true, routes: { select: { subdomain: true, enabled: true } } } });
-  const plan = planFromDomains(domains);
-  const have = new Set((await prisma.issuedCertificate.findMany({ where: { directory }, select: { nameKey: true } })).map((r) => r.nameKey));
-  const missing = plan.filter((p) => !have.has(nameKeyOf(p.names)));
+  const plan = await masterPerimeterPlan();
+  const missing = uncoveredSets(plan, await servedRows());
   const issued: IssuedSummary[] = []; const errors: string[] = [];
   for (const p of missing.slice(0, opts.max ?? 3)) {
     try { issued.push(await (opts.issue ?? issueAndStore)({ names: p.names, challenge: p.challenge })); }

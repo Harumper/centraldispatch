@@ -17,6 +17,7 @@ import { docker, CONFIG_BASE_PATH, findContainerByName } from './dockerClient.js
 import { preflightInstanceTopology } from './networkPreflight.js';
 import { provisionInstanceNetworks } from './networkLifecycle.js';
 import { ensureErrorPages, attachErrorPagesToDispatcher } from './errorPagesContainer.js';
+import { ensureAcmeChannelIfFiles } from '../certSocle/master/acmeChannel.js';
 import { bindingsMatch, dockerPortConfig } from './portBindings.js';
 import {
   generateDockerCompose,
@@ -125,7 +126,7 @@ export async function deployInstance(
     }
 
     // Branded error pages: the Master's error-page container (created/adopted), or the dispatcher on it
-    if (instance.role === 'MASTER') await ensureErrorPages(instance);
+    if (instance.role === 'MASTER') { await ensureErrorPages(instance); await ensureAcmeChannelIfFiles(instance); }
     else if (instance.parentId) {
       const parent = await prisma.traefikInstance.findUnique({ where: { id: instance.parentId }, select: { containerName: true } });
       if (parent) await attachErrorPagesToDispatcher(instance.containerName, parent.containerName);

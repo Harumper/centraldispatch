@@ -42,13 +42,13 @@ describe('A1 — socket Docker retiré du compose généré', () => {
     expect(vols.some(v => v.includes('docker.sock'))).toBe(false);
   });
 
-  it('les autres montages restent intacts (traefik.yml, dynamic.yml, letsencrypt, certs)', async () => {
+  it('les autres montages restent intacts (traefik.yml, dynamic.yml, letsencrypt) — /certs réservé au Master (C4, lot 2)', async () => {
     const c = await generateDockerCompose(dispatcher as never, '/cfg', {});
     const vols = c.services['traefik-testa1'].volumes.join('\n');
     expect(vols).toContain('/etc/traefik/traefik.yml:ro');
     expect(vols).toContain('/etc/traefik/dynamic.yml:ro');
     expect(vols).toContain(':/letsencrypt');
-    expect(vols).toContain(':/certs:ro');
+    expect(vols).not.toContain(':/certs');
   });
 
   it('un Master généré ne monte pas non plus le socket', async () => {

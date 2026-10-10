@@ -3,13 +3,26 @@
  * Certificate socle — the daily renewal job. Scheduled ONLY when the issuer flag is on (off by
  * default): with it off, nothing is scheduled and the Master keeps issuing through its own ACME,
  * exactly as before. 03:17 local time — off the hour, away from the backup and update jobs.
+ * Lot 2: while the Master serves CD's certificates, every 15 min the names of its perimeter that
+ * no certificate covers yet (a new domain, a new HTTP-01 host) are issued — bounded, rate-limited.
  */
 import cron from 'node-cron';
 import { issuerEnabled } from '../certSocle/certDirectory.js';
 import { renewDue } from '../certSocle/certRenewal.js';
+import { issueMissing } from '../certSocle/certPlanner.js';
+import prisma from '../../config/database.js';
 
 export const CERT_RENEWAL_CRON = '17 3 * * *';
+export const CERT_MISSING_CRON = '*/15 * * * *';
 let task: ReturnType<typeof cron.schedule> | null = null;
+let missingTask: ReturnType<typeof cron.schedule> | null = null;
+
+async function issueMissingIfFiles(): Promise<void> {
+  const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });
+  if (s?.masterTlsSource !== 'CD_FILES') return;
+  const r = await issueMissing();
+  if (r.missing) console.log(`[Certs] missing certificates: ${r.missing} set(s), ${r.issued.length} issued${r.errors.length ? `, errors: ${r.errors.join(' | ')}` : ''}`);
+}
 
 export function applyCertRenewalSchedule(enabled: boolean = issuerEnabled()): boolean {
   stopCertRenewal();
@@ -17,13 +30,16 @@ export function applyCertRenewalSchedule(enabled: boolean = issuerEnabled()): bo
   task = cron.schedule(CERT_RENEWAL_CRON, () => {
     renewDue().catch((error) => console.error('[Certs] renewal run failed:', (error as Error).message));
   });
-  console.log(`Scheduler: certificate renewal scheduled (${CERT_RENEWAL_CRON})`);
+  missingTask = cron.schedule(CERT_MISSING_CRON, () => {
+    issueMissingIfFiles().catch((error) => console.error('[Certs] missing-certificates run failed:', (error as Error).message));
+  });
+  console.log(`Scheduler: certificate renewal scheduled (${CERT_RENEWAL_CRON}), missing certificates (${CERT_MISSING_CRON}, files mode only)`);
   return true;
 }
 
 export function stopCertRenewal(): void {
-  task?.stop();
-  task = null;
+  task?.stop(); missingTask?.stop();
+  task = null; missingTask = null;
 }
 
 export const isCertRenewalScheduled = (): boolean => task !== null;

@@ -20,6 +20,7 @@ import { detectCustomConfigCollisions } from '../utils/customConfigCollisions.js
 import { deployInstance, generateDockerCompose, createContainer } from './traefik/containerManager.js';
 import { stopInstance, startInstance, getInstanceStatus, updateInstance, getTraefikVersion, removeInstanceContainer } from './traefik/containerLifecycle.js';
 import { writeIfChanged } from './traefik/writeIfChanged.js';
+import { withMasterFileTls, syncMasterTlsFile } from './certSocle/master/masterTls.js';
 import { teardownInstanceNetwork, type LifecycleInstance } from './traefik/networkLifecycle.js';
 import { getContainerLogs, streamContainerLogs } from './traefik/logsService.js';
 import { autoApplyConfig, autoApplyAllDirty, getDockerRoutes, syncDockerBackends } from './traefik/configApplier.js';
@@ -120,7 +121,7 @@ class TraefikService {
     // Generate dynamic config
     const middlewarePresets = Object.fromEntries(presetRows.map(r => [r.name, r.config as Record<string, unknown>]));
     const lanOnly = lanOnlyPolicy(globalSettings, localZones);
-    const dynamicConfig = generateDynamicConfig(instance, { globalSettings, middlewarePresets, lanOnly });
+    const dynamicConfig = withMasterFileTls(generateDynamicConfig(instance, { globalSettings, middlewarePresets, lanOnly }), instance, globalSettings); // lot 2 files mode
 
     return { instance, staticConfig, dynamicConfig };
   }
@@ -150,6 +151,7 @@ class TraefikService {
         // custom.yml; Traefik merges every *.yml in the folder and hot-reloads.
         const dynDir = path.join(configPath, 'dynamic');
         await fs.mkdir(dynDir, { recursive: true });
+        await syncMasterTlsFile(dynDir, this._globalSettings); // lot 2: tls.yml (files mode) BEFORE routers lose their resolver; removed otherwise
         await writeIfChanged(path.join(dynDir, 'generated.yml'), yaml.dump(dynamicConfig)); // only on change: no needless reload
 
         const customPath = path.join(dynDir, 'custom.yml');

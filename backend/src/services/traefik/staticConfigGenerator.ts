@@ -46,6 +46,8 @@ interface GlobalSettingsForStaticConfig {
   dnsProvider?: string | null;
   dnsDelayBeforeCheck?: number;
   dnsResolvers?: string[];
+  /** Lot 2: CD_FILES → the Master declares no resolver (it serves CD's certificates as files). */
+  masterTlsSource?: string | null;
 }
 
 /** Entry point config in static config */
@@ -209,7 +211,7 @@ export function generateStaticConfig(instance: InstanceForStaticConfig, globalSe
   // - DISPATCHER with parent: receives HTTP from Master, NO certificate resolver needed
   // EXP02-ACME: the SAME predicate now gates OVH_* env injection (composeGenerator)
   // so emission and injection can never diverge again. Behaviour unchanged here.
-  if (isAcmeEmitter(instance)) {
+  if (isAcmeEmitter(instance, globalSettings)) {
     const resolvers = buildCertResolvers(instance, globalSettings);
     if (resolvers) config.certificatesResolvers = resolvers;
   }

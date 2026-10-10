@@ -117,3 +117,35 @@ relève de `ee/delegation`.
   `production` seulement sur ce littéral, ou l'URL d'une autre AC). Le Master n'est pas touché.
 - Pièges relevés au banc (corrigés) : le serveur ACME **réutilise** les autorisations encore
   valides (aucun défi à répondre) ; le certificat se télécharge depuis l'ordre **finalisé**.
+- **Étape 2 (Master sans état)** — code livré, **bascule prod non faite** (gatée). Interrupteur
+  `AppSettings.masterTlsSource` : `TRAEFIK_ACME` (défaut, comportement historique) ou `CD_FILES`,
+  posé **uniquement** par la commande `certsMaster` (jamais par un déploiement). En `CD_FILES` :
+  plus de resolver ni d'identifiant DNS sur le Master, plus de volume `letsencrypt` ; `tls.yml`
+  (fichiers `/certs/cd/<nom>-<empreinte>.crt|key` + certificat par défaut du store) ; routers en
+  `tls: {}` ; router `:80` `/.well-known/acme-challenge/` (priorité 2 000 000) → CD via le réseau
+  `cd-acme-<master>` (alias `cd-api`). `/certs` monté sur le Master seul (C4, dans tous les modes).
+  Piège : tant que le Master n'est pas **recréé**, sa config statique garde les resolvers et le
+  gestionnaire HTTP-01 **interne** de Traefik intercepte le chemin ACME → le HTTP-01 piloté par CD
+  n'aboutit qu'après la recréation (le service par fichiers, lui, est pris à chaud).
+
+## 10. Runbook de bascule prod (étape 2) — gaté
+
+**Ne pas exécuter avant** : (a) le socle prouvé contre le **vrai OVH en Let's Encrypt staging** ;
+(b) un **snapshot** de la machine. Commandes dans le conteneur API :
+`node dist/cli/certsMaster.js <commande>`.
+
+1. **Snapshot** de la machine (rollback complet).
+2. Mettre de côté `acme*.json` et `traefik.yml` du Master (ils ne sont jamais supprimés par CD).
+3. Déployer l'image ; dans le `.env` versionné : `EXP02_WILDCARD_ISSUER=1`,
+   `CERTS_ACME_DIRECTORY=production` (sinon les certificats importés, de l'annuaire production,
+   ne sont ni servis ni renouvelés).
+4. `status` puis `import` (à blanc) : vérifier la liste, les `skipped` et `inRenewalWindow`.
+5. `import --apply` puis `status` : `uncovered` doit être vide (sinon `issue-missing`).
+6. `enable` (refusé si un nom du périmètre n'est pas couvert) : le Master sert les fichiers à chaud.
+7. **Recréer le Master immédiatement** (empreinte changée : resolvers, identifiants, volume) — sans
+   ça Traefik et CD pourraient renouveler en parallèle, et le HTTP-01 de CD n'aboutit pas.
+8. Vérifs : chaque domaine en HTTPS avec le **bon** certificat (jamais `TRAEFIK DEFAULT CERT`), un
+   SNI inconnu reçoit le certificat par défaut, `GET /.well-known/acme-challenge/x` sur `:80`
+   répond `Not found` **de CD**, `docker inspect` du Master sans `/letsencrypt` ni `OVH_*`.
+9. Pépin : `disable` + recréation (l'ancien `acme.json` est resté en place), ou restaurer le snapshot.
+

@@ -10,8 +10,8 @@
  *
  * Predicate (identical to the former inline gate at staticConfigGenerator.ts:163-166):
  *  - an internal dispatcher (DISPATCHER with a parent) is HTTP-only → NEVER emits;
- *  - otherwise a MASTER always emits, and a standalone instance emits iff it has an
- *    HTTPS entry point bound to a certResolver.
+ *  - otherwise a MASTER always emits — unless it serves CD's certificates as files (lot 2) —
+ *    and a standalone instance emits iff it has an HTTPS entry point bound to a certResolver.
  */
 export interface AcmeEmitterInstance {
   role: string;
@@ -19,7 +19,16 @@ export interface AcmeEmitterInstance {
   entryPoints?: Array<{ routingMode: string; certResolver?: string | null }>;
 }
 
-export function isAcmeEmitter(instance: AcmeEmitterInstance): boolean {
+/**
+ * Certificate socle, lot 2: a Master whose certificates come from CD (masterTlsSource = CD_FILES)
+ * serves FILES — it is not an ACME emitter any more (no resolver, no DNS credential, no acme.json).
+ */
+export function masterServesFiles(instance: { role: string }, settings?: { masterTlsSource?: string | null } | null): boolean {
+  return instance.role === 'MASTER' && settings?.masterTlsSource === 'CD_FILES';
+}
+
+export function isAcmeEmitter(instance: AcmeEmitterInstance, settings?: { masterTlsSource?: string | null } | null): boolean {
+  if (masterServesFiles(instance, settings)) return false;
   const isInternalDispatcher = instance.role === 'DISPATCHER' && !!instance.parentId;
   const hasHttpsEntryPoint = instance.entryPoints?.some(
     ep => ep.routingMode === 'HTTPS' && !!ep.certResolver

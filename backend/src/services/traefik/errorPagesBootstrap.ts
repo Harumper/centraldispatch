@@ -14,6 +14,7 @@ import yaml from 'js-yaml';
 import prisma from '../../config/database.js';
 import { findContainerByName, CONFIG_BASE_PATH } from './dockerClient.js';
 import { ensureErrorPages } from './errorPagesContainer.js';
+import { ensureAcmeChannelIfFiles } from '../certSocle/master/acmeChannel.js';
 
 export interface ConfigOps {
   /** Compute an instance's configs without writing them. */
@@ -46,6 +47,7 @@ export async function reconcileErrorPagesOnStart(ops: ConfigOps): Promise<{ mast
       if (!(await findContainerByName(m.containerName))) continue; // not deployed: done at its deploy
       masters++;
       await ensureErrorPages(m);
+      await ensureAcmeChannelIfFiles(m); // lot 2: Master ↔ API channel for HTTP-01 (files mode only)
       for (const inst of [m, ...m.children]) {
         if (inst !== m && !(await findContainerByName(inst.containerName))) continue;
         if (await syncDynamic(inst, ops).catch((e) => { console.error(`[ErrorPages] ${inst.containerName}: config not synced:`, (e as Error).message); return false; })) rewritten.push(inst.containerName);

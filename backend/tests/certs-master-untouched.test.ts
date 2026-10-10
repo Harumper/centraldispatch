@@ -7,7 +7,7 @@ import { describe, it, expect, jest, afterEach } from '@jest/globals';
 
 const scheduled: string[] = [];
 jest.unstable_mockModule('node-cron', () => ({ default: { schedule: (expr: string) => { scheduled.push(expr); return { stop: () => {} }; } } }));
-const { applyCertRenewalSchedule, isCertRenewalScheduled, stopCertRenewal, CERT_RENEWAL_CRON } = await import('../src/services/scheduler/certRenewalTask.js');
+const { applyCertRenewalSchedule, isCertRenewalScheduled, stopCertRenewal, CERT_RENEWAL_CRON, CERT_MISSING_CRON } = await import('../src/services/scheduler/certRenewalTask.js');
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ resolveTraefikImage: async () => 'traefik:test' }));
 const { generateStaticConfig } = await import('../src/services/traefik/staticConfigGenerator.js');
 
@@ -26,10 +26,10 @@ describe('the socle beside the Master', () => {
     expect(applyCertRenewalSchedule()).toBe(false);
     expect([scheduled, isCertRenewalScheduled()]).toEqual([[], false]);
   });
-  it('flag on → the daily renewal job only', () => {
+  it('flag on → the daily renewal job, and the missing-certificates job (it acts in files mode only)', () => {
     process.env.EXP02_WILDCARD_ISSUER = '1';
     expect(applyCertRenewalSchedule()).toBe(true);
-    expect(scheduled).toEqual([CERT_RENEWAL_CRON]);
+    expect([...scheduled].sort()).toEqual([CERT_RENEWAL_CRON, CERT_MISSING_CRON].sort());
   });
   it('the Master\'s static config is byte-identical with the issuer on or off, and still declares its own ACME resolvers', () => {
     const off = staticYaml();

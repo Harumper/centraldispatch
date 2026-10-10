@@ -23,7 +23,7 @@ export interface DnsCredentialLike {
 }
 
 export interface EmissionContext {
-  globalSettings?: { acmeChallengeType?: string; [key: string]: unknown } | null;
+  globalSettings?: { acmeChallengeType?: string; masterTlsSource?: string | null; [key: string]: unknown } | null;
   /** The hub (settings) credential — historically named ovhCredential; any provider since L2. */
   ovhCredential?: DnsCredentialLike | null;
   /** Direct-emission credentials of domains in scope (L3). */
@@ -36,7 +36,7 @@ export function providerOf(cred: DnsCredentialLike): string {
 
 /** Credentials actually injected: hub + extras, deduplicated by id, only those with their provider's secret. */
 export function emissionCredentials(ctx: EmissionContext, instance: AcmeEmitterInstance & InstanceCertScope): DnsCredentialLike[] {
-  if (!isAcmeEmitter(instance) || ctx.globalSettings?.acmeChallengeType !== 'DNS' || !needsDnsResolver(instance)) return [];
+  if (!isAcmeEmitter(instance, ctx.globalSettings) || ctx.globalSettings?.acmeChallengeType !== 'DNS' || !needsDnsResolver(instance)) return [];
   const out: DnsCredentialLike[] = [];
   const seen = new Set<string>();
   for (const cred of [ctx.ovhCredential, ...(ctx.extraCredentials ?? [])]) {

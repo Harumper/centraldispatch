@@ -10,6 +10,7 @@ import { logError } from '../errorLogService.js';
 
 // Q1 extraction: same public surface as before.
 import { ensureErrorPages } from './errorPagesContainer.js';
+import { ensureAcmeChannelIfFiles } from '../certSocle/master/acmeChannel.js';
 export { getDockerRoutes, syncDockerBackends } from './liveRoutesReader.js';
 import { configAppliesTotal, configApplyDuration } from '../metrics/registry.js';
 
@@ -72,7 +73,7 @@ export async function autoApplyConfig(
 
     console.log(`[AutoApply] Config applied for ${instance.name}`);
     // the config now references the Master's error-page container: make sure it exists (idempotent, never throws)
-    if (instance.role === 'MASTER') await ensureErrorPages(instance);
+    if (instance.role === 'MASTER') { await ensureErrorPages(instance); await ensureAcmeChannelIfFiles(instance); }
 
     // If this instance has a parent, also regenerate parent's config
     // (because Master routes to children based on their domains)

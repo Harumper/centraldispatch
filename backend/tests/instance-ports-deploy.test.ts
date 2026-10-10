@@ -37,6 +37,7 @@ jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
 jest.unstable_mockModule('../src/services/traefik/networkPreflight.js', () => ({ preflightInstanceTopology: async () => ({ plan: { applied: ['cd-ctrl-edge'], blockers: [] } }) }));
 jest.unstable_mockModule('../src/services/traefik/networkLifecycle.js', () => ({ provisionInstanceNetworks: async () => {} }));
 jest.unstable_mockModule('../src/services/traefik/errorPagesContainer.js', () => ({ ensureErrorPages: async () => {}, attachErrorPagesToDispatcher: async () => {} }));
+jest.unstable_mockModule('../src/services/certSocle/master/acmeChannel.js', () => ({ ensureAcmeChannelIfFiles: async () => false }));
 jest.unstable_mockModule('../src/services/traefik/composeGenerator.js', () => ({
   generateDockerCompose: async () => ({}), createContainer: async () => { calls.push('create'); },
 }));

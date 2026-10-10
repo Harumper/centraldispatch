@@ -7,7 +7,9 @@
 import path from 'path';
 import fs from 'fs/promises';
 import Docker from 'dockerode';
-import { docker, HOST_CONFIG_PATH, HOST_CERTS_PATH, connectContainerToNetwork, isExternal } from './dockerClient.js';
+import { docker, HOST_CONFIG_PATH, connectContainerToNetwork, isExternal } from './dockerClient.js';
+import { instanceBinds } from './instanceMounts.js';
+import { masterServesFiles } from './acmeEmitter.js';
 import { STATIC_HASH_LABEL, ENV_FINGERPRINT_LABEL, hashText, envFingerprint } from './staticDrift.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 import { dockerPortConfig } from './portBindings.js';
@@ -58,11 +60,6 @@ export async function createContainer(
 
   const image: string = await resolveTraefikImage();
   const hostPath: string = path.join(HOST_CONFIG_PATH, instance.containerName);
-  // FEAT-CUSTOMCFG: Master mounts the dynamic DIRECTORY; dispatchers the file.
-  const dynamicMount: string = instance.role === 'MASTER'
-    ? `${hostPath}/dynamic:/etc/traefik/dynamic`
-    : `${hostPath}/dynamic.yml:/etc/traefik/dynamic.yml:ro`;
-
   // Same mappings as the compose preview, and as the stale-container check in deployInstance.
   const { ExposedPorts, PortBindings } = dockerPortConfig(instance);
 
@@ -88,12 +85,9 @@ export async function createContainer(
     HostConfig: {
       // A1/EXP-01: Docker socket deliberately NOT bound (dead — all instances
       // use providers.file). Removing it breaks nothing; the api keeps dockerproxy.
-      Binds: [
-        `${hostPath}/traefik.yml:/etc/traefik/traefik.yml:ro`,
-        dynamicMount,
-        `${hostPath}/letsencrypt:/letsencrypt`,
-        `${HOST_CERTS_PATH}:/certs:ro`
-      ],
+      // Same mounts as the compose preview (instanceMounts.ts): C4 /certs Master-only; a Master
+      // serving CD's certificates (lot 2) has no /letsencrypt.
+      Binds: instanceBinds(instance, hostPath, credentialContext.globalSettings),
       // A3/NONROOT: drop every capability, keep only NET_BIND_SERVICE so the
       // non-root process can still bind privileged ports 80/443.
       CapDrop: ['ALL'],
@@ -114,7 +108,7 @@ export async function createContainer(
   // Master (the only instance carrying acme.json) this also enforces acme.json is
   // 600 + uid 2000, aborting otherwise to avoid Let's Encrypt re-issuance. For
   // dispatchers (empty /letsencrypt) it is a no-op on acme.json.
-  await ensureLetsencryptOwnership(configPath, instance.role);
+  if (!masterServesFiles(instance, credentialContext.globalSettings)) await ensureLetsencryptOwnership(configPath, instance.role);
 
   // Pull the image first so creation never fails on a missing local image.
   await ensureImagePulled(image);

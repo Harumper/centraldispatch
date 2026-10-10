@@ -14,6 +14,7 @@ import { saveIssued, type Challenge, type Custody } from './certStore.js';
 import { buildAcmeOrderPort } from './acmeOrder.js';
 import { buildDnsPort } from './dnsPort.js';
 import { prismaHttp01Port } from './http01.js';
+import { refreshMasterTls } from './master/masterTls.js';
 
 export interface IssueRequest { names: string[]; challenge?: Challenge; custody?: Custody; consumerId?: string | null }
 /** Injectable for tests and the Pebble bench (the ports) — production passes nothing. */
@@ -53,6 +54,8 @@ export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}):
   }
   const row = await saveIssued({ names, directory, challenge, custody, certificate: result.certificate, privateKey: custody === 'CENTRAL' ? result.privateKey : null, consumerId });
   await logAttempt({ nameKey, baseDomain, directory, consumerId, ok: true });
+  // Lot 2: a Master serving CD's certificates picks the new one up (new file name → tls.yml → hot reload).
+  await refreshMasterTls().catch((e) => console.error('[Certs] Master tls.yml refresh failed:', (e as Error).message));
   console.log(`[Certs] issued ${nameKey} (${challenge}, ${custody}) until ${row.notAfter.toISOString()} — ${directory}`);
   return { id: row.id, names: row.names, directory: row.directory, custody: row.custody, fingerprint: row.fingerprint, notAfter: row.notAfter };
 }
