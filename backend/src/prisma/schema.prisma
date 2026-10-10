@@ -670,9 +670,81 @@ model AcmeChallengeRecord {
   id           String   @id @default(uuid())
   value        String   @unique   // the ACME DNS-01 key-authorization TXT value
   zone         String
+  // Certificate socle (design ha-certs, lot 1): WHERE the TXT was written, so a crashed run is
+  // purged at the exact name with the right credential. Null = an EXP-02 B2 (single-zone) row.
+  fqdn         String?
+  credentialId String?
   createdAt    DateTime @default(now())
 
   @@index([zone])
+}
+
+// ===========================================
+// Certificate socle (docs/design/ha-certs.md, lot 1) — CD issues and renews certificates
+// ===========================================
+
+/// How a certificate's private key is held: ISOLATED = the consumer generated and keeps it, only
+/// the public certificate is stored here; CENTRAL = CD holds it, encrypted (keyEnc).
+enum CertCustody {
+  ISOLATED
+  CENTRAL
+}
+
+/// ACME challenge used to prove the names.
+enum CertChallenge {
+  DNS01
+  HTTP01
+}
+
+/// One current certificate per name set and ACME directory (staging and production never mix).
+model IssuedCertificate {
+  id            String        @id @default(uuid())
+  nameKey       String        // the names, lower-cased, sorted, comma-joined
+  names         String[]
+  directory     String        // ACME directory URL it was issued by
+  challenge     CertChallenge @default(DNS01)
+  custody       CertCustody   @default(ISOLATED)
+  certPem       String        @db.Text  // leaf + chain (public)
+  keyEnc        String?       @db.Text  // CENTRAL only: PEM private key, AES-256-GCM (utils/encryption.ts)
+  fingerprint   String        // SHA-256 of the leaf certificate
+  notBefore     DateTime
+  notAfter      DateTime
+  consumerId    String?       // the consumer it was issued for (later lots); null = CD's own edge
+  renewFailures Int           @default(0)
+  nextAttemptAt DateTime?     // backoff after a failed renewal
+  lastError     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([nameKey, directory])
+  @@index([notAfter])
+  @@index([consumerId])
+}
+
+/// Every issuance attempt (success or failure) — the source of the per-domain / per-consumer rate limits.
+model CertIssuanceLog {
+  id          String   @id @default(uuid())
+  nameKey     String
+  baseDomain  String
+  directory   String
+  consumerId  String?
+  ok          Boolean  @default(false)
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([baseDomain, createdAt])
+  @@index([nameKey, createdAt])
+  @@index([consumerId, createdAt])
+}
+
+/// HTTP-01 key authorizations CD answers on /.well-known/acme-challenge/<token> while an order runs.
+model AcmeHttpChallenge {
+  token            String   @id
+  keyAuthorization String
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 // EXP02-ACME: the emitter's ACME account, one per directory URL. Staging and prod

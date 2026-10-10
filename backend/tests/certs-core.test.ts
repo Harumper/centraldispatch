@@ -1,0 +1,138 @@
+/**
+ * Certificate socle (lot 1) — the pure parts: name sets, where a DNS-01 TXT goes (direct / hub /
+ * CNAME delegation), the issuance ORDER (locate everything before writing, cleanup on success
+ * and failure, bounded propagation), the ACME directory gate (production only on the literal),
+ * and the plan derived from the CD domains.
+ */
+import { describe, it, expect, jest } from '@jest/globals';
+import { normalizeNames, nameKeyOf, baseDomainOf, challengeRecordOf, CertNameError } from '../src/services/certSocle/certNames.js';
+import { locateTxtTarget, zoneHolding, NoDnsPathError, type LocateDeps } from '../src/services/certSocle/challengeTarget.js';
+import { issueCertificate, type Dns01Port, type AcmeOrderPort, type Http01Port, type TxtTarget } from '../src/services/certSocle/issuer.js';
+import { acmeDirectory, issuerEnabled, LETSENCRYPT_STAGING, LETSENCRYPT_PRODUCTION } from '../src/services/certSocle/certDirectory.js';
+import { planFromDomains } from '../src/services/certSocle/certPlanner.js';
+
+describe('name sets', () => {
+  it('normalized: lower-case, no trailing dot, de-duplicated, sorted — same set, same key', () => {
+    expect(normalizeNames(['B.example.test.', '*.b.example.test', 'b.example.test'])).toEqual(['*.b.example.test', 'b.example.test']);
+    expect(nameKeyOf(['b.example.test', '*.b.example.test'])).toBe(nameKeyOf(['*.B.example.test', 'b.example.test.']));
+  });
+  it('refuses empty sets, bad names, wildcards not in first position, more than 100 names', () => {
+    expect(() => normalizeNames([])).toThrow(CertNameError);
+    for (const bad of ['a..b', 'a.*.b', '-a.b', 'localhost', 'a b.c']) expect(() => normalizeNames([bad])).toThrow(CertNameError);
+    expect(() => normalizeNames(Array.from({ length: 101 }, (_, i) => `h${i}.example.test`))).toThrow(/100/);
+  });
+  it('the challenge record and the accounting domain', () => {
+    expect(challengeRecordOf('*.a.example.test')).toBe('_acme-challenge.a.example.test');
+    expect(baseDomainOf(['www.shop.example.test'], ['example.test', 'shop.example.test'])).toBe('shop.example.test');
+    expect(baseDomainOf(['x.unknown.org'], ['example.test'])).toBe('unknown.org');
+  });
+});
+
+describe('where a DNS-01 TXT goes', () => {
+  const deps = (o: Partial<LocateDeps> = {}): LocateDeps => ({
+    domainFor: async (n) => (n.endsWith('direct.fr') ? { name: 'direct.fr', acmeCredentialId: 'cf-1' } : null),
+    hubCredentialId: 'ovh-hub',
+    zonesOf: async (id) => (id === 'ovh-hub' ? ['example.test', 'hub.example.test'] : ['direct.fr']),
+    cnameOf: async (fqdn) => (fqdn === '_acme-challenge.foreign.org' ? '_acme-challenge.hub.example.test.' : null),
+    ...o,
+  });
+  it('most specific zone wins', () => {
+    expect(zoneHolding('_acme-challenge.a.hub.example.test', ['example.test', 'hub.example.test'])).toBe('hub.example.test');
+    expect(zoneHolding('x.other.org', ['example.test'])).toBeNull();
+  });
+  it('direct (the domain\'s own credential), hub (a hub zone), delegation (written AT the CNAME target)', async () => {
+    expect(await locateTxtTarget('*.shop.direct.fr', deps())).toEqual({ record: '_acme-challenge.shop.direct.fr', fqdn: '_acme-challenge.shop.direct.fr', zone: 'direct.fr', credentialId: 'cf-1', via: 'direct' });
+    expect(await locateTxtTarget('app.example.test', deps())).toMatchObject({ fqdn: '_acme-challenge.app.example.test', zone: 'example.test', credentialId: 'ovh-hub', via: 'hub' });
+    expect(await locateTxtTarget('foreign.org', deps())).toEqual({ record: '_acme-challenge.foreign.org', fqdn: '_acme-challenge.hub.example.test', zone: 'hub.example.test', credentialId: 'ovh-hub', via: 'delegation' });
+  });
+  it('no DNS-01 path → a clear error (no credential, not delegated, delegated outside the hub)', async () => {
+    await expect(locateTxtTarget('a.example.test', deps({ hubCredentialId: null }))).rejects.toThrow(NoDnsPathError);
+    await expect(locateTxtTarget('nope.org', deps())).rejects.toThrow(/not delegated by CNAME/);
+    await expect(locateTxtTarget('x.org', deps({ cnameOf: async () => '_acme-challenge.elsewhere.net' }))).rejects.toThrow(/outside every zone/);
+  });
+});
+
+const target = (fqdn: string): TxtTarget => ({ record: fqdn, fqdn, zone: 'example.test', credentialId: 'c', via: 'hub' });
+function fakes(o: { locate?: (id: string) => Promise<TxtTarget>; finalizeFails?: boolean; neverPropagates?: boolean } = {}) {
+  const calls: string[] = [];
+  const published = new Set<string>();
+  const acme: AcmeOrderPort = {
+    prepare: async (names, type) => { calls.push(`prepare ${type}`); return names.map((n, i) => ({ identifier: n, type, token: `tok${i}xxxxxxxxxxxxxxxx`, keyAuthorization: `ka-${n}` })); },
+    finalize: async () => { calls.push('finalize'); if (o.finalizeFails) throw new Error('urn:acme:error:unauthorized'); return { certificate: 'CERT', privateKey: 'KEY' }; },
+  };
+  const dns: Dns01Port = {
+    locate: o.locate ?? (async (id) => target(challengeRecordOf(id))),
+    publish: async (t, v) => { calls.push(`publish ${t.fqdn}`); published.add(v); },
+    cleanupAll: async () => { calls.push('cleanup'); published.clear(); },
+    valuesPerNameserver: async () => (o.neverPropagates ? [[], []] : [[...published], [...published]]),
+  };
+  const http: Http01Port = { put: async (t) => { calls.push(`put ${t}`); }, remove: async (t) => { calls.push(`remove ${t}`); } };
+  return { calls, acme, dns, http };
+}
+
+describe('issuance order', () => {
+  it('DNS-01: locate ALL → drain orphans → publish → propagated → finalize → cleanup', async () => {
+    const f = fakes();
+    expect(await issueCertificate({ acme: f.acme, dns: f.dns }, { names: ['*.a.example.test', 'a.example.test'], challenge: 'dns-01' })).toEqual({ certificate: 'CERT', privateKey: 'KEY' });
+    expect(f.calls).toEqual(['prepare dns-01', 'cleanup', 'publish _acme-challenge.a.example.test', 'publish _acme-challenge.a.example.test', 'finalize', 'cleanup']);
+  });
+  it('a name without DNS-01 path fails BEFORE anything is written', async () => {
+    const f = fakes({ locate: async (id) => { if (id === 'b.org') throw new NoDnsPathError('b.org: no path'); return target(challengeRecordOf(id)); } });
+    await expect(issueCertificate({ acme: f.acme, dns: f.dns }, { names: ['a.example.test', 'b.org'], challenge: 'dns-01' })).rejects.toThrow('b.org: no path');
+    expect(f.calls.filter((c) => c.startsWith('publish'))).toEqual([]);
+  });
+  it('a refused validation still cleans every TXT up', async () => {
+    const f = fakes({ finalizeFails: true });
+    await expect(issueCertificate({ acme: f.acme, dns: f.dns }, { names: ['a.example.test'], challenge: 'dns-01' })).rejects.toThrow(/unauthorized/);
+    expect(f.calls.at(-1)).toBe('cleanup');
+  });
+  it('propagation is bounded: times out naming the record, then cleans up (no real waiting)', async () => {
+    const f = fakes({ neverPropagates: true });
+    const sleep = jest.fn(async () => {});
+    await expect(issueCertificate({ acme: f.acme, dns: f.dns, sleep }, { names: ['a.example.test'], challenge: 'dns-01', pollTimeoutMs: 0 })).rejects.toThrow(/not propagated.*_acme-challenge\.a\.example\.test/);
+    expect(f.calls).not.toContain('finalize');
+    expect(f.calls.at(-1)).toBe('cleanup');
+  });
+  it('authorizations the server REUSES (already valid: no challenge) → nothing published, still finalized', async () => {
+    const f = fakes();
+    f.acme.prepare = async () => [];
+    expect(await issueCertificate({ acme: f.acme, dns: f.dns }, { names: ['a.example.test'], challenge: 'dns-01' })).toEqual({ certificate: 'CERT', privateKey: 'KEY' });
+    expect(f.calls.filter((c) => c.startsWith('publish'))).toEqual([]);
+    expect(f.calls).toContain('finalize');
+  });
+  it('HTTP-01: every token served, then removed — also on failure', async () => {
+    const ok = fakes();
+    await issueCertificate({ acme: ok.acme, http: ok.http }, { names: ['a.example.test', 'b.example.test'], challenge: 'http-01' });
+    expect(ok.calls).toEqual(['prepare http-01', 'put tok0xxxxxxxxxxxxxxxx', 'put tok1xxxxxxxxxxxxxxxx', 'finalize', 'remove tok0xxxxxxxxxxxxxxxx', 'remove tok1xxxxxxxxxxxxxxxx']);
+    const ko = fakes({ finalizeFails: true });
+    await expect(issueCertificate({ acme: ko.acme, http: ko.http }, { names: ['a.example.test'], challenge: 'http-01' })).rejects.toThrow();
+    expect(ko.calls.at(-1)).toBe('remove tok0xxxxxxxxxxxxxxxx');
+  });
+});
+
+describe('the gates', () => {
+  it('off by default; staging by default; production ONLY on the literal; an https URL for a private CA / Pebble', () => {
+    expect(issuerEnabled({})).toBe(false);
+    expect(issuerEnabled({ EXP02_WILDCARD_ISSUER: '1' })).toBe(true);
+    expect(acmeDirectory({})).toBe(LETSENCRYPT_STAGING);
+    expect(acmeDirectory({ CERTS_ACME_DIRECTORY: 'staging' })).toBe(LETSENCRYPT_STAGING);
+    expect(acmeDirectory({ CERTS_ACME_DIRECTORY: 'production' })).toBe(LETSENCRYPT_PRODUCTION);
+    expect(acmeDirectory({ CERTS_ACME_DIRECTORY: 'https://pebble:14000/dir' })).toBe('https://pebble:14000/dir');
+    for (const typo of ['prod', 'Production', 'http://acme.test/dir']) expect(() => acmeDirectory({ CERTS_ACME_DIRECTORY: typo })).toThrow();
+  });
+});
+
+describe('the plan from the CD domains', () => {
+  it('DNS_WILDCARD → name + *.name over DNS-01; HTTP_PER_HOST → its enabled hosts over HTTP-01; local suffixes skipped', () => {
+    const plan = planFromDomains([
+      { name: 'shop.example.test', certMode: 'DNS_WILDCARD', routes: [] },
+      { name: 'status.example.test', certMode: 'HTTP_PER_HOST', routes: [{ subdomain: '@', enabled: true }, { subdomain: 'api', enabled: true }, { subdomain: 'old', enabled: false }] },
+      { name: 'nas.lan', certMode: 'DNS_WILDCARD', routes: [] },
+      { name: 'empty.example.test', certMode: 'HTTP_PER_HOST', routes: [] },
+    ], (n) => n.endsWith('.lan'));
+    expect(plan).toEqual([
+      { names: ['*.shop.example.test', 'shop.example.test'], challenge: 'DNS01' },
+      { names: ['api.status.example.test', 'status.example.test'], challenge: 'HTTP01' },
+    ]);
+  });
+});

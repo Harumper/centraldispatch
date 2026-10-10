@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Certificate socle — the LIVE DNS-01 port: target lookup (CD domains, hub settings, provider
+ * zones, CNAME), TXT writes tracked in AcmeChallengeRecord (persisted BEFORE the provider call,
+ * so a crashed run's TXT is purged at the next run, at its exact name, by exact value), and the
+ * authoritative-NS probe. The pieces with logic are pure and tested elsewhere (challengeTarget,
+ * issuer); this file only wires them to Prisma, the providers and node:dns.
+ */
+import { Resolver } from 'node:dns/promises';
+import prisma from '../../config/database.js';
+import { nodeResolverPort } from '../acme/authoritativeResolver.js';
+import { locateTxtTarget } from './challengeTarget.js';
+import { txtOpsFor, zonesOfCredential } from './dnsTxt.js';
+import type { Dns01Port, TxtTarget } from './issuer.js';
+
+const PUBLIC_RESOLVERS = ['1.1.1.1', '8.8.8.8'];
+
+async function credential(id: string) {
+  const c = await prisma.dnsCredential.findUnique({ where: { id } });
+  if (!c || !c.isActive) throw new Error(`DNS credential ${id} not found or inactive`);
+  return c;
+}
+
+/** CNAME of a name through public resolvers (a delegation CNAME is long-lived: recursion is fine). */
+async function cnameOf(fqdn: string): Promise<string | null> {
+  const r = new Resolver(); r.setServers(PUBLIC_RESOLVERS);
+  try { return (await r.resolveCname(fqdn))[0]?.replace(/\.$/, '') ?? null; } catch { return null; }
+}
+
+/** The CD domain a name belongs to: longest domain name it equals or falls under. */
+async function domainFor(name: string) {
+  const labels = name.split('.');
+  const candidates = labels.map((_, i) => labels.slice(i).join('.')).filter((c) => c.includes('.'));
+  const rows = await prisma.domain.findMany({ where: { name: { in: candidates } }, select: { name: true, acmeCredentialId: true } });
+  return rows.sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+}
+
+export async function buildDnsPort(): Promise<Dns01Port> {
+  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeCredentialId: true } });
+  const zoneCache = new Map<string, Promise<string[]>>();
+  const zonesOf = (id: string) => { if (!zoneCache.has(id)) zoneCache.set(id, credential(id).then(zonesOfCredential)); return zoneCache.get(id)!; };
+  const resolver = nodeResolverPort();
+
+  return {
+    locate: (identifier) => locateTxtTarget(identifier, { domainFor, hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf }),
+    async publish(target: TxtTarget, value: string) {
+      await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId } });
+      await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
+    },
+    async cleanupAll() {
+      const rows = await prisma.acmeChallengeRecord.findMany({ where: { credentialId: { not: null }, fqdn: { not: null } } });
+      for (const row of rows) {
+        // Forget ONLY after the delete resolved: a transient provider error keeps the value for the next run.
+        await txtOpsFor(await credential(row.credentialId!)).deleteByValue(row.zone, row.fqdn!, row.value);
+        await prisma.acmeChallengeRecord.delete({ where: { id: row.id } });
+      }
+    },
+    async valuesPerNameserver(fqdn: string, zone: string) {
+      const hosts = await resolver.resolveNs(zone);
+      const ips = (await Promise.all(hosts.map((h) => resolver.resolve4(h).catch(() => [] as string[])))).flat();
+      if (ips.length === 0) throw new Error(`no authoritative NS IP resolved for ${zone}`);
+      return Promise.all(ips.map((ip) => resolver.resolveTxtOn(ip, fqdn).catch(() => [] as string[])));
+    },
+  };
+}

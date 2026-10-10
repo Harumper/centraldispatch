@@ -17,7 +17,8 @@ export function prismaChallengeStore(zone: string): ChallengeStore {
       await prisma.acmeChallengeRecord.deleteMany({ where: { value } });
     },
     async list() {
-      const rows = await prisma.acmeChallengeRecord.findMany({ where: { zone }, select: { value: true } });
+      // B2 rows only: the certificate socle tracks its own (credentialId set) and purges them itself.
+      const rows = await prisma.acmeChallengeRecord.findMany({ where: { zone, credentialId: null }, select: { value: true } });
       return rows.map((r: { value: string }) => r.value);
     },
   };

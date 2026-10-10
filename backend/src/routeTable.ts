@@ -30,9 +30,18 @@ import errorRoutes from './routes/errors.js';
 import snapshotsRoutes from './routes/snapshots.js';
 import metricsRoute from './routes/metrics.js';
 import prometheusSdRoute from './routes/prometheusSd.js';
+import acmeChallengeRoute from './routes/acmeChallenge.js';
 import type { EeModuleName } from './eeRegistry.js';
 
 export interface Mount { prefix: string; router: Router }
+
+/**
+ * ACME HTTP-01 answers of CD's certificate issuer: anonymous (the ACME server calls them), mounted
+ * before the session and the rate limiters. Answers only tokens of orders CD is running.
+ */
+export const ACME_MOUNTS: Mount[] = [
+  { prefix: '/.well-known/acme-challenge', router: acmeChallengeRoute },
+];
 
 /** Token-authenticated scrape endpoints (mounted before the session: no user session there). */
 export const TOKEN_MOUNTS: Mount[] = [

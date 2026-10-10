@@ -14,6 +14,7 @@ import {
 import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
 import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runCertSweep } from './scheduler/certSweep.js';
+import { applyCertRenewalSchedule, stopCertRenewal } from './scheduler/certRenewalTask.js';
 
 let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
 let backupTask: ReturnType<typeof cron.schedule> | null = null;
@@ -104,6 +105,9 @@ export async function initScheduler(): Promise<void> {
   // Container update check - schedule loaded from database
   await initContainerUpdateTask();
 
+  // Certificate socle: daily renewal, only with the issuer flag on.
+  applyCertRenewalSchedule();
+
   console.log('Scheduler initialized');
 }
 
@@ -178,6 +182,7 @@ export function stopScheduler(): void {
     containerUpdateTask = null;
   }
   stopLocalDnsMonitor();
+  stopCertRenewal();
   stopCertSweep();
   console.log('Scheduler stopped');
 }

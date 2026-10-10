@@ -22,7 +22,7 @@ import { createAppLimiters } from './middleware/rateLimiting.js';
 import { isVpnEnabled, isDelegationEnabled } from './utils/features.js';
 
 // Routes
-import { TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS } from './routeTable.js';
+import { ACME_MOUNTS, TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS } from './routeTable.js';
 import { clientGate } from './middleware/clientGate.js';
 import { loadEeModule } from './eeRegistry.js';
 
@@ -130,6 +130,8 @@ const authLimiter = rateLimit({
 // ~15 s and cannot log in), gated by metricsAuth: bearer token, explicit
 // METRICS_PUBLIC opt-in, or 403 (see middleware/metricsAuth.ts).
 for (const m of TOKEN_MOUNTS) app.use(m.prefix, metricsAuth, m.router);
+// Certificate socle: HTTP-01 answers — anonymous, before the limiters (multi-vantage validation).
+for (const m of ACME_MOUNTS) app.use(m.prefix, m.router);
 app.use(metricsMiddleware);
 
 app.use(readLimiter);

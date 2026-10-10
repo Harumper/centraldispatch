@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Certificate socle — the entry point: issue a name set and store it. Gated by the issuer flag,
+ * rate-limited (per domain / name set / consumer) BEFORE anything reaches the ACME server, every
+ * attempt logged (the limits count them). CD-issued certificates are CENTRAL (CD holds the key,
+ * encrypted); ISOLATED rows come from consumers in later lots. Nothing here touches the Master.
+ */
+import prisma from '../../config/database.js';
+import { issueCertificate, type IssuerPorts } from './issuer.js';
+import { normalizeNames, nameKeyOf, baseDomainOf } from './certNames.js';
+import { acmeDirectory, issuerEnabled, IssuerDisabledError } from './certDirectory.js';
+import { countAttempts, rateLimitReason, logAttempt, RateLimitedError } from './rateLimit.js';
+import { saveIssued, type Challenge, type Custody } from './certStore.js';
+import { buildAcmeOrderPort } from './acmeOrder.js';
+import { buildDnsPort } from './dnsPort.js';
+import { prismaHttp01Port } from './http01.js';
+
+export interface IssueRequest { names: string[]; challenge?: Challenge; custody?: Custody; consumerId?: string | null }
+/** Injectable for tests and the Pebble bench (the ports) — production passes nothing. */
+export interface IssuanceDeps { ports?: Partial<IssuerPorts>; directory?: string; pollTimeoutMs?: number; pollIntervalMs?: number }
+
+export interface IssuedSummary { id: string; names: string[]; directory: string; custody: string; fingerprint: string; notAfter: Date }
+
+export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}): Promise<IssuedSummary> {
+  if (!issuerEnabled()) throw new IssuerDisabledError();
+  const directory = deps.directory ?? acmeDirectory();
+  const names = normalizeNames(req.names);
+  const nameKey = nameKeyOf(names);
+  const challenge: Challenge = req.challenge ?? 'DNS01';
+  const custody: Custody = req.custody ?? 'CENTRAL';
+  const consumerId = req.consumerId ?? null;
+  const known = (await prisma.domain.findMany({ select: { name: true } })).map((d) => d.name);
+  const baseDomain = baseDomainOf(names, known);
+
+  const refused = rateLimitReason(await countAttempts({ baseDomain, nameKey, directory, consumerId }), baseDomain);
+  if (refused) throw new RateLimitedError(refused);
+
+  const ports: IssuerPorts = {
+    acme: deps.ports?.acme ?? await buildAcmeOrderPort(directory),
+    dns: deps.ports?.dns ?? (challenge === 'DNS01' ? await buildDnsPort() : undefined),
+    http: deps.ports?.http ?? prismaHttp01Port(),
+    sleep: deps.ports?.sleep,
+  };
+  let result: { certificate: string; privateKey: string };
+  try {
+    result = await issueCertificate(ports, {
+      names, challenge: challenge === 'DNS01' ? 'dns-01' : 'http-01',
+      pollTimeoutMs: deps.pollTimeoutMs, pollIntervalMs: deps.pollIntervalMs, log: (m) => console.log(m),
+    });
+  } catch (error) {
+    await logAttempt({ nameKey, baseDomain, directory, consumerId, ok: false, error: (error as Error).message });
+    throw error;
+  }
+  const row = await saveIssued({ names, directory, challenge, custody, certificate: result.certificate, privateKey: custody === 'CENTRAL' ? result.privateKey : null, consumerId });
+  await logAttempt({ nameKey, baseDomain, directory, consumerId, ok: true });
+  console.log(`[Certs] issued ${nameKey} (${challenge}, ${custody}) until ${row.notAfter.toISOString()} — ${directory}`);
+  return { id: row.id, names: row.names, directory: row.directory, custody: row.custody, fingerprint: row.fingerprint, notAfter: row.notAfter };
+}

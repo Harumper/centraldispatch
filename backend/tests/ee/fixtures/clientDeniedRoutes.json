@@ -23,6 +23,7 @@
     "DELETE /api/traefik/instances/:id/entrypoints/:epId",
     "DELETE /api/users/:id",
     "DELETE /api/vpn/backends/:id",
+    "GET /.well-known/acme-challenge/:token",
     "GET /api/auth/callback",
     "GET /api/auth/keycloak/config",
     "GET /api/auth/login",
