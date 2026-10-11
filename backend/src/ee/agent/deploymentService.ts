@@ -6,7 +6,8 @@
  * DOCKER_SIGNAL / DOCKER_RESTART (container), SYSTEMD_RELOAD / SYSTEMD_RESTART (unit), COMMAND (an
  * argv the agent runs only when started with --allow-command-reload), NONE. `checkAddress` (host:port)
  * = after the reload the agent must see the new certificate there, else it rolls back.
- * Lot 6a: ISOLATED custody only (the CENTRAL push arrives with 6b).
+ * Custody follows the agent (CertConsumer.custody, lot 6b): ISOLATED = the agent obtains it itself,
+ * CENTRAL = CD issues and pushes it (centralService.ts).
  */
 import { readFileSync } from 'node:fs';
 import prisma from '../../config/database.js';
@@ -54,7 +55,8 @@ async function perimeterOf(consumerId: string): Promise<string[]> {
 
 export async function createDeployment(consumerId: string, input: DeploymentInput) {
   const v = validateDeployment(input, await perimeterOf(consumerId));
-  return prisma.agentDeployment.create({ data: { consumerId, names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
+  const { custody } = await prisma.certConsumer.findUniqueOrThrow({ where: { id: consumerId }, select: { custody: true } });
+  return prisma.agentDeployment.create({ data: { consumerId, custody, names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
 }
 
 export async function updateDeployment(consumerId: string, id: string, input: DeploymentInput) {

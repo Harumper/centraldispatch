@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
+/** Backend cert agent module (opt-in) — /api/agent exists only when the server runs with AGENT_ENABLED=true. */
+import api from '../../services/httpClient';
+
+export type AgentHealth = 'healthy' | 'degraded' | 'offline' | 'revoked';
+export type Custody = 'ISOLATED' | 'CENTRAL';
+
+export interface AgentDeployment {
+  id: string; names: string[]; custody: Custody; certPath: string; keyPath: string; serviceId: string | null;
+  reloadKind: string; reloadTarget: string | null; lastFingerprint: string | null; lastNotAfter: string | null; lastInstalledAt: string | null; lastError: string | null;
+}
+export interface Agent {
+  id: string; name: string; custody: Custody; backendId: string; revokedAt: string | null; lastUsedAt: string | null;
+  agentVersion: string | null; agentHost: string | null; agentPlatform: string | null; agentTargetVersion: string | null; agentUpdateError: string | null;
+  agentCertExpiresAt: string | null; online: boolean; health: AgentHealth; availableVersion: string | null;
+  backend: { id: string; name: string; host: string }; domains: Array<{ id: string; name: string }>; agentDeployments: AgentDeployment[];
+}
+export interface Release { version: string; platform: string; sha256: string; minVersion: string | null; size: number }
+export interface Registration { consumerId: string; url: string; command: string; expiresAt: string }
+export interface ServiceAgent { deploymentId: string; names: string[]; lastNotAfter: string | null; agent: { id: string; name: string; version: string | null; custody: Custody; health: AgentHealth } }
+
+export const agentApi = {
+  list: (): Promise<Agent[]> => api.get('/agent/agents').then((r) => r.data),
+  get: (id: string): Promise<Agent> => api.get(`/agent/agents/${id}`).then((r) => r.data),
+  releases: (): Promise<Release[]> => api.get('/agent/releases').then((r) => r.data),
+  register: (backendId: string): Promise<Registration> => api.post(`/agent/backends/${backendId}/registration`).then((r) => r.data),
+  setCustody: (id: string, custody: Custody) => api.put(`/agent/agents/${id}/custody`, { custody }),
+  update: (id: string, version: string) => api.post(`/agent/agents/${id}/update`, { version }),
+  revoke: (id: string) => api.post(`/agent/agents/${id}/revoke`),
+  forService: (serviceId: string): Promise<ServiceAgent[]> => api.get(`/agent/services/${serviceId}`).then((r) => r.data),
+};
+
+/** Releases above the running version, for this agent's platform (the update button only offers those). */
+export function updatableTo(agent: Agent, releases: Release[]): string[] {
+  const cmp = (a: string, b: string) => {
+    const [x, px] = a.split('-', 2); const [y, py] = b.split('-', 2);
+    const xs = x.split('.').map(Number); const ys = y.split('.').map(Number);
+    for (let i = 0; i < 3; i++) if (xs[i] !== ys[i]) return xs[i] - ys[i];
+    if (px === py) return 0;
+    if (!px) return 1;
+    if (!py) return -1;
+    return px < py ? -1 : 1;
+  };
+  return releases.filter((r) => r.platform === agent.agentPlatform && (!agent.agentVersion || cmp(r.version, agent.agentVersion) > 0)).map((r) => r.version);
+}
+
+export const HEALTH_STYLE: Record<AgentHealth, string> = {
+  healthy: 'bg-green-500/20 text-green-300', degraded: 'bg-amber-500/20 text-amber-300', offline: 'bg-surface-tertiary text-content-secondary', revoked: 'bg-red-500/20 text-red-300',
+};

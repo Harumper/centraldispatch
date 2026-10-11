@@ -87,10 +87,10 @@ func TestChannelReconnectsAndCorrelatesRequests(t *testing.T) {
 		}
 	}
 	time.Sleep(200 * time.Millisecond)
-	if err := c.Request(ctx, Message{"type": "present", "domain": "mine.example.net"}); err != nil {
+	if _, err := c.Request(ctx, Message{"type": "present", "domain": "mine.example.net"}); err != nil {
 		t.Fatalf("own domain refused: %v", err)
 	}
-	if err := c.Request(ctx, Message{"type": "present", "domain": "other.example.net"}); err == nil {
+	if _, err := c.Request(ctx, Message{"type": "present", "domain": "other.example.net"}); err == nil {
 		t.Fatal("a refusal from CentralDispatch must surface as an error")
 	}
 }

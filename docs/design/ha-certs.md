@@ -209,8 +209,7 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     Master↔Dispatcher → 403) ; forceHttps, www/apex, catch-all et marquage 5xx (`/__cd_error/500`)
     au Dispatcher.
 
-- **Étape 4c (cran backend + agent) — lot 6a livré, éprouvé en dev contre Pebble ; 6b à venir**
-  (poussée centralisée, auto-update signé + chaîne de release, UI). Tout en **ee** :
+- **Étape 4c (cran backend + agent) — lots 6a et 6b livrés, éprouvés en dev contre Pebble.** Tout en **ee** :
   `backend/src/ee/agent/` (flag `AGENT_ENABLED`, admin `/api/agent`) et l'agent Go `ee/agent/`
   (`cd-agent`, dépendances : `golang.org/x/crypto`, `coder/websocket` ; job CI `agent-go`).
   - **Canal** : port mTLS dédié `AGENT_PORT` (4245), **hors VPN et hors nginx** (le contrôle et les
@@ -239,8 +238,62 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     CD (contrôle = 1) ; renouvellement piloté par l'agent sur expiration simulée (et rien dans la
     fenêtre normale) ; reload en échec → ancien certificat remis et toujours servi, `lastError`
     remonté ; coupure de CD → reconnexion automatique ; révocation → 401, service intact.
-  - Restes 6a : le certificat client de l'agent vaut 1 an (rotation par le canal en 6b) ; l'exposition
-    prod du port 4245 (publication / passthrough TCP) reste à décider avec la bascule.
+  - **Centralisé (6b)**, opt-in **par agent** (`PUT /api/agent/agents/:id/custody`) : CD émet par le socle
+    (clé chiffrée, `consumerId` = l'agent) et **pousse** certificat + clé sur le canal mTLS — seul chemin
+    de la clé ; l'agent installe avec l'install atomique (paire vérifiée, échange, rollback). Horloge =
+    celle du socle : `renewDue` → crochet `certificateStored` → poussée immédiate ; un tick de 15 min et
+    chaque (re)connexion poussent ce que l'agent ne détient pas encore (empreinte rapportée). L'agent ne
+    porte aucune horloge dans ce mode. Des noms identiques à un certificat CENTRAL existant le partagent
+    (le socle est unique par noms + annuaire).
+  - **Auto-update signé (6b)** — pouvoir concédé localement : l'agent n'applique un ordre de CD (bouton
+    « Mettre à jour vers vX », version **précise**, jamais « la dernière ») que s'il est lancé avec
+    `--allow-remote-update` ; l'opérateur du backend peut toujours `cd-agent update --version X`. Le
+    manifeste (version, plateforme, sha256, `minVersion`) est signé **Ed25519 par la clé de release** —
+    ni la CA agent ni `ENCRYPTION_KEY`, tenue hors ligne ; sa **publique est épinglée au build**
+    (`-X main.releaseKey=`, sans clé = aucune mise à jour) et donnée à CD (`AGENT_RELEASE_PUBKEY`) qui ne
+    liste/sert que les releases qui vérifient (téléchargement mTLS, agents actifs seulement). Contrôles
+    côté agent : signature, plateforme, digest, version > courante et ≥ **plancher** (plus haute version
+    confirmée, relevée par `minVersion`) ; `selftest` du nouveau binaire **avant** l'échange ; échange
+    atomique (`.prev` gardé) + marqueur : si le nouveau ne remonte pas le canal (watchdog 2 min, ou 3
+    démarrages non confirmés), l'ancien revient et le rollback est rapporté à CD.
+  - **Rotation du certificat client (6b)** : dans les 30 j avant l'échéance (`--rotate-before`), nouvelle
+    clé + CSR **sur l'agent**, CD re-signe sur le canal et garde en chevauchement l'empreinte du
+    certificat de **la connexion qui demande** ; l'agent bascule, prouve une **nouvelle** connexion avec le
+    nouveau, sinon revient à l'ancien (toujours accepté). Un aller-retour perdu ne verrouille jamais :
+    l'ancien reste accepté jusqu'à ce que le nouveau serve une fois. Agent révoqué : pas de canal, pas de
+    rotation (401).
+  - **UI (6b)** : page agent `/agents/:id` (version courante / dernière signée, santé, services servis,
+    mode, hôte, périmètre, révocation, bouton update) ; onglet « Agent de certificats » du backend
+    (commande d'enregistrement) ; page service : « servi par l'agent X (vN, sain) » en lecture seule +
+    lien, sans bouton update (l'unité versionnée est l'agent).
+  - Banc 6b (dev, Pebble, vrai agent + nginx) : ordre refusé sans `--allow-remote-update` ; mise à jour
+    distante 0.2.0 → 0.3.0 vérifiée, échangée, confirmée (plancher relevé) ; binaire signé qui ne démarre
+    pas refusé au `selftest` ; downgrade refusé par CD **et** par l'agent ; CD « compromis » servant une
+    release signée par une autre clé → rejetée par l'agent ; nouveau binaire sans canal → retour
+    automatique à l'ancien (2 min) et rollback rapporté ; centralisé : poussée + installation atomique,
+    renouvellement par le socle poussé à chaud, rollback sur reload en échec puis reprise ; rotation
+    nominale (l'ancien retiré) et rotation **interrompue** sans verrouillage ; révocation (401, service
+    intact) ; clé centralisée absente des journaux de CD et de l'agent, chiffrée en base.
+
+### Releases de cd-agent (6b)
+
+1. **Une fois, hors ligne** : `cd-agent-release keygen -out <coffre>` → `release.key` (privée, jamais
+   sur un serveur ni dans le CI) et `release.pub`. Variables : `CD_AGENT_RELEASE_PUBKEY` (CI, masquée)
+   et `AGENT_RELEASE_PUBKEY` (CD) = le contenu de `release.pub`.
+2. **Par version** : tag `agent-vX.Y.Z` → job `agent-release-build` (binaires `linux-amd64`/`arm64`
+   épinglés + `SHA256SUMS`). Hors ligne : vérifier les sommes, puis
+   `cd-agent-release sign -key release.key -binary cd-agent -version X.Y.Z -platform linux-amd64
+   [-min-version …] -out <AGENT_RELEASES_DIR>` ; copier le répertoire produit sur CD.
+3. `minVersion` : à poser quand une version antérieure est vulnérable — aucun agent ne redescendra
+   en dessous une fois cette release confirmée.
+
+### Décision prod à acter avec la bascule — exposition du port 4245
+
+Le canal agent est un **bind direct** (hors nginx et hors VPN, par construction) : les backends **LAN**
+l'atteignent en interne ; les backends **distants sans VPN** doivent l'atteindre depuis l'extérieur
+(publication de `AGENT_PORT` + règle pare-feu, ou passthrough TCP par SNI au Master). `AGENT_PUBLIC_URL`
+et `AGENT_SERVER_NAMES` doivent alors nommer l'adresse réellement composée par les agents. Rien n'est
+publié par défaut ; à décider et documenter dans le runbook de bascule, pas dans le code.
 
 ## 10. Runbook de bascule prod (étape 2) — gaté
 

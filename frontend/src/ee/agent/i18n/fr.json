@@ -1,0 +1,70 @@
+{
+  "unknownVersion": "version inconnue",
+  "health": {
+    "healthy": "Sain",
+    "degraded": "Dégradé",
+    "offline": "Hors ligne",
+    "revoked": "Révoqué"
+  },
+  "custody": {
+    "title": "Garde des certificats",
+    "ISOLATED": "Isolée (clé née sur le backend)",
+    "CENTRAL": "Centralisée (émis et poussés par CentralDispatch)",
+    "ISOLATEDDesc": "L'agent obtient lui-même ses certificats (DNS-01 via le brokeur CentralDispatch). La clé privée ne quitte jamais le backend ; CentralDispatch ne voit que le certificat public. L'agent porte l'horloge de renouvellement.",
+    "CENTRALDesc": "CentralDispatch émet et renouvelle les certificats, garde leurs clés chiffrées et pousse certificat + clé sur le canal mTLS de l'agent, qui les installe de façon atomique. L'horloge de renouvellement est celle de CentralDispatch."
+  },
+  "service": {
+    "servedBy": "Servi par l'agent"
+  },
+  "panel": {
+    "none": "Aucun agent de certificats sur ce backend. Générez une commande d'enregistrement et lancez-la sur le backend : l'agent y crée sa clé, le jeton est à usage unique et expire au bout de 15 minutes.",
+    "reRegister": "Un nouvel enregistrement remplace l'identité de l'agent (nouvelle clé, créée sur le backend).",
+    "register": "Générer la commande d'enregistrement",
+    "reRegisterButton": "Enregistrer à nouveau",
+    "open": "Ouvrir l'agent",
+    "commandHint": "À lancer sur le backend (affichée une seule fois) :"
+  },
+  "page": {
+    "backend": "Backend",
+    "host": "Hôte",
+    "platform": "Plateforme",
+    "lastSeen": "Dernier contact",
+    "clientCert": "Certificat du canal (renouvelé automatiquement) jusqu'au",
+    "perimeter": "Périmètre",
+    "revocation": "Révocation",
+    "revokedAt": "révoqué le {{date}}",
+    "active": "actif",
+    "services": "Certificats et services servis",
+    "noDeployment": "Aucun certificat configuré pour cet agent.",
+    "service": "service",
+    "validUntil": "valide jusqu'au {{date}}",
+    "notInstalled": "pas encore installé"
+  },
+  "reload": {
+    "NONE": "pas de rechargement",
+    "DOCKER_SIGNAL": "signal Docker",
+    "DOCKER_RESTART": "redémarrage Docker",
+    "SYSTEMD_RELOAD": "reload systemd",
+    "SYSTEMD_RESTART": "redémarrage systemd",
+    "COMMAND": "commande"
+  },
+  "update": {
+    "title": "Version",
+    "running": "En cours",
+    "available": "dernière version signée :",
+    "pending": "Mise à jour vers v{{version}} demandée — en attente de l'agent.",
+    "upToDate": "Aucune version signée au-dessus de la version en cours.",
+    "version": "Version à installer",
+    "button": "Mettre à jour vers v{{version}}",
+    "ordered": "Mise à jour vers v{{version}} demandée",
+    "localConsent": "L'agent vérifie la signature, refuse tout retour en arrière et revient à l'ancienne version si la nouvelle ne joint pas CentralDispatch. Il n'applique un ordre venu d'ici que si son opérateur l'a lancé avec --allow-remote-update."
+  },
+  "revoke": {
+    "title": "Révoquer cet agent ?",
+    "message": "Son certificat est refusé dès maintenant et son canal est coupé. Les certificats installés restent en place ; un nouvel enregistrement crée une nouvelle identité.",
+    "button": "Révoquer"
+  },
+  "errors": {
+    "generic": "L'opération sur l'agent a échoué"
+  }
+}

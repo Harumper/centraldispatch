@@ -7,7 +7,7 @@ import { useSetupStatus } from './useSetupStatus';
  * surface (nav entry, settings tab, routes, off-LAN choice in the backend wizard) goes
  * through this hook, so a future edition/licence check changes one function.
  */
-export function useFeatures(): { ready: boolean; vpn: boolean; delegation: boolean } {
+export function useFeatures(): { ready: boolean; vpn: boolean; delegation: boolean; agent: boolean } {
   const status = useSetupStatus();
-  return { ready: !status.isPending, vpn: !!status.data?.features?.vpn, delegation: !!status.data?.features?.delegation };
+  return { ready: !status.isPending, vpn: !!status.data?.features?.vpn, delegation: !!status.data?.features?.delegation, agent: !!status.data?.features?.agent };
 }

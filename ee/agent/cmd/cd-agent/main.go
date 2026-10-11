@@ -5,8 +5,9 @@
 // this backend serves, installs them atomically and reloads the services. Nothing else.
 //
 //	cd-agent register --url https://cd:4245 --ca <base64> --token <one-time>
-//	cd-agent run --install-root /etc/nginx/certs [--docker-socket …] [--allow-command-reload]
-//	cd-agent version
+//	cd-agent run --install-root /etc/nginx/certs [--docker-socket …] [--allow-command-reload] [--allow-remote-update]
+//	cd-agent update --version X.Y.Z    (local, by the operator: verify + swap, then restart the service)
+//	cd-agent version | selftest
 package main
 
 import (
@@ -15,8 +16,10 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -25,10 +28,17 @@ import (
 	"centraldispatch/cd-agent/internal/channel"
 	"centraldispatch/cd-agent/internal/register"
 	"centraldispatch/cd-agent/internal/reload"
+	"centraldispatch/cd-agent/internal/rotate"
 	"centraldispatch/cd-agent/internal/state"
+	"centraldispatch/cd-agent/internal/update"
 )
 
-var version = "dev" // set at build time (-ldflags "-X main.version=…")
+var (
+	version    = "0.0.0-dev" // set at build time (-ldflags "-X main.version=…")
+	releaseKey = ""          // base64 Ed25519 public key of the RELEASE signing key, pinned at build time
+)
+
+func platform() string { return runtime.GOOS + "-" + runtime.GOARCH }
 
 func main() {
 	if len(os.Args) < 2 {
@@ -42,7 +52,9 @@ func main() {
 		err = cmdRegister(ctx, os.Args[2:])
 	case "run":
 		err = cmdRun(ctx, os.Args[2:])
-	case "version":
+	case "update":
+		err = cmdUpdate(ctx, os.Args[2:])
+	case "version", "selftest":
 		fmt.Println(version)
 	default:
 		usage()
@@ -53,7 +65,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: cd-agent register --url URL --ca BASE64 --token TOKEN | run --install-root DIR[,DIR…] | version")
+	fmt.Fprintln(os.Stderr, "usage: cd-agent register --url URL --ca BASE64 --token TOKEN | run --install-root DIR[,DIR…] | update --version X.Y.Z | version")
 	os.Exit(2)
 }
 
@@ -76,45 +88,106 @@ func cmdRegister(ctx context.Context, args []string) error {
 	return nil
 }
 
+// identity loads the state and builds the channel's mTLS client around a swappable certificate.
+func identity(dir state.Dir) (state.Identity, *rotate.Holder, *http.Client, error) {
+	id, err := dir.Load()
+	if err != nil {
+		return id, nil, nil, err
+	}
+	caPEM, err := os.ReadFile(dir.Path(state.CAFile))
+	if err != nil {
+		return id, nil, nil, err
+	}
+	cert, err := tls.LoadX509KeyPair(dir.Path(state.CertFile), dir.Path(state.KeyFile))
+	if err != nil {
+		return id, nil, nil, err
+	}
+	holder := rotate.NewHolder(&cert)
+	client, err := register.PinnedClientWith(caPEM, holder.Get)
+	return id, holder, client, err
+}
+
 func cmdRun(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	dir := fs.String("state", "/var/lib/cd-agent", "state directory")
 	roots := fs.String("install-root", "", "comma-separated directories certificates may be installed under (required)")
 	dockerSocket := fs.String("docker-socket", "/var/run/docker.sock", "Docker Engine socket (DOCKER_* reload strategies)")
 	allowCommand := fs.Bool("allow-command-reload", false, "allow CentralDispatch's COMMAND reload strategy (an argv run on this machine)")
+	allowUpdate := fs.Bool("allow-remote-update", false, "let CentralDispatch order updates of this agent (signed releases only)")
 	resolver := fs.String("dns-resolver", "", "host:port used to check DNS-01 propagation (default: system resolver)")
 	propagation := fs.Duration("propagation-timeout", 2*time.Minute, "how long to wait for the TXT record")
 	interval := fs.Duration("check-interval", time.Hour, "how often certificates are checked")
-	renewBefore := fs.Duration("renew-before", 30*24*time.Hour, "renew when the certificate expires within this window")
+	renewBefore := fs.Duration("renew-before", 30*24*time.Hour, "renew when a certificate expires within this window (isolated custody)")
+	rotateBefore := fs.Duration("rotate-before", 30*24*time.Hour, "rotate the agent's own client certificate within this window")
 	_ = fs.Parse(args)
 	if strings.TrimSpace(*roots) == "" {
 		return fmt.Errorf("--install-root is required: CentralDispatch can only install certificates under it")
 	}
 	d := state.Dir(*dir)
-	id, err := d.Load()
+	exe, err := update.Executable()
 	if err != nil {
 		return err
 	}
-	caPEM, err := os.ReadFile(d.Path(state.CAFile))
+	pending, rollback, err := update.Startup(d, exe, version)
 	if err != nil {
 		return err
 	}
-	cert, err := tls.LoadX509KeyPair(d.Path(state.CertFile), d.Path(state.KeyFile))
+	if rollback {
+		return update.Exec(exe)
+	}
+	id, holder, client, err := identity(d)
 	if err != nil {
 		return err
 	}
-	client, err := register.PinnedClient(caPEM, &cert)
-	if err != nil {
-		return err
-	}
+	pub, _ := update.ParseKey(releaseKey) // nil = updates disabled
 	host, _ := os.Hostname()
-	ch := &channel.Client{URL: id.URL, HTTP: client, Hello: channel.Message{"type": "hello", "version": version, "host": host}}
+	ch := &channel.Client{URL: id.URL, HTTP: client, Hello: channel.Message{"type": "hello", "version": version, "host": host, "platform": platform()}}
 	a := agent.New(agent.Options{
 		Dir: d, Roots: strings.Split(*roots, ","), Reload: reload.Options{DockerSocket: *dockerSocket, AllowCommand: *allowCommand},
 		Resolver: *resolver, PropagationTimeout: *propagation, CheckInterval: *interval, RenewBefore: *renewBefore,
+		RotateBefore: *rotateBefore, AllowRemoteUpdate: *allowUpdate, Version: version, Platform: platform(), Hostname: host,
+		ReleaseKey: pub, HTTP: client, Holder: holder, Exe: exe, Pending: pending,
 	}, ch)
-	log.Printf("cd-agent %s — consumer %s, endpoint %s", version, id.ConsumerID, id.URL)
+	if pending != nil {
+		log.Printf("[update] running %s, to be confirmed by the channel (attempt %d/%d)", pending.To, pending.Attempts, update.MaxAttempts)
+		update.Watchdog(d, exe, pending, 2*time.Minute, a.Confirmed)
+	}
+	log.Printf("cd-agent %s (%s) — consumer %s, endpoint %s, remote updates %s", version, platform(), id.ConsumerID, id.URL, map[bool]string{true: "allowed", false: "refused"}[*allowUpdate])
 	go ch.Run(ctx)
 	a.Run(ctx)
+	return nil
+}
+
+// cmdUpdate: the operator updates THIS machine (always allowed locally); the service restarts on it.
+func cmdUpdate(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("update", flag.ExitOnError)
+	dir := fs.String("state", "/var/lib/cd-agent", "state directory")
+	target := fs.String("version", "", "the precise signed version to install")
+	_ = fs.Parse(args)
+	pub, err := update.ParseKey(releaseKey)
+	if err != nil {
+		return err
+	}
+	d := state.Dir(*dir)
+	id, _, client, err := identity(d)
+	if err != nil {
+		return err
+	}
+	manifest, sig, bin, err := update.Download(ctx, client, id.URL, *target, platform())
+	if err != nil {
+		return err
+	}
+	m, err := update.Verify(pub, manifest, sig, bin, platform(), version, update.Floor(d, version))
+	if err != nil {
+		return err
+	}
+	exe, err := update.Executable()
+	if err != nil {
+		return err
+	}
+	if err := update.Swap(ctx, d, exe, m, bin, version); err != nil {
+		return err
+	}
+	fmt.Printf("%s verified and installed — restart the cd-agent service to run it (it rolls back if it cannot reach CentralDispatch)\n", m.Version)
 	return nil
 }

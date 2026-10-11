@@ -1,0 +1,70 @@
+{
+  "unknownVersion": "version unknown",
+  "health": {
+    "healthy": "Healthy",
+    "degraded": "Degraded",
+    "offline": "Offline",
+    "revoked": "Revoked"
+  },
+  "custody": {
+    "title": "Certificate custody",
+    "ISOLATED": "Isolated (key born on the backend)",
+    "CENTRAL": "Centralized (issued and pushed by CentralDispatch)",
+    "ISOLATEDDesc": "The agent obtains its certificates itself (DNS-01 through the CentralDispatch broker). The private key never leaves the backend; CentralDispatch only sees the public certificate. The agent carries the renewal clock.",
+    "CENTRALDesc": "CentralDispatch issues and renews the certificates, keeps their keys encrypted and pushes certificate + key over the agent's mTLS channel; the agent installs them atomically. The renewal clock is CentralDispatch's."
+  },
+  "service": {
+    "servedBy": "Served by the agent"
+  },
+  "panel": {
+    "none": "No certificate agent on this backend yet. Generate a registration command and run it on the backend: the agent creates its key there, the token is single-use and expires after 15 minutes.",
+    "reRegister": "Registering again replaces the agent's identity (a new key, made on the backend).",
+    "register": "Generate the registration command",
+    "reRegisterButton": "Register again",
+    "open": "Open the agent",
+    "commandHint": "Run on the backend (shown once):"
+  },
+  "page": {
+    "backend": "Backend",
+    "host": "Host",
+    "platform": "Platform",
+    "lastSeen": "Last seen",
+    "clientCert": "Channel certificate (rotated automatically) until",
+    "perimeter": "Perimeter",
+    "revocation": "Revocation",
+    "revokedAt": "revoked on {{date}}",
+    "active": "active",
+    "services": "Certificates and services served",
+    "noDeployment": "No certificate configured for this agent yet.",
+    "service": "service",
+    "validUntil": "valid until {{date}}",
+    "notInstalled": "not installed yet"
+  },
+  "reload": {
+    "NONE": "no reload",
+    "DOCKER_SIGNAL": "Docker signal",
+    "DOCKER_RESTART": "Docker restart",
+    "SYSTEMD_RELOAD": "systemd reload",
+    "SYSTEMD_RESTART": "systemd restart",
+    "COMMAND": "command"
+  },
+  "update": {
+    "title": "Version",
+    "running": "Running",
+    "available": "newest signed release:",
+    "pending": "Update to v{{version}} ordered — waiting for the agent.",
+    "upToDate": "No signed release above the running version.",
+    "version": "Version to install",
+    "button": "Update to v{{version}}",
+    "ordered": "Update to v{{version}} ordered",
+    "localConsent": "The agent verifies the signature, refuses any downgrade and rolls back if the new version cannot reach CentralDispatch. It applies an order from here only if its operator started it with --allow-remote-update."
+  },
+  "revoke": {
+    "title": "Revoke this agent?",
+    "message": "Its certificate is refused from now on and its channel is cut. Installed certificates stay in place; registering again creates a new identity.",
+    "button": "Revoke"
+  },
+  "errors": {
+    "generic": "The agent operation failed"
+  }
+}

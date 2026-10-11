@@ -61,7 +61,8 @@
     "usage": "Usage",
     "health": "Health",
     "advanced": "Advanced",
-    "vpn": "VPN"
+    "vpn": "VPN",
+    "agent": "Certificate agent"
   },
   "general": {
     "information": "Information",

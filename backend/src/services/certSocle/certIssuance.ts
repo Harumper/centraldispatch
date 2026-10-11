@@ -16,6 +16,7 @@ import { buildDnsPort } from './dnsPort.js';
 import { prismaHttp01Port } from './http01.js';
 import { refreshMasterTls } from './master/masterTls.js';
 import { refreshDispatcherTls } from '../traefik/dispatcherTls/refresh.js';
+import { certAgentHooks } from '../../eeRegistry.js';
 
 export interface IssueRequest { names: string[]; challenge?: Challenge; custody?: Custody; consumerId?: string | null }
 /** Injectable for tests and the Pebble bench (the ports) — production passes nothing. */
@@ -58,6 +59,7 @@ export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}):
   // Lot 2: a Master serving CD's certificates picks the new one up (new file name → tls.yml → hot reload).
   await refreshMasterTls().catch((e) => console.error('[Certs] Master tls.yml refresh failed:', (e as Error).message));
   await refreshDispatcherTls().catch((e) => console.error('[Certs] Dispatcher refresh failed:', (e as Error).message)); // lot 5: CENTRAL Dispatchers
+  if (consumerId && custody === 'CENTRAL') await certAgentHooks()?.certificateStored(consumerId).catch((e) => console.error('[Certs] agent push failed:', (e as Error).message)); // lot 6b
   console.log(`[Certs] issued ${nameKey} (${challenge}, ${custody}) until ${row.notAfter.toISOString()} — ${directory}`);
   return { id: row.id, names: row.names, directory: row.directory, custody: row.custody, fingerprint: row.fingerprint, notAfter: row.notAfter };
 }

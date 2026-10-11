@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import {
   ServerStackIcon,
   AdjustmentsHorizontalIcon, LinkIcon, SignalIcon, ExclamationTriangleIcon,
-  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -25,8 +25,10 @@ import { eeLazy } from '../../eeModules';
 
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
 const RemoteBackendPanel = eeLazy<{ backendId: string }>('vpn', 'RemoteBackendPanel');
+// Certificate agent tab (lot 6, Pro module, only when the server reports the feature).
+const AgentPanel = eeLazy<{ backendId: string }>('agent', 'AgentPanel');
 
-type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn';
+type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn' | 'agent';
 
 export default function BackendDetail() {
   const { t } = useTranslation(['backends', 'common']);
@@ -91,7 +93,7 @@ export default function BackendDetail() {
   };
 
   const location = useBackendLocation(backend ?? {}); // before the early returns (rules of hooks)
-  const { vpn } = useFeatures();
+  const { vpn, agent: agentFeature } = useFeatures();
   const remote = vpn && !!backend?.meshNodeId;
   const back = { label: t('common:back'), onClick: () => navigate('/backends') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
@@ -128,7 +130,7 @@ export default function BackendDetail() {
         </button>
       }
       tabs={{
-        items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
+        items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : []), ...(agentFeature ? [{ key: 'agent' as const, label: t('backends:tabs.agent'), Icon: ShieldCheckIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
         active: activeTab,
         onChange: (key) => setActiveTab(key as TabKey),
       }}
@@ -142,6 +144,11 @@ export default function BackendDetail() {
       {activeTab === 'vpn' && remote && (
         <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
           <RemoteBackendPanel backendId={backend.id} />
+        </Suspense>
+      )}
+      {activeTab === 'agent' && agentFeature && (
+        <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
+          <AgentPanel backendId={backend.id} />
         </Suspense>
       )}
       {machineCommands && (

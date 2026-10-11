@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,6 +11,11 @@ import GeneralSection from './GeneralSection';
 import BackendsSection from './BackendsSection';
 import ServiceRoutes from './ServiceRoutes';
 import DetailLayout from '../../components/DetailLayout';
+import { useFeatures } from '../../hooks/useFeatures';
+import { eeLazy } from '../../eeModules';
+
+// « served by agent X » (lot 6, Pro module, read-only; only when the server reports the feature).
+const ServiceAgents = eeLazy<{ serviceId: string }>('agent', 'ServiceAgents');
 import {
   ArrowPathIcon,
   ServerIcon,
@@ -100,6 +105,7 @@ export default function ServiceDetail() {
     }
   };
 
+  const { agent: agentFeature } = useFeatures();
   const back = { label: t('common:back'), onClick: () => navigate('/services') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!service) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
@@ -135,6 +141,7 @@ export default function ServiceDetail() {
         onChange: (key) => setActiveTab(key as TabKey),
       }}
     >
+      {activeTab === 'general' && agentFeature && <Suspense fallback={null}><ServiceAgents serviceId={service.id} /></Suspense>}
       {activeTab === 'general' && <GeneralSection service={service} onRefresh={refreshQueries} />}
       {activeTab === 'backends' && <BackendsSection service={service} onRefresh={refreshQueries} />}
       {activeTab === 'routes' && <ServiceRoutes service={service} onRefresh={refreshQueries} />}

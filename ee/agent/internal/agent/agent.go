@@ -9,21 +9,26 @@ package agent
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/binary"
 	"encoding/json"
 	"encoding/pem"
 	"log"
+	"net/http"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"centraldispatch/cd-agent/internal/acmeiso"
 	"centraldispatch/cd-agent/internal/channel"
 	"centraldispatch/cd-agent/internal/install"
 	"centraldispatch/cd-agent/internal/reload"
+	"centraldispatch/cd-agent/internal/rotate"
 	"centraldispatch/cd-agent/internal/state"
+	"centraldispatch/cd-agent/internal/update"
 )
 
 // Deployment as pushed by CentralDispatch.
@@ -56,6 +61,17 @@ type Options struct {
 	PropagationTimeout time.Duration
 	CheckInterval      time.Duration
 	RenewBefore        time.Duration
+	// lot 6b
+	RotateBefore      time.Duration
+	AllowRemoteUpdate bool // the operator of THIS machine lets CentralDispatch order updates
+	Version           string
+	Platform          string
+	Hostname          string
+	ReleaseKey        ed25519.PublicKey // pinned at build; nil = updates disabled
+	HTTP              *http.Client      // the channel's mTLS client (release downloads)
+	Holder            *rotate.Holder
+	Exe               string
+	Pending           *update.Pending // an update this process must confirm (from update.Startup)
 }
 
 type attempt struct {
@@ -68,16 +84,24 @@ type Agent struct {
 	Opts    Options
 	Channel *channel.Client
 
-	mu      sync.Mutex
-	cfg     *Config
-	wake    chan struct{}
-	backoff map[string]attempt
+	mu       sync.Mutex
+	cfg      *Config
+	wake     chan struct{}
+	backoff  map[string]attempt
+	ups      atomic.Int64
+	rotating atomic.Bool
+	updating atomic.Bool
+	pending  atomic.Pointer[update.Pending]
 }
 
 // New wires the agent to its channel.
 func New(o Options, ch *channel.Client) *Agent {
 	a := &Agent{Opts: o, Channel: ch, wake: make(chan struct{}, 1), backoff: map[string]attempt{}}
 	ch.OnConfig = a.onConfig
+	ch.OnCertificate = a.onCertificate
+	ch.OnUpdate = a.onUpdate
+	ch.OnUp = a.onUp
+	a.pending.Store(o.Pending)
 	return a
 }
 
@@ -110,6 +134,7 @@ func (a *Agent) Run(ctx context.Context) {
 		case <-a.wake:
 		}
 		a.reconcile(ctx)
+		a.maybeRotate(ctx)
 	}
 }
 
@@ -184,21 +209,23 @@ func (a *Agent) renew(ctx context.Context, cfg *Config, d Deployment) {
 		b.next = time.Now().Add(min(wait, 6*time.Hour) + spread(d.ID+time.Now().String(), wait/4+1))
 		a.backoff[d.ID] = b
 		log.Printf("[agent] %s: failed (%v) — next attempt %s", d.ID, err, b.next.Format(time.RFC3339))
-		_ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "error": err.Error()})
+		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "error": err.Error()})
 		return
 	}
 	delete(a.backoff, d.ID)
 	log.Printf("[agent] %s: installed %s (until %s)", d.ID, res.Fingerprint[:12], res.NotAfter.Format(time.RFC3339))
-	_ = a.Channel.Request(ctx, channel.Message{"type": "report", "certPem": string(certPEM)})
-	_ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
+	_, _ = a.Channel.Request(ctx, channel.Message{"type": "report", "certPem": string(certPEM)})
+	_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
 }
 
 type broker struct{ ch *channel.Client }
 
 func (b broker) Present(ctx context.Context, domain, keyAuth string) error {
-	return b.ch.Request(ctx, channel.Message{"type": "present", "domain": domain, "keyAuth": keyAuth})
+	_, err := b.ch.Request(ctx, channel.Message{"type": "present", "domain": domain, "keyAuth": keyAuth})
+	return err
 }
 
 func (b broker) Cleanup(ctx context.Context, domain, keyAuth string) error {
-	return b.ch.Request(ctx, channel.Message{"type": "cleanup", "domain": domain, "keyAuth": keyAuth})
+	_, err := b.ch.Request(ctx, channel.Message{"type": "cleanup", "domain": domain, "keyAuth": keyAuth})
+	return err
 }

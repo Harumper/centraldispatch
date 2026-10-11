@@ -53,6 +53,11 @@ async function csrAndKey() {
     ws.on('unexpected-response', (_req, res) => resolve({ status: res.statusCode, frames }));
     ws.on('error', () => resolve({ status: -1, frames }));
   });
+  /** Wait (≤ 5 s) for a frame matching pred — the suite may run under load. */
+  const frame = async (frames: Array<Record<string, unknown>>, pred: (f: Record<string, unknown>) => boolean) => {
+    for (let i = 0; i < 250; i++) { const f = frames.find(pred); if (f) return f; await new Promise((r) => setTimeout(r, 20)); }
+    return undefined;
+  };
   const request = (ws: WebSocket, frames: Array<Record<string, unknown>>, msg: Record<string, unknown>) => new Promise<Record<string, unknown>>((resolve) => {
     const id = Math.random().toString(36).slice(2);
     ws.send(JSON.stringify({ ...msg, id }));
@@ -82,7 +87,6 @@ async function csrAndKey() {
     await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
     await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
     await prisma.certIssuanceLog.deleteMany({ where: { directory: 'cert-broker' } });
-    await prisma.agentPki.deleteMany({});
     await prisma.$disconnect();
   });
 
@@ -116,8 +120,7 @@ async function csrAndKey() {
   it('channel: the agent gets its config on connect, presents for ITS domain only', async () => {
     const { ws, frames } = await open(agent.certPem, agent.keyPem);
     expect(ws).toBeDefined();
-    await new Promise((r) => setTimeout(r, 300));
-    expect(frames.find((f) => f.type === 'config')).toMatchObject({ type: 'config', deployments: [] });
+    expect(await frame(frames, (f) => f.type === 'config')).toMatchObject({ type: 'config', deployments: [] });
     expect(await request(ws!, frames, { type: 'present', domain: `www.${T}-mine.example.com`, keyAuth: KA })).toMatchObject({ ok: true });
     expect(await request(ws!, frames, { type: 'present', domain: `${T}-other.example.com`, keyAuth: KA })).toMatchObject({ ok: false, error: expect.stringMatching(/out of perimeter/) });
     expect(written).toEqual([`_acme-challenge.www.${T}-mine.example.com`]);
@@ -132,8 +135,7 @@ async function csrAndKey() {
     await expect(createDeployment(agent.consumerId!, { ...base, reloadTarget: 'nginx; reboot' })).rejects.toMatchObject({ code: 'INVALID' });
     const dep = await createDeployment(agent.consumerId!, base);
     const { ws, frames } = await open(agent.certPem, agent.keyPem);
-    await new Promise((r) => setTimeout(r, 300));
-    expect((frames.find((f) => f.type === 'config') as { deployments: Array<{ id: string; reload: unknown }> }).deployments).toEqual([expect.objectContaining({ id: dep.id, reload: { kind: 'DOCKER_SIGNAL', target: 'nginx', args: [] } })]);
+    expect(((await frame(frames, (f) => f.type === 'config')) as { deployments: Array<{ id: string; reload: unknown }> }).deployments).toEqual([expect.objectContaining({ id: dep.id, reload: { kind: 'DOCKER_SIGNAL', target: 'nginx', args: [] } })]);
     ws!.close();
   });
 

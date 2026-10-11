@@ -43,15 +43,20 @@ type response struct {
 
 // PinnedClient is an HTTPS client trusting ONLY the given CA, optionally presenting a client certificate.
 func PinnedClient(caPEM []byte, cert *tls.Certificate) (*http.Client, error) {
+	if cert == nil {
+		return PinnedClientWith(caPEM, nil)
+	}
+	return PinnedClientWith(caPEM, func(*tls.CertificateRequestInfo) (*tls.Certificate, error) { return cert, nil })
+}
+
+// PinnedClientWith takes the client certificate from get at each handshake (rotation swaps it live).
+func PinnedClientWith(caPEM []byte, get func(*tls.CertificateRequestInfo) (*tls.Certificate, error)) (*http.Client, error) {
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(caPEM) {
 		return nil, errors.New("invalid CA")
 	}
-	cfg := &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS13}
-	if cert != nil {
-		cfg.Certificates = []tls.Certificate{*cert}
-	}
-	return &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{TLSClientConfig: cfg}}, nil
+	cfg := &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS13, GetClientCertificate: get}
+	return &http.Client{Timeout: 5 * time.Minute, Transport: &http.Transport{TLSClientConfig: cfg}}, nil
 }
 
 // NewCSR generates the key and its CSR (the subject is informative: CentralDispatch sets the identity).
@@ -67,8 +72,8 @@ func NewCSR(hostname string) (*ecdsa.PrivateKey, []byte, error) {
 	return key, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE REQUEST", Bytes: der}), nil
 }
 
-// verify that the returned certificate chains to the pinned CA and carries OUR public key.
-func verify(certPEM, caPEM []byte, key *ecdsa.PrivateKey) error {
+// Verify that a returned certificate chains to the pinned CA and carries OUR public key.
+func Verify(certPEM, caPEM []byte, key *ecdsa.PrivateKey) error {
 	block, _ := pem.Decode(certPEM)
 	if block == nil {
 		return errors.New("no certificate returned")
@@ -122,7 +127,7 @@ func Run(ctx context.Context, dir state.Dir, o Options) (string, error) {
 	if !bytes.Equal(bytes.TrimSpace([]byte(out.CAPEM)), bytes.TrimSpace(caPEM)) {
 		return "", errors.New("CentralDispatch answered with another CA than the pinned one")
 	}
-	if err := verify([]byte(out.CertPEM), caPEM, key); err != nil {
+	if err := Verify([]byte(out.CertPEM), caPEM, key); err != nil {
 		return "", err
 	}
 	if err := dir.Save(state.Identity{URL: o.URL, ConsumerID: out.ConsumerID}, key, []byte(out.CertPEM), caPEM); err != nil {

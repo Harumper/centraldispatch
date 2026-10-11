@@ -16,6 +16,7 @@ import { ensureAgentPki, normalizeFingerprint } from './agentPki.js';
 import { register, RegistrationRefused } from './registrationService.js';
 import { serveChannel } from './agentChannel.js';
 import { agentPort } from './agentConstants.js';
+import { releaseFilePath } from './releases.js';
 
 const attempts = new Map<string, { n: number; since: number }>();
 /** 10 registration attempts per source per 10 minutes. */
@@ -36,16 +37,32 @@ export function agentApp(): express.Express {
     }
   });
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
+  // lot 6b: signed releases, for authenticated agents only (the agent verifies them before any swap)
+  app.get('/releases/:version/:platform/:file', async (req, res) => {
+    const who = await identify(req.socket as TLSSocket).catch(() => null);
+    if (!who) return res.status(401).end();
+    const file = await releaseFilePath(req.params.version, req.params.platform, req.params.file);
+    return file ? res.sendFile(file) : res.status(404).json({ error: 'no such signed release' });
+  });
   return app;
 }
 
-/** The consumer id of an authenticated client certificate, or null. */
-async function identify(socket: TLSSocket): Promise<string | null> {
+/**
+ * The agent behind an authenticated client certificate, or null. Rotation overlap (lot 6b): the
+ * previous certificate still opens the channel until the new one is used once — then it is dropped.
+ */
+export async function identify(socket: TLSSocket): Promise<{ consumerId: string; fingerprint: string } | null> {
   if (!socket.authorized) return null;
-  const fp = socket.getPeerCertificate()?.fingerprint256;
-  if (!fp) return null;
-  const row = await prisma.certConsumer.findUnique({ where: { agentFingerprint: normalizeFingerprint(fp) }, select: { id: true, revokedAt: true, backendId: true } });
-  return row && !row.revokedAt && row.backendId ? row.id : null;
+  const raw = socket.getPeerCertificate()?.fingerprint256;
+  if (!raw) return null;
+  const fingerprint = normalizeFingerprint(raw);
+  const row = await prisma.certConsumer.findFirst({ where: { OR: [{ agentFingerprint: fingerprint }, { agentPrevFingerprint: fingerprint }] }, select: { id: true, revokedAt: true, backendId: true, agentFingerprint: true, agentPrevFingerprint: true } });
+  if (!row || row.revokedAt || !row.backendId) return null;
+  if (row.agentFingerprint === fingerprint && row.agentPrevFingerprint) {
+    await prisma.certConsumer.update({ where: { id: row.id }, data: { agentPrevFingerprint: null } });
+    console.log(`[Agent] consumer ${row.id}: rotated certificate in use, the previous one is retired`);
+  }
+  return { consumerId: row.id, fingerprint };
 }
 
 export async function startAgentServer(port: number = agentPort()): Promise<https.Server> {
@@ -55,9 +72,9 @@ export async function startAgentServer(port: number = agentPort()): Promise<http
   server.on('upgrade', (req, socket, head) => {
     const deny = () => { socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); };
     if (new URL(req.url ?? '/', 'https://agent').pathname !== '/ws') return deny();
-    identify(socket as TLSSocket).then((consumerId) => {
-      if (!consumerId) return deny();
-      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, consumerId));
+    identify(socket as TLSSocket).then((who) => {
+      if (!who) return deny();
+      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, who.consumerId, who.fingerprint));
     }).catch(() => deny());
   });
   await new Promise<void>((resolve) => server.listen(port, '0.0.0.0', resolve));

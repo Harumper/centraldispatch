@@ -74,7 +74,12 @@ export async function ensureAgentPki(): Promise<AgentTls> {
   if (!row) {
     const { caCert, caKey } = await newCa();
     const { serverCert, serverKey } = await newServerCert(caCert, caKey, names);
-    await prisma.agentPki.create({ data: { caCert, caKeyEnc: encrypt(caKey)!, serverCert, serverKeyEnc: encrypt(serverKey)!, serverNames: names } });
+    try {
+      await prisma.agentPki.create({ data: { caCert, caKeyEnc: encrypt(caKey)!, serverCert, serverKeyEnc: encrypt(serverKey)!, serverNames: names } });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') return ensureAgentPki(); // created concurrently: use that one
+      throw e;
+    }
     console.log(`[Agent] private CA created; endpoint certificate for ${names.join(', ')}`);
     return { caCert, serverCert, serverKey };
   }

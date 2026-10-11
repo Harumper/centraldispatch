@@ -743,6 +743,12 @@ model CertConsumer {
   agentCertExpiresAt DateTime?
   agentVersion       String?
   agentHost          String?
+  /// Lot 6b: rotation overlap — the certificate the agent rotated FROM, accepted until the new one is used.
+  agentPrevFingerprint String?           @unique
+  /// Lot 6b: os-arch the agent runs on (its releases), and the outcome of the last update order.
+  agentPlatform      String?
+  agentTargetVersion String?
+  agentUpdateError   String?
   agentRegistrations AgentRegistration[]
   agentDeployments   AgentDeployment[]
 }

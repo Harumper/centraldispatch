@@ -31,10 +31,28 @@ type Client struct {
 	HTTP     *http.Client
 	Hello    Message
 	OnConfig func(Message)
+	// OnCertificate receives a CENTRAL certificate + key pushed by CentralDispatch (lot 6b).
+	OnCertificate func(Message)
+	// OnUpdate receives an update order {version} (lot 6b) — applied only if allowed locally.
+	OnUpdate func(Message)
+	// OnUp runs after each successful (re)connection.
+	OnUp func()
 
 	mu      sync.Mutex
 	conn    *websocket.Conn
 	pending map[string]chan Message
+	quick   bool
+}
+
+// Reconnect drops the current connection; the next one is dialed at once (e.g. with a rotated certificate).
+func (c *Client) Reconnect() {
+	c.mu.Lock()
+	conn := c.conn
+	c.quick = true
+	c.mu.Unlock()
+	if conn != nil {
+		conn.Close(websocket.StatusNormalClosure, "reconnecting")
+	}
 }
 
 // ErrOffline is returned by Request while the channel is down.
@@ -57,7 +75,14 @@ func (c *Client) Run(ctx context.Context) {
 		if time.Since(started) > time.Minute {
 			backoff = time.Second // it had been up: start over
 		}
+		c.mu.Lock()
+		quick := c.quick
+		c.quick = false
+		c.mu.Unlock()
 		wait := jitter(backoff)
+		if quick {
+			wait, backoff = 100*time.Millisecond, time.Second
+		}
 		log.Printf("[channel] down (%v) — reconnecting in %s", err, wait.Round(time.Millisecond))
 		select {
 		case <-ctx.Done():
@@ -88,6 +113,9 @@ func (c *Client) session(ctx context.Context) error {
 	defer stop()
 	_ = c.send(sctx, c.Hello)
 	go c.heartbeat(sctx, stop)
+	if c.OnUp != nil {
+		go c.OnUp()
+	}
 	for {
 		_, raw, err := conn.Read(sctx)
 		if err != nil {
@@ -122,6 +150,14 @@ func (c *Client) dispatch(m Message) {
 	case "config":
 		if c.OnConfig != nil {
 			go c.OnConfig(m)
+		}
+	case "certificate":
+		if c.OnCertificate != nil {
+			go c.OnCertificate(m)
+		}
+	case "update":
+		if c.OnUpdate != nil {
+			go c.OnUpdate(m)
 		}
 	case "result":
 		id, _ := m["id"].(string)
@@ -161,8 +197,8 @@ func (c *Client) send(ctx context.Context, m Message) error {
 	return conn.Write(wctx, websocket.MessageText, raw)
 }
 
-// Request sends m with a fresh id and waits for CentralDispatch's result.
-func (c *Client) Request(ctx context.Context, m Message) error {
+// Request sends m with a fresh id and waits for CentralDispatch's result (returned with its data).
+func (c *Client) Request(ctx context.Context, m Message) (Message, error) {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	id := hex.EncodeToString(b)
@@ -170,24 +206,31 @@ func (c *Client) Request(ctx context.Context, m Message) error {
 	c.mu.Lock()
 	if c.pending == nil {
 		c.mu.Unlock()
-		return ErrOffline
+		return nil, ErrOffline
 	}
 	c.pending[id] = ch
 	c.mu.Unlock()
 	m["id"] = id
 	if err := c.send(ctx, m); err != nil {
-		return err
+		return nil, err
 	}
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return nil, ctx.Err()
 	case res, ok := <-ch:
 		if !ok {
-			return ErrOffline
+			return nil, ErrOffline
 		}
 		if res["ok"] == true {
-			return nil
+			return res, nil
 		}
-		return fmt.Errorf("refused by CentralDispatch: %v", res["error"])
+		return res, fmt.Errorf("refused by CentralDispatch: %v", res["error"])
 	}
+}
+
+// Connected reports whether the channel is up.
+func (c *Client) Connected() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.conn != nil
 }

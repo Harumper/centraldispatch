@@ -6,14 +6,22 @@
  */
 import { Router } from 'express';
 import agentAdminRoutes from './agentAdminRoutes.js';
+import agentOpsRoutes from './agentOpsRoutes.js';
+import { pushCertificates, startCentralTick } from './centralService.js';
+import type { CertAgentHooks } from '../../eeRegistry.js';
 import { startAgentServer } from './agentServer.js';
 import { sweepRegistrations } from './registrationService.js';
 
 export const router = Router();
 router.use('/', agentAdminRoutes);
+router.use('/', agentOpsRoutes);
+
+/** Lot 6b: a CENTRAL certificate of an agent was stored by the socle (issuance or renewal) → push it. */
+export const certAgent: CertAgentHooks = { certificateStored: async (consumerId) => { await pushCertificates(consumerId); } };
 
 export function startBackground(): void {
   startAgentServer().catch((e) => console.error('[Agent] agent port not started:', (e as Error).message));
   setInterval(() => { sweepRegistrations().catch(() => {}); }, 60_000).unref();
+  startCentralTick();
   console.log('[Agent] Module enabled.');
 }

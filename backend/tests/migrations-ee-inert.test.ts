@@ -25,6 +25,7 @@ const EE_MIGRATIONS = [
   '20261022000000_cert_broker_consumers',
   '20261023000001_cert_broker_dispatcher_identity',
   '20261024000000_agent_backend_certs',
+  '20261025000000_agent_rotation_updates',
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;
