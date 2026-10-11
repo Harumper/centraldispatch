@@ -33,8 +33,13 @@ export interface Dns01Port {
   locate(identifier: string): Promise<TxtTarget>;
   /** Persist (crash-safety) THEN create the TXT. */
   publish(target: TxtTarget, value: string): Promise<void>;
-  /** Delete every TXT this socle tracks (this run and crash orphans), by exact value, then forget it. */
-  cleanupAll(): Promise<void>;
+  /**
+   * Delete TXT this socle tracks, by exact value, then forget them. `values`: only those (this run's);
+   * `olderThanMs`: only crash orphans older than that — never another run's in-flight value. Never
+   * throws for one row: an orphan whose credential is gone is forgotten, a transient provider error
+   * keeps the row for the next run.
+   */
+  cleanupAll(opts?: { values?: string[]; olderThanMs?: number }): Promise<void>;
   /** TXT values of `fqdn` as answered by each authoritative NS of `zone`. */
   valuesPerNameserver(fqdn: string, zone: string): Promise<string[][]>;
 }
@@ -48,6 +53,8 @@ export interface IssueOptions { names: string[]; challenge: ChallengeType; pollT
 export interface IssuerPorts { acme: AcmeOrderPort; dns?: Dns01Port; http?: Http01Port; sleep?: (ms: number) => Promise<void> }
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** A challenge row older than this is a crash orphan (no issuance waits that long: propagation ≤ 3 min). */
+export const ORPHAN_AGE_MS = 30 * 60_000;
 
 async function waitPropagated(dns: Dns01Port, published: Array<{ target: TxtTarget; value: string }>, o: Required<Pick<IssueOptions, 'pollTimeoutMs' | 'pollIntervalMs'>>, sleep: (ms: number) => Promise<void>, log: (m: string) => void): Promise<void> {
   const deadline = Date.now() + o.pollTimeoutMs;
@@ -67,14 +74,15 @@ async function issueDns01(ports: IssuerPorts, dns: Dns01Port, o: IssueOptions, l
   const challenges = await ports.acme.prepare(o.names, 'dns-01');
   const published: Array<{ target: TxtTarget; value: string }> = [];
   for (const c of challenges) published.push({ target: await dns.locate(c.identifier), value: c.keyAuthorization }); // fail fast, nothing written yet
-  await dns.cleanupAll();
+  // crash orphans only, and never fatal: a stale row must not block this issuance (lot C1)
+  await dns.cleanupAll({ olderThanMs: ORPHAN_AGE_MS }).catch((e) => log(`[Certs] orphan challenge cleanup warning: ${(e as Error).message}`));
   try {
     for (const p of published) await dns.publish(p.target, p.value);
     log(`[Certs] ${published.length} challenge TXT published (${published.map((p) => `${p.target.fqdn} via ${p.target.via}`).join(', ')})`);
     await waitPropagated(dns, published, { pollTimeoutMs: o.pollTimeoutMs ?? 180_000, pollIntervalMs: o.pollIntervalMs ?? 5_000 }, ports.sleep ?? realSleep, log);
     return await ports.acme.finalize();
   } finally {
-    await dns.cleanupAll().catch((e) => log(`[Certs] challenge cleanup warning: ${(e as Error).message}`));
+    await dns.cleanupAll({ values: published.map((p) => p.value) }).catch((e) => log(`[Certs] challenge cleanup warning: ${(e as Error).message}`));
   }
 }
 

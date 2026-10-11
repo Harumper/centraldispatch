@@ -9,9 +9,9 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import yaml from 'js-yaml';
 import prisma from '../../../config/database.js';
-import { masterServesFiles } from '../../traefik/acmeEmitter.js';
+import { masterServesFiles, TLS_SOURCE_LABEL } from '../../traefik/acmeEmitter.js';
 import { writeIfChanged } from '../../traefik/writeIfChanged.js';
-import { CONFIG_BASE_PATH } from '../../traefik/dockerClient.js';
+import { CONFIG_BASE_PATH, findContainerByName } from '../../traefik/dockerClient.js';
 import { applyFileTls, buildTlsFile } from './fileTls.js';
 import { materializeCertFiles, clearCertFiles, MASTER_CERTS_DIR, type MaterializeScope } from './certFiles.js';
 import { CENTRAL_DISPATCHER_WHERE } from '../../traefik/dispatcherTls/termination.js';
@@ -20,6 +20,18 @@ type Settings = { masterTlsSource?: string | null; acmeDelegationZone?: string |
 type InstanceLike = { role: string; entryPoints?: Array<{ name: string; routingMode: string; transport?: string | null }> | null };
 
 const apiPort = () => Number(process.env.INTERNAL_PORT || 3000);
+
+/**
+ * Lot C1 — the TLS source IN EFFECT for a Master's dynamic config and tls.yml: files as soon as the
+ * settings say so (switching in, the files are served at once), AND as long as the running container
+ * was created in files mode (switching out: its static has no resolver until it is recreated — removing
+ * tls.yml before that would serve the default certificate). The static config follows the settings.
+ */
+export async function inEffect(containerName: string, settings: Settings): Promise<Settings> {
+  if (settings?.masterTlsSource === 'CD_FILES') return settings;
+  const running = await findContainerByName(containerName).catch(() => null);
+  return running?.Labels?.[TLS_SOURCE_LABEL] === 'CD_FILES' ? { ...(settings ?? {}), masterTlsSource: 'CD_FILES' } : settings;
+}
 
 /** The dynamic config of a Master in files mode; unchanged otherwise. */
 export function withMasterFileTls<T extends object>(config: T, instance: InstanceLike, settings: Settings): T {
@@ -36,8 +48,9 @@ async function masterScope(): Promise<MaterializeScope> {
 }
 
 /** tls.yml in a Master's dynamic directory — written BEFORE generated.yml by the caller. */
-export async function syncMasterTlsFile(dynDir: string, settings: Settings): Promise<void> {
+export async function syncMasterTlsFile(dynDir: string, configured: Settings): Promise<void> {
   const file = path.join(dynDir, 'tls.yml');
+  const settings = await inEffect(path.basename(path.dirname(dynDir)), configured); // lot C1: kept until the Master is recreated
   if (settings?.masterTlsSource !== 'CD_FILES') { await fs.rm(file, { force: true }); await clearCertFiles(); return; }
   const { served, prune } = await materializeCertFiles(undefined, undefined, await masterScope());
   await writeIfChanged(file, yaml.dump(buildTlsFile(served, settings.acmeDelegationZone ?? null)));

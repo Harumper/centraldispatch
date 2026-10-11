@@ -12,7 +12,7 @@
  */
 import { domainSlug } from '../naming.js';
 import { CATCH_ALL_PRIORITY, ERRORS_ALL_MW, ERRORS_MW, ERRORS_SERVICE } from '../errorPagesConfig.js';
-import { withMasterFileTls } from '../../certSocle/master/masterTls.js';
+import { withMasterFileTls, inEffect } from '../../certSocle/master/masterTls.js';
 import { dispatcherRouterTls, terminatingDomains, terminatingEntryPoints, type TerminationDomain } from './termination.js';
 import { dispatcherServedFiles, type CertsInstance } from './dispatcherCerts.js';
 import type { ServedFile } from '../../certSocle/master/fileTls.js';
@@ -53,5 +53,6 @@ type Settings = Parameters<typeof withMasterFileTls>[2];
 /** Every instance's dynamic config after generation: Master files mode (lot 2), Dispatcher TLS (lot 5). */
 export async function finishDynamicConfig<T extends object>(config: T, instance: DispatcherLike & Parameters<typeof withMasterFileTls>[1], settings: Settings): Promise<T> {
   const served = terminatingDomains(instance).length ? await dispatcherServedFiles(instance) : [];
-  return withMasterFileTls(applyDispatcherTls(config, instance, served), instance, settings);
+  const effective = instance.role === 'MASTER' && typeof instance.containerName === 'string' ? await inEffect(instance.containerName, settings) : settings; // lot C1
+  return withMasterFileTls(applyDispatcherTls(config, instance, served), instance, effective);
 }

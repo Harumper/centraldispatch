@@ -13,6 +13,7 @@ import { X509Certificate } from 'node:crypto';
 import prisma from '../../../config/database.js';
 import { CONFIG_BASE_PATH } from '../../traefik/dockerClient.js';
 import { acmeDirectory, LETSENCRYPT_PRODUCTION, LETSENCRYPT_STAGING } from '../certDirectory.js';
+import { importDirectoryMismatch } from '../directoryGuard.js';
 import { normalizeNames, nameKeyOf } from '../certNames.js';
 import { leafFacts, saveIssued, type Challenge } from '../certStore.js';
 import { refreshMasterTls } from './masterTls.js';
@@ -20,7 +21,7 @@ import { refreshMasterTls } from './masterTls.js';
 interface AcmeCert { domain?: { main?: string; sans?: string[] | null }; certificate?: string; key?: string }
 type AcmeJson = Record<string, { Account?: { Registration?: { uri?: string } | null } | null; Certificates?: AcmeCert[] | null }>;
 export interface Candidate { file: string; resolver: string; names: string[]; directory: string; challenge: Challenge; certificate: string; privateKey: string; notAfter: Date }
-export interface ImportReport { files: string[]; imported: Array<{ names: string[]; notAfter: Date; resolver: string }>; skipped: Array<{ what: string; reason: string }>; inRenewalWindow: string[]; applied: boolean }
+export interface ImportReport { files: string[]; imported: Array<{ names: string[]; notAfter: Date; resolver: string }>; skipped: Array<{ what: string; reason: string }>; inRenewalWindow: string[]; applied: boolean; directoryMismatch?: string }
 
 /** The directory an account URI belongs to; null for an unknown CA. */
 export function directoryForAccount(uri: string | undefined, current: string, configured: string | null): string | null {
@@ -74,16 +75,24 @@ export async function importAcmeFiles(files: string[], opts: { apply?: boolean; 
   const now = opts.now ?? new Date();
   const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeServer: true, acmeChallengeType: true } });
   const report: ImportReport = { files, imported: [], skipped: [], inRenewalWindow: [], applied: !!opts.apply };
+  const parsed: Candidate[] = [];
   for (const file of files) {
     const { candidates, skipped } = parseAcmeJson(file, await fs.readFile(file, 'utf8'), { current: acmeDirectory(), configured: settings?.acmeServer ?? null, challengeType: settings?.acmeChallengeType ?? null, now });
     report.skipped.push(...skipped);
-    for (const c of candidates) {
-      const existing = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory: { nameKey: nameKeyOf(c.names), directory: c.directory } }, select: { notAfter: true } });
-      if (existing && existing.notAfter >= c.notAfter) { report.skipped.push({ what: c.names.join(','), reason: 'a newer or identical certificate is already stored' }); continue; }
-      if (opts.apply) await saveIssued({ names: c.names, directory: c.directory, challenge: c.challenge, custody: 'CENTRAL', certificate: c.certificate, privateKey: c.privateKey });
-      report.imported.push({ names: c.names, notAfter: c.notAfter, resolver: c.resolver });
-      if (c.notAfter.getTime() - now.getTime() < 30 * 86_400_000) report.inRenewalWindow.push(c.names.join(','));
-    }
+    parsed.push(...candidates);
+  }
+  // lot C1: certificates of another ACME directory would not be served — refuse to apply, say it in a dry run
+  const mismatch = importDirectoryMismatch(parsed.map((c) => c.directory));
+  if (mismatch) {
+    if (opts.apply) throw new Error(`import refused: ${mismatch}`);
+    report.directoryMismatch = mismatch;
+  }
+  for (const c of parsed) {
+    const existing = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory: { nameKey: nameKeyOf(c.names), directory: c.directory } }, select: { notAfter: true } });
+    if (existing && existing.notAfter >= c.notAfter) { report.skipped.push({ what: c.names.join(','), reason: 'a newer or identical certificate is already stored' }); continue; }
+    if (opts.apply) await saveIssued({ names: c.names, directory: c.directory, challenge: c.challenge, custody: 'CENTRAL', certificate: c.certificate, privateKey: c.privateKey });
+    report.imported.push({ names: c.names, notAfter: c.notAfter, resolver: c.resolver });
+    if (c.notAfter.getTime() - now.getTime() < 30 * 86_400_000) report.inRenewalWindow.push(c.names.join(','));
   }
   if (opts.apply && report.imported.length) await refreshMasterTls();
   return report;

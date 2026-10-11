@@ -129,6 +129,15 @@ services:
       # (VPN node + enrollment relay, host network) through the docker access above — no compose profile.
       VPN_ENABLED: ${VPN_ENABLED:-false}
       DELEGATION_ENABLED: ${DELEGATION_ENABLED:-false}
+      # Certificate socle (off by default — see .env.example) and the optional agent module
+      EXP02_WILDCARD_ISSUER: ${EXP02_WILDCARD_ISSUER:-}
+      CERTS_ACME_DIRECTORY: ${CERTS_ACME_DIRECTORY:-staging}
+      AGENT_ENABLED: ${AGENT_ENABLED:-false}
+      AGENT_PORT: ${AGENT_PORT:-4245}
+      AGENT_SERVER_NAMES: ${AGENT_SERVER_NAMES:-}
+      AGENT_PUBLIC_URL: ${AGENT_PUBLIC_URL:-}
+      AGENT_RELEASE_PUBKEY: ${AGENT_RELEASE_PUBKEY:-}
+      AGENT_RELEASES_DIR: /app/agent-releases
       VPN_CONFIG_DIR: /app/vpn
       # VPN ports (infra): the UDP port the VPN node listens on, and the one machines dial (router remap)
       VPN_LISTEN_PORT: ${VPN_LISTEN_PORT:-4242}
@@ -140,6 +149,8 @@ services:
       - vpn_config:/app/vpn
       # VPN module: unix socket of the phase-2 enrollment service — shared with the relay container CD creates
       - vpn_enroll:/run/vpn-enroll
+      # Agent module: the signed cd-agent releases served to the agents (kept across recreates)
+      - agent_releases:/app/agent-releases
       # VPN module: host routing table (read-only) for the VPN range overlap preflight
       - /proc/1/net/route:/host/proc/net/route:ro
     ports:
@@ -237,3 +248,5 @@ volumes:
     name: traefik_manager_vpn_config
   vpn_enroll:
     name: traefik_manager_vpn_enroll
+  agent_releases:
+    name: traefik_manager_agent_releases

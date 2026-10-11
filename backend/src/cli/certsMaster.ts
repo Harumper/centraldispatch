@@ -5,17 +5,22 @@
  *   node dist/cli/certsMaster.js <command>      (dev: npx tsx src/cli/certsMaster.ts <command>)
  *   status                         mode, issuer, directory, coverage of the Master's perimeter
  *   import [--from f.json…] [--apply]   import acme*.json WITHOUT re-issuing (dry run by default)
- *   issue-missing [--max N]        issue what no certificate covers yet
+ *   issue-missing [--max N] [--allow-staging]   issue what no certificate covers yet (refused from
+ *                                  Let's Encrypt staging where production is expected, lot C1)
  *   enable                         → CD_FILES, refused unless the preflight passes; then recreate the Master
- *   disable                        → TRAEFIK_ACME (rollback: acme.json is never deleted); then recreate the Master
+ *   disable                        → TRAEFIK_ACME (rollback: acme.json is never deleted) — recreates the Master
+ *                                  itself; CD's files stay served until the new container runs (lot C1)
  */
 import prisma from '../config/database.js';
 import traefikService from '../services/traefikService.js';
+import { findContainerByName } from '../services/traefik/dockerClient.js';
 import { masterFilesPreflight } from '../services/certSocle/master/preflight.js';
 import { importAcmeFiles, masterAcmeFiles } from '../services/certSocle/master/acmeImport.js';
 import { issueMissing } from '../services/certSocle/certPlanner.js';
+import { stagingWhereProductionExpected } from '../services/certSocle/directoryGuard.js';
 import { ensureAcmeChannel } from '../services/certSocle/master/acmeChannel.js';
 import { loadEeModule } from '../eeRegistry.js';
+import { renewalHealth } from '../services/certSocle/certRenewal.js';
 import { isDelegationEnabled } from '../utils/features.js';
 
 const print = (o: unknown) => console.log(JSON.stringify(o, null, 2));
@@ -32,13 +37,30 @@ async function setMode(mode: 'CD_FILES' | 'TRAEFIK_ACME') {
   }
 }
 
+/**
+ * Lot C1 — rollback without a certificate gap: the settings go back to TRAEFIK_ACME (static config
+ * with its resolvers again) while the running Master keeps serving CD's files (tls.yml in effect until
+ * the recreate, masterTls.inEffect); the Master is recreated; only then is the config regenerated
+ * without tls.yml — the old acme.json, left in place, serves from then on.
+ */
+async function disable(): Promise<void> {
+  await setMode('TRAEFIK_ACME');
+  const { recreateInstanceWithProgress } = await import('../services/containerUpdate/updateOperations.js');
+  for (const m of await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { id: true, name: true, containerName: true } })) {
+    if (!(await findContainerByName(m.containerName))) continue; // not deployed: nothing served, nothing to keep
+    await recreateInstanceWithProgress(m.id, (step, status, message) => console.log(`[certs-master] ${m.name} ${step} ${status}: ${message}`));
+    await traefikService.generateConfig(m.id); // the new container runs the resolvers: tls.yml and the key copies go now
+    console.log(`[certs-master] ${m.name}: recreated on TRAEFIK_ACME; CD's files removed after the recreate`);
+  }
+}
+
 export async function main(argv: string[]): Promise<number> {
   await loadEeModule('masterHa'); // regenerated configs keep the HA bits when the edition has them
   if (isDelegationEnabled()) await loadEeModule('delegation'); // lot 5: a regenerated Dispatcher keeps its broker resolver
   const [cmd, ...args] = argv;
   if (cmd === 'status') {
     const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });
-    print({ masterTlsSource: s?.masterTlsSource, ...(await masterFilesPreflight()) });
+    print({ masterTlsSource: s?.masterTlsSource, ...(await masterFilesPreflight()), renewalFailing: await renewalHealth() }); // lot C1: failures visible
     return 0;
   }
   if (cmd === 'import') {
@@ -47,6 +69,8 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === 'issue-missing') {
+    const refused = flag(args, '--allow-staging') ? null : await stagingWhereProductionExpected(); // lot C1
+    if (refused) { print({ refused, hint: 'a bench may pass --allow-staging' }); return 2; }
     print(await issueMissing({ max: Number(values(args, '--max')[0] ?? 3) }));
     return 0;
   }
@@ -56,7 +80,7 @@ export async function main(argv: string[]): Promise<number> {
     await setMode('CD_FILES');
     return 0;
   }
-  if (cmd === 'disable') { await setMode('TRAEFIK_ACME'); return 0; }
+  if (cmd === 'disable') { await disable(); return 0; }
   console.error('usage: certsMaster status | import [--from f…] [--apply] | issue-missing [--max N] | enable | disable');
   return 1;
 }

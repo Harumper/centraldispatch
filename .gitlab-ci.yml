@@ -74,7 +74,16 @@ lint:
 unit-tests:
   stage: test
   image: node:${NODE_VERSION}-alpine
+  # Lot C1: a real PostgreSQL for the certificate socle's real-database suites (certs-db,
+  # certs-master-db — skipped without CERTS_DB_URL): the safety nets of lots 1-2 run in the pipeline.
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
   variables:
+    POSTGRES_DB: "ci_certs"
+    POSTGRES_USER: "ci"
+    POSTGRES_PASSWORD: "ci"
+    CERTS_DB_URL: "postgresql://ci:ci@postgres:5432/ci_certs"
     NODE_ENV: "test"
     KEYCLOAK_ENABLED: "false"
     ENCRYPTION_KEY: "ci-only-dummy-encryption-key-32ch"
@@ -85,7 +94,9 @@ unit-tests:
     DNS_ADMIN_PASSWORD: "ci-only-dummy-dns-pass"
   script:
     - echo "Backend unit tests (Jest)..."
-    - cd backend && npm ci && npm run db:generate && npm test
+    - cd backend && npm ci && npm run db:generate
+    - DATABASE_URL="$CERTS_DB_URL" npx prisma migrate deploy
+    - npm test
     - echo "Frontend unit tests (Vitest, 2 workers)..."
     - cd ../frontend && npm ci && npm test
   rules:

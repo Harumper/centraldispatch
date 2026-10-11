@@ -14,7 +14,7 @@ import {
 import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
 import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runCertSweep } from './scheduler/certSweep.js';
-import { applyCertRenewalSchedule, stopCertRenewal } from './scheduler/certRenewalTask.js';
+import { applyCertRenewalSchedule, stopCertRenewal, startFilesModeAlert } from './scheduler/certRenewalTask.js';
 
 let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
 let backupTask: ReturnType<typeof cron.schedule> | null = null;
@@ -107,6 +107,7 @@ export async function initScheduler(): Promise<void> {
 
   // Certificate socle: daily renewal, only with the issuer flag on.
   applyCertRenewalSchedule();
+  startFilesModeAlert().catch((e) => console.error('[Certs] files-mode check failed:', (e as Error).message)); // lot C1
 
   console.log('Scheduler initialized');
 }

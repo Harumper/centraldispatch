@@ -9,7 +9,7 @@ import fs from 'fs/promises';
 import Docker from 'dockerode';
 import { docker, HOST_CONFIG_PATH, connectContainerToNetwork, isExternal } from './dockerClient.js';
 import { instanceBinds } from './instanceMounts.js';
-import { masterServesFiles } from './acmeEmitter.js';
+import { masterServesFiles, TLS_SOURCE_LABEL } from './acmeEmitter.js';
 import { STATIC_HASH_LABEL, ENV_FINGERPRINT_LABEL, hashText, envFingerprint } from './staticDrift.js';
 import { resolveTraefikImage } from '../appSettingsService.js';
 import { dockerPortConfig } from './portBindings.js';
@@ -73,6 +73,8 @@ export async function createContainer(
     'traefik-manager': 'instance',
     [STATIC_HASH_LABEL]: hashText(staticYml),
     [ENV_FINGERPRINT_LABEL]: envFingerprint(credentialContext, instance),
+    // lot C1: what this Master's static config serves from — until it is recreated, CD keeps its files in place
+    ...(instance.role === 'MASTER' ? { [TLS_SOURCE_LABEL]: masterServesFiles(instance, credentialContext.globalSettings) ? 'CD_FILES' : 'TRAEFIK_ACME' } : {}),
   };
 
   const containerConfig: Docker.ContainerCreateOptions = {

@@ -27,6 +27,9 @@ export function masterServesFiles(instance: { role: string }, settings?: { maste
   return instance.role === 'MASTER' && settings?.masterTlsSource === 'CD_FILES';
 }
 
+/** Lot C1 — the TLS source a Master CONTAINER was created with (its static config: resolvers or files). */
+export const TLS_SOURCE_LABEL = 'centraldispatch.tls-source';
+
 export function isAcmeEmitter(instance: AcmeEmitterInstance, settings?: { masterTlsSource?: string | null } | null): boolean {
   if (masterServesFiles(instance, settings)) return false;
   const isInternalDispatcher = instance.role === 'DISPATCHER' && !!instance.parentId;

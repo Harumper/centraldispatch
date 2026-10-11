@@ -15,22 +15,29 @@ import { issueAndStore, type IssuedSummary } from './certIssuance.js';
 import { covers, servedRows } from './master/certFiles.js';
 import type { Challenge } from './certStore.js';
 import { TERMINATED_BY_DISPATCHER_WHERE, CENTRAL_DISPATCHER_WHERE } from '../traefik/dispatcherTls/termination.js';
+import { perHostTargets } from '../traefik/acmeModes.js';
 
 export { CENTRAL_DISPATCHER_WHERE };
 
 export interface PlannedCert { names: string[]; challenge: Challenge }
-interface DomainRow { name: string; certMode: string | null; routes: Array<{ subdomain: string | null; enabled: boolean }> }
+interface DomainRow { name: string; certMode: string | null; wildcardSans?: string[] | null; routes: Array<{ subdomain: string | null; enabled: boolean }> }
 
-const hostOf = (sub: string | null, domain: string) => (!sub || sub === '@' ? domain : `${sub}.${domain}`);
 const valid = (names: string[]) => { try { return normalizeNames(names); } catch { return null; } };
 
+/**
+ * Lot C1 — the SAME names Traefik serves for the domain: HTTP_PER_HOST = perHostTargets (the apex
+ * always, each concrete host of an enabled route, never a wildcard route — HTTP-01 cannot validate
+ * one); DNS_WILDCARD = main + `*.main` + the domain's wildcardSans (the Master's router tls.domains).
+ */
 export function planFromDomains(domains: DomainRow[], isLocal: (name: string) => boolean = isLocalSuffixName): PlannedCert[] {
   const out: PlannedCert[] = [];
   for (const d of domains) {
     if (isLocal(d.name)) continue;
+    const enabled = d.routes.filter((r) => r.enabled);
+    if (d.certMode === 'HTTP_PER_HOST' && enabled.length === 0) continue; // no route = no router on the Master = nothing to serve
     const names = d.certMode === 'HTTP_PER_HOST'
-      ? valid(d.routes.filter((r) => r.enabled).map((r) => hostOf(r.subdomain, d.name)))
-      : valid([d.name, `*.${d.name}`]);
+      ? valid(perHostTargets({ name: d.name, routes: enabled }).hosts)
+      : valid([d.name, `*.${d.name}`, ...(d.wildcardSans ?? [])]);
     if (names?.length) out.push({ names, challenge: d.certMode === 'HTTP_PER_HOST' ? 'HTTP01' : 'DNS01' });
   }
   return out;
@@ -54,7 +61,7 @@ export async function masterPerimeterPlan(filesMode: boolean = true): Promise<Pl
     where: filesMode
       ? { traefik: { OR: [{ role: 'MASTER' }, { parent: { role: 'MASTER' } }] }, NOT: { ...TERMINATED_BY_DISPATCHER_WHERE, dispatcherCustody: 'ISOLATED' } }
       : CENTRAL_DISPATCHER_WHERE,
-    select: { name: true, certMode: true, routes: { select: { subdomain: true, enabled: true } } },
+    select: { name: true, certMode: true, wildcardSans: true, routes: { select: { subdomain: true, enabled: true } } },
   });
   return planFromDomains(domains);
 }

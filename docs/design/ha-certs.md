@@ -305,7 +305,11 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
 2. Mettre de côté `acme*.json` et `traefik.yml` du Master (ils ne sont jamais supprimés par CD).
 3. Déployer l'image ; dans le `.env` versionné : `EXP02_WILDCARD_ISSUER=1`,
    `CERTS_ACME_DIRECTORY=production` (sinon les certificats importés, de l'annuaire production,
-   ne sont ni servis ni renouvelés).
+   ne sont ni servis ni renouvelés). Garde (lot C1) : `import --apply` et `issue-missing` refusent
+   des certificats d'un autre annuaire, ou STAGING là où la production est attendue (`acmeServer`
+   du Master en production, ou certificats production stockés) ; `issue-missing --allow-staging`
+   pour un banc. Mode fichiers avec l'émetteur coupé : alerte au démarrage puis chaque jour (log +
+   notification « renouvellement échoué ») — rien ne renouvellerait les certificats servis.
 4. `status` puis `import` (à blanc) : vérifier la liste, les `skipped` et `inRenewalWindow`.
 5. `import --apply` puis `status` : `uncovered` doit être vide (sinon `issue-missing`).
 6. `enable` (refusé si un nom du périmètre n'est pas couvert) : le Master sert les fichiers à chaud.
@@ -314,7 +318,12 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
 8. Vérifs : chaque domaine en HTTPS avec le **bon** certificat (jamais `TRAEFIK DEFAULT CERT`), un
    SNI inconnu reçoit le certificat par défaut, `GET /.well-known/acme-challenge/x` sur `:80`
    répond `Not found` **de CD**, `docker inspect` du Master sans `/letsencrypt` ni `OVH_*`.
-9. Pépin : `disable` + recréation (l'ancien `acme.json` est resté en place), ou restaurer le snapshot.
+   `status` → `renewalFailing` vide (sinon `lastError` / `renewFailures` disent pourquoi).
+9. Pépin : `disable` (repasse en TRAEFIK_ACME **puis recrée le Master** et régénère ; l'ancien
+   `acme.json` est resté en place), ou restaurer le snapshot. Pas de trou : tant que le conteneur
+   en marche porte l'étiquette `centraldispatch.tls-source=CD_FILES`, `tls.yml` et les routers
+   `tls: {}` restent servis ; ils ne partent qu'après la recréation. **HA active : `masterHa disable`
+   d'abord** (le garde-fou HA de `disable` est le lot C4).
 
 ## 11. Activer la HA une machine (étape 3) — après l'étape 2
 

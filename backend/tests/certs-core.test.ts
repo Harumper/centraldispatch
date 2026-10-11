@@ -135,4 +135,14 @@ describe('the plan from the CD domains', () => {
       { names: ['api.status.example.test', 'status.example.test'], challenge: 'HTTP01' },
     ]);
   });
+  it('lot C1: the names Traefik serves — apex always, never a wildcard route over HTTP-01, wildcardSans in the DNS-01 set', () => {
+    const plan = planFromDomains([
+      { name: 'web.example.test', certMode: 'HTTP_PER_HOST', routes: [{ subdomain: 'app', enabled: true }, { subdomain: '*', enabled: true }, { subdomain: '*.api', enabled: true }] },
+      { name: 'lab.example.test', certMode: 'DNS_WILDCARD', wildcardSans: ['*.phd.lab.example.test'], routes: [] },
+    ], () => false);
+    expect(plan).toEqual([
+      { names: ['app.web.example.test', 'web.example.test'], challenge: 'HTTP01' }, // no `*.web…` (HTTP-01 cannot validate it: endless failures before)
+      { names: ['*.lab.example.test', '*.phd.lab.example.test', 'lab.example.test'], challenge: 'DNS01' },
+    ]);
+  });
 });

@@ -17,6 +17,10 @@ import { prismaHttp01Port } from './http01.js';
 import { refreshMasterTls } from './master/masterTls.js';
 import { refreshDispatcherTls } from '../traefik/dispatcherTls/refresh.js';
 import { certAgentHooks } from '../../eeRegistry.js';
+import { withIssuanceLock } from './issuanceLock.js';
+
+/** A certificate stored while a request waited counts as fresh when it is valid this much longer. */
+const FRESH_FOR_MS = 30 * 86_400_000;
 
 export interface IssueRequest { names: string[]; challenge?: Challenge; custody?: Custody; consumerId?: string | null }
 /** Injectable for tests and the Pebble bench (the ports) — production passes nothing. */
@@ -24,13 +28,30 @@ export interface IssuanceDeps { ports?: Partial<IssuerPorts>; directory?: string
 
 export interface IssuedSummary { id: string; names: string[]; directory: string; custody: string; fingerprint: string; notAfter: Date }
 
+const summary = (row: { id: string; names: string[]; directory: string; custody: string; fingerprint: string; notAfter: Date }): IssuedSummary =>
+  ({ id: row.id, names: row.names, directory: row.directory, custody: row.custody, fingerprint: row.fingerprint, notAfter: row.notAfter });
+
+/** Serialized (issuanceLock.ts) and idempotent: a set issued by another caller while this one waited is returned, not re-issued. */
 export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}): Promise<IssuedSummary> {
   if (!issuerEnabled()) throw new IssuerDisabledError();
   const directory = deps.directory ?? acmeDirectory();
   const names = normalizeNames(req.names);
   const nameKey = nameKeyOf(names);
-  const challenge: Challenge = req.challenge ?? 'DNS01';
   const custody: Custody = req.custody ?? 'CENTRAL';
+  const queuedAt = new Date();
+  return withIssuanceLock(async () => {
+    const fresh = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory: { nameKey, directory } } });
+    if (fresh && fresh.updatedAt >= queuedAt && fresh.custody === custody && fresh.notAfter > new Date(Date.now() + FRESH_FOR_MS)) {
+      console.log(`[Certs] ${nameKey} was issued while this request waited — reused, not re-issued`);
+      return summary(fresh);
+    }
+    return issueLocked(req, deps, { directory, names, nameKey, custody });
+  });
+}
+
+async function issueLocked(req: IssueRequest, deps: IssuanceDeps, k: { directory: string; names: string[]; nameKey: string; custody: Custody }): Promise<IssuedSummary> {
+  const { directory, names, nameKey, custody } = k;
+  const challenge: Challenge = req.challenge ?? 'DNS01';
   const consumerId = req.consumerId ?? null;
   const known = (await prisma.domain.findMany({ select: { name: true } })).map((d) => d.name);
   const baseDomain = baseDomainOf(names, known);
@@ -61,5 +82,5 @@ export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}):
   await refreshDispatcherTls().catch((e) => console.error('[Certs] Dispatcher refresh failed:', (e as Error).message)); // lot 5: CENTRAL Dispatchers
   if (consumerId && custody === 'CENTRAL') await certAgentHooks()?.certificateStored(consumerId).catch((e) => console.error('[Certs] agent push failed:', (e as Error).message)); // lot 6b
   console.log(`[Certs] issued ${nameKey} (${challenge}, ${custody}) until ${row.notAfter.toISOString()} — ${directory}`);
-  return { id: row.id, names: row.names, directory: row.directory, custody: row.custody, fingerprint: row.fingerprint, notAfter: row.notAfter };
+  return summary(row);
 }

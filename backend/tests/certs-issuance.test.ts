@@ -6,14 +6,21 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import { TEST_CERT_PEM, TEST_CERT_FINGERPRINT, TEST_CERT_NOT_AFTER, TEST_CERT_NOT_BEFORE } from './helpers/testCert.js';
 
-const state = { counts: { domain: 0, failed: 0, consumer: 0 }, logs: [] as Array<Record<string, unknown>>, saved: [] as Array<Record<string, unknown>> };
+const state = { counts: { domain: 0, failed: 0, consumer: 0 }, logs: [] as Array<Record<string, unknown>>, saved: [] as Array<Record<string, unknown>>, stored: null as Record<string, unknown> | null };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   domain: { findMany: async () => [{ name: 'example.test' }] },
   certIssuanceLog: {
     count: async ({ where }: { where: { ok?: boolean; consumerId?: string } }) => (where.consumerId ? state.counts.consumer : where.ok === false ? state.counts.failed : state.counts.domain),
     create: async ({ data }: { data: Record<string, unknown> }) => { state.logs.push(data); },
   },
-  issuedCertificate: { upsert: async ({ create }: { create: Record<string, unknown> }) => { state.saved.push(create); return { id: 'row-1', ...create }; } },
+  issuedCertificate: {
+    upsert: async ({ create }: { create: Record<string, unknown> }) => {
+      state.saved.push(create);
+      state.stored = { id: 'row-1', ...create, updatedAt: new Date(), notAfter: new Date(Date.now() + 89 * 86_400_000) }; // what the lock's idempotency check reads
+      return { id: 'row-1', ...create };
+    },
+    findUnique: async () => state.stored, // lot C1
+  },
 } }));
 const { issueAndStore } = await import('../src/services/certSocle/certIssuance.js');
 const { centralKey } = await import('../src/services/certSocle/certStore.js');
@@ -27,7 +34,7 @@ const acme = (fail = false) => ({
 const dns = { locate: async (id: string) => ({ record: id, fqdn: `_acme-challenge.${id.replace('*.', '')}`, zone: 'example.test', credentialId: 'c', via: 'hub' as const }), publish: async () => {}, cleanupAll: async () => {}, valuesPerNameserver: async () => [['ka-*.a.example.test', 'ka-a.example.test']] };
 const deps = (a = acme()) => ({ ports: { acme: a, dns }, directory: 'https://acme-staging-v02.api.letsencrypt.org/directory' });
 
-beforeEach(() => { process.env.EXP02_WILDCARD_ISSUER = '1'; state.counts = { domain: 0, failed: 0, consumer: 0 }; state.logs = []; state.saved = []; });
+beforeEach(() => { process.env.EXP02_WILDCARD_ISSUER = '1'; state.counts = { domain: 0, failed: 0, consumer: 0 }; state.logs = []; state.saved = []; state.stored = null; });
 afterEach(() => { delete process.env.EXP02_WILDCARD_ISSUER; });
 
 describe('issueAndStore', () => {
@@ -66,5 +73,12 @@ describe('issueAndStore', () => {
       expect(a.prepare).not.toHaveBeenCalled();
     }
     expect(state.logs).toEqual([]); // a refused attempt never reached Let's Encrypt: not counted
+  });
+  it('lot C1: concurrent requests for the same set are serialized — the second reuses what the first stored, ACME reached once', async () => {
+    const a = acme();
+    const [one, two] = await Promise.all([issueAndStore({ names: ['a.example.test'] }, deps(a)), issueAndStore({ names: ['a.example.test'] }, deps(a))]);
+    expect([a.prepare.mock.calls.length, state.saved.length, one.id, two.id]).toEqual([1, 1, 'row-1', 'row-1']);
+    await issueAndStore({ names: ['a.example.test'] }, deps(a)); // queued AFTER it was stored: a deliberate re-issue goes through
+    expect(a.prepare.mock.calls.length).toBe(2);
   });
 });

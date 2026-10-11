@@ -35,6 +35,27 @@ async function domainFor(name: string) {
   return rows.sort((a, b) => b.name.length - a.name.length)[0] ?? null;
 }
 
+/**
+ * Lot C1 — one tracked TXT, never fatal: an orphan whose credential is gone (deleted, deactivated —
+ * e.g. after a rotation of the OVH key) can no longer be deleted at the provider: it is forgotten,
+ * loudly (a stale TXT is harmless to ACME); a transient provider error keeps the row for the next run.
+ */
+async function cleanupRow(row: { id: string; credentialId: string | null; zone: string; fqdn: string | null; value: string }): Promise<void> {
+  const cred = await prisma.dnsCredential.findUnique({ where: { id: row.credentialId! } });
+  if (!cred || !cred.isActive) {
+    await prisma.acmeChallengeRecord.delete({ where: { id: row.id } }).catch(() => {});
+    console.warn(`[Certs] challenge TXT ${row.fqdn} forgotten: its DNS credential is gone or inactive (remove it at the provider if it lingers)`);
+    return;
+  }
+  try {
+    // Forget ONLY after the delete resolved: a transient provider error keeps the value for the next run.
+    await txtOpsFor(cred).deleteByValue(row.zone, row.fqdn!, row.value);
+    await prisma.acmeChallengeRecord.delete({ where: { id: row.id } });
+  } catch (e) {
+    console.warn(`[Certs] challenge TXT ${row.fqdn} not deleted yet (kept for the next run): ${(e as Error).message}`);
+  }
+}
+
 export async function buildDnsPort(): Promise<Dns01Port> {
   const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeCredentialId: true } });
   const zoneCache = new Map<string, Promise<string[]>>();
@@ -47,14 +68,14 @@ export async function buildDnsPort(): Promise<Dns01Port> {
       await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId } });
       await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
     },
-    async cleanupAll() {
+    async cleanupAll(opts = {}) {
       // The socle's own rows only: a broker consumer's in-flight TXT (consumerId set) is never purged here.
-      const rows = await prisma.acmeChallengeRecord.findMany({ where: { credentialId: { not: null }, fqdn: { not: null }, consumerId: null } });
-      for (const row of rows) {
-        // Forget ONLY after the delete resolved: a transient provider error keeps the value for the next run.
-        await txtOpsFor(await credential(row.credentialId!)).deleteByValue(row.zone, row.fqdn!, row.value);
-        await prisma.acmeChallengeRecord.delete({ where: { id: row.id } });
-      }
+      const rows = await prisma.acmeChallengeRecord.findMany({ where: {
+        credentialId: { not: null }, fqdn: { not: null }, consumerId: null,
+        ...(opts.values ? { value: { in: opts.values } } : {}),
+        ...(opts.olderThanMs !== undefined ? { createdAt: { lt: new Date(Date.now() - opts.olderThanMs) } } : {}),
+      } });
+      for (const row of rows) await cleanupRow(row);
     },
     async valuesPerNameserver(fqdn: string, zone: string) {
       const hosts = await resolver.resolveNs(zone);
