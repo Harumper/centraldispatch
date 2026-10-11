@@ -295,11 +295,43 @@ l'atteignent en interne ; les backends **distants sans VPN** doivent l'atteindre
 et `AGENT_SERVER_NAMES` doivent alors nommer l'adresse réellement composée par les agents. Rien n'est
 publié par défaut ; à décider et documenter dans le runbook de bascule, pas dans le code.
 
+### Lot CM — le cert-manager, conteneur dédié (cœur, avant la bascule)
+
+Le moteur de certificats quitte le processus API : conteneur **`cd-certs`** (image de l'API, rôle
+`CD_ROLE=cert-manager`, `src/certManager/main.ts`), créé par l'API au démarrage — même patron que
+`‹master›-errors`, sans ses deux pièges :
+- **image d'abord** (tirée si absente) avant de toucher un conteneur ; jamais de suppression avant que
+  le remplaçant puisse être créé ;
+- **dérive signalée, jamais corrigée automatiquement** (empreinte de spec ≠ : nouvelle image, réglage
+  changé) — `CertManagerState.driftReason`, UI, `certsMaster status` ; le geste explicite
+  (`certsMaster cert-manager-recreate` ou bouton UI) démarre le nouveau conteneur **avant** de retirer
+  l'ancien, puis le renomme.
+
+Ce qu'il fait (le **renouveleur unique** — le verrou C1 reste, défense en profondeur) : planificateur
+03:17 + rattrapage 15 min, jobs, HTTP-01 (`:3100`, alias `cd-certs` sur `cd-acme-*` : le routeur `:80`
+ACME du Master pointe désormais vers lui), écriture de `/certs/cd` et de `tls.yml` (réconciliation
+60 s + job `SYNC_TLS`), santé (`GET /health` + battement 30 s dans `cert_manager_state` : certificats
+gérés, servis par Master, prochaine échéance, échecs, file). Il n'a **pas** de socket Docker : la
+source TLS en vigueur d'un Master est lue dans le marqueur `tls-source` écrit à la création du conteneur
+(à côté de `traefik.yml`, jamais monté dans Traefik ; rétro-rempli depuis l'étiquette au démarrage de
+l'API) ; inconnue (conteneur plus ancien que les deux) → rien n'est retiré.
+
+L'API n'exécute plus le moteur : aucun planificateur de certificats, `issueAndStore` devient un job
+`ISSUE` attendu (l'émission centrale des agents passe par là sans toucher `ee/`), la génération de
+config demande un `SYNC_TLS`, `certsMaster issue-missing` / `enable` / `disable` écrivent des jobs et
+les attendent (`enable` refusé si `cd-certs` ne bat pas). Elle **lit** (`/api/cert-manager`, section
+« Cert-manager » des réglages) et **suit** : certificat CENTRAL stocké → Dispatchers régénérés + poussée
+agent (Docker et le canal agent restent dans l'API) ; `cd-certs` nécessaire mais muet → alerte.
+Brokeur (lot 4) et canal agent (lot 6) restent dans l'API. **Inerte** émetteur coupé : ni planification
+ni émission ; il garde seulement les fichiers des Masters alignés sur le mode en vigueur (un rollback doit
+aboutir). `CERT_ENGINE=local` garde le moteur en processus (suites de tests ; installation sans Docker).
+
 ## 10. Runbook de bascule prod (étape 2) — gaté
 
 **Ne pas exécuter avant** : (a) le socle prouvé contre le **vrai OVH en Let's Encrypt staging** ;
 (b) un **snapshot** de la machine. Commandes dans le conteneur API :
-`node dist/cli/certsMaster.js <commande>`.
+`node dist/cli/certsMaster.js <commande>`. Lot CM : `status` → `certManager.alive` et `active` vrais,
+`drift` nul (sinon `cert-manager-recreate`) — c'est `cd-certs` qui émet, écrit `tls.yml` et renouvelle.
 
 1. **Snapshot** de la machine (rollback complet).
 2. Mettre de côté `acme*.json` et `traefik.yml` du Master (ils ne sont jamais supprimés par CD).
@@ -317,7 +349,8 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
    ça Traefik et CD pourraient renouveler en parallèle, et le HTTP-01 de CD n'aboutit pas.
 8. Vérifs : chaque domaine en HTTPS avec le **bon** certificat (jamais `TRAEFIK DEFAULT CERT`), un
    SNI inconnu reçoit le certificat par défaut, `GET /.well-known/acme-challenge/x` sur `:80`
-   répond `Not found` **de CD**, `docker inspect` du Master sans `/letsencrypt` ni `OVH_*`.
+   répond `Not found` **du cert-manager** (en-têtes `Cache-Control: no-store` + `nosniff`), `docker
+   inspect` du Master sans `/letsencrypt` ni `OVH_*`.
    `status` → `renewalFailing` vide (sinon `lastError` / `renewFailures` disent pourquoi).
 9. Pépin : `disable` (repasse en TRAEFIK_ACME **puis recrée le Master** et régénère ; l'ancien
    `acme.json` est resté en place), ou restaurer le snapshot. Pas de trou : tant que le conteneur

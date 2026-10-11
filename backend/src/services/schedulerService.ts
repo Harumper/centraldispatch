@@ -15,6 +15,8 @@ import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
 import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runCertSweep } from './scheduler/certSweep.js';
 import { applyCertRenewalSchedule, stopCertRenewal, startFilesModeAlert } from './scheduler/certRenewalTask.js';
+import { engineLocal } from './certManager/role.js';
+import { startCertFollower, stopCertFollower } from './certManager/certFollower.js';
 
 let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
 let backupTask: ReturnType<typeof cron.schedule> | null = null;
@@ -105,9 +107,12 @@ export async function initScheduler(): Promise<void> {
   // Container update check - schedule loaded from database
   await initContainerUpdateTask();
 
-  // Certificate socle: daily renewal, only with the issuer flag on.
-  applyCertRenewalSchedule();
-  startFilesModeAlert().catch((e) => console.error('[Certs] files-mode check failed:', (e as Error).message)); // lot C1
+  // Certificate socle — lot CM: the cert-manager container runs the renewal; the API only follows it
+  // (Dispatchers, agents, liveness). CERT_ENGINE=local (no Docker) keeps the C1 in-process schedule.
+  if (engineLocal()) {
+    applyCertRenewalSchedule();
+    startFilesModeAlert().catch((e) => console.error('[Certs] files-mode check failed:', (e as Error).message)); // lot C1
+  } else startCertFollower();
 
   console.log('Scheduler initialized');
 }
@@ -184,6 +189,7 @@ export function stopScheduler(): void {
   }
   stopLocalDnsMonitor();
   stopCertRenewal();
+  stopCertFollower();
   stopCertSweep();
   console.log('Scheduler stopped');
 }

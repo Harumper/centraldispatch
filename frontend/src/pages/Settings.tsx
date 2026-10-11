@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
+import CertManagerSection from './settings/certManager/CertManagerSection';
 import ContainerUpdatesSection from './settings/ContainerUpdatesSection';
 import ImportExportSection from './settings/ImportExportSection';
 import SnapshotsSection from './settings/SnapshotsSection';
@@ -84,6 +85,7 @@ export default function Settings() {
         {activeTab === 'certificates' && (
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <AcmeSection />
+            <CertManagerSection />
             <MaintenanceSection groups={['certs']} />
           </div>
         )}

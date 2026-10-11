@@ -1,0 +1,95 @@
+/**
+ * Lot CM — the cd-certs container, provisioned by the API without the error-pages traps:
+ *  - spec (pure): the API's image, CD_ROLE, only the env it needs (no session secret), the instances
+ *    and certs mounts (+ dev source), NO Docker socket, no port, capabilities dropped, a stable hash
+ *    whatever order `docker inspect` lists the mounts in;
+ *  - ensure: image FIRST (pulled before any container is touched); missing → created; drift →
+ *    REPORTED, nothing removed; recreate → the new container runs BEFORE the old one is removed.
+ */
+import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
+import os from 'node:os';
+
+const drift: Array<string | null> = [];
+jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
+  certManagerState: { upsert: async ({ update }: { update: { driftReason: string | null } }) => { drift.push(update.driftReason); } },
+} }));
+let found: Record<string, unknown> | null = null;
+jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: {}, findContainerByName: async () => found }));
+const { buildCertManagerSpec, SPEC_LABEL } = await import('../src/services/certManager/certManagerSpec.js');
+const { ensureCertManager, recreateCertManager } = await import('../src/services/certManager/certManagerContainer.js');
+
+const mounts = [
+  { Type: 'volume', Name: 'traefik_manager_instances', Destination: '/app/traefik-instances' },
+  { Type: 'bind', Source: '/srv/cd/certs', Destination: '/app/certs' },
+  { Type: 'bind', Source: '/var/run/docker.sock', Destination: '/var/run/docker.sock' },
+  { Type: 'volume', Name: 'vpn', Destination: '/app/vpn' },
+];
+const self = (over: Record<string, unknown> = {}) => ({
+  image: 'sha256:abc', env: { DATABASE_URL: 'postgresql://x', ENCRYPTION_KEY: 'k', SESSION_SECRET: 'never', EXP02_WILDCARD_ISSUER: '1', CERTS_DIR: '/app/certs' },
+  mounts, networks: ['traefik_manager_net', 'cd-acme-master'], hasDist: true, ...over,
+});
+
+describe('lot CM — cd-certs spec (pure)', () => {
+  it('the API image, its role, only the env it needs, instances + certs mounts — no Docker socket, no port', () => {
+    const s = buildCertManagerSpec(self());
+    expect([s.name, s.Image, s.Entrypoint]).toEqual(['cd-certs', 'sha256:abc', ['node', 'dist/certManager/main.js']]);
+    expect(s.Env).toEqual(['DATABASE_URL=postgresql://x', 'ENCRYPTION_KEY=k', 'EXP02_WILDCARD_ISSUER=1', 'CERTS_DIR=/app/certs', 'CD_ROLE=cert-manager', 'HOME=/tmp']);
+    expect(s.HostConfig!.Mounts!.map((m) => m.Target)).toEqual(['/app/certs', '/app/traefik-instances']);
+    expect(JSON.stringify(s)).not.toContain('docker.sock');
+    expect([s.HostConfig!.PortBindings, s.ExposedPorts, s.HostConfig!.NetworkMode]).toEqual([undefined, undefined, 'traefik_manager_net']);
+    expect([s.HostConfig!.CapDrop, s.HostConfig!.ReadonlyRootfs, s.HostConfig!.Privileged]).toEqual([['ALL'], true, undefined]);
+  });
+  it('dev (no dist): tsx on the source bind mount and node_modules', () => {
+    const dev = buildCertManagerSpec(self({ hasDist: false, mounts: [...mounts, { Type: 'bind', Source: '/home/x/backend', Destination: '/app' }, { Type: 'volume', Name: 'nm', Destination: '/app/node_modules' }] }));
+    expect(dev.Entrypoint).toEqual(['npx', 'tsx', 'src/certManager/main.ts']);
+    expect(dev.HostConfig!.Mounts!.map((m) => m.Target)).toEqual(['/app', '/app/certs', '/app/node_modules', '/app/traefik-instances']);
+  });
+  it('the spec hash does not depend on the order `docker inspect` lists the mounts in', () => {
+    expect(buildCertManagerSpec(self({ mounts: [...mounts].reverse() })).Labels![SPEC_LABEL]).toBe(buildCertManagerSpec(self()).Labels![SPEC_LABEL]);
+  });
+});
+
+function fakeDocker(opts: { imagePresent: boolean }) {
+  const calls: string[] = [];
+  const container = (id: string) => ({ id, start: async () => { calls.push(`start:${id}`); }, stop: async () => { calls.push(`stop:${id}`); }, remove: async () => { calls.push(`remove:${id}`); }, rename: async ({ name }: { name: string }) => { calls.push(`rename:${id}->${name}`); } });
+  const client = {
+    getContainer: (id: string) => (id === os.hostname() // the API inspecting itself
+      ? { inspect: async () => ({ Image: 'sha256:abc', Config: { Image: 'cd/api:1', Env: ['DATABASE_URL=postgresql://x'], User: '' }, Mounts: mounts, NetworkSettings: { Networks: { traefik_manager_net: {} } } }) }
+      : container(id)),
+    getImage: () => ({ inspect: async () => { if (!opts.imagePresent) throw new Error('no such image'); return {}; } }),
+    pull: (tag: string, cb: (e: null, s: unknown) => void) => { calls.push(`pull:${tag}`); opts.imagePresent = true; cb(null, {}); },
+    modem: { followProgress: (_s: unknown, done: (e: null) => void) => done(null) },
+    createContainer: async (spec: { name: string }) => { calls.push(`create:${spec.name}`); return container(spec.name); },
+    getNetwork: () => ({ connect: async () => {} }),
+  };
+  return { client: client as never, calls };
+}
+beforeEach(() => { drift.length = 0; found = null; delete process.env.CERT_ENGINE; });
+afterEach(() => { process.env.CERT_ENGINE = 'local'; });
+
+describe('lot CM — cd-certs provisioning', () => {
+  it('missing image → pulled FIRST, then created and started', async () => {
+    const d = fakeDocker({ imagePresent: false });
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'created' });
+    expect(d.calls).toEqual(['pull:cd/api:1', 'create:cd-certs', 'start:cd-certs']);
+  });
+  it('drift → reported (state + log), nothing removed nor recreated', async () => {
+    found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: 'stale' } };
+    const d = fakeDocker({ imagePresent: true });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await ensureCertManager(d.client)).action).toBe('drift');
+    expect([d.calls, drift[0]]).toEqual([[], expect.stringMatching(/differs from its spec/)]);
+    warn.mockRestore();
+  });
+  it('recreate: the new container runs BEFORE the old one is stopped and removed', async () => {
+    found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: 'stale' } };
+    const d = fakeDocker({ imagePresent: true });
+    await recreateCertManager(d.client);
+    expect(d.calls).toEqual(['create:cd-certs-next', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
+    expect(drift).toEqual([null]);
+  });
+  it('CERT_ENGINE=local (the engine in the API) → never provisioned', async () => {
+    process.env.CERT_ENGINE = 'local';
+    expect(await ensureCertManager(fakeDocker({ imagePresent: true }).client)).toEqual({ action: 'disabled' });
+  });
+});

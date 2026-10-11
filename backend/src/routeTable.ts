@@ -19,6 +19,7 @@ import serviceRoutes from './routes/services.js';
 import backendRoutes from './routes/backends.js';
 import dynhostRoutes from './routes/dynhost.js';
 import certificateRoutes from './routes/certificates.js';
+import certManagerRoutes from './routes/certManager.js';
 import importRoutes from './routes/import.js';
 import middlewareRoutes from './routes/middlewares.js';
 import canvasRoutes from './routes/canvas.js';
@@ -68,6 +69,7 @@ export const PROTECTED_MOUNTS: Mount[] = [
   { prefix: '/api/backends', router: backendRoutes },
   { prefix: '/api/dynhost', router: dynhostRoutes },
   { prefix: '/api/certificates', router: certificateRoutes },
+  { prefix: '/api/cert-manager', router: certManagerRoutes },
   { prefix: '/api/import', router: importRoutes },
   { prefix: '/api/middlewares', router: middlewareRoutes },
   { prefix: '/api/canvas', router: canvasRoutes },

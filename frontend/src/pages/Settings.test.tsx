@@ -9,6 +9,7 @@ import Settings from './Settings';
 const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <div data-testid={id} /> }) }));
 vi.mock('./settings/GeneralTab', () => stub('general'));
 vi.mock('./settings/AcmeSection', () => stub('acme'));
+vi.mock('./settings/certManager/CertManagerSection', () => stub('cert-manager'));
 vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
 vi.mock('./settings/LocalZonesSection', () => stub('local-zones'));
 vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
@@ -35,11 +36,12 @@ describe('Settings composition', () => {
     expect(screen.queryByTestId('prometheus')).toBeNull();
   });
 
-  it('Certificates = ACME only; DNS = Technitium settings + split-DNS surveillance + Technitium link', async () => {
+  it('Certificates = ACME + the cert-manager (lot CM); DNS = Technitium settings + split-DNS surveillance + Technitium link', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Settings /></MemoryRouter>);
     await user.click(tab('certificates'));
     expect(screen.getByTestId('acme')).toBeInTheDocument();
+    expect(screen.getByTestId('cert-manager')).toBeInTheDocument();
     expect(screen.getByTestId('maintenance-certs')).toBeInTheDocument(); // Lot 4: sweep settings live with the certificates
     expect(screen.queryByTestId('dns-settings')).toBeNull();
     expect(screen.queryByTestId('maintenance-localDns')).toBeNull();
@@ -50,6 +52,7 @@ describe('Settings composition', () => {
     expect(screen.getByTestId('local-zones')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /dnsTab\.technitiumUi/ })).toHaveAttribute('href', expect.stringContaining(':23080'));
     expect(screen.queryByTestId('acme')).toBeNull();
+    expect(screen.queryByTestId('cert-manager')).toBeNull();
   });
 
   it('themed tabs: Data = import/export + snapshots + backups/logs; Auth = Keycloak + emergency; Containers = updates + image; Monitoring = Prometheus + Globalping + health', async () => {

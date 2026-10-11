@@ -9,6 +9,7 @@ import api from './httpClient';
 
 export default api;
 export { traefikApi } from './traefikApi';
+export { certManagerApi } from './certManagerApi';
 
 // API functions
 export const domainApi = {

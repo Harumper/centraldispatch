@@ -16,6 +16,7 @@ import { dockerPortConfig } from './portBindings.js';
 import { buildDnsEnvVars } from './dnsEnvVars.js';
 import { TRAEFIK_RUN_UID, TRAEFIK_RUN_GID, type CredentialContext, type InstanceForDeploy } from './composeGenerator.js';
 import { masterHaHooks } from '../../eeRegistry.js';
+import { TLS_SOURCE_MARKER } from '../certSocle/master/masterTls.js';
 
 /**
  * Ensure an image is present locally, pulling it if missing. Without this,
@@ -117,6 +118,8 @@ export async function createContainer(
   await ensureImagePulled(image);
 
   const container: Docker.Container = await docker.createContainer(containerConfig);
+  // lot CM: the same fact as the label, readable by the cert-manager (no Docker access) — written once the container exists
+  if (instance.role === 'MASTER') await fs.writeFile(path.join(configPath, TLS_SOURCE_MARKER), `${Labels[TLS_SOURCE_LABEL]}\n`);
 
   // A2: multi-homing. Docker accepts ONE network at create (NetworkMode); attach
   // the remaining validated networks BEFORE start so DNS-by-name is ready at boot.

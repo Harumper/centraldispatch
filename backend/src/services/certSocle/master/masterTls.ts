@@ -4,6 +4,7 @@
  * config generation: the dynamic config transform (routers `tls: {}` + the ACME router) and the
  * tls.yml next to generated.yml. With TRAEFIK_ACME (the default) both are no-ops, and tls.yml and
  * the materialized key copies are removed — the Master issues through its own ACME as before.
+ * Lot CM: only the cert-manager writes tls.yml and /certs; elsewhere a SYNC_TLS job is queued.
  */
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -15,11 +16,31 @@ import { CONFIG_BASE_PATH, findContainerByName } from '../../traefik/dockerClien
 import { applyFileTls, buildTlsFile } from './fileTls.js';
 import { materializeCertFiles, clearCertFiles, MASTER_CERTS_DIR, type MaterializeScope } from './certFiles.js';
 import { CENTRAL_DISPATCHER_WHERE } from '../../traefik/dispatcherTls/termination.js';
+import { engineLocal, CERT_MANAGER_PORT } from '../../certManager/role.js';
+import { requestTlsSync } from '../../certManager/certJobs.js';
 
 type Settings = { masterTlsSource?: string | null; acmeDelegationZone?: string | null } | null | undefined;
 type InstanceLike = { role: string; entryPoints?: Array<{ name: string; routingMode: string; transport?: string | null }> | null };
 
-const apiPort = () => Number(process.env.INTERNAL_PORT || 3000);
+/** Lot CM — next to traefik.yml (never mounted into Traefik): the mode the container was created in, readable without Docker. */
+export const TLS_SOURCE_MARKER = 'tls-source';
+export type TlsSourceInEffect = 'CD_FILES' | 'TRAEFIK_ACME' | 'ABSENT' | null;
+
+/**
+ * What the running Master serves from: its label (Docker reachable — the API), else the marker file
+ * written at its creation (the cert-manager has no Docker access); 'ABSENT' = no container; null =
+ * unknown (a container older than both) — then nothing is removed.
+ */
+export async function tlsSourceInEffect(containerName: string): Promise<TlsSourceInEffect> {
+  const known = (v: unknown): TlsSourceInEffect => (v === 'CD_FILES' || v === 'TRAEFIK_ACME' ? v : null);
+  let viaDocker: TlsSourceInEffect | undefined;
+  try {
+    const c = await findContainerByName(containerName);
+    viaDocker = c ? known(c.Labels?.[TLS_SOURCE_LABEL]) : 'ABSENT';
+  } catch { viaDocker = undefined; } // no Docker access
+  if (viaDocker) return viaDocker;
+  return known((await fs.readFile(path.join(CONFIG_BASE_PATH, containerName, TLS_SOURCE_MARKER), 'utf8').catch(() => '')).trim());
+}
 
 /**
  * Lot C1 — the TLS source IN EFFECT for a Master's dynamic config and tls.yml: files as soon as the
@@ -29,15 +50,14 @@ const apiPort = () => Number(process.env.INTERNAL_PORT || 3000);
  */
 export async function inEffect(containerName: string, settings: Settings): Promise<Settings> {
   if (settings?.masterTlsSource === 'CD_FILES') return settings;
-  const running = await findContainerByName(containerName).catch(() => null);
-  return running?.Labels?.[TLS_SOURCE_LABEL] === 'CD_FILES' ? { ...(settings ?? {}), masterTlsSource: 'CD_FILES' } : settings;
+  return (await tlsSourceInEffect(containerName)) === 'CD_FILES' ? { ...(settings ?? {}), masterTlsSource: 'CD_FILES' } : settings;
 }
 
 /** The dynamic config of a Master in files mode; unchanged otherwise. */
 export function withMasterFileTls<T extends object>(config: T, instance: InstanceLike, settings: Settings): T {
   if (!masterServesFiles(instance, settings)) return config;
   const eps = (instance.entryPoints ?? []).filter((e) => e.routingMode === 'HTTP' && e.transport !== 'UDP').map((e) => e.name);
-  return applyFileTls(config as never, eps.length ? eps : ['web'], apiPort()) as T;
+  return applyFileTls(config as never, eps.length ? eps : ['web'], CERT_MANAGER_PORT) as T;
 }
 
 /** Lot 5: a certificate whose names all belong to Dispatcher-terminated CENTRAL domains is that Dispatcher's — never on the Master. */
@@ -47,20 +67,41 @@ async function masterScope(): Promise<MaterializeScope> {
   return { mount: MASTER_CERTS_DIR, select: (names) => !dispatcherOnly(names) };
 }
 
+const unknownWarned = new Set<string>();
+
 /** tls.yml in a Master's dynamic directory — written BEFORE generated.yml by the caller. */
 export async function syncMasterTlsFile(dynDir: string, configured: Settings): Promise<void> {
   const file = path.join(dynDir, 'tls.yml');
-  const settings = await inEffect(path.basename(path.dirname(dynDir)), configured); // lot C1: kept until the Master is recreated
-  if (settings?.masterTlsSource !== 'CD_FILES') { await fs.rm(file, { force: true }); await clearCertFiles(); return; }
+  const source = configured?.masterTlsSource === 'CD_FILES' ? 'CD_FILES' : await tlsSourceInEffect(path.basename(path.dirname(dynDir))); // lot C1: kept until the Master is recreated
+  if (source === null) { // a container older than its label and marker: never touched blindly (warned once)
+    if (!unknownWarned.has(file)) console.warn(`[Certs] ${file}: TLS source in effect unknown (container predates its label) — left as is until the Master is recreated`);
+    unknownWarned.add(file); return;
+  }
+  if (source !== 'CD_FILES') { await fs.rm(file, { force: true }); await clearCertFiles(); return; }
   const { served, prune } = await materializeCertFiles(undefined, undefined, await masterScope());
-  await writeIfChanged(file, yaml.dump(buildTlsFile(served, settings.acmeDelegationZone ?? null)));
+  await writeIfChanged(file, yaml.dump(buildTlsFile(served, configured?.acmeDelegationZone ?? null)));
   await prune();
+}
+
+/** The config generation's step: in-process with a local engine, else a SYNC_TLS job for the cert-manager (lot CM). */
+export async function syncOrRequestMasterTls(dynDir: string, configured: Settings): Promise<void> {
+  if (engineLocal()) return syncMasterTlsFile(dynDir, configured);
+  await requestTlsSync().catch((e) => console.error('[Certs] SYNC_TLS not queued:', (e as Error).message));
+}
+
+/** Every Master's tls.yml and /certs follow the database and the mode in effect (the cert-manager's SYNC_TLS and reconcile). */
+export async function syncAllMasterTls(): Promise<number> {
+  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true, acmeDelegationZone: true } });
+  const masters = await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { containerName: true } });
+  for (const m of masters) await syncMasterTlsFile(path.join(CONFIG_BASE_PATH, m.containerName, 'dynamic'), settings);
+  return masters.length;
 }
 
 /** After a certificate is stored (issuance, renewal, import): every Master's tls.yml follows (files mode only). */
 export async function refreshMasterTls(): Promise<number> {
   const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true, acmeDelegationZone: true } });
   if (settings?.masterTlsSource !== 'CD_FILES') return 0;
+  if (!engineLocal()) { await requestTlsSync(); return 0; } // lot CM: the cert-manager writes /certs
   const masters = await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { containerName: true } });
   for (const m of masters) await syncMasterTlsFile(path.join(CONFIG_BASE_PATH, m.containerName, 'dynamic'), settings);
   return masters.length;

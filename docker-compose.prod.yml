@@ -132,6 +132,8 @@ services:
       # Certificate socle (off by default — see .env.example) and the optional agent module
       EXP02_WILDCARD_ISSUER: ${EXP02_WILDCARD_ISSUER:-}
       CERTS_ACME_DIRECTORY: ${CERTS_ACME_DIRECTORY:-staging}
+      # lot CM: the API creates the cd-certs container (certificate engine, inert with the issuer off)
+      CERT_MANAGER_AUTOPROVISION: ${CERT_MANAGER_AUTOPROVISION:-true}
       AGENT_ENABLED: ${AGENT_ENABLED:-false}
       AGENT_PORT: ${AGENT_PORT:-4245}
       AGENT_SERVER_NAMES: ${AGENT_SERVER_NAMES:-}

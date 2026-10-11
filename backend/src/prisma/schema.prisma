@@ -900,6 +900,52 @@ model CertIssuanceLog {
   @@index([consumerId, createdAt])
 }
 
+/// Lot CM — what the cert-manager container is asked to do. The API never runs the engine: it
+/// writes a job, the cert-manager (the single renewer) runs it and writes the outcome back.
+enum CertJobKind {
+  ISSUE          // payload: names, challenge, custody, consumerId
+  RENEW          // payload: certificateId — renew now, whatever its expiry
+  ISSUE_MISSING  // payload: max — the names of the perimeter no certificate covers
+  SYNC_TLS       // the Masters' /certs files and tls.yml follow the database (and the mode in effect)
+}
+
+enum CertJobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+model CertJob {
+  id          String        @id @default(uuid())
+  kind        CertJobKind
+  status      CertJobStatus @default(PENDING)
+  payload     Json?
+  result      Json?
+  error       String?
+  requestedBy String?       // user id, or "cli" / "system"
+  createdAt   DateTime      @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@map("cert_jobs")
+}
+
+/// Lot CM — the cert-manager's heartbeat and health summary (one row): alive, inert or not, what it
+/// manages, the next expiry, the last failures. Read by the API (UI, certsMaster status).
+model CertManagerState {
+  id          String   @id @default("default")
+  startedAt   DateTime
+  beatAt      DateTime
+  active      Boolean  @default(false) // false = inert (issuer off): nothing scheduled, no issuance
+  version     String?
+  summary     Json?
+  driftReason String?  // set by the API's provisioning: the running container differs from its spec
+
+  @@map("cert_manager_state")
+}
+
 /// HTTP-01 key authorizations CD answers on /.well-known/acme-challenge/<token> while an order runs.
 model AcmeHttpChallenge {
   token            String   @id

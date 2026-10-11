@@ -19,5 +19,6 @@ export default {
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   testMatch: ['**/tests/**/*.test.ts'],
+  setupFiles: ['<rootDir>/tests/setupEnv.ts'], // lot CM: the certificate engine in-process for the suites
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
 };

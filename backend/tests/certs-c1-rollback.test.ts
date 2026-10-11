@@ -10,15 +10,16 @@ import os from 'node:os';
 import path from 'node:path';
 
 const labels = new Map<string, Record<string, string>>();
+let noDocker = false; // lot CM: the cert-manager has no Docker access
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cd-c1-rollback-'));
 process.env.CERTS_DIR = path.join(base, 'certs');
 jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
   docker: {}, TRAEFIK_IMAGE: 'traefik:test', CONFIG_BASE_PATH: base, HOST_CONFIG_PATH: base, HOST_CERTS_PATH: base, LEGACY_FLAT_NETWORK: 'traefik_network',
   controlNetworkName: (n: string) => `cd-ctrl-${n}`, isExternal: () => false, ensureControlNetwork: async () => {}, connectContainerToNetwork: async () => {},
   disconnectContainerFromNetwork: async () => {}, removeNetworkIfExists: async () => {}, listNetworkContainerNames: async () => [],
-  findContainerByName: async (name: string) => (labels.has(name) ? { Labels: labels.get(name) } : null),
+  findContainerByName: async (name: string) => { if (noDocker) throw new Error('connect ENOENT /var/run/docker.sock'); return labels.has(name) ? { Labels: labels.get(name) } : null; },
 }));
-const { inEffect, syncMasterTlsFile } = await import('../src/services/certSocle/master/masterTls.js');
+const { inEffect, syncMasterTlsFile, tlsSourceInEffect, TLS_SOURCE_MARKER } = await import('../src/services/certSocle/master/masterTls.js');
 const { TLS_SOURCE_LABEL } = await import('../src/services/traefik/acmeEmitter.js');
 
 const ACME = { masterTlsSource: 'TRAEFIK_ACME' };
@@ -47,5 +48,22 @@ describe('lot C1 — the TLS source in effect follows the running Master', () =>
     const after = dynDir('traefik-old');
     await syncMasterTlsFile(after, ACME);
     expect(fs.existsSync(path.join(after, 'tls.yml'))).toBe(false);
+  });
+  it('lot CM — without Docker (the cert-manager), the marker written at creation decides; no marker → unknown → nothing removed', async () => {
+    noDocker = true;
+    try {
+      const old = dynDir('traefik-marked');
+      fs.writeFileSync(path.join(base, 'traefik-marked', TLS_SOURCE_MARKER), 'CD_FILES\n');
+      expect(await tlsSourceInEffect('traefik-marked')).toBe('CD_FILES');
+      fs.writeFileSync(path.join(base, 'traefik-marked', TLS_SOURCE_MARKER), 'TRAEFIK_ACME\n'); // recreated
+      await syncMasterTlsFile(old, ACME);
+      expect(fs.existsSync(path.join(old, 'tls.yml'))).toBe(false);
+      const legacy = dynDir('traefik-legacy'); // created before the label and the marker
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(await tlsSourceInEffect('traefik-legacy')).toBeNull();
+      await syncMasterTlsFile(legacy, ACME);
+      expect(fs.existsSync(path.join(legacy, 'tls.yml'))).toBe(true);
+      warn.mockRestore();
+    } finally { noDocker = false; }
   });
 });

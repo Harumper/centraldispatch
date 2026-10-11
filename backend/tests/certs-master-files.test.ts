@@ -9,7 +9,8 @@
 import { describe, it, expect, jest } from '@jest/globals';
 
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ resolveTraefikImage: async () => 'traefik:test', getSettings: async () => ({}), onSettingsChange: () => {} }));
-const { applyFileTls, buildTlsFile, pickDefault, ACME_ROUTER, ACME_ROUTER_PRIORITY, API_ALIAS } = await import('../src/services/certSocle/master/fileTls.js');
+const { applyFileTls, buildTlsFile, pickDefault, ACME_ROUTER, ACME_ROUTER_PRIORITY } = await import('../src/services/certSocle/master/fileTls.js');
+const { CERT_MANAGER_ALIAS, CERT_MANAGER_PORT } = await import('../src/services/certManager/role.js');
 const { withMasterFileTls } = await import('../src/services/certSocle/master/masterTls.js');
 const { WWW_REDIRECT_PRIORITY } = await import('../src/services/traefik/wwwRedirectGenerator.js');
 const { generateStaticConfig } = await import('../src/services/traefik/staticConfigGenerator.js');
@@ -43,14 +44,14 @@ describe('dynamic config of a Master in files mode', () => {
     expect(c.http.routers['status-https'].middlewares).toEqual(['lan-only']); // routing unchanged
     expect(c.tcp.routers.db.tls).toEqual({});
   });
-  it('the ACME router outranks EVERY generated router (www redirect, forceHttps, catch-all), on the HTTP entry points, no middleware, → CD', () => {
+  it('the ACME router outranks EVERY generated router (www redirect, forceHttps, catch-all), on the HTTP entry points, no middleware, → the cert-manager (lot CM)', () => {
     const c = withMasterFileTls(generated(), master, FILES) as ReturnType<typeof generated> & { http: { routers: Record<string, { priority?: number; middlewares?: string[]; entryPoints?: string[]; rule?: string }>; services: Record<string, unknown> } };
     const acme = c.http.routers[ACME_ROUTER];
     const others = Object.entries(c.http.routers).filter(([k]) => k !== ACME_ROUTER).map(([, r]) => r.priority ?? 0);
     expect(acme.priority).toBe(ACME_ROUTER_PRIORITY);
     expect(Math.max(...others)).toBeLessThan(ACME_ROUTER_PRIORITY);
     expect([acme.rule, acme.entryPoints, acme.middlewares]).toEqual(['PathPrefix(`/.well-known/acme-challenge/`)', ['web'], undefined]);
-    expect(c.http.services['cd-acme-challenge']).toEqual({ loadBalancer: { servers: [{ url: `http://${API_ALIAS}:3000` }], passHostHeader: true } });
+    expect(c.http.services['cd-acme-challenge']).toEqual({ loadBalancer: { servers: [{ url: `http://${CERT_MANAGER_ALIAS}:${CERT_MANAGER_PORT}` }], passHostHeader: true } });
   });
   it('TRAEFIK_ACME (default) or not a Master → unchanged, byte for byte', () => {
     expect(JSON.stringify(withMasterFileTls(generated(), master, ACME))).toBe(JSON.stringify(generated()));

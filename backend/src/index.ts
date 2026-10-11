@@ -249,6 +249,10 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // Initialize scheduled tasks (DynHost, etc.)
   await initScheduler();
 
+  // Lot CM: the cert-manager container (cd-certs, the certificate engine) — ensured, never replaced destructively
+  void import('./services/certManager/certManagerBootstrap.js').then(({ bootstrapCertManager }) => bootstrapCertManager())
+    .catch((error) => console.error('[CertManager] Start-up provisioning not run:', (error as Error).message));
+
   // Branded error pages on every deployed Master + its dispatchers — no manual edge redeploy (errorPagesBootstrap.ts)
   void Promise.all([import('./services/traefik/errorPagesBootstrap.js'), import('./services/traefikService.js')])
     .then(([{ reconcileErrorPagesOnStart }, { default: traefik }]) => reconcileErrorPagesOnStart({ build: (id) => traefik.buildConfigs(id), generate: (id) => traefik.generateConfig(id) }))
