@@ -13,7 +13,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 const { parseBasic, secretMatches, hashSecret, newSecret } = await import('../../src/ee/delegation/certBroker/consumerToken.js');
 const { inPerimeter } = await import('../../src/ee/delegation/certBroker/consumerService.js');
-const { txtValueOf } = await import('../../src/ee/delegation/certBroker/brokerService.js');
+const { txtValueOf, reportCertificate, MalformedError } = await import('../../src/ee/delegation/certBroker/brokerService.js');
+const { selfSignedLeaf } = await import('../helpers/testChain.js');
 const { parseProxySource } = await import('../../src/ee/delegation/certBroker/brokerVpnSocket.js');
 const { fromMachines, fromPendingPool, relayConnection } = await import('../../src/ee/vpn/enrollRelay.js');
 
@@ -32,6 +33,19 @@ describe('perimeter', () => {
   it('a perimeter domain, its subdomains, a wildcard of them — nothing else (no lookalike suffix)', () => {
     expect(['shop.example.com', 'api.shop.example.com', '*.shop.example.com', 'B.ORG.', 'x.y.b.org'].every((n) => inPerimeter(n, domains))).toBe(true);
     expect(['example.com', 'evilshop.example.com', 'shop.example.com.evil.net', 'notb.org', '*.example.com'].some((n) => inPerimeter(n, domains))).toBe(false);
+  });
+  it('lot C2: a sub-domain that is ANOTHER CD domain is not in the perimeter (most specific domain); nor a wildcard covering it', () => {
+    const all = ['shop.example.com', 'api.shop.example.com', 'b.org'];
+    expect(['api.shop.example.com', 'x.api.shop.example.com', '*.shop.example.com'].some((n) => inPerimeter(n, domains, all))).toBe(false);
+    expect(['www.shop.example.com', '*.b.org', 'shop.example.com'].every((n) => inPerimeter(n, domains, all))).toBe(true);
+  });
+});
+
+describe('lot C2 — reported certificate', () => {
+  it('a self-signed certificate is refused before anything is stored', async () => {
+    const pem = await selfSignedLeaf(['shop.example.com']);
+    await expect(reportCertificate({ id: 'c', name: 'c', custody: 'ISOLATED', domains: ['shop.example.com'] }, pem)).rejects.toThrow(MalformedError);
+    await expect(reportCertificate({ id: 'c', name: 'c', custody: 'ISOLATED', domains: ['shop.example.com'] }, pem)).rejects.toThrow(/self-signed/);
   });
 });
 

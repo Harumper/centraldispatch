@@ -35,7 +35,7 @@ const master = (domains: unknown[], childDomains: unknown[] = []) => ({
 });
 type Resolvers = Record<string, { acme: Record<string, unknown> }>;
 const resolvers = (inst: unknown) => (generateStaticConfig(inst as never, globalSettings as never) as { certificatesResolvers?: Resolvers }).certificatesResolvers;
-const ovhInjected = async (inst: { containerName: string }) => ((await generateDockerCompose(inst as never, '/cfg', credentialContext as never)).services[inst.containerName].environment ?? []).some(e => e.startsWith('OVH_APPLICATION_KEY='));
+const ovhInjected = async (inst: { containerName: string }) => ((await generateDockerCompose(inst as never, '/cfg', credentialContext as never)).services[inst.containerName].environment ?? []).includes('OVH_APPLICATION_KEY'); // lot C2: names only in the compose file
 
 describe('acmeModes helpers', () => {
   it('scope = own + children domains; missing certMode counts as DNS_WILDCARD; no domain → DNS resolver kept', () => {

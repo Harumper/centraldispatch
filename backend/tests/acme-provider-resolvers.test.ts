@@ -20,10 +20,11 @@ type Gen = typeof import('../src/services/traefik/composeGenerator.js').generate
 type Dyn = typeof import('../src/services/traefik/dynamicConfigGenerator.js').generateDynamicConfig;
 type Fp = typeof import('../src/services/traefik/staticDrift.js').envFingerprint;
 type EnvFor = typeof import('../src/services/traefik/composeGenerator.js').envForCredential;
+let buildDnsEnvVars: typeof import('../src/services/traefik/composeGenerator.js').buildDnsEnvVars;
 let generateStaticConfig: Static; let generateDockerCompose: Gen; let generateDynamicConfig: Dyn; let envFingerprint: Fp; let envForCredential: EnvFor;
 beforeAll(async () => {
   ({ generateStaticConfig } = await import('../src/services/traefik/staticConfigGenerator.js'));
-  ({ generateDockerCompose, envForCredential } = await import('../src/services/traefik/composeGenerator.js'));
+  ({ generateDockerCompose, envForCredential, buildDnsEnvVars } = await import('../src/services/traefik/composeGenerator.js'));
   ({ generateDynamicConfig } = await import('../src/services/traefik/dynamicConfigGenerator.js'));
   ({ envFingerprint } = await import('../src/services/traefik/staticDrift.js'));
 });
@@ -41,7 +42,13 @@ const master = (domains: unknown[], children: unknown[] = []) => ({
 });
 type Resolvers = Record<string, { acme: Record<string, unknown> }>;
 const resolvers = (inst: unknown, gs: unknown) => (generateStaticConfig(inst as never, gs as never) as { certificatesResolvers?: Resolvers }).certificatesResolvers!;
-const env = async (inst: { containerName: string }, ctx: unknown) => (await generateDockerCompose(inst as never, '/cfg', ctx as never)).services[inst.containerName].environment ?? [];
+// lot C2: the compose file carries the variable NAMES only; the values are what the container gets (buildDnsEnvVars)
+const env = async (inst: { containerName: string }, ctx: unknown) => {
+  const names = (await generateDockerCompose(inst as never, '/cfg', ctx as never)).services[inst.containerName].environment ?? [];
+  const values = buildDnsEnvVars(ctx as never, inst as never);
+  expect(names).toEqual(values.map((e) => e.split('=')[0]));
+  return values;
+};
 const domain = (name: string, extra: Record<string, unknown> = {}) => ({ id: name, name, certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wwwRedirect: 'NONE', routes: [{ id: 'r1', name: `${name}-route`, type: 'HTTP', subdomain: 'app', serviceUrl: 'http://10.0.0.1:80', enabled: true, tlsEnabled: true, certResolver: 'letsencrypt', priority: 0, middlewares: [], service: { id: 's1', name: 'svc', archivedAt: null, backends: [] } }], ...extra });
 
 describe('acmeModes per provider', () => {

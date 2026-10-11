@@ -14,6 +14,7 @@ import prisma from '../../config/database.js';
 import { normalizeNames } from '../../services/certSocle/certNames.js';
 import { acmeDirectory } from '../../services/certSocle/certDirectory.js';
 import { inPerimeter } from '../delegation/certBroker/consumerService.js';
+import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 
 export class DeploymentError extends Error { constructor(public code: 'NOT_FOUND' | 'INVALID' | 'OUT_OF_PERIMETER', message: string) { super(message); } }
 
@@ -31,11 +32,11 @@ const ADDRESS = /^[A-Za-z0-9.-]{1,253}:\d{1,5}$/;
 function invalid(msg: string): never { throw new DeploymentError('INVALID', msg); }
 
 /** Shape checks; names must lie in the perimeter (BOLA — the broker re-checks at every challenge). */
-export function validateDeployment(input: DeploymentInput, perimeter: string[]): DeploymentInput & { names: string[] } {
+export function validateDeployment(input: DeploymentInput, perimeter: string[], all: string[] = perimeter): DeploymentInput & { names: string[] } {
   let names: string[];
   try { names = normalizeNames(input.names); } catch (e) { invalid((e as Error).message); }
   if (!names.length || names.length > 20) invalid('1 to 20 names');
-  const outside = names.filter((n) => !inPerimeter(n, perimeter));
+  const outside = names.filter((n) => !inPerimeter(n, perimeter, all)); // lot C2: the most specific domain
   if (outside.length) throw new DeploymentError('OUT_OF_PERIMETER', `outside the agent's perimeter: ${outside.join(', ')}`);
   for (const p of [input.certPath, input.keyPath]) if (!PATH.test(p) || p.split('/').includes('..')) invalid(`not an absolute, plain path: ${p}`);
   if (input.certPath === input.keyPath) invalid('certificate and key need distinct paths');
@@ -54,14 +55,14 @@ async function perimeterOf(consumerId: string): Promise<string[]> {
 }
 
 export async function createDeployment(consumerId: string, input: DeploymentInput) {
-  const v = validateDeployment(input, await perimeterOf(consumerId));
+  const v = validateDeployment(input, await perimeterOf(consumerId), await allDomainNames());
   const { custody } = await prisma.certConsumer.findUniqueOrThrow({ where: { id: consumerId }, select: { custody: true } });
   return prisma.agentDeployment.create({ data: { consumerId, custody, names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
 }
 
 export async function updateDeployment(consumerId: string, id: string, input: DeploymentInput) {
   if (!(await prisma.agentDeployment.findFirst({ where: { id, consumerId }, select: { id: true } }))) throw new DeploymentError('NOT_FOUND', 'deployment not found');
-  const v = validateDeployment(input, await perimeterOf(consumerId));
+  const v = validateDeployment(input, await perimeterOf(consumerId), await allDomainNames());
   return prisma.agentDeployment.update({ where: { id }, data: { names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
 }
 

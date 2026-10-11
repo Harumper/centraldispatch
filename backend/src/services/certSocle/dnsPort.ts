@@ -9,7 +9,7 @@
 import { Resolver } from 'node:dns/promises';
 import prisma from '../../config/database.js';
 import { nodeResolverPort } from '../acme/authoritativeResolver.js';
-import { locateTxtTarget } from './challengeTarget.js';
+import { locateTxtTarget, type LocateOptions } from './challengeTarget.js';
 import { txtOpsFor, zonesOfCredential } from './dnsTxt.js';
 import type { Dns01Port, TxtTarget } from './issuer.js';
 
@@ -56,14 +56,14 @@ async function cleanupRow(row: { id: string; credentialId: string | null; zone: 
   }
 }
 
-export async function buildDnsPort(): Promise<Dns01Port> {
-  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeCredentialId: true } });
+export async function buildDnsPort(opts: LocateOptions = {}): Promise<Dns01Port> {
+  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeCredentialId: true, acmeDelegationZone: true } });
   const zoneCache = new Map<string, Promise<string[]>>();
   const zonesOf = (id: string) => { if (!zoneCache.has(id)) zoneCache.set(id, credential(id).then(zonesOfCredential)); return zoneCache.get(id)!; };
   const resolver = nodeResolverPort();
 
   return {
-    locate: (identifier) => locateTxtTarget(identifier, { domainFor, hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf }),
+    locate: (identifier) => locateTxtTarget(identifier, { domainFor, hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf, delegationZone: settings?.acmeDelegationZone ?? null }, opts),
     async publish(target: TxtTarget, value: string) {
       await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId } });
       await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
@@ -99,7 +99,7 @@ export interface BrokerTxt {
 }
 
 export async function buildBrokerTxt(): Promise<BrokerTxt> {
-  const port = await buildDnsPort();
+  const port = await buildDnsPort({ brokered: true }); // lot C2: no consumer-chosen CNAME into the hub
   return {
     locate: port.locate,
     async present(target, value, consumerId) {

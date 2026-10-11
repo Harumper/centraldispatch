@@ -8,6 +8,7 @@
 import prisma from '../../../config/database.js';
 import { newSecret, hashSecret, secretMatches } from './consumerToken.js';
 import { encrypt } from '../../../utils/encryption.js';
+import { belongsTo } from '../../../services/certSocle/domainOwnership.js';
 
 export type Custody = 'ISOLATED' | 'CENTRAL';
 export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED', message: string) { super(message); } }
@@ -77,8 +78,11 @@ export async function authenticate(user: string, pass: string): Promise<AuthedCo
   return { id: row.id, name: row.name, custody: row.custody as Custody, domains: row.domains.map((d) => d.domain.name.toLowerCase()) };
 }
 
-/** Is `name` (a wildcard counts as its base) a perimeter domain or one of its subdomains? */
-export function inPerimeter(name: string, domains: string[]): boolean {
-  const base = name.toLowerCase().replace(/\.$/, '').replace(/^\*\./, '');
-  return domains.some((d) => base === d || base.endsWith(`.${d}`));
+/**
+ * Is `name` in the perimeter? Lot C2: its MOST SPECIFIC CD domain must be a perimeter domain — `api.x`
+ * declared apart from `x` is not `x`'s — and a wildcard must not also cover a foreign domain. `all` =
+ * every CD domain (domainOwnership.allDomainNames); without it only the perimeter is known.
+ */
+export function inPerimeter(name: string, domains: string[], all: string[] = domains): boolean {
+  return belongsTo(name, domains, all);
 }

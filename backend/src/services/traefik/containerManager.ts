@@ -47,14 +47,13 @@ interface DeployInstanceResult {
 /**
  * Deploy a Traefik instance container
  * @param instanceId - The instance ID
- * @param generateConfigFn - Callback to generate config (avoids circular dep)
- * @param getCredentialContextFn - Returns { globalSettings, ovhCredential } after config generation
+ * @param generateConfigFn - Generates the config and returns the credential context THAT build loaded
+ *   (lot C2: never read back from shared state — a concurrent build would hand over its secrets)
  * @returns { success, message }
  */
 export async function deployInstance(
   instanceId: string,
-  generateConfigFn: (id: string) => Promise<void>,
-  getCredentialContextFn?: () => CredentialContext
+  generateConfigFn: (id: string) => Promise<CredentialContext | void>
 ): Promise<DeployInstanceResult> {
   const instance = await prisma.traefikInstance.findUnique({
     where: { id: instanceId },
@@ -65,11 +64,8 @@ export async function deployInstance(
     throw new Error('Instance not found');
   }
 
-  // Generate config first (this also loads global settings and OVH credentials)
-  await generateConfigFn(instanceId);
-
-  // Get credential context after config generation has loaded them
-  const credentialContext: CredentialContext = getCredentialContextFn ? getCredentialContextFn() : {};
+  // Generate config first; its build's own credential context goes to this container only
+  const credentialContext: CredentialContext = (await generateConfigFn(instanceId)) ?? {};
 
   const configPath: string = path.join(CONFIG_BASE_PATH, instance.containerName);
 

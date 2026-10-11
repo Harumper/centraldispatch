@@ -17,6 +17,7 @@ import { applyFileTls, buildTlsFile } from './fileTls.js';
 import { materializeCertFiles, clearCertFiles, MASTER_CERTS_DIR, type MaterializeScope } from './certFiles.js';
 import { CENTRAL_DISPATCHER_WHERE } from '../../traefik/dispatcherTls/termination.js';
 import { engineLocal, CERT_MANAGER_PORT } from '../../certManager/role.js';
+import { belongsTo, allDomainNames } from '../domainOwnership.js';
 import { requestTlsSync } from '../../certManager/certJobs.js';
 
 type Settings = { masterTlsSource?: string | null; acmeDelegationZone?: string | null } | null | undefined;
@@ -60,10 +61,15 @@ export function withMasterFileTls<T extends object>(config: T, instance: Instanc
   return applyFileTls(config as never, eps.length ? eps : ['web'], CERT_MANAGER_PORT) as T;
 }
 
-/** Lot 5: a certificate whose names all belong to Dispatcher-terminated CENTRAL domains is that Dispatcher's — never on the Master. */
+/**
+ * Lot 5: a certificate whose names all belong to Dispatcher-terminated CENTRAL domains is that
+ * Dispatcher's — never on the Master. Lot C2: "belong" = the most specific CD domain: `api.x` (the
+ * Master's) under `x` (a Dispatcher's) stays the Master's.
+ */
 async function masterScope(): Promise<MaterializeScope> {
   const theirs = (await prisma.domain.findMany({ where: CENTRAL_DISPATCHER_WHERE, select: { name: true } })).map((d) => d.name.toLowerCase());
-  const dispatcherOnly = (names: string[]) => names.length > 0 && names.every((n) => theirs.some((d) => n === d || n.endsWith(`.${d}`)));
+  const all = await allDomainNames();
+  const dispatcherOnly = (names: string[]) => names.length > 0 && names.every((n) => belongsTo(n, theirs, all));
   return { mount: MASTER_CERTS_DIR, select: (names) => !dispatcherOnly(names) };
 }
 

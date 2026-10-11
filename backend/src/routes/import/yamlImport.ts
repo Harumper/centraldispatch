@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Router } from 'express';
+import { safeHostName } from '../../services/traefik/dispatcherTls/masterPassthrough.js';
 import yaml from 'js-yaml';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
@@ -223,14 +224,16 @@ export async function runYamlImport(
   const results: ImportResults = { domains: [], services: [], routes: [], errors: [], skipped: [] };
   const domainGroups = groupEntriesByDomain(parsed, results);
 
-  const VALID_DOMAIN_NAME = /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/;
-  for (const domainName of Object.keys(domainGroups)) {
-    if (!VALID_DOMAIN_NAME.test(domainName)) {
-      return { status: 400, body: { error: `Invalid domain name in import: "${domainName}"` } };
-    }
+  // Lot C2: lower-cased (one domain per name, whatever the case in the YAML), then validated — these
+  // names end up in Traefik rules (Host, HostSNIRegexp).
+  const groups = new Map<string, ParsedEntry[]>();
+  for (const [raw, entries] of Object.entries(domainGroups)) {
+    const domainName = raw.trim().toLowerCase().replace(/\.$/, '');
+    if (!safeHostName(domainName)) return { status: 400, body: { error: `Invalid domain name in import: "${raw}"` } };
+    groups.set(domainName, [...(groups.get(domainName) ?? []), ...entries]);
   }
 
-  for (const [domainName, entries] of Object.entries(domainGroups)) {
+  for (const [domainName, entries] of groups) {
     await processDomainGroup(domainName, entries, traefikId, dryRun, results);
   }
 

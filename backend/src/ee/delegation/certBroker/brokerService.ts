@@ -9,7 +9,8 @@
  *    consumer's;
  *  - cleanup: withdraws only this consumer's value;
  *  - an ISOLATED consumer reports its PUBLIC certificate after issuance (names checked against its
- *    perimeter; anything carrying a private key is refused): CD never sees its key.
+ *    perimeter; anything carrying a private key is refused; lot C2: the chain must lead to a trusted
+ *    CA — a self-signed certificate is refused): CD never sees its key.
  */
 import { createHash } from 'node:crypto';
 import { X509Certificate } from 'node:crypto';
@@ -18,6 +19,8 @@ import { countAttempts, rateLimitReason, logAttempt, RateLimitedError } from '..
 import { leafFacts, saveIssued } from '../../../services/certSocle/certStore.js';
 import { buildBrokerTxt, type BrokerTxt } from '../../../services/certSocle/dnsPort.js';
 import { inPerimeter, type AuthedConsumer } from './consumerService.js';
+import { allDomainNames } from '../../../services/certSocle/domainOwnership.js';
+import { verifyChain, UntrustedChainError } from '../../../services/certSocle/chainTrust.js';
 
 export const BROKER_DIRECTORY = 'cert-broker'; // rate-limit bucket of brokered challenges (apart from the socle's issuance)
 export class OutOfPerimeterError extends Error {}
@@ -40,7 +43,7 @@ function parse(body: { domain?: unknown; keyAuth?: unknown }): { domain: string;
 
 export async function present(consumer: AuthedConsumer, body: { domain?: unknown; keyAuth?: unknown }): Promise<void> {
   const { domain, keyAuth } = parse(body);
-  if (!inPerimeter(domain, consumer.domains)) throw new OutOfPerimeterError(domain);
+  if (!inPerimeter(domain, consumer.domains, await allDomainNames())) throw new OutOfPerimeterError(domain); // lot C2: the most specific domain
   const baseDomain = baseDomainOf([domain], consumer.domains);
   const refused = rateLimitReason(await countAttempts({ baseDomain, nameKey: domain, directory: BROKER_DIRECTORY, consumerId: consumer.id }), baseDomain);
   if (refused) throw new RateLimitedError(refused);
@@ -53,7 +56,7 @@ export async function present(consumer: AuthedConsumer, body: { domain?: unknown
 
 export async function cleanup(consumer: AuthedConsumer, body: { domain?: unknown; keyAuth?: unknown }): Promise<number> {
   const { domain, keyAuth } = parse(body);
-  if (!inPerimeter(domain, consumer.domains)) throw new OutOfPerimeterError(domain);
+  if (!inPerimeter(domain, consumer.domains, await allDomainNames())) throw new OutOfPerimeterError(domain);
   return (await txtFactory()).withdraw(txtValueOf(keyAuth), consumer.id);
 }
 
@@ -61,9 +64,11 @@ export async function cleanup(consumer: AuthedConsumer, body: { domain?: unknown
 export async function reportCertificate(consumer: AuthedConsumer, pem: unknown) {
   if (typeof pem !== 'string' || !pem.includes('BEGIN CERTIFICATE')) throw new MalformedError('a PEM certificate chain is expected');
   if (/PRIVATE KEY/.test(pem)) throw new MalformedError('a private key must never be sent');
+  try { verifyChain(pem); } catch (e) { throw new MalformedError(e instanceof UntrustedChainError ? e.message : 'unreadable certificate chain'); } // lot C2: issued by a CA, not self-made
   const leaf = new X509Certificate(pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)![0]);
   const names = normalizeNames((leaf.subjectAltName ?? '').split(',').map((s) => s.trim()).filter((s) => s.startsWith('DNS:')).map((s) => s.slice(4)));
-  const outside = names.filter((n) => !inPerimeter(n, consumer.domains));
+  const all = await allDomainNames();
+  const outside = names.filter((n) => !inPerimeter(n, consumer.domains, all));
   if (outside.length) throw new OutOfPerimeterError(outside.join(', '));
   const { notAfter } = leafFacts(pem);
   if (notAfter <= new Date()) throw new MalformedError('the certificate has expired');

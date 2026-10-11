@@ -23,11 +23,11 @@ jest.unstable_mockModule('../src/utils/encryption.js', () => ({
 
 type Gen = typeof import('../src/services/traefik/composeGenerator.js').generateDockerCompose;
 type Static = typeof import('../src/services/traefik/staticConfigGenerator.js').generateStaticConfig;
-let generateDockerCompose: Gen;
+let generateDockerCompose: Gen; let buildDnsEnvVars: typeof import('../src/services/traefik/composeGenerator.js').buildDnsEnvVars;
 let generateStaticConfig: Static;
 
 beforeAll(async () => {
-  ({ generateDockerCompose } = await import('../src/services/traefik/composeGenerator.js'));
+  ({ generateDockerCompose, buildDnsEnvVars } = await import('../src/services/traefik/composeGenerator.js'));
   ({ generateStaticConfig } = await import('../src/services/traefik/staticConfigGenerator.js'));
 });
 
@@ -75,7 +75,8 @@ async function injectsOvh(f: (typeof fixtures)[number]): Promise<boolean> {
     dockerEnabled: false, dockerNetwork: null, config: null, entryPoints: f.entryPoints,
   };
   const c = await generateDockerCompose(inst as never, '/cfg', credentialContext as never);
-  const env = c.services['traefik-x'].environment ?? [];
+  const env = buildDnsEnvVars(credentialContext as never, inst as never); // what the container is created with (lot C2: the compose file carries names only)
+  expect((c.services['traefik-x'].environment ?? []).every((e) => !e.includes('='))).toBe(true);
   return env.some(e => e.startsWith('OVH_APPLICATION_KEY='));
 }
 

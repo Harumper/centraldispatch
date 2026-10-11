@@ -9,7 +9,7 @@ import path from 'path';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { docker, CONFIG_BASE_PATH, TRAEFIK_IMAGE, findContainerByName } from './dockerClient.js';
-import type { InstanceForDeploy } from './composeGenerator.js';
+import type { InstanceForDeploy, CredentialContext } from './composeGenerator.js';
 
 // Q1 extraction: same public surface as before.
 export { getTraefikVersion, type TraefikVersionInfo } from './instanceVersion.js';
@@ -178,8 +178,8 @@ export async function getInstanceStatus(instanceId: string): Promise<InstanceSta
  */
 export async function updateInstance(
   instanceId: string,
-  generateConfigFn: (id: string) => Promise<void>,
-  createContainerFn: (instance: InstanceForDeploy, configPath: string) => Promise<Docker.Container>
+  generateConfigFn: (id: string) => Promise<CredentialContext | void>,
+  createContainerFn: (instance: InstanceForDeploy, configPath: string, credentials: CredentialContext) => Promise<Docker.Container>
 ): Promise<UpdateResult> {
   const instance = await prisma.traefikInstance.findUnique({
     where: { id: instanceId },
@@ -226,14 +226,14 @@ export async function updateInstance(
     console.log(`Removing old container ${instance.containerName}...`);
     await container.remove();
 
-    // 5. Regenerate config (this loads global settings and OVH credentials)
+    // 5. Regenerate config — its build's own credential context goes to the new container (lot C2)
     console.log(`Regenerating config for ${instance.containerName}...`);
-    await generateConfigFn(instanceId);
+    const credentials: CredentialContext = (await generateConfigFn(instanceId)) ?? {};
 
     // 6. Create new container with updated config and environment
     console.log(`Creating new container ${instance.containerName}...`);
     const configPath: string = path.join(CONFIG_BASE_PATH, instance.containerName);
-    await createContainerFn(instance, configPath);
+    await createContainerFn(instance, configPath, credentials);
 
     // 7. Update status in database
     await prisma.traefikInstance.update({

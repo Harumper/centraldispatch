@@ -111,7 +111,9 @@ export async function generateDockerCompose(
   // Host port N → container port N, where the static config makes Traefik listen (portBindings).
   const ports: string[] = composePorts(masterHaHooks()?.withHaPorts(instance, credentialContext.globalSettings) ?? instance);
 
-  const environment: string[] = buildDnsEnvVars(credentialContext, instance);
+  // Lot C2: names only — this file (on disk) and the config preview never carry a credential or the
+  // broker secret; the container itself is created with the real values (containerCreator.ts).
+  const environment: string[] = buildDnsEnvVars(credentialContext, instance).map((e) => e.split('=')[0]);
 
   const serviceConfig: ComposeServiceConfig = {
     image,

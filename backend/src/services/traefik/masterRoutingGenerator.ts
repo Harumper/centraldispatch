@@ -10,7 +10,7 @@ import { domainSlug as domainSlugOf } from './naming.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 import { HTTP_RESOLVER, isPerHostDomain, perHostTargets, resolverForDomain } from './acmeModes.js';
 import { childTerminates } from './dispatcherTls/termination.js';
-import { emitPassthroughDomain } from './dispatcherTls/masterPassthrough.js';
+import { emitPassthroughDomain, customConfigHosts } from './dispatcherTls/masterPassthrough.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -80,7 +80,8 @@ export function generateMasterRouting(
   }
 
   // lot 5: a passthrough wildcard must not capture another domain declared under it
-  const scopeNames: string[] = [...((instance.domains as Array<{ name: string }> | undefined) ?? []), ...instance.children.flatMap(c => c.domains || [])].map(d => d.name);
+  const scopeNames: string[] = [...((instance.domains as Array<{ name: string }> | undefined) ?? []), ...instance.children.flatMap(c => c.domains || [])].map(d => d.name)
+    .concat(customConfigHosts((instance as { customConfig?: string | null }).customConfig)); // lot C2: custom.yml hosts carved out too
 
   for (const child of instance.children) {
     // Get domains assigned to this child

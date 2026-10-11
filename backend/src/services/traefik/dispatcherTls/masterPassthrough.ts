@@ -10,7 +10,11 @@
  *  - :80 — every request for the domain is handed to the Dispatcher as is (its ACME HTTP-01
  *    challenge, its forceHttps, its www redirect), at a priority above the Master's own ACME router
  *    (files mode) and every redirect — nothing of the Master's L7 applies to the domain.
+ * Lot C2: every name in a rule is validated and lower-cased (a domain imported from YAML could carry
+ * regex metacharacters into HostSNIRegexp); the hosts custom.yml routes under the domain are carved
+ * out like the nested domains (else the SNI router would capture them before their HTTP router).
  */
+import yaml from 'js-yaml';
 import { domainSlug } from '../naming.js';
 import { ACME_ROUTER_PRIORITY } from '../../certSocle/master/fileTls.js';
 import { dispatcherHttpsPort } from './termination.js';
@@ -31,7 +35,25 @@ interface EmitContext {
 
 export const tcpServiceName = (child: { containerName: string }) => `tcp-dispatcher-${child.containerName}`;
 
-const esc = (name: string) => name.replace(/\./g, '[.]');
+const HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+/** A host name fit for a rule: trimmed, lower-cased, no trailing dot, letters/digits/hyphens/dots only — else null. */
+export function safeHostName(raw: unknown): string | null {
+  const n = String(raw ?? '').trim().toLowerCase().replace(/\.$/, '');
+  return HOST.test(n) ? n : null;
+}
+
+type RouterMap = Record<string, { rule?: unknown }> | undefined;
+/** The hosts custom.yml routes (Host / HostSNI of its HTTP and TCP routers), validated; [] when unreadable. */
+export function customConfigHosts(raw: string | null | undefined): string[] {
+  if (!raw?.trim()) return [];
+  let doc: { http?: { routers?: RouterMap }; tcp?: { routers?: RouterMap } } | null;
+  try { doc = yaml.load(raw) as typeof doc; } catch { return []; }
+  const rules = [...Object.values(doc?.http?.routers ?? {}), ...Object.values(doc?.tcp?.routers ?? {})].map((r) => String(r?.rule ?? ''));
+  const hosts = rules.flatMap((rule) => [...rule.matchAll(/\bHost(?:SNI)?\(([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((v) => safeHostName(v[1]))));
+  return [...new Set(hosts.filter((h): h is string => !!h))];
+}
+
+const esc = (name: string) => name.replace(/\./g, '[.]'); // names are validated (safeHostName): dots are the only metacharacter left
 const apexAndSubs = (fn: 'Host' | 'HostSNI', name: string) => `${fn}(\`${name}\`) || ${fn}Regexp(\`^[a-z0-9.-]+[.]${esc(name)}$\`)`;
 
 /**
@@ -40,7 +62,8 @@ const apexAndSubs = (fn: 'Host' | 'HostSNI', name: string) => `${fn}(\`${name}\`
  * its own passthrough) and must never be captured by this one's wildcard (SNI isolation).
  */
 export function hostRule(fn: 'Host' | 'HostSNI', name: string, scopeNames: string[] = []): string {
-  const nested = [...new Set(scopeNames.filter((n) => n !== name && n.endsWith(`.${name}`)))].sort();
+  const valid = scopeNames.map(safeHostName).filter((n): n is string => !!n);
+  const nested = [...new Set(valid.filter((n) => n !== name && n.endsWith(`.${name}`)))].sort();
   if (!nested.length) return apexAndSubs(fn, name);
   return `(${apexAndSubs(fn, name)})${nested.map((n) => ` && !(${apexAndSubs(fn, n)})`).join('')}`;
 }
@@ -56,16 +79,18 @@ function ensureTcpService(config: DynamicConfigMutable, child: PassthroughChild)
 }
 
 export function emitPassthroughDomain(config: DynamicConfigMutable, domain: { name: string }, child: PassthroughChild, ctx: EmitContext): void {
-  const slug = domainSlug(domain.name);
+  const name = safeHostName(domain.name);
+  if (!name) { console.error(`[DispatcherTls] domain "${domain.name}" is not a valid host name — no passthrough emitted for it`); return; }
+  const slug = domainSlug(name);
   config.tcp.routers[`tcp-${slug}-sni`] = {
-    rule: hostRule('HostSNI', domain.name, ctx.scopeNames),
+    rule: hostRule('HostSNI', name, ctx.scopeNames),
     service: ensureTcpService(config, child),
     entryPoints: ctx.httpsEntryPoints.length > 0 ? ctx.httpsEntryPoints : ['websecure'],
     tls: { passthrough: true },
   };
   if (ctx.httpEntryPoints.length === 0) return;
   config.http.routers[`${PASSTHROUGH_HTTP_PREFIX}${slug}-http`] = {
-    rule: hostRule('Host', domain.name, ctx.scopeNames),
+    rule: hostRule('Host', name, ctx.scopeNames),
     service: ctx.childServiceName,
     entryPoints: ctx.httpEntryPoints,
     priority: PASSTHROUGH_HTTP_PRIORITY,

@@ -10,7 +10,11 @@
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { TEST_CERT_PEM, TEST_CERT_LONG_PEM } from '../helpers/testCert.js';
+import { testRoot, testLeaf } from '../helpers/testChain.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `cb${Date.now()}`;
@@ -65,6 +69,16 @@ const KA = (n: number) => `${'t'.repeat(20)}${n}.${'p'.repeat(20)}`;
     }
     expect(written.length).toBe(before);
   });
+  it('lot C2: a sub-domain that is ANOTHER CD domain (nested) → 403 for the parent\'s consumer, nothing written; its wildcard too', async () => {
+    const nested = await prisma.domain.create({ data: { name: `shop.${T}-a.example.com` } });
+    try {
+      const before = written.length;
+      for (const domain of [`shop.${T}-a.example.com`, `x.shop.${T}-a.example.com`, `*.${T}-a.example.com`]) expect([domain, (await as('A', '/present', { domain, keyAuth: KA(4) })).status]).toEqual([domain, 403]);
+      expect(written.length).toBe(before);
+      expect((await as('A', '/present', { domain: `www.${T}-a.example.com`, keyAuth: KA(4) })).status).toBe(200); // its own sub-domains still work
+      await as('A', '/cleanup', { domain: `www.${T}-a.example.com`, keyAuth: KA(4) });
+    } finally { await prisma.domain.delete({ where: { id: nested.id } }); }
+  });
   it('cleanup withdraws only the caller\'s value: B cannot remove A\'s TXT, even with the same key authorization', async () => {
     await as('B', '/present', { domain: `${T}-b.example.com`, keyAuth: KA(3) });
     expect((await as('B', '/cleanup', { domain: `${T}-b.example.com`, keyAuth: KA(1) })).body.removed).toBe(0); // A's value, B's call
@@ -89,13 +103,21 @@ const KA = (n: number) => `${'t'.repeat(20)}${n}.${'p'.repeat(20)}`;
     expect([r.status, r.body.error]).toEqual([429, expect.stringMatching(/consumer: \d+ attempts in 24 h/)]);
   });
   it('ISOLATED report: the public certificate only (no key stored); a key or a name outside the perimeter → refused', async () => {
-    const ok = await as('C', '/certificate', { certificate: TEST_CERT_LONG_PEM });
+    // lot C2: the chain must lead to a trusted CA — the test's root stands for the ACME CA (CERTS_ACME_CA_FILE)
+    const root = await testRoot();
+    const caFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'c2-ca-')), 'ca.pem');
+    fs.writeFileSync(caFile, root.pem);
+    process.env.CERTS_ACME_CA_FILE = caFile;
+    const issued = (await testLeaf(root, ['a.example.test', '*.a.example.test'])).chainPem;
+    const ok = await as('C', '/certificate', { certificate: issued });
     expect([ok.status, ok.body.custody]).toEqual([201, 'ISOLATED']);
     const row = await prisma.issuedCertificate.findUniqueOrThrow({ where: { id: ok.body.id } });
     expect([row.keyEnc, row.consumerId, row.directory]).toEqual([null, creds.C.username, `consumer:${creds.C.username}`]);
     expect((await as('C', '/certificate', { certificate: TEST_CERT_PEM })).status).toBe(400); // expired
-    expect((await as('C', '/certificate', { certificate: `${TEST_CERT_LONG_PEM}-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n` })).status).toBe(400);
-    expect((await as('A', '/certificate', { certificate: TEST_CERT_LONG_PEM })).status).toBe(403); // a.example.test is not A's
+    expect((await as('C', '/certificate', { certificate: TEST_CERT_LONG_PEM })).status).toBe(400); // lot C2: self-signed
+    expect((await as('C', '/certificate', { certificate: `${issued}-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n` })).status).toBe(400);
+    expect((await as('A', '/certificate', { certificate: issued })).status).toBe(403); // a.example.test is not A's
+    delete process.env.CERTS_ACME_CA_FILE;
   });
   it('a CENTRAL consumer\'s certificate keeps its key encrypted (AES-256-GCM) and decryptable', async () => {
     const { saveIssued, centralKey } = await import('../../src/services/certSocle/certStore.js');

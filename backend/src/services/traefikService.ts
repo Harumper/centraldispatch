@@ -30,23 +30,17 @@ import { LIVE_ROUTE_WHERE } from './traefik/liveRoutes.js';
 import { localZoneNames } from './dns/localZoneMarker.js';
 import type { TraefikStaticConfig, TraefikDynamicConfig } from '../types/index.js';
 import type { CredentialContext, InstanceForDeploy, DockerComposeStructure } from './traefik/containerManager.js';
-import type { AppSettings, DnsCredential, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 
 class TraefikService {
   configBasePath: string;
-  private _globalSettings: AppSettings | null;
-  private _ovhCredential: DnsCredential | null;
-  /** L3: direct-emission credentials of the domains in scope (hub excluded). */
-  private _extraCredentials: DnsCredential[];
-  /** Lot 5: a terminating Dispatcher's env (broker identity, private ACME CA). */
-  private _dispatcherEnv: string[] = [];
+  // Lot C2: no credential state on the instance — two builds in flight (a preview next to a deploy)
+  // would hand one instance's DNS credentials or broker secret to another's container. The context
+  // a container is created with travels with the build that loaded it (buildConfigs → credentials).
 
   constructor() {
     // Paths now come from dockerClient.js, but keep references for generateConfig
     this.configBasePath = CONFIG_BASE_PATH;
-    this._globalSettings = null;
-    this._ovhCredential = null;
-    this._extraCredentials = [];
   }
 
   /**
@@ -99,21 +93,15 @@ class TraefikService {
       localZoneNames({ staleOnError: true })
     ]);
 
-    // Store global settings for use in container operations
-    this._globalSettings = globalSettings;
-
-    // Load the hub credential (any provider since L2) when DNS-01 is configured
-    if (globalSettings?.acmeChallengeType === 'DNS' && globalSettings?.acmeCredentialId) {
-      this._ovhCredential = await prisma.dnsCredential.findUnique({
-        where: { id: globalSettings.acmeCredentialId }
-      });
-    } else {
-      this._ovhCredential = null;
-    }
-
-    // L3: credentials of domains issuing directly (any provider), injected next to the hub's.
-    this._extraCredentials = instance ? await loadExtraCredentials(instance) : [];
-    this._dispatcherEnv = instance ? await dispatcherEnv(instance) : [];
+    // The hub credential (any provider since L2) when DNS-01 is configured; L3: credentials of the
+    // domains issuing directly; lot 5: a terminating Dispatcher's env (broker identity, private CA).
+    const credentials: CredentialContext = {
+      globalSettings,
+      ovhCredential: globalSettings?.acmeChallengeType === 'DNS' && globalSettings?.acmeCredentialId
+        ? await prisma.dnsCredential.findUnique({ where: { id: globalSettings.acmeCredentialId } }) : null,
+      extraCredentials: instance ? await loadExtraCredentials(instance) : [],
+      dispatcherEnv: instance ? await dispatcherEnv(instance) : [],
+    };
 
     if (!instance) {
       throw new Error('Instance not found');
@@ -127,12 +115,18 @@ class TraefikService {
     const lanOnly = lanOnlyPolicy(globalSettings, localZones);
     const dynamicConfig = await finishDynamicConfig(generateDynamicConfig(instance, { globalSettings, middlewarePresets, lanOnly }), instance, globalSettings); // lot 2 files mode, lot 5 Dispatcher TLS
 
-    return { instance, staticConfig, dynamicConfig };
+    return { instance, staticConfig, dynamicConfig, credentials };
   }
 
   /** Build AND persist: writes traefik.yml + dynamic files, bumps TraefikConfig.version (Traefik hot-reloads). */
   async generateConfig(instanceId: string): Promise<{ staticConfig: TraefikStaticConfig; dynamicConfig: TraefikDynamicConfig }> {
-    const { instance, staticConfig, dynamicConfig } = await this.buildConfigs(instanceId);
+    const { staticConfig, dynamicConfig } = await this.generateWithCredentials(instanceId);
+    return { staticConfig, dynamicConfig };
+  }
+
+  /** generateConfig + the credential context the build loaded — for the container created right after, never shared. */
+  private async generateWithCredentials(instanceId: string) {
+    const { instance, staticConfig, dynamicConfig, credentials } = await this.buildConfigs(instanceId);
 
     // Save configs
     const configPath = path.join(this.configBasePath, instance.containerName);
@@ -155,7 +149,7 @@ class TraefikService {
         // custom.yml; Traefik merges every *.yml in the folder and hot-reloads.
         const dynDir = path.join(configPath, 'dynamic');
         await fs.mkdir(dynDir, { recursive: true });
-        await syncOrRequestMasterTls(dynDir, this._globalSettings); // lot 2: tls.yml BEFORE routers lose their resolver — lot CM: written by the cert-manager
+        await syncOrRequestMasterTls(dynDir, credentials.globalSettings); // lot 2: tls.yml BEFORE routers lose their resolver — lot CM: written by the cert-manager
         await writeIfChanged(path.join(dynDir, 'generated.yml'), yaml.dump(dynamicConfig)); // only on change: no needless reload
 
         const customPath = path.join(dynDir, 'custom.yml');
@@ -194,7 +188,7 @@ class TraefikService {
       }
     });
 
-    return { staticConfig: staticConfig as unknown as TraefikStaticConfig, dynamicConfig: dynamicConfig as unknown as TraefikDynamicConfig };
+    return { staticConfig: staticConfig as unknown as TraefikStaticConfig, dynamicConfig: dynamicConfig as unknown as TraefikDynamicConfig, credentials };
   }
 
   /** Wrapper that generates config and discards the return value (for callbacks expecting Promise<void>) */
@@ -202,27 +196,20 @@ class TraefikService {
     await this.generateConfig(instanceId);
   }
 
+  /** Generate, and hand the build's own credential context to the container step (containerManager / containerLifecycle). */
+  private async generateForContainer(instanceId: string): Promise<CredentialContext> {
+    return (await this.generateWithCredentials(instanceId)).credentials;
+  }
+
   // --- Container Management ---
 
   async deployInstance(instanceId: string): ReturnType<typeof deployInstance> {
-    return deployInstance(
-      instanceId,
-      this._generateConfigVoid.bind(this),
-      () => this.credentialContext()
-    );
+    return deployInstance(instanceId, this.generateForContainer.bind(this));
   }
 
-  /** What the container env is built from (loaded by the last buildConfigs). */
-  private credentialContext(): CredentialContext {
-    return { globalSettings: this._globalSettings, ovhCredential: this._ovhCredential, extraCredentials: this._extraCredentials, dispatcherEnv: this._dispatcherEnv };
-  }
-
-  async generateDockerCompose(instance: InstanceForDeploy, configPath: string): Promise<DockerComposeStructure> {
-    return generateDockerCompose(instance, configPath, this.credentialContext());
-  }
-
-  async createContainer(instance: InstanceForDeploy, configPath: string): ReturnType<typeof createContainer> {
-    return createContainer(instance, configPath, this.credentialContext());
+  /** The compose preview of a build: its own credential context (secrets never written — composeGenerator). */
+  async generateDockerCompose(instance: InstanceForDeploy, configPath: string, credentials: CredentialContext): Promise<DockerComposeStructure> {
+    return generateDockerCompose(instance, configPath, credentials);
   }
 
   // --- Container Lifecycle ---
@@ -249,11 +236,7 @@ class TraefikService {
   }
 
   async updateInstance(instanceId: string): ReturnType<typeof updateInstance> {
-    return updateInstance(
-      instanceId,
-      this._generateConfigVoid.bind(this),
-      this.createContainer.bind(this)
-    );
+    return updateInstance(instanceId, this.generateForContainer.bind(this), (instance, configPath, credentials) => createContainer(instance, configPath, credentials));
   }
 
   async getTraefikVersion(instanceId: string): ReturnType<typeof getTraefikVersion> {

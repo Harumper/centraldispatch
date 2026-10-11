@@ -295,6 +295,27 @@ l'atteignent en interne ; les backends **distants sans VPN** doivent l'atteindre
 et `AGENT_SERVER_NAMES` doivent alors nommer l'adresse réellement composée par les agents. Rien n'est
 publié par défaut ; à décider et documenter dans le runbook de bascule, pas dans le code.
 
+### Lot C2-séc — brokeur et cran Dispatcher sûrs à activer (avant `DELEGATION_ENABLED`)
+
+- **CNAME d'un consommateur brokeré** : jamais suivi vers une cible qu'il a choisie (pointé sur
+  `_acme-challenge.<un domaine du hub>`, le brokeur y aurait écrit sa valeur → certificat de ce domaine
+  émis pour lui). Seule délégation acceptée : la cible **dérivée par CD**,
+  `<32 hex de sha256(nom)>.<acmeDelegationZone>` (`brokerDelegationTarget`), jamais un label
+  `_acme-challenge` ; pas de zone de délégation → refus. La délégation **du socle** (tes propres
+  domaines vers `_acme-challenge.<zone hub>`) est inchangée.
+- **Domaines imbriqués** : l'appartenance d'un nom = son **domaine CD le plus spécifique**
+  (`domainOwnership.ts`) ; un joker `*.d` couvrant un domaine étranger n'appartient à aucune portée.
+  Appliqué au périmètre du brokeur (et donc à l'identité brokeur des Dispatchers et aux déploiements
+  d'agent), à la portée `/certs` d'un Dispatcher et à celle du Master.
+- **Contexte de credentials** : plus aucun état partagé dans `traefikService` ; chaque build porte son
+  contexte jusqu'au conteneur qu'il crée. Le `docker-compose.yml` écrit et la prévisualisation ne
+  listent que les **noms** des variables (valeurs uniquement à la création du conteneur).
+- **Certificat remonté** (`reportCertificate`, HTTP et canal agent) : la chaîne doit mener à une CA de
+  confiance (magasin système + `CERTS_ACME_CA_FILE` — y mettre les racines STAGING sur un banc
+  staging) ; auto-signé, chaîne cassée ou non ancrée → 400.
+- **Passthrough SNI** : noms validés et mis en minuscules (aussi à l'import YAML) ; les hôtes routés
+  par `custom.yml` sont retranchés comme les domaines imbriqués.
+
 ### Lot CM — le cert-manager, conteneur dédié (cœur, avant la bascule)
 
 Le moteur de certificats quitte le processus API : conteneur **`cd-certs`** (image de l'API, rôle

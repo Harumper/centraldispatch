@@ -13,6 +13,7 @@ import fs from 'node:fs/promises';
 import { CA_FILE, DISPATCHER_CERTS_MOUNT, dispatcherCertsDir } from './dispatcherPaths.js';
 import { materializeCertFiles, servedFiles, clearCertFiles, type MaterializeScope } from '../../certSocle/master/certFiles.js';
 import { terminatingDomains, type TerminationDomain } from './termination.js';
+import { belongsTo, allDomainNames } from '../../certSocle/domainOwnership.js';
 import type { ServedFile } from '../../certSocle/master/fileTls.js';
 
 
@@ -28,17 +29,17 @@ export const centralDomains = (instance: CertsInstance): Domain[] =>
 
 /**
  * Which certificates this Dispatcher gets: those whose names ALL belong to its CENTRAL domains — a
- * certificate also naming another domain carries a key valid there, it is never handed over.
+ * certificate also naming another domain carries a key valid there, it is never handed over. Lot C2:
+ * "belong" = the most specific CD domain (`all`): `api.x`, another domain, is never `x`'s.
  */
-export function dispatcherScope(instance: CertsInstance): MaterializeScope {
+export function dispatcherScope(instance: CertsInstance, all: string[] = []): MaterializeScope {
   const own = centralDomains(instance).map((d) => d.name.toLowerCase());
-  const mine = (n: string) => own.some((d) => n === d || n.endsWith(`.${d}`));
-  return { mount: DISPATCHER_CERTS_MOUNT, select: (names) => names.length > 0 && names.every(mine) };
+  return { mount: DISPATCHER_CERTS_MOUNT, select: (names) => names.length > 0 && names.every((n) => belongsTo(n, own, all)) };
 }
 
 /** The tls.certificates of the Dispatcher's dynamic config (read only — the generation path). */
 export async function dispatcherServedFiles(instance: CertsInstance): Promise<ServedFile[]> {
-  return centralDomains(instance).length ? servedFiles(dispatcherScope(instance)) : [];
+  return centralDomains(instance).length ? servedFiles(dispatcherScope(instance, await allDomainNames())) : [];
 }
 
 /**
@@ -52,6 +53,6 @@ export async function syncDispatcherCertFiles(instance: CertsInstance): Promise<
   const ca = process.env.CERTS_ACME_CA_FILE;
   if (ca) await fs.copyFile(ca, path.join(dir, CA_FILE)).then(() => fs.chmod(path.join(dir, CA_FILE), 0o644)).catch((e) => console.warn(`[DispatcherTls] CA bundle not copied: ${(e as Error).message}`));
   if (!centralDomains(instance).length) { await clearCertFiles(dir); return async () => {}; }
-  const { prune } = await materializeCertFiles(dir, new Date(), dispatcherScope(instance));
+  const { prune } = await materializeCertFiles(dir, new Date(), dispatcherScope(instance, await allDomainNames()));
   return prune;
 }
