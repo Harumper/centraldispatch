@@ -34,7 +34,12 @@ export interface MintedRegistration { consumerId: string; url: string; caPem: st
 export async function mint(backendId: string): Promise<MintedRegistration> {
   const backend = await prisma.backend.findUnique({ where: { id: backendId }, select: { id: true, name: true } });
   if (!backend) throw new BackendNotFoundError(backendId);
-  const consumer = await consumerFor(backend);
+  return mintFor((await consumerFor(backend)).id);
+}
+
+/** A one-time registration for an existing agent identity (a backend's, or a Master standby host's — étape 5). */
+export async function mintFor(consumerId: string): Promise<MintedRegistration> {
+  const consumer = { id: consumerId };
   const { caCert } = await ensureAgentPki();
   await prisma.agentRegistration.updateMany({ where: { consumerId: consumer.id, status: 'PENDING' }, data: { status: 'SUPERSEDED' } });
   const nonce = randomBytes(32).toString('base64url');

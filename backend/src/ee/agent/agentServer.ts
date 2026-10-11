@@ -56,8 +56,8 @@ export async function identify(socket: TLSSocket): Promise<{ consumerId: string;
   const raw = socket.getPeerCertificate()?.fingerprint256;
   if (!raw) return null;
   const fingerprint = normalizeFingerprint(raw);
-  const row = await prisma.certConsumer.findFirst({ where: { OR: [{ agentFingerprint: fingerprint }, { agentPrevFingerprint: fingerprint }] }, select: { id: true, revokedAt: true, backendId: true, agentFingerprint: true, agentPrevFingerprint: true } });
-  if (!row || row.revokedAt || !row.backendId) return null;
+  const row = await prisma.certConsumer.findFirst({ where: { OR: [{ agentFingerprint: fingerprint }, { agentPrevFingerprint: fingerprint }] }, select: { id: true, revokedAt: true, backendId: true, agentFingerprint: true, agentPrevFingerprint: true, standbyHost: { select: { id: true } } } });
+  if (!row || row.revokedAt || (!row.backendId && !row.standbyHost)) return null; // a backend's agent, or a Master standby host's (étape 5)
   if (row.agentFingerprint === fingerprint && row.agentPrevFingerprint) {
     await prisma.certConsumer.update({ where: { id: row.id }, data: { agentPrevFingerprint: null } });
     console.log(`[Agent] consumer ${row.id}: rotated certificate in use, the previous one is retired`);

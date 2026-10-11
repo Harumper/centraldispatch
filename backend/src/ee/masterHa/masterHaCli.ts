@@ -9,6 +9,7 @@
  *                             only one), then a rolling recreate of the Master behind the edge.
  *   disable                   back to a single Master holding the host ports (one short gap: its
  *                             recreate — it was stopped while the other replicas still served).
+ *   standby …                 étape 5: standby hosts mirroring the data plane (standby/standbyCli.ts)
  */
 import prisma from '../../config/database.js';
 import { loadEeModule } from '../../eeRegistry.js';
@@ -82,7 +83,8 @@ export async function main(argv: string[]): Promise<number> {
   if (cmd === 'status') { await status(); return 0; }
   if (cmd === 'enable') { await enable(Number(args[args.indexOf('--replicas') + 1] ?? 2)); await status(); return 0; }
   if (cmd === 'disable') { await disable(); await status(); return 0; }
-  console.error('usage: masterHa status | enable --replicas N | disable');
+  if (cmd === 'standby') return (await import('./standby/standbyCli.js')).standbyMain(args); // étape 5: multi-machine data plane
+  console.error('usage: masterHa status | enable --replicas N | disable | standby …');
   return 1;
 }
 

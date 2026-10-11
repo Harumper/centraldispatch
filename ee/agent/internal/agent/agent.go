@@ -25,6 +25,7 @@ import (
 	"centraldispatch/cd-agent/internal/acmeiso"
 	"centraldispatch/cd-agent/internal/channel"
 	"centraldispatch/cd-agent/internal/install"
+	"centraldispatch/cd-agent/internal/mirror"
 	"centraldispatch/cd-agent/internal/reload"
 	"centraldispatch/cd-agent/internal/rotate"
 	"centraldispatch/cd-agent/internal/state"
@@ -72,6 +73,7 @@ type Options struct {
 	Holder            *rotate.Holder
 	Exe               string
 	Pending           *update.Pending // an update this process must confirm (from update.Startup)
+	Mirror            mirror.Options  // étape 5: standby host (empty Root = refused)
 }
 
 type attempt struct {
@@ -84,14 +86,15 @@ type Agent struct {
 	Opts    Options
 	Channel *channel.Client
 
-	mu       sync.Mutex
-	cfg      *Config
-	wake     chan struct{}
-	backoff  map[string]attempt
-	ups      atomic.Int64
-	rotating atomic.Bool
-	updating atomic.Bool
-	pending  atomic.Pointer[update.Pending]
+	mu        sync.Mutex
+	cfg       *Config
+	wake      chan struct{}
+	backoff   map[string]attempt
+	ups       atomic.Int64
+	rotating  atomic.Bool
+	updating  atomic.Bool
+	mirroring atomic.Bool
+	pending   atomic.Pointer[update.Pending]
 }
 
 // New wires the agent to its channel.
@@ -101,6 +104,7 @@ func New(o Options, ch *channel.Client) *Agent {
 	ch.OnCertificate = a.onCertificate
 	ch.OnUpdate = a.onUpdate
 	ch.OnUp = a.onUp
+	ch.OnMirror = a.onMirror
 	a.pending.Store(o.Pending)
 	return a
 }

@@ -328,3 +328,61 @@ Prérequis : le Master sert les fichiers (`certsMaster status` → `CD_FILES`), 
 3. Les recréations / mises à jour du Master (UI ou planificateur) passent alors en rolling.
 4. Retour : `disable` (coupure unique ~3 s), le Master unique reprend les ports hôte.
 
+## 12. Étape 5 — HA multi-machine du data-plane (`ee/masterHa/standby/`)
+
+**Partie A livrée et éprouvée en dev (simulation deux hôtes) ; partie B (VIP réel) en attente d'un
+second hôte et de la décision VRRP / DNS.** Data-plane seulement : panne du primaire → le trafic est
+servi par le standby ; émission, renouvellement et UI sont en pause jusqu'au retour du primaire.
+**La HA du control-plane (Postgres répliqué + élection de leader applicative) est un programme
+ultérieur distinct, non traité ici.**
+
+- **Prérequis** : HA une machine du lot 3 active (`CD_FILES`, ≥ 2 réplicas, `cd-edge`) et module
+  agent (`AGENT_ENABLED`) — le canal du standby est celui de l'agent.
+- **Hôte standby** = un `cd-agent` enregistré comme standby d'**un** Master (`HaStandbyHost` +
+  `CertConsumer` sans périmètre brokeur ; migration Pro `20261026000000_ha_standby_hosts`), lancé avec
+  `--mirror-root` (consentement de son opérateur ; sans lui, refus).
+  `masterHaCli standby add --name N [--replicas R]` (commande d'enregistrement) · `list` · `remove` ·
+  `kit --name N --out DIR [--mirror-root /srv/cd-standby]`.
+- **Miroir** (canal mTLS de l'agent) : toutes les 10 s, tant que le digest diffère, CD envoie le
+  manifeste (chemin, sha256, mode) ; l'agent ne récupère que ce qui diffère (`mirror-fetch`), écrit de
+  façon atomique (clés 0600, propriétaire 2000:2000), supprime le périmé, rapporte le digest
+  (`mirror-status`). **Liste fermée** : `traefik.yml`, `dynamic/*.yml`, `certs/cd/*.crt|key` — jamais
+  la base, la CA agent ni `ENCRYPTION_KEY` ; un agent de backend ne peut rien récupérer. Les clés des
+  certificats servis transitent (compromis assumé du miroir, sur mTLS seulement). Le répertoire
+  dynamique se recharge à chaud ; un changement de `traefik.yml` demande de recréer les réplicas standby.
+- **Kit standby** (appliqué par l'opérateur : `docker compose up -d`) : réplicas `‹master›-sbN`
+  (non-root, lecture seule sur le miroir), `‹master›-edge` HAProxy sur un `cd-edge-‹master›` local au
+  **même sous-réseau** que sur le primaire (le static miroir n'accepte le PROXY v2 que de lui), pages
+  d'erreur locales, overlays `cd-xh-*` externes.
+- **Overlay (décision)** : réseaux **Docker Swarm overlay chiffrés et attachables, un par Dispatcher**
+  (`cd-xh-‹dispatcher›`), **en plus** des `cd-ctrl-*` (rien de recréé, pas de migration ni de coupure,
+  isolation par Dispatcher conservée) ; les noms de conteneurs se résolvent d'un hôte à l'autre → la
+  config dynamique est **identique** sur les deux hôtes (le miroir est une copie). Réconciliation toutes
+  les 60 s pour les Masters ayant un standby (Dispatchers, WAF, réplicas du primaire). **Impact** :
+  mode swarm sur les démons des hôtes (`docker swarm init` / `join`), ports 2377/tcp, 7946/tcp+udp,
+  4789/udp entre hôtes, **3 managers recommandés** (un manager unique perdu = les attachements existants
+  restent, mais un conteneur redémarré ne peut plus rejoindre l'overlay). **Les Dispatchers hébergés
+  sur le primaire tombent avec lui** : le data-plane HA protège les domaines du Master lui-même (backends
+  externes) et ceux des Dispatchers placés sur d'autres hôtes.
+- **Banc A (dev)** : deux démons Docker-in-Docker en swarm (le démon dev n'est jamais mis en swarm).
+  Overlay `cd-xh-*` créé par le code de CD sur l'hôte « primaire » (overlay, attachable, chiffré) ;
+  agent standby enregistré, miroir des 5 fichiers (clé 0600, 2000:2000) ; kit déployé ; requête HTTPS
+  sur l'edge standby → certificat **issu du miroir**, routée vers le Dispatcher de l'autre hôte **via
+  l'overlay** ; renouvellement sur le primaire → synchro **incrémentale** (3 fichiers), ancien couple
+  supprimé, nouveau servi **sans redémarrage** ; `ENCRYPTION_KEY`, URL de la base et clé de la CA agent
+  absentes de l'hôte standby ; control-plane coupé → le standby sert toujours. Défaut trouvé et corrigé :
+  le répertoire du socket d'admin HAProxy du kit (tmpfs à l'uid de HAProxy, durcissement du lot 3).
+
+### Partie B — runbook (deux hôtes réels, décision à acter)
+
+1. **Choix** : **keepalived / VRRP** (recommandé, même segment L2 : VIP flottant entre les deux `cd-edge`,
+   bascule sous la seconde) ou **bascule DNS** (A-records sous health-check, cross-site mais lente : TTL,
+   caches). Le miroir et l'overlay sont identiques dans les deux cas.
+2. **VRRP** : keepalived sur chaque hôte, priorité plus haute sur le primaire, `track_script` = santé du
+   `cd-edge` local (ex. `/ping` d'un réplica via l'edge, ou l'état du conteneur) ; `nopreempt` ou
+   `preempt_delay` pour un retour maîtrisé ; authentification VRRP.
+3. **Preuve** : couper le primaire → le VIP passe sur le standby → mesurer le temps de bascule et l'effet
+   sur les connexions en cours (les connexions TCP en vol vers le primaire sont perdues ; les nouvelles
+   passent) ; retour du primaire sans split-brain (une seule annonce du VIP, vérifiée côté réseau).
+4. Exposer le port agent 4245 du primaire au standby (même décision que §« Décision prod … 4245 »).
+

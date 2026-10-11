@@ -100,6 +100,7 @@ model TraefikInstance {
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")
   certConsumer CertConsumer?
+  standbyHosts HaStandbyHost[] @relation("MasterStandbyHosts")
 
   domains     Domain[]
   config      TraefikConfig?
@@ -751,6 +752,27 @@ model CertConsumer {
   agentUpdateError   String?
   agentRegistrations AgentRegistration[]
   agentDeployments   AgentDeployment[]
+  /// Étape 5 (ee/masterHa): this agent runs on a STANDBY host of a Master (data-plane mirror).
+  standbyHost        HaStandbyHost?
+}
+
+/// Étape 5 (ee/masterHa): a standby host of a Master — its cd-agent mirrors the Master's data plane
+/// (static + dynamic config, /certs/cd); standby replicas + a local cd-edge serve from it.
+model HaStandbyHost {
+  id         String          @id @default(uuid())
+  name       String          @unique
+  masterId   String
+  master     TraefikInstance @relation("MasterStandbyHosts", fields: [masterId], references: [id], onDelete: Cascade)
+  consumerId String          @unique
+  consumer   CertConsumer    @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  replicas   Int             @default(2)
+  lastSyncAt DateTime?
+  lastDigest String?
+  lastError  String?
+  createdAt  DateTime        @default(now())
+
+  @@index([masterId])
+  @@map("ha_standby_hosts")
 }
 
 /// Lot 6 (ee/agent): the agents' private X.509 CA and the mTLS server certificate of the agent port.

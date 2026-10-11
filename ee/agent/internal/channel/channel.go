@@ -35,6 +35,8 @@ type Client struct {
 	OnCertificate func(Message)
 	// OnUpdate receives an update order {version} (lot 6b) — applied only if allowed locally.
 	OnUpdate func(Message)
+	// OnMirror receives a data-plane manifest (étape 5, standby hosts).
+	OnMirror func(Message)
 	// OnUp runs after each successful (re)connection.
 	OnUp func()
 
@@ -158,6 +160,10 @@ func (c *Client) dispatch(m Message) {
 	case "update":
 		if c.OnUpdate != nil {
 			go c.OnUpdate(m)
+		}
+	case "mirror":
+		if c.OnMirror != nil {
+			go c.OnMirror(m)
 		}
 	case "result":
 		id, _ := m["id"].(string)

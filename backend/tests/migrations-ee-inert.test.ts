@@ -10,7 +10,7 @@ import { describe, it, expect } from '@jest/globals';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
-/** The Pro (ee/) migrations — VPN remote backends, per-container delegation (incl. the cert broker consumers), backend cert agents. */
+/** The Pro (ee/) migrations — VPN remote backends, per-container delegation (incl. the cert broker consumers), backend cert agents, Master standby hosts. */
 const EE_MIGRATIONS = [
   '20261006000000_vpn_settings',
   '20261007000000_vpn_machines',
@@ -26,6 +26,7 @@ const EE_MIGRATIONS = [
   '20261023000001_cert_broker_dispatcher_identity',
   '20261024000000_agent_backend_certs',
   '20261025000000_agent_rotation_updates',
+  '20261026000000_ha_standby_hosts',
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;
@@ -90,7 +91,7 @@ describe('Pro migrations are inert for a core install', () => {
     expect(EE_MIGRATIONS.filter((n) => !migrations.includes(n))).toEqual([]);
   });
   it('the analysis sees the real schema (core vs Pro tables, Pro columns on core tables)', () => {
-    expect([...proTables].sort()).toEqual(['CertConsumer', 'CertConsumerDomain', 'agent_deployments', 'agent_pki', 'agent_registrations', 'mesh_nodes', 'user_instance_grants', 'vpn_enrollment_sessions', 'vpn_pending_enrollments', 'vpn_settings']);
+    expect([...proTables].sort()).toEqual(['CertConsumer', 'CertConsumerDomain', 'agent_deployments', 'agent_pki', 'agent_registrations', 'ha_standby_hosts', 'mesh_nodes', 'user_instance_grants', 'vpn_enrollment_sessions', 'vpn_pending_enrollments', 'vpn_settings']);
     for (const t of ['Backend', 'User', 'TraefikInstance', 'Domain']) expect(coreTables).toContain(t);
     expect([...eeColumns].sort()).toEqual(['AcmeChallengeRecord.consumerId', 'Backend.meshNodeId']);
   });

@@ -5,9 +5,11 @@
  *              {domain, keyAuth} (the lot 4 broker, scoped to the agent's perimeter), report {certPem}
  *              (its PUBLIC chain), status {deploymentId, ok, error?, fingerprint?, notAfter?},
  *              rotate {csr} (6b: a new client certificate; the one of THIS connection stays valid
- *              until the new one is used), update-status {ok, version?, error?} (6b)
+ *              until the new one is used), update-status {ok, version?, error?} (6b),
+ *              mirror-fetch {root, paths} / mirror-status {digest, ok} (étape 5, standby hosts only)
  *  CD → agent: config {acme, deployments} on connect and on every change · certificate {deploymentId,
- *              certPem, keyPem} (6b, CENTRAL only) · update {version} (6b) · pong · result {id, ok, error?, …}
+ *              certPem, keyPem} (6b, CENTRAL only) · update {version} (6b) · mirror {root, digest, files}
+ *              (étape 5) · pong · result {id, ok, error?, …}
  * Every request re-reads the consumer: a revoked agent is cut, a narrowed perimeter applies at once.
  */
 import type { WebSocket, RawData } from 'ws';
@@ -18,18 +20,19 @@ import { recordStatus, DeploymentError } from './deploymentService.js';
 import { attach, cut, pushConfig } from './agentRegistry.js';
 import { pushCertificates } from './centralService.js';
 import { signAgentCsr } from './agentPki.js';
+import { mirrorFetch, mirrorStatus, StandbyError } from '../masterHa/standby/standbyService.js';
 
 type Msg = { id?: unknown; type?: unknown; [k: string]: unknown };
 
 async function loadAuthed(consumerId: string): Promise<AuthedConsumer | null> {
-  const row = await prisma.certConsumer.findUnique({ where: { id: consumerId }, select: { id: true, name: true, custody: true, revokedAt: true, backendId: true, domains: { select: { domain: { select: { name: true } } } } } });
-  if (!row || row.revokedAt || !row.backendId) return null;
+  const row = await prisma.certConsumer.findUnique({ where: { id: consumerId }, select: { id: true, name: true, custody: true, revokedAt: true, backendId: true, standbyHost: { select: { id: true } }, domains: { select: { domain: { select: { name: true } } } } } });
+  if (!row || row.revokedAt || (!row.backendId && !row.standbyHost)) return null;
   return { id: row.id, name: row.name, custody: row.custody, domains: row.domains.map((d) => d.domain.name.toLowerCase()) };
 }
 
 function errorText(e: unknown): string {
   if (e instanceof OutOfPerimeterError) return `out of perimeter: ${e.message}`;
-  if (e instanceof MalformedError || e instanceof DeploymentError) return e.message;
+  if (e instanceof MalformedError || e instanceof DeploymentError || e instanceof StandbyError) return e.message;
   if ((e as Error).name === 'RateLimitedError') return `rate limited: ${(e as Error).message}`;
   console.error('[Agent] request failed:', (e as Error).message);
   return 'internal error';
@@ -54,6 +57,8 @@ async function updateStatus(consumerId: string, msg: Msg): Promise<void> {
 async function handleRequest(consumer: AuthedConsumer, msg: Msg, connectionFingerprint: string): Promise<Record<string, unknown> | void> {
   switch (msg.type) {
     case 'rotate': return rotate(consumer.id, connectionFingerprint, msg.csr);
+    case 'mirror-fetch': return mirrorFetch(consumer.id, msg.paths); // étape 5: standby hosts only
+    case 'mirror-status': await mirrorStatus(consumer.id, { digest: msg.digest, ok: msg.ok, error: msg.error }); return;
     case 'update-status': await updateStatus(consumer.id, msg); return;
     case 'present': await present(consumer, { domain: msg.domain, keyAuth: msg.keyAuth }); return;
     case 'cleanup': await cleanup(consumer, { domain: msg.domain, keyAuth: msg.keyAuth }); return;

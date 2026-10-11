@@ -26,6 +26,7 @@ import (
 
 	"centraldispatch/cd-agent/internal/agent"
 	"centraldispatch/cd-agent/internal/channel"
+	"centraldispatch/cd-agent/internal/mirror"
 	"centraldispatch/cd-agent/internal/register"
 	"centraldispatch/cd-agent/internal/reload"
 	"centraldispatch/cd-agent/internal/rotate"
@@ -84,7 +85,7 @@ func cmdRegister(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("registered as %s — start it with `cd-agent run --install-root <dir>`\n", id)
+	fmt.Printf("registered as %s — start it with `cd-agent run --install-root <dir>` (a backend) or `cd-agent run --mirror-root <dir>` (a Master standby host)\n", id)
 	return nil
 }
 
@@ -119,9 +120,15 @@ func cmdRun(ctx context.Context, args []string) error {
 	interval := fs.Duration("check-interval", time.Hour, "how often certificates are checked")
 	renewBefore := fs.Duration("renew-before", 30*24*time.Hour, "renew when a certificate expires within this window (isolated custody)")
 	rotateBefore := fs.Duration("rotate-before", 30*24*time.Hour, "rotate the agent's own client certificate within this window")
+	mirrorRoot := fs.String("mirror-root", "", "standby host: mirror the Master's data plane under this directory (étape 5)")
+	mirrorOwner := fs.String("mirror-owner", "2000:2000", "uid:gid of the mirrored files (the standby Traefik replicas' user)")
 	_ = fs.Parse(args)
-	if strings.TrimSpace(*roots) == "" {
-		return fmt.Errorf("--install-root is required: CentralDispatch can only install certificates under it")
+	if strings.TrimSpace(*roots) == "" && *mirrorRoot == "" {
+		return fmt.Errorf("--install-root (certificates) or --mirror-root (standby host) is required: CentralDispatch can only write under them")
+	}
+	var uid, gid int
+	if _, err := fmt.Sscanf(*mirrorOwner, "%d:%d", &uid, &gid); err != nil {
+		return fmt.Errorf("--mirror-owner: uid:gid expected")
 	}
 	d := state.Dir(*dir)
 	exe, err := update.Executable()
@@ -147,6 +154,7 @@ func cmdRun(ctx context.Context, args []string) error {
 		Resolver: *resolver, PropagationTimeout: *propagation, CheckInterval: *interval, RenewBefore: *renewBefore,
 		RotateBefore: *rotateBefore, AllowRemoteUpdate: *allowUpdate, Version: version, Platform: platform(), Hostname: host,
 		ReleaseKey: pub, HTTP: client, Holder: holder, Exe: exe, Pending: pending,
+		Mirror: mirror.Options{Root: *mirrorRoot, UID: uid, GID: gid},
 	}, ch)
 	if pending != nil {
 		log.Printf("[update] running %s, to be confirmed by the channel (attempt %d/%d)", pending.To, pending.Attempts, update.MaxAttempts)

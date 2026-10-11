@@ -18,7 +18,7 @@ import { buildHaproxyConfig } from './haproxyConfig.js';
 
 export const EDGE_IMAGE = 'haproxy:3.0.12-alpine';
 const SPEC_LABEL = 'centraldispatch.edge.spec';
-const HAPROXY_UID = 99; // the `haproxy` user of the official image
+export const HAPROXY_UID = 99; // the `haproxy` user of the official image
 
 export const edgeApiDir = (master: string) => path.join(CONFIG_BASE_PATH, edgeName(master));
 export const edgeAdminSocket = (master: string) => path.join(edgeApiDir(master), 'run', 'admin.sock');
