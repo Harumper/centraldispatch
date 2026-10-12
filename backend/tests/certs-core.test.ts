@@ -53,17 +53,33 @@ describe('where a DNS-01 TXT goes', () => {
     }
     expect((await locateTxtTarget('*.epsilon.example.test', prod)).record).toBe('_acme-challenge.epsilon.example.test');
   });
+  it('lot A2 — a CNAME to a NON-delegation name (a zone wildcard * CNAME www) is NOT followed: the specific _acme-challenge.<name> is written (it masks the wildcard), never www', async () => {
+    // example.net: `* CNAME www.example.net` swallows _acme-challenge.gitlab.example.net; _acme-challenge.example.net holds a TXT
+    const zone = deps({ zonesOf: async () => ['example.net', 'epsilon.example.test'], cnameOf: async (f) => (f === '_acme-challenge.epsilon.example.test' ? '_acme-challenge.example.net.' : f.endsWith('.example.net') && f !== '_acme-challenge.example.net' ? 'www.example.net.' : null) });
+    for (const sub of ['gitlab', 'phd', 'api.phd', 'jdr', 'recette']) {
+      expect(await locateTxtTarget(`*.${sub}.example.net`, zone)).toEqual({ record: `_acme-challenge.${sub}.example.net`, fqdn: `_acme-challenge.${sub}.example.net`, zone: 'example.net', credentialId: 'ovh-hub', via: 'hub' });
+    }
+    expect(await locateTxtTarget('*.example.net', zone)).toMatchObject({ fqdn: '_acme-challenge.example.net', via: 'hub' });
+    expect(await locateTxtTarget('*.epsilon.example.test', zone)).toMatchObject({ fqdn: '_acme-challenge.example.net', via: 'delegation' }); // a real delegation, unchanged
+  });
+  it('lot A2 — a delegation chain is followed while each hop is _acme-challenge.*; a hop that leaves it is a clear error (a TXT cannot sit on a CNAME)', async () => {
+    const chain = (last: string | null) => deps({ zonesOf: async () => ['hub.example.test', 'example.test'], cnameOf: async (f) => ({ '_acme-challenge.a.org': '_acme-challenge.relay.example.test', '_acme-challenge.relay.example.test': last } as Record<string, string | null>)[f] ?? null });
+    expect(await locateTxtTarget('a.org', chain('_acme-challenge.hub.example.test'))).toMatchObject({ fqdn: '_acme-challenge.hub.example.test', zone: 'hub.example.test', via: 'delegation' });
+    expect(await locateTxtTarget('a.org', chain(null))).toMatchObject({ fqdn: '_acme-challenge.relay.example.test', via: 'delegation' });
+    await expect(locateTxtTarget('a.org', chain('www.example.test'))).rejects.toThrow(/itself a CNAME to www\.example\.test \(not a delegation endpoint\)/);
+  });
   it('lot A — a domain with its OWN credential and a CNAME: its target in its zones → the direct credential; else in the hub → the hub; else a clear error', async () => {
     const own = deps({ zonesOf: async (id) => (id === 'cf-1' ? ['direct.fr', 'acme-direct.fr'] : ['example.test', 'hub.example.test']), cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.acme-direct.fr' : null) });
     expect(await locateTxtTarget('*.shop.direct.fr', own)).toEqual({ record: '_acme-challenge.shop.direct.fr', fqdn: '_acme-challenge.acme-direct.fr', zone: 'acme-direct.fr', credentialId: 'cf-1', via: 'delegation' });
     const toHub = deps({ cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.hub.example.test' : null) });
     expect(await locateTxtTarget('shop.direct.fr', toHub)).toMatchObject({ fqdn: '_acme-challenge.hub.example.test', credentialId: 'ovh-hub', via: 'delegation' });
-    await expect(locateTxtTarget('shop.direct.fr', deps({ cnameOf: async () => '_acme-challenge.elsewhere.net' }))).rejects.toThrow(/outside every zone of the domain's own and the hub credentials/);
+    await expect(locateTxtTarget('shop.direct.fr', deps({ cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.elsewhere.net' : null) }))).rejects.toThrow(/outside every zone of the domain's own and the hub credentials/);
   });
   it('no DNS-01 path → a clear error (no credential, not delegated, delegated outside the hub)', async () => {
     await expect(locateTxtTarget('a.example.test', deps({ hubCredentialId: null }))).rejects.toThrow(NoDnsPathError);
     await expect(locateTxtTarget('nope.org', deps())).rejects.toThrow(/not delegated by CNAME/);
-    await expect(locateTxtTarget('x.org', deps({ cnameOf: async () => '_acme-challenge.elsewhere.net' }))).rejects.toThrow(/outside every zone/);
+    await expect(locateTxtTarget('x.org', deps({ cnameOf: async (f) => (f === '_acme-challenge.x.org' ? '_acme-challenge.elsewhere.net' : null) }))).rejects.toThrow(/outside every zone/);
+    await expect(locateTxtTarget('x.org', deps({ cnameOf: async (f) => (f === '_acme-challenge.x.org' ? '_acme-challenge.y.org' : '_acme-challenge.x.org') }))).rejects.toThrow(/CNAME loop/); // lot A2
   });
 });
 

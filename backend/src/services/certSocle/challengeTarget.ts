@@ -11,6 +11,11 @@
  *     goes in that credential's zone holding `_acme-challenge.<name>`;
  *  2. hub: the record lies in a zone of the hub credential's account → written there.
  * Anything else has no DNS-01 path (→ HTTP-01, or a delegation to set up): a clear error.
+ *     Lot A2 — only a CNAME to a DELEGATION ENDPOINT is followed: an `_acme-challenge.*` name (hop by hop,
+ *     while each hop stays one), or for a brokered name CD's derived `<32 hex>.<delegation zone>`. A CNAME
+ *     to anything else — a zone wildcard `* CNAME www` swallowing `_acme-challenge.<sub>` — is no
+ *     delegation: the hub/direct branch writes the SPECIFIC `_acme-challenge.<name>`, an explicit record
+ *     that masks the wildcard (never a TXT on www);
  * The shared target is safe: a TXT is ADDED (never replaced) and withdrawn by its exact value (dnsTxt.ts).
  * Lot C2 — a BROKERED consumer's name (lot 4) never follows a CNAME the consumer chose: pointed at
  * `_acme-challenge.<a hub domain>`, it would have CD write the consumer's value there and get that
@@ -53,10 +58,38 @@ export function zoneHolding(fqdn: string, zones: string[]): string | null {
     .sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
+const MAX_DELEGATION_HOPS = 5;
+const cleanName = (n: string | null) => n?.toLowerCase().replace(/\.$/, '') ?? null; // a CNAME may end with a dot
+
+/** Lot A2 — a CNAME target that is a delegation endpoint: `_acme-challenge.*`, or (brokered) CD's derived `<32 hex>.` label. */
+export const isDelegationEndpoint = (target: string, brokered = false): boolean =>
+  target.startsWith('_acme-challenge.') || (brokered && /^[0-9a-f]{32}\./.test(target));
+
+/**
+ * Lot A2 — where `_acme-challenge.<name>` is delegated, or null when it is not (no CNAME, or a CNAME to a
+ * non-delegation name: a zone wildcard, www…). Followed hop by hop while each hop stays a delegation
+ * endpoint; a chain that leaves one ends on a CNAME — no TXT can be written there: a clear error.
+ */
+async function delegationTarget(identifier: string, record: string, deps: LocateDeps, brokered: boolean): Promise<string | null> {
+  let target = cleanName(await deps.cnameOf(record));
+  if (!target || !isDelegationEndpoint(target, brokered)) return null;
+  if (brokered) return target; // C2: one exact hop, checked by assertBrokeredTarget
+  const seen = new Set([record, target]);
+  for (let hop = 1; hop < MAX_DELEGATION_HOPS; hop++) {
+    const next = cleanName(await deps.cnameOf(target));
+    if (!next) return target;
+    if (seen.has(next)) throw new NoDnsPathError(`${identifier}: ${record} — CNAME loop at ${next}`);
+    seen.add(next);
+    if (!isDelegationEndpoint(next)) throw new NoDnsPathError(`${identifier}: ${record} is delegated to ${target}, itself a CNAME to ${next} (not a delegation endpoint) — no TXT can be written there`);
+    target = next;
+  }
+  throw new NoDnsPathError(`${identifier}: ${record} — more than ${MAX_DELEGATION_HOPS} delegation hops`);
+}
+
 export async function locateTxtTarget(identifier: string, deps: LocateDeps, opts: LocateOptions = {}): Promise<TxtTarget> {
   const record = challengeRecordOf(identifier);
   const domain = await deps.domainFor(baseOf(identifier));
-  const target = (await deps.cnameOf(record))?.toLowerCase().replace(/\.$/, '') ?? null; // a CNAME may end with a dot
+  const target = await delegationTarget(identifier, record, deps, !!opts.brokered);
   if (target) return delegatedTarget(identifier, record, target, domain?.acmeCredentialId ?? null, deps, opts);
   if (domain?.acmeCredentialId) {
     const zone = zoneHolding(record, await deps.zonesOf(domain.acmeCredentialId));
