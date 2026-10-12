@@ -176,6 +176,28 @@
       "isolated": "Clé isolée (Master via acme.json, ou Dispatcher)",
       "handover": "Bascule de terminaison en cours",
       "failing": "Renouvellement en échec"
-    }
+    },
+    "node": {
+      "role": "émetteur des certificats",
+      "active": "Actif",
+      "inert": "Au repos (émetteur coupé)",
+      "down": "Ne répond pas",
+      "drift": "Dérive",
+      "failing_one": "{{count}} échec",
+      "failing_other": "{{count}} échecs",
+      "jobs_one": "{{count}} job",
+      "jobs_other": "{{count}} jobs"
+    },
+    "lock": {
+      "central": "Le TLS se termine ici — clé de CentralDispatch déposée",
+      "isolated": "Le TLS se termine ici — clé isolée, émise sur place",
+      "traefikAcme": "Le TLS se termine ici — Traefik émet lui-même (acme.json)"
+    },
+    "path": {
+      "central": "{{challenge}} · clé →",
+      "isolated": "{{challenge}} · sans clé",
+      "traefikAcme": "{{challenge}}"
+    },
+    "legendPath": "Sélectionnez un domaine : chemin d'émission depuis cd-certs (plein = clé transmise, pointillé = sans clé), cadenas sur le nœud terminant."
   }
 }

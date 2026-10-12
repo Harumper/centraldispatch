@@ -20,9 +20,10 @@ describe('useCertLayerState (lot UI-3a)', () => {
     vi.clearAllMocks(); localStorage.removeItem('canvas-cert-layer');
     api.getStatus.mockResolvedValue({ alive: true, state: { active: true, summary: { masterTlsSource: 'CD_FILES' } } });
     api.inventory.mockResolvedValue([
-      { id: 'c1', state: 'FAILING', cran: { domain: { id: 'd1', name: 'a' } } },
-      { id: 'c2', state: 'VALID', cran: { domain: { id: 'd2', name: 'b' } } },
-      { id: 'c3', state: 'EXPIRED', cran: { domain: null } },
+      { id: 'c1', state: 'FAILING', challenge: 'HTTP01', owner: { kind: 'AGENT' }, cran: { domain: { id: 'd1', name: 'a' } } },
+      { id: 'c4', state: 'VALID', challenge: 'DNS01', owner: { kind: 'CD' }, cran: { domain: { id: 'd1', name: 'a' } } },
+      { id: 'c2', state: 'VALID', challenge: 'HTTP01', owner: { kind: 'CD' }, cran: { domain: { id: 'd2', name: 'b' } } },
+      { id: 'c3', state: 'EXPIRED', challenge: 'DNS01', owner: { kind: 'CD' }, cran: { domain: null } },
     ]);
   });
 
@@ -38,6 +39,8 @@ describe('useCertLayerState (lot UI-3a)', () => {
     await waitFor(() => expect(result.current.layer.masterTlsSource).toBe('CD_FILES'));
     await waitFor(() => expect([...result.current.layer.failing]).toEqual(['d1']));
     expect([api.live.mock.calls.length, api.certificate.mock.calls.length]).toEqual([0, 0]);
+    expect([...result.current.layer.challengeByDomain!]).toEqual([['d1', 'DNS01'], ['d2', 'HTTP01']]); // UI-3b: CD's own row first
+    expect(result.current.layer.status?.alive).toBe(true);
     expect(localStorage.getItem('canvas-cert-layer')).toBe('true');
     act(() => result.current.toggle());
     expect(result.current.layer.on).toBe(false);

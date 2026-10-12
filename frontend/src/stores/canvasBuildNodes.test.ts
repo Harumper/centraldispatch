@@ -207,3 +207,19 @@ describe('UI-3a — the cert layer\'s fields reach the domain block', () => {
     expect(nodes.find(n => n.id === 'domain-d1')!.data).toMatchObject({ tlsTermination: 'DISPATCHER', tlsTerminationActive: 'MASTER', dispatcherCustody: 'ISOLATED' });
   });
 });
+
+describe('UI-3b — the cert-manager node (cert layer)', () => {
+  const cm = { alive: true, active: true, drift: false, failing: 0, pendingJobs: 0, masterTlsSource: 'CD_FILES' };
+  it('absent without the layer; with it: a root of its own in the top row, after the tree, no permanent edge', async () => {
+    expect((await buildCanvasFromApi([master, directDispatcher], [domain], [], null, 'global', true)).nodes.some(n => n.id === 'cert-manager')).toBe(false);
+    const { nodes, edges } = await buildCanvasFromApi([master, directDispatcher], [domain], [], null, 'global', true, undefined, cm);
+    const node = nodes.find(n => n.id === 'cert-manager')!;
+    expect([node.type, nodeLayer(node), node.position.y]).toEqual(['certManagerNode', 0, ROW_Y[0]]);
+    expect(node.position.x).toBeGreaterThan(Math.max(...nodes.filter(n => n.id !== 'cert-manager').map(n => n.position.x)));
+    expect(edges.some(e => e.source === 'cert-manager' || e.target === 'cert-manager')).toBe(false);
+  });
+  it('the domain block carries its instance (the path finds the terminating node)', async () => {
+    const { nodes } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'global', true);
+    expect(nodes.find(n => n.id === 'domain-d1')!.data.traefikId).toBe('pp');
+  });
+});

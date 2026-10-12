@@ -11,6 +11,7 @@ import {
 } from 'reactflow';
 import { getBestHandles } from './canvasEdgeUtils';
 import { buildCanvasFromApi } from './canvasBuildNodes';
+import type { CertManagerNodeData } from './canvasCertManagerNode';
 import { seedFromCache, reveal, rememberSizes, relayoutIfRowsChanged, settle, type HeightCache } from './measuredLayout';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 
@@ -54,7 +55,8 @@ interface CanvasState {
     services?: Service[],
     canvasState?: Record<string, unknown> | null,
     viewMode?: string,
-    showInternet?: boolean
+    showInternet?: boolean,
+    certManager?: CertManagerNodeData | null
   ) => Promise<void>;
 }
 
@@ -301,8 +303,8 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   clearCanvas: () => set({ nodes: [], edges: [], selectedNode: null }),
 
-  loadFromApi: async (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global', showInternet = true) => {
-    const built = await buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode, showInternet);
+  loadFromApi: async (traefikInstances, domains, services = [], canvasState = null, viewMode = 'global', showInternet = true, certManager = null) => {
+    const built = await buildCanvasFromApi(traefikInstances, domains, services, canvasState, viewMode, showInternet, undefined, certManager); // UI-3b: cd-certs under the cert layer
     // Lot 2: known nodes come back at their final size and place; only new ones are hidden until measured.
     const { nodes, edges, pending, rowHeights } = seedFromCache(built.nodes, built.edges, get().measured);
     set({ nodes, edges, pendingMeasure: pending, appliedRowHeights: rowHeights });

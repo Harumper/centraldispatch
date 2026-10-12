@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import ReactFlow, {
   Background,
   Controls,
@@ -44,6 +44,9 @@ import type { InstanceVersionInfo } from '../types/models';
 import SilhouetteNode from '../components/nodes/SilhouetteNode';
 import { useAuthStore } from '../stores/authStore';
 import { CertLayerContext, useCertLayerState } from './canvas/certLayer';
+import { useIssuanceOverlay } from './canvas/issuanceOverlay';
+import CertManagerNode from '../components/nodes/CertManagerNode';
+import { certManagerNodeData } from '../stores/canvasCertManagerNode';
 
 const nodeTypes = {
   traefikNode: TraefikNode,
@@ -55,6 +58,7 @@ const nodeTypes = {
   internetNode: InternetNode,
   wafNode: WafNode,
   silhouetteNode: SilhouetteNode,
+  certManagerNode: CertManagerNode, // UI-3b: cd-certs under the cert layer
 };
 
 const edgeTypes = {
@@ -70,6 +74,7 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
     return node.data.role === 'MASTER' ? '#a855f7' : '#3b82f6';
   }
   if (node.type === 'wafNode') return '#f59e0b';
+  if (node.type === 'certManagerNode') return '#22d3ee';
   if (node.type === 'domainBlockNode') return '#22c55e';
   if (node.type === 'serviceNode') {
     return node.data.status === 'ONLINE' ? '#22c55e' : '#ef4444';
@@ -83,6 +88,10 @@ export default function Canvas() {
 
   const [legendOpen, setLegendOpen] = useState(false);
   const certLayer = useCertLayerState(); // UI-3a: the certificate layer (toolbar toggle; read by the domain blocks)
+  // UI-3b: cd-certs as a node while the layer is on — rebuilt only when what it SHOWS changes (not every heartbeat)
+  const cmData = certLayer.layer.on ? certManagerNodeData(certLayer.layer.status) : null;
+  const cmKey = JSON.stringify(cmData);
+  const certManagerNode = useMemo(() => cmData, [cmKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Interactive canvas (A1): single click → a draggable detail window next to the element (container
   // stats, domain / service details, edge flow). Several at once (max 3), Esc closes the last one.
   const win = useCanvasWindows();
@@ -124,7 +133,11 @@ export default function Canvas() {
     nodes, edges, onNodesChange, onEdgesChange,
     domains, pendingChanges, applyAllChanges,
     handleConnect, handleRefresh,
-  } = useCanvasData(showInternet, selectedDomain);
+  } = useCanvasData(showInternet, selectedDomain, certManagerNode);
+  // UI-3b: the selected domain's issuance path (an overlay edge + the lock on the terminating node)
+  const overlay = useIssuanceOverlay(certLayer.layer, nodes);
+  const shownEdges = useMemo(() => (overlay.edges.length ? [...edges, ...overlay.edges] : edges), [edges, overlay.edges]);
+  const layerValue = useMemo(() => ({ ...certLayer.layer, lock: overlay.lock }), [certLayer.layer, overlay.lock]);
 
   // Layout Lot 2: measure → relayout → reveal; fitView once on the first reveal and on each domain change.
   useMeasuredLayout(selectedDomain);
@@ -148,10 +161,10 @@ export default function Canvas() {
 
   return (
     <div className="h-screen w-full relative" ref={win.containerRef} data-tour="canvas">
-      <CertLayerContext.Provider value={certLayer.layer}>
+      <CertLayerContext.Provider value={layerValue}>
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={shownEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={client ? undefined : handleConnect}

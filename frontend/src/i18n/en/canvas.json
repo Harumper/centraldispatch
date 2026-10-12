@@ -176,6 +176,28 @@
       "isolated": "Key isolated (Master via acme.json, or Dispatcher)",
       "handover": "Termination handover in progress",
       "failing": "Renewal failing"
-    }
+    },
+    "node": {
+      "role": "certificate issuer",
+      "active": "Active",
+      "inert": "Idle (issuer off)",
+      "down": "Not responding",
+      "drift": "Drift",
+      "failing_one": "{{count}} failing",
+      "failing_other": "{{count}} failing",
+      "jobs_one": "{{count}} job",
+      "jobs_other": "{{count}} jobs"
+    },
+    "lock": {
+      "central": "TLS ends here — CentralDispatch's key delivered",
+      "isolated": "TLS ends here — isolated key, issued on the spot",
+      "traefikAcme": "TLS ends here — Traefik issues itself (acme.json)"
+    },
+    "path": {
+      "central": "{{challenge}} · key →",
+      "isolated": "{{challenge}} · no key",
+      "traefikAcme": "{{challenge}}"
+    },
+    "legendPath": "Select a domain: issuance path from cd-certs (solid = key delivered, dashed = no key), lock on the terminating node."
   }
 }

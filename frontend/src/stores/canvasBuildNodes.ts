@@ -3,6 +3,7 @@ import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';
 import { withFlow, internetFlow, dispatcherFlow, domainFlow, serviceFlow } from './canvasEdgeFlow';
+import { certManagerNode, type CertManagerNodeData } from './canvasCertManagerNode';
 import { layoutMetrics, rowHeightsFrom, DEFAULT_ROW_HEIGHTS, type LayoutMetrics } from './layoutMetrics';
 
 export const NODE_W = 240;
@@ -33,7 +34,7 @@ type BuildResult = { nodes: Node[]; edges: Edge[] };
  */
 export function nodeLayer(node: { type?: string; data?: unknown }): number {
   const type = node.type || '';
-  if (type === 'internetNode') return 0;
+  if (type === 'internetNode' || type === 'certManagerNode') return 0; // UI-3b: cd-certs beside Internet
   if (type === 'traefikNode' || type === 'silhouetteNode') {
     // master = no parent, dispatcher = has parentId
     const data = node.data as { parentId?: string | null } | undefined;
@@ -239,11 +240,13 @@ export async function buildCanvasFromApi(
   _canvasState: unknown = null,
   viewMode: string = 'global',
   showInternet: boolean = true,
-  rowHeights?: readonly number[]
+  rowHeights?: readonly number[],
+  certManager: CertManagerNodeData | null = null,
 ): Promise<BuildResult> {
   const result = viewMode === 'global'
     ? buildGlobalView(traefikInstances, domains, services, showInternet)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
+  if (certManager) result.nodes.push(certManagerNode(certManager)); // UI-3b cert layer: a root of its own, placed after the tree
 
   // Lot 1: heights injected (defaults, or measured ones from the caller in Lot 2); row = tallest node of the layer.
   applyCenteredLayout(result.nodes, result.edges, layoutMetrics(rowHeights ?? rowHeightsFrom(result.nodes, nodeLayer, DEFAULT_ROW_HEIGHTS)));
@@ -281,7 +284,7 @@ function buildGlobalView(
     nodes.push({
       id: `domain-${domain.id}`, type: 'domainBlockNode', position: { x: 0, y: 0 },
       data: {
-        id: domain.id, name: domain.name, localZone: !!domain.localZone,
+        id: domain.id, name: domain.name, localZone: !!domain.localZone, traefikId: domain.traefikId ?? null,
         certificateType: domain.certificateType, certMode: domain.certMode,
         // Lot 1 canvas: state the API already sends — S4 local check, route count (0 = inert domain)
         localCheckStatus: domain.localCheckStatus ?? null, localCheckedAt: domain.localCheckedAt ?? null,

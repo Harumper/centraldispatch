@@ -72,6 +72,7 @@ export default function CanvasLegend({ open, onClose, certLayer = false }: Props
                 <li key={key} className="flex items-center gap-2"><span className={`inline-block w-4 h-3 rounded ${swatch}`} /><span className="text-content-secondary">{t(`canvas:certLayer.legend.${key}`)}</span></li>
               ))}
             </ul>
+            <p className="text-xs text-content-muted mt-2">{t('canvas:certLayer.legendPath')}</p>
           </div>
         )}
       </div>

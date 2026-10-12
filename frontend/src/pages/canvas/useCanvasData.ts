@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { traefikApi, domainApi, canvasApi } from '../../services/api';
 import type { TraefikInstance, Domain, Service } from '../../types/models';
 import { canvasInstancesQuery, canvasDomainsQuery, canvasServicesQuery } from './canvasQueries';
+import type { CertManagerNodeData } from '../../stores/canvasCertManagerNode';
 
 interface AxiosErrorLike {
   response?: { data?: { error?: string } };
@@ -15,7 +16,7 @@ interface AxiosErrorLike {
 
 
 /** Encapsulates all canvas data fetching, mutations, side-effects, and event handlers. */
-export function useCanvasData(showInternet: boolean, selectedDomain: string) {
+export function useCanvasData(showInternet: boolean, selectedDomain: string, certManager: CertManagerNodeData | null = null) {
   const queryClient = useQueryClient();
   const {
     nodes,
@@ -53,9 +54,9 @@ export function useCanvasData(showInternet: boolean, selectedDomain: string) {
 
   useEffect(() => {
     if (instances && domains && !canvasStateLoading) {
-      loadFromApi(instances, domains, services || [], canvasState, selectedDomain, showInternet);
+      loadFromApi(instances, domains, services || [], canvasState, selectedDomain, showInternet, certManager);
     }
-  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi, selectedDomain, showInternet]);
+  }, [instances, domains, services, canvasState, canvasStateLoading, loadFromApi, selectedDomain, showInternet, certManager]);
 
   // --- Mutations ---
 
