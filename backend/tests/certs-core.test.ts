@@ -45,6 +45,21 @@ describe('where a DNS-01 TXT goes', () => {
     expect(await locateTxtTarget('app.example.test', deps())).toMatchObject({ fqdn: '_acme-challenge.app.example.test', zone: 'example.test', credentialId: 'ovh-hub', via: 'hub' });
     expect(await locateTxtTarget('foreign.org', deps())).toEqual({ record: '_acme-challenge.foreign.org', fqdn: '_acme-challenge.hub.example.test', zone: 'hub.example.test', credentialId: 'ovh-hub', via: 'delegation' });
   });
+  it('lot A — a CNAME on _acme-challenge is followed FIRST: the source zone in the hub account (the prod case) → written AT the shared target, never next to the CNAME', async () => {
+    // _acme-challenge.epsilon.example.test CNAME _acme-challenge.example.net — both zones in the same OVH account
+    const prod = deps({ zonesOf: async () => ['epsilon.example.test', 'chi.example.test', 'example.net'], cnameOf: async (f) => (f.startsWith('_acme-challenge.') && f !== '_acme-challenge.example.net' ? '_acme-challenge.example.net.' : null) });
+    for (const name of ['*.epsilon.example.test', 'epsilon.example.test', '*.chi.example.test']) {
+      expect(await locateTxtTarget(name, prod)).toMatchObject({ fqdn: '_acme-challenge.example.net', zone: 'example.net', credentialId: 'ovh-hub', via: 'delegation' });
+    }
+    expect((await locateTxtTarget('*.epsilon.example.test', prod)).record).toBe('_acme-challenge.epsilon.example.test');
+  });
+  it('lot A — a domain with its OWN credential and a CNAME: its target in its zones → the direct credential; else in the hub → the hub; else a clear error', async () => {
+    const own = deps({ zonesOf: async (id) => (id === 'cf-1' ? ['direct.fr', 'acme-direct.fr'] : ['example.test', 'hub.example.test']), cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.acme-direct.fr' : null) });
+    expect(await locateTxtTarget('*.shop.direct.fr', own)).toEqual({ record: '_acme-challenge.shop.direct.fr', fqdn: '_acme-challenge.acme-direct.fr', zone: 'acme-direct.fr', credentialId: 'cf-1', via: 'delegation' });
+    const toHub = deps({ cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.hub.example.test' : null) });
+    expect(await locateTxtTarget('shop.direct.fr', toHub)).toMatchObject({ fqdn: '_acme-challenge.hub.example.test', credentialId: 'ovh-hub', via: 'delegation' });
+    await expect(locateTxtTarget('shop.direct.fr', deps({ cnameOf: async () => '_acme-challenge.elsewhere.net' }))).rejects.toThrow(/outside every zone of the domain's own and the hub credentials/);
+  });
   it('no DNS-01 path → a clear error (no credential, not delegated, delegated outside the hub)', async () => {
     await expect(locateTxtTarget('a.example.test', deps({ hubCredentialId: null }))).rejects.toThrow(NoDnsPathError);
     await expect(locateTxtTarget('nope.org', deps())).rejects.toThrow(/not delegated by CNAME/);
@@ -144,5 +159,14 @@ describe('the plan from the CD domains', () => {
       { names: ['app.web.example.test', 'web.example.test'], challenge: 'HTTP01' }, // no `*.web…` (HTTP-01 cannot validate it: endless failures before)
       { names: ['*.lab.example.test', '*.phd.lab.example.test', 'lab.example.test'], challenge: 'DNS01' },
     ]);
+  });
+});
+
+describe('lot A — OVH errors are readable', () => {
+  it('an { error, message } object → its message; an Error → its message; anything else → JSON, never « [object Object] »', async () => {
+    const { ovhErrorText } = await import('../src/services/ovhService.js');
+    expect(ovhErrorText({ error: 400, message: '_acme-challenge.epsilon.example.test: CNAME and other data' })).toBe('_acme-challenge.epsilon.example.test: CNAME and other data');
+    expect(ovhErrorText(new Error('boom'))).toBe('boom');
+    expect(ovhErrorText({ error: 500 })).toBe('{"error":500}');
   });
 });

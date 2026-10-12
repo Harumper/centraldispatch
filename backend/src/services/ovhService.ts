@@ -57,6 +57,14 @@ interface OvhClient {
   requestPromised(method: string, path: string, data?: Record<string, unknown>): Promise<unknown>;
 }
 
+/** Lot A — the readable text of an OVH API error: an Error's message, an `{ error, message }` object's message, else its JSON. */
+export function ovhErrorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  const msg = (error as { message?: unknown } | null)?.message;
+  if (typeof msg === 'string' && msg) return msg;
+  try { return JSON.stringify(error); } catch { return String(error); }
+}
+
 class OvhService {
   getClient(credential: OvhCredential): OvhClient {
     // Multi-provider L1: the columns are nullable (a Cloudflare credential has none of them).
@@ -145,7 +153,7 @@ class OvhService {
       return record;
     } catch (error: unknown) {
       console.error('OVH createDnsRecord error:', error);
-      throw new Error(`Failed to create DNS record: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`Failed to create DNS record: ${ovhErrorText(error)}`); // lot A: OVH rejects with a plain { error, message } object — never « [object Object] »
     }
   }
 
