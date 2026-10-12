@@ -317,6 +317,32 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
 - **Passthrough SNI** : noms validés et mis en minuscules (aussi à l'import YAML) ; les hôtes routés
   par `custom.yml` sont retranchés comme les domaines imbriqués.
 
+### Lot C3-fiab — fiabilité et durcissement de l'agent ; décisions actées
+
+- **Décision 1 (JS)** : changer `tlsTermination` ou `dispatcherCustody` est **réservé à l'admin** (un
+  opérateur, scopé ou non, reçoit un 403 `ADMIN_ONLY` explicite ; l'UI montre le réglage en lecture
+  seule avec la raison). La garde centrale fait sortir une clé de CD ; la terminaison change la topologie
+  de confiance — le sens sûr, relâchable plus tard.
+- **Isolé** : une installation ratée réessaie **le certificat déjà obtenu** (aucune nouvelle commande ACME
+  pour un échec local — la limite de doublons Let's Encrypt n'est plus consommée).
+- **Centralisé** : une poussée identique au certificat installé ne recharge rien ; un certificat en échec
+  n'est ni réinstallé ni re-poussé avant un backoff (15 min doublé, ≤ 6 h — côté agent et côté CD) :
+  **un** redémarrage par tentative au plus ; un nouveau certificat ou un succès le lève.
+- **Mises à jour** : confirmation en échec rapportée en échec ; un ordre sans réponse expire après 30 min
+  (`agentTargetAt`), la raison affichée.
+- **Durcissement** : versions comparées en SemVer (`rc.9 < rc.10`), version malformée refusée côté CD ;
+  `Allowed` résout le chemin réel (un symlink n'est jamais suivi) ; `*.x` exige le SAN joker (un
+  certificat d'apex ne suffit pas) ; limiteur d'enregistrement purgé — **il compte par adresse source :
+  derrière un NAT, tout un site partage 10 enregistrements / 10 min**.
+
+### Backlog
+
+- **Cas d'usage 6 en garde centralisée + HTTP-01** (décision 2, JS) : `centralService` impose le DNS-01
+  à l'émission centralisée d'un agent. Pour un backend joignable seulement en HTTP-01, il faudrait que CD
+  réponde au défi pour un nom servi par le backend (relais du chemin `/.well-known/acme-challenge/` du
+  backend vers `cd-certs`, ou réponse par l'agent). Capacité manquante, pas un défaut, hors chemin
+  critique ; l'isolé (clé née sur le backend) couvre le besoin en attendant.
+
 ### Lot C3-séc — l'agent backend sûr à activer (avant `AGENT_ENABLED`)
 
 - **Canal** : chaque trame (ping et hello compris) revérifie le certificat de la connexion — encore le

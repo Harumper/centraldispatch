@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import { domainApi, traefikApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
 import type { Domain, TraefikInstance, TlsTermination, CertCustody } from '../../types';
+import { useAuthStore } from '../../stores/authStore';
 
 const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
@@ -19,6 +20,7 @@ const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wid
 export default function TerminationSection({ domain }: { domain: Domain }) {
   const { t } = useTranslation(['domains']);
   const queryClient = useQueryClient();
+  const isAdmin = useAuthStore((s) => s.isAdmin()); // lot C3 (decision 1): termination and custody are admin decisions
   const [termination, setTermination] = useState<TlsTermination>(domain.tlsTermination ?? 'MASTER');
   const [custody, setCustody] = useState<CertCustody>(domain.dispatcherCustody ?? 'ISOLATED');
   useEffect(() => { setTermination(domain.tlsTermination ?? 'MASTER'); setCustody(domain.dispatcherCustody ?? 'ISOLATED'); }, [domain.tlsTermination, domain.dispatcherCustody]);
@@ -48,7 +50,7 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
         <div className="mt-4 space-y-4">
           <div>
             <label className="block text-sm text-gray-400 mb-1" htmlFor="tls-termination">{t('domains:termination.label')}</label>
-            <select id="tls-termination" value={termination} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
+            <select id="tls-termination" value={termination} disabled={!isAdmin} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
               <option value="MASTER">{t('domains:termination.MASTER')}</option>
               <option value="DISPATCHER">{t('domains:termination.DISPATCHER', { name: instance.name })}</option>
             </select>
@@ -57,7 +59,7 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
           {termination === 'DISPATCHER' && (
             <div>
               <label className="block text-sm text-gray-400 mb-1" htmlFor="dispatcher-custody">{t('domains:termination.custody')}</label>
-              <select id="dispatcher-custody" value={custody} onChange={(e) => setCustody(e.target.value as CertCustody)} className={inputClass}>
+              <select id="dispatcher-custody" value={custody} disabled={!isAdmin} onChange={(e) => setCustody(e.target.value as CertCustody)} className={inputClass}>
                 <option value="ISOLATED">{t('domains:termination.ISOLATED')}</option>
                 <option value="CENTRAL">{t('domains:termination.CENTRAL')}</option>
               </select>
@@ -65,12 +67,13 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
             </div>
           )}
           {dirty && <p className="text-xs text-yellow-300">{t('domains:termination.recreateHint', { name: instance.name })}</p>}
-          <div className="flex justify-end">
+          {!isAdmin && <p className="text-xs text-gray-400" data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
+          {isAdmin && <div className="flex justify-end">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white transition-colors disabled:opacity-50">
               {t('domains:termination.save')}
             </button>
-          </div>
+          </div>}
         </div>
       )}
     </section>

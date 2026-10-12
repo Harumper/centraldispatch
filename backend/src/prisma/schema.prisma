@@ -752,6 +752,8 @@ model CertConsumer {
   /// Lot 6b: os-arch the agent runs on (its releases), and the outcome of the last update order.
   agentPlatform      String?
   agentTargetVersion String?
+  /// Lot C3: when the update was ordered — an order without an answer expires (the agent went down).
+  agentTargetAt      DateTime?
   agentUpdateError   String?
   /// Lot C2: the last refused call of a known consumer (wrong secret — a rotated identity — or revoked), for status.
   lastAuthFailureAt  DateTime?

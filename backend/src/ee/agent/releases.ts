@@ -24,15 +24,31 @@ function releaseKey(): KeyObject | null {
   return raw.length === 32 ? createPublicKey({ key: Buffer.concat([ED25519_SPKI, raw]), format: 'der', type: 'spki' }) : null;
 }
 
-/** -1 / 0 / 1; a pre-release (x.y.z-tag) is lower than its release. */
+/** x.y.z[-tag] — lot C3: what an anti-downgrade decision may compare (anything else is refused). */
+export const isValidVersion = (v: unknown): v is string => typeof v === 'string' && VERSION.test(v);
+
+/** SemVer 2.0 §11 pre-release order: dot identifiers, numeric ones as numbers and below alphanumeric ones, the shorter list lower. */
+function comparePre(a: string, b: string): number {
+  const xa = a.split('.'); const xb = b.split('.');
+  for (let i = 0; i < Math.min(xa.length, xb.length); i++) {
+    const na = /^\d+$/.test(xa[i]); const nb = /^\d+$/.test(xb[i]);
+    if (na && nb && Number(xa[i]) !== Number(xb[i])) return Number(xa[i]) < Number(xb[i]) ? -1 : 1;
+    if (na !== nb) return na ? -1 : 1;
+    if (!na && xa[i] !== xb[i]) return xa[i] < xb[i] ? -1 : 1;
+  }
+  return Math.sign(xa.length - xb.length);
+}
+
+/** -1 / 0 / 1; a pre-release (x.y.z-tag) is lower than its release (lot C3: rc.9 < rc.10 — it was lexical). Throws on a malformed version. */
 export function compareVersions(a: string, b: string): number {
-  const parse = (v: string) => { const [core, pre] = v.split('-', 2); return { n: core.split('.').map(Number), pre: pre ?? null }; };
+  if (!isValidVersion(a) || !isValidVersion(b)) throw new Error(`malformed version: ${isValidVersion(a) ? b : a}`);
+  const parse = (v: string) => { const i = v.indexOf('-'); return { n: (i < 0 ? v : v.slice(0, i)).split('.').map(Number), pre: i < 0 ? null : v.slice(i + 1) }; };
   const x = parse(a); const y = parse(b);
   for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] < y.n[i] ? -1 : 1;
   if (x.pre === y.pre) return 0;
   if (x.pre === null) return 1;
   if (y.pre === null) return -1;
-  return x.pre < y.pre ? -1 : 1;
+  return comparePre(x.pre, y.pre);
 }
 
 const cache = new Map<string, { mtimeMs: number; release: Release | null }>();

@@ -18,6 +18,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -81,6 +82,23 @@ type attempt struct {
 	next     time.Time
 }
 
+// obtained: an isolated certificate already issued whose install failed (lot C3: retried as is — a local
+// failure never costs another ACME order; Let's Encrypt allows 5 duplicate certificates a week).
+type obtained struct {
+	names    []string
+	cert     []byte
+	key      []byte
+	notAfter time.Time
+}
+
+// pushFailure: a CENTRAL certificate whose install failed (lot C3: the same one is not re-installed —
+// and the service not restarted twice again — before its backoff).
+type pushFailure struct {
+	fingerprint string
+	failures    int
+	until       time.Time
+}
+
 // Agent is the reconciler.
 type Agent struct {
 	Opts    Options
@@ -90,6 +108,9 @@ type Agent struct {
 	cfg       *Config
 	wake      chan struct{}
 	backoff   map[string]attempt
+	obtained  map[string]obtained                                                          // reconcile goroutine only
+	issue     func(ctx context.Context, cfg *Config, d Deployment) ([]byte, []byte, error) // acmeiso.Obtain; a fake in tests
+	pushFail  map[string]pushFailure                                                       // under mu
 	ups       atomic.Int64
 	rotating  atomic.Bool
 	updating  atomic.Bool
@@ -99,7 +120,7 @@ type Agent struct {
 
 // New wires the agent to its channel.
 func New(o Options, ch *channel.Client) *Agent {
-	a := &Agent{Opts: o, Channel: ch, wake: make(chan struct{}, 1), backoff: map[string]attempt{}}
+	a := &Agent{Opts: o, Channel: ch, wake: make(chan struct{}, 1), backoff: map[string]attempt{}, obtained: map[string]obtained{}, pushFail: map[string]pushFailure{}}
 	ch.OnConfig = a.onConfig
 	ch.OnCertificate = a.onCertificate
 	ch.OnUpdate = a.onUpdate
@@ -195,10 +216,7 @@ func (a *Agent) renew(ctx context.Context, cfg *Config, d Deployment) {
 	log.Printf("[agent] %s: obtaining %v", d.ID, d.Names)
 	actx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	certPEM, keyPEM, err := acmeiso.Obtain(actx, a.Opts.Dir, broker{a.Channel}, acmeiso.Config{
-		Directory: cfg.ACME.Directory, Email: cfg.ACME.Email, CAPEM: cfg.ACME.CAPEM,
-		Resolver: a.Opts.Resolver, PropagationTimeout: a.Opts.PropagationTimeout,
-	}, d.Names)
+	certPEM, keyPEM, err := a.obtain(actx, cfg, d)
 	var res install.Result
 	if err == nil {
 		res, err = install.Apply(actx, a.Opts.Roots, install.Target{
@@ -217,9 +235,50 @@ func (a *Agent) renew(ctx context.Context, cfg *Config, d Deployment) {
 		return
 	}
 	delete(a.backoff, d.ID)
+	delete(a.obtained, d.ID)
 	log.Printf("[agent] %s: installed %s (until %s)", d.ID, res.Fingerprint[:12], res.NotAfter.Format(time.RFC3339))
 	_, _ = a.Channel.Request(ctx, channel.Message{"type": "report", "certPem": string(certPEM)})
 	_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
+}
+
+// obtain returns the certificate already issued for d when its install failed and it is still good for
+// the same names (no new ACME order), else issues one and keeps it until it is installed.
+func (a *Agent) obtain(ctx context.Context, cfg *Config, d Deployment) ([]byte, []byte, error) {
+	if o, ok := a.obtained[d.ID]; ok && slices.Equal(o.names, d.Names) && time.Now().Before(o.notAfter.Add(-a.Opts.RenewBefore/2)) {
+		log.Printf("[agent] %s: retrying the install of the certificate already obtained (no new ACME order)", d.ID)
+		return o.cert, o.key, nil
+	}
+	delete(a.obtained, d.ID)
+	issue := a.issue
+	if issue == nil {
+		issue = func(ctx context.Context, cfg *Config, d Deployment) ([]byte, []byte, error) {
+			return acmeiso.Obtain(ctx, a.Opts.Dir, broker{a.Channel}, acmeiso.Config{
+				Directory: cfg.ACME.Directory, Email: cfg.ACME.Email, CAPEM: cfg.ACME.CAPEM,
+				Resolver: a.Opts.Resolver, PropagationTimeout: a.Opts.PropagationTimeout,
+			}, d.Names)
+		}
+	}
+	certPEM, keyPEM, err := issue(ctx, cfg, d)
+	if err != nil {
+		return nil, nil, err
+	}
+	if leaf := leafOf(certPEM); leaf != nil {
+		a.obtained[d.ID] = obtained{names: slices.Clone(d.Names), cert: certPEM, key: keyPEM, notAfter: leaf.NotAfter}
+	}
+	return certPEM, keyPEM, nil
+}
+
+// leafOf parses the first certificate of a PEM chain, nil when unreadable.
+func leafOf(certPEM []byte) *x509.Certificate {
+	block, _ := pem.Decode(certPEM)
+	if block == nil {
+		return nil
+	}
+	leaf, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return nil
+	}
+	return leaf
 }
 
 type broker struct{ ch *channel.Client }

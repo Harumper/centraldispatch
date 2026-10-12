@@ -51,13 +51,46 @@ func Allowed(roots []string, path string) bool {
 	if !filepath.IsAbs(clean) || clean != path {
 		return false
 	}
+	// lot C3: never through a symlink — the file itself must not be one, and the REAL path (symlinked
+	// directories resolved) must stay under the REAL install root.
+	if fi, err := os.Lstat(clean); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return false
+	}
+	real, err := realPath(clean)
+	if err != nil {
+		return false
+	}
+	sep := string(filepath.Separator)
 	for _, r := range roots {
 		r = filepath.Clean(r)
-		if r != "/" && strings.HasPrefix(clean, r+string(filepath.Separator)) {
+		if r == "/" || !strings.HasPrefix(clean, r+sep) {
+			continue
+		}
+		if rr, err := realPath(r); err == nil && strings.HasPrefix(real, rr+sep) {
 			return true
 		}
 	}
 	return false
+}
+
+// realPath resolves the symlinks of p's deepest existing ancestor (what does not exist yet cannot be a link).
+func realPath(p string) (string, error) {
+	rest, cur := "", p
+	for {
+		r, err := filepath.EvalSymlinks(cur)
+		if err == nil {
+			return filepath.Join(r, rest), nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return p, nil
+		}
+		rest = filepath.Join(filepath.Base(cur), rest)
+		cur = parent
+	}
 }
 
 // Check validates a chain + key pair for names (pure).
@@ -74,7 +107,14 @@ func Check(certPEM, keyPEM []byte, names []string, now time.Time) (*x509.Certifi
 		return nil, errors.New("certificate is not valid now")
 	}
 	for _, n := range names {
-		if leaf.VerifyHostname(strings.TrimPrefix(n, "*.")) != nil && !contains(leaf.DNSNames, n) {
+		// lot C3: a wildcard name needs the wildcard SAN itself — an apex certificate does not cover *.x
+		if strings.HasPrefix(n, "*.") {
+			if !contains(leaf.DNSNames, n) {
+				return nil, fmt.Errorf("certificate does not cover %s", n)
+			}
+			continue
+		}
+		if leaf.VerifyHostname(n) != nil {
 			return nil, fmt.Errorf("certificate does not cover %s", n)
 		}
 	}

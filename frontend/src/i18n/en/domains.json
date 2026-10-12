@@ -392,6 +392,7 @@
     "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so the Master keeps terminating TLS.",
     "save": "Save termination",
     "saved": "TLS termination saved",
-    "saveFailed": "Could not save the TLS termination"
+    "saveFailed": "Could not save the TLS termination",
+    "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology."
   }
 }

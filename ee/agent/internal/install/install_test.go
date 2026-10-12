@@ -158,3 +158,32 @@ func TestNothingTouchedOnRefusal(t *testing.T) {
 		}
 	}
 }
+
+// Lot C3: a symlink under the install root is never followed — neither a symlinked directory leading
+// outside, nor a file that is itself a link.
+func TestAllowedNeverFollowsASymlink(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "target.crt"), filepath.Join(root, "a.crt")); err != nil {
+		t.Fatal(err)
+	}
+	for p, want := range map[string]bool{filepath.Join(root, "ok.crt"): true, filepath.Join(root, "sub", "ok.crt"): true, filepath.Join(root, "link", "x.crt"): false, filepath.Join(root, "a.crt"): false} {
+		if Allowed([]string{root}, p) != want {
+			t.Errorf("Allowed(%q) = %v", p, !want)
+		}
+	}
+}
+
+// Lot C3: an apex certificate does not cover *.x; the wildcard one covers both a sub-name and itself.
+func TestWildcardNeedsTheWildcardSAN(t *testing.T) {
+	apexCert, apexKey := ca.Pair([]string{"x.example.test"}, time.Now().Add(time.Hour))
+	if _, err := Check(apexCert, apexKey, []string{"*.x.example.test"}, time.Now()); err == nil {
+		t.Fatal("an apex certificate must not satisfy *.x")
+	}
+	wc, wk := ca.Pair([]string{"x.example.test", "*.x.example.test"}, time.Now().Add(time.Hour))
+	if _, err := Check(wc, wk, []string{"*.x.example.test", "app.x.example.test", "x.example.test"}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+}

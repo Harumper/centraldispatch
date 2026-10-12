@@ -23,7 +23,7 @@ import { present, cleanup, reportCertificate, OutOfPerimeterError, MalformedErro
 import type { AuthedConsumer } from '../delegation/certBroker/consumerService.js';
 import { recordStatus, DeploymentError } from './deploymentService.js';
 import { attach, pushConfig } from './agentRegistry.js';
-import { pushCertificates } from './centralService.js';
+import { pushCertificates, notePushResult } from './centralService.js';
 import { signAgentCsr } from './agentPki.js';
 import { mirrorFetch, mirrorStatus, StandbyError } from '../masterHa/standby/standbyService.js';
 import { isDelegationEnabled } from '../../utils/features.js';
@@ -65,7 +65,7 @@ async function rotate(consumerId: string, connectionFingerprint: string, csr: un
 async function updateStatus(consumerId: string, msg: Msg): Promise<void> {
   const error = msg.ok === true ? null : (typeof msg.error === 'string' ? msg.error.slice(0, 500) : 'update failed');
   // the order is over either way: no longer « pending » in the UI; a refusal or a rollback stays visible as the error
-  await prisma.certConsumer.update({ where: { id: consumerId }, data: { agentUpdateError: error, agentTargetVersion: null } });
+  await prisma.certConsumer.update({ where: { id: consumerId }, data: { agentUpdateError: error, agentTargetVersion: null, agentTargetAt: null } });
 }
 
 const brokerGate = () => { if (!isDelegationEnabled()) throw new MalformedError('the cert broker is not enabled on this CentralDispatch (DELEGATION_ENABLED)'); };
@@ -79,7 +79,10 @@ async function handleRequest(consumer: AuthedConsumer & { current: boolean }, ms
     case 'present': brokerGate(); await present(consumer, { domain: msg.domain, keyAuth: msg.keyAuth }); return;
     case 'cleanup': brokerGate(); await cleanup(consumer, { domain: msg.domain, keyAuth: msg.keyAuth }); return;
     case 'report': await reportCertificate(consumer, msg.certPem); return;
-    case 'status': await recordStatus(consumer.id, { deploymentId: msg.deploymentId, ok: msg.ok, error: msg.error, fingerprint: msg.fingerprint, notAfter: msg.notAfter }); return;
+    case 'status':
+      await recordStatus(consumer.id, { deploymentId: msg.deploymentId, ok: msg.ok, error: msg.error, fingerprint: msg.fingerprint, notAfter: msg.notAfter });
+      if (typeof msg.deploymentId === 'string') notePushResult(msg.deploymentId, msg.ok === true, msg.fingerprint); // lot C3: CD backs off a failed push
+      return;
     default: throw new MalformedError('unknown request');
   }
 }

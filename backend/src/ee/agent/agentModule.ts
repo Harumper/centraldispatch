@@ -8,6 +8,7 @@ import { Router } from 'express';
 import agentAdminRoutes from './agentAdminRoutes.js';
 import agentOpsRoutes from './agentOpsRoutes.js';
 import { pushCertificates, startCentralTick } from './centralService.js';
+import { startHousekeeping } from './agentHousekeeping.js';
 import type { CertAgentHooks } from '../../eeRegistry.js';
 import { startStandbySync } from '../masterHa/standby/standbySync.js';
 import { startAgentServer } from './agentServer.js';
@@ -24,6 +25,7 @@ export function startBackground(): void {
   startAgentServer().catch((e) => console.error('[Agent] agent port not started:', (e as Error).message));
   setInterval(() => { sweepRegistrations().catch(() => {}); }, 60_000).unref();
   startCentralTick();
+  startHousekeeping(); // lot C3: update orders without an answer expire
   startStandbySync(); // étape 5: data-plane mirror of the Masters' standby hosts
   console.log('[Agent] Module enabled.');
 }

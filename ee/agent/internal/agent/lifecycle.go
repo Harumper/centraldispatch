@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"centraldispatch/cd-agent/internal/channel"
@@ -29,10 +30,13 @@ func (a *Agent) deployment(id string) (Deployment, bool) {
 }
 
 // onCertificate installs a CENTRAL certificate + key pushed by CentralDispatch (the clock is CD's).
+// Lot C3: the certificate already installed is not installed again (no reload: a duplicate push restarts
+// nothing), and one that failed is not retried before its backoff — CD backs off too.
 func (a *Agent) onCertificate(m channel.Message) {
 	id, _ := m["deploymentId"].(string)
 	certPEM, _ := m["certPem"].(string)
 	keyPEM, _ := m["keyPem"].(string)
+	fp, _ := m["fingerprint"].(string)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	d, ok := a.deployment(id)
@@ -40,15 +44,39 @@ func (a *Agent) onCertificate(m channel.Message) {
 		log.Printf("[agent] pushed certificate for %q ignored: not a CENTRAL deployment of this agent", id)
 		return
 	}
+	if raw, err := os.ReadFile(d.CertPath); err == nil && fp != "" {
+		if leaf := leafOf(raw); leaf != nil && install.Fingerprint(leaf) == fp {
+			_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": fp, "notAfter": leaf.NotAfter.Format(time.RFC3339)})
+			return
+		}
+	}
+	a.mu.Lock()
+	f := a.pushFail[d.ID]
+	a.mu.Unlock()
+	if fp != "" && f.fingerprint == fp && time.Now().Before(f.until) {
+		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": fmt.Sprintf("this certificate failed to install; not retried before %s", f.until.Format(time.RFC3339))})
+		return
+	}
 	res, err := install.Apply(ctx, a.Opts.Roots, install.Target{
 		Names: d.Names, CertPath: d.CertPath, KeyPath: d.KeyPath, CheckAddress: d.CheckAddress,
 		Reload: func(c context.Context) error { return reload.Do(c, d.Reload, a.Opts.Reload) },
 	}, []byte(certPEM), []byte(keyPEM))
 	if err != nil {
-		log.Printf("[agent] %s: pushed certificate not installed (%v)", d.ID, err)
-		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "error": err.Error()})
+		if f.fingerprint != fp {
+			f = pushFailure{fingerprint: fp}
+		}
+		f.failures++
+		f.until = time.Now().Add(min(15*time.Minute<<min(f.failures-1, 5), 6*time.Hour))
+		a.mu.Lock()
+		a.pushFail[d.ID] = f
+		a.mu.Unlock()
+		log.Printf("[agent] %s: pushed certificate not installed (%v) — not retried before %s", d.ID, err, f.until.Format(time.RFC3339))
+		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": err.Error()})
 		return
 	}
+	a.mu.Lock()
+	delete(a.pushFail, d.ID)
+	a.mu.Unlock()
 	log.Printf("[agent] %s: pushed certificate installed %s (until %s)", d.ID, res.Fingerprint[:12], res.NotAfter.Format(time.RFC3339))
 	_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
 }
@@ -59,10 +87,13 @@ func (a *Agent) onUp() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if p := a.pending.Swap(nil); p != nil {
+		// lot C3: a failed confirmation is reported as a failure (it was reported as a success)
 		if err := update.Confirm(a.Opts.Dir, a.Opts.Exe, p); err != nil {
 			log.Printf("[update] confirmation failed: %v", err)
+			_, _ = a.Channel.Request(ctx, channel.Message{"type": "update-status", "ok": false, "version": p.To, "error": "confirmation failed: " + err.Error()})
+		} else {
+			_, _ = a.Channel.Request(ctx, channel.Message{"type": "update-status", "ok": true, "version": p.To})
 		}
-		_, _ = a.Channel.Request(ctx, channel.Message{"type": "update-status", "ok": true, "version": p.To})
 	}
 	if r := update.TakeResult(a.Opts.Dir); r != "" {
 		_, _ = a.Channel.Request(ctx, channel.Message{"type": "update-status", "ok": false, "error": r})

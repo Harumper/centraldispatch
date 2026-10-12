@@ -12,6 +12,7 @@ import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 import { masterSideConflict } from '../../services/traefik/dispatcherTls/http01Guard.js';
+import { terminationChangeRefusal } from '../../middleware/terminationGuard.js';
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
@@ -119,6 +120,8 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     if (!previous) {
       return res.status(404).json({ error: 'Domain not found' });
     }
+    const adminOnly = await terminationChangeRefusal(req, previous, updates); // lot C3: decision 1
+    if (adminOnly) return res.status(403).json({ error: adminOnly, code: 'ADMIN_ONLY' });
     // Lot A1: an internally-resolved domain (local suffix / Technitium zone) stays DNS_WILDCARD.
     const mode = updates.certMode !== undefined ? await resolveCertMode(previous.name, updates.certMode, previous.certMode) : null;
     // L3: direct issuance guard on the effective mode (an HTTP_PER_HOST or internal domain cannot issue directly).

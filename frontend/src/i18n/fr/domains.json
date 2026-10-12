@@ -392,6 +392,7 @@
     "wafBlocked": "Ce Dispatcher est derrière un WAF : un passthrough TLS le contournerait, le Master garde donc la terminaison TLS.",
     "save": "Enregistrer la terminaison",
     "saved": "Terminaison TLS enregistrée",
-    "saveFailed": "Impossible d'enregistrer la terminaison TLS"
+    "saveFailed": "Impossible d'enregistrer la terminaison TLS",
+    "adminOnly": "Réservé à un administrateur : la garde centrale fait sortir une clé de CentralDispatch et la terminaison change la topologie de confiance."
   }
 }

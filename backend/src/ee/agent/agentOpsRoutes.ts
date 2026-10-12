@@ -14,7 +14,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { setCustody } from './centralService.js';
-import { listReleases, findRelease, compareVersions } from './releases.js';
+import { listReleases, findRelease, compareVersions, isValidVersion } from './releases.js';
 import { isOnline, send, agentHealth } from './agentRegistry.js';
 
 const router = Router();
@@ -43,10 +43,12 @@ router.post('/agents/:id/update', requirePermission('settings:write'), validateB
     const agent = await agentRow(req.params.id);
     if (!agent || agent.revokedAt) return res.status(404).json({ error: 'agent not found' });
     if (!agent.agentPlatform) return res.status(409).json({ error: 'the agent has not reported its platform yet' });
+    // lot C3: an unparseable reported version never passes the anti-downgrade (it did: NaN comparisons)
+    if (agent.agentVersion && !isValidVersion(agent.agentVersion)) return res.status(409).json({ error: `the agent reports an unparseable version (${String(agent.agentVersion).slice(0, 40)}) — update it locally` });
     if (!(await findRelease(version, agent.agentPlatform))) return res.status(404).json({ error: `no signed release ${version} for ${agent.agentPlatform}` });
     if (agent.agentVersion && compareVersions(version, agent.agentVersion) <= 0) return res.status(409).json({ error: `the agent already runs ${agent.agentVersion} (no downgrade)` });
     if (!isOnline(agent.id)) return res.status(409).json({ error: 'the agent is offline' });
-    await prisma.certConsumer.update({ where: { id: agent.id }, data: { agentTargetVersion: version, agentUpdateError: null } });
+    await prisma.certConsumer.update({ where: { id: agent.id }, data: { agentTargetVersion: version, agentTargetAt: new Date(), agentUpdateError: null } }); // lot C3: the order expires
     send(agent.id, { type: 'update', version });
     await audit(AuditAction.UPDATE, agent.id, req.session?.user?.id, `${agent.name} → ${version}`);
     res.status(202).json({ ok: true, version });

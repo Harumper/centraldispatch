@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import TerminationSection from './TerminationSection';
+import { useAuthStore } from '../../stores/authStore';
 import type { Domain } from '../../types/models';
 
 const api = vi.hoisted(() => ({ instances: [] as Array<Record<string, unknown>>, update: vi.fn(async () => ({ data: {} })) }));
@@ -19,7 +20,7 @@ const domain = { id: 'd1', name: 'lab.example.fr', traefikId: 'lab', certificate
 const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TerminationSection domain={domain} /></QueryClientProvider>);
 
 describe('TerminationSection', () => {
-  beforeEach(() => { api.update.mockClear(); });
+  beforeEach(() => { api.update.mockClear(); useAuthStore.setState({ user: { role: 'ADMIN' } as never }); });
 
   it('hidden for a domain the Master serves itself', async () => {
     api.instances = [{ id: 'lab', name: 'master', role: 'MASTER', parentId: null, wafEnabled: false }];
@@ -41,5 +42,13 @@ describe('TerminationSection', () => {
     expect(screen.getByText('domains:termination.recreateHint')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'domains:termination.save' }));
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER', dispatcherCustody: 'CENTRAL' }));
+  });
+  it('lot C3 (decision 1): a non-admin sees the setting read-only with the reason, and no save', async () => {
+    useAuthStore.setState({ user: { role: 'OPERATOR' } as never });
+    api.instances = [{ id: 'lab', name: 'lab', role: 'DISPATCHER', parentId: 'm', wafEnabled: false }];
+    renderIt();
+    expect(await screen.findByLabelText('domains:termination.label')).toBeDisabled();
+    expect(screen.getByTestId('termination-admin-only')).toHaveTextContent('domains:termination.adminOnly');
+    expect(screen.queryByRole('button', { name: 'domains:termination.save' })).toBeNull();
   });
 });

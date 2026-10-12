@@ -46,6 +46,23 @@ async function stillInPerimeter(d: CentralDeployment, all: string[]): Promise<bo
   return false;
 }
 
+/**
+ * Lot C3 — a pushed certificate the agent failed to install is not pushed again before a backoff
+ * (15 min doubling, ≤ 6 h; the agent backs off too and never restarts its service twice for it); a NEW
+ * certificate (a renewal) or a success clears it. In memory: a restart of CD only resets the delay.
+ */
+const pushBackoff = new Map<string, { fingerprint: string; failures: number; until: number }>();
+export function notePushResult(deploymentId: string, ok: boolean, fingerprint: unknown, now: number = Date.now()): void {
+  if (ok || typeof fingerprint !== 'string') { if (ok) pushBackoff.delete(deploymentId); return; }
+  const prev = pushBackoff.get(deploymentId);
+  const failures = prev?.fingerprint === fingerprint ? prev.failures + 1 : 1;
+  pushBackoff.set(deploymentId, { fingerprint, failures, until: now + Math.min(15 * 60_000 * 2 ** (failures - 1), 6 * 3_600_000) });
+}
+export const backedOff = (deploymentId: string, fingerprint: string, now: number = Date.now()): boolean => {
+  const b = pushBackoff.get(deploymentId);
+  return !!b && b.fingerprint === fingerprint && now < b.until;
+};
+
 /** Push the CENTRAL certificates the agent does not hold yet (its last reported fingerprint differs). */
 export async function pushCertificates(consumerId: string): Promise<number> {
   if (!isOnline(consumerId)) return 0;
@@ -55,7 +72,7 @@ export async function pushCertificates(consumerId: string): Promise<number> {
     if (!(await stillInPerimeter(d, all))) continue;
     const row = await centralRow(d.names, d.consumerId);
     const key = row ? centralKey(row) : null;
-    if (!row || !key || row.fingerprint === d.lastFingerprint) continue;
+    if (!row || !key || row.fingerprint === d.lastFingerprint || backedOff(d.id, row.fingerprint)) continue;
     if (send(consumerId, { type: 'certificate', deploymentId: d.id, certPem: row.certPem, keyPem: key, fingerprint: row.fingerprint })) pushed++;
   }
   return pushed;

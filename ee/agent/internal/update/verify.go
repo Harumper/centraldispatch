@@ -71,10 +71,42 @@ func Compare(a, b string) int {
 		return 1
 	case pb.pre == "":
 		return -1
-	case pa.pre < pb.pre:
-		return -1
 	}
-	return 1
+	return comparePre(pa.pre, pb.pre)
+}
+
+// comparePre orders pre-release tags as SemVer 2.0 §11 does (lot C3: rc.9 < rc.10 — it was lexical):
+// dot-separated identifiers, numeric ones compared as numbers and lower than alphanumeric ones, a
+// shorter list lower when all its identifiers are equal.
+func comparePre(a, b string) int {
+	xa, xb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(xa) && i < len(xb); i++ {
+		na, ea := strconv.Atoi(xa[i])
+		nb, eb := strconv.Atoi(xb[i])
+		switch {
+		case ea == nil && eb == nil && na != nb:
+			if na < nb {
+				return -1
+			}
+			return 1
+		case ea == nil && eb != nil:
+			return -1
+		case ea != nil && eb == nil:
+			return 1
+		case ea != nil && xa[i] != xb[i]:
+			if xa[i] < xb[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+	switch {
+	case len(xa) < len(xb):
+		return -1
+	case len(xa) > len(xb):
+		return 1
+	}
+	return 0
 }
 
 type parsed struct {

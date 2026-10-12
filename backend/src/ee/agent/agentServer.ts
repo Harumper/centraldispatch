@@ -19,7 +19,18 @@ import { agentPort } from './agentConstants.js';
 import { releaseFilePath } from './releases.js';
 
 const attempts = new Map<string, { n: number; since: number }>();
-/** 10 registration attempts per source per 10 minutes. */
+const WINDOW_MS = 600_000;
+/** Lot C3: the windows that ended are dropped (the map grew forever). */
+export function purgeAttempts(now: number = Date.now()): number {
+  let n = 0;
+  for (const [ip, a] of attempts) if (now - a.since > WINDOW_MS) { attempts.delete(ip); n++; }
+  return n;
+}
+setInterval(() => purgeAttempts(), WINDOW_MS).unref();
+/**
+ * 10 registration attempts per SOURCE ADDRESS per 10 minutes. Behind a NAT every backend shares one
+ * address — the limit is then per site, not per agent (a mass registration from one site is paced).
+ */
 function throttled(ip: string): boolean {
   const now = Date.now(); const a = attempts.get(ip);
   if (!a || now - a.since > 600_000) { attempts.set(ip, { n: 1, since: now }); return false; }
