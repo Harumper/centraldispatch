@@ -17,11 +17,17 @@
  * found by C6 in agent-c3-fiab, which wrote to the DEV database locally and failed against CI's dummy.
  */
 import pg from 'pg';
-import { describe, it, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, beforeAll, afterAll, jest } from '@jest/globals';
 
 const SHARED_DB_LOCK = 4_242_001;
 /** A suite may wait for every other real-database suite to finish first. */
 export const LOCK_WAIT_MS = 15 * 60_000;
+/**
+ * Lot C6 (CI) — per test: these suites import large module graphs on demand and talk to a real
+ * database; on a shared 2-vCPU runner with a COLD transform cache, certs-master-db's CLI test took > 5 s
+ * (3.9 s cold vs 1.8 s warm, here) — the Jest default. A real hang still fails, at this bound.
+ */
+export const REAL_DB_TEST_TIMEOUT_MS = 60_000;
 
 /** Waits for the lock (the other real-database suites finish first); returns its release. */
 export async function lockSharedDb(url: string): Promise<() => Promise<void>> {
@@ -48,6 +54,7 @@ export function describeRealDb(name: string, url: string | undefined, body: () =
     return;
   }
   if (url) process.env.DATABASE_URL = url; // before the body's own imports of config/database.ts
+  jest.setTimeout(REAL_DB_TEST_TIMEOUT_MS);
   (url ? describe : describe.skip)(name, () => {
     let release: (() => Promise<void>) | undefined;
     beforeAll(async () => {

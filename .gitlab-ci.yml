@@ -77,6 +77,10 @@ lint:
 # ci/require-real-db.sh fails the job when a URL its edition needs is missing, and REQUIRE_REAL_DB=1
 # makes each such suite fail instead of skipping. Two jobs: the full edition, and the core (AGPL)
 # edition alone (ee/ removed — what is published), so the core never depends on the Pro modules.
+# Jest runs with --forceExit: on a 2-vCPU runner it runs in ONE process and, a handle left open by the
+# suites (known debt — `worker failed to exit gracefully` in multi-worker runs), never exits after the
+# run — the job would hang until its timeout. --forceExit only ends the process AFTER the results;
+# a failing test still fails the job.
 .unit-tests-base:
   stage: test
   image: node:${NODE_VERSION}-alpine
@@ -112,7 +116,7 @@ unit-tests:
     - echo "Backend unit tests (Jest, full edition)..."
     - cd backend && npm ci && npm run db:generate
     - DATABASE_URL="$CERTS_DB_URL" npx prisma migrate deploy
-    - npm test
+    - npm test -- --forceExit
     - echo "Frontend unit tests (Vitest, 2 workers)..."
     - cd ../frontend && npm ci && npm test
 
@@ -127,7 +131,7 @@ unit-tests-core:
     - cd backend && npm ci && npm run db:generate
     - npx tsc --noEmit -p .
     - DATABASE_URL="$CERTS_DB_URL" npx prisma migrate deploy
-    - npm test
+    - npm test -- --forceExit
     - echo "Frontend unit tests (Vitest, core edition)..."
     - cd ../frontend && npm ci && npx tsc --noEmit && npm test
 
