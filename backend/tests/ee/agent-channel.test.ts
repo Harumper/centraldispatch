@@ -15,6 +15,7 @@ import { request as httpsRequest, type Server as HttpsServer } from 'node:https'
 import type { AddressInfo } from 'node:net';
 import * as x509 from '@peculiar/x509';
 import WebSocket from 'ws';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `ag${Date.now()}`;
@@ -28,7 +29,7 @@ async function csrAndKey() {
   return { csr: csr.toString('pem'), keyPem: `-----BEGIN PRIVATE KEY-----\n${pkcs8.match(/.{1,64}/g)!.join('\n')}\n-----END PRIVATE KEY-----\n` };
 }
 
-(dbUrl ? describe : describe.skip)('backend cert agent — registration and channel (real database)', () => {
+describeRealDb('backend cert agent — registration and channel (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let reg: typeof import('../../src/ee/agent/registrationService.js');
   let server: HttpsServer;

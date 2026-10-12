@@ -10,6 +10,7 @@
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
 import request from 'supertest';
 import type { Seed } from './helpers/scopedSeed.js';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const RANDOM_ID = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
@@ -17,7 +18,7 @@ const stub = () => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : j
 jest.unstable_mockModule('../../src/services/traefikService.js', () => ({ default: stub() }));
 jest.unstable_mockModule('../../src/services/dnsService.js', () => ({ default: stub(), resolveLocalDnsTargetIp: async () => '127.0.0.1' }));
 
-(dbUrl ? describe : describe.skip)('delegation BOLA — scoped staff: reads, writes, creations (real database)', () => {
+describeRealDb('delegation BOLA — scoped staff: reads, writes, creations (real database)', dbUrl, () => {
   let s: Seed;
   beforeAll(async () => { s = await (await import('./helpers/scopedSeed.js')).seedScoped(dbUrl!, 'scw'); }, 30_000);
   afterAll(async () => { if (s) await (await import('./helpers/scopedSeed.js')).cleanupScoped(s); });

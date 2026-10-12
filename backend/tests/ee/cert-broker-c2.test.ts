@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
-import { lockSettings } from '../helpers/settingsLock.js';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `c2${Date.now()}`;
@@ -22,15 +22,12 @@ jest.unstable_mockModule('../../src/services/certSocle/dnsTxt.js', () => ({
   txtOpsFor: () => ({ create: async (_z: string, f: string, v: string) => { provider.push(`create ${f} ${v}`); }, deleteByValue: async (_z: string, f: string) => { provider.push(`delete ${f}`); } }),
 }));
 
-(dbUrl ? describe : describe.skip)('cert broker C2 (real database)', () => {
+describeRealDb('cert broker C2 (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
   const creds: Record<string, { username: string; password: string }> = {};
   let credentialId = '';
-
-  let releaseSettings: (() => Promise<void>) | undefined;
   beforeAll(async () => {
-    releaseSettings = await lockSettings(dbUrl!); // lot C4: the shared AppSettings row, one suite at a time
     process.env.DATABASE_URL = dbUrl;
     prisma = (await import('../../src/config/database.js')).default;
     const svc = await import('../../src/ee/delegation/certBroker/consumerService.js');
@@ -45,18 +42,16 @@ jest.unstable_mockModule('../../src/services/certSocle/dnsTxt.js', () => ({
     app = express(); app.use(express.json());
     app.use('/b', (await import('../../src/ee/delegation/certBroker/brokerRoutes.js')).default);
   }, 180_000);
-  afterAll(async () => {
-    try {
-      if (!prisma) return;
-      await prisma.acmeChallengeRecord.deleteMany({ where: { fqdn: { contains: T } } });
-      await prisma.auditLog.deleteMany({ where: { resourceName: { startsWith: T } } });
-      await prisma.certConsumer.deleteMany({ where: { name: { startsWith: T } } });
-      await prisma.certIssuanceLog.deleteMany({ where: { nameKey: { contains: T } } });
-      await prisma.appSettings.update({ where: { id: 'default' }, data: { acmeCredentialId: null } });
-      await prisma.domain.deleteMany({ where: { name: { contains: T } } });
-      await prisma.dnsCredential.deleteMany({ where: { name: { startsWith: T } } });
-      await prisma.$disconnect();
-    } finally { await releaseSettings?.(); } // lot C4: always released (even on an early return or a failed cleanup)
+  afterAll(async () => { // lot C5: the shared-database lock is released by describeRealDb, after this cleanup
+    if (!prisma) return;
+    await prisma.acmeChallengeRecord.deleteMany({ where: { fqdn: { contains: T } } });
+    await prisma.auditLog.deleteMany({ where: { resourceName: { startsWith: T } } });
+    await prisma.certConsumer.deleteMany({ where: { name: { startsWith: T } } });
+    await prisma.certIssuanceLog.deleteMany({ where: { nameKey: { contains: T } } });
+    await prisma.appSettings.update({ where: { id: 'default' }, data: { acmeCredentialId: null } });
+    await prisma.domain.deleteMany({ where: { name: { contains: T } } });
+    await prisma.dnsCredential.deleteMany({ where: { name: { startsWith: T } } });
+    await prisma.$disconnect();
   });
   const as = (who: string, p: string, body: object, pass?: string) => request(app).post(`/b${p}`).auth(creds[who].username, pass ?? creds[who].password).send(body);
 

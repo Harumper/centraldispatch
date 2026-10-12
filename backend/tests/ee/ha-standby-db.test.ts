@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as x509 from '@peculiar/x509';
 import WebSocket from 'ws';
-import { lockSettings } from '../helpers/settingsLock.js';
+import { describeRealDb } from '../helpers/realDb.js';
 
 jest.setTimeout(30_000); // two full registrations (key generation + signing) under a loaded suite
 const dbUrl = process.env.DELEGATION_DB_URL;
@@ -30,7 +30,7 @@ async function keyAndCsr() {
   return { csr: csr.toString('pem'), keyPem: `-----BEGIN PRIVATE KEY-----\n${der.match(/.{1,64}/g)!.join('\n')}\n-----END PRIVATE KEY-----\n` };
 }
 
-(dbUrl ? describe : describe.skip)('étape 5 — standby hosts mirror their Master only (real database)', () => {
+describeRealDb('étape 5 — standby hosts mirror their Master only (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let server: HttpsServer;
   let port: number;
@@ -67,10 +67,7 @@ async function keyAndCsr() {
     expect(r.status).toBe(200);
     return { cert: r.body.certPem, key: keyPem, consumerId };
   };
-
-  let releaseSettings: (() => Promise<void>) | undefined;
   beforeAll(async () => {
-    releaseSettings = await lockSettings(dbUrl!); // lot C4: the shared AppSettings row, one suite at a time
     process.env.DATABASE_URL = dbUrl;
     process.env.AGENT_SERVER_NAMES = 'localhost';
     process.env.TRAEFIK_CONFIG_PATH = path.join(base, 'instances');
@@ -86,17 +83,15 @@ async function keyAndCsr() {
     server = await (await import('../../src/ee/agent/agentServer.js')).startAgentServer(0);
     port = (server.address() as AddressInfo).port;
   }, 180_000);
-  afterAll(async () => {
-    try {
-      server?.close();
-      fs.rmSync(base, { recursive: true, force: true });
-      if (!prisma) return;
-      if (savedSettings) await prisma.appSettings.update({ where: { id: 'default' }, data: savedSettings });
-      await prisma.certConsumer.deleteMany({ where: { OR: [{ name: { startsWith: `standby:${T}` } }, { name: { startsWith: `agent:${T}` } }] } });
-      await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
-      await prisma.traefikInstance.deleteMany({ where: { id: masterId } });
-      await prisma.$disconnect();
-    } finally { await releaseSettings?.(); } // lot C4: always released (even on an early return or a failed cleanup)
+  afterAll(async () => { // lot C5: the shared-database lock is released by describeRealDb, after this cleanup
+    server?.close();
+    fs.rmSync(base, { recursive: true, force: true });
+    if (!prisma) return;
+    if (savedSettings) await prisma.appSettings.update({ where: { id: 'default' }, data: savedSettings });
+    await prisma.certConsumer.deleteMany({ where: { OR: [{ name: { startsWith: `standby:${T}` } }, { name: { startsWith: `agent:${T}` } }] } });
+    await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
+    await prisma.traefikInstance.deleteMany({ where: { id: masterId } });
+    await prisma.$disconnect();
   });
 
   it('a standby host needs one-machine HA first, then it gets a one-time agent registration', async () => {

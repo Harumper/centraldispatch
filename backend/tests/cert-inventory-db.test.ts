@@ -7,21 +7,25 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import { TEST_CERT_PEM } from './helpers/testCert.js';
+import { encrypt } from '../src/utils/encryption.js';
+import { describeRealDb } from './helpers/realDb.js';
 
 const dbUrl = process.env.CERTS_DB_URL;
 const T = `inv${Date.now()}`;
-const DIR = 'https://acme-v02.api.letsencrypt.org/directory';
+// Lot C5: a directory of this suite's own — its rows are never part of another suite's served set (the
+// certs-master-db flake: a global `servedRows` read this suite's CENTRAL rows); and a REAL encrypted key.
+const DIR = `https://acme.invalid/${T}/directory`;
 const NOW = new Date();
 const inDays = (d: number) => new Date(NOW.getTime() + d * 86_400_000);
 
-(dbUrl ? describe : describe.skip)('lot UI-1 — inventory, real database', () => {
+describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
   let prisma: typeof import('../src/config/database.js').default;
   let svc: typeof import('../src/services/certManager/inventory.js');
   let detail: typeof import('../src/services/certManager/inventoryDetail.js');
   const id: Record<string, string> = {};
   const mine = <R extends { names: string[] }>(rows: R[]) => rows.filter((r) => r.names.some((n) => n.includes(T)));
   const cert = (names: string[], over: Record<string, unknown> = {}) => prisma.issuedCertificate.create({ data: {
-    names, nameKey: [...names].sort().join(','), directory: DIR, certPem: TEST_CERT_PEM, keyEnc: 'secret-never-sent', fingerprint: `FP-${names[0]}`,
+    names, nameKey: [...names].sort().join(','), directory: DIR, certPem: TEST_CERT_PEM, keyEnc: encrypt('secret-never-sent'), fingerprint: `FP-${names[0]}`,
     notBefore: inDays(-10), notAfter: inDays(80), custody: 'CENTRAL', ...over,
   } });
 

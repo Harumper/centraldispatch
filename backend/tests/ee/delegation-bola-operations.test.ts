@@ -9,6 +9,7 @@
 import { describe, it, expect, jest, beforeAll, beforeEach, afterAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `ops${Date.now()}`;
@@ -21,7 +22,7 @@ jest.unstable_mockModule('../../src/services/traefik/containerRestart.js', () =>
 jest.unstable_mockModule('../../src/services/containerUpdate/updateWorker.js', () => ({ startUpdateJob }));
 const dockerCalls = () => restartInstance.mock.calls.length + startUpdateJob.mock.calls.length;
 
-(dbUrl ? describe : describe.skip)('delegation BOLA matrix — operations (real database)', () => {
+describeRealDb('delegation BOLA matrix — operations (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
 

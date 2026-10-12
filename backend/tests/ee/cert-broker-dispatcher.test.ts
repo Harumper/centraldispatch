@@ -11,13 +11,13 @@
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
-import { lockSettings } from '../helpers/settingsLock.js';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `cbd${Date.now()}`;
 const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
 
-(dbUrl ? describe : describe.skip)('cert broker — Dispatcher identity (real database)', () => {
+describeRealDb('cert broker — Dispatcher identity (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let ident: typeof import('../../src/ee/delegation/certBroker/dispatcherIdentity.js');
   let svc: typeof import('../../src/ee/delegation/certBroker/consumerService.js');
@@ -26,10 +26,7 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
   const ids: Record<string, string> = {};
   const env: Record<string, string> = {};
   const parse = (lines: string[]) => Object.fromEntries(lines.map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-
-  let releaseSettings: (() => Promise<void>) | undefined;
   beforeAll(async () => {
-    releaseSettings = await lockSettings(dbUrl!); // lot C4: the shared AppSettings row, one suite at a time
     process.env.DATABASE_URL = dbUrl;
     prisma = (await import('../../src/config/database.js')).default;
     ident = await import('../../src/ee/delegation/certBroker/dispatcherIdentity.js');
@@ -50,15 +47,13 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
     app = express(); app.use(express.json());
     app.use('/b', (await import('../../src/ee/delegation/certBroker/brokerRoutes.js')).default);
   }, 180_000);
-  afterAll(async () => {
-    try {
-      if (!prisma) return;
-      await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
-      await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T }, role: 'DISPATCHER' } });
-      await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
-      await prisma.certIssuanceLog.deleteMany({ where: { directory: 'cert-broker' } });
-      await prisma.$disconnect();
-    } finally { await releaseSettings?.(); } // lot C4: always released (even on an early return or a failed cleanup)
+  afterAll(async () => { // lot C5: the shared-database lock is released by describeRealDb, after this cleanup
+    if (!prisma) return;
+    await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
+    await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T }, role: 'DISPATCHER' } });
+    await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
+    await prisma.certIssuanceLog.deleteMany({ where: { directory: 'cert-broker' } });
+    await prisma.$disconnect();
   });
 
   it('first build: an identity named after the Dispatcher, secret stored encrypted, perimeter = its broker domains', async () => {

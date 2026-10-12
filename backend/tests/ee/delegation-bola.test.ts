@@ -8,13 +8,14 @@
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `bola${Date.now()}`;
 const RANDOM_ID = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
 type Ids = Record<string, string>;
 
-(dbUrl ? describe : describe.skip)('delegation BOLA matrix (two clients, real database)', () => {
+describeRealDb('delegation BOLA matrix (two clients, real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
   const id: Ids = {};

@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import express from 'express';
 import supertest from 'supertest';
+import { describeRealDb } from '../helpers/realDb.js';
 
 let role = 'ADMIN';
 const cuts: string[] = [];
@@ -15,7 +16,7 @@ jest.unstable_mockModule('../../src/ee/agent/agentRegistry.js', () => ({ cut: (i
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `ui4a${Date.now()}`;
 
-(dbUrl ? describe : describe.skip)('lot UI-4a — certificate consumers (real database)', () => {
+describeRealDb('lot UI-4a — certificate consumers (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
   const id: Record<string, string> = {};

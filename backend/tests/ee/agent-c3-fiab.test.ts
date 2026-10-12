@@ -10,6 +10,7 @@
 import { describe, it, expect, jest } from '@jest/globals';
 import express from 'express';
 import supertest from 'supertest';
+import { describeRealDb } from '../helpers/realDb.js';
 
 jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 const { compareVersions, isValidVersion } = await import('../../src/ee/agent/releases.js');
@@ -47,7 +48,7 @@ describe('lot C3 — registration limiter', () => {
 });
 
 const dbUrl = process.env.DELEGATION_DB_URL;
-(dbUrl ? describe : describe.skip)('lot C3 — update orders (real database)', () => {
+describeRealDb('lot C3 — update orders (real database)', dbUrl, () => {
   it('an order without an answer expires after 30 min, the reason shown; an unparseable reported version blocks an order', async () => {
     process.env.DATABASE_URL = dbUrl;
     const prisma = (await import('../../src/config/database.js')).default;

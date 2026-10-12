@@ -3,9 +3,13 @@
  * Delegation — the admin perimeter section. CLIENT (D5, unchanged): dispatchers only (never a Master),
  * save = sessions revoked, legacy Master flagged. VIEWER / OPERATOR: none checked = « Full access »,
  * said explicitly; checked = scoped.
+ * Lot C5: the checkboxes come from one query (the instances) and their state from another (the grants);
+ * every test waits until BOTH have settled before asserting or clicking — never for an element alone,
+ * which appears with the first query (the flake: a checkbox found before its grant had arrived, or a
+ * click overwritten by the grants landing after it).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -22,14 +26,18 @@ const INSTANCES = [
   { id: 'd1', name: 'disp-a', role: 'DISPATCHER', containerName: 'traefik-disp-a' },
   { id: 'd2', name: 'disp-b', role: 'DISPATCHER', containerName: 'traefik-disp-b' },
 ];
-const renderIt = (role: 'CLIENT' | 'VIEWER' | 'OPERATOR' = 'CLIENT', userId = 'c1') =>
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ScopeSection userId={userId} role={role} /></QueryClientProvider>);
+/** Rendered, and resolved only once its queries (instances AND grants) have settled. */
+const renderIt = async (role: 'CLIENT' | 'VIEWER' | 'OPERATOR' = 'CLIENT', userId = 'c1') => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ScopeSection userId={userId} role={role} /></QueryClientProvider>);
+  await waitFor(() => { expect(api.grants).toHaveBeenCalled(); expect(api.getInstances).toHaveBeenCalled(); expect(client.isFetching()).toBe(0); });
+};
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); api.getInstances.mockResolvedValue({ data: INSTANCES }); });
 
 describe('ScopeSection — CLIENT (unchanged)', () => {
   it('offers the dispatchers only (a Master is never offered) with the current grants checked', async () => {
     api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
-    renderIt();
+    await renderIt();
     expect(await screen.findByRole('checkbox', { name: /disp-a/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /disp-b/ })).not.toBeChecked();
     expect(screen.queryByRole('checkbox', { name: /master-prod/ })).toBeNull();
@@ -38,7 +46,7 @@ describe('ScopeSection — CLIENT (unchanged)', () => {
   it('saving a new set calls the API and says the client sessions were revoked', async () => {
     api.grants.mockResolvedValue([]);
     api.setGrants.mockResolvedValue({ grants: [], changed: true });
-    renderIt();
+    await renderIt();
     await userEvent.click(await screen.findByRole('checkbox', { name: /disp-b/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Save the assignment' }));
     expect(api.setGrants).toHaveBeenCalledWith('c1', ['d2']);
@@ -47,7 +55,7 @@ describe('ScopeSection — CLIENT (unchanged)', () => {
   it('a Master granted before D5 is flagged and dropped on save; a refusal by the API is explained', async () => {
     api.grants.mockResolvedValue([{ traefikId: 'm1', name: 'master-prod', role: 'MASTER', grantedAt: '' }]);
     api.setGrants.mockRejectedValue({ response: { data: { code: 'CANNOT_GRANT_MASTER' } } });
-    renderIt();
+    await renderIt();
     expect(await screen.findByRole('alert')).toHaveTextContent('master-prod is a Master');
     await userEvent.click(screen.getByRole('button', { name: 'Save the assignment' }));
     expect(api.setGrants).toHaveBeenCalledWith('c1', []);
@@ -58,7 +66,7 @@ describe('ScopeSection — CLIENT (unchanged)', () => {
 describe('ScopeSection — VIEWER / OPERATOR perimeter', () => {
   it('no container = « Full access », said explicitly; checking one turns it into a scoped perimeter', async () => {
     api.grants.mockResolvedValue([]);
-    renderIt('OPERATOR', 'o1');
+    await renderIt('OPERATOR', 'o1');
     expect(await screen.findByText('Perimeter (containers)')).toBeInTheDocument();
     expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
     expect(screen.getByText(/creates, edits, deletes and deploys only/)).toBeInTheDocument();
@@ -69,7 +77,7 @@ describe('ScopeSection — VIEWER / OPERATOR perimeter', () => {
   it('saving the perimeter calls the API and says the account was signed out; emptying it restores full access', async () => {
     api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
     api.setGrants.mockResolvedValue({ grants: [], changed: true });
-    renderIt('VIEWER', 'v1');
+    await renderIt('VIEWER', 'v1');
     expect(await screen.findByText(/sees only these containers/)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('checkbox', { name: /disp-a/ }));
     expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');

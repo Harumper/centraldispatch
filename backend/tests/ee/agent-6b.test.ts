@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as x509 from '@peculiar/x509';
 import WebSocket from 'ws';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `a6b${Date.now()}`;
@@ -36,7 +37,7 @@ async function servingPair(names: string[]) {
   return { certPem: cert.toString('pem'), keyPem: pem('PRIVATE KEY', await webcrypto.subtle.exportKey('pkcs8', keys.privateKey)) };
 }
 
-(dbUrl ? describe : describe.skip)('backend cert agent 6b — rotation, central push, releases (real database)', () => {
+describeRealDb('backend cert agent 6b — rotation, central push, releases (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let server: HttpsServer;
   let port: number;

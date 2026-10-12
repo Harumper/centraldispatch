@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
 import { TEST_CERT_PEM } from './helpers/testCert.js';
+import { describeRealDb } from './helpers/realDb.js';
 
 const dbUrl = process.env.CERTS_DB_URL;
 const STAGING = 'https://acme-staging-v02.api.letsencrypt.org/directory';
@@ -14,7 +15,7 @@ const PROD = 'https://acme-v02.api.letsencrypt.org/directory';
 const T = `crt${Date.now()}`;
 const n = (s: string) => `${s}.${T}.example.test`;
 
-(dbUrl ? describe : describe.skip)('certificate socle — real database', () => {
+describeRealDb('certificate socle — real database', dbUrl, () => {
   let prisma: typeof import('../src/config/database.js').default;
   let store: typeof import('../src/services/certSocle/certStore.js');
   let renewal: typeof import('../src/services/certSocle/certRenewal.js');

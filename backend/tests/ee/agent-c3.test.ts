@@ -16,6 +16,7 @@ import * as x509 from '@peculiar/x509';
 import WebSocket from 'ws';
 import express from 'express';
 import supertest from 'supertest';
+import { describeRealDb } from '../helpers/realDb.js';
 
 jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 const dbUrl = process.env.DELEGATION_DB_URL;
@@ -29,7 +30,7 @@ async function keyAndCsr() {
 }
 type Frames = Array<Record<string, unknown>>;
 
-(dbUrl ? describe : describe.skip)('backend agent C3-séc (real database)', () => {
+describeRealDb('backend agent C3-séc (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let server: HttpsServer; let port: number; let caPem: string; let consumerId: string; let backendId: string; let domainId: string;
   const creds: { cert?: string; key?: string } = {};

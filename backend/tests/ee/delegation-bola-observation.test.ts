@@ -10,6 +10,7 @@
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `obs${Date.now()}`;
@@ -46,7 +47,7 @@ const OBS = (i: string) => [`/api/traefik/instances/${i}/logs`, `/api/traefik/in
   `/api/traefik/instances/${i}/entrypoints`, `/api/traefik/instances/${i}/logs/stream`, `/api/traefik/instances/${i}/edge-metrics?hop=dispatcher`,
   `/api/traefik/instances/${i}/version`];
 
-(dbUrl ? describe : describe.skip)('delegation BOLA matrix — observation (real database)', () => {
+describeRealDb('delegation BOLA matrix — observation (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
 

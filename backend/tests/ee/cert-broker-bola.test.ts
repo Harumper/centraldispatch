@@ -15,12 +15,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { TEST_CERT_PEM, TEST_CERT_LONG_PEM } from '../helpers/testCert.js';
 import { testRoot, testLeaf } from '../helpers/testChain.js';
+import { describeRealDb } from '../helpers/realDb.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `cb${Date.now()}`;
 const KA = (n: number) => `${'t'.repeat(20)}${n}.${'p'.repeat(20)}`;
 
-(dbUrl ? describe : describe.skip)('cert broker — BOLA (real database)', () => {
+describeRealDb('cert broker — BOLA (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let app: express.Express;
   const written: Array<{ fqdn: string; value: string; consumer: string }> = [];
