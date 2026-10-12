@@ -8,7 +8,12 @@ export type Custody = 'ISOLATED' | 'CENTRAL';
 export interface AgentDeployment {
   id: string; names: string[]; custody: Custody; certPath: string; keyPath: string; serviceId: string | null;
   reloadKind: string; reloadTarget: string | null; lastFingerprint: string | null; lastNotAfter: string | null; lastInstalledAt: string | null; lastError: string | null;
+  reloadArgs?: string[]; checkAddress?: string | null;
+  /** Lot UI-4b: a name fell outside the narrowed perimeter — nothing issued nor pushed for it any more. */
+  outOfPerimeter?: boolean;
 }
+export type ReloadKind = 'NONE' | 'DOCKER_SIGNAL' | 'DOCKER_RESTART' | 'SYSTEMD_RELOAD' | 'SYSTEMD_RESTART' | 'COMMAND';
+export interface DeploymentInput { names: string[]; certPath: string; keyPath: string; reloadKind: ReloadKind; reloadTarget?: string | null; reloadArgs?: string[]; checkAddress?: string | null; serviceId?: string | null }
 export interface Agent {
   id: string; name: string; custody: Custody; backendId: string; revokedAt: string | null; lastUsedAt: string | null;
   agentVersion: string | null; agentHost: string | null; agentPlatform: string | null; agentTargetVersion: string | null; agentUpdateError: string | null;
@@ -27,6 +32,11 @@ export const agentApi = {
   setCustody: (id: string, custody: Custody) => api.put(`/agent/agents/${id}/custody`, { custody }),
   update: (id: string, version: string) => api.post(`/agent/agents/${id}/update`, { version }),
   revoke: (id: string) => api.post(`/agent/agents/${id}/revoke`),
+  // Lot UI-4b — the perimeter and the deployments (admin)
+  setDomains: (id: string, domainIds: string[]): Promise<{ ok: true; outOfPerimeter: string[] }> => api.put(`/agent/agents/${id}/domains`, { domainIds }).then((r) => r.data),
+  createDeployment: (id: string, d: DeploymentInput): Promise<AgentDeployment> => api.post(`/agent/agents/${id}/deployments`, d).then((r) => r.data),
+  updateDeployment: (id: string, depId: string, d: DeploymentInput): Promise<AgentDeployment> => api.put(`/agent/agents/${id}/deployments/${depId}`, d).then((r) => r.data),
+  deleteDeployment: (id: string, depId: string) => api.delete(`/agent/agents/${id}/deployments/${depId}`),
   forService: (serviceId: string): Promise<ServiceAgent[]> => api.get(`/agent/services/${serviceId}`).then((r) => r.data),
 };
 

@@ -19,7 +19,7 @@ const view = {
   // Lot UI-4a: what the admin screen shows — the kind of machine (agent / Dispatcher / standby), an agent's version and host, the last refused call (C2). Never a secret.
   backendId: true, agentVersion: true, agentHost: true, lastAuthFailureAt: true, lastAuthFailure: true, standbyHost: { select: { id: true } },
 } as const;
-const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R) => ({ ...r, domains: r.domains.map((d) => d.domain) });
+const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R): Omit<R, 'domains'> & { domains: Array<{ id: string; name: string }> } => ({ ...r, domains: r.domains.map((d) => d.domain) });
 
 async function checkDomains(domainIds: string[]): Promise<string[]> {
   const ids = [...new Set(domainIds)];

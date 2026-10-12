@@ -27,6 +27,7 @@ vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: ()
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => async () => true }));
 
+const { useAuthStore } = await import('../../stores/authStore');
 const { default: AgentPage } = await import('./AgentPage');
 const { default: ServiceAgents } = await import('./ServiceAgents');
 const { default: AgentPanel } = await import('./AgentPanel');
@@ -44,7 +45,7 @@ const wrap = (ui: React.ReactNode, path = '/') => render(
 );
 
 describe('agent UI', () => {
-  beforeEach(() => { api.update.mockClear(); api.register.mockClear(); });
+  beforeEach(() => { api.update.mockClear(); api.register.mockClear(); useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never); }); // lot UI-4b: the agent's actions are an admin's
 
   it('agent page: only signed versions ABOVE the running one, for its platform; the button orders that precise version', async () => {
     api.agent = agent();

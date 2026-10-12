@@ -66,5 +66,35 @@
   },
   "errors": {
     "generic": "The agent operation failed"
+  },
+  "adminOnly": "Changing an agent (perimeter, deployments, custody, update, revocation) is reserved to administrators.",
+  "perimeter": {
+    "edit": "Edit the perimeter",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Perimeter saved",
+    "narrowHint": "Narrowing the perimeter re-scopes at once: no more issuance nor push for the names that leave it.",
+    "rescoped_one": "{{count}} deployment outside the new perimeter — no more issuance nor push: {{names}}",
+    "rescoped_other": "{{count}} deployments outside the new perimeter — no more issuance nor push: {{names}}"
+  },
+  "deployment": {
+    "add": "Add a deployment",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteText": "Delete this deployment? The agent no longer manages this certificate.",
+    "save": "Save",
+    "saved": "Deployment saved",
+    "deleted": "Deployment deleted",
+    "names": "Names (in the perimeter)",
+    "certPath": "Certificate path",
+    "keyPath": "Key path",
+    "reloadKind": "Reload",
+    "container": "Container",
+    "unit": "systemd unit",
+    "command": "Command (argv, absolute path first)",
+    "checkAddress": "Check after reload (host:port)",
+    "service": "Service served",
+    "noService": "None",
+    "outOfPerimeter": "Outside the perimeter — no more issuance nor push"
   }
 }

@@ -71,6 +71,16 @@ export async function deleteDeployment(consumerId: string, id: string): Promise<
   if ((await prisma.agentDeployment.deleteMany({ where: { id, consumerId } })).count !== 1) throw new DeploymentError('NOT_FOUND', 'deployment not found');
 }
 
+/**
+ * Lot UI-4b — the deployments whose names are no longer all in the agent's perimeter (it was narrowed):
+ * no certificate is issued nor pushed for them any more (centralService re-checks at every issuance and
+ * push; the broker refuses an isolated agent's challenge) — said in the UI, by deployment.
+ */
+export function outsidePerimeter(deployments: Array<{ id: string; names: string[] }>, perimeter: string[], all: string[]): string[] {
+  const scope = perimeter.map((n) => n.toLowerCase());
+  return deployments.filter((d) => d.names.some((n) => !inPerimeter(n, scope, all))).map((d) => d.id);
+}
+
 /** What the agent must hold — pushed on connect and after every change. */
 export async function desiredConfig(consumerId: string) {
   const rows = await prisma.agentDeployment.findMany({ where: { consumerId }, orderBy: { createdAt: 'asc' } });

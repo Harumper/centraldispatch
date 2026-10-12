@@ -66,5 +66,35 @@
   },
   "errors": {
     "generic": "L'opération sur l'agent a échoué"
+  },
+  "adminOnly": "Les modifications d'un agent (périmètre, déploiements, garde, mise à jour, révocation) sont réservées aux administrateurs.",
+  "perimeter": {
+    "edit": "Modifier le périmètre",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Périmètre enregistré",
+    "narrowHint": "Réduire le périmètre re-scope aussitôt : plus aucune émission ni poussée pour les noms qui en sortent.",
+    "rescoped_one": "{{count}} déploiement hors du nouveau périmètre — plus d'émission ni de poussée : {{names}}",
+    "rescoped_other": "{{count}} déploiements hors du nouveau périmètre — plus d'émission ni de poussée : {{names}}"
+  },
+  "deployment": {
+    "add": "Ajouter un déploiement",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteText": "Supprimer ce déploiement ? L'agent ne gère plus ce certificat.",
+    "save": "Enregistrer",
+    "saved": "Déploiement enregistré",
+    "deleted": "Déploiement supprimé",
+    "names": "Noms (dans le périmètre)",
+    "certPath": "Chemin du certificat",
+    "keyPath": "Chemin de la clé",
+    "reloadKind": "Rechargement",
+    "container": "Conteneur",
+    "unit": "Unité systemd",
+    "command": "Commande (argv, chemin absolu en premier)",
+    "checkAddress": "Vérification après rechargement (hôte:port)",
+    "service": "Service servi",
+    "noService": "Aucun",
+    "outOfPerimeter": "Hors périmètre — plus d'émission ni de poussée"
   }
 }

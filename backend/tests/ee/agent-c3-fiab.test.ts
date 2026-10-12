@@ -11,7 +11,7 @@ import { describe, it, expect, jest } from '@jest/globals';
 import express from 'express';
 import supertest from 'supertest';
 
-jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 const { compareVersions, isValidVersion } = await import('../../src/ee/agent/releases.js');
 const { notePushResult, backedOff } = await import('../../src/ee/agent/centralService.js');
 

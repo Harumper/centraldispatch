@@ -11,6 +11,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
+import { adminOnly } from '../../middleware/adminOnly.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { setCustody } from './centralService.js';
@@ -27,7 +28,7 @@ function fail(res: Response, e: unknown, what: string) {
 }
 const agentRow = (id: string) => prisma.certConsumer.findFirst({ where: { id, backendId: { not: null } }, select: { id: true, name: true, revokedAt: true, agentPlatform: true, agentVersion: true } });
 
-router.put('/agents/:id/custody', requirePermission('settings:write'), validateBody(Custody), async (req, res) => {
+router.put('/agents/:id/custody', requirePermission('settings:write'), adminOnly('change who holds an agent\'s key'), validateBody(Custody), async (req, res) => {
   try {
     const agent = await agentRow(req.params.id);
     if (!agent) return res.status(404).json({ error: 'agent not found' });
@@ -37,7 +38,7 @@ router.put('/agents/:id/custody', requirePermission('settings:write'), validateB
   } catch (e) { fail(res, e, 'Setting the custody'); }
 });
 
-router.post('/agents/:id/update', requirePermission('settings:write'), validateBody(Update), async (req, res) => {
+router.post('/agents/:id/update', requirePermission('settings:write'), adminOnly('order an agent update'), validateBody(Update), async (req, res) => {
   try {
     const { version } = req.body as z.infer<typeof Update>;
     const agent = await agentRow(req.params.id);
