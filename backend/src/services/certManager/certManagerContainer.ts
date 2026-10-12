@@ -7,6 +7,11 @@
  *  - drift (spec hash differs — a new image, a changed flag) is REPORTED (log + CertManagerState),
  *    never fixed by a destructive automatic replacement: `recreateCertManager` is the explicit
  *    gesture, and it starts the new container BEFORE removing the old one.
+ *  - Night lot 4 — the ONE exception, the image: cd-certs runs the API's image, so after a deploy it
+ *    lags until recreated. A PURE image drift (the container's spec recomputed with ITS OWN image
+ *    matches its label: only the image differs) is reconciled at API start with that same gesture
+ *    (`recreateCertManager`). A settings drift — alone or with the image — stays reported for the
+ *    operator. Idempotent: once recreated, image and spec match — no recreate at the next start.
  * Idempotent; never throws at start-up (the API must come up to fix what is wrong).
  */
 import os from 'node:os';
@@ -17,7 +22,16 @@ import { docker, findContainerByName } from '../traefik/dockerClient.js';
 import { buildCertManagerSpec, composeNetworks, SPEC_LABEL, type SelfContainer } from './certManagerSpec.js';
 import { CERT_MANAGER_NAME, engineLocal } from './role.js';
 
-export type EnsureResult = { action: 'created' | 'started' | 'kept' | 'drift' | 'skipped' | 'disabled'; reason?: string };
+export type EnsureResult = { action: 'created' | 'started' | 'kept' | 'drift' | 'recreated' | 'skipped' | 'disabled'; reason?: string };
+
+/**
+ * Night lot 4 — only the IMAGE differs: another image id than the API's, and the container's spec recomputed
+ * with its own image is exactly its label (no setting changed). Unknown image id → false (never a guess).
+ */
+export function pureImageDrift(me: SelfContainer, found: { ImageID?: string; Labels?: Record<string, string> }): boolean {
+  if (!found.ImageID || found.ImageID === me.image) return false;
+  return buildCertManagerSpec({ ...me, image: found.ImageID }).Labels![SPEC_LABEL] === found.Labels?.[SPEC_LABEL];
+}
 
 async function self(client: Docker): Promise<(SelfContainer & { tag: string }) | null> {
   const me = await client.getContainer(os.hostname()).inspect().catch(() => null);
@@ -60,6 +74,11 @@ export async function ensureCertManager(client: Docker = docker): Promise<Ensure
     if (!found) { await createAndStart(client, spec, me.networks); await recordDrift(null); console.log(`[CertManager] ${CERT_MANAGER_NAME} created`); return { action: 'created' }; }
     if (found.State !== 'running') await client.getContainer(found.Id).start();
     if (found.Labels?.[SPEC_LABEL] !== spec.Labels![SPEC_LABEL]) {
+      if (pureImageDrift(me, found)) { // night lot 4: the image follows the API — the settings never do on their own
+        console.log(`[CertManager] ${CERT_MANAGER_NAME} runs another image than the API (${found.ImageID?.slice(7, 19)} → ${me.image.slice(7, 19)}), settings unchanged — recreating it`);
+        await recreateCertManager(client);
+        return { action: 'recreated', reason: 'image' };
+      }
       const reason = `${CERT_MANAGER_NAME} differs from its spec (new image or changed settings) — kept running as is; recreate it explicitly (certsMaster cert-manager-recreate)`;
       console.warn(`[CertManager] DRIFT: ${reason}`);
       await recordDrift(reason);

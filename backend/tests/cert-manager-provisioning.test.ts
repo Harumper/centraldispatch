@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import os from 'node:os';
+import { existsSync } from 'node:fs';
 
 const drift: Array<string | null> = [];
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
@@ -87,6 +88,38 @@ describe('lot CM — cd-certs provisioning', () => {
     await recreateCertManager(d.client);
     expect(d.calls).toEqual(['create:cd-certs-next', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
     expect(drift).toEqual([null]);
+  });
+  // Night lot 4 — the API's image is sha256:abc (fakeDocker); what cd-certs was created with, as `docker ps` lists it
+  const specWith = (image: string) => buildCertManagerSpec({ ...self({ mounts }), image, env: { DATABASE_URL: 'postgresql://x' }, user: undefined, networks: ['traefik_manager_net'], hasDist: existsSync('/app/dist/certManager/main.js') }).Labels![SPEC_LABEL]; // exactly what ensureCertManager reads of itself
+  it('night lot 4 — PURE image drift (an older image, same settings) → recreated at API start, new before old', async () => {
+    found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: specWith('sha256:old') } };
+    const d = fakeDocker({ imagePresent: true });
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'recreated', reason: 'image' });
+    expect(d.calls).toEqual(['create:cd-certs-next', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
+    expect(drift).toEqual([null]);
+  });
+  it('night lot 4 — same image, same spec → kept: no recreate at every start (idempotent)', async () => {
+    found = { Id: 'cur', State: 'running', ImageID: 'sha256:abc', Labels: { [SPEC_LABEL]: specWith('sha256:abc') } };
+    const d = fakeDocker({ imagePresent: true });
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'kept' });
+    expect(d.calls).toEqual([]);
+  });
+  it('night lot 4 — a SETTINGS drift (same image) is still only reported, never recreated automatically', async () => {
+    found = { Id: 'cur', State: 'running', ImageID: 'sha256:abc', Labels: { [SPEC_LABEL]: 'spec-of-other-settings' } };
+    const d = fakeDocker({ imagePresent: true });
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await ensureCertManager(d.client)).action).toBe('drift');
+    expect([d.calls, drift[0]]).toEqual([[], expect.stringMatching(/differs from its spec/)]);
+  });
+  it('night lot 4 — image AND settings differ → reported for the operator (the settings are never applied on their own); an unknown image id too', async () => {
+    found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: 'spec-of-other-settings' } };
+    const d = fakeDocker({ imagePresent: true });
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await ensureCertManager(d.client)).action).toBe('drift');
+    found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: specWith('sha256:old') } }; // no ImageID listed
+    expect((await ensureCertManager(d.client)).action).toBe('drift');
+    expect(d.calls).toEqual([]);
   });
   it('CERT_ENGINE=local (the engine in the API) → never provisioned', async () => {
     process.env.CERT_ENGINE = 'local';
