@@ -10,3 +10,21 @@ export const delegationApi = {
   setGrants: (userId: string, traefikIds: string[]): Promise<{ grants: Grant[]; changed: boolean }> =>
     api.put(`/delegation/users/${userId}/grants`, { traefikIds }).then((r) => r.data),
 };
+
+/** Lot UI-4a — the certificate consumers (machine identities of the broker): admin only, the secret returned ONCE. */
+export interface CertConsumer {
+  id: string; name: string; custody: 'ISOLATED' | 'CENTRAL'; instanceId: string | null; backendId: string | null; standbyHost: { id: string } | null;
+  revokedAt: string | null; lastUsedAt: string | null; createdAt: string; agentVersion: string | null; agentHost: string | null;
+  lastAuthFailureAt: string | null; lastAuthFailure: string | null; domains: Array<{ id: string; name: string }>;
+}
+export interface ConsumerSecret { username: string; password: string }
+export interface BrokerRefusal { id: string; createdAt: string; resourceId: string; resourceName: string | null; message: string | null }
+
+export const certConsumersApi = {
+  list: (): Promise<CertConsumer[]> => api.get('/delegation/cert-consumers').then((r) => r.data),
+  refusals: (): Promise<BrokerRefusal[]> => api.get('/delegation/cert-consumers/refusals').then((r) => r.data),
+  create: (body: { name: string; domainIds: string[]; custody: 'ISOLATED' | 'CENTRAL' }): Promise<{ consumer: CertConsumer } & ConsumerSecret> => api.post('/delegation/cert-consumers', body).then((r) => r.data),
+  setDomains: (id: string, domainIds: string[]): Promise<CertConsumer> => api.put(`/delegation/cert-consumers/${id}/domains`, { domainIds }).then((r) => r.data),
+  rotate: (id: string): Promise<ConsumerSecret> => api.post(`/delegation/cert-consumers/${id}/rotate`).then((r) => r.data),
+  revoke: (id: string): Promise<CertConsumer> => api.post(`/delegation/cert-consumers/${id}/revoke`).then((r) => r.data),
+};

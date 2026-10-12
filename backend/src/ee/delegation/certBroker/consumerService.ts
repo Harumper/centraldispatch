@@ -14,7 +14,11 @@ import { logAudit } from '../../../utils/audit.js';
 export type Custody = 'ISOLATED' | 'CENTRAL';
 export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED' | 'REVOKED', message: string) { super(message); } }
 
-const view = { id: true, name: true, custody: true, instanceId: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } } } as const;
+const view = {
+  id: true, name: true, custody: true, instanceId: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } },
+  // Lot UI-4a: what the admin screen shows — the kind of machine (agent / Dispatcher / standby), an agent's version and host, the last refused call (C2). Never a secret.
+  backendId: true, agentVersion: true, agentHost: true, lastAuthFailureAt: true, lastAuthFailure: true, standbyHost: { select: { id: true } },
+} as const;
 const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R) => ({ ...r, domains: r.domains.map((d) => d.domain) });
 
 async function checkDomains(domainIds: string[]): Promise<string[]> {
@@ -40,6 +44,12 @@ export async function createConsumer(input: { name: string; domainIds: string[];
 }
 
 export const listConsumers = async () => (await prisma.certConsumer.findMany({ orderBy: { createdAt: 'asc' }, select: view })).map(flat);
+
+/** Lot UI-4a — the broker's refusals outside a perimeter (audit traces written since lot C2), newest first. */
+export const brokerRefusals = async (take = 100) => prisma.auditLog.findMany({
+  where: { resourceType: 'CertConsumer', category: 'AUTH', action: 'ERROR' }, orderBy: { createdAt: 'desc' }, take,
+  select: { id: true, createdAt: true, resourceId: true, resourceName: true, message: true },
+});
 
 async function existing(id: string) {
   const row = await prisma.certConsumer.findUnique({ where: { id }, select: { instanceId: true } });

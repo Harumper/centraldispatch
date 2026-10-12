@@ -17,7 +17,7 @@ import WebSocket from 'ws';
 import express from 'express';
 import supertest from 'supertest';
 
-jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `c3${Date.now()}`;
 const ALG = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' } as const;

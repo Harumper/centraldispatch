@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
+/**
+ * Lot UI-4a — one certificate consumer: what machine, its perimeter, where the key lives (custody),
+ * active / revoked, an agent's version and host, its last refused call. Edit the perimeter, rotate
+ * the secret (shown once), revoke (confirmed: its live channel is cut). A Dispatcher's identity is
+ * CD's own: read only.
+ */
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import clsx from 'clsx';
+import { certConsumersApi, type CertConsumer, type ConsumerSecret } from './delegationApi';
+import { consumerKind, managed } from './consumerKind';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { formatDateTime } from '../../utils/formatDate';
+import DomainPicker from './DomainPicker';
+
+const btn = 'px-2 py-1 text-xs rounded-lg disabled:opacity-50';
+
+export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer; domains: Array<{ id: string; name: string }>; onSecret: (s: ConsumerSecret) => void }) {
+  const { t } = useTranslation('delegation');
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string[] | null>(null);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const done = (msg: string) => { toast.success(msg); qc.invalidateQueries({ queryKey: ['cert-consumers'] }); };
+  const err = (e: unknown) => toast.error(getApiErrorMessage(e, t('consumers.failed')));
+  const save = useMutation({ mutationFn: (ids: string[]) => certConsumersApi.setDomains(c.id, ids), onSuccess: () => { setEditing(null); done(t('consumers.perimeterSaved')); }, onError: err });
+  const rotate = useMutation({ mutationFn: () => certConsumersApi.rotate(c.id), onSuccess: (s) => { onSecret(s); done(t('consumers.rotated')); }, onError: err });
+  const revoke = useMutation({ mutationFn: () => certConsumersApi.revoke(c.id), onSuccess: () => { setConfirmRevoke(false); done(t('consumers.revoked')); }, onError: err });
+  const revoked = !!c.revokedAt;
+  const editable = !revoked && !managed(c);
+  return (
+    <li className="py-3 space-y-2" data-testid="consumer-row">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium text-content-primary break-all">{c.name}</span>
+        <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t(`consumers.kind.${consumerKind(c)}`)}</span>
+        <span className={clsx('text-xs px-2 py-0.5 rounded', c.custody === 'CENTRAL' ? 'bg-primary-500/20 text-primary-300' : 'bg-purple-500/20 text-purple-300')}>{t(`consumers.custody.${c.custody}`)}</span>
+        <span className={clsx('text-xs px-2 py-0.5 rounded', revoked ? 'bg-red-500/20 text-red-300' : 'bg-green-500/20 text-green-300')} data-testid="consumer-state">{t(revoked ? 'consumers.stateRevoked' : 'consumers.stateActive')}</span>
+        {c.agentVersion && <span className="text-xs text-content-muted">{t('consumers.agent', { version: c.agentVersion, host: c.agentHost ?? '—' })}</span>}
+      </div>
+      <p className="text-xs text-content-secondary break-all">{t('consumers.perimeter')} : {c.domains.map((d) => d.name).join(', ') || '—'}</p>
+      <p className="text-xs text-content-muted">{t('consumers.lastUsed', { at: c.lastUsedAt ? formatDateTime(c.lastUsedAt) : '—' })}</p>
+      {c.lastAuthFailureAt && <p className="text-xs text-red-300 break-all">{t('consumers.lastRefused', { at: formatDateTime(c.lastAuthFailureAt), why: c.lastAuthFailure ?? '' })}</p>}
+      {managed(c) && <p className="text-xs text-content-muted">{t('consumers.managed')}</p>}
+      {editing && (
+        <div className="space-y-2 p-3 rounded-lg bg-surface-tertiary">
+          <DomainPicker domains={domains} value={editing} onChange={setEditing} />
+          <p className="text-xs text-content-muted">{t('consumers.narrowHint')}</p>
+          <div className="flex gap-2">
+            <button type="button" className={`${btn} bg-primary-600 text-white`} disabled={!editing.length || save.isPending} onClick={() => save.mutate(editing)}>{t('consumers.save')}</button>
+            <button type="button" className={`${btn} bg-surface-secondary text-content-primary`} onClick={() => setEditing(null)}>{t('consumers.cancel')}</button>
+          </div>
+        </div>
+      )}
+      {confirmRevoke && (
+        <div role="dialog" aria-label={t('consumers.revokeTitle')} className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex flex-wrap items-center gap-2" data-testid="confirm-revoke">
+          <span className="text-xs text-red-200 flex-1">{t('consumers.revokeText')}</span>
+          <button type="button" className={`${btn} bg-red-600 text-white`} disabled={revoke.isPending} onClick={() => revoke.mutate()}>{t('consumers.revoke')}</button>
+          <button type="button" className={`${btn} bg-surface-secondary text-content-primary`} onClick={() => setConfirmRevoke(false)}>{t('consumers.cancel')}</button>
+        </div>
+      )}
+      {editable && !editing && !confirmRevoke && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} onClick={() => setEditing(c.domains.map((d) => d.id))}>{t('consumers.editPerimeter')}</button>
+          <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} disabled={rotate.isPending} onClick={() => rotate.mutate()}>{t('consumers.rotate')}</button>
+          <button type="button" className={`${btn} bg-red-600/80 text-white`} onClick={() => setConfirmRevoke(true)}>{t('consumers.revoke')}</button>
+        </div>
+      )}
+    </li>
+  );
+}

@@ -23,7 +23,9 @@ vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
 vi.mock('./settings/AccountTab', () => stub('account'));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 // VPN module off: the tab list must stay exactly the historical eight.
-vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false }) }));
+const features = vi.hoisted(() => ({ ready: true, vpn: false, delegation: false }));
+vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
+vi.mock('../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> })); // lot UI-4a: the Pro screens stubbed by name
 
 const tab = (key: string) => screen.getByRole('button', { name: `settings:tabs.${key}` });
 
@@ -69,5 +71,18 @@ describe('Settings composition', () => {
     for (const id of ['prometheus', 'globalping', 'maintenance-health']) expect(screen.getByTestId(id)).toBeInTheDocument();
     await user.click(tab('account'));
     expect(screen.getByTestId('account')).toBeInTheDocument();
+  });
+
+  it('lot UI-4a: the certificate consumers (Pro) appear in Certificates only while delegation is enabled', async () => {
+    const user = userEvent.setup();
+    const first = render(<MemoryRouter><Settings /></MemoryRouter>);
+    await user.click(tab('certificates'));
+    expect(screen.queryByTestId('ee-CertConsumersSection')).toBeNull();
+    first.unmount();
+    features.delegation = true;
+    render(<MemoryRouter><Settings /></MemoryRouter>);
+    await user.click(tab('certificates'));
+    expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
+    features.delegation = false;
   });
 });

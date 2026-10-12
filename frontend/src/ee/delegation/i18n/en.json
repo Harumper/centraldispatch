@@ -52,5 +52,53 @@
     "savedRevoked": "Perimeter saved — the account's sessions were revoked.",
     "cannotGrantMaster": "A Master can never be part of a perimeter.",
     "saveFailed": "Saving the perimeter failed."
+  },
+  "consumers": {
+    "title": "Certificate consumers",
+    "help": "Machine identities of the DNS-01 broker: backend agents, Dispatchers, standby hosts, other ACME clients. Each gets certificates for its perimeter only.",
+    "adminOnly": "Managing machine identities and their perimeters is reserved to administrators.",
+    "new": "New consumer…",
+    "none": "No consumer.",
+    "name": "Name",
+    "perimeter": "Perimeter",
+    "noDomain": "No domain.",
+    "custodyLabel": "Key custody",
+    "custody": {
+      "ISOLATED": "Isolated key (on the consumer)",
+      "CENTRAL": "Central key (held by CentralDispatch)"
+    },
+    "kind": {
+      "AGENT": "Backend agent",
+      "DISPATCHER": "Dispatcher",
+      "STANDBY": "Standby host",
+      "BROKER": "DNS-01 client"
+    },
+    "stateActive": "Active",
+    "stateRevoked": "Revoked",
+    "agent": "agent {{version}} on {{host}}",
+    "lastUsed": "Last used: {{at}}",
+    "lastRefused": "Last refused call ({{at}}): {{why}}",
+    "managed": "Identity managed by CentralDispatch (Dispatcher): its perimeter follows the Dispatcher's domains.",
+    "editPerimeter": "Edit the perimeter",
+    "narrowHint": "Narrowing the perimeter re-scopes at once: no more issuance nor push outside it.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "perimeterSaved": "Perimeter saved",
+    "rotate": "Rotate the secret",
+    "rotated": "Secret rotated",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke this consumer",
+    "revokeText": "The consumer is revoked and its live channel cut: it gets no certificate any more.",
+    "revoked": "Consumer revoked",
+    "create": "Create",
+    "failed": "The operation failed",
+    "secretOnce": "Copy this secret now: it will never be shown again (it is stored hashed).",
+    "username": "Username:",
+    "secret": "Secret:",
+    "copy": "Copy the secret",
+    "copied": "Secret copied",
+    "secretDone": "I copied the secret",
+    "refusals": "Broker refusals (outside a perimeter)",
+    "noRefusal": "No refusal recorded."
   }
 }

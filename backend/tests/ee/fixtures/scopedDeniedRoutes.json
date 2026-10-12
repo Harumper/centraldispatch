@@ -46,6 +46,7 @@
     "GET /api/container-updates/status",
     "GET /api/container-updates/update/:instanceId/stream",
     "GET /api/delegation/cert-consumers",
+    "GET /api/delegation/cert-consumers/refusals",
     "GET /api/delegation/users/:userId/grants",
     "GET /api/dns/local/check/:domain",
     "GET /api/dns/settings",

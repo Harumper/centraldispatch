@@ -31,6 +31,7 @@ import { eeLazy } from '../eeModules';
 
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
 const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
+const CertConsumersSection = eeLazy('delegation', 'CertConsumersSection'); // lot UI-4a (Pro, DELEGATION_ENABLED)
 
 type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'account';
 
@@ -49,7 +50,8 @@ const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i1
 export default function Settings() {
   const { t } = useTranslation(['settings', 'common']);
   const [searchParams] = useSearchParams();
-  const vpnEnabled = useFeatures().vpn;
+  const features = useFeatures();
+  const vpnEnabled = features.vpn;
   const tabs = TABS.filter((tab) => tab.key !== 'vpn' || vpnEnabled);
   const requested = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TabKey>(TABS.some((tab) => tab.key === requested) ? (requested as TabKey) : 'general');
@@ -86,6 +88,7 @@ export default function Settings() {
           <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
             <AcmeSection />
             <CertManagerSection />
+            {features.delegation && <Suspense fallback={null}><CertConsumersSection /></Suspense>}
             <MaintenanceSection groups={['certs']} />
           </div>
         )}
