@@ -88,7 +88,7 @@ export async function importAcmeFiles(files: string[], opts: { apply?: boolean; 
     report.directoryMismatch = mismatch;
   }
   for (const c of parsed) {
-    const existing = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory: { nameKey: nameKeyOf(c.names), directory: c.directory } }, select: { notAfter: true } });
+    const existing = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory_owner: { nameKey: nameKeyOf(c.names), directory: c.directory, owner: '' } }, select: { notAfter: true } });
     if (existing && existing.notAfter >= c.notAfter) { report.skipped.push({ what: c.names.join(','), reason: 'a newer or identical certificate is already stored' }); continue; }
     if (opts.apply) await saveIssued({ names: c.names, directory: c.directory, challenge: c.challenge, custody: 'CENTRAL', certificate: c.certificate, privateKey: c.privateKey });
     report.imported.push({ names: c.names, notAfter: c.notAfter, resolver: c.resolver });

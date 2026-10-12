@@ -879,13 +879,16 @@ model IssuedCertificate {
   notBefore     DateTime
   notAfter      DateTime
   consumerId    String?       // the consumer it was issued for (later lots); null = CD's own edge
+  /// Lot C3: who holds it — the consumer id, "" for CD's own edge. Part of the unique key: a consumer's
+  /// certificate is never shared with CD's nor with another consumer's for the same names.
+  owner         String        @default("")
   renewFailures Int           @default(0)
   nextAttemptAt DateTime?     // backoff after a failed renewal
   lastError     String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  @@unique([nameKey, directory])
+  @@unique([nameKey, directory, owner])
   @@index([notAfter])
   @@index([consumerId])
 }

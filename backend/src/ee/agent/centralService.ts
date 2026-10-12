@@ -6,8 +6,9 @@
  * travels; the agent installs with its atomic install (pair check, swap, rollback). The clock is the
  * socle's: its daily `renewDue` re-issues, the `certificateStored` hook pushes at once; a 15-min
  * tick (and every (re)connection) pushes whatever the agent does not hold yet. The agent itself
- * carries no clock in this mode. A certificate whose names match another CENTRAL one of the socle
- * (unique per names + directory) is shared.
+ * carries no clock in this mode. Lot C3: the certificate is the AGENT's own row (owner = the agent:
+ * never shared with CD's edge nor with another consumer for the same names), and the perimeter is
+ * re-checked at every issuance and push — a narrowed agent stops receiving keys and renewals at once.
  */
 import prisma from '../../config/database.js';
 import { acmeDirectory, issuerEnabled } from '../../services/certSocle/certDirectory.js';
@@ -15,28 +16,44 @@ import { nameKeyOf, normalizeNames } from '../../services/certSocle/certNames.js
 import { centralKey } from '../../services/certSocle/certStore.js';
 import { issueAndStore } from '../../services/certSocle/certIssuance.js';
 import { isOnline, send, pushConfig } from './agentRegistry.js';
+import { inPerimeter } from '../delegation/certBroker/consumerService.js';
+import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 
 type Custody = 'ISOLATED' | 'CENTRAL';
 
-async function centralRow(names: string[]) {
+/** The agent's OWN certificate for these names (lot C3: owner = the agent). */
+async function centralRow(names: string[], consumerId: string) {
   return prisma.issuedCertificate.findFirst({
-    where: { nameKey: nameKeyOf(normalizeNames(names)), directory: acmeDirectory(), custody: 'CENTRAL', keyEnc: { not: null }, notAfter: { gt: new Date() } },
+    where: { nameKey: nameKeyOf(normalizeNames(names)), directory: acmeDirectory(), owner: consumerId, custody: 'CENTRAL', keyEnc: { not: null }, notAfter: { gt: new Date() } },
   });
 }
 
 async function centralDeployments(consumerId?: string) {
   return prisma.agentDeployment.findMany({
     where: { consumer: { custody: 'CENTRAL', revokedAt: null, backendId: { not: null }, ...(consumerId ? { id: consumerId } : {}) } },
+    include: { consumer: { select: { domains: { select: { domain: { select: { name: true } } } } } } },
     orderBy: { createdAt: 'asc' },
   });
+}
+type CentralDeployment = Awaited<ReturnType<typeof centralDeployments>>[number];
+
+/** Lot C3: the deployment's names still in its agent's CURRENT perimeter (most specific domain) — else recorded, nothing issued nor pushed. */
+async function stillInPerimeter(d: CentralDeployment, all: string[]): Promise<boolean> {
+  const perimeter = d.consumer.domains.map((x) => x.domain.name.toLowerCase());
+  const outside = d.names.filter((n) => !inPerimeter(n, perimeter, all));
+  if (!outside.length) return true;
+  await prisma.agentDeployment.update({ where: { id: d.id }, data: { lastError: `outside the agent's perimeter now: ${outside.join(', ')} — not issued nor pushed` } }).catch(() => {});
+  return false;
 }
 
 /** Push the CENTRAL certificates the agent does not hold yet (its last reported fingerprint differs). */
 export async function pushCertificates(consumerId: string): Promise<number> {
   if (!isOnline(consumerId)) return 0;
   let pushed = 0;
+  const all = await allDomainNames();
   for (const d of await centralDeployments(consumerId)) {
-    const row = await centralRow(d.names);
+    if (!(await stillInPerimeter(d, all))) continue;
+    const row = await centralRow(d.names, d.consumerId);
     const key = row ? centralKey(row) : null;
     if (!row || !key || row.fingerprint === d.lastFingerprint) continue;
     if (send(consumerId, { type: 'certificate', deploymentId: d.id, certPem: row.certPem, keyPem: key, fingerprint: row.fingerprint })) pushed++;
@@ -47,8 +64,9 @@ export async function pushCertificates(consumerId: string): Promise<number> {
 /** Issue what a CENTRAL deployment lacks (bounded by the socle's rate limit), then push. */
 export async function reconcileCentral(consumerId?: string): Promise<void> {
   const deployments = await centralDeployments(consumerId);
+  const all = await allDomainNames();
   for (const d of deployments) {
-    if (await centralRow(d.names)) continue;
+    if (!(await stillInPerimeter(d, all)) || await centralRow(d.names, d.consumerId)) continue;
     if (!issuerEnabled()) {
       await prisma.agentDeployment.update({ where: { id: d.id }, data: { lastError: 'CENTRAL custody needs the certificate socle (EXP02_WILDCARD_ISSUER=1)' } });
       continue;

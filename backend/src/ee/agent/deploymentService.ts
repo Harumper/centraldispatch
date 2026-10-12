@@ -43,6 +43,7 @@ export function validateDeployment(input: DeploymentInput, perimeter: string[], 
   const target = input.reloadTarget ?? null;
   if (input.reloadKind.startsWith('DOCKER_') && !(target && CONTAINER.test(target))) invalid('a container name is expected');
   if (input.reloadKind.startsWith('SYSTEMD_') && !(target && UNIT.test(target))) invalid('a systemd unit is expected');
+  if (input.reloadKind.startsWith('SYSTEMD_') && target!.endsWith('.target')) invalid('a systemd target is never reloaded (the agent refuses it too)'); // lot C3
   const args = input.reloadArgs ?? [];
   if (input.reloadKind === 'COMMAND' && (!args.length || !PATH.test(args[0]) || args.length > 16 || args.some((a) => a.length > 256))) invalid('COMMAND needs an argv whose first element is an absolute path');
   if (input.checkAddress && !ADDRESS.test(input.checkAddress)) invalid('checkAddress is host:port');

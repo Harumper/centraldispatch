@@ -28,9 +28,10 @@ export function covers(names: string[], host: string): boolean {
   return names.some((n) => n === h || (n.startsWith('*.') && h.endsWith(n.slice(1)) && !h.slice(0, -(n.length - 1)).includes('.')));
 }
 
+/** CD's OWN certificates (lot C3: never a consumer's — an agent's key is pushed to its agent only, never materialized for the Master, its standby hosts or a Dispatcher). */
 export async function servedRows(now: Date = new Date()) {
   return prisma.issuedCertificate.findMany({
-    where: { directory: acmeDirectory(), custody: 'CENTRAL', keyEnc: { not: null }, notAfter: { gt: now } },
+    where: { directory: acmeDirectory(), custody: 'CENTRAL', owner: '', keyEnc: { not: null }, notAfter: { gt: now } },
     orderBy: { nameKey: 'asc' },
   });
 }

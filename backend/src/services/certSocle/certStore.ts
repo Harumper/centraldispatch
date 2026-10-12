@@ -39,7 +39,8 @@ export async function saveIssued(input: SaveInput) {
     names, challenge: input.challenge, custody: input.custody, certPem: input.certificate, keyEnc, ...facts,
     consumerId: input.consumerId ?? null, renewFailures: 0, nextAttemptAt: null, lastError: null,
   };
-  return prisma.issuedCertificate.upsert({ where: { nameKey_directory: { nameKey, directory: input.directory } }, create: { nameKey, directory: input.directory, ...data }, update: data });
+  const owner = input.consumerId ?? ''; // lot C3: one row per holder — never shared between CD and a consumer, nor between consumers
+  return prisma.issuedCertificate.upsert({ where: { nameKey_directory_owner: { nameKey, directory: input.directory, owner } }, create: { nameKey, directory: input.directory, owner, ...data }, update: data });
 }
 
 /** The decrypted private key of a CENTRAL row; null for an ISOLATED one. Throws if it cannot be decrypted. */

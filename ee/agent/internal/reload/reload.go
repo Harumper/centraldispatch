@@ -3,6 +3,8 @@
 // Package reload makes a service pick up a new certificate — by strategy, never through a shell:
 // a Docker signal or restart (Engine API over its unix socket), a systemd reload or restart, or an
 // argv the operator explicitly allowed on this machine (--allow-command-reload).
+// Lot C3: the TARGET is consented locally too — only the containers and units the operator listed
+// (--allow-container / --allow-unit; none by default), and never a systemd *.target (reboot.target…).
 package reload
 
 import (
@@ -15,6 +17,7 @@ import (
 	"net/url"
 	"os/exec"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -27,9 +30,11 @@ type Spec struct {
 
 // Options are the local limits of this agent.
 type Options struct {
-	DockerSocket string
-	AllowCommand bool
-	Timeout      time.Duration
+	DockerSocket    string
+	AllowCommand    bool
+	AllowContainers []string // lot C3: the containers CentralDispatch may signal / restart here
+	AllowUnits      []string // lot C3: the systemd units it may reload / restart here (never a *.target)
+	Timeout         time.Duration
 }
 
 var (
@@ -39,6 +44,18 @@ var (
 
 // ErrCommandNotAllowed: CentralDispatch asked for an argv this machine did not allow.
 var ErrCommandNotAllowed = errors.New("COMMAND reload refused: start the agent with --allow-command-reload to permit it")
+
+// ErrTargetNotAllowed: CentralDispatch named a container / unit this machine did not list.
+var ErrTargetNotAllowed = errors.New("reload target not allowed on this machine")
+
+func allowed(list []string, target string) bool {
+	for _, t := range list {
+		if t == target {
+			return true
+		}
+	}
+	return false
+}
 
 func docker(ctx context.Context, socket, path string) error {
 	client := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -87,6 +104,9 @@ func Do(ctx context.Context, s Spec, o Options) error {
 		if !containerRE.MatchString(s.Target) {
 			return fmt.Errorf("invalid container name %q", s.Target)
 		}
+		if !allowed(o.AllowContainers, s.Target) {
+			return fmt.Errorf("%w: container %q (start the agent with --allow-container %s to permit it)", ErrTargetNotAllowed, s.Target, s.Target)
+		}
 		path := "/containers/" + url.PathEscape(s.Target) + "/kill?signal=HUP"
 		if s.Kind == "DOCKER_RESTART" {
 			path = "/containers/" + url.PathEscape(s.Target) + "/restart?t=10"
@@ -95,6 +115,12 @@ func Do(ctx context.Context, s Spec, o Options) error {
 	case "SYSTEMD_RELOAD", "SYSTEMD_RESTART":
 		if !unitRE.MatchString(s.Target) {
 			return fmt.Errorf("invalid unit %q", s.Target)
+		}
+		if strings.HasSuffix(s.Target, ".target") {
+			return fmt.Errorf("%w: %q is a systemd target (never reloaded by CentralDispatch)", ErrTargetNotAllowed, s.Target)
+		}
+		if !allowed(o.AllowUnits, s.Target) {
+			return fmt.Errorf("%w: unit %q (start the agent with --allow-unit %s to permit it)", ErrTargetNotAllowed, s.Target, s.Target)
 		}
 		verb := map[string]string{"SYSTEMD_RELOAD": "reload", "SYSTEMD_RESTART": "restart"}[s.Kind]
 		return run(ctx, "systemctl", verb, "--", s.Target)

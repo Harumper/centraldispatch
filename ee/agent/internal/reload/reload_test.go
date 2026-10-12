@@ -29,7 +29,7 @@ func fakeDocker(t *testing.T, status int) (string, *[]string) {
 
 func TestDockerStrategies(t *testing.T) {
 	sock, seen := fakeDocker(t, http.StatusNoContent)
-	o := Options{DockerSocket: sock}
+	o := Options{DockerSocket: sock, AllowContainers: []string{"nginx"}}
 	if err := Do(context.Background(), Spec{Kind: "DOCKER_SIGNAL", Target: "nginx"}, o); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestDockerStrategies(t *testing.T) {
 
 func TestDockerErrorIsReported(t *testing.T) {
 	sock, _ := fakeDocker(t, http.StatusNotFound)
-	if err := Do(context.Background(), Spec{Kind: "DOCKER_SIGNAL", Target: "gone"}, Options{DockerSocket: sock}); err == nil {
+	if err := Do(context.Background(), Spec{Kind: "DOCKER_SIGNAL", Target: "gone"}, Options{DockerSocket: sock, AllowContainers: []string{"gone"}}); err == nil {
 		t.Fatal("a missing container must fail the reload (→ rollback)")
 	}
 }
@@ -67,5 +67,23 @@ func TestCommandNeedsLocalOptIn(t *testing.T) {
 	}
 	if err := Do(context.Background(), Spec{Kind: "COMMAND", Args: []string{"/bin/false"}}, Options{AllowCommand: true}); err == nil {
 		t.Fatal("a failing command must fail the reload")
+	}
+}
+
+// Lot C3: the target is consented locally — an unlisted container or unit is refused before any call,
+// and a systemd *.target never, even listed.
+func TestTargetsNeedLocalConsent(t *testing.T) {
+	sock, seen := fakeDocker(t, http.StatusNoContent)
+	o := Options{DockerSocket: sock, AllowContainers: []string{"nginx"}, AllowUnits: []string{"nginx.service", "reboot.target"}}
+	for _, s := range []Spec{{Kind: "DOCKER_RESTART", Target: "postgres"}, {Kind: "DOCKER_SIGNAL", Target: "traefik"}, {Kind: "SYSTEMD_RESTART", Target: "sshd.service"}, {Kind: "SYSTEMD_RESTART", Target: "reboot.target"}, {Kind: "SYSTEMD_RELOAD", Target: "multi-user.target"}} {
+		if err := Do(context.Background(), s, o); !errors.Is(err, ErrTargetNotAllowed) {
+			t.Errorf("%+v: want ErrTargetNotAllowed, got %v", s, err)
+		}
+	}
+	if len(*seen) != 0 {
+		t.Fatalf("no Docker call may happen for a refused target: %v", *seen)
+	}
+	if err := Do(context.Background(), Spec{Kind: "DOCKER_SIGNAL", Target: "nginx"}, Options{DockerSocket: sock}); !errors.Is(err, ErrTargetNotAllowed) {
+		t.Fatal("no list = nothing allowed")
 	}
 }

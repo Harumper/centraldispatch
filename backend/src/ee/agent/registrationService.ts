@@ -12,6 +12,7 @@ import prisma from '../../config/database.js';
 import { hashSecret, newSecret } from '../delegation/certBroker/consumerToken.js';
 import { ensureAgentPki, signAgentCsr } from './agentPki.js';
 import { agentPort, REGISTRATION_TTL_MS } from './agentConstants.js';
+import { cut } from './agentRegistry.js';
 
 export class RegistrationRefused extends Error { constructor() { super('registration refused'); } }
 export class BackendNotFoundError extends Error {}
@@ -62,7 +63,9 @@ export async function register(body: { token?: unknown; csr?: unknown }): Promis
   let signed: Awaited<ReturnType<typeof signAgentCsr>>;
   try { signed = await signAgentCsr(csr, row.consumerId); } catch { throw new RegistrationRefused(); }
   // a new registration is an explicit admin act: it replaces the previous certificate and lifts a revocation
-  await prisma.certConsumer.update({ where: { id: row.consumerId }, data: { agentFingerprint: signed.fingerprint, agentCertExpiresAt: signed.notAfter, revokedAt: null } });
+  // lot C3: the previous certificate AND its rotation-overlap one stop opening the channel; a live one is cut
+  await prisma.certConsumer.update({ where: { id: row.consumerId }, data: { agentFingerprint: signed.fingerprint, agentPrevFingerprint: null, agentCertExpiresAt: signed.notAfter, revokedAt: null } });
+  cut(row.consumerId, 're-registered');
   const { caCert } = await ensureAgentPki();
   console.log(`[Agent] consumer ${row.consumerId} registered (certificate until ${signed.notAfter.toISOString()})`);
   return { consumerId: row.consumerId, certPem: signed.certPem, caPem: caCert };

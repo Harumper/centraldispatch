@@ -67,6 +67,7 @@ async function csrAndKey() {
   beforeAll(async () => {
     process.env.DATABASE_URL = dbUrl;
     process.env.AGENT_SERVER_NAMES = 'localhost';
+    process.env.DELEGATION_ENABLED = 'true'; // lot C3: the broker on the channel needs the delegation module on
     prisma = (await import('../../src/config/database.js')).default;
     reg = await import('../../src/ee/agent/registrationService.js');
     (await import('../../src/ee/delegation/certBroker/brokerService.js')).setBrokerTxtFactory(async () => ({
@@ -81,6 +82,7 @@ async function csrAndKey() {
     port = (server.address() as AddressInfo).port;
   }, 30_000);
   afterAll(async () => {
+    delete process.env.DELEGATION_ENABLED;
     server?.close();
     if (!prisma) return;
     await prisma.certConsumer.deleteMany({ where: { name: { startsWith: `agent:${T}` } } });

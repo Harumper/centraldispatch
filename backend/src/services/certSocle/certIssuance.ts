@@ -49,7 +49,7 @@ export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}):
   const custody: Custody = req.custody ?? 'CENTRAL';
   const queuedAt = new Date();
   return withIssuanceLock(async () => {
-    const fresh = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory: { nameKey, directory } } });
+    const fresh = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory_owner: { nameKey, directory, owner: req.consumerId ?? '' } } });
     if (fresh && fresh.updatedAt >= queuedAt && fresh.custody === custody && fresh.notAfter > new Date(Date.now() + FRESH_FOR_MS)) {
       console.log(`[Certs] ${nameKey} was issued while this request waited — reused, not re-issued`);
       return summary(fresh);

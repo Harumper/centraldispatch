@@ -231,7 +231,8 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     `--install-root` (local) ; paire vérifiée avant toute écriture ; échange atomique (temp + fsync +
     rename) ; reload par **stratégie sans shell** (`DOCKER_SIGNAL|DOCKER_RESTART` via l'API Docker,
     `SYSTEMD_RELOAD|SYSTEMD_RESTART`, `COMMAND` seulement si l'agent est lancé avec
-    `--allow-command-reload`, `NONE`) ; `checkAddress` optionnelle = le service doit présenter le
+    `--allow-command-reload`, `NONE`) — lot C3 : la **cible** aussi est consentie localement
+    (`--allow-container`, `--allow-unit` ; rien par défaut ; jamais un `*.target`) ; `checkAddress` optionnelle = le service doit présenter le
     nouveau certificat. Reload en échec ou contrôle négatif → anciens fichiers remis + reload dessus.
   - Banc (dev, Pebble, nginx) : enregistrement (jeton réutilisé → 403), canal up ; émission isolée
     `agenta.net` + wildcard servie par nginx, clé absente de la base, des journaux et des fichiers de
@@ -315,6 +316,22 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
   staging) ; auto-signé, chaîne cassée ou non ancrée → 400.
 - **Passthrough SNI** : noms validés et mis en minuscules (aussi à l'import YAML) ; les hôtes routés
   par `custom.yml` sont retranchés comme les domaines imbriqués.
+
+### Lot C3-séc — l'agent backend sûr à activer (avant `AGENT_ENABLED`)
+
+- **Canal** : chaque trame (ping et hello compris) revérifie le certificat de la connexion — encore le
+  certificat courant de l'agent (ou le précédent pendant le chevauchement de rotation), non expiré —
+  sinon le canal est coupé (4001). Rotation acceptée **depuis le certificat courant seulement**.
+  Ré-inscription et révocation effacent `agentPrevFingerprint` et coupent le canal ouvert.
+- **Reload** : `--allow-container` / `--allow-unit` (refus par défaut), `*.target` refusé (agent et CD).
+- **Routes génériques** : `rotate` ne dé-révoque jamais (409) ; `revoke` coupe le canal.
+- **Clés** : `IssuedCertificate.owner` (consommateur, `""` pour CD) entre dans la clé d'unicité — un
+  certificat d'agent n'écrase ni ne partage jamais celui du Master ; le Master (et donc ses hôtes
+  standby, et les Dispatchers) ne matérialisent que les certificats de CD (`servedRows` : `owner = ''`).
+- **Poussée centralisée** : le certificat de l'agent seulement, périmètre re-contrôlé à chaque émission
+  et poussée ; le renouvellement quotidien saute (et signale) un agent révoqué ou hors périmètre.
+- **Brokeur sur le canal** : `present` / `cleanup` exigent `DELEGATION_ENABLED` — activer les agents
+  n'ouvre jamais le brokeur. `/api/agent/services/:id` derrière `services:read`.
 
 ### Lot C2-fiab — le cran Dispatcher utilisable (avant `DELEGATION_ENABLED`)
 

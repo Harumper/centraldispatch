@@ -12,6 +12,21 @@ import { acmeDirectory } from './certDirectory.js';
 import { recordRenewalFailure, type Challenge, type Custody } from './certStore.js';
 import { issueAndStore } from './certIssuance.js';
 import { notifyCertificateRenewed, notifyCertificateRenewalFailed } from '../notification/eventNotifiers.js';
+import { outsideOf, allDomainNames } from './domainOwnership.js';
+
+/**
+ * Lot C3 — a consumer's row (an agent's CENTRAL certificate) is renewed only while that consumer may
+ * still hold it: not revoked, and every name still in its perimeter (most specific domain). Else the
+ * row records why and is left to expire — nothing is issued for a consumer that lost the names.
+ */
+async function consumerMayRenew(row: { id: string; consumerId: string | null; names: string[] }, all: () => Promise<string[]>): Promise<boolean> {
+  if (!row.consumerId) return true;
+  const c = await prisma.certConsumer.findUnique({ where: { id: row.consumerId }, select: { revokedAt: true, domains: { select: { domain: { select: { name: true } } } } } });
+  const outside = c && !c.revokedAt ? outsideOf(row.names, c.domains.map((d) => d.domain.name), await all()) : row.names;
+  if (!outside.length) return true;
+  await prisma.issuedCertificate.update({ where: { id: row.id }, data: { lastError: `not renewed: its consumer is revoked or no longer holds ${outside.join(', ')}`, nextAttemptAt: new Date(Date.now() + 86_400_000) } }); // re-checked daily, never hogging the 5 slots
+  return false;
+}
 
 export const RENEW_BEFORE_DAYS = 30;
 export const MAX_RENEWALS_PER_RUN = 5;
@@ -33,7 +48,10 @@ export async function renewDue(deps: RenewalDeps = {}): Promise<RenewalResult> {
       orderBy: { notAfter: 'asc' }, take: MAX_RENEWALS_PER_RUN,
     });
     let renewed = 0; let failed = 0;
+    let universe: string[] | null = null;
+    const all = async () => (universe ??= await allDomainNames());
     for (const row of rows) {
+      if (!(await consumerMayRenew(row, all))) continue;
       try {
         await issue({ names: row.names, challenge: row.challenge as Challenge, custody: row.custody as Custody, consumerId: row.consumerId }, { directory });
         renewed++;

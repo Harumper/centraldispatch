@@ -57,7 +57,7 @@ router.get('/releases', requirePermission('settings:read'), async (_req, res) =>
   try { res.json(await listReleases()); } catch (e) { fail(res, e, 'Listing releases'); }
 });
 
-router.get('/services/:serviceId', async (req, res) => {
+router.get('/services/:serviceId', requirePermission('services:read'), async (req, res) => { // lot C3: it had no access check
   try {
     const rows = await prisma.agentDeployment.findMany({ where: { serviceId: req.params.serviceId }, select: { id: true, names: true, lastError: true, lastNotAfter: true, consumer: { select: { id: true, name: true, revokedAt: true, lastUsedAt: true, agentVersion: true, agentUpdateError: true, custody: true } } } });
     res.json(rows.map((r) => ({ deploymentId: r.id, names: r.names, lastNotAfter: r.lastNotAfter, agent: { id: r.consumer.id, name: r.consumer.name, version: r.consumer.agentVersion, custody: r.consumer.custody, health: agentHealth(r.consumer, [r]) } })));

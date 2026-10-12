@@ -11,11 +11,12 @@ import { requirePermission } from '../../../middleware/roleAuth.js';
 import { validateBody } from '../../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../../utils/audit.js';
 import { createConsumer, listConsumers, setDomains, rotateSecret, revokeConsumer, ConsumerError } from './consumerService.js';
+import { cut } from '../../agent/agentRegistry.js';
 
 const router = Router();
 const Create = z.object({ name: z.string().min(1).max(80).regex(/^[\w.@ -]+$/), domainIds: z.array(z.string().uuid()).min(1).max(200), custody: z.enum(['ISOLATED', 'CENTRAL']).optional() }).strict();
 const Domains = z.object({ domainIds: z.array(z.string().uuid()).min(1).max(200) }).strict();
-const STATUS: Record<ConsumerError['code'], number> = { NOT_FOUND: 404, UNKNOWN_DOMAIN: 400, NAME_TAKEN: 409, MANAGED: 409 };
+const STATUS: Record<ConsumerError['code'], number> = { NOT_FOUND: 404, UNKNOWN_DOMAIN: 400, NAME_TAKEN: 409, MANAGED: 409, REVOKED: 409 };
 
 function fail(res: Response, e: unknown, what: string) {
   if (e instanceof ConsumerError) return res.status(STATUS[e.code]).json({ error: e.message, code: e.code });
@@ -41,7 +42,7 @@ router.post('/cert-consumers/:id/rotate', requirePermission('settings:write'), a
   try { const out = await rotateSecret(req.params.id); await audit(AuditAction.UPDATE, req.params.id, req.session?.user?.id); res.set('Cache-Control', 'no-store').json(out); } catch (e) { fail(res, e, 'Rotating the secret'); }
 });
 router.post('/cert-consumers/:id/revoke', requirePermission('settings:write'), async (req, res) => {
-  try { const out = await revokeConsumer(req.params.id); await audit(AuditAction.UPDATE, req.params.id, req.session?.user?.id); res.json(out); } catch (e) { fail(res, e, 'Revoking the consumer'); }
+  try { const out = await revokeConsumer(req.params.id); cut(req.params.id); /* lot C3: an agent's live channel too */ await audit(AuditAction.UPDATE, req.params.id, req.session?.user?.id); res.json(out); } catch (e) { fail(res, e, 'Revoking the consumer'); }
 });
 
 export default router;

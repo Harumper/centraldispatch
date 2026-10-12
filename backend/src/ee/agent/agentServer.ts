@@ -51,10 +51,12 @@ export function agentApp(): express.Express {
  * The agent behind an authenticated client certificate, or null. Rotation overlap (lot 6b): the
  * previous certificate still opens the channel until the new one is used once — then it is dropped.
  */
-export async function identify(socket: TLSSocket): Promise<{ consumerId: string; fingerprint: string } | null> {
+export async function identify(socket: TLSSocket): Promise<{ consumerId: string; fingerprint: string; notAfter: Date } | null> {
   if (!socket.authorized) return null;
-  const raw = socket.getPeerCertificate()?.fingerprint256;
+  const peer = socket.getPeerCertificate();
+  const raw = peer?.fingerprint256;
   if (!raw) return null;
+  const notAfter = new Date(peer.valid_to); // lot C3: the channel lives no longer than its certificate
   const fingerprint = normalizeFingerprint(raw);
   const row = await prisma.certConsumer.findFirst({ where: { OR: [{ agentFingerprint: fingerprint }, { agentPrevFingerprint: fingerprint }] }, select: { id: true, revokedAt: true, backendId: true, agentFingerprint: true, agentPrevFingerprint: true, standbyHost: { select: { id: true } } } });
   if (!row || row.revokedAt || (!row.backendId && !row.standbyHost)) return null; // a backend's agent, or a Master standby host's (étape 5)
@@ -62,7 +64,7 @@ export async function identify(socket: TLSSocket): Promise<{ consumerId: string;
     await prisma.certConsumer.update({ where: { id: row.id }, data: { agentPrevFingerprint: null } });
     console.log(`[Agent] consumer ${row.id}: rotated certificate in use, the previous one is retired`);
   }
-  return { consumerId: row.id, fingerprint };
+  return { consumerId: row.id, fingerprint, notAfter };
 }
 
 export async function startAgentServer(port: number = agentPort()): Promise<https.Server> {
@@ -74,7 +76,7 @@ export async function startAgentServer(port: number = agentPort()): Promise<http
     if (new URL(req.url ?? '/', 'https://agent').pathname !== '/ws') return deny();
     identify(socket as TLSSocket).then((who) => {
       if (!who) return deny();
-      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, who.consumerId, who.fingerprint));
+      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, who.consumerId, who.fingerprint, who.notAfter));
     }).catch(() => deny());
   });
   await new Promise<void>((resolve) => server.listen(port, '0.0.0.0', resolve));

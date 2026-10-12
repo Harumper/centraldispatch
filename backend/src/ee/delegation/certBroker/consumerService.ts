@@ -12,7 +12,7 @@ import { belongsTo } from '../../../services/certSocle/domainOwnership.js';
 import { logAudit } from '../../../utils/audit.js';
 
 export type Custody = 'ISOLATED' | 'CENTRAL';
-export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED', message: string) { super(message); } }
+export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED' | 'REVOKED', message: string) { super(message); } }
 
 const view = { id: true, name: true, custody: true, instanceId: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } } } as const;
 const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R) => ({ ...r, domains: r.domains.map((d) => d.domain) });
@@ -57,15 +57,18 @@ export async function setDomains(id: string, domainIds: string[]) {
 
 export async function rotateSecret(id: string) {
   const { instanceId } = await existing(id);
+  // lot C3: a rotation never lifts a revocation (it used to set revokedAt back to null)
+  if ((await prisma.certConsumer.findUniqueOrThrow({ where: { id }, select: { revokedAt: true } })).revokedAt) throw new ConsumerError('REVOKED', 'a revoked consumer is not rotated — create a new one (or re-register the agent)');
   const secret = newSecret();
   // a Dispatcher identity keeps its secret (encrypted) for injection — effective at its next recreate
-  await prisma.certConsumer.update({ where: { id }, data: { tokenHash: hashSecret(secret), revokedAt: null, ...(instanceId ? { secretEnc: encrypt(secret) } : {}) } });
+  await prisma.certConsumer.update({ where: { id }, data: { tokenHash: hashSecret(secret), ...(instanceId ? { secretEnc: encrypt(secret) } : {}) } });
   return { username: id, password: secret };
 }
 
 export async function revokeConsumer(id: string) {
   await existing(id);
-  return flat(await prisma.certConsumer.update({ where: { id }, data: { revokedAt: new Date() }, select: view }));
+  // lot C3: the agent's rotation-overlap certificate goes too (the live channel is cut by the caller)
+  return flat(await prisma.certConsumer.update({ where: { id }, data: { revokedAt: new Date(), agentPrevFingerprint: null }, select: view }));
 }
 
 export interface AuthedConsumer { id: string; name: string; custody: Custody; domains: string[] }

@@ -5,7 +5,7 @@
 // this backend serves, installs them atomically and reloads the services. Nothing else.
 //
 //	cd-agent register --url https://cd:4245 --ca <base64> --token <one-time>
-//	cd-agent run --install-root /etc/nginx/certs [--docker-socket …] [--allow-command-reload] [--allow-remote-update]
+//	cd-agent run --install-root /etc/nginx/certs [--allow-container nginx] [--allow-unit nginx.service] [--docker-socket …] [--allow-command-reload] [--allow-remote-update]
 //	cd-agent update --version X.Y.Z    (local, by the operator: verify + swap, then restart the service)
 //	cd-agent version | selftest
 package main
@@ -114,6 +114,8 @@ func cmdRun(ctx context.Context, args []string) error {
 	roots := fs.String("install-root", "", "comma-separated directories certificates may be installed under (required)")
 	dockerSocket := fs.String("docker-socket", "/var/run/docker.sock", "Docker Engine socket (DOCKER_* reload strategies)")
 	allowCommand := fs.Bool("allow-command-reload", false, "allow CentralDispatch's COMMAND reload strategy (an argv run on this machine)")
+	allowContainers := fs.String("allow-container", "", "comma-separated containers CentralDispatch may signal or restart (none by default)")
+	allowUnits := fs.String("allow-unit", "", "comma-separated systemd units CentralDispatch may reload or restart (none by default; never a *.target)")
 	allowUpdate := fs.Bool("allow-remote-update", false, "let CentralDispatch order updates of this agent (signed releases only)")
 	resolver := fs.String("dns-resolver", "", "host:port used to check DNS-01 propagation (default: system resolver)")
 	propagation := fs.Duration("propagation-timeout", 2*time.Minute, "how long to wait for the TXT record")
@@ -150,7 +152,7 @@ func cmdRun(ctx context.Context, args []string) error {
 	host, _ := os.Hostname()
 	ch := &channel.Client{URL: id.URL, HTTP: client, Hello: channel.Message{"type": "hello", "version": version, "host": host, "platform": platform()}}
 	a := agent.New(agent.Options{
-		Dir: d, Roots: strings.Split(*roots, ","), Reload: reload.Options{DockerSocket: *dockerSocket, AllowCommand: *allowCommand},
+		Dir: d, Roots: strings.Split(*roots, ","), Reload: reload.Options{DockerSocket: *dockerSocket, AllowCommand: *allowCommand, AllowContainers: list(*allowContainers), AllowUnits: list(*allowUnits)},
 		Resolver: *resolver, PropagationTimeout: *propagation, CheckInterval: *interval, RenewBefore: *renewBefore,
 		RotateBefore: *rotateBefore, AllowRemoteUpdate: *allowUpdate, Version: version, Platform: platform(), Hostname: host,
 		ReleaseKey: pub, HTTP: client, Holder: holder, Exe: exe, Pending: pending,
@@ -198,4 +200,15 @@ func cmdUpdate(ctx context.Context, args []string) error {
 	}
 	fmt.Printf("%s verified and installed — restart the cd-agent service to run it (it rolls back if it cannot reach CentralDispatch)\n", m.Version)
 	return nil
+}
+
+// list splits a comma-separated flag value, dropping blanks.
+func list(v string) []string {
+	var out []string
+	for _, x := range strings.Split(v, ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }
