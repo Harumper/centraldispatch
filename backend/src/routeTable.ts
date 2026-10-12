@@ -90,3 +90,5 @@ export const MODULE_MOUNTS: Array<{ prefix: string; name: Exclude<EeModuleName, 
   { prefix: '/api/delegation', name: 'delegation' },
   { prefix: '/api/agent', name: 'agent' },
 ];
+/** Lot UI-4c: Master HA has no flag (its CLI enables it) — its state route is mounted whenever this edition carries it. */
+export const MASTER_HA_MOUNT = { prefix: '/api/master-ha', name: 'masterHa' as const };

@@ -96,5 +96,13 @@
     "service": "Service servi",
     "noService": "Aucun",
     "outOfPerimeter": "Hors périmètre — plus d'émission ni de poussée"
+  },
+  "canvas": {
+    "agent": "agent {{name}}",
+    "lockCentral": "Le TLS se termine sur le backend — clé de CentralDispatch poussée",
+    "lockIsolated": "Le TLS se termine sur le backend — clé isolée, émise sur place",
+    "servedBy": "servi par",
+    "pathCentral": "{{challenge}} · clé →",
+    "pathIsolated": "{{challenge}} · sans clé"
   }
 }

@@ -46,6 +46,8 @@ import { useAuthStore } from '../stores/authStore';
 import { CertLayerContext, useCertLayerState } from './canvas/certLayer';
 import { useIssuanceOverlay } from './canvas/issuanceOverlay';
 import CertManagerNode from '../components/nodes/CertManagerNode';
+import OverlayNode from '../components/nodes/OverlayNode';
+import { useEeOverlays } from './canvas/eeOverlays';
 import { certManagerNodeData } from '../stores/canvasCertManagerNode';
 
 const nodeTypes = {
@@ -59,6 +61,7 @@ const nodeTypes = {
   wafNode: WafNode,
   silhouetteNode: SilhouetteNode,
   certManagerNode: CertManagerNode, // UI-3b: cd-certs under the cert layer
+  overlayNode: OverlayNode, // UI-4c: the Pro modules' ephemeral overlays (HA, backend agents)
 };
 
 const edgeTypes = {
@@ -136,7 +139,10 @@ export default function Canvas() {
   } = useCanvasData(showInternet, selectedDomain, certManagerNode);
   // UI-3b: the selected domain's issuance path (an overlay edge + the lock on the terminating node)
   const overlay = useIssuanceOverlay(certLayer.layer, nodes);
-  const shownEdges = useMemo(() => (overlay.edges.length ? [...edges, ...overlay.edges] : edges), [edges, overlay.edges]);
+  // UI-4c: the Pro modules' overlays (HA around a selected Master, backend agents of a selected domain)
+  const ee = useEeOverlays(nodes);
+  const shownNodes = useMemo(() => (ee.overlay.nodes.length ? [...nodes, ...ee.overlay.nodes] : nodes), [nodes, ee.overlay.nodes]);
+  const shownEdges = useMemo(() => (overlay.edges.length || ee.overlay.edges.length ? [...edges, ...overlay.edges, ...ee.overlay.edges] : edges), [edges, overlay.edges, ee.overlay.edges]);
   const layerValue = useMemo(() => ({ ...certLayer.layer, lock: overlay.lock }), [certLayer.layer, overlay.lock]);
 
   // Layout Lot 2: measure → relayout → reveal; fitView once on the first reveal and on each domain change.
@@ -162,8 +168,9 @@ export default function Canvas() {
   return (
     <div className="h-screen w-full relative" ref={win.containerRef} data-tour="canvas">
       <CertLayerContext.Provider value={layerValue}>
+      {ee.controllers}
       <ReactFlow
-        nodes={nodes}
+        nodes={shownNodes}
         edges={shownEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}

@@ -265,7 +265,7 @@ export const authApi = {
 
 /** needsSetup = no admin yet; setupCompleted = wizard finished (an admin may exist mid-wizard). */
 /** claim: set when the caller is a signed-in pending Keycloak account that may claim admin with the install token. */
-export interface SetupStatus { needsSetup: boolean; setupCompleted: boolean; claim?: { email: string } | null; auth: AuthProviders; features?: { vpn?: boolean; delegation?: boolean; agent?: boolean } }
+export interface SetupStatus { needsSetup: boolean; setupCompleted: boolean; claim?: { email: string } | null; auth: AuthProviders; features?: { vpn?: boolean; delegation?: boolean; agent?: boolean; masterHa?: boolean } }
 export interface SetupAdminInput { email: string; name: string; password: string; token: string }
 
 export const setupApi = {

@@ -1,0 +1,30 @@
+{
+  "title": "Haute disponibilité du Master",
+  "on_one": "Active : {{count}} réplica derrière l'edge HAProxy.",
+  "on_other": "Active : {{count}} réplicas derrière l'edge HAProxy.",
+  "off": "Inactive : un seul Master tient les ports publics (la HA s'active en CLI : masterHa enable).",
+  "rolling": "Recréation tournante en cours sur {{master}} : {{step}}",
+  "adminOnly": "La recréation de l'edge est réservée aux administrateurs.",
+  "cancel": "Annuler",
+  "edge": {
+    "title": "Edge HAProxy",
+    "drift": "Dérive : {{reason}}",
+    "recreate": "Recréer l'edge…",
+    "confirmText": "Remplacer l'edge (image tirée d'abord, le nouveau démarre avant que l'ancien parte). Geste explicite : jamais automatique.",
+    "confirm": "Recréer maintenant",
+    "recreated": "Edge recréé",
+    "failed": "La recréation de l'edge a échoué"
+  },
+  "standby": {
+    "line": "Hôte de secours {{name}} — {{state}}, dernière synchro : {{sync}}",
+    "online": "en ligne",
+    "offline": "hors ligne",
+    "revoked": "révoqué"
+  },
+  "canvas": {
+    "edge": "Edge HAProxy",
+    "drift": "dérive",
+    "standby": "hôte de secours",
+    "mirror": "miroir"
+  }
+}

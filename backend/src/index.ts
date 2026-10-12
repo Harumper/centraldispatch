@@ -22,7 +22,7 @@ import { createAppLimiters } from './middleware/rateLimiting.js';
 import { isVpnEnabled, isDelegationEnabled, isAgentEnabled } from './utils/features.js';
 
 // Routes
-import { ACME_MOUNTS, TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS } from './routeTable.js';
+import { ACME_MOUNTS, TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS, MASTER_HA_MOUNT } from './routeTable.js';
 import { clientGate } from './middleware/clientGate.js';
 import { loadEeModule } from './eeRegistry.js';
 
@@ -194,9 +194,11 @@ for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.name])) {
   app.use(m.prefix, devModeAuth, mod.router);
   mod.startBackground?.();
 }
-// ee Master HA (no route): its hooks registered whenever this edition carries it — inert until
-// enabled by its CLI (masterReplicas ≥ 2); absent → the single Master, unchanged.
-await loadEeModule('masterHa');
+// ee Master HA: its hooks registered whenever this edition carries it — inert until enabled by its CLI
+// (masterReplicas ≥ 2); absent → the single Master, unchanged. Lot UI-4c: its read-only state route
+// (+ the admin edge recreate) under /api/master-ha.
+const masterHaModule = await loadEeModule(MASTER_HA_MOUNT.name);
+if (masterHaModule) app.use(MASTER_HA_MOUNT.prefix, devModeAuth, masterHaModule.router);
 
 // ===========================================
 // Error Handlers

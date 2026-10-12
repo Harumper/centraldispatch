@@ -45,7 +45,7 @@ router.get('/status', async (req, res) => {
     const [pending, completed, claimable] = await Promise.all([needsSetup(), isSetupCompleted(), claimableAccount(req.session?.user?.dbUserId)]);
     // claim: the caller is a signed-in pending Keycloak account that may claim admin with the token (its own email only).
     // auth.keycloak = really usable (flag + discovery), same meaning as /auth/providers.
-    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: await isKeycloakUsable(), local: isLocalAuthEnabled() }, features: { vpn: isVpnEnabled() && isEeLoaded('vpn'), delegation: isDelegationEnabled() && isEeLoaded('delegation'), agent: isAgentEnabled() && isEeLoaded('agent') } });
+    res.json({ needsSetup: pending, setupCompleted: completed, claim: claimable ? { email: claimable.email } : null, auth: { keycloak: await isKeycloakUsable(), local: isLocalAuthEnabled() }, features: { vpn: isVpnEnabled() && isEeLoaded('vpn'), delegation: isDelegationEnabled() && isEeLoaded('delegation'), agent: isAgentEnabled() && isEeLoaded('agent'), masterHa: isEeLoaded('masterHa') } });
   } catch (error) {
     console.error('[setup] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read setup status' });

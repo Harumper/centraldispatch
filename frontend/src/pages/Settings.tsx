@@ -32,6 +32,7 @@ import { eeLazy } from '../eeModules';
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
 const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
 const CertConsumersSection = eeLazy('delegation', 'CertConsumersSection'); // lot UI-4a (Pro, DELEGATION_ENABLED)
+const HaStatusSection = eeLazy('masterHa', 'HaStatusSection'); // lot UI-4c (Pro, when the edition carries Master HA)
 
 type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'account';
 
@@ -89,6 +90,7 @@ export default function Settings() {
             <AcmeSection />
             <CertManagerSection />
             {features.delegation && <Suspense fallback={null}><CertConsumersSection /></Suspense>}
+            {features.masterHa && <Suspense fallback={null}><HaStatusSection /></Suspense>}
             <MaintenanceSection groups={['certs']} />
           </div>
         )}

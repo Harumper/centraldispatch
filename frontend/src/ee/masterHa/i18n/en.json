@@ -1,0 +1,30 @@
+{
+  "title": "Master high availability",
+  "on_one": "On: {{count}} replica behind the HAProxy edge.",
+  "on_other": "On: {{count}} replicas behind the HAProxy edge.",
+  "off": "Off: a single Master holds the public ports (HA is enabled from the CLI: masterHa enable).",
+  "rolling": "Rolling recreate under way on {{master}}: {{step}}",
+  "adminOnly": "Recreating the edge is reserved to administrators.",
+  "cancel": "Cancel",
+  "edge": {
+    "title": "HAProxy edge",
+    "drift": "Drift: {{reason}}",
+    "recreate": "Recreate the edge…",
+    "confirmText": "Replace the edge (image pulled first, the new one starts before the old goes). An explicit gesture: never automatic.",
+    "confirm": "Recreate now",
+    "recreated": "Edge recreated",
+    "failed": "The edge recreate failed"
+  },
+  "standby": {
+    "line": "Standby host {{name}} — {{state}}, last sync: {{sync}}",
+    "online": "online",
+    "offline": "offline",
+    "revoked": "revoked"
+  },
+  "canvas": {
+    "edge": "HAProxy edge",
+    "drift": "drift",
+    "standby": "standby host",
+    "mirror": "mirror"
+  }
+}

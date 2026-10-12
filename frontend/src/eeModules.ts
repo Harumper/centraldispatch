@@ -7,7 +7,7 @@
  */
 import { lazy, type ComponentType } from 'react';
 
-export type EeModuleName = 'vpn' | 'delegation' | 'agent';
+export type EeModuleName = 'vpn' | 'delegation' | 'agent' | 'masterHa';
 const loaders = import.meta.glob('./ee/*/index.ts') as Record<string, () => Promise<Record<string, unknown>>>;
 const keyOf = (name: EeModuleName) => `./ee/${name}/index.ts`;
 const Nothing = () => null;

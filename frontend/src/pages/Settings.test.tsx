@@ -23,7 +23,7 @@ vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
 vi.mock('./settings/AccountTab', () => stub('account'));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 // VPN module off: the tab list must stay exactly the historical eight.
-const features = vi.hoisted(() => ({ ready: true, vpn: false, delegation: false }));
+const features = vi.hoisted(() => ({ ready: true, vpn: false, delegation: false, masterHa: false }));
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
 vi.mock('../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> })); // lot UI-4a: the Pro screens stubbed by name
 
@@ -83,6 +83,16 @@ describe('Settings composition', () => {
     render(<MemoryRouter><Settings /></MemoryRouter>);
     await user.click(tab('certificates'));
     expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
+    expect(screen.queryByTestId('ee-HaStatusSection')).toBeNull();
     features.delegation = false;
+  });
+
+  it('lot UI-4c: the HA state (Pro) appears in Certificates only when the edition carries Master HA', async () => {
+    const user = userEvent.setup();
+    features.masterHa = true;
+    render(<MemoryRouter><Settings /></MemoryRouter>);
+    await user.click(tab('certificates'));
+    expect(await screen.findByTestId('ee-HaStatusSection')).toBeInTheDocument();
+    features.masterHa = false;
   });
 });

@@ -3,3 +3,4 @@
 export { default as AgentPage } from './AgentPage';
 export { default as AgentPanel } from './AgentPanel';
 export { default as ServiceAgents } from './ServiceAgents';
+export { default as AgentCanvasOverlay } from './AgentCanvasOverlay'; // lot UI-4c

@@ -15,6 +15,15 @@ export const DRAIN_TIMEOUT_MS = 15_000;
 export const HEALTHY_TIMEOUT_MS = 90_000;
 export const SETTLE_MS = 1_500;
 type Emit = (step: string, status: 'in_progress' | 'done' | 'error', message: string) => void;
+
+/**
+ * Lot UI-4c — the rolling under way IN THIS PROCESS (the API: a recreate / update from the UI), for the
+ * HA status: which Master, since when, its last step. Not persisted — a rolling run by the CLI in
+ * another process is not seen here.
+ */
+export interface RollingState { master: string; startedAt: string; step: string }
+let rolling: RollingState | null = null;
+export const rollingState = (): RollingState | null => rolling;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -58,8 +67,12 @@ export async function haSwap(instance: { role: string; containerName: string }, 
   const { cloneReplica, removeReplica } = await import('./replicas.js');
   const socket = edgeAdminSocket(master);
   const [, ...others] = replicaNames(master, settings!.masterReplicas);
-  await cycle({ socket, master, container: master }, emit, swap);
-  for (const name of others) {
-    await cycle({ socket, master, container: name }, emit, async () => { await removeReplica(name, undefined, master); await cloneReplica(master, name); });
-  }
+  rolling = { master, startedAt: new Date().toISOString(), step: 'starting' };
+  const tracked: Emit = (step, status, message) => { if (rolling) rolling.step = message; emit(step, status, message); };
+  try {
+    await cycle({ socket, master, container: master }, tracked, swap);
+    for (const name of others) {
+      await cycle({ socket, master, container: name }, tracked, async () => { await removeReplica(name, undefined, master); await cloneReplica(master, name); });
+    }
+  } finally { rolling = null; }
 }

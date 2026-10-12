@@ -65,5 +65,8 @@ export async function listAllRoutes(visit?: Visit): Promise<string[]> {
     for (const extra of mod.protectedMounts ?? []) walk((extra.router as unknown as { stack: Layer[] }).stack, extra.prefix, out, visit);
     walk((mod.router as unknown as { stack: Layer[] }).stack, m.prefix, out, visit);
   }
+  const ha = await loadEeModule(table.MASTER_HA_MOUNT.name); // lot UI-4c: no flag, mounted with the edition
+  if (!ha) throw new Error('ee module masterHa missing: the inventory covers the full edition');
+  walk((ha.router as unknown as { stack: Layer[] }).stack, table.MASTER_HA_MOUNT.prefix, out, visit);
   return [...new Set(out)].sort();
 }
