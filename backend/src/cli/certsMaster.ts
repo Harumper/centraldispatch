@@ -11,78 +11,30 @@
  *   disable                        → TRAEFIK_ACME (rollback: acme.json is never deleted) — recreates the Master
  *                                  itself; CD's files stay served until the new container runs (lot C1)
  *   cert-manager-recreate          replace the cd-certs container on its current spec (a reported drift)
+ * Lot UI-2b: enable / disable are services/certSocle/master/masterSwitch.ts — the UI runs the same code.
  * Lot CM: the engine is the cert-manager container — issue-missing and the tls.yml writes are jobs it
  * runs (this CLI waits for them); enable is refused while it is not beating.
  */
 import prisma from '../config/database.js';
-import traefikService from '../services/traefikService.js';
-import { findContainerByName } from '../services/traefik/dockerClient.js';
 import { masterFilesPreflight } from '../services/certSocle/master/preflight.js';
 import { importAcmeFiles, masterAcmeFiles } from '../services/certSocle/master/acmeImport.js';
 import { issueMissing } from '../services/certSocle/certPlanner.js';
 import { stagingWhereProductionExpected } from '../services/certSocle/directoryGuard.js';
-import { ensureAcmeChannel } from '../services/certSocle/master/acmeChannel.js';
 import { loadEeModule } from '../eeRegistry.js';
 import { renewalHealth } from '../services/certSocle/certRenewal.js';
 import { isDelegationEnabled } from '../utils/features.js';
 import { engineLocal } from '../services/certManager/role.js';
 import { certManagerState, enqueueCertJob, waitForJob } from '../services/certManager/certJobs.js';
+import { haBlocksDisable, enableRefusal, disableRefusal, enableMaster, disableMaster, PREFLIGHT_REFUSED } from '../services/certSocle/master/masterSwitch.js';
 import { recreateCertManager } from '../services/certManager/certManagerContainer.js';
 import { dispatcherTlsStatus } from '../services/traefik/dispatcherTls/status.js';
 
 const print = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 const flag = (args: string[], name: string) => args.includes(name);
 const values = (args: string[], name: string) => args.flatMap((a, i) => (args[i - 1] === name ? [a] : []));
+const emit = (line: string) => console.log(`[certs-master] ${line}`);
 
-/** Lot CM: tls.yml and /certs written by the cert-manager NOW (a SYNC_TLS job, waited for); in-process with a local engine. */
-async function syncTlsNow(): Promise<void> {
-  if (engineLocal()) return; // generateConfig writes them in-process
-  await waitForJob((await enqueueCertJob('SYNC_TLS', {}, 'cli')).id, 120_000);
-}
-
-async function setMode(mode: 'CD_FILES' | 'TRAEFIK_ACME') {
-  await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource: mode } });
-  if (mode === 'CD_FILES') await syncTlsNow(); // tls.yml in place BEFORE the routers lose their resolver
-  const masters = await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { id: true, name: true, containerName: true } });
-  for (const m of masters) {
-    if (mode === 'CD_FILES') await ensureAcmeChannel(m);
-    await traefikService.generateConfig(m.id); // tls.yml first, then generated.yml (routers), then traefik.yml
-    console.log(`[certs-master] ${m.name}: config regenerated (${mode}) — the running Master already serves it; RECREATE it to apply the static change (resolvers, credentials, /letsencrypt).`);
-  }
-}
-
-/**
- * Lot C1 — rollback without a certificate gap: the settings go back to TRAEFIK_ACME (static config
- * with its resolvers again) while the running Master keeps serving CD's files (tls.yml in effect until
- * the recreate, masterTls.inEffect); the Master is recreated; only then is the config regenerated
- * without tls.yml — the old acme.json, left in place, serves from then on.
- */
-/**
- * Lot C4 — `disable` with Master HA on would remove tls.yml and the key copies while the replicas
- * (no resolver: stateless) still serve, and the Master's recreate could not take the host ports the
- * edge holds — a total HTTPS outage, not self-healed. Refused while HA is configured (replicas ≥ 2)
- * or an edge container still exists: `masterHa disable` first. (`<master>-edge`: the ee/masterHa name.)
- */
-export async function haBlocksDisable(): Promise<string | null> {
-  const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterReplicas: true } });
-  if ((s?.masterReplicas ?? 1) >= 2) return `Master HA is on (${s!.masterReplicas} replicas): run \`masterHa disable\` first`;
-  for (const m of await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { containerName: true } })) {
-    if (await findContainerByName(`${m.containerName}-edge`).catch(() => null)) return `an HA edge (${m.containerName}-edge) still holds the public ports: run \`masterHa disable\` first`;
-  }
-  return null;
-}
-
-async function disable(): Promise<void> {
-  await setMode('TRAEFIK_ACME');
-  const { recreateInstanceWithProgress } = await import('../services/containerUpdate/updateOperations.js');
-  for (const m of await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { id: true, name: true, containerName: true } })) {
-    if (!(await findContainerByName(m.containerName))) continue; // not deployed: nothing served, nothing to keep
-    await recreateInstanceWithProgress(m.id, (step, status, message) => console.log(`[certs-master] ${m.name} ${step} ${status}: ${message}`));
-    await traefikService.generateConfig(m.id); // the new container runs the resolvers: tls.yml and the key copies go now
-    await syncTlsNow();
-    console.log(`[certs-master] ${m.name}: recreated on TRAEFIK_ACME; CD's files removed after the recreate`);
-  }
-}
+export { haBlocksDisable }; // lot C4 — the guard lives in services/certSocle/master/masterSwitch.ts (shared with the UI, lot UI-2b)
 
 export async function main(argv: string[]): Promise<number> {
   await loadEeModule('masterHa'); // regenerated configs keep the HA bits when the edition has them
@@ -113,16 +65,15 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === 'enable') {
-    const p = await masterFilesPreflight();
-    if (!p.ok) { print({ refused: 'preflight failed — import and/or issue-missing first, with the issuer on', ...p }); return 2; }
-    if (!engineLocal() && !(await certManagerState()).alive) { print({ refused: 'the cert-manager (cd-certs) is not beating: nothing would write tls.yml nor renew — check docker logs cd-certs' }); return 2; }
-    await setMode('CD_FILES');
+    const r = await enableRefusal();
+    if (r) { print(r.code === 'CERT_MANAGER_DOWN' ? { refused: r.refused } : { ...r.preflight, refused: r.code === 'STAGING_REFUSED' ? PREFLIGHT_REFUSED : r.refused }); return 2; }
+    await enableMaster({ recreate: false, emit, requestedBy: 'cli' });
     return 0;
   }
   if (cmd === 'disable') {
-    const ha = await haBlocksDisable(); // lot C4
-    if (ha) { print({ refused: ha }); return 2; }
-    await disable(); return 0;
+    const r = await disableRefusal(); // lot C4
+    if (r) { print({ refused: r.refused }); return 2; }
+    await disableMaster({ emit, requestedBy: 'cli' }); return 0;
   }
   if (cmd === 'cert-manager-recreate') { await recreateCertManager(); return 0; }
   console.error('usage: certsMaster status | import [--from f…] [--apply] | issue-missing [--max N] | enable | disable | cert-manager-recreate');

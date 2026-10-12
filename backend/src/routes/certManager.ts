@@ -12,6 +12,7 @@ import { recreateCertManager } from '../services/certManager/certManagerContaine
 import { inventory, type InventoryFilters } from '../services/certManager/inventory.js';
 import { certificateDetail, probeFor } from '../services/certManager/inventoryDetail.js';
 import { jobsRouter } from './certManagerJobs.js';
+import { masterRouter } from './certMaster.js';
 
 const router = Router();
 
@@ -65,6 +66,7 @@ router.get('/certificates/:id/live', requirePermission('settings:read'), async (
 });
 
 router.use('/', jobsRouter); // jobs, actions (lot UI-2a)
+router.use('/', masterRouter); // the Master's TLS source switch, the acme.json import (lot UI-2b, admin-only)
 
 /** The explicit answer to a reported drift: the new container starts before the old one goes. */
 router.post('/recreate', requirePermission('settings:write'), async (_req, res) => {

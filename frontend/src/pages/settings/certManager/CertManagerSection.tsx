@@ -4,7 +4,8 @@
  * drift (and its explicit recreate), what it manages and serves, the next expiry, what fails, the
  * jobs. Lot UI-1: the certificates themselves live in the « Certificates » view (linked, not duplicated
  * here) — « Renew » is on a certificate's detail. Lot UI-2a: the failing count opens the failing
- * certificates; the jobs are named and timed.
+ * certificates; the jobs are named and timed. Lot UI-2b: the Master's TLS source switch and the
+ * acme.json import (admin-only).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,7 @@ import { CpuChipIcon, ExclamationTriangleIcon, LockClosedIcon } from '@heroicons
 import { certManagerApi } from '../../../services/api';
 import type { CertManagerStatus } from '../../../services/certManagerApi';
 import CertJobsList from './CertJobsList';
+import MasterTlsPanel from './MasterTlsPanel';
 
 function StatusBadge({ data }: { data: CertManagerStatus | undefined }) {
   const { t } = useTranslation('settings');
@@ -61,6 +63,7 @@ export default function CertManagerSection() {
         <LockClosedIcon className="h-4 w-4" />{t('settings:certManager.viewInventory', { count: data?.certificates.length ?? 0 })}
       </Link>
       <CertJobsList jobs={data?.jobs ?? []} />
+      <MasterTlsPanel />
     </div>
   );
 }

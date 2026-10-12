@@ -2,7 +2,7 @@
 /** Lot CM — the cert-manager container: its state, the certificates it manages, its jobs. Re-exported by api.ts. */
 import api from './httpClient';
 
-export type CertJobKind = 'ISSUE' | 'RENEW' | 'ISSUE_MISSING' | 'SYNC_TLS';
+export type CertJobKind = 'ISSUE' | 'RENEW' | 'ISSUE_MISSING' | 'SYNC_TLS' | 'MASTER_ENABLE' | 'MASTER_DISABLE' | 'ACME_IMPORT';
 export type CertJobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
 
 export interface CertJob {
@@ -47,6 +47,20 @@ export interface CertManagerStatus {
   certificates: ManagedCertificate[];
   jobs: CertJob[];
 }
+
+/** Lot UI-2b — the Master's TLS source: the preflight, why a switch is refused now (the CLI's texts), the last switch / import job. */
+export interface Preflight { ok: boolean; issuerOn: boolean; directory: string; production: boolean; directoryRefused: string | null; required: number; served: number; uncovered: string[]; expiringSoon: string[] }
+export interface SwitchRefusal { code: 'STAGING_REFUSED' | 'PREFLIGHT_FAILED' | 'CERT_MANAGER_DOWN' | 'HA_ACTIVE' | 'ALREADY'; refused: string }
+export interface MasterTlsStatus { masterTlsSource: 'TRAEFIK_ACME' | 'CD_FILES'; preflight: Preflight; enable: SwitchRefusal | null; disable: SwitchRefusal | null; lastJob: CertJob | null }
+export interface ImportSummary { applied: boolean; files: string[]; imported: Array<{ names: string[]; notAfter: string; resolver: string }>; skipped: Array<{ what: string; reason: string }>; inRenewalWindow: string[]; directoryMismatch: string | null }
+
+export const masterTlsApi = {
+  status: (): Promise<MasterTlsStatus> => api.get<MasterTlsStatus>('/cert-manager/master').then((r) => r.data),
+  importPreview: (): Promise<ImportSummary> => api.get<ImportSummary>('/cert-manager/master/import-preview').then((r) => r.data),
+  enable: (): Promise<CertJob> => api.post<CertJob>('/cert-manager/master/enable').then((r) => r.data),
+  disable: (): Promise<CertJob> => api.post<CertJob>('/cert-manager/master/disable').then((r) => r.data),
+  importAcme: (): Promise<CertJob> => api.post<CertJob>('/cert-manager/master/import').then((r) => r.data),
+};
 
 export const certManagerApi = {
   getStatus: (): Promise<CertManagerStatus> => api.get<CertManagerStatus>('/cert-manager').then((r) => r.data),

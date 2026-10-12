@@ -15,7 +15,8 @@ jest.unstable_mockModule('../src/services/certManager/inventoryDetail.js', () =>
 jest.unstable_mockModule('../src/services/certManager/certJobs.js', () => ({ certManagerState: async () => ({ state: null, alive: false }), enqueueCertJob: async () => ({}), recentJobs: async () => [] }));
 jest.unstable_mockModule('../src/services/certManager/certManagerContainer.js', () => ({ recreateCertManager: async () => ({}) }));
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {} }));
-jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next() }));
+jest.unstable_mockModule('../src/routes/certMaster.js', () => ({ masterRouter: express.Router() })); // lot UI-2b: its own suite (cert-master-switch)
+jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 
 const router = (await import('../src/routes/certManager.js')).default;
 const app = express(); app.use(express.json()); app.use('/cert-manager', router);

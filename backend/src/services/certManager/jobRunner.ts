@@ -4,8 +4,10 @@
  * issuance lock still serializes them against the scheduled runs). SYNC_TLS runs even when the
  * issuer is off (the Masters' files follow the database and the mode in effect: a rollback must
  * complete); issuing jobs need the issuer on. A job left RUNNING by a crash is failed at start.
+ * Lot UI-2b: the Master switch and the acme.json import are jobs too, but the API runs them (it holds
+ * the Docker socket, the cert-manager does not): the cert-manager never claims nor fails them.
  */
-import type { CertJob, Prisma } from '@prisma/client';
+import type { CertJob, CertJobKind, Prisma } from '@prisma/client';
 import prisma from '../../config/database.js';
 import { issuerEnabled } from '../certSocle/certDirectory.js';
 import { issueAndStore } from '../certSocle/certIssuance.js';
@@ -16,6 +18,10 @@ import type { Challenge, Custody } from '../certSocle/certStore.js';
 import { notifyCertificateRenewed } from '../notification/eventNotifiers.js';
 
 type Payload = Record<string, unknown>;
+
+/** What the cert-manager runs; the rest (API_JOB_KINDS) is the API's. */
+export const CERT_MANAGER_JOB_KINDS: CertJobKind[] = ['ISSUE', 'RENEW', 'ISSUE_MISSING', 'SYNC_TLS'];
+export const API_JOB_KINDS: CertJobKind[] = ['MASTER_ENABLE', 'MASTER_DISABLE', 'ACME_IMPORT'];
 
 async function renewNow(p: Payload) {
   const row = await prisma.issuedCertificate.findUniqueOrThrow({ where: { id: String(p.certificateId) } });
@@ -49,17 +55,17 @@ export async function executeJob(job: Pick<CertJob, 'kind' | 'payload'>): Promis
 }
 
 /** Claim the oldest pending job (PENDING → RUNNING, conditionally), or null. */
-export async function claimNext(): Promise<CertJob | null> {
-  const next = await prisma.certJob.findFirst({ where: { status: 'PENDING' }, orderBy: { createdAt: 'asc' } });
+export async function claimNext(kinds: CertJobKind[] = CERT_MANAGER_JOB_KINDS): Promise<CertJob | null> {
+  const next = await prisma.certJob.findFirst({ where: { status: 'PENDING', kind: { in: kinds } }, orderBy: { createdAt: 'asc' } });
   if (!next) return null;
   const { count } = await prisma.certJob.updateMany({ where: { id: next.id, status: 'PENDING' }, data: { status: 'RUNNING', startedAt: new Date() } });
   return count ? next : null;
 }
 
-export async function runOne(job: CertJob): Promise<void> {
+export async function runOne(job: CertJob, execute: (job: CertJob) => Promise<unknown> = executeJob): Promise<void> {
   console.log(`[CertManager] job ${job.kind} ${job.id} started (requested by ${job.requestedBy ?? '?'})`);
   try {
-    const result = await executeJob(job);
+    const result = await execute(job);
     await prisma.certJob.update({ where: { id: job.id }, data: { status: 'DONE', result: JSON.parse(JSON.stringify(result ?? null)) as Prisma.InputJsonValue, finishedAt: new Date() } });
     console.log(`[CertManager] job ${job.kind} ${job.id} done`);
   } catch (error) {
@@ -77,7 +83,7 @@ export async function drainJobs(): Promise<number> {
 }
 
 /** Start-up: a job left RUNNING was interrupted by a restart — failed, never silently lost. */
-export async function failInterrupted(): Promise<number> {
-  const { count } = await prisma.certJob.updateMany({ where: { status: 'RUNNING' }, data: { status: 'FAILED', error: 'interrupted: the cert-manager restarted — request it again', finishedAt: new Date() } });
+export async function failInterrupted(kinds: CertJobKind[] = CERT_MANAGER_JOB_KINDS, who = 'the cert-manager'): Promise<number> {
+  const { count } = await prisma.certJob.updateMany({ where: { status: 'RUNNING', kind: { in: kinds } }, data: { status: 'FAILED', error: `interrupted: ${who} restarted — request it again`, finishedAt: new Date() } });
   return count;
 }

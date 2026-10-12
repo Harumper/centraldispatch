@@ -128,13 +128,19 @@
       "ISSUE": "Certificate issued",
       "RENEW": "Certificate renewed",
       "ISSUE_MISSING": "Missing certificates issued",
-      "SYNC_TLS": "Masters' tls.yml up to date"
+      "SYNC_TLS": "Masters' tls.yml up to date",
+      "MASTER_ENABLE": "Master switched to files mode",
+      "MASTER_DISABLE": "Master back on Traefik's ACME",
+      "ACME_IMPORT": "Import done"
     },
     "kind": {
       "ISSUE": "Issuance",
       "RENEW": "Renewal",
       "ISSUE_MISSING": "Issue missing",
-      "SYNC_TLS": "tls.yml sync"
+      "SYNC_TLS": "tls.yml sync",
+      "MASTER_ENABLE": "Switch to files mode",
+      "MASTER_DISABLE": "Back to Traefik's ACME",
+      "ACME_IMPORT": "acme.json import"
     },
     "status": {
       "PENDING": "Requested",
@@ -147,5 +153,70 @@
     "count_one": "{{count}} renewal failing",
     "count_other": "{{count}} renewals failing",
     "show": "Show the failing certificates"
+  },
+  "master": {
+    "title": "Master TLS source",
+    "adminOnly": "The switch and the import are reserved to administrators (read only).",
+    "cancel": "Cancel",
+    "source": {
+      "TRAEFIK_ACME": "The Master issues its own certificates (Traefik's ACME, acme.json).",
+      "CD_FILES": "The Master serves CentralDispatch's certificates (files, issued by the cert-manager)."
+    },
+    "pf": {
+      "issuerOn": "Socle issuer on (renewal ensured)",
+      "issuerOff": "Socle issuer off: nothing would renew",
+      "directory": "ACME directory: {{kind}} ({{directory}})",
+      "production": "production",
+      "notProduction": "not production",
+      "coverage": "{{served}} served certificate(s) for {{required}} name(s) of the Master's perimeter",
+      "uncovered_one": "{{count}} name not covered: {{names}}",
+      "uncovered_other": "{{count}} names not covered: {{names}}",
+      "expiringSoon_one": "{{count}} served certificate expires within 30 days",
+      "expiringSoon_other": "{{count}} served certificates expire within 30 days"
+    },
+    "enable": {
+      "action": "Switch the Master to files mode…",
+      "confirmTitle": "Switch the Master to CentralDispatch's certificates?",
+      "confirm": "Switch now",
+      "steps": [
+        "The setting becomes CD_FILES; the cert-manager writes the certificates to /certs and tls.yml (no re-issuance).",
+        "The Master's configuration is regenerated (routers without an ACME resolver).",
+        "The Master is recreated to apply the static configuration (short gap)."
+      ],
+      "reminderTitle": "Before switching (not checked by the application)",
+      "reminderSnapshot": "Machine snapshot taken?",
+      "reminderSmoke": "OVH / Let's Encrypt staging smoke test passed?",
+      "reminderNote": "These steps are outside the code (infrastructure, external service): the UI recalls them, it does not check them."
+    },
+    "disable": {
+      "action": "Back to Traefik's ACME…",
+      "confirmTitle": "Back to Traefik issuing (rollback)?",
+      "confirm": "Roll back now",
+      "steps": [
+        "The setting goes back to TRAEFIK_ACME; the running Master keeps serving CentralDispatch's files.",
+        "The Master is recreated with its ACME resolvers (acme.json, never deleted, serves again).",
+        "tls.yml and the key copies are removed only after the recreate."
+      ]
+    }
+  },
+  "import": {
+    "title": "Import acme.json (no re-issuance)",
+    "help": "Reads the Masters' acme*.json and stores their certificates as they are: no call to Let's Encrypt.",
+    "preview": "Preview the import",
+    "previewFailed": "The preview failed",
+    "run_one": "Import {{count}} certificate…",
+    "run_other": "Import {{count}} certificates…",
+    "confirmTitle": "Confirm the import",
+    "confirmText": "Import these certificates as they are (no re-issuance, no Let's Encrypt call)?",
+    "confirm": "Import",
+    "wouldImport_one": "{{count}} certificate to import",
+    "wouldImport_other": "{{count}} certificates to import",
+    "imported_one": "{{count}} certificate imported",
+    "imported_other": "{{count}} certificates imported",
+    "skipped_one": "{{count}} skipped",
+    "skipped_other": "{{count}} skipped",
+    "noFile": "No acme*.json found on the Masters.",
+    "inRenewalWindow_one": "{{count}} imported certificate is already in its renewal window",
+    "inRenewalWindow_other": "{{count}} imported certificates are already in their renewal window"
   }
 }

@@ -918,6 +918,10 @@ enum CertJobKind {
   RENEW          // payload: certificateId — renew now, whatever its expiry
   ISSUE_MISSING  // payload: max — the names of the perimeter no certificate covers
   SYNC_TLS       // the Masters' /certs files and tls.yml follow the database (and the mode in effect)
+  /// Lot UI-2b: run by the API (it holds the Docker socket: the Master is recreated), never claimed by the cert-manager.
+  MASTER_ENABLE  // masterTlsSource → CD_FILES, then the Master recreated
+  MASTER_DISABLE // masterTlsSource → TRAEFIK_ACME (rollback), the Master recreated
+  ACME_IMPORT    // payload: apply — the Masters' acme*.json imported WITHOUT re-issuance
 }
 
 enum CertJobStatus {

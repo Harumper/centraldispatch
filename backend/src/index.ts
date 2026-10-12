@@ -249,6 +249,10 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   // Initialize scheduled tasks (DynHost, etc.)
   await initScheduler();
 
+  // Lot UI-2b: a Master switch / import left running by the last stop is failed, never silently resumed
+  void import('./services/certManager/masterJobs.js').then(({ failInterruptedApiJobs }) => failInterruptedApiJobs())
+    .catch((error) => console.error('[MasterSwitch] Start-up check not run:', (error as Error).message));
+
   // Lot CM: the cert-manager container (cd-certs, the certificate engine) — ensured, never replaced destructively
   void import('./services/certManager/certManagerBootstrap.js').then(({ bootstrapCertManager }) => bootstrapCertManager())
     .catch((error) => console.error('[CertManager] Start-up provisioning not run:', (error as Error).message));

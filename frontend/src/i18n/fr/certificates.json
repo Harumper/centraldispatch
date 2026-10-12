@@ -128,13 +128,19 @@
       "ISSUE": "Certificat émis",
       "RENEW": "Certificat renouvelé",
       "ISSUE_MISSING": "Émission des manquants terminée",
-      "SYNC_TLS": "tls.yml des Masters à jour"
+      "SYNC_TLS": "tls.yml des Masters à jour",
+      "MASTER_ENABLE": "Master basculé en mode fichiers",
+      "MASTER_DISABLE": "Master revenu à l'ACME de Traefik",
+      "ACME_IMPORT": "Import terminé"
     },
     "kind": {
       "ISSUE": "Émission",
       "RENEW": "Renouvellement",
       "ISSUE_MISSING": "Émission des manquants",
-      "SYNC_TLS": "Synchro tls.yml"
+      "SYNC_TLS": "Synchro tls.yml",
+      "MASTER_ENABLE": "Bascule en mode fichiers",
+      "MASTER_DISABLE": "Retour à l'ACME de Traefik",
+      "ACME_IMPORT": "Import acme.json"
     },
     "status": {
       "PENDING": "Demandé",
@@ -147,5 +153,70 @@
     "count_one": "{{count}} renouvellement en échec",
     "count_other": "{{count}} renouvellements en échec",
     "show": "Voir les certificats en échec"
+  },
+  "master": {
+    "title": "Source TLS du Master",
+    "adminOnly": "La bascule et l'import sont réservés aux administrateurs (lecture seule).",
+    "cancel": "Annuler",
+    "source": {
+      "TRAEFIK_ACME": "Le Master émet lui-même ses certificats (ACME de Traefik, acme.json).",
+      "CD_FILES": "Le Master sert les certificats de CentralDispatch (fichiers, émis par le cert-manager)."
+    },
+    "pf": {
+      "issuerOn": "Émetteur du socle actif (renouvellement assuré)",
+      "issuerOff": "Émetteur du socle coupé : rien ne renouvellerait",
+      "directory": "Annuaire ACME : {{kind}} ({{directory}})",
+      "production": "production",
+      "notProduction": "hors production",
+      "coverage": "{{served}} certificat(s) servi(s) pour {{required}} nom(s) du périmètre du Master",
+      "uncovered_one": "{{count}} nom non couvert : {{names}}",
+      "uncovered_other": "{{count}} noms non couverts : {{names}}",
+      "expiringSoon_one": "{{count}} certificat servi expire sous 30 jours",
+      "expiringSoon_other": "{{count}} certificats servis expirent sous 30 jours"
+    },
+    "enable": {
+      "action": "Passer le Master en mode fichiers…",
+      "confirmTitle": "Basculer le Master sur les certificats de CentralDispatch ?",
+      "confirm": "Basculer maintenant",
+      "steps": [
+        "Le réglage passe à CD_FILES ; le cert-manager dépose les certificats dans /certs et écrit tls.yml (aucune réémission).",
+        "Les configurations du Master sont régénérées (routeurs sans résolveur ACME).",
+        "Le Master est recréé pour appliquer la configuration statique (courte coupure)."
+      ],
+      "reminderTitle": "Avant de basculer (non vérifié par l'application)",
+      "reminderSnapshot": "Snapshot de la machine effectué ?",
+      "reminderSmoke": "Smoke test OVH / Let's Encrypt staging passé ?",
+      "reminderNote": "Ces étapes sont hors code (infrastructure, service externe) : l'interface les rappelle, elle ne les vérifie pas."
+    },
+    "disable": {
+      "action": "Revenir à l'ACME de Traefik…",
+      "confirmTitle": "Revenir à l'émission par Traefik (rollback) ?",
+      "confirm": "Revenir maintenant",
+      "steps": [
+        "Le réglage repasse à TRAEFIK_ACME ; le Master en place continue de servir les fichiers de CentralDispatch.",
+        "Le Master est recréé avec ses résolveurs ACME (acme.json, jamais supprimé, sert de nouveau).",
+        "tls.yml et les copies de clés sont retirés après la recréation seulement."
+      ]
+    }
+  },
+  "import": {
+    "title": "Importer acme.json (sans réémission)",
+    "help": "Lit les acme*.json des Masters et stocke leurs certificats tels quels : aucun appel à Let's Encrypt.",
+    "preview": "Prévisualiser l'import",
+    "previewFailed": "La prévisualisation a échoué",
+    "run_one": "Importer {{count}} certificat…",
+    "run_other": "Importer {{count}} certificats…",
+    "confirmTitle": "Confirmer l'import",
+    "confirmText": "Importer ces certificats tels quels (aucune réémission, aucun appel Let's Encrypt) ?",
+    "confirm": "Importer",
+    "wouldImport_one": "{{count}} certificat à importer",
+    "wouldImport_other": "{{count}} certificats à importer",
+    "imported_one": "{{count}} certificat importé",
+    "imported_other": "{{count}} certificats importés",
+    "skipped_one": "{{count}} sauté",
+    "skipped_other": "{{count}} sautés",
+    "noFile": "Aucun acme*.json trouvé sur les Masters.",
+    "inRenewalWindow_one": "{{count}} certificat importé est déjà dans la fenêtre de renouvellement",
+    "inRenewalWindow_other": "{{count}} certificats importés sont déjà dans la fenêtre de renouvellement"
   }
 }

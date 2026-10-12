@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
   status: { alive: true, state: { active: true, beatAt: new Date().toISOString(), startedAt: '', driftReason: null as string | null, summary: { issuer: true, directory: 'd', masterTlsSource: 'CD_FILES', managed: 1, valid: 1, expired: 0, nextExpiry: null, failing: [], servedByMaster: {}, pendingJobs: 0 } }, certificates: [] as unknown[], jobs: [] as Array<Record<string, unknown>> },
   recreate: vi.fn(async () => ({})),
 }));
-vi.mock('../../../services/api', () => ({ certManagerApi: { getStatus: async () => structuredClone(api.status), recreate: api.recreate } }));
+vi.mock('../../../services/api', () => ({ certManagerApi: { getStatus: async () => structuredClone(api.status), recreate: api.recreate }, masterTlsApi: { status: () => new Promise(() => {}) } })); // lot UI-2b: MasterTlsPanel has its own suite
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const renderIt = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => ({ client, ...render(<MemoryRouter><QueryClientProvider client={client}><CertManagerSection /></QueryClientProvider></MemoryRouter>) });

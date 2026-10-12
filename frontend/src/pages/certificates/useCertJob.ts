@@ -27,12 +27,12 @@ export function useCertJob() {
     if (!job || !finished(job)) return;
     if (job.status === 'DONE') toast.success(t(`jobs.done.${job.kind}`));
     else toast.error(t('jobs.failed', { kind: t(`jobs.kind.${job.kind}`), error: job.error ?? '' }));
-    for (const key of ['cert-inventory', 'cert-detail', 'cert-manager']) queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ['cert-inventory', 'cert-detail', 'cert-manager', 'cert-master']) queryClient.invalidateQueries({ queryKey: [key] });
   }, [job?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const request = useMutation({
     mutationFn: (fn: () => Promise<CertJob>) => fn(),
     onMutate: () => setRefusal(null),
-    onSuccess: (j) => { setJobId(j.id); toast.success(t('jobs.queued', { kind: t(`jobs.kind.${j.kind}`) })); queryClient.invalidateQueries({ queryKey: ['cert-manager'] }); },
+    onSuccess: (j) => { setJobId(j.id); toast.success(t('jobs.queued', { kind: t(`jobs.kind.${j.kind}`) })); queryClient.invalidateQueries({ queryKey: ['cert-manager'] }); queryClient.invalidateQueries({ queryKey: ['cert-master'] }); },
     onError: (e) => { const m = getApiErrorMessage(e, t('jobs.queueFailed')); setRefusal(m); toast.error(m); },
   });
   const current = jobId ? job : undefined;
