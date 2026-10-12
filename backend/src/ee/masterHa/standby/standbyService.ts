@@ -16,6 +16,7 @@ import { mintFor, type MintedRegistration } from '../../agent/registrationServic
 import { isOnline, send } from '../../agent/agentRegistry.js';
 import { haActive, MAX_REPLICAS } from '../haTopology.js';
 import { buildBundle, readBundleFiles, MIRROR_PATH } from './standbyBundle.js';
+import { cut } from '../../agent/agentRegistry.js';
 
 export class StandbyError extends Error {}
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -35,10 +36,18 @@ export async function addStandby(input: { masterId: string; name: string; replic
 
 export const listStandby = () => prisma.haStandbyHost.findMany({ include: { master: { select: { containerName: true } }, consumer: { select: { revokedAt: true, agentVersion: true, agentHost: true, lastUsedAt: true } } }, orderBy: { createdAt: 'asc' } });
 
-export async function removeStandby(name: string): Promise<void> {
+/**
+ * Lot C4 — a removed standby host: its live channel is cut at once (its certificate stops opening one
+ * with the consumer gone), its identity deleted (cascades to the standby row), and the identities other
+ * standby additions left behind (an interrupted `standby add`: a `standby:` consumer with no host) purged.
+ */
+export async function removeStandby(name: string): Promise<{ purged: number }> {
   const host = await prisma.haStandbyHost.findUnique({ where: { name }, select: { consumerId: true } });
   if (!host) throw new StandbyError('no such standby host');
+  cut(host.consumerId, 'standby host removed');
   await prisma.certConsumer.delete({ where: { id: host.consumerId } }); // cascades to the standby row
+  const { count } = await prisma.certConsumer.deleteMany({ where: { name: { startsWith: 'standby:' }, standbyHost: null, backendId: null, instanceId: null } });
+  return { purged: count };
 }
 
 async function hostOf(consumerId: string) {

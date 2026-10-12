@@ -21,6 +21,7 @@ export function withHaPorts<T extends { role: string }>(instance: T, settings: H
 
 export async function reconcileMasterHa(master: { id: string; containerName: string }): Promise<void> {
   try {
+    const { repairReplicas } = await import('./haRepair.js'); // lot C4 (the Master itself: repairMaster, called first by the start-up reconcile)
     const settings = await loadSettings();
     if (!haActive(settings)) return;
     const inst = await prisma.traefikInstance.findUnique({ where: { id: master.id }, include: { entryPoints: true } });
@@ -29,6 +30,7 @@ export async function reconcileMasterHa(master: { id: string; containerName: str
     const { ensureEdge } = await import('./edge.js');
     const replicas = await ensureReplicas(master.containerName, settings!.masterReplicas);
     await ensureEdge(master.containerName, publicEntryPoints(inst), replicas);
+    for (const r of await repairReplicas(master.containerName, replicas)) console.warn(`[MasterHA] repaired: ${r}`); // lot C4
   } catch (error) {
     console.error(`[MasterHA] ${master.containerName}: not reconciled:`, (error as Error).message);
   }
@@ -57,7 +59,7 @@ export async function detachReplicas(network: string, master: string): Promise<v
 export async function teardownMasterHa(master: string): Promise<void> {
   const { existingReplicas, removeReplica } = await import('./replicas.js');
   const { removeEdge, removeEdgeNetwork } = await import('./edge.js');
-  for (const r of await existingReplicas(master).catch(() => [] as string[])) await removeReplica(r);
+  for (const r of await existingReplicas(master).catch(() => [] as string[])) await removeReplica(r, undefined, master);
   await removeEdge(master).catch(() => {});
   await removeEdgeNetwork(master).catch(() => {});
 }

@@ -20,6 +20,7 @@ export const masterHa: MasterHaHooks = {
   applyHaStatic: (config, instance, settings) => applyHaStatic(config as never, instance, settings as HaSettings) as typeof config,
   isReplicaOf,
   reconcile: reconcileMasterHa,
+  repairMaster: async (master) => (await import('./haRepair.js')).repairMaster(master),
   attachReplicas,
   detachReplicas,
   teardown: teardownMasterHa,

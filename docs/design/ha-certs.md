@@ -317,6 +317,37 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
 - **Passthrough SNI** : noms validés et mis en minuscules (aussi à l'import YAML) ; les hôtes routés
   par `custom.yml` sont retranchés comme les domaines imbriqués.
 
+### Lot C4-fiab — HA réparée, durcie ; tests isolés
+
+- **Miroir standby** : écriture dans un ordre fixe — `certs/` d'abord, puis `dynamic/`, puis le reste ;
+  toutes les empreintes vérifiées avant toute écriture (plus de `tls.yml` pointant des fichiers absents).
+- **HA dégradée réparée** (réconciliation au démarrage / au déploiement) : un Master laissé
+  `<master>-rollback` par une recréation interrompue est **restauré** s'il a disparu (appelé avant le saut
+  « non déployé »), un `-rollback` périmé (> 10 min) retiré quand le Master tourne ; un réplica arrêté est
+  redémarré ; un réplica sain laissé en MAINT/DRAIN revient dans le pool.
+- **Identité, pas nom** : réplicas et edge ne sont retirés que s'ils portent les étiquettes de CD.
+- **`removeStandby`** coupe le canal et purge les identités `standby:` orphelines ; `masterHa enable`
+  exige `--replicas N` (erreur claire).
+- **Priorité** : une route de contenu est toujours au-dessus du catch-all d'erreurs (schéma ≥ −999,
+  plancher à la génération pour une valeur stockée).
+- **Robustesse** : la synchro `tls.yml` saute un Master non déployé (son absence arrêtait la boucle).
+- **Tests** : les suites base réelle qui modifient `AppSettings` prennent un verrou consultatif
+  PostgreSQL (`tests/helpers/settingsLock.ts`) et posent leurs préconditions — le run complet passe de
+  façon répétée avec `DELEGATION_DB_URL = CERTS_DB_URL`.
+- **Reporté** : PROXY protocol du Dispatcher limité à son sous-réseau `cd-ctrl` — le sous-réseau n'existe
+  qu'au déploiement, après la première génération statique (une seconde génération changerait la
+  statique et exigerait une recréation) : à concevoir avec la provision des réseaux, pas en correctif.
+
+### Lot C4-séc — la HA du Master sûre à activer (avant `masterReplicas ≥ 2`)
+
+- **Edge** : jamais remplacé automatiquement (il tient seul les ports publics). Une spec changée au
+  démarrage de l'API : image tirée **d'abord**, edge conservé (config rechargée à chaud), dérive signalée
+  (`masterHa status` → `edgeDrift`). Le remplacement est le geste explicite `masterHa edge-recreate` :
+  nouveau conteneur créé avant l'arrêt de l'ancien, une seule courte bascule des ports, l'ancien
+  redémarré si le nouveau ne démarre pas.
+- **`certsMaster disable`** refusé tant que la HA est configurée (`masterReplicas ≥ 2`) ou qu'un edge
+  existe : `masterHa disable` d'abord.
+
 ### Lot C3-fiab — fiabilité et durcissement de l'agent ; décisions actées
 
 - **Décision 1 (JS)** : changer `tlsTermination` ou `dispatcherCustody` est **réservé à l'admin** (un
@@ -449,7 +480,7 @@ aboutir). `CERT_ENGINE=local` garde le moteur en processus (suites de tests ; in
    `acme.json` est resté en place), ou restaurer le snapshot. Pas de trou : tant que le conteneur
    en marche porte l'étiquette `centraldispatch.tls-source=CD_FILES`, `tls.yml` et les routers
    `tls: {}` restent servis ; ils ne partent qu'après la recréation. **HA active : `masterHa disable`
-   d'abord** (le garde-fou HA de `disable` est le lot C4).
+   d'abord** — `disable` le refuse lui-même (lot C4 : `masterReplicas ≥ 2` ou edge présent → refus).
 
 ## 11. Activer la HA une machine (étape 3) — après l'étape 2
 

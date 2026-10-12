@@ -9,6 +9,7 @@
  *                             only one), then a rolling recreate of the Master behind the edge.
  *   disable                   back to a single Master holding the host ports (one short gap: its
  *                             recreate — it was stopped while the other replicas still served).
+ *   edge-recreate             lot C4: replace a drifted edge (image pulled first, new container started before the old goes)
  *   standby …                 étape 5: standby hosts mirroring the data plane (standby/standbyCli.ts)
  */
 import prisma from '../../config/database.js';
@@ -16,7 +17,7 @@ import { loadEeModule } from '../../eeRegistry.js';
 import traefikService from '../../services/traefikService.js';
 import { docker, findContainerByName } from '../../services/traefik/dockerClient.js';
 import { haActive, publicEntryPoints, MAX_REPLICAS, edgeName, replicaNames, serverName } from './haTopology.js';
-import { ensureEdgeNetwork, ensureEdge, removeEdge, removeEdgeNetwork, edgeAdminSocket } from './edge.js';
+import { ensureEdgeNetwork, ensureEdge, removeEdge, removeEdgeNetwork, edgeAdminSocket, edgeDrift, recreateEdge } from './edge.js';
 import { ensureReplicas } from './replicas.js';
 import { serverStats, setServerState } from './haAdmin.js';
 import { teardownMasterHa } from './haReconcile.js';
@@ -37,7 +38,7 @@ async function status() {
     name, container: (await findContainerByName(name))?.State ?? 'absent',
     edge: haActive(s) ? (await serverStats(edgeAdminSocket(m.containerName), serverName(m.containerName, name)).catch(() => [])).map((x) => `${x.backend}:${x.status}`) : [],
   })));
-  print({ active: haActive(s), masterTlsSource: s.masterTlsSource, masterReplicas: s.masterReplicas, edgeSubnet: s.masterEdgeSubnet, edge: (await findContainerByName(edgeName(m.containerName)))?.State ?? 'absent', replicas });
+  print({ active: haActive(s), masterTlsSource: s.masterTlsSource, masterReplicas: s.masterReplicas, edgeSubnet: s.masterEdgeSubnet, edge: (await findContainerByName(edgeName(m.containerName)))?.State ?? 'absent', edgeDrift: await edgeDrift(m.containerName, publicEntryPoints(m)), replicas });
 }
 
 async function enable(n: number) {
@@ -77,14 +78,23 @@ async function disable() {
   await removeEdgeNetwork(m.containerName).catch(() => {});
 }
 
+/** Lot C4: `--replicas N` is required and must be a number (its absence used to yield NaN). */
+export function replicasArg(args: string[]): number {
+  const i = args.indexOf('--replicas');
+  const v = i >= 0 ? args[i + 1] : undefined;
+  if (v === undefined || !/^\d+$/.test(v)) throw new Error(`--replicas N is required (2..${MAX_REPLICAS})`);
+  return Number(v);
+}
+
 export async function main(argv: string[]): Promise<number> {
   await loadEeModule('masterHa'); // this process's core paths (generateConfig, recreate) go through the hooks too
   const [cmd, ...args] = argv;
   if (cmd === 'status') { await status(); return 0; }
-  if (cmd === 'enable') { await enable(Number(args[args.indexOf('--replicas') + 1] ?? 2)); await status(); return 0; }
+  if (cmd === 'enable') { await enable(replicasArg(args)); await status(); return 0; }
   if (cmd === 'disable') { await disable(); await status(); return 0; }
+  if (cmd === 'edge-recreate') { const s = await prisma.appSettings.findUniqueOrThrow({ where: { id: 'default' } }); const m = await theMaster(); await recreateEdge(m.containerName, publicEntryPoints(m), replicaNames(m.containerName, s.masterReplicas)); await status(); return 0; } // lot C4: the explicit gesture
   if (cmd === 'standby') return (await import('./standby/standbyCli.js')).standbyMain(args); // étape 5: multi-machine data plane
-  console.error('usage: masterHa status | enable --replicas N | disable | standby …');
+  console.error('usage: masterHa status | enable --replicas N | disable | edge-recreate | standby …');
   return 1;
 }
 

@@ -98,9 +98,23 @@ export async function syncOrRequestMasterTls(dynDir: string, configured: Setting
 /** Every Master's tls.yml and /certs follow the database and the mode in effect (the cert-manager's SYNC_TLS and reconcile). */
 export async function syncAllMasterTls(): Promise<number> {
   const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true, acmeDelegationZone: true } });
+  return syncDeployedMasters(settings);
+}
+
+/**
+ * Lot C4 — every DEPLOYED Master (its dynamic directory exists): a Master row not deployed yet has
+ * nothing to serve, and its missing directory must not stop the others (it threw ENOENT and the loop ended).
+ */
+async function syncDeployedMasters(settings: Settings): Promise<number> {
   const masters = await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { containerName: true } });
-  for (const m of masters) await syncMasterTlsFile(path.join(CONFIG_BASE_PATH, m.containerName, 'dynamic'), settings);
-  return masters.length;
+  let n = 0;
+  for (const m of masters) {
+    const dyn = path.join(CONFIG_BASE_PATH, m.containerName, 'dynamic');
+    if (!(await fs.stat(dyn).then((st) => st.isDirectory(), () => false))) continue;
+    await syncMasterTlsFile(dyn, settings);
+    n++;
+  }
+  return n;
 }
 
 /** After a certificate is stored (issuance, renewal, import): every Master's tls.yml follows (files mode only). */
@@ -108,7 +122,5 @@ export async function refreshMasterTls(): Promise<number> {
   const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true, acmeDelegationZone: true } });
   if (settings?.masterTlsSource !== 'CD_FILES') return 0;
   if (!engineLocal()) { await requestTlsSync(); return 0; } // lot CM: the cert-manager writes /certs
-  const masters = await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { containerName: true } });
-  for (const m of masters) await syncMasterTlsFile(path.join(CONFIG_BASE_PATH, m.containerName, 'dynamic'), settings);
-  return masters.length;
+  return syncDeployedMasters(settings);
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -68,5 +69,14 @@ func TestContentMustMatchTheManifest(t *testing.T) {
 	files := []File{entry("traefik.yml", "static")}
 	if _, err := o.Apply("traefik-master", files, map[string][]byte{"traefik.yml": []byte("tampered")}); err == nil {
 		t.Fatal("content not matching its digest accepted")
+	}
+}
+
+// Lot C4: the certificates land before the dynamic config that points at them, the static config last.
+func TestCertificatesAreWrittenFirst(t *testing.T) {
+	got := WriteOrder(map[string][]byte{"traefik.yml": nil, "dynamic/tls.yml": nil, "certs/cd/b.crt": nil, "dynamic/generated.yml": nil, "certs/cd/a.key": nil})
+	want := []string{"certs/cd/a.key", "certs/cd/b.crt", "dynamic/generated.yml", "dynamic/tls.yml", "traefik.yml"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("order %v, want %v", got, want)
 	}
 }

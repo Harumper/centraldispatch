@@ -11,6 +11,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { TEST_CERT_PEM, TEST_CERT_FINGERPRINT } from './helpers/testCert.js';
+import { lockSettings } from './helpers/settingsLock.js';
 
 const dbUrl = process.env.CERTS_DB_URL;
 const T = `cm${Date.now()}`;
@@ -21,7 +22,9 @@ const acmeJson = JSON.stringify({ letsencrypt: { Account: { Registration: { uri:
   let prisma: typeof import('../src/config/database.js').default;
   let tmp: string;
   let id: Record<string, string> = {};
+  let releaseSettings: (() => Promise<void>) | undefined;
   beforeAll(async () => {
+    releaseSettings = await lockSettings(dbUrl!); // lot C4: the shared AppSettings row, one suite at a time
     process.env.DATABASE_URL = dbUrl;
     process.env.CERTS_ACME_DIRECTORY = 'production'; // the fixture account is Let's Encrypt production (no network here)
     prisma = (await import('../src/config/database.js')).default;
@@ -30,17 +33,20 @@ const acmeJson = JSON.stringify({ letsencrypt: { Account: { Registration: { uri:
     await prisma.issuedCertificate.deleteMany({ where: { nameKey: '*.a.example.test,a.example.test' } });
     const m = await prisma.traefikInstance.create({ data: { name: `${T}-m`, containerName: `${T}-m`, role: 'MASTER' } });
     id = { m: m.id, d: (await prisma.domain.create({ data: { name: `${T}.example.com`, traefikId: m.id } })).id };
-    await prisma.appSettings.upsert({ where: { id: 'default' }, create: { id: 'default' }, update: {} });
-  });
+    // its precondition, set under the settings lock (lot C4): it never inherits another suite's mode
+    await prisma.appSettings.upsert({ where: { id: 'default' }, create: { id: 'default' }, update: { masterTlsSource: 'TRAEFIK_ACME' } });
+  }, 180_000);
   afterAll(async () => {
-    if (!prisma) return;
-    await prisma.domain.deleteMany({ where: { name: { contains: T } } });
-    await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
-    await prisma.issuedCertificate.deleteMany({ where: { nameKey: '*.a.example.test,a.example.test' } });
-    await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource: 'TRAEFIK_ACME' } });
-    await prisma.$disconnect();
-    delete process.env.CERTS_ACME_DIRECTORY; delete process.env.EXP02_WILDCARD_ISSUER;
-    await fs.rm(tmp, { recursive: true, force: true });
+    try {
+      if (!prisma) return;
+      await prisma.domain.deleteMany({ where: { name: { contains: T } } });
+      await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
+      await prisma.issuedCertificate.deleteMany({ where: { nameKey: '*.a.example.test,a.example.test' } });
+      await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource: 'TRAEFIK_ACME' } });
+      await prisma.$disconnect();
+      delete process.env.CERTS_ACME_DIRECTORY; delete process.env.EXP02_WILDCARD_ISSUER;
+      await fs.rm(tmp, { recursive: true, force: true });
+    } finally { await releaseSettings?.(); } // lot C4: always released (even on an early return or a failed cleanup)
   });
 
   it('import: dry run writes nothing; --apply stores CENTRAL with a decryptable key; re-import changes nothing', async () => {

@@ -15,6 +15,10 @@ import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 import { DNS_RESOLVER, resolverForDomain } from './acmeModes.js';
+import { CATCH_ALL_PRIORITY } from './errorPagesConfig.js';
+
+/** Lot C4: a content router always outranks the error-page catch-all (a stored -1000 tied with it). */
+const contentPriority = (p: number | null | undefined): number => Math.max(p || 0, CATCH_ALL_PRIORITY + 1);
 
 /**
  * Defense-in-depth for Traefik rule construction. Every dynamic value spliced
@@ -204,7 +208,7 @@ function generateHttpRoute(
       : (useTls
         ? (tlsEntryPoints.length > 0 ? tlsEntryPoints : ['websecure'])
         : (httpEntryPoints.length > 0 ? httpEntryPoints : ['web'])),
-    priority: route.priority || 0
+    priority: contentPriority(route.priority)
   };
 
   // Add TLS config (not for internal dispatchers - Master handles TLS)
@@ -229,7 +233,7 @@ function generateHttpRoute(
   // Lot C2 — a handover in progress: the Master still sends this domain as plain HTTP (the router
   // above) while this Dispatcher already ends its TLS on its own :443 (gets / serves its certificate).
   const handoverTls = isInternalDispatcher && route.tlsEnabled && domain.certificateType !== 'NONE' && terminatesAtDispatcher(instance, domain);
-  if (handoverTls) config.http.routers[`${routerName}-tls`] = { rule, service: serviceName, entryPoints: tlsEntryPoints, priority: route.priority || 0, tls: dispatcherRouterTls(domain) };
+  if (handoverTls) config.http.routers[`${routerName}-tls`] = { rule, service: serviceName, entryPoints: tlsEntryPoints, priority: contentPriority(route.priority), tls: dispatcherRouterTls(domain) };
 
   // Build and attach middlewares (the same to the handover's TLS router)
   const routeMiddlewares = buildRouteMiddlewares(config.http, route, routerName, middlewarePresets);
@@ -253,7 +257,7 @@ function generateHttpRoute(
       service: serviceName,
       entryPoints: httpEntryPoints,
       middlewares: ['redirect-to-https'],
-      priority: route.priority || 0
+      priority: contentPriority(route.priority)
     };
   }
 }

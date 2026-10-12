@@ -32,9 +32,11 @@ export async function cloneReplica(master: string, name: string, client: Docker 
   await client.getContainer(name).start();
 }
 
-export async function removeReplica(name: string, client: Docker = docker): Promise<void> {
+/** Lot C4: removed only when it IS a replica CD made (its label) — never an unrelated container with that name. */
+export async function removeReplica(name: string, client: Docker = docker, master?: string): Promise<void> {
   const found = await findContainerByName(name, { client });
-  if (found) await client.getContainer(found.Id).remove({ force: true });
+  const of = found?.Labels?.['centraldispatch.ha.replicaOf'];
+  if (found && of && (!master || of === master)) await client.getContainer(found.Id).remove({ force: true });
 }
 
 /** Replicas r2…rN present (missing ones cloned) and none beyond N; the Master itself on the edge network. */
@@ -45,7 +47,7 @@ export async function ensureReplicas(master: string, n: number, client: Docker =
   const all = await client.listContainers({ all: true, filters: { name: [master] } });
   for (const c of all) {
     const name = c.Names[0]?.replace(/^\//, '') ?? '';
-    if (name !== master && isReplicaOf(master, name) && !wanted.includes(name)) await removeReplica(name, client);
+    if (name !== master && isReplicaOf(master, name) && c.Labels?.['centraldispatch.ha.replicaOf'] === master && !wanted.includes(name)) await removeReplica(name, client, master);
   }
   return wanted;
 }
@@ -53,7 +55,8 @@ export async function ensureReplicas(master: string, n: number, client: Docker =
 /** Every replica container of a Master that exists (for network attach / teardown). */
 export async function existingReplicas(master: string, client: Docker = docker): Promise<string[]> {
   const all = await client.listContainers({ all: true, filters: { name: [master] } });
-  return all.map((c) => c.Names[0]?.replace(/^\//, '') ?? '').filter((name) => name !== master && isReplicaOf(master, name));
+  return all.filter((c) => c.Labels?.['centraldispatch.ha.replicaOf'] === master) // lot C4: by identity, not by name alone
+    .map((c) => c.Names[0]?.replace(/^\//, '') ?? '').filter((name) => name !== master && isReplicaOf(master, name));
 }
 
 /** A replica's address on the edge network (after a recreate it changes). */

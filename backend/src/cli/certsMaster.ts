@@ -57,6 +57,21 @@ async function setMode(mode: 'CD_FILES' | 'TRAEFIK_ACME') {
  * the recreate, masterTls.inEffect); the Master is recreated; only then is the config regenerated
  * without tls.yml — the old acme.json, left in place, serves from then on.
  */
+/**
+ * Lot C4 — `disable` with Master HA on would remove tls.yml and the key copies while the replicas
+ * (no resolver: stateless) still serve, and the Master's recreate could not take the host ports the
+ * edge holds — a total HTTPS outage, not self-healed. Refused while HA is configured (replicas ≥ 2)
+ * or an edge container still exists: `masterHa disable` first. (`<master>-edge`: the ee/masterHa name.)
+ */
+export async function haBlocksDisable(): Promise<string | null> {
+  const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterReplicas: true } });
+  if ((s?.masterReplicas ?? 1) >= 2) return `Master HA is on (${s!.masterReplicas} replicas): run \`masterHa disable\` first`;
+  for (const m of await prisma.traefikInstance.findMany({ where: { role: 'MASTER' }, select: { containerName: true } })) {
+    if (await findContainerByName(`${m.containerName}-edge`).catch(() => null)) return `an HA edge (${m.containerName}-edge) still holds the public ports: run \`masterHa disable\` first`;
+  }
+  return null;
+}
+
 async function disable(): Promise<void> {
   await setMode('TRAEFIK_ACME');
   const { recreateInstanceWithProgress } = await import('../services/containerUpdate/updateOperations.js');
@@ -104,7 +119,11 @@ export async function main(argv: string[]): Promise<number> {
     await setMode('CD_FILES');
     return 0;
   }
-  if (cmd === 'disable') { await disable(); return 0; }
+  if (cmd === 'disable') {
+    const ha = await haBlocksDisable(); // lot C4
+    if (ha) { print({ refused: ha }); return 2; }
+    await disable(); return 0;
+  }
   if (cmd === 'cert-manager-recreate') { await recreateCertManager(); return 0; }
   console.error('usage: certsMaster status | import [--from f…] [--apply] | issue-missing [--max N] | enable | disable | cert-manager-recreate');
   return 1;

@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as x509 from '@peculiar/x509';
 import WebSocket from 'ws';
+import { lockSettings } from '../helpers/settingsLock.js';
 
 jest.setTimeout(30_000); // two full registrations (key generation + signing) under a loaded suite
 const dbUrl = process.env.DELEGATION_DB_URL;
@@ -67,7 +68,9 @@ async function keyAndCsr() {
     return { cert: r.body.certPem, key: keyPem, consumerId };
   };
 
+  let releaseSettings: (() => Promise<void>) | undefined;
   beforeAll(async () => {
+    releaseSettings = await lockSettings(dbUrl!); // lot C4: the shared AppSettings row, one suite at a time
     process.env.DATABASE_URL = dbUrl;
     process.env.AGENT_SERVER_NAMES = 'localhost';
     process.env.TRAEFIK_CONFIG_PATH = path.join(base, 'instances');
@@ -82,16 +85,18 @@ async function keyAndCsr() {
     savedSettings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true, masterReplicas: true, masterEdgeSubnet: true } });
     server = await (await import('../../src/ee/agent/agentServer.js')).startAgentServer(0);
     port = (server.address() as AddressInfo).port;
-  }, 30_000);
+  }, 180_000);
   afterAll(async () => {
-    server?.close();
-    fs.rmSync(base, { recursive: true, force: true });
-    if (!prisma) return;
-    if (savedSettings) await prisma.appSettings.update({ where: { id: 'default' }, data: savedSettings });
-    await prisma.certConsumer.deleteMany({ where: { OR: [{ name: { startsWith: `standby:${T}` } }, { name: { startsWith: `agent:${T}` } }] } });
-    await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
-    await prisma.traefikInstance.deleteMany({ where: { id: masterId } });
-    await prisma.$disconnect();
+    try {
+      server?.close();
+      fs.rmSync(base, { recursive: true, force: true });
+      if (!prisma) return;
+      if (savedSettings) await prisma.appSettings.update({ where: { id: 'default' }, data: savedSettings });
+      await prisma.certConsumer.deleteMany({ where: { OR: [{ name: { startsWith: `standby:${T}` } }, { name: { startsWith: `agent:${T}` } }] } });
+      await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
+      await prisma.traefikInstance.deleteMany({ where: { id: masterId } });
+      await prisma.$disconnect();
+    } finally { await releaseSettings?.(); } // lot C4: always released (even on an early return or a failed cleanup)
   });
 
   it('a standby host needs one-machine HA first, then it gets a one-time agent registration', async () => {
@@ -133,5 +138,17 @@ async function keyAndCsr() {
     const { ws, frames } = await open(backendAgent.cert, backendAgent.key);
     expect(await request(ws, frames, { type: 'mirror-fetch', root: MASTER, paths: ['certs/cd/shop-abc.key'] })).toMatchObject({ ok: false, error: 'not a standby host' });
     ws.close();
+  });
+
+  it('lot C4: removing a standby host cuts its live channel and purges the identities interrupted additions left behind', async () => {
+    const { ws } = await open(standby.cert, standby.key);
+    const closed = new Promise<number>((r) => ws.on('close', (code) => r(code)));
+    const orphan = await prisma.certConsumer.create({ data: { name: `standby:${T}-orphan`, tokenHash: 'x' } });
+    const { removeStandby } = await import('../../src/ee/masterHa/standby/standbyService.js');
+    expect((await removeStandby(`${T}-b`)).purged).toBeGreaterThanOrEqual(1);
+    expect(await closed).toBe(4001);
+    expect(await prisma.certConsumer.findUnique({ where: { id: orphan.id } })).toBeNull();
+    expect(await prisma.certConsumer.findUnique({ where: { id: standby.consumerId! } })).toBeNull();
+    expect(await prisma.haStandbyHost.findUnique({ where: { consumerId: standby.consumerId! } })).toBeNull();
   });
 });

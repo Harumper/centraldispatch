@@ -52,7 +52,7 @@ export const CreateRouteSchema = z.object({
   // is String?). Previously `.optional()` only, so `certResolver: null` 400'd.
   // Only letsencrypt exists as a resolver in the static config.
   certResolver: z.enum(['letsencrypt']).nullable().optional(),
-  priority: z.number().int().min(-1000).max(1000).optional(),
+  priority: z.number().int().min(-999).max(1000).optional(), // lot C4: always above the error-page catch-all (-1000)
   enabled: z.boolean().optional(),
   stripPrefix: z.boolean().optional(),
   passHostHeader: z.boolean().optional(),

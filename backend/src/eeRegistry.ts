@@ -46,6 +46,8 @@ export interface MasterHaHooks {
   /** Is `name` one of `master`'s replicas (they ride along with it on a cd-ctrl)? */
   isReplicaOf(master: string, name: string): boolean;
   reconcile(master: { id: string; containerName: string }): Promise<void>;
+  /** Lot C4: an interrupted recreate left the Master renamed `-rollback` — restored even when the Master container is gone. */
+  repairMaster?(master: string): Promise<string[]>;
   attachReplicas(network: string, master: string): Promise<void>;
   detachReplicas(network: string, master: string): Promise<void>;
   teardown(master: string): Promise<void>;

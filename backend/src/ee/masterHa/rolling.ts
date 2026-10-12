@@ -60,6 +60,6 @@ export async function haSwap(instance: { role: string; containerName: string }, 
   const [, ...others] = replicaNames(master, settings!.masterReplicas);
   await cycle({ socket, master, container: master }, emit, swap);
   for (const name of others) {
-    await cycle({ socket, master, container: name }, emit, async () => { await removeReplica(name); await cloneReplica(master, name); });
+    await cycle({ socket, master, container: name }, emit, async () => { await removeReplica(name, undefined, master); await cloneReplica(master, name); });
   }
 }

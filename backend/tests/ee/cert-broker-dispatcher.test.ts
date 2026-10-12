@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
+import { lockSettings } from '../helpers/settingsLock.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `cbd${Date.now()}`;
@@ -26,7 +27,9 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
   const env: Record<string, string> = {};
   const parse = (lines: string[]) => Object.fromEntries(lines.map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 
+  let releaseSettings: (() => Promise<void>) | undefined;
   beforeAll(async () => {
+    releaseSettings = await lockSettings(dbUrl!); // lot C4: the shared AppSettings row, one suite at a time
     process.env.DATABASE_URL = dbUrl;
     prisma = (await import('../../src/config/database.js')).default;
     ident = await import('../../src/ee/delegation/certBroker/dispatcherIdentity.js');
@@ -46,14 +49,16 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
     ids.other = await dom(`${T}-other.example.com`, { traefikId: disp.id });
     app = express(); app.use(express.json());
     app.use('/b', (await import('../../src/ee/delegation/certBroker/brokerRoutes.js')).default);
-  }, 30_000);
+  }, 180_000);
   afterAll(async () => {
-    if (!prisma) return;
-    await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
-    await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T }, role: 'DISPATCHER' } });
-    await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
-    await prisma.certIssuanceLog.deleteMany({ where: { directory: 'cert-broker' } });
-    await prisma.$disconnect();
+    try {
+      if (!prisma) return;
+      await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
+      await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T }, role: 'DISPATCHER' } });
+      await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
+      await prisma.certIssuanceLog.deleteMany({ where: { directory: 'cert-broker' } });
+      await prisma.$disconnect();
+    } finally { await releaseSettings?.(); } // lot C4: always released (even on an early return or a failed cleanup)
   });
 
   it('first build: an identity named after the Dispatcher, secret stored encrypted, perimeter = its broker domains', async () => {

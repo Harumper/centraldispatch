@@ -45,6 +45,8 @@ export async function reconcileErrorPagesOnStart(ops: ConfigOps): Promise<{ mast
       select: { id: true, containerName: true, role: true, children: { select: { id: true, containerName: true, role: true } } },
     });
     for (const m of rows) {
+      // lot C4: a Master an interrupted recreate left as `<master>-rollback` comes back BEFORE the « not deployed » skip
+      for (const r of await masterHaHooks()?.repairMaster?.(m.containerName).catch(() => [] as string[]) ?? []) console.warn(`[MasterHA] repaired: ${r}`);
       if (!(await findContainerByName(m.containerName))) continue; // not deployed: done at its deploy
       masters++;
       await ensureErrorPages(m);
