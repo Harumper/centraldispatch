@@ -15,7 +15,9 @@
 import { createHash } from 'node:crypto';
 import { X509Certificate } from 'node:crypto';
 import { normalizeNames, baseDomainOf } from '../../../services/certSocle/certNames.js';
-import { countAttempts, rateLimitReason, logAttempt, RateLimitedError } from '../../../services/certSocle/rateLimit.js';
+import { countAttempts, rateLimitReason, logAttempt, RateLimitedError, consumerDayLimit } from '../../../services/certSocle/rateLimit.js';
+import prisma from '../../../config/database.js';
+import { logAudit } from '../../../utils/audit.js';
 import { leafFacts, saveIssued } from '../../../services/certSocle/certStore.js';
 import { buildBrokerTxt, type BrokerTxt } from '../../../services/certSocle/dnsPort.js';
 import { inPerimeter, type AuthedConsumer } from './consumerService.js';
@@ -41,22 +43,39 @@ function parse(body: { domain?: unknown; keyAuth?: unknown }): { domain: string;
   return { domain, keyAuth };
 }
 
+/** Lot C2 — a refusal outside the perimeter is an audit trace (it was answered 403 and logged nowhere). */
+async function outOfPerimeter(consumer: AuthedConsumer, what: string): Promise<never> {
+  console.warn(`[CertBroker] ${consumer.name}: ${what} is outside its perimeter — refused`);
+  await logAudit({ action: 'ERROR', category: 'AUTH', resourceType: 'CertConsumer', resourceId: consumer.id, resourceName: consumer.name, message: `cert broker: outside the perimeter: ${what}` });
+  throw new OutOfPerimeterError(what);
+}
+
+/**
+ * Lot C2 — the broker never sees whether a validation passed, so a failure is inferred: the same name
+ * presented AGAIN by the same consumer within the hour means the previous attempt failed (an ACME client
+ * retries; a success is not re-presented before renewal). Counted as failed — the per-name limit lives.
+ */
+async function retriedWithinHour(consumerId: string, nameKey: string): Promise<boolean> {
+  return (await prisma.certIssuanceLog.count({ where: { consumerId, nameKey, directory: BROKER_DIRECTORY, createdAt: { gte: new Date(Date.now() - 3_600_000) } } })) > 0;
+}
+
 export async function present(consumer: AuthedConsumer, body: { domain?: unknown; keyAuth?: unknown }): Promise<void> {
   const { domain, keyAuth } = parse(body);
-  if (!inPerimeter(domain, consumer.domains, await allDomainNames())) throw new OutOfPerimeterError(domain); // lot C2: the most specific domain
+  if (!inPerimeter(domain, consumer.domains, await allDomainNames())) await outOfPerimeter(consumer, domain); // lot C2: the most specific domain
   const baseDomain = baseDomainOf([domain], consumer.domains);
-  const refused = rateLimitReason(await countAttempts({ baseDomain, nameKey: domain, directory: BROKER_DIRECTORY, consumerId: consumer.id }), baseDomain);
+  const refused = rateLimitReason(await countAttempts({ baseDomain, nameKey: domain, directory: BROKER_DIRECTORY, consumerId: consumer.id }), baseDomain, consumerDayLimit(consumer.domains.length));
   if (refused) throw new RateLimitedError(refused);
+  const retry = await retriedWithinHour(consumer.id, domain);
   const txt = await txtFactory();
   const target = await txt.locate(domain);
   await txt.present(target, txtValueOf(keyAuth), consumer.id);
-  await logAttempt({ nameKey: domain, baseDomain, directory: BROKER_DIRECTORY, consumerId: consumer.id, ok: true });
+  await logAttempt({ nameKey: domain, baseDomain, directory: BROKER_DIRECTORY, consumerId: consumer.id, ok: !retry, ...(retry ? { error: 'presented again within the hour: the previous attempt failed' } : {}) });
   console.log(`[CertBroker] ${consumer.name}: presented _acme-challenge for ${domain} (${target.via} → ${target.fqdn})`);
 }
 
 export async function cleanup(consumer: AuthedConsumer, body: { domain?: unknown; keyAuth?: unknown }): Promise<number> {
   const { domain, keyAuth } = parse(body);
-  if (!inPerimeter(domain, consumer.domains, await allDomainNames())) throw new OutOfPerimeterError(domain);
+  if (!inPerimeter(domain, consumer.domains, await allDomainNames())) await outOfPerimeter(consumer, domain);
   return (await txtFactory()).withdraw(txtValueOf(keyAuth), consumer.id);
 }
 
@@ -69,7 +88,7 @@ export async function reportCertificate(consumer: AuthedConsumer, pem: unknown) 
   const names = normalizeNames((leaf.subjectAltName ?? '').split(',').map((s) => s.trim()).filter((s) => s.startsWith('DNS:')).map((s) => s.slice(4)));
   const all = await allDomainNames();
   const outside = names.filter((n) => !inPerimeter(n, consumer.domains, all));
-  if (outside.length) throw new OutOfPerimeterError(outside.join(', '));
+  if (outside.length) await outOfPerimeter(consumer, outside.join(', '));
   const { notAfter } = leafFacts(pem);
   if (notAfter <= new Date()) throw new MalformedError('the certificate has expired');
   const row = await saveIssued({ names, directory: `consumer:${consumer.id}`, challenge: 'DNS01', custody: 'ISOLATED', certificate: pem, privateKey: null, consumerId: consumer.id });

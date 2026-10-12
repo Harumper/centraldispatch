@@ -9,6 +9,7 @@ import prisma from '../../../config/database.js';
 import { newSecret, hashSecret, secretMatches } from './consumerToken.js';
 import { encrypt } from '../../../utils/encryption.js';
 import { belongsTo } from '../../../services/certSocle/domainOwnership.js';
+import { logAudit } from '../../../utils/audit.js';
 
 export type Custody = 'ISOLATED' | 'CENTRAL';
 export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED', message: string) { super(message); } }
@@ -69,11 +70,28 @@ export async function revokeConsumer(id: string) {
 
 export interface AuthedConsumer { id: string; name: string; custody: Custody; domains: string[] }
 
+const AUDIT_EVERY_MS = 10 * 60_000;
+
+/**
+ * Lot C2 — a KNOWN consumer refused (revoked, or a wrong secret: typically a Dispatcher still holding the
+ * secret of a rotated identity) is never silent: recorded on the consumer (status) and audited (at most
+ * every 10 min per consumer). The caller's answer stays the same 401.
+ */
+async function recordAuthFailure(row: { id: string; name: string; lastAuthFailureAt: Date | null }, reason: string): Promise<void> {
+  const now = new Date();
+  await prisma.certConsumer.update({ where: { id: row.id }, data: { lastAuthFailureAt: now, lastAuthFailure: reason } }).catch(() => {});
+  if (row.lastAuthFailureAt && now.getTime() - row.lastAuthFailureAt.getTime() < AUDIT_EVERY_MS) return;
+  console.warn(`[CertBroker] ${row.name}: refused (${reason})`);
+  await logAudit({ action: 'LOGIN_FAILED', category: 'AUTH', resourceType: 'CertConsumer', resourceId: row.id, resourceName: row.name, message: `cert broker: ${reason}` });
+}
+
 /** The consumer behind Basic credentials, or null (unknown, revoked, wrong secret — same answer). */
 export async function authenticate(user: string, pass: string): Promise<AuthedConsumer | null> {
   if (!/^[0-9a-f-]{36}$/i.test(user)) return null;
-  const row = await prisma.certConsumer.findUnique({ where: { id: user }, select: { id: true, name: true, custody: true, tokenHash: true, revokedAt: true, domains: { select: { domain: { select: { name: true } } } } } });
-  if (!row || row.revokedAt || !secretMatches(pass, row.tokenHash)) return null;
+  const row = await prisma.certConsumer.findUnique({ where: { id: user }, select: { id: true, name: true, custody: true, tokenHash: true, revokedAt: true, lastAuthFailureAt: true, domains: { select: { domain: { select: { name: true } } } } } });
+  if (!row) return null;
+  if (row.revokedAt) { await recordAuthFailure(row, 'revoked identity used'); return null; }
+  if (!secretMatches(pass, row.tokenHash)) { await recordAuthFailure(row, 'wrong secret (a rotated identity? recreate its Dispatcher)'); return null; }
   await prisma.certConsumer.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
   return { id: row.id, name: row.name, custody: row.custody as Custody, domains: row.domains.map((d) => d.domain.name.toLowerCase()) };
 }

@@ -14,7 +14,7 @@ import { normalizeNames } from './certNames.js';
 import { issueAndStore, type IssuedSummary } from './certIssuance.js';
 import { covers, servedRows } from './master/certFiles.js';
 import type { Challenge } from './certStore.js';
-import { TERMINATED_BY_DISPATCHER_WHERE, CENTRAL_DISPATCHER_WHERE } from '../traefik/dispatcherTls/termination.js';
+import { FULLY_AT_DISPATCHER_WHERE, CENTRAL_DISPATCHER_WHERE } from '../traefik/dispatcherTls/termination.js';
 import { perHostTargets } from '../traefik/acmeModes.js';
 
 export { CENTRAL_DISPATCHER_WHERE };
@@ -53,13 +53,14 @@ export function uncoveredSets(plan: PlannedCert[], served: Array<{ names: string
 
 /**
  * The domains whose certificate CD holds. Files mode: every domain terminated by a Master (its own
- * and its dispatchers'); always: the CENTRAL Dispatcher-terminated ones. NEVER an ISOLATED
- * Dispatcher-terminated domain — its key is born on the Dispatcher and must not exist here.
+ * and its dispatchers'); always: the CENTRAL Dispatcher-terminated ones. NEVER an ISOLATED domain
+ * wished AND active at its Dispatcher — its key is born there and must not exist here (lot C2: during
+ * a handover the Master still terminates it, so it still needs its certificate).
  */
 export async function masterPerimeterPlan(filesMode: boolean = true): Promise<PlannedCert[]> {
   const domains = await prisma.domain.findMany({
     where: filesMode
-      ? { traefik: { OR: [{ role: 'MASTER' }, { parent: { role: 'MASTER' } }] }, NOT: { ...TERMINATED_BY_DISPATCHER_WHERE, dispatcherCustody: 'ISOLATED' } }
+      ? { traefik: { OR: [{ role: 'MASTER' }, { parent: { role: 'MASTER' } }] }, NOT: { ...FULLY_AT_DISPATCHER_WHERE, dispatcherCustody: 'ISOLATED' } } // lot C2: while a handover is pending the Master still terminates
       : CENTRAL_DISPATCHER_WHERE,
     select: { name: true, certMode: true, wildcardSans: true, routes: { select: { subdomain: true, enabled: true } } },
   });

@@ -11,6 +11,7 @@ import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js'
 import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
+import { masterSideConflict } from '../../services/traefik/dispatcherTls/http01Guard.js';
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
 import { UpdateDomainPositionSchema } from '../../schemas/misc.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
@@ -124,8 +125,10 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     const effectiveMode = mode?.certMode ?? previous.certMode;
     const direct = await validateDirectIssuance(updates.acmeCredentialId !== undefined ? updates.acmeCredentialId : previous.acmeCredentialId, { certMode: effectiveMode, isLocal: await isInternalName(previous.name) });
     if (!direct.ok) return res.status(400).json({ error: direct.error });
-    const termination = await validateTermination({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, dispatcherCustody: updates.dispatcherCustody ?? previous.dispatcherCustody, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certificateType: updates.certificateType ?? previous.certificateType, certMode: effectiveMode });
+    const termination = await validateTermination({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, dispatcherCustody: updates.dispatcherCustody ?? previous.dispatcherCustody, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certificateType: updates.certificateType ?? previous.certificateType, certMode: effectiveMode, domainId: id });
     if (!termination.ok) return res.status(400).json({ error: termination.error }); // lot 5
+    const http01Clash = await masterSideConflict({ id, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certMode: effectiveMode, tlsTermination: updates.tlsTermination ?? previous.tlsTermination });
+    if (http01Clash) return res.status(400).json({ error: http01Clash }); // lot C2: the Master side keeps the Dispatchers' HTTP-01 working
 
     const domain = await prisma.domain.update({
       where: { id },
@@ -169,6 +172,10 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
         console.error('[Domain Update] Auto-apply failed:', err);
       });
     }
+    // Lot C2: a termination change is a handover — started now (the Dispatcher prepared / recreated, then the flip)
+    if (updates.tlsTermination !== undefined && updates.tlsTermination !== previous.tlsTermination) {
+      setTimeout(() => { void import('../../services/traefik/dispatcherTls/handover.js').then((h) => h.advanceHandovers()); }, 2_000).unref?.();
+    }
     // Also update old traefik if assignment changed
     if (previous?.traefikId && previous.traefikId !== domain.traefikId) {
       traefikService.autoApplyConfig(previous.traefikId).catch(err => {
@@ -176,7 +183,7 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
       });
     }
 
-    res.json({ ...domain, ...(mode?.forced ? { certModeWarning: mode.reason } : {}), ...(termination.warning ? { terminationWarning: termination.warning } : {}) });
+    res.json({ ...domain, ...(mode?.forced ? { certModeWarning: mode.reason } : {}), ...(termination.warning ? { terminationWarning: termination.warning } : {}), ...(domain.tlsTermination !== domain.tlsTerminationActive ? { terminationHandover: 'pending' } : {}) });
   } catch (error) {
     console.error('Error updating domain:', error);
     res.status(500).json({ error: 'Failed to update domain' });

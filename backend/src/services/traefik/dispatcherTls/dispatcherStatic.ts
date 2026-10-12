@@ -8,10 +8,10 @@
  *    `cd-broker` = DNS-01 through CD's broker (lego httpreq, Pro), `letsencrypt-http` = HTTP-01 on
  *    its web entry point (the Master hands it the domain's :80). CENTRAL domains need none.
  * The ACME server is the certificate socle's (CERTS_ACME_DIRECTORY, Let's Encrypt STAGING unless
- * set to `production`). Test-bench knobs: CERTS_ACME_DNS_RESOLVERS (comma list) and
+ * set to `production`) — lot C2: production when the Master issues from production (directoryFor). Test-bench knobs: CERTS_ACME_DNS_RESOLVERS (comma list) and
  * CERTS_ACME_DNS_SKIP_ANS=1 (no authoritative-nameserver check — a mock DNS like challtestsrv).
  */
-import { acmeDirectory } from '../../certSocle/certDirectory.js';
+import { directoryFor } from '../../certSocle/directoryGuard.js';
 import { HTTP_RESOLVER, HTTP_ACME_STORAGE } from '../acmeModes.js';
 import { TRUSTED_PRIVATE_RANGES, respondingTimeouts } from '../entryPointsConfig.js';
 import { BROKER_ACME_STORAGE, BROKER_RESOLVER, DISPATCHER_HTTPS_PORT, terminatingDomains, terminatingEntryPoints, usesBroker, type TerminationDomain } from './termination.js';
@@ -23,7 +23,7 @@ interface StaticInstance {
   entryPoints?: Array<{ name: string; port: number; routingMode: string }> | null;
   config?: { acmeEmail?: string | null } | null;
 }
-type Settings = { acmeEmail?: string | null; dnsResolvers?: string[] | null; dnsDelayBeforeCheck?: number | null } | null | undefined;
+type Settings = { acmeEmail?: string | null; acmeServer?: string | null; dnsResolvers?: string[] | null; dnsDelayBeforeCheck?: number | null } | null | undefined;
 
 function brokerChallenge(settings: Settings): Record<string, unknown> {
   const envResolvers = (process.env.CERTS_ACME_DNS_RESOLVERS ?? '').split(',').map((r) => r.trim()).filter(Boolean);
@@ -41,7 +41,7 @@ function resolvers(instance: StaticInstance, domains: TerminationDomain[], setti
   if (!isolated.length) return null;
   const email = instance.config?.acmeEmail || settings?.acmeEmail || null;
   if (!email) { console.warn(`[DispatcherTls] ${instance.name}: no ACME email — its isolated domains get no certificate`); return null; }
-  const caServer = acmeDirectory();
+  const caServer = directoryFor(settings); // lot C2: never STAGING where the Master issues from production
   const web = (instance.entryPoints ?? []).find((e) => e.routingMode === 'HTTP')?.name || 'web';
   const out: Record<string, unknown> = {};
   if (isolated.some((d) => !usesBroker(d))) out[HTTP_RESOLVER] = { acme: { email, storage: HTTP_ACME_STORAGE, caServer, httpChallenge: { entryPoint: web } } };

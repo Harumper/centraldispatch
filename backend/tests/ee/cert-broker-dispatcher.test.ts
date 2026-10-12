@@ -41,8 +41,8 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
     const waf = await prisma.traefikInstance.create({ data: { name: `${T}-w`, containerName: `${T}-w`, role: 'DISPATCHER', parentId: master.id, httpPort: 5, httpsPort: 6, wafEnabled: true } });
     Object.assign(ids, { master: master.id, disp: disp.id, waf: waf.id });
     const dom = async (name: string, data: Record<string, unknown>) => (await prisma.domain.create({ data: { name, ...data } })).id;
-    ids.iso = await dom(`${T}-iso.example.com`, { traefikId: disp.id, tlsTermination: 'DISPATCHER' });
-    ids.cen = await dom(`${T}-cen.example.com`, { traefikId: disp.id, tlsTermination: 'DISPATCHER', dispatcherCustody: 'CENTRAL' });
+    ids.iso = await dom(`${T}-iso.example.com`, { traefikId: disp.id, tlsTermination: 'DISPATCHER', tlsTerminationActive: 'DISPATCHER' }); // lot C2: steady state (handed over)
+    ids.cen = await dom(`${T}-cen.example.com`, { traefikId: disp.id, tlsTermination: 'DISPATCHER', tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'CENTRAL' });
     ids.other = await dom(`${T}-other.example.com`, { traefikId: disp.id });
     app = express(); app.use(express.json());
     app.use('/b', (await import('../../src/ee/delegation/certBroker/brokerRoutes.js')).default);
@@ -97,10 +97,17 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
     expect(files).toContain(`${T}-other.example.com`); // Master-terminated: CD's in files mode
     expect(files.some((n) => n.includes('-iso.'))).toBe(false);
     expect(names(await masterPerimeterPlan(false)).sort()).toEqual([`*.${T}-cen.example.com`, `${T}-cen.example.com`]);
+    // lot C2: while the ISOLATED domain is being handed over, the Master still terminates it → it still needs its certificate
+    await prisma.domain.update({ where: { id: ids.iso }, data: { tlsTerminationActive: 'MASTER' } });
+    try { expect(names(await masterPerimeterPlan(true))).toContain(`${T}-iso.example.com`); }
+    finally { await prisma.domain.update({ where: { id: ids.iso }, data: { tlsTerminationActive: 'DISPATCHER' } }); }
   });
   it('validation: Dispatcher behind a Master only, never behind a WAF, never without a certificate, CENTRAL needs the socle', async () => {
     const { validateTermination } = await import('../../src/services/traefik/dispatcherTls/validateTermination.js');
     const base = { tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD' };
+    // lot C2: STAGING (the default directory) where the Master issues from production is refused — a private CA stands for the bench
+    expect(await validateTermination({ ...base, traefikId: ids.disp })).toEqual({ ok: false, error: expect.stringMatching(/STAGING/) });
+    const dir = process.env.CERTS_ACME_DIRECTORY; process.env.CERTS_ACME_DIRECTORY = 'https://pebble.example.test/dir';
     expect((await validateTermination({ ...base, traefikId: ids.master })).ok).toBe(false);
     expect((await validateTermination({ ...base, traefikId: ids.waf })).ok).toBe(false);
     expect((await validateTermination({ ...base, traefikId: ids.disp, certificateType: 'NONE' })).ok).toBe(false);
@@ -109,7 +116,15 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
     process.env.EXP02_WILDCARD_ISSUER = '1';
     expect((await validateTermination({ ...base, traefikId: ids.disp, dispatcherCustody: 'CENTRAL' })).ok).toBe(true);
     if (flag === undefined) delete process.env.EXP02_WILDCARD_ISSUER; else process.env.EXP02_WILDCARD_ISSUER = flag;
-    expect((await validateTermination({ ...base, traefikId: ids.disp })).ok).toBe(true);
+    // lot C2: HTTP-01 by the Dispatcher (no broker here) while the Master answers HTTP-01 → REFUSED (was a warning); files mode → fine
+    const saved = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeChallengeType: true, masterTlsSource: true } });
+    await prisma.appSettings.upsert({ where: { id: 'default' }, update: { acmeChallengeType: 'HTTP', masterTlsSource: 'TRAEFIK_ACME' }, create: { id: 'default', acmeChallengeType: 'HTTP' } });
+    try {
+      expect(await validateTermination({ ...base, traefikId: ids.disp })).toEqual({ ok: false, error: expect.stringMatching(/HTTP-01 by the Dispatcher is impossible/) });
+      await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource: 'CD_FILES' } });
+      expect((await validateTermination({ ...base, traefikId: ids.disp })).ok).toBe(true);
+    } finally { if (saved) await prisma.appSettings.update({ where: { id: 'default' }, data: saved }); }
     expect((await validateTermination({ ...base, tlsTermination: 'MASTER', traefikId: null })).ok).toBe(true);
+    if (dir === undefined) delete process.env.CERTS_ACME_DIRECTORY; else process.env.CERTS_ACME_DIRECTORY = dir;
   });
 });

@@ -15,7 +15,7 @@ import { writeIfChanged } from '../../traefik/writeIfChanged.js';
 import { CONFIG_BASE_PATH, findContainerByName } from '../../traefik/dockerClient.js';
 import { applyFileTls, buildTlsFile } from './fileTls.js';
 import { materializeCertFiles, clearCertFiles, MASTER_CERTS_DIR, type MaterializeScope } from './certFiles.js';
-import { CENTRAL_DISPATCHER_WHERE } from '../../traefik/dispatcherTls/termination.js';
+import { FULLY_AT_DISPATCHER_WHERE } from '../../traefik/dispatcherTls/termination.js';
 import { engineLocal, CERT_MANAGER_PORT } from '../../certManager/role.js';
 import { belongsTo, allDomainNames } from '../domainOwnership.js';
 import { requestTlsSync } from '../../certManager/certJobs.js';
@@ -67,7 +67,7 @@ export function withMasterFileTls<T extends object>(config: T, instance: Instanc
  * Master's) under `x` (a Dispatcher's) stays the Master's.
  */
 async function masterScope(): Promise<MaterializeScope> {
-  const theirs = (await prisma.domain.findMany({ where: CENTRAL_DISPATCHER_WHERE, select: { name: true } })).map((d) => d.name.toLowerCase());
+  const theirs = (await prisma.domain.findMany({ where: { ...FULLY_AT_DISPATCHER_WHERE, dispatcherCustody: 'CENTRAL' }, select: { name: true } })).map((d) => d.name.toLowerCase()); // lot C2: kept on the Master while a handover is pending
   const all = await allDomainNames();
   const dispatcherOnly = (names: string[]) => names.length > 0 && names.every((n) => belongsTo(n, theirs, all));
   return { mount: MASTER_CERTS_DIR, select: (names) => !dispatcherOnly(names) };

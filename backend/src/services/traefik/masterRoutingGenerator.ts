@@ -9,8 +9,8 @@ import { generateWwwRedirect } from './wwwRedirectGenerator.js';
 import { domainSlug as domainSlugOf } from './naming.js';
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 import { HTTP_RESOLVER, isPerHostDomain, perHostTargets, resolverForDomain } from './acmeModes.js';
-import { childTerminates } from './dispatcherTls/termination.js';
-import { emitPassthroughDomain, customConfigHosts } from './dispatcherTls/masterPassthrough.js';
+import { childTerminates, fullyAtDispatcher, preparingAtDispatcher } from './dispatcherTls/termination.js';
+import { emitPassthroughDomain, emitChallengeHandover, customConfigHosts } from './dispatcherTls/masterPassthrough.js';
 import type {
   DynamicConfigMutable,
 } from './dynamicConfigGenerator.js';
@@ -130,7 +130,10 @@ export function generateMasterRouting(
       }
 
       const ctx: DomainEmitContext = { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider };
-      if (childTerminates(child, domain)) { emitPassthroughDomain(config, domain, child, { ...ctx, scopeNames }); continue; } // lot 5
+      // lot 5 + C2: passthrough while TLS ends at the Dispatcher; the Master's own routers while it still (or again) terminates
+      if (childTerminates(child, domain)) emitPassthroughDomain(config, domain, child, { ...ctx, scopeNames, withHttp: domain.tlsTermination === 'DISPATCHER' });
+      if (fullyAtDispatcher(child, domain)) continue;
+      if (preparingAtDispatcher(child, domain) && (domain as { dispatcherCustody?: string | null }).dispatcherCustody !== 'CENTRAL') emitChallengeHandover(config, domain, { ...ctx, scopeNames });
       // A3: the domain's certMode decides HOW the Master issues its certificates.
       if (isPerHostDomain(domain)) emitPerHostDomain(config, domain, ctx);
       else emitWildcardDomain(config, domain, ctx);

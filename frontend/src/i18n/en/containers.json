@@ -195,6 +195,7 @@
     "changed": "Changed:",
     "reasonStatic": "static configuration (traefik.yml)",
     "reasonEnv": "ACME credential injected into the container",
+    "reasonBroker": "broker identity rotated (the secret the container holds is no longer valid)",
     "action": "Recreate now",
     "legacyHint": "Detected from the generated file being newer than the container start (container created before change tracking)."
   },

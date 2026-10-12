@@ -316,6 +316,35 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
 - **Passthrough SNI** : noms validés et mis en minuscules (aussi à l'import YAML) ; les hôtes routés
   par `custom.yml` sont retranchés comme les domaines imbriqués.
 
+### Lot C2-fiab — le cran Dispatcher utilisable (avant `DELEGATION_ENABLED`)
+
+- **Bascule sans trou** : `Domain.tlsTermination` = le souhait, `tlsTerminationActive` = où le TLS se
+  termine **maintenant** (le Master suit celui-ci). La bascule (`dispatcherTls/handover.ts`, toutes les
+  30 s et juste après un changement) : vers le Dispatcher — recréé **automatiquement** si sa statique
+  l'exige (son `:443`), il obtient son certificat pendant que le Master termine encore (le chemin de défi
+  `:80` lui est relayé), puis le Master passe en passthrough ; retour au Master — le passthrough reste
+  jusqu'à ce que le Master détienne le certificat (son `acme.json`, ou le store en mode fichiers), puis
+  il est retiré. « Détient » = chaque nom requis, valide encore un jour, lu sur disque/en base. À chaque
+  inversion le Master est régénéré **d'abord** ; le Dispatcher garde ses routeurs en clair pendant toute
+  bascule (ni boucle de redirection, ni routeur TLS manquant). `certsMaster status` → `dispatchers`.
+- **HTTP-01** : un domaine entièrement au Dispatcher ne fait plus déclarer de résolveur HTTP au Master
+  (c'était la cause de l'interception). HTTP-01 par le Dispatcher pendant que le Master répond lui-même
+  → **refus** (plus un avertissement), y compris un domaine per-host remis au Dispatcher tant que le
+  Master le termine encore ; garde inverse côté Master (domaine per-host ajouté). Mode fichiers : sans objet.
+- **CENTRAL + `HTTP_PER_HOST`** : refusé (le défi irait au Dispatcher, la réponse est chez CD).
+- **Staging** : terminaison refusée là où la production est attendue ; les résolveurs du Dispatcher et
+  l'annuaire de l'agent utilisent la production du Master dans ce cas (`directoryFor`).
+- **Identité brokeur** : le conteneur porte l'empreinte du secret reçu (`centraldispatch.broker-identity`)
+  → une rotation (changement d'`ENCRYPTION_KEY` : le secret illisible est désormais **effectivement**
+  tourné — `decrypt` levait et l'env tombait à vide) est une dérive `broker-identity` visible, et le
+  Dispatcher est **recréé automatiquement** ; une révocation est rapportée (statut, dernier refus).
+- **Canal brokeur** : le réseau `cd-acme-<dispatcher>` rejoint l'**API** (`cd-api`), pas le cert-manager
+  — régression du lot CM corrigée.
+- **Brokeur** : 401 d'un consommateur connu et 403 hors périmètre tracés et audités ; un même nom
+  re-présenté dans l'heure compte l'essai précédent en échec (la limite par nom revit) ; quota quotidien
+  ∝ périmètre (max(20, 4 × domaines)) ; même valeur re-présentée = idempotent (plus de 500), par un autre
+  consommateur = 409 ; purge des TXT orphelins ligne par ligne (identifiant disparu → oublié).
+
 ### Lot CM — le cert-manager, conteneur dédié (cœur, avant la bascule)
 
 Le moteur de certificats quitte le processus API : conteneur **`cd-certs`** (image de l'API, rôle

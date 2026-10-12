@@ -17,6 +17,7 @@ import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runCertSweep
 import { applyCertRenewalSchedule, stopCertRenewal, startFilesModeAlert } from './scheduler/certRenewalTask.js';
 import { engineLocal } from './certManager/role.js';
 import { startCertFollower, stopCertFollower } from './certManager/certFollower.js';
+import { startHandovers, stopHandovers } from './traefik/dispatcherTls/handover.js';
 
 let dynHostTask: ReturnType<typeof cron.schedule> | null = null;
 let backupTask: ReturnType<typeof cron.schedule> | null = null;
@@ -113,6 +114,7 @@ export async function initScheduler(): Promise<void> {
     applyCertRenewalSchedule();
     startFilesModeAlert().catch((e) => console.error('[Certs] files-mode check failed:', (e as Error).message)); // lot C1
   } else startCertFollower();
+  startHandovers(); // lot C2: Master ↔ Dispatcher TLS handovers, without a certificate gap
 
   console.log('Scheduler initialized');
 }
@@ -190,6 +192,7 @@ export function stopScheduler(): void {
   stopLocalDnsMonitor();
   stopCertRenewal();
   stopCertFollower();
+  stopHandovers();
   stopCertSweep();
   console.log('Scheduler stopped');
 }

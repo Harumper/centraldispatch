@@ -12,9 +12,9 @@
 import { readFileSync } from 'node:fs';
 import prisma from '../../config/database.js';
 import { normalizeNames } from '../../services/certSocle/certNames.js';
-import { acmeDirectory } from '../../services/certSocle/certDirectory.js';
 import { inPerimeter } from '../delegation/certBroker/consumerService.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
+import { directoryFor } from '../../services/certSocle/directoryGuard.js'; // lot C2
 
 export class DeploymentError extends Error { constructor(public code: 'NOT_FOUND' | 'INVALID' | 'OUT_OF_PERIMETER', message: string) { super(message); } }
 
@@ -73,11 +73,11 @@ export async function deleteDeployment(consumerId: string, id: string): Promise<
 /** What the agent must hold — pushed on connect and after every change. */
 export async function desiredConfig(consumerId: string) {
   const rows = await prisma.agentDeployment.findMany({ where: { consumerId }, orderBy: { createdAt: 'asc' } });
-  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeEmail: true } });
+  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeEmail: true, acmeServer: true } });
   const caFile = process.env.CERTS_ACME_CA_FILE;
   return {
     type: 'config' as const,
-    acme: { directory: acmeDirectory(), email: settings?.acmeEmail ?? null, caPem: caFile ? readFileSync(caFile, 'utf8') : null },
+    acme: { directory: directoryFor(settings), email: settings?.acmeEmail ?? null, caPem: caFile ? readFileSync(caFile, 'utf8') : null },
     deployments: rows.map((d) => ({ id: d.id, names: d.names, custody: d.custody, certPath: d.certPath, keyPath: d.keyPath, reload: { kind: d.reloadKind, target: d.reloadTarget, args: d.reloadArgs }, checkAddress: d.checkAddress })),
   };
 }

@@ -16,11 +16,14 @@ export interface AttemptCounts { domainWeek: number; nameSetFailedHour: number; 
 
 export class RateLimitedError extends Error {}
 
+/** Lot C2: a consumer's daily budget grows with its perimeter (a Dispatcher terminating many domains asks apex + wildcard for each). */
+export const consumerDayLimit = (perimeterSize: number): number => Math.max(LIMITS.perConsumerDay, 4 * perimeterSize);
+
 /** Pure decision: null = allowed, otherwise why not. */
-export function rateLimitReason(c: AttemptCounts, baseDomain: string): string | null {
+export function rateLimitReason(c: AttemptCounts, baseDomain: string, perConsumerDay: number = LIMITS.perConsumerDay): string | null {
   if (c.domainWeek >= LIMITS.perDomainWeek) return `${baseDomain}: ${c.domainWeek} issuance attempts in 7 days (limit ${LIMITS.perDomainWeek})`;
   if (c.nameSetFailedHour >= LIMITS.failedPerNameSetHour) return `${c.nameSetFailedHour} failed attempts for this name set in the last hour (limit ${LIMITS.failedPerNameSetHour})`;
-  if (c.consumerDay !== null && c.consumerDay >= LIMITS.perConsumerDay) return `consumer: ${c.consumerDay} attempts in 24 h (limit ${LIMITS.perConsumerDay})`;
+  if (c.consumerDay !== null && c.consumerDay >= perConsumerDay) return `consumer: ${c.consumerDay} attempts in 24 h (limit ${perConsumerDay})`;
   return null;
 }
 

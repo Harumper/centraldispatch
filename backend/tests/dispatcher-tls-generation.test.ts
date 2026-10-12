@@ -5,7 +5,7 @@
  * own :443 behind PROXY protocol with its L7 (lan-only, forceHttps, www, branded errors) and the TLS
  * of its custody. A WAF child, a standalone dispatcher or a Master domain keep the old behaviour.
  */
-import { describe, it, expect, afterEach } from '@jest/globals';
+import { describe, it, expect, afterEach, jest } from '@jest/globals';
 import { generateDynamicConfig } from '../src/services/traefik/dynamicConfigGenerator.js';
 import { generateStaticConfig } from '../src/services/traefik/staticConfigGenerator.js';
 import { lanOnlyPolicy } from '../src/services/traefik/lanOnly.js';
@@ -122,11 +122,17 @@ describe('Dispatcher: terminates on its own :443', () => {
 });
 
 describe('Dispatcher static config and mounts', () => {
-  it(':443 with PROXY protocol from private ranges, its own resolvers on the socle ACME directory (staging by default)', () => {
-    const s = generateStaticConfig(dispatcher() as never, GLOBAL_SETTINGS as never) as any;
+  it(':443 with PROXY protocol from private ranges, its own resolvers on the socle ACME directory (staging by default, the Master on staging too)', () => {
+    const s = generateStaticConfig(dispatcher() as never, { ...GLOBAL_SETTINGS, acmeServer: 'https://acme-staging-v02.api.letsencrypt.org/directory' } as never) as any;
     expect(s.entryPoints.websecure).toMatchObject({ address: ':443', proxyProtocol: { trustedIPs: ['127.0.0.1/32', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'] } });
     expect(s.certificatesResolvers['letsencrypt-http'].acme).toMatchObject({ email: 'ops@example.test', caServer: 'https://acme-staging-v02.api.letsencrypt.org/directory', httpChallenge: { entryPoint: 'web' }, storage: '/letsencrypt/acme-http.json' });
     expect(s.certificatesResolvers.letsencrypt).toBeUndefined(); // never the Master's DNS resolver, never a DNS credential
+  });
+  it('lot C2: the Master issuing from production → the Dispatcher too, never STAGING (the directory guard)', () => {
+    const err = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const s = generateStaticConfig(dispatcher() as never, { ...GLOBAL_SETTINGS, acmeServer: 'https://acme-v02.api.letsencrypt.org/directory' } as never) as any;
+    expect(s.certificatesResolvers['letsencrypt-http'].acme.caServer).toBe('https://acme-v02.api.letsencrypt.org/directory');
+    err.mockRestore();
   });
   it('broker: a cd-broker DNS-01 resolver with the httpreq provider', () => {
     registerCertBrokerHooks({ dispatcherEnv: async () => [] }); process.env.DELEGATION_ENABLED = 'true';

@@ -28,6 +28,7 @@ import { isDelegationEnabled } from '../utils/features.js';
 import { engineLocal } from '../services/certManager/role.js';
 import { certManagerState, enqueueCertJob, waitForJob } from '../services/certManager/certJobs.js';
 import { recreateCertManager } from '../services/certManager/certManagerContainer.js';
+import { dispatcherTlsStatus } from '../services/traefik/dispatcherTls/status.js';
 
 const print = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 const flag = (args: string[], name: string) => args.includes(name);
@@ -77,6 +78,7 @@ export async function main(argv: string[]): Promise<number> {
     const cm = await certManagerState();
     print({
       masterTlsSource: s?.masterTlsSource, ...(await masterFilesPreflight()), renewalFailing: await renewalHealth(), // lot C1: failures visible
+      dispatchers: await dispatcherTlsStatus(), // lot C2: handovers, broker identities
       certManager: { alive: cm.alive, active: cm.state?.active ?? false, beatAt: cm.state?.beatAt ?? null, drift: cm.state?.driftReason ?? null, health: cm.state?.summary ?? null }, // lot CM
     });
     return 0;

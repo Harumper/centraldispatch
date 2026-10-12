@@ -57,7 +57,7 @@ export async function deployInstance(
 ): Promise<DeployInstanceResult> {
   const instance = await prisma.traefikInstance.findUnique({
     where: { id: instanceId },
-    include: { config: true, entryPoints: true, domains: { select: { certMode: true, tlsTermination: true, certificateType: true } }, children: { select: { domains: { select: { certMode: true } } } } }
+    include: { config: true, entryPoints: true, domains: { select: { certMode: true, tlsTermination: true, certificateType: true } }, children: { select: { wafEnabled: true, domains: { select: { certMode: true, tlsTermination: true, tlsTerminationActive: true, certificateType: true } } } } }
   });
 
   if (!instance) {

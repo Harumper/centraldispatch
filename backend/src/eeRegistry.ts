@@ -60,6 +60,16 @@ export interface MasterHaHooks {
 export interface CertBrokerHooks {
   /** Ensure the Dispatcher's consumer (perimeter = `domainIds`) and return its lego httpreq env. */
   dispatcherEnv(instance: { id: string; containerName: string }, domainIds: string[], endpoint: string): Promise<string[]>;
+  /** Lot C2: the Dispatcher's broker identity, for drift and status — never its secret (a hash of it). */
+  identityState?(instanceId: string): Promise<BrokerIdentityState>;
+}
+
+/** Lot C2: `none` = no identity yet; `unreadable` = its secret can no longer be decrypted (ENCRYPTION_KEY changed) — it is rotated at the next build. */
+export interface BrokerIdentityState {
+  state: 'none' | 'ok' | 'revoked' | 'unreadable';
+  secretHash: string | null;
+  lastAuthFailureAt: Date | null;
+  lastAuthFailure: string | null;
 }
 
 /** Backend cert agents (ee/agent, lot 6b): a CENTRAL certificate of an agent was stored (issuance, renewal) → push it. */

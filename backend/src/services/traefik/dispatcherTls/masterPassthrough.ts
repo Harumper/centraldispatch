@@ -31,6 +31,8 @@ interface EmitContext {
   childServiceName: string; httpEntryPoints: string[]; httpsEntryPoints: string[];
   /** Every domain name the Master routes (its own and its children's) — the nested ones are carved out. */
   scopeNames?: string[];
+  /** Lot C2: false while the domain is handed BACK to the Master — its :80 is the Master's again (redirects, HTTP-01). */
+  withHttp?: boolean;
 }
 
 export const tcpServiceName = (child: { containerName: string }) => `tcp-dispatcher-${child.containerName}`;
@@ -88,9 +90,24 @@ export function emitPassthroughDomain(config: DynamicConfigMutable, domain: { na
     entryPoints: ctx.httpsEntryPoints.length > 0 ? ctx.httpsEntryPoints : ['websecure'],
     tls: { passthrough: true },
   };
-  if (ctx.httpEntryPoints.length === 0) return;
+  if (ctx.httpEntryPoints.length === 0 || ctx.withHttp === false) return;
   config.http.routers[`${PASSTHROUGH_HTTP_PREFIX}${slug}-http`] = {
     rule: hostRule('Host', name, ctx.scopeNames),
+    service: ctx.childServiceName,
+    entryPoints: ctx.httpEntryPoints,
+    priority: PASSTHROUGH_HTTP_PRIORITY,
+  };
+}
+
+/**
+ * Lot C2 — while a domain is handed TO its Dispatcher (the Master still terminates it), the Dispatcher
+ * obtains its certificate: its HTTP-01 challenges must reach it, the rest of :80 stays the Master's.
+ */
+export function emitChallengeHandover(config: DynamicConfigMutable, domain: { name: string }, ctx: EmitContext): void {
+  const name = safeHostName(domain.name);
+  if (!name || ctx.httpEntryPoints.length === 0) return;
+  config.http.routers[`${PASSTHROUGH_HTTP_PREFIX}${domainSlug(name)}-acme`] = {
+    rule: `(${hostRule('Host', name, ctx.scopeNames)}) && PathPrefix(\`/.well-known/acme-challenge/\`)`,
     service: ctx.childServiceName,
     entryPoints: ctx.httpEntryPoints,
     priority: PASSTHROUGH_HTTP_PRIORITY,

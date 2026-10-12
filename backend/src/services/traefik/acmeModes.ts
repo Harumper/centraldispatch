@@ -24,18 +24,30 @@ export const HTTP_RESOLVER = 'letsencrypt-http';
 export const DEFAULT_ACME_STORAGE = '/letsencrypt/acme.json';
 export const HTTP_ACME_STORAGE = '/letsencrypt/acme-http.json';
 
-export interface DomainCertMode { certMode?: string | null; acmeCredential?: { provider?: string | null } | null }
+export interface DomainCertMode {
+  certMode?: string | null; acmeCredential?: { provider?: string | null } | null;
+  tlsTermination?: string | null; tlsTerminationActive?: string | null; certificateType?: string | null;
+}
 export interface InstanceCertScope {
   domains?: DomainCertMode[] | null;
-  children?: Array<{ domains?: DomainCertMode[] | null }> | null;
+  children?: Array<{ wafEnabled?: boolean | null; domains?: DomainCertMode[] | null }> | null;
 }
+
+/**
+ * Lot C2 — a child's domain wished AND active at its Dispatcher (dispatcherTls/termination.ts
+ * `fullyAtDispatcher`, repeated here to keep this module free of imports): the Master holds no
+ * certificate for it, so it declares no resolver for it — an HTTP-01 resolver on the Master would
+ * answer (and swallow) the Dispatcher's own HTTP-01 challenges.
+ */
+const masterKeeps = (child: { wafEnabled?: boolean | null }, d: DomainCertMode) =>
+  !(d.tlsTermination === 'DISPATCHER' && (d.tlsTerminationActive ?? d.tlsTermination) === 'DISPATCHER' && d.certificateType !== 'NONE' && !child.wafEnabled);
 
 export interface CertModeCounts { total: number; dnsWildcard: number; httpPerHost: number }
 
 export function certModesInScope(instance: InstanceCertScope): CertModeCounts {
   const scope: DomainCertMode[] = [
     ...(instance.domains ?? []),
-    ...(instance.children ?? []).flatMap(c => c.domains ?? []),
+    ...(instance.children ?? []).flatMap(c => (c.domains ?? []).filter((d) => masterKeeps(c, d))),
   ];
   const httpPerHost = scope.filter(d => d.certMode === 'HTTP_PER_HOST').length;
   return { total: scope.length, httpPerHost, dnsWildcard: scope.length - httpPerHost };

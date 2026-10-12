@@ -22,7 +22,7 @@ jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ doc
 jest.unstable_mockModule('../src/services/traefik/networkPreflight.js', () => ({ preflightInstanceTopology: async () => ({ plan: { applied: [], blockers: [] } }) }));
 jest.unstable_mockModule('../src/services/traefik/networkLifecycle.js', () => ({ provisionInstanceNetworks: async () => {} }));
 jest.unstable_mockModule('../src/services/traefik/errorPagesContainer.js', () => ({ ensureErrorPages: async () => {}, attachErrorPagesToDispatcher: async () => {} }));
-jest.unstable_mockModule('../src/services/certSocle/master/acmeChannel.js', () => ({ ensureAcmeChannelIfFiles: async () => false, ensureAcmeChannel: async () => false }));
+jest.unstable_mockModule('../src/services/certSocle/master/acmeChannel.js', () => ({ ensureAcmeChannelIfFiles: async () => false, ensureAcmeChannel: async () => false, ensureApiChannel: async () => false }));
 const secretOf = (ctx: { dispatcherEnv?: string[] }) => ctx.dispatcherEnv?.find((e) => e.startsWith('HTTPREQ_PASSWORD='));
 jest.unstable_mockModule('../src/services/traefik/composeGenerator.js', () => ({
   generateDockerCompose: async (i: { containerName: string }, _p: string, ctx: { dispatcherEnv?: string[] }) => { composed.push({ container: i.containerName, secret: secretOf(ctx) }); return {}; },

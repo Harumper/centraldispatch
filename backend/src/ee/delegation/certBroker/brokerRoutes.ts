@@ -11,6 +11,7 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { parseBasic } from './consumerToken.js';
 import { authenticate, type AuthedConsumer } from './consumerService.js';
+import { ChallengeConflictError } from '../../../services/certSocle/dnsPort.js';
 import { present, cleanup, reportCertificate, OutOfPerimeterError, MalformedError } from './brokerService.js';
 import { RateLimitedError } from '../../../services/certSocle/rateLimit.js';
 
@@ -34,6 +35,7 @@ function fail(res: Response, e: unknown, what: string) {
   if (e instanceof OutOfPerimeterError) return res.status(403).json({ error: 'Outside the perimeter of this consumer' });
   if (e instanceof MalformedError) return res.status(400).json({ error: e.message });
   if (e instanceof RateLimitedError) return res.status(429).json({ error: e.message });
+  if (e instanceof ChallengeConflictError) return res.status(409).json({ error: e.message }); // lot C2
   console.error(`[CertBroker] ${what} failed:`, (e as Error).message);
   return res.status(502).json({ error: `${what} failed` });
 }

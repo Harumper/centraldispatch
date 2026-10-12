@@ -4,21 +4,17 @@
  * the purge of a consumer's TXT left behind (its ACME client died between present and cleanup): any
  * brokered record older than an hour is withdrawn — an ACME order never lives that long.
  */
-import prisma from '../../../config/database.js';
 import { isVpnEnabled } from '../../../utils/features.js';
-import { buildBrokerTxt } from '../../../services/certSocle/dnsPort.js';
+import { purgeConsumerOrphans } from '../../../services/certSocle/dnsPort.js';
 import { startBrokerVpnSocket } from './brokerVpnSocket.js';
 
 export const ORPHAN_AGE_MS = 60 * 60_000;
 
+/** Lot C2: row by row, never stuck on a credential gone (dnsPort.purgeConsumerOrphans). */
 export async function purgeOrphanChallenges(now: Date = new Date()): Promise<number> {
-  const rows = await prisma.acmeChallengeRecord.findMany({ where: { consumerId: { not: null }, createdAt: { lt: new Date(now.getTime() - ORPHAN_AGE_MS) } }, select: { value: true, consumerId: true } });
-  if (rows.length === 0) return 0;
-  const txt = await buildBrokerTxt();
-  let removed = 0;
-  for (const r of rows) removed += await txt.withdraw(r.value, r.consumerId!).catch(() => 0);
-  if (removed) console.log(`[CertBroker] purged ${removed} orphan challenge TXT`);
-  return removed;
+  const seen = await purgeConsumerOrphans(ORPHAN_AGE_MS, now);
+  if (seen) console.log(`[CertBroker] ${seen} orphan challenge TXT handled`);
+  return seen;
 }
 
 export function startBrokerBackground(): void {

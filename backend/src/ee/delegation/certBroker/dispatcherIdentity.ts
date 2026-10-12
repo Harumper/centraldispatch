@@ -10,15 +10,21 @@
 import prisma from '../../../config/database.js';
 import { encrypt, decrypt } from '../../../utils/encryption.js';
 import { newSecret, hashSecret } from './consumerToken.js';
+import { brokerSecretHash } from '../../../services/traefik/dispatcherTls/identityLabel.js';
+import type { BrokerIdentityState } from '../../../eeRegistry.js';
 
 export const identityName = (containerName: string) => `dispatcher:${containerName}`;
+
+/** Lot C2: `decrypt` THROWS on a changed ENCRYPTION_KEY — the identity was then never rotated (and the Dispatcher silently lost its env). */
+const readSecret = (enc: string | null): string | null => { try { return decrypt(enc); } catch { return null; } };
 
 async function ensureIdentity(instance: { id: string; containerName: string }): Promise<{ id: string; secret: string } | null> {
   const row = await prisma.certConsumer.findUnique({ where: { instanceId: instance.id }, select: { id: true, secretEnc: true, revokedAt: true } });
   if (row?.revokedAt) return null;
-  const stored = row ? decrypt(row.secretEnc) : null;
+  const stored = row ? readSecret(row.secretEnc) : null;
   if (row && stored) return { id: row.id, secret: stored };
   const secret = newSecret(); // first build, or a secret that can no longer be decrypted (rotated ENCRYPTION_KEY)
+  if (row) console.warn(`[CertBroker] ${identityName(instance.containerName)}: secret unreadable (ENCRYPTION_KEY changed?) — rotated; the Dispatcher must be recreated (done automatically)`);
   const data = { tokenHash: hashSecret(secret), secretEnc: encrypt(secret) };
   const saved = row
     ? await prisma.certConsumer.update({ where: { id: row.id }, data, select: { id: true } })
@@ -47,4 +53,18 @@ export async function dispatcherEnv(instance: { id: string; containerName: strin
     console.error(`[CertBroker] ${instance.containerName}: identity not set up:`, (error as Error).message);
     return [];
   }
+}
+
+/**
+ * Lot C2 — the identity as the Dispatcher's container should hold it: the hash of the CURRENT secret
+ * (compared to the label of the running container — a rotated secret means a recreate is required),
+ * whether it is revoked, its last refused call. Read only: never creates nor rotates anything.
+ */
+export async function identityState(instanceId: string): Promise<BrokerIdentityState> {
+  const row = await prisma.certConsumer.findUnique({ where: { instanceId }, select: { secretEnc: true, revokedAt: true, lastAuthFailureAt: true, lastAuthFailure: true } });
+  if (!row) return { state: 'none', secretHash: null, lastAuthFailureAt: null, lastAuthFailure: null };
+  const failure = { lastAuthFailureAt: row.lastAuthFailureAt, lastAuthFailure: row.lastAuthFailure };
+  if (row.revokedAt) return { state: 'revoked', secretHash: null, ...failure };
+  const secret = readSecret(row.secretEnc);
+  return secret ? { state: 'ok', secretHash: brokerSecretHash(secret), ...failure } : { state: 'unreadable', secretHash: null, ...failure };
 }

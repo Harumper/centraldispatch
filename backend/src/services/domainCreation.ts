@@ -12,6 +12,7 @@ import dnsService from './dnsService.js';
 import traefikService from './traefikService.js';
 import { resolveCertMode } from './acme/certMode.js';
 import { validateDirectIssuance } from './acme/directIssuance.js';
+import { masterSideConflict } from './traefik/dispatcherTls/http01Guard.js';
 
 /** Pure local suffixes cannot obtain a publicly trusted certificate: steer to split-DNS. */
 export const LOCAL_SUFFIX_WARNING =
@@ -74,6 +75,9 @@ export async function createDomainWithSetup(input: CreateDomainInput, userId: st
   // L3: direct issuance only for a public DNS_WILDCARD domain, with an existing active credential.
   const direct = await validateDirectIssuance(acmeCredentialId, { certMode: mode.certMode, isLocal: isLocalDomain });
   if (!direct.ok) return { ok: false as const, error: direct.error };
+  // Lot C2: a per-host domain must not give the Master an HTTP-01 resolver over its Dispatchers' own HTTP-01
+  const http01Clash = await masterSideConflict({ traefikId: traefikId ?? null, certMode: mode.certMode, tlsTermination: 'MASTER' });
+  if (http01Clash) return { ok: false as const, error: http01Clash };
 
   const domain = await prisma.domain.create({
     data: {

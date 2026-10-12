@@ -226,13 +226,18 @@ function generateHttpRoute(
     }
   }
 
-  // Build and attach middlewares
+  // Lot C2 — a handover in progress: the Master still sends this domain as plain HTTP (the router
+  // above) while this Dispatcher already ends its TLS on its own :443 (gets / serves its certificate).
+  const handoverTls = isInternalDispatcher && route.tlsEnabled && domain.certificateType !== 'NONE' && terminatesAtDispatcher(instance, domain);
+  if (handoverTls) config.http.routers[`${routerName}-tls`] = { rule, service: serviceName, entryPoints: tlsEntryPoints, priority: route.priority || 0, tls: dispatcherRouterTls(domain) };
+
+  // Build and attach middlewares (the same to the handover's TLS router)
   const routeMiddlewares = buildRouteMiddlewares(config.http, route, routerName, middlewarePresets);
-  if (routeMiddlewares.length > 0) {
-    config.http.routers[routerName].middlewares = routeMiddlewares;
+  for (const name of [routerName, ...(handoverTls ? [`${routerName}-tls`] : [])]) {
+    if (routeMiddlewares.length > 0) config.http.routers[name].middlewares = [...routeMiddlewares];
+    // Split-DNS S3: LAN-only domain → shared lan-only ipAllowList, appended last
+    applyLanOnly(config.http, name, domain, lanOnly);
   }
-  // Split-DNS S3: LAN-only domain → shared lan-only ipAllowList, appended last
-  applyLanOnly(config.http, routerName, domain, lanOnly);
 
   // Build and attach service config
   config.http.services[serviceName] = buildServiceConfig(route);

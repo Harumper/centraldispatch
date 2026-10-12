@@ -27,6 +27,7 @@ const EE_MIGRATIONS = [
   '20261024000000_agent_backend_certs',
   '20261025000000_agent_rotation_updates',
   '20261026000000_ha_standby_hosts',
+  '20261028000001_c2_broker_auth_failures',
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;

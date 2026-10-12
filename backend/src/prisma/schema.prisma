@@ -265,6 +265,9 @@ model Domain {
   tlsTermination  TlsTermination  @default(MASTER)
   /// Lot 5, DISPATCHER termination: ISOLATED = the key is born on the Dispatcher; CENTRAL = CD issues and materializes it.
   dispatcherCustody CertCustody   @default(ISOLATED)
+  /// Lot C2: where TLS ACTUALLY ends now (the Master's side follows it). `tlsTermination` is the wish;
+  /// the handover (dispatcherTls/handover.ts) moves this one only once the new terminator holds the certificate.
+  tlsTerminationActive TlsTermination @default(MASTER)
 
   // Additional wildcard SANs for multi-level subdomains (e.g., ["*.api.example.com", "*.dev.example.com"])
   wildcardSans    String[]        @default([])
@@ -750,6 +753,9 @@ model CertConsumer {
   agentPlatform      String?
   agentTargetVersion String?
   agentUpdateError   String?
+  /// Lot C2: the last refused call of a known consumer (wrong secret — a rotated identity — or revoked), for status.
+  lastAuthFailureAt  DateTime?
+  lastAuthFailure    String?
   agentRegistrations AgentRegistration[]
   agentDeployments   AgentDeployment[]
   /// Étape 5 (ee/masterHa): this agent runs on a STANDBY host of a Master (data-plane mirror).

@@ -10,7 +10,7 @@
 import prisma from '../../../config/database.js';
 import { certBrokerHooks } from '../../../eeRegistry.js';
 import { API_ALIAS } from '../../certSocle/master/fileTls.js';
-import { ensureAcmeChannel } from '../../certSocle/master/acmeChannel.js';
+import { ensureApiChannel } from '../../certSocle/master/acmeChannel.js';
 import { terminatingDomains, usesBroker, type TerminationDomain } from './termination.js';
 import { dispatcherCaPath } from './dispatcherPaths.js';
 
@@ -36,7 +36,7 @@ export async function dispatcherEnv(instance: EnvInstance): Promise<string[]> {
 
 /** The Dispatcher ↔ API network its broker calls ride on — only while one of its domains uses the broker. */
 export async function ensureDispatcherChannel(instance: EnvInstance): Promise<boolean> {
-  return brokerDomains(instance).length ? ensureAcmeChannel(instance) : false;
+  return brokerDomains(instance).length ? ensureApiChannel(instance) : false; // lot C2: the broker is in the API
 }
 
 /** After a (re)deploy / config apply of an internal dispatcher (a recreated container loses its extra networks). */

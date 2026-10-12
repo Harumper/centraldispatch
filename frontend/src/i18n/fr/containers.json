@@ -195,6 +195,7 @@
     "changed": "Modifié :",
     "reasonStatic": "configuration statique (traefik.yml)",
     "reasonEnv": "identifiant ACME injecté dans le conteneur",
+    "reasonBroker": "identité brokeur renouvelée (le secret détenu par le conteneur ne vaut plus)",
     "action": "Recréer maintenant",
     "legacyHint": "Détecté par la date du fichier généré, plus récente que le démarrage du conteneur (conteneur créé avant le suivi des changements)."
   },

@@ -12,7 +12,7 @@ import grantRoutes from './grantRoutes.js';
 import certConsumerRoutes from './certBroker/consumerAdminRoutes.js';
 import certBrokerRoutes from './certBroker/brokerRoutes.js';
 import { startBrokerBackground } from './certBroker/brokerBackground.js';
-import { dispatcherEnv } from './certBroker/dispatcherIdentity.js';
+import { dispatcherEnv, identityState } from './certBroker/dispatcherIdentity.js';
 import edgeMetricsRoute from './edgeMetricsRoute.js';
 import { clientGate } from './clientGate.js';
 import { clientAcmeLogs } from './acmeLogFilter.js';
@@ -26,7 +26,7 @@ router.use('/', certConsumerRoutes); // lot 4: the broker consumers (admin)
 export const publicRoutes = [{ prefix: '/cert-broker', router: certBrokerRoutes }];
 export const startBackground = startBrokerBackground;
 /** Lot 5: a Dispatcher terminating TLS gets its certificates over DNS-01 through the broker. */
-export const certBroker: CertBrokerHooks = { dispatcherEnv };
+export const certBroker: CertBrokerHooks = { dispatcherEnv, identityState };
 
 export const protectedMounts = [{ prefix: '/api/traefik', router: edgeMetricsRoute }];
 

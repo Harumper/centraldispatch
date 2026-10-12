@@ -92,6 +92,19 @@ export async function buildDnsPort(opts: LocateOptions = {}): Promise<Dns01Port>
  * persisted before the provider call), withdraw only THAT consumer's value. Never another
  * consumer's TXT, never the socle's.
  */
+export class ChallengeConflictError extends Error {}
+
+/**
+ * Lot C2 — a consumer's TXT left behind (its ACME client died between present and cleanup): withdrawn
+ * row by row like the socle's orphans — a credential gone or inactive forgets it, a transient provider
+ * error keeps it for the next run (before: a credential gone made the purge fail on it forever).
+ */
+export async function purgeConsumerOrphans(olderThanMs: number, now: Date = new Date()): Promise<number> {
+  const rows = await prisma.acmeChallengeRecord.findMany({ where: { consumerId: { not: null }, credentialId: { not: null }, fqdn: { not: null }, createdAt: { lt: new Date(now.getTime() - olderThanMs) } } });
+  for (const row of rows) await cleanupRow(row);
+  return rows.length;
+}
+
 export interface BrokerTxt {
   locate(identifier: string): Promise<TxtTarget>;
   present(target: TxtTarget, value: string, consumerId: string): Promise<void>;
@@ -103,8 +116,17 @@ export async function buildBrokerTxt(): Promise<BrokerTxt> {
   return {
     locate: port.locate,
     async present(target, value, consumerId) {
-      await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId, consumerId } });
-      await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
+      // Lot C2: an ACME client retrying with the same key authorization (value @unique) was a 500 — the
+      // same consumer's value is presented again (idempotent), another consumer's is a conflict.
+      const existing = await prisma.acmeChallengeRecord.findUnique({ where: { value } });
+      if (existing && existing.consumerId !== consumerId) throw new ChallengeConflictError('this challenge value is already presented by another consumer');
+      if (!existing) await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId, consumerId } });
+      try {
+        await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
+      } catch (e) {
+        if (!existing) throw e; // a retry: the TXT may already be there from the first call
+        console.warn(`[CertBroker] ${target.fqdn}: TXT re-present failed (${(e as Error).message}) — kept the first one`);
+      }
     },
     async withdraw(value, consumerId) {
       const rows = await prisma.acmeChallengeRecord.findMany({ where: { value, consumerId } });
