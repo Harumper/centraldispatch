@@ -14,6 +14,7 @@ import { masterFilesPreflight, type Preflight } from './preflight.js';
 import { ensureAcmeChannel } from './acmeChannel.js';
 import { engineLocal } from '../../certManager/role.js';
 import { certManagerState, enqueueCertJob, waitForJob } from '../../certManager/certJobs.js';
+import { refreshSettings } from '../../appSettingsService.js';
 
 export type Emit = (line: string) => void;
 export interface SwitchRefusal { code: 'STAGING_REFUSED' | 'PREFLIGHT_FAILED' | 'CERT_MANAGER_DOWN' | 'HA_ACTIVE' | 'ALREADY'; refused: string; preflight?: Preflight }
@@ -66,16 +67,34 @@ async function recreate(m: { id: string; name: string }, emit: Emit) {
   await recreateInstanceWithProgress(m.id, (step, status, message) => emit(`${m.name} ${step} ${status}: ${message}`));
 }
 
-/** → CD_FILES: tls.yml in place BEFORE the routers lose their resolver; `recreate` applies the static change (the UI does, the CLI says it). */
-export async function enableMaster(o: { recreate: boolean; emit: Emit; requestedBy: string }): Promise<void> {
-  await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource: 'CD_FILES' } });
+/** Lot B+C — the TLS source written: this process's settings cache follows at once (another process reads it fresh: driftCompute). */
+async function setSource(masterTlsSource: 'CD_FILES' | 'TRAEFIK_ACME'): Promise<void> {
+  await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource } });
+  await refreshSettings().catch((e) => console.error('[certs-master] settings cache not refreshed:', (e as Error).message));
+}
+
+/** Lot B — a Master that should have been recreated but has no container: never a silent success. */
+export class MasterNotDeployedError extends Error {}
+
+/**
+ * → CD_FILES: tls.yml in place BEFORE the routers lose their resolver; the Master is then recreated to
+ * apply the static change (resolvers, credentials, /letsencrypt gone). Lot B: always — the CLI too —
+ * unless explicitly not (`recreate: false`: said as NOT recreated); a Master without a container is an
+ * error (its config IS regenerated: deploy it), not « done ».
+ */
+export async function enableMaster(o: { recreate: boolean; emit: Emit; requestedBy: string }): Promise<{ recreated: string[] }> {
+  await setSource('CD_FILES');
   await syncTlsNow(o.requestedBy);
+  const recreated: string[] = []; const missing: string[] = [];
   for (const m of await masters()) {
     await ensureAcmeChannel(m);
     await traefikService.generateConfig(m.id); // tls.yml first, then generated.yml (routers), then traefik.yml
-    if (o.recreate && await findContainerByName(m.containerName)) { await recreate(m, o.emit); o.emit(`${m.name}: recreated on CD_FILES`); continue; }
-    o.emit(`${m.name}: config regenerated (CD_FILES) — the running Master already serves it; RECREATE it to apply the static change (resolvers, credentials, /letsencrypt).`);
+    if (!o.recreate) { o.emit(`${m.name}: config regenerated (CD_FILES) — NOT recreated (asked): the running Master keeps its old static config until it is recreated`); continue; }
+    if (!(await findContainerByName(m.containerName))) { missing.push(`${m.name} (${m.containerName})`); continue; }
+    await recreate(m, o.emit); recreated.push(m.name); o.emit(`${m.name}: recreated on CD_FILES`);
   }
+  if (missing.length) throw new MasterNotDeployedError(`config regenerated for CD_FILES, but no container to recreate for: ${missing.join(', ')} — deploy it to apply`);
+  return { recreated };
 }
 
 /**
@@ -85,7 +104,7 @@ export async function enableMaster(o: { recreate: boolean; emit: Emit; requested
  * without tls.yml — the old acme.json, left in place, serves from then on.
  */
 export async function disableMaster(o: { emit: Emit; requestedBy: string }): Promise<void> {
-  await prisma.appSettings.update({ where: { id: 'default' }, data: { masterTlsSource: 'TRAEFIK_ACME' } });
+  await setSource('TRAEFIK_ACME');
   for (const m of await masters()) await traefikService.generateConfig(m.id);
   for (const m of await masters()) {
     if (!(await findContainerByName(m.containerName))) continue; // not deployed: nothing served, nothing to keep

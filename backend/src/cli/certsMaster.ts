@@ -7,7 +7,8 @@
  *   import [--from f.json…] [--apply]   import acme*.json WITHOUT re-issuing (dry run by default)
  *   issue-missing [--max N] [--allow-staging]   issue what no certificate covers yet (refused from
  *                                  Let's Encrypt staging where production is expected, lot C1)
- *   enable                         → CD_FILES, refused unless the preflight passes; then recreate the Master
+ *   enable [--no-recreate]         → CD_FILES, refused unless the preflight passes; then RECREATES the Master
+ *                                  (lot B: by default; --no-recreate says it was NOT recreated)
  *   disable                        → TRAEFIK_ACME (rollback: acme.json is never deleted) — recreates the Master
  *                                  itself; CD's files stay served until the new container runs (lot C1)
  *   cert-manager-recreate          replace the cd-certs container on its current spec (a reported drift)
@@ -67,7 +68,9 @@ export async function main(argv: string[]): Promise<number> {
   if (cmd === 'enable') {
     const r = await enableRefusal();
     if (r) { print(r.code === 'CERT_MANAGER_DOWN' ? { refused: r.refused } : { ...r.preflight, refused: r.code === 'STAGING_REFUSED' ? PREFLIGHT_REFUSED : r.refused }); return 2; }
-    await enableMaster({ recreate: false, emit, requestedBy: 'cli' });
+    const noRecreate = flag(args, '--no-recreate');
+    const { recreated } = await enableMaster({ recreate: !noRecreate, emit, requestedBy: 'cli' }); // lot B: a Master without a container throws (exit 1, said)
+    emit(noRecreate ? 'CD_FILES set, configs regenerated — Masters NOT recreated (--no-recreate): recreate them to apply' : `CD_FILES set, recreated: ${recreated.join(', ') || 'none'}`);
     return 0;
   }
   if (cmd === 'disable') {
@@ -76,7 +79,7 @@ export async function main(argv: string[]): Promise<number> {
     await disableMaster({ emit, requestedBy: 'cli' }); return 0;
   }
   if (cmd === 'cert-manager-recreate') { await recreateCertManager(); return 0; }
-  console.error('usage: certsMaster status | import [--from f…] [--apply] | issue-missing [--max N] | enable | disable | cert-manager-recreate');
+  console.error('usage: certsMaster status | import [--from f…] [--apply] | issue-missing [--max N] | enable [--no-recreate] | disable | cert-manager-recreate');
   return 1;
 }
 

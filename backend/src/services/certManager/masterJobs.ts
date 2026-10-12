@@ -28,8 +28,8 @@ async function execute(job: CertJob): Promise<unknown> {
   if (job.kind === 'MASTER_ENABLE') {
     const r = await enableRefusal({ refuseIfAlready: true });
     if (r) throw new Error(r.refused);
-    await enableMaster({ recreate: true, emit, requestedBy: by });
-    return { steps };
+    const { recreated } = await enableMaster({ recreate: true, emit, requestedBy: by }); // lot B: a Master without a container throws — the job FAILS with why
+    return { steps, recreated };
   }
   if (job.kind === 'MASTER_DISABLE') {
     const r = await disableRefusal({ refuseIfAlready: true });

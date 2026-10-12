@@ -8,7 +8,6 @@ import fs from 'fs/promises';
 import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { CONFIG_BASE_PATH } from './dockerClient.js';
-import { getSettings } from '../appSettingsService.js';
 import { evaluateStaticDrift, envFingerprint, hashText, type StaticDrift } from './staticDrift.js';
 import { loadExtraCredentials } from './extraCredentials.js';
 import { certBrokerHooks } from '../../eeRegistry.js';
@@ -21,7 +20,10 @@ export async function computeStaticDrift(instance: { id: string; role: string; p
   const [content, stat, settings, withEps] = await Promise.all([
     fs.readFile(staticPath, 'utf-8').catch(() => null),
     fs.stat(staticPath).catch(() => null),
-    getSettings().catch(() => null),
+    // Lot C: read FRESH, never the settings cache — a TLS source switch (masterSwitch, possibly the CLI in
+    // another process) would otherwise leave this computing the OLD mode: the Master « needs » its ACME
+    // credential back, and the drift loops on credential-env after every recreate.
+    Promise.resolve().then(() => prisma.appSettings.findUnique({ where: { id: 'default' } })).catch(() => null), // unreadable settings never fail the drift (as before)
     prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true, acmeCredentialId: true, acmeCredential: { select: { provider: true } } } }, children: { select: { wafEnabled: true, domains: { select: { certMode: true, acmeCredentialId: true, acmeCredential: { select: { provider: true } }, tlsTermination: true, tlsTerminationActive: true, certificateType: true } } } } } }),
   ]);
   const ovhCredential = settings?.acmeCredentialId ? await prisma.dnsCredential.findUnique({ where: { id: settings.acmeCredentialId } }).catch(() => null) : null;
