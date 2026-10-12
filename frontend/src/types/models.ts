@@ -172,6 +172,8 @@ export interface Domain {
   certificateType: CertificateType;
   certMode?: CertMode;
   tlsTermination?: TlsTermination;
+  /** Lot C2: where TLS ACTUALLY ends now (`tlsTermination` is the wish) — a handover while they differ. */
+  tlsTerminationActive?: TlsTermination;
   dispatcherCustody?: CertCustody;
   wildcardSans: string[];
   dynHost?: DynHostConfig | null;

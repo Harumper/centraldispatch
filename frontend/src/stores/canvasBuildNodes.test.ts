@@ -200,3 +200,10 @@ describe('option B: no colour per family', () => {
   });
 });
 
+describe('UI-3a — the cert layer\'s fields reach the domain block', () => {
+  it('tlsTermination (wish), tlsTerminationActive (now) and dispatcherCustody are propagated', async () => {
+    const d = { ...domain, tlsTermination: 'DISPATCHER', tlsTerminationActive: 'MASTER', dispatcherCustody: 'ISOLATED' } as unknown as Domain;
+    const { nodes } = await buildCanvasFromApi([master, protectedDispatcher], [d], [], null, 'global', true);
+    expect(nodes.find(n => n.id === 'domain-d1')!.data).toMatchObject({ tlsTermination: 'DISPATCHER', tlsTerminationActive: 'MASTER', dispatcherCustody: 'ISOLATED' });
+  });
+});

@@ -286,6 +286,8 @@ function buildGlobalView(
         // Lot 1 canvas: state the API already sends — S4 local check, route count (0 = inert domain)
         localCheckStatus: domain.localCheckStatus ?? null, localCheckedAt: domain.localCheckedAt ?? null,
         certCheckStatus: domain.certCheckStatus ?? null, certNotAfter: domain.certNotAfter ?? null, certError: domain.certError ?? null,
+        // UI-3a cert layer: where TLS ends (wish / now) and who holds the key — read by the layer, never probed
+        tlsTermination: domain.tlsTermination ?? null, tlsTerminationActive: domain.tlsTerminationActive ?? null, dispatcherCustody: domain.dispatcherCustody ?? null,
         routeCount: domain._count?.routes ?? domain.routes?.length ?? 0,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
         // Domain popover: the Traefik series of this domain (same descriptor as its edge).

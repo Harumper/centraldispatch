@@ -28,4 +28,11 @@ describe('CanvasLegend', () => {
     await userEvent.click(screen.getByRole('button', { name: 'canvas:legendClose' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+  it('UI-3a: the cert layer\'s marks are explained only while the layer is on', () => {
+    const { rerender } = render(<ReactFlowProvider><CanvasLegend open onClose={() => {}} /></ReactFlowProvider>);
+    expect(screen.queryByTestId('legend-cert-layer')).toBeNull();
+    rerender(<ReactFlowProvider><CanvasLegend open onClose={() => {}} certLayer /></ReactFlowProvider>);
+    expect(screen.getByTestId('legend-cert-layer')).toHaveTextContent('canvas:certLayer.legend.central');
+    expect(screen.getByTestId('legend-cert-layer')).toHaveTextContent('canvas:certLayer.legend.isolated');
+  });
 });

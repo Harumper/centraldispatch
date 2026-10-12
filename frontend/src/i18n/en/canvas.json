@@ -149,5 +149,33 @@
     "master": "Master",
     "instance": "Container",
     "outOfScope": "Outside your perimeter"
+  },
+  "certLayer": {
+    "toggle": "Cert layer",
+    "toggleTitle": "Show who holds the key, where TLS ends, handovers and failing renewals",
+    "key": {
+      "CD": "Key: CD",
+      "MASTER_ACME": "Key: Master",
+      "DISPATCHER": "Key: Dispatcher"
+    },
+    "keyTitle": {
+      "CD": "Key held by CentralDispatch (encrypted), certificate issued by the cert-manager",
+      "MASTER_ACME": "Key in the Master's acme.json (issued by Traefik)",
+      "DISPATCHER": "Key isolated on the Dispatcher: it never transits through CentralDispatch"
+    },
+    "terminates": {
+      "MASTER": "TLS: Master",
+      "DISPATCHER": "TLS: Dispatcher"
+    },
+    "handover": "Handover in progress",
+    "handoverTitle": "Wanted: {{wish}} — TLS still ends on {{active}} (waiting for the certificate)",
+    "renewalFailing": "Renewal failing",
+    "legendTitle": "Cert layer",
+    "legend": {
+      "central": "Key held by CentralDispatch (central, encrypted)",
+      "isolated": "Key isolated (Master via acme.json, or Dispatcher)",
+      "handover": "Termination handover in progress",
+      "failing": "Renewal failing"
+    }
   }
 }

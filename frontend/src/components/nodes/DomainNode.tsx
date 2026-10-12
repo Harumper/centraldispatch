@@ -12,6 +12,8 @@ import {
 import clsx from 'clsx';
 import type { CertificateType, CertMode, LocalCheckStatus, CertCheckStatus } from '../../types/models';
 import { SslBadge, LocalCheckNodeBadge, NoRouteBadge, CertStateBadge } from './nodeBadges';
+import CertLayerMarks from './CertLayerMarks';
+import type { Termination } from '../../lib/certLayer';
 
 interface DomainNodeRoute {
   id?: string;
@@ -22,7 +24,12 @@ interface DomainNodeRoute {
 }
 
 interface DomainNodeData {
+  id: string;
   name: string;
+  /** UI-3a cert layer: the domain payload's own fields (the node spreads the domain). */
+  tlsTermination?: Termination | null;
+  tlsTerminationActive?: Termination | null;
+  dispatcherCustody?: 'CENTRAL' | 'ISOLATED' | null;
   /** Lot 1 canvas: state already in the domain payload (A1 certMode, S4 check). */
   certMode?: CertMode | null;
   localCheckStatus?: LocalCheckStatus | null;
@@ -86,6 +93,8 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
           <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
           <NoRouteBadge routeCount={routeCount} />
         </div>
+
+        <CertLayerMarks domain={data} />
 
         {/* Routes summary - clickable to expand */}
         {routeCount > 0 && (

@@ -12,7 +12,7 @@ import { Panel } from 'reactflow';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { EDGE_HEALTHY_COLOR, EDGE_DOWN_COLOR, EDGE_UNKNOWN_COLOR } from '../../stores/canvasEdgeState';
 
-interface Props { open: boolean; onClose: () => void }
+interface Props { open: boolean; onClose: () => void; /** UI-3a: explain the certificate layer's marks while it is on. */ certLayer?: boolean }
 
 const NODE_STATES: Array<{ key: string; swatch: string }> = [
   { key: 'wafRunning', swatch: 'bg-amber-500/30 border border-amber-500' },
@@ -28,7 +28,14 @@ const NODE_STATES: Array<{ key: string; swatch: string }> = [
   { key: 'notAssigned', swatch: 'border border-yellow-400' },
 ];
 
-export default function CanvasLegend({ open, onClose }: Props) {
+const CERT_LAYER: Array<{ key: string; swatch: string }> = [
+  { key: 'central', swatch: 'bg-primary-500/30 border border-primary-400' },
+  { key: 'isolated', swatch: 'bg-purple-500/30 border border-purple-400' },
+  { key: 'handover', swatch: 'bg-cyan-500/30 border border-cyan-400' },
+  { key: 'failing', swatch: 'bg-red-500/30 border border-red-400' },
+];
+
+export default function CanvasLegend({ open, onClose, certLayer = false }: Props) {
   const { t } = useTranslation(['canvas']);
   if (!open) return null;
   return (
@@ -57,6 +64,16 @@ export default function CanvasLegend({ open, onClose }: Props) {
             </li>
           ))}
         </ul>
+        {certLayer && (
+          <div data-testid="legend-cert-layer">
+            <p className="text-xs font-medium text-content-secondary mb-2 mt-3 pt-3 border-t border-border">{t('canvas:certLayer.legendTitle')}</p>
+            <ul className="space-y-1.5 text-xs">
+              {CERT_LAYER.map(({ key, swatch }) => (
+                <li key={key} className="flex items-center gap-2"><span className={`inline-block w-4 h-3 rounded ${swatch}`} /><span className="text-content-secondary">{t(`canvas:certLayer.legend.${key}`)}</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </Panel>
   );

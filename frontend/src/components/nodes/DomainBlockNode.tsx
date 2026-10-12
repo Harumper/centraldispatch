@@ -6,6 +6,8 @@ import { GlobeAltIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import type { CertMode, LocalCheckStatus, CertCheckStatus } from '../../types/models';
 import { SslBadge, LocalCheckNodeBadge, NoRouteBadge, CertStateBadge } from './nodeBadges';
+import CertLayerMarks from './CertLayerMarks';
+import type { Termination } from '../../lib/certLayer';
 
 interface DomainBlockData {
   id: string;
@@ -20,6 +22,10 @@ interface DomainBlockData {
   certCheckStatus?: CertCheckStatus | null;
   certNotAfter?: string | null;
   certError?: string | null;
+  /** UI-3a cert layer. */
+  tlsTermination?: Termination | null;
+  tlsTerminationActive?: Termination | null;
+  dispatcherCustody?: 'CENTRAL' | 'ISOLATED' | null;
   routeCount?: number;
   serviceCount: number;
   onlineCount: number;
@@ -61,6 +67,8 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
           <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
           <NoRouteBadge routeCount={data.routeCount} />
         </div>
+
+        <CertLayerMarks domain={data} />
 
         {/* Service count */}
         <div className="flex items-center justify-between">

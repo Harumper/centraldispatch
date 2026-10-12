@@ -2,7 +2,7 @@
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Panel } from 'reactflow';
-import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, KeyIcon } from '@heroicons/react/24/outline';
 import type { Domain } from '../../types/models';
 
 interface PendingChangesData {
@@ -26,6 +26,9 @@ interface CanvasToolbarProps {
   onRefresh: () => void;
   legendOpen: boolean;
   onToggleLegend: () => void;
+  /** UI-3a: the certificate layer (key location, termination, handover, failing renewal). */
+  certLayerOn: boolean;
+  onToggleCertLayer: () => void;
 }
 
 export default function CanvasToolbar({
@@ -39,6 +42,8 @@ export default function CanvasToolbar({
   onRefresh,
   legendOpen,
   onToggleLegend,
+  certLayerOn,
+  onToggleCertLayer,
 }: CanvasToolbarProps) {
   const { t } = useTranslation(['canvas']);
 
@@ -102,6 +107,17 @@ export default function CanvasToolbar({
           className="p-2 bg-surface-secondary rounded-lg border border-border hover:bg-surface-tertiary transition-colors"
         >
           <ArrowPathIcon className="h-5 w-5 text-content-secondary" />
+        </button>
+        <button
+          type="button"
+          onClick={onToggleCertLayer}
+          aria-pressed={certLayerOn}
+          title={t('canvas:certLayer.toggleTitle')}
+          data-testid="cert-layer-toggle"
+          className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-colors text-xs ${certLayerOn ? 'bg-primary-500/20 border-primary-500/40 text-primary-300' : 'bg-surface-secondary border-border text-content-secondary hover:bg-surface-tertiary'}`}
+        >
+          <KeyIcon className="h-4 w-4" />
+          {t('canvas:certLayer.toggle')}
         </button>
         <button
           type="button"

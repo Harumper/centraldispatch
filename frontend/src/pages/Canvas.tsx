@@ -43,6 +43,7 @@ import type { WafStatusData } from '../hooks/useWafStatus';
 import type { InstanceVersionInfo } from '../types/models';
 import SilhouetteNode from '../components/nodes/SilhouetteNode';
 import { useAuthStore } from '../stores/authStore';
+import { CertLayerContext, useCertLayerState } from './canvas/certLayer';
 
 const nodeTypes = {
   traefikNode: TraefikNode,
@@ -81,6 +82,7 @@ export default function Canvas() {
   const queryClient = useQueryClient();
 
   const [legendOpen, setLegendOpen] = useState(false);
+  const certLayer = useCertLayerState(); // UI-3a: the certificate layer (toolbar toggle; read by the domain blocks)
   // Interactive canvas (A1): single click → a draggable detail window next to the element (container
   // stats, domain / service details, edge flow). Several at once (max 3), Esc closes the last one.
   const win = useCanvasWindows();
@@ -146,6 +148,7 @@ export default function Canvas() {
 
   return (
     <div className="h-screen w-full relative" ref={win.containerRef} data-tour="canvas">
+      <CertLayerContext.Provider value={certLayer.layer}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -181,9 +184,12 @@ export default function Canvas() {
           onRefresh={handleRefresh}
           legendOpen={legendOpen}
           onToggleLegend={() => setLegendOpen(o => !o)}
+          certLayerOn={certLayer.layer.on}
+          onToggleCertLayer={certLayer.toggle}
         />
-        <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
+        <CanvasLegend open={legendOpen} onClose={() => setLegendOpen(false)} certLayer={certLayer.layer.on} />
       </ReactFlow>
+      </CertLayerContext.Provider>
       <CanvasWindowsContext.Provider value={win}>
         <CanvasLeaderLines />
         {win.windows.map((w) => {
