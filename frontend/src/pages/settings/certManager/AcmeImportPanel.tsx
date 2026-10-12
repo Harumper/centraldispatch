@@ -20,7 +20,7 @@ function Counts({ r }: { r: ImportSummary }) {
     <div className="text-sm space-y-1" data-testid={r.applied ? 'import-result' : 'import-preview'}>
       <p className="text-content-primary">{t(r.applied ? 'import.imported' : 'import.wouldImport', { count: r.imported.length })} · {t('import.skipped', { count: r.skipped.length })}</p>
       {r.files.length === 0 && <p className="text-xs text-content-muted">{t('import.noFile')}</p>}
-      {r.skipped.slice(0, 5).map((s) => <p key={s.what} className="text-xs text-content-muted break-all">{s.what} — {s.reason}</p>)}
+      {r.skipped.slice(0, 5).map((s) => <p key={s.what} className="text-xs text-content-muted [overflow-wrap:anywhere]">{s.what} — {s.reason}</p>)}
       {r.inRenewalWindow.length > 0 && <p className="text-xs text-yellow-300">{t('import.inRenewalWindow', { count: r.inRenewalWindow.length })}</p>}
       {r.directoryMismatch && <p className="text-xs text-red-300 break-words">{r.directoryMismatch}</p>}
     </div>

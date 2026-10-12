@@ -60,7 +60,7 @@ export default function MasterTlsPanel() {
               onConfirm={() => { setConfirming(false); job.start(direction === 'enable' ? masterTlsApi.enable : masterTlsApi.disable); }} />
           )}
           <JobStatus job={job.job ?? data.lastJob ?? undefined} refusal={job.refusal} />
-          {steps && steps.length > 0 && <ul className="text-xs text-content-muted space-y-0.5 break-all" data-testid="switch-steps">{steps.map((s) => <li key={s}>{s}</li>)}</ul>}
+          {steps && steps.length > 0 && <ul className="text-xs text-content-muted space-y-0.5 [overflow-wrap:anywhere]" data-testid="switch-steps">{steps.map((s) => <li key={s}>{s}</li>)}</ul>}
           <AcmeImportPanel />
         </div>
       )}

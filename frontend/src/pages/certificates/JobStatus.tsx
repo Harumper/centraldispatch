@@ -13,7 +13,7 @@ export default function JobStatus({ job, refusal }: { job?: CertJob; refusal?: s
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-xs" data-testid="job-status">
       <span className={clsx('px-2 py-1 rounded', JOB_STATUS_CLASS[job.status])}>{t(`jobs.status.${job.status}`)}</span>
-      {job.status === 'FAILED' && job.error && <span className="text-red-300 break-all">{job.error}</span>}
+      {job.status === 'FAILED' && job.error && <span className="text-red-300 [overflow-wrap:anywhere]">{job.error}</span>}
     </span>
   );
 }

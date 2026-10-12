@@ -18,7 +18,7 @@ import FailingBanner from './FailingBanner';
 import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
-const select = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
+const select = 'max-w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
 
 export default function Certificates() {
   const { t } = useTranslation(['certificates', 'common']);
@@ -62,17 +62,17 @@ export default function Certificates() {
       {certs && certs.length === 0 && <p className="text-content-muted text-sm" data-testid="cert-inventory-empty">{t('empty')}</p>}
       {certs && certs.length > 0 && (
         <div className="overflow-x-auto bg-surface-secondary rounded-xl border border-border">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-full text-sm">
             <thead>
               <tr className="text-left text-content-muted border-b border-border">
-                {['names', 'expires', 'state', 'key', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium">{t(`col.${c}`)}</th>)}
+                {['names', 'expires', 'state', 'key', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`col.${c}`)}</th>)}
                 <th className="py-3 px-4"><span className="sr-only">{t('actions.label')}</span></th>
               </tr>
             </thead>
             <tbody>
               {certs.map((c) => (
                 <tr key={c.id} className="border-b border-border/50 align-top hover:bg-surface-tertiary/40" data-testid="cert-inventory-row">
-                  <td className="py-3 px-4 break-all"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300">{c.names.join(', ')}</Link></td>
+                  <td className="py-3 px-4 min-w-[12rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300">{c.names.join(', ')}</Link></td>
                   <td className="py-3 px-4"><ExpiryBadge cert={c} /></td>
                   <td className="py-3 px-4"><StateBadge state={c.state} /></td>
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>

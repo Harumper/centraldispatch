@@ -15,7 +15,7 @@ export default function FailingBanner({ status, onShow }: { status: CertManagerS
       <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0" />
       <div className="flex-1 min-w-0 space-y-1 text-sm">
         <p className="text-red-200 font-medium">{t('failing.count', { count: failing.length })}</p>
-        {failing[0]?.lastError && <p className="text-xs text-red-300 break-all">{failing[0].names} — {failing[0].lastError}</p>}
+        {failing[0]?.lastError && <p className="text-xs text-red-300 [overflow-wrap:anywhere]">{failing[0].names} — {failing[0].lastError}</p>}
         {failing[0]?.nextAttemptAt && <p className="text-xs text-content-muted">{t('detail.nextAttempt', { at: formatDateTime(failing[0].nextAttemptAt) })}</p>}
       </div>
       <button type="button" onClick={onShow} className="px-3 py-1 text-sm bg-red-600 hover:bg-red-700 text-white rounded-lg">{t('failing.show')}</button>

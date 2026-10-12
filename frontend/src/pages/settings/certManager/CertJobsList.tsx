@@ -21,7 +21,7 @@ export default function CertJobsList({ jobs }: { jobs: CertJob[] }) {
             <span className="text-content-muted text-xs">{formatDateTime(j.createdAt)}</span>
             {seconds(j) !== null && <span className="text-content-muted text-xs">{t('certificates:jobs.took', { count: seconds(j)! })}</span>}
             {j.requestedBy && <span className="text-content-muted text-xs">{t('certificates:jobs.by', { who: j.requestedBy })}</span>}
-            {j.error && <span className="text-red-400 text-xs break-all">{j.error}</span>}
+            {j.error && <span className="text-red-400 text-xs [overflow-wrap:anywhere]">{j.error}</span>}
           </li>
         ))}
       </ul>

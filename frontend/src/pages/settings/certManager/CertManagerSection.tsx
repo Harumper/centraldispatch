@@ -46,7 +46,7 @@ export default function CertManagerSection() {
       {data?.state?.driftReason && (
         <div className="mb-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 flex flex-wrap items-center gap-3">
           <ExclamationTriangleIcon className="h-5 w-5 text-yellow-400" />
-          <span className="text-yellow-300 text-sm flex-1">{t('settings:certManager.drift')}</span>
+          <span className="text-yellow-300 text-sm flex-1 min-w-0">{t('settings:certManager.drift')}</span>
           <button onClick={() => recreate.mutate()} disabled={recreate.isPending}
             className="px-3 py-1 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg">{t('settings:certManager.recreate')}</button>
         </div>

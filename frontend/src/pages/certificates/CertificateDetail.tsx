@@ -18,7 +18,7 @@ import { ownerLabel } from './ownerLabel';
 import { FailurePanel, HistoryTable, RateLimits } from './CertificateDetailSections';
 import RenewButton from './RenewButton';
 
-const card = 'bg-surface-secondary rounded-xl p-6 border border-border space-y-3';
+const card = 'bg-surface-secondary rounded-xl p-4 sm:p-6 border border-border space-y-3 min-w-0';
 const h2 = 'text-lg font-semibold text-content-primary';
 
 export default function CertificateDetail() {
@@ -34,15 +34,15 @@ export default function CertificateDetail() {
   return (
     <div className="space-y-6">
       <Link to="/certificates" className="text-sm text-primary-400 hover:text-primary-300">← {t('title')}</Link>
-      <h1 className="text-2xl font-bold text-content-primary break-all">{cert.names.join(', ')}</h1>
+      <h1 className="text-2xl font-bold text-content-primary [overflow-wrap:anywhere]">{cert.names.join(', ')}</h1>
       <div className="flex flex-wrap items-center gap-2"><StateBadge state={cert.state} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></div>
       <FailurePanel cert={cert} />
       <section className={card}>
         <h2 className={h2}>{t('detail.identity')}</h2>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-sm">
           <dt className="text-content-muted">{t('col.owner')}</dt><dd className="text-content-primary">{ownerLabel(cert, t)}</dd>
           <dt className="text-content-muted">{t('col.mode')}</dt><dd className="text-content-primary">{cert.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</dd>
-          <dt className="text-content-muted">{t('detail.directory')}</dt><dd className="text-content-primary break-all">{cert.directory}</dd>
+          <dt className="text-content-muted">{t('detail.directory')}</dt><dd className="text-content-primary [overflow-wrap:anywhere] mb-2 sm:mb-0">{cert.directory}</dd>
           <dt className="text-content-muted">{t('detail.fingerprint')}</dt><dd className="text-content-primary font-mono text-xs break-all" data-testid="cert-fingerprint">{cert.fingerprint}</dd>
           <dt className="text-content-muted">{t('detail.validity')}</dt><dd className="text-content-primary">{new Date(cert.notBefore).toLocaleDateString()} → {new Date(cert.notAfter).toLocaleDateString()}</dd>
         </dl>
