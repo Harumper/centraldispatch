@@ -10,6 +10,7 @@ const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <di
 vi.mock('./settings/GeneralTab', () => stub('general'));
 vi.mock('./settings/AcmeSection', () => stub('acme'));
 vi.mock('./settings/certManager/CertManagerSection', () => stub('cert-manager'));
+vi.mock('./settings/certManager/MasterTlsPanel', () => stub('master-tls'));
 vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
 vi.mock('./settings/LocalZonesSection', () => stub('local-zones'));
 vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
@@ -30,9 +31,9 @@ vi.mock('../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <di
 const tab = (key: string) => screen.getByRole('button', { name: `settings:tabs.${key}` });
 
 describe('Settings composition', () => {
-  it('eight themed tabs in order; General has nothing but its own tab', () => {
+  it('nine themed tabs in order (night lot 3: + Advanced); General has nothing but its own tab', () => {
     render(<MemoryRouter><Settings /></MemoryRouter>);
-    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'data', 'account'].map(k => `settings:tabs.${k}`));
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'data', 'advanced', 'account'].map(k => `settings:tabs.${k}`));
     expect(screen.getByTestId('general')).toBeInTheDocument();
     expect(screen.queryByTestId('traefik-image')).toBeNull();
     expect(screen.queryByTestId('prometheus')).toBeNull();
@@ -45,6 +46,7 @@ describe('Settings composition', () => {
     expect(screen.getByTestId('acme')).toBeInTheDocument();
     expect(screen.getByTestId('cert-manager')).toBeInTheDocument();
     expect(screen.getByTestId('maintenance-certs')).toBeInTheDocument(); // Lot 4: sweep settings live with the certificates
+    expect(screen.queryByTestId('master-tls')).toBeNull(); // night lot 3: demoted to Advanced
     expect(screen.queryByTestId('dns-settings')).toBeNull();
     expect(screen.queryByTestId('maintenance-localDns')).toBeNull();
     expect(screen.queryByTestId('local-zones')).toBeNull();
@@ -87,12 +89,17 @@ describe('Settings composition', () => {
     features.delegation = false;
   });
 
-  it('lot UI-4c: the HA state (Pro) appears in Certificates only when the edition carries Master HA', async () => {
+  it('night lot 3: Advanced = the Master TLS source switch (demoted, still there) + the HA state (Pro) only when the edition carries Master HA', async () => {
     const user = userEvent.setup();
+    const first = render(<MemoryRouter><Settings /></MemoryRouter>);
+    await user.click(tab('advanced'));
+    expect(screen.getByTestId('master-tls')).toBeInTheDocument();
+    expect(screen.queryByTestId('ee-HaStatusSection')).toBeNull();
+    first.unmount();
     features.masterHa = true;
-    render(<MemoryRouter><Settings /></MemoryRouter>);
-    await user.click(tab('certificates'));
+    render(<MemoryRouter initialEntries={['/settings?tab=advanced']}><Settings /></MemoryRouter>);
     expect(await screen.findByTestId('ee-HaStatusSection')).toBeInTheDocument();
+    expect(screen.getByTestId('master-tls')).toBeInTheDocument();
     features.masterHa = false;
   });
 });

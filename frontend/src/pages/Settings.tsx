@@ -10,11 +10,12 @@ import {
   ServerStackIcon,
   UserIcon,
   ArrowTopRightOnSquareIcon,
-  KeyIcon, SignalIcon, LockClosedIcon,
+  KeyIcon, SignalIcon, LockClosedIcon, WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline';
 import GeneralTab from './settings/GeneralTab';
 import AcmeSection from './settings/AcmeSection';
 import CertManagerSection from './settings/certManager/CertManagerSection';
+import MasterTlsPanel from './settings/certManager/MasterTlsPanel';
 import ContainerUpdatesSection from './settings/ContainerUpdatesSection';
 import ImportExportSection from './settings/ImportExportSection';
 import SnapshotsSection from './settings/SnapshotsSection';
@@ -34,7 +35,7 @@ const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
 const CertConsumersSection = eeLazy('delegation', 'CertConsumersSection'); // lot UI-4a (Pro, DELEGATION_ENABLED)
 const HaStatusSection = eeLazy('masterHa', 'HaStatusSection'); // lot UI-4c (Pro, when the edition carries Master HA)
 
-type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'account';
+type TabKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'advanced' | 'account';
 
 const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i18n: string }[] = [
   { key: 'general', icon: Cog6ToothIcon, i18n: 'settings:tabs.general' },
@@ -45,6 +46,9 @@ const TABS: { key: TabKey; icon: React.ComponentType<{ className?: string }>; i1
   { key: 'monitoring', icon: SignalIcon, i18n: 'settings:tabs.monitoring' },
   { key: 'vpn', icon: LockClosedIcon, i18n: 'settings:tabs.vpn' },
   { key: 'data', icon: CircleStackIcon, i18n: 'settings:tabs.data' },
+  // Night lot 3: what is rarely touched and must be handled with care — the Master's TLS source switch (demoted
+  // out of the cert-manager section, fully working: rollback included) and the Master HA state (Pro)
+  { key: 'advanced', icon: WrenchScrewdriverIcon, i18n: 'settings:tabs.advanced' },
   { key: 'account', icon: UserIcon, i18n: 'settings:tabs.account' },
 ];
 
@@ -90,8 +94,15 @@ export default function Settings() {
             <AcmeSection />
             <CertManagerSection />
             {features.delegation && <Suspense fallback={null}><CertConsumersSection /></Suspense>}
-            {features.masterHa && <Suspense fallback={null}><HaStatusSection /></Suspense>}
             <MaintenanceSection groups={['certs']} />
+          </div>
+        )}
+
+        {activeTab === 'advanced' && (
+          <div className="space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10">
+            <p className="text-sm text-content-muted" data-testid="advanced-intro">{t('settings:advanced.intro')}</p>
+            <MasterTlsPanel />
+            {features.masterHa && <Suspense fallback={null}><HaStatusSection /></Suspense>}
           </div>
         )}
 

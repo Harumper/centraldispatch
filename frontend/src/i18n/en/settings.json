@@ -10,7 +10,8 @@
     "account": "Account",
     "certificates": "Certificates",
     "data": "Data",
-    "vpn": "VPN"
+    "vpn": "VPN",
+    "advanced": "Advanced"
   },
   "general": {
     "application": "Application",
@@ -447,5 +448,8 @@
     "viewInventory_one": "See the {{count}} certificate in the Certificates view",
     "viewInventory_other": "See the {{count}} certificates in the Certificates view",
     "jobs": "Recent requests"
+  },
+  "advanced": {
+    "intro": "Rarely needed settings, to handle with care: the Master's TLS source (switch and rollback) and, in the Pro edition, the high-availability state."
   }
 }

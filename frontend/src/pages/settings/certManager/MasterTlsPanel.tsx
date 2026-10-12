@@ -35,7 +35,7 @@ export default function MasterTlsPanel() {
   const refusal = data[direction];
   const steps = (job.job?.result as { steps?: string[] } | undefined)?.steps;
   return (
-    <section className="mt-6 pt-6 border-t border-border space-y-4" data-testid="master-tls">
+    <section className="space-y-4" data-testid="master-tls">
       <div>
         <h3 className="text-base font-semibold text-content-primary">{t('master.title')}</h3>
         <p className="text-sm text-content-secondary" data-testid="master-source">{t(`master.source.${data.masterTlsSource}`)}</p>
