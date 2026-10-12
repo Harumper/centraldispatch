@@ -8,9 +8,16 @@
  * key) were served by certs-master-db's global `servedRows` (materializeCertFiles → decrypt →
  * « Invalid encrypted text format »). Any suite may read a global set another suite writes; serialising
  * them all closes the class, and tests/real-db-isolation.test.ts makes every new one use this.
+ *
+ * Lot C6 — with REQUIRE_REAL_DB=1 (the CI test jobs) a suite whose URL is missing is never skipped in
+ * silence: it FAILS, naming the variable. A green pipeline therefore means these suites ran.
+ * And the suite really talks to ITS database: DATABASE_URL is set to it, and once the lock is held the
+ * Prisma client is checked to be connected there (`current_database()`) — a suite whose module graph
+ * imported config/database.ts BEFORE (the client is built at import) would otherwise write elsewhere:
+ * found by C6 in agent-c3-fiab, which wrote to the DEV database locally and failed against CI's dummy.
  */
 import pg from 'pg';
-import { describe, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, beforeAll, afterAll } from '@jest/globals';
 
 const SHARED_DB_LOCK = 4_242_001;
 /** A suite may wait for every other real-database suite to finish first. */
@@ -32,9 +39,24 @@ export async function lockSharedDb(url: string): Promise<() => Promise<void>> {
  * beforeAll hooks and released AFTER its afterAll hooks (Jest runs both in declaration order).
  */
 export function describeRealDb(name: string, url: string | undefined, body: () => void): void {
+  if (!url && process.env.REQUIRE_REAL_DB === '1') {
+    describe(name, () => {
+      it('needs its real database (REQUIRE_REAL_DB=1: never skipped in silence)', () => {
+        throw new Error(`real-database suite « ${name} » has no database URL (CERTS_DB_URL / DELEGATION_DB_URL unset) — it would have been skipped`);
+      });
+    });
+    return;
+  }
+  if (url) process.env.DATABASE_URL = url; // before the body's own imports of config/database.ts
   (url ? describe : describe.skip)(name, () => {
     let release: (() => Promise<void>) | undefined;
-    beforeAll(async () => { release = await lockSharedDb(url!); }, LOCK_WAIT_MS);
+    beforeAll(async () => {
+      release = await lockSharedDb(url!);
+      const prisma = (await import('../../src/config/database.js')).default;
+      const [{ db }] = await prisma.$queryRaw<Array<{ db: string }>>`SELECT current_database() AS db`;
+      const wanted = new URL(url!).pathname.replace(/^\//, '');
+      if (db !== wanted) throw new Error(`real-database suite « ${name} »: Prisma is connected to « ${db} », not its database « ${wanted} » — config/database.ts was imported before DATABASE_URL was set (import it after, or set DATABASE_URL first)`);
+    }, LOCK_WAIT_MS);
     body();
     afterAll(async () => { await release?.(); });
   });

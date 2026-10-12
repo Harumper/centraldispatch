@@ -71,11 +71,15 @@ lint:
 # Prisma/Docker/Technitium; it only needs the env values the modules validate at
 # load time (dummy, non-secret values). Vitest reads CI (set by GitLab) to cap
 # its workers at 2 — shared runners have ~2 vCPU (see frontend/vitest.config.ts).
-unit-tests:
+# Lot C6: the real-database suites (describeRealDb: the certificate socle AND the ee ones — BOLA,
+# agent, broker, HA standby, UI-4a/4b) RUN in the pipeline, against ONE PostgreSQL service (both URLs
+# on the same database: lot C5's advisory lock serialises them). A green job means they ran:
+# ci/require-real-db.sh fails the job when a URL its edition needs is missing, and REQUIRE_REAL_DB=1
+# makes each such suite fail instead of skipping. Two jobs: the full edition, and the core (AGPL)
+# edition alone (ee/ removed — what is published), so the core never depends on the Pro modules.
+.unit-tests-base:
   stage: test
   image: node:${NODE_VERSION}-alpine
-  # Lot C1: a real PostgreSQL for the certificate socle's real-database suites (certs-db,
-  # certs-master-db — skipped without CERTS_DB_URL): the safety nets of lots 1-2 run in the pipeline.
   services:
     - name: postgres:16-alpine
       alias: postgres
@@ -84,6 +88,7 @@ unit-tests:
     POSTGRES_USER: "ci"
     POSTGRES_PASSWORD: "ci"
     CERTS_DB_URL: "postgresql://ci:ci@postgres:5432/ci_certs"
+    REQUIRE_REAL_DB: "1"
     NODE_ENV: "test"
     KEYCLOAK_ENABLED: "false"
     ENCRYPTION_KEY: "ci-only-dummy-encryption-key-32ch"
@@ -92,18 +97,39 @@ unit-tests:
     DNS_SERVER_URL: "http://dns:5380"
     DNS_SERVER_IP: "10.0.0.53"
     DNS_ADMIN_PASSWORD: "ci-only-dummy-dns-pass"
-  script:
-    - echo "Backend unit tests (Jest)..."
-    - cd backend && npm ci && npm run db:generate
-    - DATABASE_URL="$CERTS_DB_URL" npx prisma migrate deploy
-    - npm test
-    - echo "Frontend unit tests (Vitest, 2 workers)..."
-    - cd ../frontend && npm ci && npm test
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
+
+unit-tests:
+  extends: .unit-tests-base
+  variables:
+    DELEGATION_DB_URL: "postgresql://ci:ci@postgres:5432/ci_certs" # lot C6: the same database (C5: the worst case, proven green)
+  script:
+    - sh ci/require-real-db.sh full
+    - echo "Backend unit tests (Jest, full edition)..."
+    - cd backend && npm ci && npm run db:generate
+    - DATABASE_URL="$CERTS_DB_URL" npx prisma migrate deploy
+    - npm test
+    - echo "Frontend unit tests (Vitest, 2 workers)..."
+    - cd ../frontend && npm ci && npm test
+
+# Lot C6: the core (AGPL) edition alone — ee/ removed as for the public branch; its real-database suites
+# need CERTS_DB_URL only (no DELEGATION_DB_URL here: the guard asks for what this edition has).
+unit-tests-core:
+  extends: .unit-tests-base
+  script:
+    - rm -rf backend/src/ee backend/tests/ee frontend/src/ee
+    - sh ci/require-real-db.sh core
+    - echo "Backend unit tests (Jest, core edition)..."
+    - cd backend && npm ci && npm run db:generate
+    - npx tsc --noEmit -p .
+    - DATABASE_URL="$CERTS_DB_URL" npx prisma migrate deploy
+    - npm test
+    - echo "Frontend unit tests (Vitest, core edition)..."
+    - cd ../frontend && npm ci && npx tsc --noEmit && npm test
 
 # Backend cert agent (ee/agent, Go): format, vet, unit tests, static build. The signed release
 # chain (published binaries) arrives with lot 6b.

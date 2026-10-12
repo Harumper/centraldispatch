@@ -5,13 +5,25 @@
  * files are materialized (key 0600, name carrying the fingerprint) and stale ones pruned; tls.yml
  * exists in files mode only; the switch is refused while a name of the Master's perimeter is
  * uncovered or the issuer is off.
+ * Lot C6: no Docker here — the Masters' containers are explicitly GONE (findContainerByName → null, i.e.
+ * the TLS source in effect is « absent »). It used to depend on the machine: with a Docker socket (dev)
+ * the container was found absent and tls.yml removed; without one (CI) the source was unknown and tls.yml
+ * deliberately kept (lot C1: never touched blindly) — the same test, two outcomes.
  */
-import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { TEST_CERT_PEM, TEST_CERT_FINGERPRINT } from './helpers/testCert.js';
 import { describeRealDb } from './helpers/realDb.js';
+
+jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
+  docker: {}, findContainerByName: async () => null, // the Master containers are gone (« absent »), wherever the suite runs
+  TRAEFIK_IMAGE: process.env.TRAEFIK_IMAGE || 'traefik:test', CONFIG_BASE_PATH: process.env.TRAEFIK_CONFIG_PATH || '/app/traefik-instances',
+  HOST_CONFIG_PATH: '/tmp/none', HOST_CERTS_PATH: '/tmp/none', LEGACY_FLAT_NETWORK: 'traefik_network',
+  controlNetworkName: (n: string) => `cd-ctrl-${n}`, isExternal: () => false, ensureControlNetwork: async () => {}, connectContainerToNetwork: async () => {},
+  disconnectContainerFromNetwork: async () => {}, removeNetworkIfExists: async () => {}, listNetworkContainerNames: async () => [],
+}));
 
 const dbUrl = process.env.CERTS_DB_URL;
 const T = `cm${Date.now()}`;
