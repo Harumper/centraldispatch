@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Lot UI-1 — the certificate inventory: one row per certificate CentralDispatch knows (its own and its
+ * consumers'), filterable and sortable; who holds the key and where TLS ends readable without a click.
+ * Read only (the actions are UI-2); a row opens the certificate's detail.
+ */
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { LockClosedIcon } from '@heroicons/react/24/outline';
+import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
+import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
+import { ownerLabel } from './ownerLabel';
+
+const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
+const select = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
+
+export default function Certificates() {
+  const { t } = useTranslation(['certificates', 'common']);
+  const [filters, setFilters] = useState<InventoryFilters>({ sort: 'expiry' });
+  const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
+  const { data: certs, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-content-primary flex items-center gap-2"><LockClosedIcon className="h-6 w-6 text-primary-400" />{t('title')}</h1>
+      <p className="text-sm text-content-muted">{t('subtitle')}</p>
+      <div className="flex flex-wrap gap-3" role="group" aria-label={t('filters.label')}>
+        <select aria-label={t('filters.state')} className={select} value={filters.state?.[0] ?? ''} onChange={(e) => set('state', e.target.value ? [e.target.value as CertState] : '')}>
+          <option value="">{t('filters.anyState')}</option>
+          {STATES.map((s) => <option key={s} value={s}>{t(`state.${s}`)}</option>)}
+        </select>
+        <select aria-label={t('filters.expiring')} className={select} value={filters.expiringWithinDays ?? ''} onChange={(e) => set('expiringWithinDays', e.target.value ? Number(e.target.value) : '')}>
+          <option value="">{t('filters.anyExpiry')}</option>
+          {[7, 30].map((d) => <option key={d} value={d}>{t('filters.within', { count: d })}</option>)}
+        </select>
+        <select aria-label={t('filters.cran')} className={select} value={filters.cran ?? ''} onChange={(e) => set('cran', e.target.value as InventoryFilters['cran'] | '')}>
+          <option value="">{t('filters.anyCran')}</option>
+          {(['MASTER', 'DISPATCHER', 'BACKEND', 'HANDOVER'] as const).map((c) => <option key={c} value={c}>{c === 'HANDOVER' ? t('filters.handover') : t(`cran.${c}`)}</option>)}
+        </select>
+        <select aria-label={t('filters.owner')} className={select} value={filters.owner ?? ''} onChange={(e) => set('owner', e.target.value as InventoryFilters['owner'] | '')}>
+          <option value="">{t('filters.anyOwner')}</option>
+          {(['CD', 'CONSUMER', 'AGENT'] as const).map((o) => <option key={o} value={o}>{t(`filters.owner${o}`)}</option>)}
+        </select>
+        <select aria-label={t('filters.sort')} className={select} value={filters.sort ?? 'expiry'} onChange={(e) => set('sort', e.target.value as InventoryFilters['sort'])}>
+          {(['expiry', 'state', 'name'] as const).map((s) => <option key={s} value={s}>{t(`filters.sort_${s}`)}</option>)}
+        </select>
+      </div>
+
+      {isLoading && <p className="text-content-muted text-sm">{t('common:loading')}</p>}
+      {isError && <p className="text-red-400 text-sm">{t('loadFailed')}</p>}
+      {certs && certs.length === 0 && <p className="text-content-muted text-sm" data-testid="cert-inventory-empty">{t('empty')}</p>}
+      {certs && certs.length > 0 && (
+        <div className="overflow-x-auto bg-surface-secondary rounded-xl border border-border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-content-muted border-b border-border">
+                {['names', 'expires', 'state', 'key', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium">{t(`col.${c}`)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {certs.map((c) => (
+                <tr key={c.id} className="border-b border-border/50 align-top hover:bg-surface-tertiary/40" data-testid="cert-inventory-row">
+                  <td className="py-3 px-4 break-all"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300">{c.names.join(', ')}</Link></td>
+                  <td className="py-3 px-4"><ExpiryBadge cert={c} /></td>
+                  <td className="py-3 px-4"><StateBadge state={c.state} /></td>
+                  <td className="py-3 px-4"><KeyLocation cert={c} /></td>
+                  <td className="py-3 px-4"><CranBadge cert={c} /></td>
+                  <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
+                  <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

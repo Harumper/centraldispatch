@@ -42,5 +42,6 @@ describe('CertsTile', () => {
     expect(screen.getByText('dashboard:certs.STAGING')).toBeInTheDocument();
     expect(screen.getByText(/dashboard:certs\.EXPIRING:\{"days":[45]\}/)).toBeInTheDocument();
     expect(screen.queryByText('ok.fr')).toBeNull();
+    expect(screen.getByRole('link', { name: 'dashboard:certs.viewCertificates' })).toHaveAttribute('href', '/certificates'); // lot UI-1: the Certificates view
   });
 });

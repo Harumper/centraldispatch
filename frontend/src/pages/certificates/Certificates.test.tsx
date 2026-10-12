@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** Lot UI-1 — the inventory: badges (state, expiry, key location, cran + handover, owner), filters and sort sent to the server. */
+import '../../i18n';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import Certificates from './Certificates';
+import { aCert } from './certTestData';
+
+const api = vi.hoisted(() => ({ inventory: vi.fn() }));
+vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory } }));
+
+const renderIt = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
+const rows = async () => screen.findAllByTestId('cert-inventory-row');
+
+describe('Certificates (lot UI-1)', () => {
+  beforeEach(() => api.inventory.mockReset());
+
+  it('one row per certificate: state, expiry, key location without a click, cran, owner — an agent reads « Backend (agent) »', async () => {
+    api.inventory.mockResolvedValue([
+      aCert(),
+      aCert({ id: 'c2', names: ['api.client.example'], custody: 'ISOLATED', owner: { kind: 'AGENT', consumerId: 'k1', name: 'web-01' }, cran: { kind: 'BACKEND', wish: null, active: null, handover: false, domain: null }, state: 'EXPIRING', daysLeft: 12, staging: true }),
+    ]);
+    renderIt();
+    const [cd, agent] = await rows();
+    expect(within(cd).getByTestId('cert-state-badge')).toHaveTextContent('Valid');
+    expect(within(cd).getByTestId('key-location')).toHaveTextContent('Key held by CentralDispatch (encrypted)');
+    expect(cd).toHaveTextContent('Master');
+    expect(within(cd).getByRole('link')).toHaveAttribute('href', '/certificates/c1');
+    expect(within(agent).getByTestId('cert-state-badge')).toHaveTextContent('Expiring soon');
+    expect(within(agent).getByTestId('key-location')).toHaveTextContent('Key isolated on Backend (agent)');
+    expect(agent).toHaveTextContent('Backend (agent)');
+    expect(agent).toHaveTextContent(/staging/i); // the canvas' CertStateBadge, reused
+    expect(screen.queryByTestId('cran-handover')).toBeNull();
+  });
+
+  it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
+    api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);
+    renderIt();
+    await rows();
+    const pill = screen.getByTestId('cran-handover');
+    expect(pill).toHaveTextContent('to Dispatcher');
+    expect(pill).toHaveAttribute('title', expect.stringContaining('TLS still ends on Master'));
+  });
+
+  it('filters and sort go to the server; nothing matching says so', async () => {
+    api.inventory.mockResolvedValue([aCert()]);
+    renderIt();
+    await rows();
+    expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'expiry' });
+    api.inventory.mockResolvedValue([]);
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'FAILING');
+    await userEvent.selectOptions(screen.getByLabelText('Expiry'), '7');
+    await userEvent.selectOptions(screen.getByLabelText('TLS termination'), 'HANDOVER');
+    await userEvent.selectOptions(screen.getByLabelText('Owner'), 'AGENT');
+    await userEvent.selectOptions(screen.getByLabelText('Sort'), 'name');
+    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'AGENT' }));
+    expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
+  });
+});

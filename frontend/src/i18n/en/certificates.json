@@ -1,0 +1,93 @@
+{
+  "title": "Certificates",
+  "subtitle": "Every certificate CentralDispatch knows: who issues it, where its key lives, where TLS ends, and its state.",
+  "loadFailed": "Could not load the certificate inventory",
+  "empty": "No certificate matches these filters.",
+  "filters": {
+    "label": "Filters",
+    "state": "State",
+    "anyState": "Any state",
+    "expiring": "Expiry",
+    "anyExpiry": "Any expiry",
+    "within_one": "Within {{count}} day",
+    "within_other": "Within {{count}} days",
+    "cran": "TLS termination",
+    "anyCran": "Any termination",
+    "handover": "Handover in progress",
+    "owner": "Owner",
+    "anyOwner": "Any owner",
+    "ownerCD": "CentralDispatch",
+    "ownerCONSUMER": "Consumers",
+    "ownerAGENT": "Backend agents",
+    "sort": "Sort",
+    "sort_expiry": "By expiry",
+    "sort_state": "By state",
+    "sort_name": "By name"
+  },
+  "state": {
+    "EXPIRED": "Expired",
+    "FAILING": "Failing",
+    "RENEWING": "Renewing",
+    "EXPIRING": "Expiring soon",
+    "VALID": "Valid"
+  },
+  "cran": {
+    "MASTER": "Master",
+    "DISPATCHER": "Dispatcher",
+    "BACKEND": "Backend (agent)",
+    "unknown": "No domain",
+    "handover": "to {{wish}}",
+    "handoverTitle": "Handover in progress: {{wish}} wanted, TLS still ends on {{active}} (waiting for the certificate)"
+  },
+  "owner": {
+    "CD": "CentralDispatch",
+    "AGENT": "Backend (agent)",
+    "DISPATCHER": "Dispatcher",
+    "STANDBY": "Standby host",
+    "CONSUMER": "Consumer {{name}}"
+  },
+  "key": {
+    "central": "Key held by CentralDispatch (encrypted)",
+    "isolated": "Key isolated on {{owner}}"
+  },
+  "col": {
+    "names": "Names",
+    "expires": "Expires",
+    "state": "State",
+    "key": "Key",
+    "cran": "TLS termination",
+    "owner": "Owner",
+    "mode": "Mode"
+  },
+  "detail": {
+    "notFound": "Certificate not found",
+    "identity": "Identity",
+    "directory": "ACME directory",
+    "fingerprint": "SHA-256 fingerprint",
+    "validity": "Validity",
+    "failing_one": "Renewal failing ({{count}} attempt)",
+    "failing_other": "Renewal failing ({{count}} attempts)",
+    "nextAttempt": "Next attempt: {{at}}",
+    "termination": "TLS termination",
+    "terminationOf": "Follows the domain {{domain}}.",
+    "terminationBackend": "A backend agent's certificate: TLS ends on the backend.",
+    "terminationNone": "No CentralDispatch domain covers these names.",
+    "changeOnDomain": "Change termination and custody on the domain",
+    "adminOnly": "Termination and custody are reserved to administrators (read only).",
+    "served": "Served certificate",
+    "probe": "Probe {{host}}",
+    "probeHint": "The probe (serial, issuer, served SANs) opens a live TLS connection: run on demand only.",
+    "acmeLogs": "The domain's ACME logs",
+    "history": "Issuance history",
+    "noHistory": "No issuance recorded.",
+    "ok": "Succeeded",
+    "failed": "Failed",
+    "rateLimit": "Remaining rate limits",
+    "quotaDomainWeek": "Certificates this week ({{domain}})",
+    "quotaFailedHour": "Failed validations this hour",
+    "quotaConsumerDay": "Consumer issuances today",
+    "blocked": "Issuance blocked: {{reason}}",
+    "revoke": "Revoke",
+    "revokeUnsupported": "Revocation is not supported by the socle."
+  }
+}

@@ -21,6 +21,7 @@ import enWaf from './en/waf.json';
 import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
 import enTour from './en/tour.json';
+import enCertificates from './en/certificates.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -40,6 +41,7 @@ import frWaf from './fr/waf.json';
 import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
 import frTour from './fr/tour.json';
+import frCertificates from './fr/certificates.json';
 
 // Pro modules (ee/<ns>/i18n/<lang>.json) bring their own namespace — absent in the core edition.
 const eeFiles = import.meta.glob('../ee/*/i18n/*.json', { eager: true, import: 'default' }) as Record<string, Record<string, unknown>>;
@@ -71,6 +73,7 @@ i18n
         auth: enAuth,
         setup: enSetup,
         tour: enTour,
+        certificates: enCertificates,
         ...eeNamespaces('en'),
       },
       fr: {
@@ -91,6 +94,7 @@ i18n
         auth: frAuth,
         setup: frSetup,
         tour: frTour,
+        certificates: frCertificates,
         ...eeNamespaces('fr'),
       },
     },

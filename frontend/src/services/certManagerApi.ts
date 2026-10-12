@@ -10,10 +10,26 @@ export interface CertJob {
   createdAt: string; startedAt: string | null; finishedAt: string | null;
 }
 
+/** Lot UI-1 — one certificate of the inventory: who holds the key (owner + custody), where TLS ends (cran), its state. */
+export type CertState = 'EXPIRED' | 'FAILING' | 'RENEWING' | 'EXPIRING' | 'VALID';
+export type OwnerKind = 'CD' | 'AGENT' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
 export interface ManagedCertificate {
-  id: string; names: string[]; directory: string; challenge: 'DNS01' | 'HTTP01'; custody: 'CENTRAL' | 'ISOLATED';
-  consumerId: string | null; notAfter: string; renewFailures: number; lastError: string | null; nextAttemptAt: string | null; updatedAt: string;
+  id: string; names: string[]; nameKey: string; directory: string; staging: boolean; challenge: 'DNS01' | 'HTTP01'; custody: 'CENTRAL' | 'ISOLATED';
+  owner: { kind: OwnerKind; consumerId: string | null; name: string | null };
+  cran: { kind: 'MASTER' | 'DISPATCHER' | 'BACKEND' | null; wish: 'MASTER' | 'DISPATCHER' | null; active: 'MASTER' | 'DISPATCHER' | null; handover: boolean; domain: { id: string; name: string } | null };
+  state: CertState; notBefore: string; notAfter: string; daysLeft: number; fingerprint: string;
+  renewFailures: number; lastError: string | null; nextAttemptAt: string | null; updatedAt: string;
 }
+
+export interface CertificateDetail extends ManagedCertificate {
+  probeHost: string;
+  history: Array<{ ok: boolean; error: string | null; directory: string; createdAt: string }>;
+  rateLimit: { baseDomain: string; domainWeek: Quota; failedHour: Quota; consumerDay: Quota | null; blocked: string | null };
+}
+export interface Quota { used: number; limit: number; left: number }
+export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: 'MASTER' | 'DISPATCHER' | 'BACKEND' | 'HANDOVER'; owner?: 'CD' | 'CONSUMER' | 'AGENT'; sort?: 'expiry' | 'state' | 'name' }
+/** What the live TLS probe returns (the same shape the domain « live certificate » panel shows). */
+export interface LiveProbe { ok: boolean; hostname: string; subject?: string; issuer?: string; validFrom?: string; validTo?: string; daysRemaining?: number; sans?: string[]; serialNumber?: string; error?: string }
 
 export interface CertManagerHealth {
   issuer: boolean; directory: string; masterTlsSource: string; managed: number; valid: number; expired: number;
@@ -35,4 +51,7 @@ export const certManagerApi = {
   issueMissing: (): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'ISSUE_MISSING' }).then((r) => r.data),
   getJob: (id: string): Promise<CertJob> => api.get<CertJob>(`/cert-manager/jobs/${id}`).then((r) => r.data),
   recreate: () => api.post('/cert-manager/recreate'),
+  inventory: (f: InventoryFilters = {}): Promise<ManagedCertificate[]> => api.get<ManagedCertificate[]>('/cert-manager/certificates', { params: { ...f, state: f.state?.join(',') || undefined } }).then((r) => r.data),
+  certificate: (id: string): Promise<CertificateDetail> => api.get<CertificateDetail>(`/cert-manager/certificates/${id}`).then((r) => r.data),
+  live: (id: string): Promise<LiveProbe> => api.get<LiveProbe>(`/cert-manager/certificates/${id}/live`).then((r) => r.data),
 };

@@ -48,7 +48,7 @@
   },
   "certs": {
     "title": "Certificates",
-    "viewDomains": "View domains",
+    "viewCertificates": "View certificates",
     "checked": "Checked",
     "ok": "Valid",
     "expiring": "Expiring soon",

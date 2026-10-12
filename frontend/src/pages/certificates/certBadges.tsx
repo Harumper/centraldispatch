@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Lot UI-1 — the badges of a certificate, shared by the inventory and the detail:
+ *  - expiry: the canvas' CertStateBadge (expiring / expired / staging) + the date;
+ *  - state, cran (a « handover » pill when the wish and where TLS ends now differ);
+ *  - KEY LOCATION, readable without a click: held by CentralDispatch (encrypted) or by the consumer.
+ */
+import { useTranslation } from 'react-i18next';
+import clsx from 'clsx';
+import { KeyIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
+import { CertStateBadge } from '../../components/nodes/nodeBadges';
+import type { ManagedCertificate, CertState } from '../../services/certManagerApi';
+import { formatDateTime } from '../../utils/formatDate';
+import { ownerLabel } from './ownerLabel';
+
+const STATE_CLS: Record<CertState, string> = {
+  EXPIRED: 'bg-red-500/20 text-red-300', FAILING: 'bg-red-500/20 text-red-300', RENEWING: 'bg-cyan-500/20 text-cyan-300',
+  EXPIRING: 'bg-yellow-500/20 text-yellow-300', VALID: 'bg-green-500/20 text-green-300',
+};
+
+export function ExpiryBadge({ cert }: { cert: ManagedCertificate }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <span className="text-content-secondary whitespace-nowrap">{formatDateTime(cert.notAfter)}</span>
+      {cert.daysLeft < 30 && <CertStateBadge status="EXPIRING" notAfter={cert.notAfter} />}
+      {cert.staging && <CertStateBadge status="STAGING" notAfter={cert.notAfter} />}
+    </span>
+  );
+}
+
+export function StateBadge({ state }: { state: CertState }) {
+  const { t } = useTranslation('certificates');
+  return <span className={clsx('text-xs px-2 py-1 rounded whitespace-nowrap', STATE_CLS[state])} data-testid="cert-state-badge">{t(`state.${state}`)}</span>;
+}
+
+export function CranBadge({ cert }: { cert: ManagedCertificate }) {
+  const { t } = useTranslation('certificates');
+  const { kind, wish, active, handover } = cert.cran;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <span className="text-xs px-2 py-1 rounded bg-surface-tertiary text-content-secondary whitespace-nowrap">{kind ? t(`cran.${kind}`) : t('cran.unknown')}</span>
+      {handover && (
+        <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 whitespace-nowrap" data-testid="cran-handover" title={t('cran.handoverTitle', { wish: t(`cran.${wish}`), active: t(`cran.${active}`) })}>
+          <ArrowsRightLeftIcon className="h-3 w-3" />{t('cran.handover', { wish: t(`cran.${wish}`) })}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The key's location — the first thing to read (principle of docs/design/ha-certs-ui.md). */
+export function KeyLocation({ cert }: { cert: ManagedCertificate }) {
+  const { t } = useTranslation('certificates');
+  const central = cert.custody === 'CENTRAL';
+  return (
+    <span className={clsx('inline-flex items-center gap-1 text-xs px-2 py-1 rounded whitespace-nowrap', central ? 'bg-primary-500/20 text-primary-300' : 'bg-purple-500/20 text-purple-300')} data-testid="key-location">
+      <KeyIcon className="h-3 w-3" />{central ? t('key.central') : t('key.isolated', { owner: ownerLabel(cert, t) })}
+    </span>
+  );
+}

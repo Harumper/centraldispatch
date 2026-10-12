@@ -3,6 +3,7 @@
   "canvas": "Canvas",
   "containers": "Conteneurs",
   "domains": "Domaines",
+  "certificates": "Certificats",
   "waf": "WAF",
   "services": "Services",
   "backends": "Backends",

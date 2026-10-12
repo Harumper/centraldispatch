@@ -3,7 +3,7 @@
  * Canvas Lot 4: dashboard tile for the scheduled certificate sweep. Rendered only once
  * at least one domain has been probed (no noise before the first run). Counts valid /
  * expiring / issues (default cert, staging, probe error) and lists the alerting domains,
- * each linking to its Certificate tab.
+ * each linking to its Certificate tab. Lot UI-1: the tile's header opens the Certificates view.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +43,7 @@ export default function CertsTile() {
           <div className="p-2 bg-green-500/20 rounded-lg"><ShieldCheckIcon className="h-5 w-5 text-green-400" /></div>
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:certs.title')}</h2>
         </div>
-        <Link to="/domains" className="text-primary-400 hover:text-primary-300 text-sm">{t('dashboard:certs.viewDomains')}</Link>
+        <Link to="/certificates" className="text-primary-400 hover:text-primary-300 text-sm">{t('dashboard:certs.viewCertificates')}</Link>
       </div>
       <div className="grid grid-cols-3 gap-4 text-center">
         <div><p className="text-2xl font-bold text-green-400">{ok}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.ok')}</p></div>

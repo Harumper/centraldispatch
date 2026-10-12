@@ -1,0 +1,93 @@
+{
+  "title": "Certificats",
+  "subtitle": "Tous les certificats connus de CentralDispatch : qui émet, où vit la clé, où le TLS se termine, et leur état.",
+  "loadFailed": "Impossible de charger l'inventaire des certificats",
+  "empty": "Aucun certificat ne correspond à ces filtres.",
+  "filters": {
+    "label": "Filtres",
+    "state": "État",
+    "anyState": "Tous les états",
+    "expiring": "Expiration",
+    "anyExpiry": "Toutes les échéances",
+    "within_one": "Sous {{count}} jour",
+    "within_other": "Sous {{count}} jours",
+    "cran": "Terminaison TLS",
+    "anyCran": "Toutes les terminaisons",
+    "handover": "Bascule en cours",
+    "owner": "Propriétaire",
+    "anyOwner": "Tous les propriétaires",
+    "ownerCD": "CentralDispatch",
+    "ownerCONSUMER": "Consommateurs",
+    "ownerAGENT": "Agents backend",
+    "sort": "Tri",
+    "sort_expiry": "Par expiration",
+    "sort_state": "Par état",
+    "sort_name": "Par nom"
+  },
+  "state": {
+    "EXPIRED": "Expiré",
+    "FAILING": "En échec",
+    "RENEWING": "Renouvellement en cours",
+    "EXPIRING": "Proche expiration",
+    "VALID": "Valide"
+  },
+  "cran": {
+    "MASTER": "Master",
+    "DISPATCHER": "Dispatcher",
+    "BACKEND": "Backend (agent)",
+    "unknown": "Aucun domaine",
+    "handover": "vers {{wish}}",
+    "handoverTitle": "Bascule en cours : souhaité {{wish}}, le TLS se termine encore sur {{active}} (en attente du certificat)"
+  },
+  "owner": {
+    "CD": "CentralDispatch",
+    "AGENT": "Backend (agent)",
+    "DISPATCHER": "Dispatcher",
+    "STANDBY": "Hôte de secours",
+    "CONSUMER": "Consommateur {{name}}"
+  },
+  "key": {
+    "central": "Clé chez CentralDispatch (chiffrée)",
+    "isolated": "Clé isolée chez {{owner}}"
+  },
+  "col": {
+    "names": "Noms",
+    "expires": "Expiration",
+    "state": "État",
+    "key": "Clé",
+    "cran": "Terminaison TLS",
+    "owner": "Propriétaire",
+    "mode": "Mode"
+  },
+  "detail": {
+    "notFound": "Certificat introuvable",
+    "identity": "Identité",
+    "directory": "Annuaire ACME",
+    "fingerprint": "Empreinte SHA-256",
+    "validity": "Validité",
+    "failing_one": "Renouvellement en échec ({{count}} tentative)",
+    "failing_other": "Renouvellement en échec ({{count}} tentatives)",
+    "nextAttempt": "Prochaine tentative : {{at}}",
+    "termination": "Terminaison TLS",
+    "terminationOf": "Suit le domaine {{domain}}.",
+    "terminationBackend": "Certificat d'un agent backend : le TLS se termine sur le backend.",
+    "terminationNone": "Aucun domaine de CentralDispatch ne couvre ces noms.",
+    "changeOnDomain": "Modifier la terminaison et la garde sur le domaine",
+    "adminOnly": "La terminaison et la garde sont réservées aux administrateurs (lecture seule).",
+    "served": "Certificat servi",
+    "probe": "Sonder {{host}}",
+    "probeHint": "La sonde (série, émetteur, SANs servis) ouvre une connexion TLS en direct : lancée à la demande seulement.",
+    "acmeLogs": "Journaux ACME du domaine",
+    "history": "Historique d'émission",
+    "noHistory": "Aucune émission enregistrée.",
+    "ok": "Réussie",
+    "failed": "Échouée",
+    "rateLimit": "Limites de débit restantes",
+    "quotaDomainWeek": "Certificats cette semaine ({{domain}})",
+    "quotaFailedHour": "Échecs de validation cette heure",
+    "quotaConsumerDay": "Émissions du consommateur aujourd'hui",
+    "blocked": "Émission bloquée : {{reason}}",
+    "revoke": "Révoquer",
+    "revokeUnsupported": "Révocation non prise en charge par le socle."
+  }
+}

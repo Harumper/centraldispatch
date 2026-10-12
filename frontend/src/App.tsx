@@ -24,6 +24,8 @@ import BackendDetail from './pages/backends/BackendDetail';
 import BackendNew from './pages/backends/BackendNew';
 import DomainDetail from './pages/domains/DomainDetail';
 import DomainNew from './pages/domains/DomainNew';
+import Certificates from './pages/certificates/Certificates';
+import CertificateDetail from './pages/certificates/CertificateDetail';
 import InstanceDetail from './pages/containers/InstanceDetail';
 import ContainerNew from './pages/containers/ContainerNew';
 import WafOverview from './pages/waf/WafOverview';
@@ -101,6 +103,8 @@ function App() {
         <Route path="domains" element={<Domains />} />
         <Route path="domains/new" element={<DomainNew />} />
         <Route path="domains/:id" element={<DomainDetail />} />
+        <Route path="certificates" element={<Certificates />} />
+        <Route path="certificates/:id" element={<CertificateDetail />} />
         <Route path="waf" element={<WafOverview />} />
         <Route path="waf/:instanceId" element={<WafDetail />} />
         <Route path="containers" element={<Containers />} />

@@ -89,6 +89,9 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
             <div className="text-gray-400">{t('domains:liveCert.validTo')}</div><div className="text-gray-200">{data.validTo && formatDateTime(data.validTo)}</div>
             <div className="text-gray-400">{t('domains:liveCert.daysRemaining')}</div>
             <div className="font-semibold">{t('domains:liveCert.days', { count: days })}{days <= 14 && days > 0 ? ` ${t('domains:liveCert.renewalUpcoming')}` : ''}{days <= 0 ? ` ${t('domains:liveCert.expired')}` : ''}</div>
+            {data.serialNumber && (
+              <><div className="text-gray-400">{t('domains:liveCert.serial')}</div><div className="text-gray-200 font-mono break-all" data-testid="live-serial">{data.serialNumber}</div></>
+            )}
             {data.sans && data.sans.length > 0 && (
               <>
                 <div className="text-gray-400">SANs</div>

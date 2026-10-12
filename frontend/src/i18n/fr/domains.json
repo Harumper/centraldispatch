@@ -270,6 +270,7 @@
     "empty": "Aucune ligne liée à ACME dans la fenêtre de logs récente."
   },
   "liveCert": {
+    "serial": "Numéro de série",
     "probing": "Sondage du certificat servi par Traefik…",
     "notReachable": "Certificat injoignable",
     "notReachableIntro": "Traefik n'a présenté aucun certificat lors de la connexion à",

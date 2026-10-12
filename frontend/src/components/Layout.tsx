@@ -20,6 +20,7 @@ import {
   CircleStackIcon,
   ShieldCheckIcon,
   BuildingStorefrontIcon,
+  LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath, SCOPED_HOME, SCOPED_NAV_KEYS, isScopedPath } from '../lib/clientNav';
 
@@ -39,6 +40,7 @@ const navigation: NavItem[] = [
   { key: 'canvas', href: '/canvas', icon: Squares2X2Icon },
   { key: 'containers', href: '/containers', icon: ServerStackIcon },
   { key: 'domains', href: '/domains', icon: GlobeAltIcon },
+  { key: 'certificates', href: '/certificates', icon: LockClosedIcon },
   { key: 'waf', href: '/waf', icon: ShieldCheckIcon },
   { key: 'services', href: '/services', icon: CubeIcon },
   { key: 'backends', href: '/backends', icon: CircleStackIcon },

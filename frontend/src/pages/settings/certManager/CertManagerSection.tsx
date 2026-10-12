@@ -2,16 +2,16 @@
 /**
  * Lot CM — the cert-manager container (cd-certs) seen from the UI: alive / inert / down, a reported
  * drift (and its explicit recreate), what it manages and serves, the next expiry, what fails, the
- * jobs. « Renew » writes a job; the cert-manager runs it and its status comes back here.
+ * jobs. Lot UI-1: the certificates themselves live in the « Certificates » view (linked, not duplicated
+ * here) — « Renew » is on a certificate's detail.
  */
-import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CpuChipIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { CpuChipIcon, ExclamationTriangleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import { certManagerApi } from '../../../services/api';
 import type { CertManagerStatus } from '../../../services/certManagerApi';
-import CertManagerTable from './CertManagerTable';
 import CertJobsList from './CertJobsList';
 
 function StatusBadge({ data }: { data: CertManagerStatus | undefined }) {
@@ -25,25 +25,8 @@ function StatusBadge({ data }: { data: CertManagerStatus | undefined }) {
 export default function CertManagerSection() {
   const { t } = useTranslation(['settings', 'common']);
   const queryClient = useQueryClient();
-  const [pending, setPending] = useState<Record<string, string>>({}); // certificate id → job id
   const { data } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 5000 });
 
-  useEffect(() => {
-    if (!data) return;
-    const left = { ...pending };
-    for (const [certId, jobId] of Object.entries(pending)) {
-      const job = data.jobs.find((j) => j.id === jobId);
-      if (job?.status === 'DONE') { toast.success(t('settings:certManager.renewDone')); delete left[certId]; }
-      if (job?.status === 'FAILED') { toast.error(t('settings:certManager.renewFailed', { error: job.error ?? '' })); delete left[certId]; }
-    }
-    if (Object.keys(left).length !== Object.keys(pending).length) setPending(left);
-  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const renew = useMutation({
-    mutationFn: certManagerApi.renew,
-    onSuccess: (job, certId) => { setPending((p) => ({ ...p, [certId]: job.id })); toast.success(t('settings:certManager.renewQueued')); queryClient.invalidateQueries({ queryKey: ['cert-manager'] }); },
-    onError: () => toast.error(t('settings:certManager.queueFailed')),
-  });
   const recreate = useMutation({
     mutationFn: certManagerApi.recreate,
     onSuccess: () => { toast.success(t('settings:certManager.recreated')); queryClient.invalidateQueries({ queryKey: ['cert-manager'] }); },
@@ -73,7 +56,9 @@ export default function CertManagerSection() {
           <div className="p-3 rounded-lg bg-surface-tertiary"><div className="text-content-muted">{t('settings:certManager.heartbeat')}</div><div className="text-content-primary">{data?.state ? new Date(data.state.beatAt).toLocaleTimeString() : '—'}</div></div>
         </div>
       )}
-      <CertManagerTable certificates={data?.certificates ?? []} canRenew={!!data?.alive && !!data.state?.active} pending={new Set(Object.keys(pending))} onRenew={(id) => renew.mutate(id)} />
+      <Link to="/certificates" className="inline-flex items-center gap-1 mb-4 text-sm text-primary-400 hover:text-primary-300" data-testid="cert-inventory-link">
+        <LockClosedIcon className="h-4 w-4" />{t('settings:certManager.viewInventory', { count: data?.certificates.length ?? 0 })}
+      </Link>
       <CertJobsList jobs={data?.jobs ?? []} />
     </div>
   );
