@@ -120,8 +120,9 @@ object outside its perimeter is a **critical** vulnerability — report it as de
   admin session with no credentials, but this backdoor is **off by default** and is
   granted **only** when `ALLOW_DEV_AUTOLOGIN=true` **and** `KEYCLOAK_ENABLED` is not
   `true` **and** `NODE_ENV` is not `production`. With no configuration set (a fresh
-  clone) the app requires a real login. Keycloak always takes priority, and production
-  refuses the backdoor even if the flag is set. **Never set `ALLOW_DEV_AUTOLOGIN=true`
+  clone) the app requires a real login. Set together with `NODE_ENV=production` or
+  `KEYCLOAK_ENABLED=true`, the flag is not silently ignored: **the API refuses to start**,
+  naming it (the runtime check stays as a second net). **Never set `ALLOW_DEV_AUTOLOGIN=true`
   on a production or internet-exposed instance** — it is a full unauthenticated admin
   bypass. It is meant for local development only.
 - **Startup secret guard.** In production the app **refuses to boot** (non-zero exit)

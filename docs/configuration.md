@@ -94,7 +94,7 @@ Full flow (prerequisites, remote backend wizard, cut access, security): [vpn.md]
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ALLOW_DEV_AUTOLOGIN` | `false` | **Local development only.** When `true` (and Keycloak is off and `NODE_ENV` is not `production`), grants an admin session with no login. A fresh clone is fail-closed (requires a real login). **Never set this on a production or exposed instance** — it is an unauthenticated admin bypass. |
+| `ALLOW_DEV_AUTOLOGIN` | `false` | **Local development only.** When `true` (with Keycloak off and `NODE_ENV` not `production`), grants an admin session with no login. A fresh clone is fail-closed (requires a real login). Set together with `NODE_ENV=production` or `KEYCLOAK_ENABLED=true`, **the API refuses to start** (the error names the flag). **Never set this on a production or exposed instance** — it is an unauthenticated admin bypass. |
 | `HEALTHCHECK_BLOCK_PRIVATE_IPS` | `false` | When `true`, the backend health-check refuses targets on private/ULA ranges in addition to loopback / link-local / cloud-metadata (always blocked). Leave `false` if your backends are on a private network (the common case for a reverse proxy). |
 | `KEYCLOAK_ENABLED` | `false` | Set `true` to sign in through Keycloak SSO. |
 | `LOCAL_AUTH_ENABLED` | on unless Keycloak is on | Local password login. `true` keeps it next to Keycloak, `false` disables it. Read at start: check **Users** before turning a method off. |
