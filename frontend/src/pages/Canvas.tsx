@@ -46,6 +46,7 @@ import { useAuthStore } from '../stores/authStore';
 import { CertLayerContext, useCertLayerState } from './canvas/certLayer';
 import { useIssuanceOverlay } from './canvas/issuanceOverlay';
 import CertManagerNode from '../components/nodes/CertManagerNode';
+import CaNode from '../components/nodes/CaNode';
 import OverlayNode from '../components/nodes/OverlayNode';
 import { useEeOverlays } from './canvas/eeOverlays';
 import { certManagerNodeData } from '../stores/canvasCertManagerNode';
@@ -61,6 +62,7 @@ const nodeTypes = {
   wafNode: WafNode,
   silhouetteNode: SilhouetteNode,
   certManagerNode: CertManagerNode, // UI-3b: cd-certs under the cert layer
+  caNode: CaNode, // lot 2: the CA cd-certs issues from (its outgoing link)
   overlayNode: OverlayNode, // UI-4c: the Pro modules' ephemeral overlays (HA, backend agents)
 };
 
@@ -78,6 +80,7 @@ function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }
   }
   if (node.type === 'wafNode') return '#f59e0b';
   if (node.type === 'certManagerNode') return '#22d3ee';
+  if (node.type === 'caNode') return '#9ca3af';
   if (node.type === 'domainBlockNode') return '#22c55e';
   if (node.type === 'serviceNode') {
     return node.data.status === 'ONLINE' ? '#22c55e' : '#ef4444';

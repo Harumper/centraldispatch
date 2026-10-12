@@ -186,7 +186,8 @@
       "failing_one": "{{count}} failing",
       "failing_other": "{{count}} failing",
       "jobs_one": "{{count}} job",
-      "jobs_other": "{{count}} jobs"
+      "jobs_other": "{{count}} jobs",
+      "internal": "Internal engine: no published port, nothing comes in"
     },
     "lock": {
       "central": "TLS ends here — CentralDispatch's key delivered",
@@ -198,6 +199,13 @@
       "isolated": "{{challenge}} · no key",
       "traefikAcme": "{{challenge}}"
     },
-    "legendPath": "Select a domain: issuance path from cd-certs (solid = key delivered, dashed = no key), lock on the terminating node."
+    "legendPath": "Select a domain: issuance path from cd-certs (solid = key delivered, dashed = no key), lock on the terminating node.",
+    "ca": {
+      "production": "Let's Encrypt",
+      "staging": "Let's Encrypt (staging)",
+      "other": "ACME certificate authority",
+      "unknown": "Certificate authority",
+      "how": "Outgoing ACME — DNS-01 through the DNS provider"
+    }
   }
 }

@@ -186,7 +186,8 @@
       "failing_one": "{{count}} échec",
       "failing_other": "{{count}} échecs",
       "jobs_one": "{{count}} job",
-      "jobs_other": "{{count}} jobs"
+      "jobs_other": "{{count}} jobs",
+      "internal": "Moteur interne : aucun port publié, aucun lien entrant"
     },
     "lock": {
       "central": "Le TLS se termine ici — clé de CentralDispatch déposée",
@@ -198,6 +199,13 @@
       "isolated": "{{challenge}} · sans clé",
       "traefikAcme": "{{challenge}}"
     },
-    "legendPath": "Sélectionnez un domaine : chemin d'émission depuis cd-certs (plein = clé transmise, pointillé = sans clé), cadenas sur le nœud terminant."
+    "legendPath": "Sélectionnez un domaine : chemin d'émission depuis cd-certs (plein = clé transmise, pointillé = sans clé), cadenas sur le nœud terminant.",
+    "ca": {
+      "production": "Let's Encrypt",
+      "staging": "Let's Encrypt (environnement de test)",
+      "other": "Autorité de certification ACME",
+      "unknown": "Autorité de certification",
+      "how": "ACME sortant — DNS-01 via le fournisseur DNS"
+    }
   }
 }

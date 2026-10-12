@@ -3,10 +3,12 @@ import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';
 import { withFlow, internetFlow, dispatcherFlow, domainFlow, serviceFlow } from './canvasEdgeFlow';
-import { certManagerNode, type CertManagerNodeData } from './canvasCertManagerNode';
+import { certManagerNode, caNode, caEdge, type CertManagerNodeData } from './canvasCertManagerNode';
 import { layoutMetrics, rowHeightsFrom, DEFAULT_ROW_HEIGHTS, type LayoutMetrics } from './layoutMetrics';
 
 export const NODE_W = 240;
+/** Lot 2: the gap between a node and its satellite (cd-certs → its CA). */
+const SATELLITE_GAP = 80;
 
 // Row Y positions are no longer hard-coded: layoutMetrics derives them from the row heights
 // (tallest node per layer — defaults for now, measured in Lot 2) and named gaps. Index matches
@@ -34,7 +36,7 @@ type BuildResult = { nodes: Node[]; edges: Edge[] };
  */
 export function nodeLayer(node: { type?: string; data?: unknown }): number {
   const type = node.type || '';
-  if (type === 'internetNode' || type === 'certManagerNode') return 0; // UI-3b: cd-certs beside Internet
+  if (type === 'internetNode' || type === 'certManagerNode' || type === 'caNode') return 0; // UI-3b: cd-certs beside Internet; lot 2: its CA beside it
   if (type === 'traefikNode' || type === 'silhouetteNode') {
     // master = no parent, dispatcher = has parentId
     const data = node.data as { parentId?: string | null } | undefined;
@@ -64,13 +66,17 @@ export function applyCenteredLayout(nodes: Node[], edges: Edge[], metrics: Layou
   const children = new Map<string, string[]>();
   const hasParent = new Set<string>();
 
+  // Lot 2: a « satellite » (data.satelliteOf) is placed beside its anchor AFTER the tree — never a root, a child or a width
+  const satelliteOf = (n: Node | undefined) => (n?.data as { satelliteOf?: string } | undefined)?.satelliteOf;
+  const isSatellite = (id: string) => !!satelliteOf(nodeById.get(id));
   for (const e of edges) {
+    if (isSatellite(e.target)) continue;
     if (!children.has(e.source)) children.set(e.source, []);
     children.get(e.source)!.push(e.target);
     hasParent.add(e.target);
   }
 
-  const roots = nodes.filter((n) => !hasParent.has(n.id));
+  const roots = nodes.filter((n) => !hasParent.has(n.id) && !isSatellite(n.id));
 
   // Subtree width (bottom-up) — the gap between siblings is chosen based on
   // the parent's layer, so dispatchers under the same master are spaced out
@@ -140,8 +146,14 @@ export function applyCenteredLayout(nodes: Node[], edges: Edge[], metrics: Layou
     }
   }
 
+  for (const n of nodes) {
+    const anchor = nodeById.get(satelliteOf(n) ?? '');
+    if (anchor?.position) n.position = { x: anchor.position.x + NODE_W + SATELLITE_GAP, y: anchor.position.y };
+  }
+
   // Align edge handles top/bottom for a clean vertical flow; bus edges learn where the bus is.
   for (const edge of edges) {
+    if (isSatellite(edge.target)) { edge.sourceHandle = 'right'; edge.targetHandle = 'left'; continue; } // lot 2: beside, not below
     edge.sourceHandle = 'bottom';
     edge.targetHandle = 'top';
     if (edge.type === 'masterBusEdge') edge.data = { ...(edge.data ?? {}), busCenterY: metrics.busCenterY };
@@ -246,7 +258,7 @@ export async function buildCanvasFromApi(
   const result = viewMode === 'global'
     ? buildGlobalView(traefikInstances, domains, services, showInternet)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
-  if (certManager) result.nodes.push(certManagerNode(certManager)); // UI-3b cert layer: a root of its own, placed after the tree
+  if (certManager) { result.nodes.push(certManagerNode(certManager), caNode(certManager.directory)); result.edges.push(caEdge()); } // UI-3b: a root of its own after the tree; lot 2: + its CA (satellite) and the outgoing link
 
   // Lot 1: heights injected (defaults, or measured ones from the caller in Lot 2); row = tallest node of the layer.
   applyCenteredLayout(result.nodes, result.edges, layoutMetrics(rowHeights ?? rowHeightsFrom(result.nodes, nodeLayer, DEFAULT_ROW_HEIGHTS)));

@@ -26,6 +26,10 @@ describe('CertManagerNode (lot UI-3b)', () => {
     renderNode({ alive: false });
     expect(screen.getByTestId('cert-manager-node')).toHaveAttribute('data-state', 'down');
   });
+  it('lot 2 — drawn as an internal engine (no published port, nothing comes in)', () => {
+    renderNode({});
+    expect(screen.getByTestId('cert-manager-internal')).toHaveTextContent('no published port');
+  });
   it('drift, failing renewals and queued jobs shown', () => {
     renderNode({ drift: true, failing: 2, pendingJobs: 1 });
     const node = screen.getByTestId('cert-manager-node');
@@ -35,7 +39,8 @@ describe('CertManagerNode (lot UI-3b)', () => {
   });
   it('its data is what it shows — the heartbeat time is not in it (no rebuild per beat)', () => {
     const status = { alive: true, state: { active: false, beatAt: '2026-10-12T10:00:00Z', startedAt: '', driftReason: 'image differs', summary: { failing: [{}, {}], pendingJobs: 3, masterTlsSource: 'TRAEFIK_ACME' } }, certificates: [], jobs: [] } as unknown as CertManagerStatus;
-    expect(certManagerNodeData(status)).toEqual({ alive: true, active: false, drift: true, failing: 2, pendingJobs: 3, masterTlsSource: 'TRAEFIK_ACME' });
+    expect(certManagerNodeData(status)).toEqual({ alive: true, active: false, drift: true, failing: 2, pendingJobs: 3, masterTlsSource: 'TRAEFIK_ACME', directory: null });
+    expect(certManagerNodeData({ alive: false, state: null, certificates: [], jobs: [] } as unknown as CertManagerStatus)).toBeNull(); // lot 2: never reported → not drawn
     expect(certManagerNodeData(undefined)).toBeNull();
   });
 });

@@ -209,14 +209,24 @@ describe('UI-3a — the cert layer\'s fields reach the domain block', () => {
 });
 
 describe('UI-3b — the cert-manager node (cert layer)', () => {
-  const cm = { alive: true, active: true, drift: false, failing: 0, pendingJobs: 0, masterTlsSource: 'CD_FILES' };
-  it('absent without the layer; with it: a root of its own in the top row, after the tree, no permanent edge', async () => {
+  const cm = { alive: true, active: true, drift: false, failing: 0, pendingJobs: 0, masterTlsSource: 'CD_FILES', directory: 'https://acme-v02.api.letsencrypt.org/directory' };
+  it('absent without the layer; with it: a root of its own in the top row, after the tree — its ONLY link goes OUT, to its CA (lot 2)', async () => {
     expect((await buildCanvasFromApi([master, directDispatcher], [domain], [], null, 'global', true)).nodes.some(n => n.id === 'cert-manager')).toBe(false);
     const { nodes, edges } = await buildCanvasFromApi([master, directDispatcher], [domain], [], null, 'global', true, undefined, cm);
     const node = nodes.find(n => n.id === 'cert-manager')!;
     expect([node.type, nodeLayer(node), node.position.y]).toEqual(['certManagerNode', 0, ROW_Y[0]]);
-    expect(node.position.x).toBeGreaterThan(Math.max(...nodes.filter(n => n.id !== 'cert-manager').map(n => n.position.x)));
-    expect(edges.some(e => e.source === 'cert-manager' || e.target === 'cert-manager')).toBe(false);
+    expect(node.position.x).toBeGreaterThan(Math.max(...nodes.filter(n => !['cert-manager', 'cert-ca'].includes(n.id)).map(n => n.position.x)));
+    expect(edges.filter(e => e.source === 'cert-manager' || e.target === 'cert-manager').map(e => [e.source, e.target])).toEqual([['cert-manager', 'cert-ca']]);
+  });
+  it('lot 2 — the CA is a satellite: beside cd-certs (same row, to its right), outgoing arrow right → left; the topology does not move', async () => {
+    const without = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true);
+    const withCm = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true, undefined, cm);
+    const pos = (ns: typeof without.nodes) => Object.fromEntries(ns.filter(n => !['cert-manager', 'cert-ca'].includes(n.id)).map(n => [n.id, n.position]));
+    expect(pos(withCm.nodes)).toEqual(pos(without.nodes));
+    const cmNode = withCm.nodes.find(n => n.id === 'cert-manager')!; const ca = withCm.nodes.find(n => n.id === 'cert-ca')!;
+    expect([ca.type, ca.position.y, ca.position.x]).toEqual(['caNode', cmNode.position.y, cmNode.position.x + NODE_W + 80]);
+    const link = withCm.edges.find(e => e.id === 'edge-cert-ca')!;
+    expect([link.source, link.target, link.sourceHandle, link.targetHandle, (link.markerEnd as { type: string }).type]).toEqual(['cert-manager', 'cert-ca', 'right', 'left', 'arrowclosed']);
   });
   it('the domain block carries its instance (the path finds the terminating node)', async () => {
     const { nodes } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'global', true);
