@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import CertsTile from './CertsTile';
 
-const api = vi.hoisted(() => ({ getDomains: vi.fn(async (): Promise<{ data: unknown[] }> => ({ data: [] })) }));
-vi.mock('../../services/api', () => ({ domainApi: { getDomains: api.getDomains } }));
+const api = vi.hoisted(() => ({ getDomains: vi.fn(async (): Promise<{ data: unknown[] }> => ({ data: [] })), getStatus: vi.fn(async (): Promise<unknown> => ({ alive: true, state: { summary: { failing: [] } } })) }));
+vi.mock('../../services/api', () => ({ domainApi: { getDomains: api.getDomains }, certManagerApi: { getStatus: api.getStatus } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }) }));
 
 const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><CertsTile /></MemoryRouter></QueryClientProvider>);
@@ -43,5 +43,13 @@ describe('CertsTile', () => {
     expect(screen.getByText(/dashboard:certs\.EXPIRING:\{"days":[45]\}/)).toBeInTheDocument();
     expect(screen.queryByText('ok.fr')).toBeNull();
     expect(screen.getByRole('link', { name: 'dashboard:certs.viewCertificates' })).toHaveAttribute('href', '/certificates'); // lot UI-1: the Certificates view
+  });
+  it('lot UI-2a: renewals failing at the cert-manager are flagged, linking to the failing certificates — even before any probe', async () => {
+    api.getDomains.mockResolvedValue({ data: [] });
+    api.getStatus.mockResolvedValue({ alive: true, state: { summary: { failing: [{ names: 'a.fr' }, { names: 'b.fr' }] } } });
+    renderIt();
+    const link = await screen.findByTestId('certs-failing');
+    expect(link).toHaveTextContent('dashboard:certs.renewalFailing:{"count":2}');
+    expect(link).toHaveAttribute('href', '/certificates?state=FAILING');
   });
 });

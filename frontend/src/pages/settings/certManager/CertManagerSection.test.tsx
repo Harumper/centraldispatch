@@ -26,7 +26,8 @@ describe('CertManagerSection (lot CM)', () => {
     await waitFor(() => expect(screen.getByTestId('cert-inventory-link')).toHaveTextContent('See the 2 certificates in the Certificates view'));
     expect(screen.getByTestId('cert-inventory-link')).toHaveAttribute('href', '/certificates');
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByTestId('cert-job')).toHaveTextContent('DONE');
+    expect(screen.getByTestId('cert-job')).toHaveTextContent('Done');
+    expect(screen.getByTestId('cert-job')).toHaveTextContent('Renewal');
   });
   it('a reported drift offers the explicit recreate; a silent cert-manager shows Down', async () => {
     api.status.state.driftReason = 'differs';

@@ -59,6 +59,8 @@
     "EXPIRED": "expiré",
     "DEFAULT_CERT": "aucun certificat (cert par défaut servi)",
     "STAGING": "certificat staging",
-    "ERROR": "sonde en échec"
+    "ERROR": "sonde en échec",
+    "renewalFailing_one": "{{count}} renouvellement en échec au cert-manager",
+    "renewalFailing_other": "{{count}} renouvellements en échec au cert-manager"
   }
 }

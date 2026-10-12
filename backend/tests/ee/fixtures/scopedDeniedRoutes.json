@@ -122,6 +122,7 @@
     "POST /api/auth/emergency-login",
     "POST /api/auth/keycloak/diagnose",
     "POST /api/auth/login/local",
+    "POST /api/cert-manager/check",
     "POST /api/cert-manager/jobs",
     "POST /api/cert-manager/recreate",
     "POST /api/container-updates/check",

@@ -59,6 +59,8 @@
     "EXPIRED": "expired",
     "DEFAULT_CERT": "no certificate (default cert served)",
     "STAGING": "staging certificate",
-    "ERROR": "probe failed"
+    "ERROR": "probe failed",
+    "renewalFailing_one": "{{count}} renewal failing at the cert-manager",
+    "renewalFailing_other": "{{count}} renewals failing at the cert-manager"
   }
 }

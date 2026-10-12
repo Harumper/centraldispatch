@@ -446,11 +446,6 @@
     "heartbeat": "Last heartbeat",
     "viewInventory_one": "See the {{count}} certificate in the Certificates view",
     "viewInventory_other": "See the {{count}} certificates in the Certificates view",
-    "renew": "Renew",
-    "renewQueued": "Renewal requested from the cert-manager",
-    "renewDone": "Certificate renewed",
-    "renewFailed": "Renewal failed: {{error}}",
-    "queueFailed": "The request could not be saved",
     "jobs": "Recent requests"
   }
 }

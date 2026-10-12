@@ -9,10 +9,11 @@ import { MemoryRouter } from 'react-router-dom';
 import Certificates from './Certificates';
 import { aCert } from './certTestData';
 
-const api = vi.hoisted(() => ({ inventory: vi.fn() }));
-vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory } }));
+const api = vi.hoisted(() => ({ inventory: vi.fn(), getStatus: vi.fn(async (): Promise<unknown> => ({ alive: true, state: { active: true, summary: { failing: [] } }, certificates: [], jobs: [] })) }));
+vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
+vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
 
-const renderIt = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
+const renderIt = (url = '/certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
 const rows = async () => screen.findAllByTestId('cert-inventory-row');
 
 describe('Certificates (lot UI-1)', () => {
@@ -58,5 +59,19 @@ describe('Certificates (lot UI-1)', () => {
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'name');
     await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'AGENT' }));
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
+  });
+
+  it('lot UI-2a: renewals failing are in a banner that filters on them; ?state=FAILING opens on them', async () => {
+    api.getStatus.mockResolvedValue({ alive: true, state: { active: true, summary: { failing: [{ names: 'api.example.net', notAfter: '', renewFailures: 2, lastError: 'DNS problem', nextAttemptAt: new Date().toISOString() }] } }, certificates: [], jobs: [] });
+    api.inventory.mockResolvedValue([aCert()]);
+    const first = renderIt();
+    const banner = await screen.findByTestId('failing-banner');
+    expect(banner).toHaveTextContent('1 renewal failing');
+    expect(banner).toHaveTextContent('api.example.net — DNS problem');
+    await userEvent.click(screen.getByRole('button', { name: 'Show the failing certificates' }));
+    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'expiry', state: ['FAILING'] }));
+    first.unmount();
+    renderIt('/certificates?state=FAILING');
+    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'expiry', state: ['FAILING'] }));
   });
 });

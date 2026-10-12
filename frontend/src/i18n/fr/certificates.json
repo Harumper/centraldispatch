@@ -89,5 +89,63 @@
     "blocked": "Émission bloquée : {{reason}}",
     "revoke": "Révoquer",
     "revokeUnsupported": "Révocation non prise en charge par le socle."
+  },
+  "actions": {
+    "label": "Actions",
+    "issue": "Émettre…",
+    "issueMissing": "Émettre les manquants",
+    "recheck": "Re-vérifier les certificats servis",
+    "renew": "Renouveler maintenant",
+    "blocked": {
+      "down": "Le cert-manager (cd-certs) ne répond pas : aucune émission ne partirait.",
+      "inert": "Le cert-manager est inerte (émetteur coupé) : il n'émet rien.",
+      "isolated": "Clé isolée chez le consommateur : il renouvelle lui-même."
+    }
+  },
+  "issue": {
+    "names": "Noms à couvrir (domaines de CentralDispatch)",
+    "hint": "Séparés par des virgules ou des retours à la ligne. Le certificat est celui de CentralDispatch (clé détenue, chiffrée).",
+    "submit_one": "Émettre ({{count}} nom)",
+    "submit_other": "Émettre ({{count}} noms)"
+  },
+  "check": {
+    "running": "Vérification…",
+    "done_one": "{{count}} domaine vérifié",
+    "done_other": "{{count}} domaines vérifiés",
+    "failed": "La vérification a échoué",
+    "result_one": "{{count}} domaine vérifié, {{ok}} OK",
+    "result_other": "{{count}} domaines vérifiés, {{ok}} OK"
+  },
+  "jobs": {
+    "queued": "{{kind}} : demandé au cert-manager",
+    "queueFailed": "La demande n'a pas pu être enregistrée",
+    "failed": "{{kind}} en échec : {{error}}",
+    "refused": "Refusé : {{reason}}",
+    "took_one": "en {{count}} s",
+    "took_other": "en {{count}} s",
+    "by": "par {{who}}",
+    "done": {
+      "ISSUE": "Certificat émis",
+      "RENEW": "Certificat renouvelé",
+      "ISSUE_MISSING": "Émission des manquants terminée",
+      "SYNC_TLS": "tls.yml des Masters à jour"
+    },
+    "kind": {
+      "ISSUE": "Émission",
+      "RENEW": "Renouvellement",
+      "ISSUE_MISSING": "Émission des manquants",
+      "SYNC_TLS": "Synchro tls.yml"
+    },
+    "status": {
+      "PENDING": "Demandé",
+      "RUNNING": "En cours",
+      "DONE": "Fait",
+      "FAILED": "Échec"
+    }
+  },
+  "failing": {
+    "count_one": "{{count}} renouvellement en échec",
+    "count_other": "{{count}} renouvellements en échec",
+    "show": "Voir les certificats en échec"
   }
 }

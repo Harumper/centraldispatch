@@ -3,7 +3,8 @@
  * Lot CM — the cert-manager container (cd-certs) seen from the UI: alive / inert / down, a reported
  * drift (and its explicit recreate), what it manages and serves, the next expiry, what fails, the
  * jobs. Lot UI-1: the certificates themselves live in the « Certificates » view (linked, not duplicated
- * here) — « Renew » is on a certificate's detail.
+ * here) — « Renew » is on a certificate's detail. Lot UI-2a: the failing count opens the failing
+ * certificates; the jobs are named and timed.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +53,7 @@ export default function CertManagerSection() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-sm">
           <div className="p-3 rounded-lg bg-surface-tertiary"><div className="text-content-muted">{t('settings:certManager.managed')}</div><div className="text-content-primary text-lg">{h.valid}/{h.managed}</div></div>
           <div className="p-3 rounded-lg bg-surface-tertiary"><div className="text-content-muted">{t('settings:certManager.nextExpiry')}</div><div className="text-content-primary">{h.nextExpiry ? new Date(h.nextExpiry.notAfter).toLocaleDateString() : '—'}</div></div>
-          <div className="p-3 rounded-lg bg-surface-tertiary"><div className="text-content-muted">{t('settings:certManager.failing')}</div><div className={h.failing.length ? 'text-red-400 text-lg' : 'text-content-primary text-lg'}>{h.failing.length}</div></div>
+          <Link to="/certificates?state=FAILING" className="p-3 rounded-lg bg-surface-tertiary hover:bg-surface-tertiary/70" data-testid="cert-failing-link"><div className="text-content-muted">{t('settings:certManager.failing')}</div><div className={h.failing.length ? 'text-red-400 text-lg' : 'text-content-primary text-lg'}>{h.failing.length}</div></Link>
           <div className="p-3 rounded-lg bg-surface-tertiary"><div className="text-content-muted">{t('settings:certManager.heartbeat')}</div><div className="text-content-primary">{data?.state ? new Date(data.state.beatAt).toLocaleTimeString() : '—'}</div></div>
         </div>
       )}

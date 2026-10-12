@@ -2,23 +2,30 @@
 /**
  * Lot UI-1 — the certificate inventory: one row per certificate CentralDispatch knows (its own and its
  * consumers'), filterable and sortable; who holds the key and where TLS ends readable without a click.
- * Read only (the actions are UI-2); a row opens the certificate's detail.
+ * A row opens the certificate's detail. Lot UI-2a: the lifecycle actions (issue, issue the missing
+ * ones, re-check, renew a row), renewals failing in a banner; `?state=FAILING` opens on them.
  */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
 import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
 import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
 import { ownerLabel } from './ownerLabel';
+import CertActions from './CertActions';
+import FailingBanner from './FailingBanner';
+import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
 const select = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
 
 export default function Certificates() {
   const { t } = useTranslation(['certificates', 'common']);
-  const [filters, setFilters] = useState<InventoryFilters>({ sort: 'expiry' });
+  const [params] = useSearchParams();
+  const fromUrl = params.get('state')?.split(',').filter((x): x is CertState => (STATES as string[]).includes(x));
+  const [filters, setFilters] = useState<InventoryFilters>({ sort: 'expiry', ...(fromUrl?.length ? { state: fromUrl } : {}) });
+  const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 15_000 });
   const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
   const { data: certs, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
 
@@ -26,6 +33,8 @@ export default function Certificates() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-content-primary flex items-center gap-2"><LockClosedIcon className="h-6 w-6 text-primary-400" />{t('title')}</h1>
       <p className="text-sm text-content-muted">{t('subtitle')}</p>
+      <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
+      <CertActions status={status} />
       <div className="flex flex-wrap gap-3" role="group" aria-label={t('filters.label')}>
         <select aria-label={t('filters.state')} className={select} value={filters.state?.[0] ?? ''} onChange={(e) => set('state', e.target.value ? [e.target.value as CertState] : '')}>
           <option value="">{t('filters.anyState')}</option>
@@ -57,6 +66,7 @@ export default function Certificates() {
             <thead>
               <tr className="text-left text-content-muted border-b border-border">
                 {['names', 'expires', 'state', 'key', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium">{t(`col.${c}`)}</th>)}
+                <th className="py-3 px-4"><span className="sr-only">{t('actions.label')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -69,6 +79,7 @@ export default function Certificates() {
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
                   <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
                   <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
+                  <td className="py-3 px-4 text-right"><RenewButton cert={c} status={status} compact /></td>
                 </tr>
               ))}
             </tbody>

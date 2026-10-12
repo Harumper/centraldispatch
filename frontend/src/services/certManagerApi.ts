@@ -7,8 +7,10 @@ export type CertJobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
 
 export interface CertJob {
   id: string; kind: CertJobKind; status: CertJobStatus; error: string | null; requestedBy: string | null;
-  createdAt: string; startedAt: string | null; finishedAt: string | null;
+  createdAt: string; startedAt: string | null; finishedAt: string | null; result?: unknown;
 }
+/** Lot UI-2a — the certificate check run now (the probe sweep): how many domains, which statuses. */
+export interface CertCheckRun { checked: number; statuses: Record<string, number>; notified: number }
 
 /** Lot UI-1 — one certificate of the inventory: who holds the key (owner + custody), where TLS ends (cran), its state. */
 export type CertState = 'EXPIRED' | 'FAILING' | 'RENEWING' | 'EXPIRING' | 'VALID';
@@ -34,7 +36,8 @@ export interface LiveProbe { ok: boolean; hostname: string; subject?: string; is
 export interface CertManagerHealth {
   issuer: boolean; directory: string; masterTlsSource: string; managed: number; valid: number; expired: number;
   nextExpiry: { names: string; notAfter: string } | null;
-  failing: Array<{ names: string; notAfter: string; renewFailures: number; lastError: string | null }>;
+  failing: Array<{ names: string; notAfter: string; renewFailures: number; lastError: string | null; nextAttemptAt: string | null }>;
+  lastFailedJob?: { kind: CertJobKind; error: string | null; finishedAt: string | null } | null;
   servedByMaster: Record<string, string[] | null>; pendingJobs: number;
 }
 
@@ -48,6 +51,8 @@ export interface CertManagerStatus {
 export const certManagerApi = {
   getStatus: (): Promise<CertManagerStatus> => api.get<CertManagerStatus>('/cert-manager').then((r) => r.data),
   renew: (certificateId: string): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'RENEW', certificateId }).then((r) => r.data),
+  issue: (names: string[], challenge: 'DNS01' | 'HTTP01'): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'ISSUE', names, challenge }).then((r) => r.data),
+  check: (): Promise<CertCheckRun> => api.post<CertCheckRun>('/cert-manager/check').then((r) => r.data),
   issueMissing: (): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'ISSUE_MISSING' }).then((r) => r.data),
   getJob: (id: string): Promise<CertJob> => api.get<CertJob>(`/cert-manager/jobs/${id}`).then((r) => r.data),
   recreate: () => api.post('/cert-manager/recreate'),

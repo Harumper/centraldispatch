@@ -89,5 +89,63 @@
     "blocked": "Issuance blocked: {{reason}}",
     "revoke": "Revoke",
     "revokeUnsupported": "Revocation is not supported by the socle."
+  },
+  "actions": {
+    "label": "Actions",
+    "issue": "Issue…",
+    "issueMissing": "Issue the missing ones",
+    "recheck": "Re-check the served certificates",
+    "renew": "Renew now",
+    "blocked": {
+      "down": "The cert-manager (cd-certs) is not responding: nothing would be issued.",
+      "inert": "The cert-manager is inert (issuer off): it issues nothing.",
+      "isolated": "Key isolated on the consumer: it renews itself."
+    }
+  },
+  "issue": {
+    "names": "Names to cover (CentralDispatch domains)",
+    "hint": "Separated by commas or new lines. The certificate is CentralDispatch's own (key held, encrypted).",
+    "submit_one": "Issue ({{count}} name)",
+    "submit_other": "Issue ({{count}} names)"
+  },
+  "check": {
+    "running": "Checking…",
+    "done_one": "{{count}} domain checked",
+    "done_other": "{{count}} domains checked",
+    "failed": "The check failed",
+    "result_one": "{{count}} domain checked, {{ok}} OK",
+    "result_other": "{{count}} domains checked, {{ok}} OK"
+  },
+  "jobs": {
+    "queued": "{{kind}}: requested from the cert-manager",
+    "queueFailed": "The request could not be recorded",
+    "failed": "{{kind}} failed: {{error}}",
+    "refused": "Refused: {{reason}}",
+    "took_one": "in {{count}} s",
+    "took_other": "in {{count}} s",
+    "by": "by {{who}}",
+    "done": {
+      "ISSUE": "Certificate issued",
+      "RENEW": "Certificate renewed",
+      "ISSUE_MISSING": "Missing certificates issued",
+      "SYNC_TLS": "Masters' tls.yml up to date"
+    },
+    "kind": {
+      "ISSUE": "Issuance",
+      "RENEW": "Renewal",
+      "ISSUE_MISSING": "Issue missing",
+      "SYNC_TLS": "tls.yml sync"
+    },
+    "status": {
+      "PENDING": "Requested",
+      "RUNNING": "Running",
+      "DONE": "Done",
+      "FAILED": "Failed"
+    }
+  },
+  "failing": {
+    "count_one": "{{count}} renewal failing",
+    "count_other": "{{count}} renewals failing",
+    "show": "Show the failing certificates"
   }
 }

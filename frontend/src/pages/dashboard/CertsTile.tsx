@@ -4,13 +4,14 @@
  * at least one domain has been probed (no noise before the first run). Counts valid /
  * expiring / issues (default cert, staging, probe error) and lists the alerting domains,
  * each linking to its Certificate tab. Lot UI-1: the tile's header opens the Certificates view.
+ * Lot UI-2a: renewals failing at the cert-manager are flagged first (they are not in the probe).
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import type { AxiosResponse } from 'axios';
-import { domainApi } from '../../services/api';
+import { domainApi, certManagerApi } from '../../services/api';
 import type { Domain, CertCheckStatus } from '../../types/models';
 import { certDaysLeft } from '../../lib/nodeState';
 
@@ -22,9 +23,11 @@ export default function CertsTile() {
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((r: AxiosResponse) => r.data),
   });
+  const { data: cm } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus });
+  const failing = cm?.state?.summary?.failing.length ?? 0;
   const le = (domains ?? []).filter(d => d.certificateType === 'LETSENCRYPT');
   const probed = le.filter(d => d.certCheckStatus);
-  if (probed.length === 0) return null;
+  if (probed.length === 0 && failing === 0) return null;
 
   const ok = probed.filter(d => d.certCheckStatus === 'OK').length;
   const expiring = probed.filter(d => d.certCheckStatus === 'EXPIRING');
@@ -45,6 +48,11 @@ export default function CertsTile() {
         </div>
         <Link to="/certificates" className="text-primary-400 hover:text-primary-300 text-sm">{t('dashboard:certs.viewCertificates')}</Link>
       </div>
+      {failing > 0 && (
+        <Link to="/certificates?state=FAILING" className="block mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300 hover:bg-red-500/20" data-testid="certs-failing">
+          {t('dashboard:certs.renewalFailing', { count: failing })}
+        </Link>
+      )}
       <div className="grid grid-cols-3 gap-4 text-center">
         <div><p className="text-2xl font-bold text-green-400">{ok}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.ok')}</p></div>
         <div><p className={`text-2xl font-bold ${expiring.length > 0 ? 'text-amber-400' : 'text-content-primary'}`}>{expiring.length}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.expiring')}</p></div>

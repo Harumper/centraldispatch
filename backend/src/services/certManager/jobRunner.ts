@@ -39,6 +39,8 @@ export async function executeJob(job: Pick<CertJob, 'kind' | 'payload'>): Promis
   if (job.kind === 'SYNC_TLS') return { masters: await syncAllMasterTls() };
   if (!issuerEnabled()) throw new Error('the issuer is off (EXP02_WILDCARD_ISSUER is not 1): the cert-manager is inert');
   if (job.kind === 'ISSUE') {
+    const refused = p.consumerId || p.allowStaging ? null : await stagingWhereProductionExpected(); // lot UI-2a: CD's own issuance, guarded as issue-missing
+    if (refused) throw new Error(refused);
     return issueAndStore({ names: p.names as string[], challenge: p.challenge as Challenge, custody: p.custody as Custody, consumerId: (p.consumerId as string | null) ?? null });
   }
   if (job.kind === 'RENEW') return renewNow(p);

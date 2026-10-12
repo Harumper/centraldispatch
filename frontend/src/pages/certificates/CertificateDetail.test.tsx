@@ -71,7 +71,7 @@ describe('CertificateDetail (lot UI-1)', () => {
   });
 
   it('« Revoke » is greyed with its reason; « Renew » writes the job and says how it ended', async () => {
-    api.getJob.mockResolvedValue({ id: 'job-1', status: 'DONE', error: null });
+    api.getJob.mockResolvedValue({ id: 'job-1', kind: 'RENEW', status: 'DONE', error: null });
     renderIt();
     const revoke = await screen.findByTestId('cert-revoke');
     expect(revoke).toBeDisabled();
@@ -79,13 +79,14 @@ describe('CertificateDetail (lot UI-1)', () => {
     await userEvent.click(await screen.findByTestId('cert-renew'));
     expect(api.renew).toHaveBeenCalledWith('c1');
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Certificate renewed'));
+    expect(await screen.findByTestId('job-status')).toHaveTextContent('Done'); // lot UI-2a: the job's state stays in view
   });
 
-  it('no « Renew » when the key is not held centrally, nor for an account that may not write the job', async () => {
+  it('« Renew » disabled WITH its reason when the consumer holds the key; absent for an account that may not write the job', async () => {
     api.certificate.mockResolvedValue(aDetail({ custody: 'ISOLATED' }));
     const first = renderIt();
-    await screen.findByTestId('cert-revoke');
-    expect(screen.queryByTestId('cert-renew')).toBeNull();
+    expect(await screen.findByTestId('cert-renew')).toBeDisabled();
+    expect(screen.getByTestId('renew-blocked')).toHaveTextContent('Key isolated on the consumer');
     first.unmount();
     api.certificate.mockResolvedValue(aDetail());
     as('VIEWER', ['settings:read']);

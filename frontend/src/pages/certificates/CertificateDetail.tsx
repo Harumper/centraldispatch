@@ -9,14 +9,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowPathIcon, NoSymbolIcon } from '@heroicons/react/24/outline';
+import { NoSymbolIcon } from '@heroicons/react/24/outline';
 import { certManagerApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import LiveCertPanel from '../domains/LiveCertPanel';
 import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
 import { ownerLabel } from './ownerLabel';
 import { FailurePanel, HistoryTable, RateLimits } from './CertificateDetailSections';
-import { useRenewJob } from './useRenewJob';
+import RenewButton from './RenewButton';
 
 const card = 'bg-surface-secondary rounded-xl p-6 border border-border space-y-3';
 const h2 = 'text-lg font-semibold text-content-primary';
@@ -25,15 +25,12 @@ export default function CertificateDetail() {
   const { id = '' } = useParams();
   const { t } = useTranslation(['certificates', 'common']);
   const isAdmin = useAuthStore((s) => s.isAdmin());
-  const canWrite = useAuthStore((s) => s.hasPermission('settings:write')); // the RENEW job's permission
   const { data: cert, isLoading } = useQuery({ queryKey: ['cert-detail', id], queryFn: () => certManagerApi.certificate(id), refetchInterval: 15_000 });
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus });
   const live = useQuery({ queryKey: ['cert-live', id], queryFn: () => certManagerApi.live(id), enabled: false }); // on demand: a live handshake
-  const renew = useRenewJob(id);
 
   if (isLoading) return <p className="text-content-muted">{t('common:loading')}</p>;
   if (!cert) return <p className="text-red-400">{t('detail.notFound')}</p>;
-  const canRenew = canWrite && !!status?.alive && !!status.state?.active && cert.custody === 'CENTRAL';
   return (
     <div className="space-y-6">
       <Link to="/certificates" className="text-sm text-primary-400 hover:text-primary-300">← {t('title')}</Link>
@@ -68,7 +65,7 @@ export default function CertificateDetail() {
       <section className={card}><h2 className={h2}>{t('detail.history')}</h2><HistoryTable cert={cert} /></section>
       <section className={card}><h2 className={h2}>{t('detail.rateLimit')}</h2><RateLimits cert={cert} /></section>
       <div className="flex flex-wrap gap-3">
-        {canRenew && <button type="button" onClick={renew.renew} disabled={renew.pending} data-testid="cert-renew" className="inline-flex items-center gap-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg"><ArrowPathIcon className={`h-4 w-4 ${renew.pending ? 'animate-spin' : ''}`} />{t('settings:certManager.renew')}</button>}
+        <RenewButton cert={cert} status={status} />
         <button type="button" disabled title={t('detail.revokeUnsupported')} className="inline-flex items-center gap-1 px-4 py-2 bg-surface-tertiary text-content-muted rounded-lg cursor-not-allowed" data-testid="cert-revoke">
           <NoSymbolIcon className="h-4 w-4" />{t('detail.revoke')}
         </button>

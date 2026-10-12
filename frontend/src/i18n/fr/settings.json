@@ -446,11 +446,6 @@
     "heartbeat": "Dernier battement",
     "viewInventory_one": "Voir les {{count}} certificat dans la vue Certificats",
     "viewInventory_other": "Voir les {{count}} certificats dans la vue Certificats",
-    "renew": "Renouveler",
-    "renewQueued": "Renouvellement demandé au cert-manager",
-    "renewDone": "Certificat renouvelé",
-    "renewFailed": "Échec du renouvellement : {{error}}",
-    "queueFailed": "La demande n'a pas pu être enregistrée",
     "jobs": "Dernières demandes"
   }
 }

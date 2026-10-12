@@ -139,6 +139,7 @@
     "POST /api/auth/login/local",
     "POST /api/backends",
     "POST /api/backends/:id/check",
+    "POST /api/cert-manager/check",
     "POST /api/cert-manager/jobs",
     "POST /api/cert-manager/recreate",
     "POST /api/container-updates/check",
