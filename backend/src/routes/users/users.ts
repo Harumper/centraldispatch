@@ -59,7 +59,6 @@ router.get('/me', async (req, res) => {
       scoped,
       useKeycloakRole: user?.useKeycloakRole ?? true,
       keycloakRoles: sessionUser.roles || [],
-      devMode: sessionUser.devMode || false
     });
   } catch (error) {
     console.error('Get current user error:', error);

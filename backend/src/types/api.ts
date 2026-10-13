@@ -9,7 +9,6 @@ export interface SessionUser {
   email: string;
   name?: string;
   role?: string;
-  devMode?: boolean;
   emergencyAccess?: boolean;
   localAuth?: boolean;
   dbUserId?: string;

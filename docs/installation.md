@@ -169,7 +169,7 @@ docker logs traefik-manager-api
 - [ ] Set `NODE_ENV=production`
 - [ ] Set `SECURE_COOKIES=true` (requires HTTPS)
 - [ ] Set `CI_REGISTRY_IMAGE` (and preferably a commit SHA as `IMAGE_TAG`), then check the running image is the one you built
-- [ ] Choose the login methods (`LOCAL_AUTH_ENABLED`, `KEYCLOAK_ENABLED`) and keep `ALLOW_DEV_AUTOLOGIN=false`
+- [ ] Choose the login methods (`LOCAL_AUTH_ENABLED`, `KEYCLOAK_ENABLED`); never run `npm run db:seed` on this instance (it is refused outside `NODE_ENV=development` anyway)
 - [ ] Create the emergency account and store its password offline
 - [ ] Configure a firewall -- only expose ports 80/443 to the internet
 - [ ] Set up regular database backups

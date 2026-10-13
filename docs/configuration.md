@@ -94,7 +94,6 @@ Full flow (prerequisites, remote backend wizard, cut access, security): [vpn.md]
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ALLOW_DEV_AUTOLOGIN` | `false` | **Local development only.** When `true` (with Keycloak off and `NODE_ENV` not `production`), grants an admin session with no login. A fresh clone is fail-closed (requires a real login). Set together with `NODE_ENV=production` or `KEYCLOAK_ENABLED=true`, **the API refuses to start** (the error names the flag). **Never set this on a production or exposed instance** — it is an unauthenticated admin bypass. |
 | `HEALTHCHECK_BLOCK_PRIVATE_IPS` | `false` | When `true`, the backend health-check refuses targets on private/ULA ranges in addition to loopback / link-local / cloud-metadata (always blocked). Leave `false` if your backends are on a private network (the common case for a reverse proxy). |
 | `KEYCLOAK_ENABLED` | `false` | Set `true` to sign in through Keycloak SSO. |
 | `LOCAL_AUTH_ENABLED` | on unless Keycloak is on | Local password login. `true` keeps it next to Keycloak, `false` disables it. Read at start: check **Users** before turning a method off. |
@@ -105,3 +104,22 @@ Full flow (prerequisites, remote backend wizard, cut access, security): [vpn.md]
 > `SESSION_SECRET`, `JWT_SECRET`, the Keycloak client secret, or the database password is
 > missing, too short, or still a placeholder from `.env.example`. Generate real values
 > (`openssl rand -base64 48`) — do not ship the examples. In development it warns instead.
+
+## Local development administrator
+
+There is no unauthenticated access, not even in development. To get an administrator on a local
+development database, seed it (refused unless `NODE_ENV=development`):
+
+```bash
+docker exec traefik-manager-api npm run db:seed
+```
+
+It creates (or resets) a **local** account that signs in through the normal login page:
+
+| Email | Password |
+|---|---|
+| `dev-admin@centraldispatch.local` | `CentralDispatch-dev-only-2026` |
+
+It needs the local sign-in enabled (`LOCAL_AUTH_ENABLED`, on by default). These credentials are public by
+design: **never** seed a database reachable by anyone else.
+

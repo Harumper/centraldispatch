@@ -47,6 +47,6 @@ not restrict *which* resources a user can see or touch. Only grant accounts to p
 trust with the whole managed infrastructure, and do not expose the app as a partitioned
 multi-user service.
 
-Do **not** enable `ALLOW_DEV_AUTOLOGIN` in production. See [SECURITY.md](../SECURITY.md) for
+There is no unauthenticated access path (local development signs in with the seeded dev administrator, see [configuration](configuration.md)). See [SECURITY.md](../SECURITY.md) for
 the full security model, threat scope, known single-tenant limitations, and the reporting
 policy.

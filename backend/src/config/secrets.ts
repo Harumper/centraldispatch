@@ -88,16 +88,6 @@ function dbPasswordFromUrl(url: string): string | null {
 }
 
 /**
- * Night lot 5 — why ALLOW_DEV_AUTOLOGIN=true must not be set here, or null: never with NODE_ENV=production,
- * never with KEYCLOAK_ENABLED=true (a real auth backend). Pure.
- */
-export function devAutoLoginConflict(env: NodeJS.ProcessEnv): string | null {
-  if (env.ALLOW_DEV_AUTOLOGIN !== 'true') return null;
-  const why = [env.NODE_ENV === 'production' ? 'NODE_ENV=production' : null, env.KEYCLOAK_ENABLED === 'true' ? 'KEYCLOAK_ENABLED=true' : null].filter(Boolean);
-  return why.length ? `ALLOW_DEV_AUTOLOGIN=true is refused with ${why.join(' and ')} — it is an unauthenticated ADMIN bypass for local development only: remove ALLOW_DEV_AUTOLOGIN (or set it to false)` : null;
-}
-
-/**
  * Throws in production on any violation. In development, logs a warning
  * unless the rule is `strictInDev` (ENCRYPTION_KEY — the snapshot system
  * fails unsafely if this changes across runs).
@@ -167,11 +157,6 @@ export function validateSecrets(): void {
     if (isProd) errors.push(msg); else warnings.push(msg);
   }
 
-  // Night lot 5 — the dev auto-login backdoor (an ADMIN session with NO authentication) asked for where it can
-  // never apply: refuse to start, naming the flag — never ignore it in silence (isDevAutoLoginActive stays the
-  // second, fail-closed net). Dev proper (not production, Keycloak off) still starts with it.
-  const autoLoginConflict = devAutoLoginConflict(process.env);
-  if (autoLoginConflict) errors.push(autoLoginConflict);
 
   for (const w of warnings) console.warn(`[secrets] WARNING: ${w}`);
 

@@ -116,15 +116,10 @@ object outside its perimeter is a **critical** vulnerability — report it as de
 ### Authentication
 
 - **Production**: Enable Keycloak SSO (`KEYCLOAK_ENABLED=true`) as the real auth backend.
-- **Dev auto-login is fail-closed.** For local development the app can auto-create an
-  admin session with no credentials, but this backdoor is **off by default** and is
-  granted **only** when `ALLOW_DEV_AUTOLOGIN=true` **and** `KEYCLOAK_ENABLED` is not
-  `true` **and** `NODE_ENV` is not `production`. With no configuration set (a fresh
-  clone) the app requires a real login. Set together with `NODE_ENV=production` or
-  `KEYCLOAK_ENABLED=true`, the flag is not silently ignored: **the API refuses to start**,
-  naming it (the runtime check stays as a second net). **Never set `ALLOW_DEV_AUTOLOGIN=true`
-  on a production or internet-exposed instance** — it is a full unauthenticated admin
-  bypass. It is meant for local development only.
+- **No unauthenticated access.** Every protected route requires a real session — there is no
+  auto-login or admin bypass, in any environment. Local development signs in with a seeded dev
+  administrator (`npm run db:seed`, refused unless `NODE_ENV=development`; credentials in
+  `docs/configuration.md`, public by design — never seed a database others can reach).
 - **Startup secret guard.** In production the app **refuses to boot** (non-zero exit)
   if a critical secret (`ENCRYPTION_KEY`, `SESSION_SECRET`, `JWT_SECRET`, the Keycloak
   client secret, or the database password) is missing, too short, or still set to a
