@@ -59,8 +59,8 @@ describe('client UX', () => {
   });
   it('an admin keeps the full navigation, without « My perimeter », and reaches every page', () => {
     asRole('ADMIN');
-    renderAt('/settings');
-    expect(screen.getByText('SETTINGS')).toBeInTheDocument();
+    renderAt('/containers'); // not /settings: since the settings refonte (lot 1) the sidebar shows the settings sections there
+    expect(screen.getByText('CONTAINERS')).toBeInTheDocument();
     const hrefs = within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/users');
     expect(hrefs).not.toContain('/perimeter');

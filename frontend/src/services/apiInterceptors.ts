@@ -12,6 +12,8 @@
  * Every other 403 is a plain permission denial on one action and is left to
  * the caller (toast), never a logout.
  */
+import { isSettingsPath } from '../lib/settingsReturn';
+
 export const ACCOUNT_INACTIVE_CODE = 'ACCOUNT_INACTIVE';
 
 /** 429: the server asks to slow down — NEVER a logout/"server unreachable" signal. */
@@ -89,7 +91,8 @@ export function createResponseErrorHandler(deps: HandlerDeps = {}) {
     }
     // Temporary password: keep the session, send the user to the only page that works.
     if (isPasswordChangeRequired(error)) {
-      if (currentPath() !== '/settings') navigate(PASSWORD_CHANGE_PATH);
+      // Already in the settings (any section since the refonte: /settings/<key>): a full navigation would only loop.
+      if (!isSettingsPath(currentPath())) navigate(PASSWORD_CHANGE_PATH);
       return Promise.reject(error);
     }
     const target = loginRedirectFor(error);

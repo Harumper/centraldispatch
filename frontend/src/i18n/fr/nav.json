@@ -14,5 +14,8 @@
   "documentation": "Documentation",
   "logout": "Déconnexion",
   "appName": "CentralDispatch",
-  "perimeter": "Mon périmètre"
+  "perimeter": "Mon périmètre",
+  "back": "Retour",
+  "openMenu": "Ouvrir le menu",
+  "closeMenu": "Fermer le menu"
 }

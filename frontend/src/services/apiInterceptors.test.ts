@@ -86,5 +86,14 @@ describe('createResponseErrorHandler', () => {
     const b = setup('/settings');
     await expect(b.handler(e)).rejects.toBe(e);
     expect(b.navigate).not.toHaveBeenCalled();
+    // Settings refonte lot 1: the sections are sub-routes — none of them may loop (a full navigation each time)
+    for (const path of ['/settings/account', '/settings/general']) {
+      const c = setup(path);
+      await expect(c.handler(e)).rejects.toBe(e);
+      expect(c.navigate).not.toHaveBeenCalled();
+    }
+    const d = setup('/settingsx'); // not a settings path: still sent to the account section
+    await expect(d.handler(e)).rejects.toBe(e);
+    expect(d.navigate).toHaveBeenCalledWith('/settings?tab=account');
   });
 });

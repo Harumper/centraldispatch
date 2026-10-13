@@ -127,6 +127,7 @@ function App() {
         <Route path="users/new" element={<UserNew />} />
         <Route path="users/:id" element={<UserDetail />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="settings/:section" element={<Settings />} />
         <Route path="docs" element={<Documentation />} />
         <Route path="perimeter" element={<Suspense fallback={null}><ClientPerimeter /></Suspense>} />
       </Route>

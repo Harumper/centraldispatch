@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useEffect, useState } from 'react';
 import { Outlet, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { useTopologyEvents } from '../hooks/useTopologyEvents';
 import TourController from '../onboarding/TourController';
 import ErrorBoundary from './ErrorBoundary';
+import SettingsSidebarNav from './SettingsSidebarNav';
+import { isSettingsPath, rememberReturnPath } from '../lib/settingsReturn';
 import {
   HomeIcon,
   ServerStackIcon,
@@ -21,6 +24,8 @@ import {
   ShieldCheckIcon,
   BuildingStorefrontIcon,
   LockClosedIcon,
+  Bars3Icon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath, SCOPED_HOME, SCOPED_NAV_KEYS, isScopedPath } from '../lib/clientNav';
 
@@ -59,7 +64,14 @@ export default function Layout() {
   const isScoped = useAuthStore((s) => !!s.user?.scoped && s.user?.role !== 'CLIENT');
   useTopologyEvents(!isClient && !isScoped); // the topology stream is not open to client / scoped accounts
   const { t } = useTranslation('nav');
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // Settings refonte lot 1: inside /settings the single sidebar shows the settings sections (contextual).
+  const settingsMode = isSettingsPath(pathname) && !isClient && !isScoped;
+  // Narrow screens: the sidebar is a drawer behind a hamburger, closed on every navigation.
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => { setNavOpen(false); }, [pathname]);
+  // The settings' "back" returns to the last page visited outside them.
+  useEffect(() => { if (!isSettingsPath(pathname)) rememberReturnPath(pathname + search); }, [pathname, search]);
 
   return (
     <div className="min-h-screen bg-surface-primary flex">
@@ -71,15 +83,22 @@ export default function Layout() {
         {t('common:skipToContent', 'Skip to content')}
       </a>
 
-      {/* Sidebar */}
-      <aside className="w-64 bg-surface-secondary border-r border-border flex flex-col h-screen sticky top-0" aria-label={t('common:sidebarLabel', 'Main navigation')}>
+      {/* Narrow screens: the drawer's backdrop */}
+      {navOpen && <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+
+      {/* Sidebar — sticky on wide screens, a drawer on narrow ones */}
+      <aside id="main-sidebar" className={`fixed inset-y-0 left-0 z-40 w-64 bg-surface-secondary border-r border-border flex flex-col h-screen transition-transform md:sticky md:top-0 md:translate-x-0 ${navOpen ? 'translate-x-0' : '-translate-x-full'}`} aria-label={t('common:sidebarLabel', 'Main navigation')}>
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-border">
           <img src="/assets/logo.png" alt="CentralDispatch" className="h-8 w-8 rounded" />
           <span className="ml-3 text-xl font-bold text-content-primary">{t('appName')}</span>
+          <button type="button" onClick={() => setNavOpen(false)} className="ml-auto p-1 rounded-lg text-content-secondary hover:bg-surface-tertiary md:hidden" aria-label={t('closeMenu')}>
+            <XMarkIcon className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* Navigation */}
+        {/* Navigation — the settings sections inside /settings, the main navigation elsewhere */}
+        {settingsMode ? <SettingsSidebarNav /> : (
         <nav className="flex-1 px-4 py-3 space-y-0.5 overflow-y-auto">
           {navigation.filter((item) => (isClient ? CLIENT_NAV_KEYS.includes(item.key) : isScoped ? SCOPED_NAV_KEYS.includes(item.key) : item.key !== 'perimeter')).map((item) => (
             <NavLink
@@ -100,6 +119,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        )}
 
         {/* User section */}
         <div className="p-4 border-t border-border">
@@ -126,7 +146,15 @@ export default function Layout() {
 
       {/* Main content — ErrorBoundary keyed on pathname so navigating
           to a different page resets the boundary automatically. */}
-      <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
+      <main id="main-content" className="flex-1 min-w-0 overflow-auto" tabIndex={-1}>
+        {/* Narrow screens: the hamburger opening the sidebar drawer */}
+        <div className="md:hidden sticky top-0 z-20 h-14 flex items-center gap-3 px-4 bg-surface-secondary border-b border-border">
+          <button type="button" onClick={() => setNavOpen(true)} className="p-1 rounded-lg text-content-secondary hover:bg-surface-tertiary"
+            aria-label={t('openMenu')} aria-controls="main-sidebar" aria-expanded={navOpen} data-testid="nav-hamburger">
+            <Bars3Icon className="h-6 w-6" />
+          </button>
+          <span className="font-semibold text-content-primary">{t('appName')}</span>
+        </div>
         <ErrorBoundary key={pathname}>
           {/* Delegation: a client's other pages would only collect 403s (cosmetic — the server enforces scope). */}
           {isClient && !isClientPath(pathname) ? <Navigate to={CLIENT_HOME} replace />

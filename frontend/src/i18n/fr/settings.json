@@ -13,6 +13,15 @@
     "vpn": "VPN",
     "advanced": "Avancé"
   },
+  "nav": {
+    "label": "Navigation des paramètres",
+    "search": "Rechercher un paramètre",
+    "noMatch": "Aucune section ne correspond.",
+    "groups": {
+      "system": "Application",
+      "personal": "Personnel"
+    }
+  },
   "general": {
     "application": "Application",
     "version": "Version",
