@@ -22,13 +22,13 @@ interface LiveCertPanelProps {
   onRefresh: () => void;
 }
 
-/** Certificate actually served by Traefik, probed live (moved verbatim out of CertificateTab). */
+/** Certificate actually served by Traefik, probed live (moved verbatim out of CertificateTab). Theme tokens, no fixed grey (follows light / dim / dark). */
 export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPanelProps) {
   const { t } = useTranslation(['domains', 'common']);
   if (isLoading) {
     return (
-      <div className="bg-gray-700/30 border border-gray-600 rounded-lg p-4">
-        <p className="text-sm text-gray-400">{t('domains:liveCert.probing')}</p>
+      <div className="bg-surface-tertiary/50 border border-border-secondary rounded-lg p-4">
+        <p className="text-sm text-content-secondary">{t('domains:liveCert.probing')}</p>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
           <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-sm text-red-200 font-medium">{t('domains:liveCert.notReachable')}</p>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-content-secondary mt-1">
               {t('domains:liveCert.notReachableIntro')}{' '}
               <code className="text-red-200">{data?.hostname || '(unknown)'}</code>.
               {' '}{t('domains:liveCert.notReachableCauses')}
@@ -50,7 +50,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
             )}
           </div>
           <button onClick={onRefresh}
-            className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
+            className="p-1.5 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded"
             title={t('domains:liveCert.recheck')}>
             <ArrowPathIcon className="h-4 w-4" />
           </button>
@@ -77,29 +77,29 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
               {t('domains:liveCert.served')}
             </p>
             <button onClick={onRefresh}
-              className="p-1.5 hover:bg-white/10 rounded"
+              className="p-1.5 hover:bg-surface-tertiary/60 rounded"
               title={t('domains:liveCert.recheck')}>
               <ArrowPathIcon className="h-4 w-4" />
             </button>
           </div>
           <div className="grid grid-cols-2 gap-y-1.5 gap-x-6 text-xs">
-            <div className="text-gray-400">{t('domains:liveCert.issuer')}</div><div className="text-gray-200">{data.issuer}</div>
-            <div className="text-gray-400">{t('domains:liveCert.subject')}</div><div className="text-gray-200 font-mono">{data.subject}</div>
-            <div className="text-gray-400">{t('domains:liveCert.validFrom')}</div><div className="text-gray-200">{data.validFrom && formatDateTime(data.validFrom)}</div>
-            <div className="text-gray-400">{t('domains:liveCert.validTo')}</div><div className="text-gray-200">{data.validTo && formatDateTime(data.validTo)}</div>
-            <div className="text-gray-400">{t('domains:liveCert.daysRemaining')}</div>
+            <div className="text-content-secondary">{t('domains:liveCert.issuer')}</div><div className="text-content-primary">{data.issuer}</div>
+            <div className="text-content-secondary">{t('domains:liveCert.subject')}</div><div className="text-content-primary font-mono">{data.subject}</div>
+            <div className="text-content-secondary">{t('domains:liveCert.validFrom')}</div><div className="text-content-primary">{data.validFrom && formatDateTime(data.validFrom)}</div>
+            <div className="text-content-secondary">{t('domains:liveCert.validTo')}</div><div className="text-content-primary">{data.validTo && formatDateTime(data.validTo)}</div>
+            <div className="text-content-secondary">{t('domains:liveCert.daysRemaining')}</div>
             <div className="font-semibold">{t('domains:liveCert.days', { count: days })}{days <= 14 && days > 0 ? ` ${t('domains:liveCert.renewalUpcoming')}` : ''}{days <= 0 ? ` ${t('domains:liveCert.expired')}` : ''}</div>
             {data.serialNumber && (
-              <><div className="text-gray-400">{t('domains:liveCert.serial')}</div><div className="text-gray-200 font-mono break-all" data-testid="live-serial">{data.serialNumber}</div></>
+              <><div className="text-content-secondary">{t('domains:liveCert.serial')}</div><div className="text-content-primary font-mono break-all" data-testid="live-serial">{data.serialNumber}</div></>
             )}
             {data.sans && data.sans.length > 0 && (
               <>
-                <div className="text-gray-400">SANs</div>
-                <div className="text-gray-200 font-mono text-xs break-all">{data.sans.slice(0, 8).join(', ')}{data.sans.length > 8 ? ` +${data.sans.length - 8}` : ''}</div>
+                <div className="text-content-secondary">SANs</div>
+                <div className="text-content-primary font-mono text-xs break-all">{data.sans.slice(0, 8).join(', ')}{data.sans.length > 8 ? ` +${data.sans.length - 8}` : ''}</div>
               </>
             )}
           </div>
-          <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-white/10">
+          <p className="text-xs text-content-muted mt-2 pt-2 border-t border-border">
             {t('domains:liveCert.probedVia')} <code>{data.hostname}</code>. {t('domains:liveCert.autoRenewed')}
           </p>
         </div>
