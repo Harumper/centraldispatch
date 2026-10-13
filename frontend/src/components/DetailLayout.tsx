@@ -67,13 +67,14 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
       </button>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-6">
-          {icon}
-          <div>
-            <h1 className="text-2xl font-bold text-content-primary">{title}</h1>
+      {/* Wrap-safe: a long title or many badges wrap inside the window, never push it wider */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+          <div className="shrink-0">{icon}</div>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-content-primary [overflow-wrap:anywhere]">{title}</h1>
             {subtitle && <p className="text-sm text-content-secondary mt-0.5">{subtitle}</p>}
-            {badges && <div className="flex items-center gap-2 mt-1.5">{badges}</div>}
+            {badges && <div className="flex flex-wrap items-center gap-2 mt-1.5">{badges}</div>}
           </div>
         </div>
         {actions}

@@ -23,11 +23,12 @@ describe('DetailLayout', () => {
       </DetailLayout>
     );
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
-    expect(screen.getByRole('heading', { level: 1, name: 'example.fr' }).className).toBe('text-2xl font-bold text-content-primary');
+    // Wrap-safe header since the certificate detail fix: a long title / many badges wrap inside the window.
+    expect(screen.getByRole('heading', { level: 1, name: 'example.fr' }).className).toBe('text-2xl font-bold text-content-primary [overflow-wrap:anywhere]');
     await userEvent.click(screen.getByRole('button', { name: /Back/ }));
     expect(base.back.onClick).toHaveBeenCalled();
     expect(screen.getByText('Assigned to master')).toBeInTheDocument();
-    expect(screen.getByText('OVH').parentElement!.className).toBe('flex items-center gap-2 mt-1.5');
+    expect(screen.getByText('OVH').parentElement!.className).toBe('flex flex-wrap items-center gap-2 mt-1.5');
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
     expect(screen.getByTestId('below')).toBeInTheDocument();
 

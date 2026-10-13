@@ -8,8 +8,9 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
-import { NoSymbolIcon } from '@heroicons/react/24/outline';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { LockClosedIcon, NoSymbolIcon } from '@heroicons/react/24/outline';
+import DetailLayout from '../../components/DetailLayout';
 import { certManagerApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import LiveCertPanel from '../domains/LiveCertPanel';
@@ -29,13 +30,16 @@ export default function CertificateDetail() {
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus });
   const live = useQuery({ queryKey: ['cert-live', id], queryFn: () => certManagerApi.live(id), enabled: false }); // on demand: a live handshake
 
-  if (isLoading) return <p className="text-content-muted">{t('common:loading')}</p>;
-  if (!cert) return <p className="text-red-400">{t('detail.notFound')}</p>;
+  const navigate = useNavigate();
+  // The shared detail shell (gutter from the sidebar, bounded width, wrap-safe header) — like every detail page.
+  const back = { label: t('title'), onClick: () => navigate('/certificates') };
+  if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
+  if (!cert) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('detail.notFound') }} />;
   return (
-    <div className="space-y-6">
-      <Link to="/certificates" className="text-sm text-primary-400 hover:text-primary-300">← {t('title')}</Link>
-      <h1 className="text-2xl font-bold text-content-primary [overflow-wrap:anywhere]">{cert.names.join(', ')}</h1>
-      <div className="flex flex-wrap items-center gap-2"><StateBadge state={cert.state} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></div>
+    <DetailLayout back={back} title={cert.names.join(', ')} maxWidth="5xl" card={false}
+      icon={<div className="p-3 rounded-xl bg-surface-tertiary border border-border"><LockClosedIcon className="h-7 w-7 text-primary-400" /></div>}
+      badges={<><StateBadge state={cert.state} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></>}>
+    <div className="space-y-6 min-w-0">
       <FailurePanel cert={cert} />
       <section className={card}>
         <h2 className={h2}>{t('detail.identity')}</h2>
@@ -72,5 +76,6 @@ export default function CertificateDetail() {
         <p className="w-full text-xs text-content-muted">{t('detail.revokeUnsupported')}</p>
       </div>
     </div>
+    </DetailLayout>
   );
 }

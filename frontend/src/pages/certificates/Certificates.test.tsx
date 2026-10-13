@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Certificates from './Certificates';
 import { aCert } from './certTestData';
 
@@ -56,6 +56,31 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.getByTestId('cert-search-empty')).toBeInTheDocument();
     expect(api.inventory.mock.calls.length).toBe(calls);
     expect(screen.queryByRole('table')).toBeNull();
+  });
+  it('the whole row opens the detail (site pattern); its action and its own link never double-navigate; the name stays the keyboard target', async () => {
+    api.inventory.mockResolvedValue([aCert()]);
+    const history: string[] = [];
+    function Probe() { const l = useLocation(); history.push(l.pathname); return <div data-testid="detail">{l.pathname}</div>; }
+    const mount = () => render(<MemoryRouter initialEntries={['/certificates']}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <Routes><Route path="/certificates" element={<Certificates />} /><Route path="/certificates/:id" element={<Probe />} /></Routes></QueryClientProvider></MemoryRouter>);
+    const a = mount();
+    const [row] = await rows();
+    await userEvent.click(within(row).getAllByRole('cell')[2]); // a plain cell (the state)
+    expect(screen.getByTestId('detail')).toHaveTextContent('/certificates/c1');
+    a.unmount();
+    const b = mount();
+    const [row2] = await rows();
+    const actionCell = within(row2).getAllByRole('cell').slice(-1)[0];
+    await userEvent.click(actionCell);
+    expect(screen.queryByTestId('detail')).toBeNull(); // the action cell does not navigate
+    const link = within(row2).getByRole('link');
+    link.focus();
+    expect(row2.className).toContain('focus-within:outline'); // visible focus on the whole row
+    history.length = 0;
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByTestId('detail')).toHaveTextContent('/certificates/c1');
+    expect(new Set(history)).toEqual(new Set(['/certificates/c1']));
+    b.unmount();
   });
   it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
     api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);

@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LockClosedIcon, Cog6ToothIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { DataViewHeader, ListPage } from '../../components/DataView';
 import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
@@ -29,6 +29,14 @@ export default function Certificates() {
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 15_000 });
   const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
   const { data: certs, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
+  const navigate = useNavigate();
+  // The whole row opens the detail (the site's list pattern) — but never over a link or an action of its own,
+  // nor when the user was selecting text. The name stays the keyboard target (a real link).
+  const openRow = (e: React.MouseEvent, id: string) => {
+    if ((e.target as HTMLElement).closest('a, button, input, select, textarea, label')) return;
+    if (window.getSelection?.()?.toString()) return;
+    navigate(`/certificates/${id}`);
+  };
   // Search on the names: client-side, over what the server filters returned (no API change).
   const [search, setSearch] = useState('');
   const shown = useMemo(() => {
@@ -91,15 +99,17 @@ export default function Certificates() {
             </thead>
             <tbody>
               {shown.map((c) => (
-                <tr key={c.id} className="border-b border-border/50 last:border-b-0 align-top hover:bg-surface-tertiary/50 transition-colors" data-testid="cert-inventory-row">
-                  <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300">{c.names.join(', ')}</Link></td>
+                <tr key={c.id} onClick={(e) => openRow(e, c.id)} data-testid="cert-inventory-row"
+                  className="border-b border-border/50 last:border-b-0 align-top cursor-pointer hover:bg-surface-tertiary/50 transition-colors focus-within:bg-surface-tertiary/50 focus-within:outline focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-primary-500">
+                  <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300 focus:outline-none">{c.names.join(', ')}</Link></td>
                   <td className="py-3 px-4 whitespace-nowrap"><ExpiryBadge cert={c} /></td>
                   <td className="py-3 px-4"><StateBadge state={c.state} /></td>
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
                   <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
                   <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
-                  <td className="py-3 px-4 text-right"><RenewButton cert={c} status={status} compact /></td>
+                  {/* The row's own action: its click never opens the detail */}
+                  <td className="py-3 px-4 text-right cursor-default" onClick={(e) => e.stopPropagation()}><RenewButton cert={c} status={status} compact /></td>
                 </tr>
               ))}
             </tbody>

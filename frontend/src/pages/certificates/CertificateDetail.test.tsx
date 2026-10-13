@@ -33,6 +33,14 @@ const as = (role: string, permissions = ['settings:read', 'settings:write']) => 
 describe('CertificateDetail (lot UI-1)', () => {
   beforeEach(() => { vi.clearAllMocks(); api.certificate.mockResolvedValue(aDetail()); as('ADMIN'); });
 
+  it('on the shared detail shell: back button, wrap-safe title with the names, badges under it, bounded width', async () => {
+    renderIt();
+    const h1 = await screen.findByRole('heading', { level: 1 });
+    expect(h1.className).toContain('[overflow-wrap:anywhere]');
+    expect(h1.closest('.max-w-5xl')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /Certificates/ })).toBeInTheDocument();
+  });
+
   it('identity, fingerprint, history and the remaining rate limits; no failure panel when healthy', async () => {
     renderIt();
     expect(await screen.findByTestId('cert-fingerprint')).toHaveTextContent('AB:CD:EF');
