@@ -2,7 +2,8 @@
 /** Settings refonte, lot 1 — what each section renders: the historical tab contents, unchanged (moved out of Settings.tsx). */
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
+import { ArrowTopRightOnSquareIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { Link } from 'react-router-dom';
 import GeneralTab from './GeneralTab';
 import CertificatesSection from './CertificatesSection';
 import ContainerUpdatesSection from './ContainerUpdatesSection';
@@ -63,6 +64,11 @@ export default function SettingsSectionContent({ section }: { section: SettingsS
     );
     case 'auth': return (
       <div className={STACK}>
+        {/* Settings refonte: the accounts themselves stay in the main navigation (Users) — cross-link */}
+        <p className="text-sm text-content-muted flex flex-wrap items-center gap-2" data-testid="access-users-link">
+          <UsersIcon className="h-4 w-4 flex-shrink-0" />{t('settings:access.usersHint')}
+          <Link to="/users" className="text-primary-400 hover:text-primary-300">{t('settings:access.usersLink')}</Link>
+        </p>
         <KeycloakSection />
         <MaintenanceSection groups={['emergency']} />
       </div>

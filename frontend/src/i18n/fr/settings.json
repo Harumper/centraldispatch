@@ -468,5 +468,9 @@
     "viewInventory_one": "Voir les {{count}} certificat dans la vue Certificats",
     "viewInventory_other": "Voir les {{count}} certificats dans la vue Certificats",
     "jobs": "Dernières demandes"
+  },
+  "access": {
+    "usersHint": "Les comptes, leurs rôles et leurs accès se gèrent dans la page",
+    "usersLink": "Utilisateurs"
   }
 }

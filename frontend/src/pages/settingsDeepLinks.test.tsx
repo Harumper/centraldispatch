@@ -62,6 +62,13 @@ describe('settings deep links', () => {
     expect(screen.getByTestId('content-certificates')).toBeInTheDocument();
   });
 
+  it('cross-link — the Users page opens Settings → Access (auth config); Access links back to Users', () => {
+    expect(SOURCES['./Users.tsx']).toContain('to="/settings/auth"');
+    expect(SOURCES['./settings/SettingsSectionContent.tsx']).toContain('to="/users"');
+    follow('/settings/auth');
+    expect(screen.getByTestId('content-auth')).toBeInTheDocument();
+  });
+
   it('lot 4 — « Advanced » dissolved: ?tab=advanced and /settings/advanced open the Master TLS source in Certificates', () => {
     for (const url of ['/settings?tab=advanced', '/settings/advanced']) {
       const r = follow(url);

@@ -3,8 +3,8 @@ import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFeatures } from '../hooks/useFeatures';
 import { useQuery } from '@tanstack/react-query';
-import { UsersIcon, ClockIcon } from '@heroicons/react/24/outline';
-import { useNavigate } from 'react-router-dom';
+import { UsersIcon, ClockIcon, KeyIcon } from '@heroicons/react/24/outline';
+import { Link, useNavigate } from 'react-router-dom';
 import { usersApi } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import UserProfile from './users/UserProfile';
@@ -65,6 +65,10 @@ export default function Users() {
         subtitle={t('users:subtitle')}
         icon={UsersIcon}
         addButton={{ label: t('users:addUser'), to: '/users/new' }}
+        headerExtra={/* Settings refonte: the authentication config lives in Settings → Access (cross-link) */
+          <Link to="/settings/auth" data-testid="users-auth-settings-link" className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-surface-tertiary text-content-primary hover:bg-surface-tertiary/70 border border-border-secondary">
+            <KeyIcon className="h-4 w-4" />{t('users:authSettingsLink')}
+          </Link>}
         data={filtered}
         isLoading={isLoading}
         keyExtractor={(u) => u.id}

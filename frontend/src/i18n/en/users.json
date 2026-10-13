@@ -128,5 +128,6 @@
     "inactive": "Inactive",
     "pending": "Pending",
     "client": "Client"
-  }
+  },
+  "authSettingsLink": "Authentication (Settings)"
 }

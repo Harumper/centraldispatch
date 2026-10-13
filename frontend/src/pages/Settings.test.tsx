@@ -58,11 +58,12 @@ describe('Settings composition', () => {
 
   it.each([
     ['data', ['import-export', 'snapshots', 'maintenance-backups+logs']],
-    ['auth', ['keycloak', 'maintenance-emergency']],
+    ['auth', ['keycloak', 'maintenance-emergency', 'access-users-link']],
     ['monitoring', ['prometheus', 'globalping', 'maintenance-health']],
   ])('themed section %s renders exactly its historical content', (section, ids) => {
     renderAt(`/settings/${section}`);
     present(...ids);
+    if (section === 'auth') expect(screen.getByTestId('access-users-link').querySelector('a')).toHaveAttribute('href', '/users');
   });
 
   it('lot UI-4a: the certificate consumers (Pro) appear in Certificates only while delegation is enabled', async () => {
