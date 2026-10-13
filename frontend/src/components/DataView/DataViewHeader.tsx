@@ -15,8 +15,8 @@ export default function DataViewHeader({ title, subtitle, icon: Icon, addButton,
   const navigate = useNavigate();
 
   return (
-    <div className="flex justify-between items-center mb-8">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
+      <div className="flex items-center gap-4 min-w-0">
         {Icon && (
           <div className="p-3 rounded-xl bg-surface-tertiary border border-border">
             <Icon className="h-7 w-7 text-content-secondary" />
@@ -27,7 +27,7 @@ export default function DataViewHeader({ title, subtitle, icon: Icon, addButton,
           {subtitle && <p className="text-content-secondary mt-1">{subtitle}</p>}
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {extra}
         {addButton && (
           <button

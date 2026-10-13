@@ -43,6 +43,20 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.getByTestId('cert-configure-link')).toHaveAttribute('href', '/settings/certificates');
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
   });
+  it('shell of the list pages: icon tile + title; the name search filters client-side (no new API call); the table is bounded in its own scroller', async () => {
+    api.inventory.mockResolvedValue([aCert(), aCert({ id: 'c2', names: ['api.client.example'] })]);
+    renderIt();
+    expect(await rows()).toHaveLength(2);
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.previousElementSibling?.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('table').parentElement).toHaveClass('max-w-full', 'overflow-x-auto'); // scrolls here, never the window
+    const calls = api.inventory.mock.calls.length;
+    await userEvent.type(screen.getByTestId('cert-search'), 'CLIENT');
+    expect((await rows()).map((r) => within(r).getByRole('link').getAttribute('href'))).toEqual(['/certificates/c2']);
+    await userEvent.clear(screen.getByTestId('cert-search')); await userEvent.type(screen.getByTestId('cert-search'), 'nothing-like-it');
+    expect(screen.getByTestId('cert-search-empty')).toBeInTheDocument();
+    expect(api.inventory.mock.calls.length).toBe(calls);
+    expect(screen.queryByRole('table')).toBeNull();
+  });
   it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
     api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);
     renderIt();

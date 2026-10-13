@@ -219,5 +219,7 @@
     "inRenewalWindow_one": "{{count}} certificat importé est déjà dans la fenêtre de renouvellement",
     "inRenewalWindow_other": "{{count}} certificats importés sont déjà dans la fenêtre de renouvellement"
   },
-  "configure": "Configurer"
+  "configure": "Configurer",
+  "search": "Rechercher un nom…",
+  "searchEmpty": "Aucun certificat ne correspond à la recherche."
 }

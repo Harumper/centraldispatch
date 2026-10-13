@@ -5,11 +5,12 @@
  * A row opens the certificate's detail. Lot UI-2a: the lifecycle actions (issue, issue the missing
  * ones, re-check, renew a row), renewals failing in a banner; `?state=FAILING` opens on them.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { LockClosedIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { LockClosedIcon, Cog6ToothIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { DataViewHeader, ListPage } from '../../components/DataView';
 import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
 import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
 import { ownerLabel } from './ownerLabel';
@@ -28,21 +29,31 @@ export default function Certificates() {
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 15_000 });
   const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
   const { data: certs, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
+  // Search on the names: client-side, over what the server filters returned (no API change).
+  const [search, setSearch] = useState('');
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? certs?.filter((c) => c.names.some((n) => n.toLowerCase().includes(q))) : certs;
+  }, [certs, search]);
 
+  // Same shell as the other list pages (ListPage gutter + DataViewHeader with its icon tile).
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-content-primary flex items-center gap-2"><LockClosedIcon className="h-6 w-6 text-primary-400" />{t('title')}</h1>
-        {/* Settings refonte lot 3: the certificates' configuration lives in Settings → Certificates */}
-        <Link to="/settings/certificates" data-testid="cert-configure-link"
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-surface-tertiary text-content-primary hover:bg-surface-tertiary/70 border border-border-secondary">
-          <Cog6ToothIcon className="h-4 w-4" />{t('configure')}
-        </Link>
-      </div>
-      <p className="text-sm text-content-muted">{t('subtitle')}</p>
+    <ListPage>
+      <DataViewHeader title={t('title')} subtitle={t('subtitle')} icon={LockClosedIcon}
+        extra={/* Settings refonte lot 3: the certificates' configuration lives in Settings → Certificates */
+          <Link to="/settings/certificates" data-testid="cert-configure-link"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-surface-tertiary text-content-primary hover:bg-surface-tertiary/70 border border-border-secondary">
+            <Cog6ToothIcon className="h-4 w-4" />{t('configure')}
+          </Link>} />
+      <div className="space-y-6 min-w-0">
       <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
       <CertActions status={status} />
-      <div className="flex flex-wrap gap-3" role="group" aria-label={t('filters.label')}>
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t('filters.label')}>
+        <div className="relative flex-1 min-w-[12rem] max-w-md">
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted pointer-events-none" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} data-testid="cert-search"
+            className="w-full pl-10 pr-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary placeholder-content-muted focus:outline-none focus:ring-2 focus:ring-primary-500/50 text-sm" />
+        </div>
         <select aria-label={t('filters.state')} className={select} value={filters.state?.[0] ?? ''} onChange={(e) => set('state', e.target.value ? [e.target.value as CertState] : '')}>
           <option value="">{t('filters.anyState')}</option>
           {STATES.map((s) => <option key={s} value={s}>{t(`state.${s}`)}</option>)}
@@ -67,9 +78,11 @@ export default function Certificates() {
       {isLoading && <p className="text-content-muted text-sm">{t('common:loading')}</p>}
       {isError && <p className="text-red-400 text-sm">{t('loadFailed')}</p>}
       {certs && certs.length === 0 && <p className="text-content-muted text-sm" data-testid="cert-inventory-empty">{t('empty')}</p>}
-      {certs && certs.length > 0 && (
-        <div className="overflow-x-auto bg-surface-secondary rounded-xl border border-border">
-          <table className="w-full min-w-full text-sm">
+      {certs && certs.length > 0 && shown?.length === 0 && <p className="text-content-muted text-sm" data-testid="cert-search-empty">{t('searchEmpty')}</p>}
+      {shown && shown.length > 0 && (
+        // Bounded inside the page: a wide table scrolls here, never the window.
+        <div className="max-w-full overflow-x-auto bg-surface-secondary rounded-xl border border-border">
+          <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-content-muted border-b border-border">
                 {['names', 'expires', 'state', 'key', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`col.${c}`)}</th>)}
@@ -77,10 +90,10 @@ export default function Certificates() {
               </tr>
             </thead>
             <tbody>
-              {certs.map((c) => (
-                <tr key={c.id} className="border-b border-border/50 align-top hover:bg-surface-tertiary/40" data-testid="cert-inventory-row">
-                  <td className="py-3 px-4 min-w-[12rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300">{c.names.join(', ')}</Link></td>
-                  <td className="py-3 px-4"><ExpiryBadge cert={c} /></td>
+              {shown.map((c) => (
+                <tr key={c.id} className="border-b border-border/50 last:border-b-0 align-top hover:bg-surface-tertiary/50 transition-colors" data-testid="cert-inventory-row">
+                  <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300">{c.names.join(', ')}</Link></td>
+                  <td className="py-3 px-4 whitespace-nowrap"><ExpiryBadge cert={c} /></td>
                   <td className="py-3 px-4"><StateBadge state={c.state} /></td>
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
@@ -93,6 +106,7 @@ export default function Certificates() {
           </table>
         </div>
       )}
-    </div>
+      </div>
+    </ListPage>
   );
 }
