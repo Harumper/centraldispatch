@@ -2,11 +2,9 @@
 /** Settings refonte, lot 1 — what each section renders: the historical tab contents, unchanged (moved out of Settings.tsx). */
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import GeneralTab from './GeneralTab';
 import CertificatesSection from './CertificatesSection';
-import { certAnchor } from './certSubsections';
 import ContainerUpdatesSection from './ContainerUpdatesSection';
 import ImportExportSection from './ImportExportSection';
 import SnapshotsSection from './SnapshotsSection';
@@ -31,21 +29,17 @@ export default function SettingsSectionContent({ section }: { section: SettingsS
   const { t } = useTranslation(['settings', 'common']);
   const features = useFeatures();
   switch (section) {
-    case 'general': return <GeneralTab />;
-    case 'certificates': return <CertificatesSection />; // lot 3: in sub-sections, the Master TLS source included
-    // Night lot 3 → refonte lot 3: the Master's TLS source moved to Certificates (a pointer stays here);
-    // the Master HA state (Pro) remains until lot 4 takes it to System.
-    case 'advanced': return (
+    // Lot 4: System = the application and its state (ex-General), the container updates and the Traefik image
+    // (ex-Containers), the Master HA state (Pro, ex-Advanced).
+    case 'system': return (
       <div className={STACK}>
-        <div className="space-y-2">
-          <p className="text-sm text-content-muted" data-testid="advanced-intro">{t('settings:advanced.intro')}</p>
-          <Link to={`/settings/certificates#${certAnchor('masterTls')}`} className="inline-block text-sm text-primary-400 hover:text-primary-300" data-testid="advanced-master-tls-moved">
-            {t('settings:advanced.masterTlsMoved')}
-          </Link>
-        </div>
+        <GeneralTab />
+        <ContainerUpdatesSection />
+        <TraefikImageSection />
         {features.masterHa && <Suspense fallback={null}><HaStatusSection /></Suspense>}
       </div>
     );
+    case 'certificates': return <CertificatesSection />; // lot 3: in sub-sections, the Master TLS source included
     case 'dns': return (
       <div className={STACK}>
         <DnsSettingsSection />
@@ -71,12 +65,6 @@ export default function SettingsSectionContent({ section }: { section: SettingsS
       <div className={STACK}>
         <KeycloakSection />
         <MaintenanceSection groups={['emergency']} />
-      </div>
-    );
-    case 'containers': return (
-      <div className={STACK}>
-        <ContainerUpdatesSection />
-        <TraefikImageSection />
       </div>
     );
     case 'monitoring': return (

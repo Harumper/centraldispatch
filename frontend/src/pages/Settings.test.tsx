@@ -37,12 +37,12 @@ const present = (...ids: string[]) => { for (const id of ids) expect(screen.getB
 const absent = (...ids: string[]) => { for (const id of ids) expect(screen.queryByTestId(id)).toBeNull(); };
 
 describe('Settings composition', () => {
-  it('no horizontal tabs any more; the section title names the section; General has nothing but its own content', () => {
-    renderAt('/settings/general');
+  it('lot 4: System = the application and its state (ex-General) + container updates + Traefik image (ex-Containers); no tabs', () => {
+    renderAt('/settings/system');
     expect(screen.queryAllByRole('button')).toEqual([]);
-    expect(screen.getByTestId('settings-section-title')).toHaveTextContent('settings:tabs.general');
-    present('general');
-    absent('traefik-image', 'prometheus');
+    expect(screen.getByTestId('settings-section-title')).toHaveTextContent('settings:tabs.system');
+    present('general', 'container-updates', 'traefik-image');
+    absent('prometheus', 'ee-HaStatusSection');
   });
 
   it('Certificates = ACME + the cert-manager (lot CM) + the Master TLS source (refonte lot 3); DNS = Technitium settings + split-DNS surveillance + Technitium link', () => {
@@ -59,12 +59,10 @@ describe('Settings composition', () => {
   it.each([
     ['data', ['import-export', 'snapshots', 'maintenance-backups+logs']],
     ['auth', ['keycloak', 'maintenance-emergency']],
-    ['containers', ['container-updates', 'traefik-image']],
     ['monitoring', ['prometheus', 'globalping', 'maintenance-health']],
   ])('themed section %s renders exactly its historical content', (section, ids) => {
     renderAt(`/settings/${section}`);
     present(...ids);
-    if (section === 'containers') absent('prometheus');
   });
 
   it('lot UI-4a: the certificate consumers (Pro) appear in Certificates only while delegation is enabled', async () => {
@@ -78,15 +76,10 @@ describe('Settings composition', () => {
     features.delegation = false;
   });
 
-  it('refonte lot 3: Advanced = a pointer to the Master TLS source (now in Certificates) + the HA state (Pro) only when the edition carries Master HA', async () => {
-    const first = renderAt('/settings/advanced');
-    absent('master-tls', 'ee-HaStatusSection');
-    expect(screen.getByTestId('advanced-master-tls-moved')).toHaveAttribute('href', '/settings/certificates#cert-masterTls');
-    first.unmount();
+  it('lot 4: « Advanced » dissolved — the HA state (Pro) is in System, only when the edition carries Master HA', async () => {
     features.masterHa = true;
-    renderAt('/settings/advanced');
+    renderAt('/settings/system');
     expect(await screen.findByTestId('ee-HaStatusSection')).toBeInTheDocument();
-    absent('master-tls');
     features.masterHa = false;
   });
 });

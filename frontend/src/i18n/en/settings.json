@@ -2,23 +2,21 @@
   "title": "Settings",
   "subtitle": "Application configuration and preferences",
   "tabs": {
-    "general": "General",
-    "auth": "Authentication",
-    "dns": "DNS",
-    "containers": "Containers",
+    "auth": "Access",
+    "dns": "DNS & network",
     "monitoring": "Monitoring",
     "account": "Account",
     "certificates": "Certificates",
     "data": "Data",
     "vpn": "VPN",
-    "advanced": "Advanced"
+    "system": "System"
   },
   "nav": {
     "label": "Settings navigation",
     "search": "Search settings",
     "noMatch": "No section matches.",
     "groups": {
-      "system": "Application"
+      "app": "Application"
     }
   },
   "certSections": {
@@ -470,9 +468,5 @@
     "viewInventory_one": "See the {{count}} certificate in the Certificates view",
     "viewInventory_other": "See the {{count}} certificates in the Certificates view",
     "jobs": "Recent requests"
-  },
-  "advanced": {
-    "intro": "The Master's high-availability state (Pro edition). The Master's TLS source moved to the Certificates section.",
-    "masterTlsMoved": "Open the Master TLS source (Certificates) →"
   }
 }

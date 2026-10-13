@@ -25,7 +25,7 @@ const renderAt = (url: string) => render(
 describe('Settings — VPN section gate', () => {
   it('feature off (or unknown): no VPN entry in the sidebar, nothing rendered on the deep link', () => {
     status.data = { features: { vpn: false } };
-    const a = renderAt('/settings/general'); expect(screen.queryByTestId('settings-nav-vpn')).toBeNull(); a.unmount();
+    const a = renderAt('/settings/system'); expect(screen.queryByTestId('settings-nav-vpn')).toBeNull(); a.unmount();
     status.data = undefined;
     renderAt('/settings?tab=vpn'); expect(screen.queryByText('vpn-section')).toBeNull();
   });

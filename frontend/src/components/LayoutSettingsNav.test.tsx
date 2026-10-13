@@ -54,13 +54,13 @@ describe('Layout — contextual settings sidebar', () => {
   });
 
   it('entered directly (no page before): back falls back to the dashboard', () => {
-    renderAt('/settings/general');
+    renderAt('/settings/system');
     expect(screen.getByTestId('settings-back')).toHaveAttribute('href', '/');
   });
 
   it('the search filters the sections and says when nothing matches', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/general');
+    renderAt('/settings/system');
     const search = screen.getByRole('searchbox');
     await user.type(search, 'cert');
     expect(screen.getByTestId('settings-nav-certificates')).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('Layout — contextual settings sidebar', () => {
   });
 
   it('lot 2 — the user menu leads to the personal page /account; the settings no longer list Account', () => {
-    renderAt('/settings/general');
+    renderAt('/settings/system');
     expect(screen.queryByTestId('settings-nav-account')).toBeNull();
     expect(screen.getByTestId('user-menu-account')).toHaveAttribute('href', '/account');
   });

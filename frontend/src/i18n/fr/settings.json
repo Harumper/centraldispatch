@@ -2,23 +2,21 @@
   "title": "Paramètres",
   "subtitle": "Configuration et préférences de l'application",
   "tabs": {
-    "general": "Général",
-    "auth": "Authentification",
-    "dns": "DNS",
-    "containers": "Conteneurs",
+    "auth": "Accès",
+    "dns": "DNS & réseau",
     "monitoring": "Supervision",
     "account": "Compte",
     "certificates": "Certificats",
     "data": "Données",
     "vpn": "VPN",
-    "advanced": "Avancé"
+    "system": "Système"
   },
   "nav": {
     "label": "Navigation des paramètres",
     "search": "Rechercher un paramètre",
     "noMatch": "Aucune section ne correspond.",
     "groups": {
-      "system": "Application"
+      "app": "Application"
     }
   },
   "certSections": {
@@ -470,9 +468,5 @@
     "viewInventory_one": "Voir les {{count}} certificat dans la vue Certificats",
     "viewInventory_other": "Voir les {{count}} certificats dans la vue Certificats",
     "jobs": "Dernières demandes"
-  },
-  "advanced": {
-    "intro": "L'état de la haute disponibilité du Master (édition Pro). La source TLS du Master a rejoint la section Certificats.",
-    "masterTlsMoved": "Ouvrir la source TLS du Master (Certificats) →"
   }
 }

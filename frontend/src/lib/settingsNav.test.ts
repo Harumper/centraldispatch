@@ -2,24 +2,28 @@
 /** Settings refonte lot 1 — the section registry (legacy redirect, search, gating) and the "back" target. */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { legacySettingsTarget, visibleSections, SETTINGS_SECTIONS } from './settingsSections';
+import { certAnchor } from '../pages/settings/certSubsections';
 import { isSettingsPath, rememberReturnPath, settingsReturnPath, RETURN_PATH_KEY } from './settingsReturn';
 
-const LABELS: Record<string, string> = { general: 'Général', auth: 'Authentification', certificates: 'Certificats', dns: 'DNS', containers: 'Conteneurs', monitoring: 'Supervision', vpn: 'VPN', data: 'Données', advanced: 'Avancé', account: 'Compte' };
+const LABELS: Record<string, string> = { system: 'Système', auth: 'Accès', certificates: 'Certificats', dns: 'DNS & réseau', monitoring: 'Supervision', vpn: 'VPN', data: 'Données' };
 const keys = (q: string, vpn = false) => visibleSections({ vpn }, q, (k) => LABELS[k]).map((s) => s.key);
 
 describe('settings sections', () => {
   it('legacy ?tab= → its sub-route; unknown or missing → General', () => {
     expect(legacySettingsTarget('?tab=account')).toBe('/account'); // lot 2: the personal page left the settings
-    expect(legacySettingsTarget('?tab=advanced&x=1')).toBe('/settings/advanced');
-    expect([legacySettingsTarget('?tab=../users'), legacySettingsTarget('')]).toEqual(['/settings/general', '/settings/general']);
+    expect(legacySettingsTarget('?tab=dns&x=1')).toBe('/settings/dns');
+    // lot 4: General and Containers → System; « Advanced » → its Master TLS source in Certificates
+    expect(['general', 'containers', 'advanced'].map((k) => legacySettingsTarget(`?tab=${k}`))).toEqual(['/settings/system', '/settings/system', `/settings/certificates#${certAnchor('masterTls')}`]);
+    expect([legacySettingsTarget('?tab=../users'), legacySettingsTarget('?tab=constructor'), legacySettingsTarget('')]).toEqual(['/settings/system', '/settings/system', '/settings/system']);
   });
-  it('the historical sections minus Account (lot 2: /account), in order; VPN only with its module', () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.key)).toEqual(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'vpn', 'data', 'advanced']);
+  it('lot 4: the target sections, in order; VPN only with its module', () => {
+    expect(SETTINGS_SECTIONS.map((s) => s.key)).toEqual(['system', 'certificates', 'dns', 'vpn', 'auth', 'monitoring', 'data']);
     expect(keys('')).not.toContain('vpn');
     expect(keys('', true)).toContain('vpn');
   });
   it('search: case- and accent-insensitive on the label; nothing matching → empty', () => {
     expect(keys('donnees')).toEqual(['data']);
+    expect(keys('systeme')).toEqual(['system']);
     expect(keys('  CERT ')).toEqual(['certificates']);
     expect(keys('vpn')).toEqual([]); // gated even when it matches
     expect(keys('zzz')).toEqual([]);
