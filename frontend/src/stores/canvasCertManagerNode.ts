@@ -8,6 +8,10 @@
  * link goes OUT, to the CA it issues from (the ACME directory, DNS-01 through the DNS provider): a CA
  * node beside it (a layout « satellite », placed after the tree: the topology does not move) and an
  * outgoing arrow. Only once the cert-manager has reported at least once (never provisioned → nothing).
+ * Placement fix: cd-certs talks to the OUTSIDE (ACME DNS-01 toward the CA) — the cluster cd-certs → CA is
+ * anchored beside the Internet node (cd-certs right next to it, the CA beyond, outward), or — no Internet
+ * node — beside the outer edge (the rightmost Master), instead of floating after the whole tree. Still no
+ * incoming link, no probe; the other nodes keep their positions (satellites are placed after the tree).
  */
 import { MarkerType, type Edge, type Node } from 'reactflow';
 import type { CertManagerStatus } from '../services/certManagerApi';
@@ -36,8 +40,20 @@ export function certManagerNodeData(status: CertManagerStatus | undefined): Cert
   };
 }
 
-export function certManagerNode(data: CertManagerNodeData): Node {
-  return { id: CERT_MANAGER_NODE_ID, type: 'certManagerNode', position: { x: 0, y: 0 }, data };
+/** `anchorId`: the node it sits beside (certClusterAnchor); none → a root of its own, as before. */
+export function certManagerNode(data: CertManagerNodeData, anchorId: string | null = null): Node {
+  return { id: CERT_MANAGER_NODE_ID, type: 'certManagerNode', position: { x: 0, y: 0 }, data: anchorId ? { ...data, satelliteOf: anchorId } : data };
+}
+
+const isMaster = (n: Node) => (n.type === 'traefikNode' || n.type === 'silhouetteNode') && !(n.data as { parentId?: string | null } | undefined)?.parentId;
+
+/**
+ * Where the cd-certs → CA cluster is anchored: the Internet node (the outside) when shown, else the outer edge
+ * — the LAST Master in order, i.e. the rightmost (roots are laid out left to right), so nothing sits to its right.
+ */
+export function certClusterAnchor(nodes: readonly Node[]): string | null {
+  if (nodes.some((n) => n.type === 'internetNode')) return nodes.find((n) => n.type === 'internetNode')!.id;
+  return [...nodes].reverse().find(isMaster)?.id ?? null;
 }
 
 /** Lot 2 — the CA it issues from: a satellite of the cd-certs node (beside it, after the layout), never connectable. */
