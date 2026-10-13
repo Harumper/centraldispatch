@@ -1,32 +1,47 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** Settings refonte lot 1 — the section registry (legacy redirect, search, gating) and the "back" target. */
+/** Settings refonte — the section registry (redirects, sub-sections and their gating, search) and the "back" target. */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { legacySettingsTarget, visibleSections, SETTINGS_SECTIONS } from './settingsSections';
-import { certAnchor } from '../pages/settings/certSubsections';
+import { legacyAnchorSubsection, legacySettingsTarget, visibleSections, visibleSubsections, SETTINGS_SECTIONS } from './settingsSections';
 import { isSettingsPath, rememberReturnPath, settingsReturnPath, RETURN_PATH_KEY } from './settingsReturn';
 
-const LABELS: Record<string, string> = { system: 'Système', auth: 'Accès', certificates: 'Certificats', dns: 'DNS & réseau', monitoring: 'Supervision', vpn: 'VPN', data: 'Données' };
-const keys = (q: string, vpn = false) => visibleSections({ vpn }, q, (k) => LABELS[k]).map((s) => s.key);
+const LABELS: Record<string, string> = {
+  'settings:tabs.system': 'Système', 'settings:tabs.auth': 'Accès', 'settings:tabs.certificates': 'Certificats', 'settings:tabs.dns': 'DNS & réseau',
+  'settings:tabs.monitoring': 'Supervision', 'settings:tabs.vpn': 'VPN', 'settings:tabs.data': 'Données',
+  'settings:subsections.certificates.masterTls': 'Source TLS du Master', 'settings:subsections.system.traefikImage': 'Image Traefik',
+};
+const label = (k: string) => LABELS[k] ?? k;
+const search = (q: string, f = {}) => visibleSections(f, q, label).map((s) => [s.key, s.shownSubsections.map((x) => x.key)]);
 
 describe('settings sections', () => {
-  it('legacy ?tab= → its sub-route; unknown or missing → General', () => {
-    expect(legacySettingsTarget('?tab=account')).toBe('/account'); // lot 2: the personal page left the settings
+  it('legacy ?tab= → its sub-route; moved tabs to their new place; unknown or missing → System', () => {
+    expect(legacySettingsTarget('?tab=account')).toBe('/account');
     expect(legacySettingsTarget('?tab=dns&x=1')).toBe('/settings/dns');
-    // lot 4: General and Containers → System; « Advanced » → its Master TLS source in Certificates
-    expect(['general', 'containers', 'advanced'].map((k) => legacySettingsTarget(`?tab=${k}`))).toEqual(['/settings/system', '/settings/system', `/settings/certificates#${certAnchor('masterTls')}`]);
+    expect(['general', 'containers', 'advanced'].map((k) => legacySettingsTarget(`?tab=${k}`))).toEqual(['/settings/system', '/settings/system/updates', '/settings/certificates/master-tls']);
     expect([legacySettingsTarget('?tab=../users'), legacySettingsTarget('?tab=constructor'), legacySettingsTarget('')]).toEqual(['/settings/system', '/settings/system', '/settings/system']);
   });
-  it('lot 4: the target sections, in order; VPN only with its module', () => {
+  it('the target sections in order; VPN only with its module', () => {
     expect(SETTINGS_SECTIONS.map((s) => s.key)).toEqual(['system', 'certificates', 'dns', 'vpn', 'auth', 'monitoring', 'data']);
-    expect(keys('')).not.toContain('vpn');
-    expect(keys('', true)).toContain('vpn');
+    expect(search('').map(([k]) => k)).not.toContain('vpn');
+    expect(search('', { vpn: true }).map(([k]) => k)).toContain('vpn');
   });
-  it('search: case- and accent-insensitive on the label; nothing matching → empty', () => {
-    expect(keys('donnees')).toEqual(['data']);
-    expect(keys('systeme')).toEqual(['system']);
-    expect(keys('  CERT ')).toEqual(['certificates']);
-    expect(keys('vpn')).toEqual([]); // gated even when it matches
-    expect(keys('zzz')).toEqual([]);
+  it('sub-sections per section, gated per sub-section (HA: masterHa, Consumers: delegation); the first is never gated', () => {
+    expect(visibleSubsections('system', {}).map((s) => s.key)).toEqual(['overview', 'updates', 'traefik-image']);
+    expect(visibleSubsections('system', { masterHa: true }).map((s) => s.key)).toContain('ha');
+    expect(visibleSubsections('certificates', {}).map((s) => s.key)).toEqual(['emission', 'engine', 'master-tls', 'monitoring']);
+    expect(visibleSubsections('certificates', { delegation: true }).map((s) => s.key)).toContain('consumers');
+    expect(visibleSubsections('monitoring', {})).toEqual([]);
+    for (const s of SETTINGS_SECTIONS) expect(s.subsections?.[0]?.feature).toBeUndefined();
+  });
+  it('lot 3 anchors map to their sub-section (Certificates only)', () => {
+    expect([legacyAnchorSubsection('certificates', '#cert-masterTls'), legacyAnchorSubsection('certificates', '#nope'), legacyAnchorSubsection('system', '#cert-engine')]).toEqual(['master-tls', null, null]);
+  });
+  it('search: case- and accent-insensitive on section AND sub-section labels; a sub-section match keeps only the matching ones', () => {
+    expect(search('donnees')).toEqual([['data', ['import-export', 'snapshots', 'backups']]]);
+    expect(search('systeme')[0][0]).toBe('system');
+    expect(search('source tls')).toEqual([['certificates', ['master-tls']]]);
+    expect(search('IMAGE')).toEqual([['system', ['traefik-image']]]);
+    expect(search('vpn')).toEqual([]); // gated even when it matches
+    expect(search('zzz')).toEqual([]);
   });
 });
 

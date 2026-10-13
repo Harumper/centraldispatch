@@ -2,18 +2,20 @@
 /**
  * Settings refonte — every existing deep link into the settings still lands where it should: the link is
  * read from the REAL source (so a changed link fails here), then followed through the real routes.
- * Lot 1: `?tab=<x>` → `/settings/<x>`. Lot 2: the account tab → `/account` (old links included).
- * Lot 4: General / Containers → System, « Advanced » → Certificates' Master TLS source.
+ * Lot 1: `?tab=<x>` → `/settings/<x>`. Lot 2: the account tab → `/account`. Lot 4: General / Containers →
+ * System, « Advanced » → Certificates' Master TLS source. Sub-sections: a long section opens its first short
+ * view `/settings/<x>/<sub>`; lot 3's `#cert-<key>` anchors → their sub-section.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Settings from './Settings';
 import { PASSWORD_CHANGE_PATH } from '../services/apiInterceptors';
-import { certAnchor } from './settings/certSubsections';
 
-vi.mock('./settings/SettingsSectionContent', () => ({ default: ({ section }: { section: string }) => <div data-testid={`content-${section}`} /> }));
+vi.mock('./settings/SettingsSectionContent', () => ({ default: ({ section, subsection }: { section: string; subsection?: string }) => <div data-testid={`content-${section}`}>{subsection ?? '-'}</div> }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+const features = vi.hoisted(() => ({ ready: true, vpn: true, delegation: false, masterHa: false, agent: false }));
+vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
 
 // Component sources as raw text (Vite); the ee ones are absent from the core edition (ee/ removed).
 const SOURCES = import.meta.glob(['./**/*.tsx', '../ee/**/*.tsx', '../components/**/*.tsx', '!./**/*.test.tsx', '!../ee/**/*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -23,80 +25,92 @@ const follow = (url: string) => render(
   <MemoryRouter initialEntries={[url]}>
     <Routes>
       <Route path="/settings" element={<Settings />} /><Route path="/settings/:section" element={<Settings />} />
+      <Route path="/settings/:section/:subsection" element={<Settings />} />
       <Route path="/account" element={<div data-testid="content-account-page" />} />
     </Routes>
     <Where />
   </MemoryRouter>,
 );
+const landsOn = (path: string, section: string, sub = '-') => {
+  expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${path}$`));
+  expect(screen.getByTestId(`content-${section}`)).toHaveTextContent(sub);
+};
 
-const LINKS: { from: string; link: string; section: string; ee?: boolean }[] = [
-  { from: './canvas/InternetPopover.tsx', link: '/settings?tab=monitoring', section: 'monitoring' },
-  { from: './setup/StepDone.tsx', link: '/settings?tab=dns', section: 'dns' },
-  { from: './setup/StepDone.tsx', link: '/settings?tab=data', section: 'data' },
-  { from: '../ee/vpn/RemoteBackendWizard.tsx', link: '/settings?tab=vpn', section: 'vpn', ee: true },
-  { from: './canvas/CertManagerPopover.tsx', link: '/settings?tab=certificates', section: 'certificates' },
-  { from: './containers/InstanceAcmeCard.tsx', link: '"/settings"', section: 'system' },
-  { from: './domains/wizard/StepChallenge.tsx', link: '"/settings"', section: 'system' },
-  { from: '../components/Layout.tsx', link: "'/settings'", section: 'system' },
+const LINKS: { from: string; link: string; to: string; section: string; sub?: string; ee?: boolean }[] = [
+  { from: './canvas/InternetPopover.tsx', link: '/settings?tab=monitoring', to: '/settings/monitoring', section: 'monitoring' },
+  { from: './setup/StepDone.tsx', link: '/settings?tab=dns', to: '/settings/dns/server', section: 'dns', sub: 'server' },
+  { from: './setup/StepDone.tsx', link: '/settings?tab=data', to: '/settings/data/import-export', section: 'data', sub: 'import-export' },
+  { from: '../ee/vpn/RemoteBackendWizard.tsx', link: '/settings?tab=vpn', to: '/settings/vpn', section: 'vpn', ee: true },
+  { from: './canvas/CertManagerPopover.tsx', link: '/settings?tab=certificates', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' },
+  { from: './certificates/Certificates.tsx', link: '"/settings/certificates"', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' },
+  { from: './containers/InstanceAcmeCard.tsx', link: '"/settings"', to: '/settings/system/overview', section: 'system', sub: 'overview' },
+  { from: './domains/wizard/StepChallenge.tsx', link: '"/settings"', to: '/settings/system/overview', section: 'system', sub: 'overview' },
+  { from: '../components/Layout.tsx', link: "'/settings'", to: '/settings/system/overview', section: 'system', sub: 'overview' },
+  { from: './Users.tsx', link: '"/settings/auth"', to: '/settings/auth', section: 'auth' },
 ];
 
 describe('settings deep links', () => {
-  it.each(LINKS)('$from → $link lands on /settings/$section', ({ from, link, section, ee }) => {
+  beforeEach(() => { features.ready = true; features.delegation = false; features.masterHa = false; });
+
+  it.each(LINKS)('$from → $link lands on $to', ({ from, link, to, section, sub, ee }) => {
     const src = SOURCES[from];
     if (src === undefined && ee) return; // core edition: the Pro source is not shipped (the redirect is still covered below)
     expect(src, `source not found: ${from}`).toBeDefined();
     expect(src).toContain(link);
     follow(link.replace(/["']/g, ''));
-    expect(screen.getByTestId('where')).toHaveTextContent(`/settings/${section}`);
-    expect(screen.getByTestId(`content-${section}`)).toBeInTheDocument();
+    landsOn(to, section, sub);
   });
 
-  it('lot 2 — the forced password change (interceptor + login) goes straight to /account', () => {
+  it('lot 2 — the forced password change (interceptor + login) goes straight to /account; the former account tab redirects there', () => {
     expect(PASSWORD_CHANGE_PATH).toBe('/account');
     expect(SOURCES['./Login.tsx'].match(/navigate\(.*mustChangePassword \? PASSWORD_CHANGE_PATH : '\/'\)/g)).toHaveLength(2);
-  });
-
-  it('lot 3 — the Certificates page\'s « Configure » points at Settings → Certificates', () => {
-    expect(SOURCES['./certificates/Certificates.tsx']).toContain('to="/settings/certificates"');
-    follow('/settings/certificates');
-    expect(screen.getByTestId('content-certificates')).toBeInTheDocument();
-  });
-
-  it('cross-link — the Users page opens Settings → Access (auth config); Access links back to Users', () => {
-    expect(SOURCES['./Users.tsx']).toContain('to="/settings/auth"');
-    expect(SOURCES['./settings/SettingsSectionContent.tsx']).toContain('to="/users"');
-    follow('/settings/auth');
-    expect(screen.getByTestId('content-auth')).toBeInTheDocument();
-  });
-
-  it('lot 4 — « Advanced » dissolved: ?tab=advanced and /settings/advanced open the Master TLS source in Certificates', () => {
-    for (const url of ['/settings?tab=advanced', '/settings/advanced']) {
+    for (const url of ['/settings?tab=account', '/settings/account']) {
       const r = follow(url);
-      expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^/settings/certificates#${certAnchor('masterTls')}$`));
-      expect(screen.getByTestId('content-certificates')).toBeInTheDocument();
+      expect(screen.getByTestId('content-account-page')).toBeInTheDocument();
       r.unmount();
     }
   });
 
-  it.each(['?tab=general', '?tab=containers', '/general', '/containers'])('lot 4 — the former %s lands on System', (suffix) => {
-    follow(`/settings${suffix}`);
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings\/system$/);
-    expect(screen.getByTestId('content-system')).toBeInTheDocument();
+  it.each([
+    ['/settings?tab=general', '/settings/system/overview', 'system', 'overview'],
+    ['/settings/general', '/settings/system/overview', 'system', 'overview'],
+    ['/settings?tab=containers', '/settings/system/updates', 'system', 'updates'],
+    ['/settings/containers', '/settings/system/updates', 'system', 'updates'],
+    ['/settings?tab=advanced', '/settings/certificates/master-tls', 'certificates', 'master-tls'],
+    ['/settings/advanced', '/settings/certificates/master-tls', 'certificates', 'master-tls'],
+    ['/settings?tab=auth', '/settings/auth', 'auth', '-'],
+  ])('lot 4 — the former %s lands on %s', (from, to, section, sub) => {
+    follow(from);
+    landsOn(to, section, sub);
   });
 
-  it.each(['/settings?tab=account', '/settings/account'])('lot 2 — the former account tab %s redirects to /account', (url) => {
-    follow(url);
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/account$/);
-    expect(screen.getByTestId('content-account-page')).toBeInTheDocument();
+  it.each([
+    ['#cert-emission', 'emission'], ['#cert-engine', 'engine'], ['#cert-masterTls', 'master-tls'], ['#cert-monitoring', 'monitoring'], ['#cert-consumers', 'consumers'],
+  ])('lot 3 anchor /settings/certificates%s → /settings/certificates/%s', (hash, sub) => {
+    features.delegation = true;
+    follow(`/settings/certificates${hash}`);
+    landsOn(`/settings/certificates/${sub}`, 'certificates', sub);
   });
 
-  it.each(['auth', 'certificates', 'dns', 'monitoring', 'vpn', 'data'])('?tab=%s (every historical tab that is still a section) redirects to /settings/%s', (tab) => {
-    follow(`/settings?tab=${tab}`);
-    expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^/settings/${tab}$`));
+  it('a gated sub-section (Pro module off) falls back to the section\'s first view once the features are known — never on a guess', () => {
+    features.ready = false;
+    const a = follow('/settings/system/ha');
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/system/ha');
+    expect(screen.queryByTestId('content-system')).toBeNull();
+    a.unmount();
+    features.ready = true;
+    follow('/settings/certificates/consumers');
+    landsOn('/settings/certificates/emission', 'certificates', 'emission');
   });
 
-  it.each(['/settings?tab=nope', '/settings/nope', '/settings'])('%s falls back to the System section', (url) => {
-    follow(url);
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings\/system$/);
+  it.each([
+    ['/settings?tab=nope', '/settings/system/overview', 'system', 'overview'],
+    ['/settings/nope', '/settings/system/overview', 'system', 'overview'],
+    ['/settings', '/settings/system/overview', 'system', 'overview'],
+    ['/settings/dns/nope', '/settings/dns/server', 'dns', 'server'],
+    ['/settings/monitoring/whatever', '/settings/monitoring', 'monitoring', '-'],
+  ])('%s falls back to %s', (from, to, section, sub) => {
+    follow(from);
+    landsOn(to, section, sub);
   });
 });

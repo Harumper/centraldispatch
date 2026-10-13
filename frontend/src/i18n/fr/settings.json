@@ -19,13 +19,31 @@
       "app": "Application"
     }
   },
+  "subsections": {
+    "system": {
+      "overview": "Vue d'ensemble",
+      "updates": "Mises à jour des conteneurs",
+      "traefikImage": "Image Traefik",
+      "ha": "Haute disponibilité"
+    },
+    "certificates": {
+      "emission": "Émission",
+      "engine": "Moteur",
+      "masterTls": "Source TLS du Master",
+      "monitoring": "Surveillance",
+      "consumers": "Consommateurs"
+    },
+    "dns": {
+      "server": "Serveur DNS",
+      "localZones": "Zones locales"
+    },
+    "data": {
+      "importExport": "Import / export",
+      "snapshots": "Snapshots",
+      "backups": "Sauvegardes et journaux"
+    }
+  },
   "certSections": {
-    "nav": "Sous-sections des certificats",
-    "emission": "Émission",
-    "engine": "Moteur",
-    "masterTls": "Source TLS du Master",
-    "monitoring": "Surveillance",
-    "consumers": "Consommateurs",
     "sensitive": {
       "badge": "Opération sensible",
       "text": "Change ce que le Master sert à tous les visiteurs. Faites un snapshot avant, puis un test de fumée après ; rien ne bascule sans le contrôle préalable et une confirmation explicite."

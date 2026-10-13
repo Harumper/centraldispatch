@@ -69,6 +69,37 @@ describe('Layout — contextual settings sidebar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('settings:nav.noMatch');
   });
 
+  it('accordion: only the active section unfolds its sub-sections, the current one marked', () => {
+    renderAt('/settings/certificates/engine');
+    const subs = screen.getByTestId('settings-subnav-certificates');
+    expect(within(subs).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/settings/certificates/emission', '/settings/certificates/engine', '/settings/certificates/master-tls', '/settings/certificates/monitoring']);
+    expect(screen.getByTestId('settings-nav-certificates-engine')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('settings-nav-certificates')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByTestId('settings-subnav-system')).toBeNull();
+    expect(screen.getByTestId('settings-nav-monitoring')).not.toHaveAttribute('aria-expanded'); // a short section has nothing to unfold
+  });
+
+  it('a click on another section unfolds it alone', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings/certificates/engine');
+    await user.click(screen.getByTestId('settings-nav-system'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/system');
+    expect(screen.getByTestId('settings-subnav-system')).toBeInTheDocument();
+    expect(screen.queryByTestId('settings-subnav-certificates')).toBeNull();
+  });
+
+  it('lot 5 sub-page (DNS credentials) keeps Certificates → Emission unfolded and marked', () => {
+    renderAt('/settings/certificates/dns-credentials/k1');
+    expect(screen.getByTestId('settings-nav-certificates-emission')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('search on a sub-section label unfolds its section to show where it is', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings/system/overview');
+    await user.type(screen.getByRole('searchbox'), 'masterTls');
+    expect(within(screen.getByTestId('settings-subnav-certificates')).getAllByRole('link').map((l) => l.textContent)).toEqual(['settings:subsections.certificates.masterTls']);
+  });
+
   it('lot 2 — the user menu leads to the personal page /account; the settings no longer list Account', () => {
     renderAt('/settings/system');
     expect(screen.queryByTestId('settings-nav-account')).toBeNull();

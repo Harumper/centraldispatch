@@ -31,57 +31,67 @@ vi.mock('../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <di
 
 const renderAt = (url: string) => render(
   <MemoryRouter initialEntries={[url]}>
-    <Routes><Route path="/settings" element={<Settings />} /><Route path="/settings/:section" element={<Settings />} /></Routes>
+    <Routes>
+      <Route path="/settings" element={<Settings />} /><Route path="/settings/:section" element={<Settings />} />
+      <Route path="/settings/:section/:subsection" element={<Settings />} />
+    </Routes>
   </MemoryRouter>,
 );
 const present = (...ids: string[]) => { for (const id of ids) expect(screen.getByTestId(id)).toBeInTheDocument(); };
 const absent = (...ids: string[]) => { for (const id of ids) expect(screen.queryByTestId(id)).toBeNull(); };
+const ALL = ['general', 'container-updates', 'traefik-image', 'acme', 'cert-manager', 'master-tls', 'maintenance-certs', 'dns-settings', 'local-zones',
+  'maintenance-localDns', 'import-export', 'snapshots', 'maintenance-backups+logs', 'keycloak', 'prometheus', 'ee-HaStatusSection', 'ee-CertConsumersSection'];
+/** Exactly these panels, none of the others: one SHORT view per sub-section. */
+const only = (...ids: string[]) => { present(...ids); absent(...ALL.filter((id) => !ids.includes(id))); };
 
-describe('Settings composition', () => {
-  it('lot 4: System = the application and its state (ex-General) + container updates + Traefik image (ex-Containers); no tabs', () => {
+describe('Settings composition — one short view per sub-section', () => {
+  it('no tabs; entering a section opens its first sub-section; the title names the sub-section under its section', async () => {
     renderAt('/settings/system');
+    expect(await screen.findByTestId('settings-section-title')).toHaveTextContent('settings:subsections.system.overview');
+    expect(screen.getByTestId('settings-breadcrumb')).toHaveTextContent('settings:title › settings:tabs.system');
     expect(screen.queryAllByRole('button')).toEqual([]);
-    expect(screen.getByTestId('settings-section-title')).toHaveTextContent('settings:tabs.system');
-    present('general', 'container-updates', 'traefik-image');
-    absent('prometheus', 'ee-HaStatusSection');
-  });
-
-  it('Certificates = ACME + the cert-manager (lot CM) + the Master TLS source (refonte lot 3); DNS = Technitium settings + split-DNS surveillance + Technitium link', () => {
-    const a = renderAt('/settings/certificates');
-    present('acme', 'cert-manager', 'maintenance-certs', 'master-tls'); // Lot 4: sweep settings live with the certificates
-    absent('dns-settings', 'maintenance-localDns', 'local-zones');
-    a.unmount();
-    renderAt('/settings/dns');
-    present('dns-settings', 'maintenance-localDns', 'local-zones');
-    expect(screen.getByRole('link', { name: /dnsTab\.technitiumUi/ })).toHaveAttribute('href', expect.stringContaining(':23080'));
-    absent('acme', 'cert-manager');
+    only('general');
   });
 
   it.each([
-    ['data', ['import-export', 'snapshots', 'maintenance-backups+logs']],
+    ['system/overview', ['general']],
+    ['system/updates', ['container-updates']],
+    ['system/traefik-image', ['traefik-image']],
+    ['certificates/emission', ['acme']],
+    ['certificates/engine', ['cert-manager']],
+    ['certificates/master-tls', ['master-tls']],
+    ['certificates/monitoring', ['maintenance-certs']],
+    ['dns/server', ['dns-settings']],
+    ['dns/local-zones', ['local-zones', 'maintenance-localDns']],
+    ['data/import-export', ['import-export']],
+    ['data/snapshots', ['snapshots']],
+    ['data/backups', ['maintenance-backups+logs']],
+  ])('/settings/%s shows only its panels', (path, ids) => {
+    renderAt(`/settings/${path}`);
+    only(...ids);
+  });
+
+  it('DNS server keeps the Technitium UI link', () => {
+    renderAt('/settings/dns/server');
+    expect(screen.getByRole('link', { name: /dnsTab\.technitiumUi/ })).toHaveAttribute('href', expect.stringContaining(':23080'));
+  });
+
+  it.each([
     ['auth', ['keycloak', 'maintenance-emergency', 'access-users-link']],
     ['monitoring', ['prometheus', 'globalping', 'maintenance-health']],
-  ])('themed section %s renders exactly its historical content', (section, ids) => {
+  ])('short section %s stays one view with its historical content', (section, ids) => {
     renderAt(`/settings/${section}`);
     present(...ids);
     if (section === 'auth') expect(screen.getByTestId('access-users-link').querySelector('a')).toHaveAttribute('href', '/users');
   });
 
-  it('lot UI-4a: the certificate consumers (Pro) appear in Certificates only while delegation is enabled', async () => {
-    const first = renderAt('/settings/certificates');
-    absent('ee-CertConsumersSection');
-    first.unmount();
-    features.delegation = true;
-    renderAt('/settings/certificates');
+  it('gating per sub-section: Consumers (delegation) and HA (masterHa) only with their Pro module', async () => {
+    features.delegation = true; features.masterHa = true;
+    const a = renderAt('/settings/certificates/consumers');
     expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
-    absent('ee-HaStatusSection');
-    features.delegation = false;
-  });
-
-  it('lot 4: « Advanced » dissolved — the HA state (Pro) is in System, only when the edition carries Master HA', async () => {
-    features.masterHa = true;
-    renderAt('/settings/system');
+    a.unmount();
+    renderAt('/settings/system/ha');
     expect(await screen.findByTestId('ee-HaStatusSection')).toBeInTheDocument();
-    features.masterHa = false;
+    features.delegation = false; features.masterHa = false;
   });
 });

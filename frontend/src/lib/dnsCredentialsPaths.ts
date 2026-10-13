@@ -7,7 +7,7 @@ export const DNS_CREDENTIALS_PATH = '/settings/certificates/dns-credentials';
 export const DNS_CREDENTIAL_NEW_PATH = `${DNS_CREDENTIALS_PATH}/new`;
 export const dnsCredentialPath = (id: string) => `${DNS_CREDENTIALS_PATH}/${encodeURIComponent(id)}`;
 /** Back to where the credentials are introduced (Certificates → Emission). */
-export const DNS_CREDENTIALS_PARENT = '/settings/certificates#cert-emission';
+export const DNS_CREDENTIALS_PARENT = '/settings/certificates/emission';
 
 /** `/ovh[/<rest>]` → the same page under its new home, query (returnTo…) and hash kept. */
 export function legacyOvhTarget(rest: string | undefined, search = '', hash = ''): string {

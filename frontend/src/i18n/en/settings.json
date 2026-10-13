@@ -19,13 +19,31 @@
       "app": "Application"
     }
   },
+  "subsections": {
+    "system": {
+      "overview": "Overview",
+      "updates": "Container updates",
+      "traefikImage": "Traefik image",
+      "ha": "High availability"
+    },
+    "certificates": {
+      "emission": "Emission",
+      "engine": "Engine",
+      "masterTls": "Master TLS source",
+      "monitoring": "Monitoring",
+      "consumers": "Consumers"
+    },
+    "dns": {
+      "server": "DNS server",
+      "localZones": "Local zones"
+    },
+    "data": {
+      "importExport": "Import / export",
+      "snapshots": "Snapshots",
+      "backups": "Backups and logs"
+    }
+  },
   "certSections": {
-    "nav": "Certificate sub-sections",
-    "emission": "Emission",
-    "engine": "Engine",
-    "masterTls": "Master TLS source",
-    "monitoring": "Monitoring",
-    "consumers": "Consumers",
     "sensitive": {
       "badge": "Sensitive operation",
       "text": "Changes what the Master serves to every visitor. Take a snapshot before and a smoke test after; nothing switches without the preflight and an explicit confirmation."

@@ -1,29 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Settings refonte, lot 1 — one section per sub-route `/settings/<key>`, navigated from the contextual
- * sidebar (components/SettingsSidebarNav). A bare `/settings`, the historical `?tab=<key>` deep links and an
- * unknown section redirect (replace: no dead history entry) to the right sub-route; the former account tab to `/account` (lot 2).
+ * Settings refonte — one section per sub-route `/settings/<key>`, a long one split in short views at
+ * `/settings/<key>/<sub>`, navigated from the contextual sidebar (components/SettingsSidebarNav). A bare
+ * `/settings`, the historical `?tab=<key>` and `#cert-<key>` links, an unknown section or sub-section all
+ * redirect (replace: no dead history entry); entering a section opens its first sub-section.
  */
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SettingsSectionContent from './settings/SettingsSectionContent';
-import { isSettingsSection, legacySettingsTarget, sectionLabelKey, settingsTarget } from '../lib/settingsSections';
+import { useFeatures } from '../hooks/useFeatures';
+import {
+  isSettingsSection, legacyAnchorSubsection, legacySettingsTarget, sectionLabelKey, sectionOf, settingsPath, settingsTarget,
+  subsectionLabelKey, subsectionPath, visibleSubsections,
+} from '../lib/settingsSections';
 
 export default function Settings() {
   const { t } = useTranslation(['settings']);
-  const { section } = useParams();
-  const { search } = useLocation();
+  const { section, subsection } = useParams();
+  const { search, hash } = useLocation();
+  const features = useFeatures();
   if (section === undefined) return <Navigate to={legacySettingsTarget(search)} replace />;
   if (!isSettingsSection(section)) return <Navigate to={settingsTarget(section)} replace />; // lot 2: /settings/account → /account
+
+  const all = sectionOf(section).subsections ?? [];
+  if (all.length === 0 && subsection !== undefined) return <Navigate to={settingsPath(section)} replace />;
+  const first = all[0];
+  if (first && subsection === undefined) return <Navigate to={subsectionPath(section, legacyAnchorSubsection(section, hash) ?? first.key)} replace />;
+  const current = all.find((s) => s.key === subsection);
+  if (first && !current) return <Navigate to={subsectionPath(section, first.key)} replace />;
+  // A gated sub-section (Pro module off): back to the first one — once the features are known, never on a guess.
+  if (current && !visibleSubsections(section, features).includes(current)) {
+    return features.ready ? <Navigate to={subsectionPath(section, first.key)} replace /> : null;
+  }
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="mb-6">
-        <p className="text-sm text-content-muted">{t('settings:title')}</p>
-        <h1 className="text-2xl font-bold text-content-primary" data-testid="settings-section-title">{t(sectionLabelKey(section))}</h1>
+        <p className="text-sm text-content-muted" data-testid="settings-breadcrumb">
+          {t('settings:title')}{current && <> › {t(sectionLabelKey(section))}</>}
+        </p>
+        <h1 className="text-2xl font-bold text-content-primary" data-testid="settings-section-title">
+          {t(current ? subsectionLabelKey(section, current) : sectionLabelKey(section))}
+        </h1>
       </div>
       <div className="bg-surface-secondary rounded-xl border border-border p-5 sm:p-8">
-        <SettingsSectionContent section={section} />
+        <SettingsSectionContent section={section} subsection={current?.key} />
       </div>
     </div>
   );
