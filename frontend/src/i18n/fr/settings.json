@@ -21,6 +21,20 @@
       "system": "Application"
     }
   },
+  "certSections": {
+    "nav": "Sous-sections des certificats",
+    "emission": "Émission",
+    "engine": "Moteur",
+    "masterTls": "Source TLS du Master",
+    "monitoring": "Surveillance",
+    "consumers": "Consommateurs",
+    "dnsCredentials": "Les identifiants DNS utilisés pour l'émission DNS-01 se gèrent dans leur page :",
+    "dnsCredentialsLink": "Identifiants DNS",
+    "sensitive": {
+      "badge": "Opération sensible",
+      "text": "Change ce que le Master sert à tous les visiteurs. Faites un snapshot avant, puis un test de fumée après ; rien ne bascule sans le contrôle préalable et une confirmation explicite."
+    }
+  },
   "general": {
     "application": "Application",
     "version": "Version",
@@ -458,6 +472,7 @@
     "jobs": "Dernières demandes"
   },
   "advanced": {
-    "intro": "Réglages rarement utiles, à manier avec précaution : la source TLS du Master (bascule et retour arrière) et, dans l'édition Pro, l'état de la haute disponibilité."
+    "intro": "L'état de la haute disponibilité du Master (édition Pro). La source TLS du Master a rejoint la section Certificats.",
+    "masterTlsMoved": "Ouvrir la source TLS du Master (Certificats) →"
   }
 }

@@ -218,5 +218,6 @@
     "noFile": "Aucun acme*.json trouvé sur les Masters.",
     "inRenewalWindow_one": "{{count}} certificat importé est déjà dans la fenêtre de renouvellement",
     "inRenewalWindow_other": "{{count}} certificats importés sont déjà dans la fenêtre de renouvellement"
-  }
+  },
+  "configure": "Configurer"
 }

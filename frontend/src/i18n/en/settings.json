@@ -21,6 +21,20 @@
       "system": "Application"
     }
   },
+  "certSections": {
+    "nav": "Certificate sub-sections",
+    "emission": "Emission",
+    "engine": "Engine",
+    "masterTls": "Master TLS source",
+    "monitoring": "Monitoring",
+    "consumers": "Consumers",
+    "dnsCredentials": "The DNS credentials used for DNS-01 emission are managed on their own page:",
+    "dnsCredentialsLink": "DNS Credentials",
+    "sensitive": {
+      "badge": "Sensitive operation",
+      "text": "Changes what the Master serves to every visitor. Take a snapshot before and a smoke test after; nothing switches without the preflight and an explicit confirmation."
+    }
+  },
   "general": {
     "application": "Application",
     "version": "Version",
@@ -458,6 +472,7 @@
     "jobs": "Recent requests"
   },
   "advanced": {
-    "intro": "Rarely needed settings, to handle with care: the Master's TLS source (switch and rollback) and, in the Pro edition, the high-availability state."
+    "intro": "The Master's high-availability state (Pro edition). The Master's TLS source moved to the Certificates section.",
+    "masterTlsMoved": "Open the Master TLS source (Certificates) →"
   }
 }

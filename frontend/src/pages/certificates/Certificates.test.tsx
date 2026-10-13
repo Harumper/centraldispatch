@@ -37,6 +37,12 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByTestId('cran-handover')).toBeNull();
   });
 
+  it('settings refonte lot 3: « Configure » leads to Settings → Certificates', async () => {
+    api.inventory.mockResolvedValue([]);
+    renderIt();
+    expect(screen.getByTestId('cert-configure-link')).toHaveAttribute('href', '/settings/certificates');
+    expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
+  });
   it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
     api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);
     renderIt();

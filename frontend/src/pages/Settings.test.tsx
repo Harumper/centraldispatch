@@ -45,10 +45,10 @@ describe('Settings composition', () => {
     absent('traefik-image', 'prometheus');
   });
 
-  it('Certificates = ACME + the cert-manager (lot CM); DNS = Technitium settings + split-DNS surveillance + Technitium link', () => {
+  it('Certificates = ACME + the cert-manager (lot CM) + the Master TLS source (refonte lot 3); DNS = Technitium settings + split-DNS surveillance + Technitium link', () => {
     const a = renderAt('/settings/certificates');
-    present('acme', 'cert-manager', 'maintenance-certs'); // Lot 4: sweep settings live with the certificates
-    absent('master-tls', 'dns-settings', 'maintenance-localDns', 'local-zones'); // night lot 3: Master TLS demoted to Advanced
+    present('acme', 'cert-manager', 'maintenance-certs', 'master-tls'); // Lot 4: sweep settings live with the certificates
+    absent('dns-settings', 'maintenance-localDns', 'local-zones');
     a.unmount();
     renderAt('/settings/dns');
     present('dns-settings', 'maintenance-localDns', 'local-zones');
@@ -78,15 +78,15 @@ describe('Settings composition', () => {
     features.delegation = false;
   });
 
-  it('night lot 3: Advanced = the Master TLS source switch + the HA state (Pro) only when the edition carries Master HA', async () => {
+  it('refonte lot 3: Advanced = a pointer to the Master TLS source (now in Certificates) + the HA state (Pro) only when the edition carries Master HA', async () => {
     const first = renderAt('/settings/advanced');
-    present('master-tls');
-    absent('ee-HaStatusSection');
+    absent('master-tls', 'ee-HaStatusSection');
+    expect(screen.getByTestId('advanced-master-tls-moved')).toHaveAttribute('href', '/settings/certificates#cert-masterTls');
     first.unmount();
     features.masterHa = true;
     renderAt('/settings/advanced');
     expect(await screen.findByTestId('ee-HaStatusSection')).toBeInTheDocument();
-    present('master-tls');
+    absent('master-tls');
     features.masterHa = false;
   });
 });

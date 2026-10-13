@@ -54,6 +54,14 @@ describe('settings deep links', () => {
     expect(SOURCES['./Login.tsx'].match(/navigate\(.*mustChangePassword \? PASSWORD_CHANGE_PATH : '\/'\)/g)).toHaveLength(2);
   });
 
+  it('lot 3 — the Advanced pointer to the Master TLS source and the Certificates page\'s « Configure » point at Settings → Certificates', () => {
+    expect(SOURCES['./settings/SettingsSectionContent.tsx']).toContain("`/settings/certificates#${certAnchor('masterTls')}`");
+    expect(SOURCES['./certificates/Certificates.tsx']).toContain('to="/settings/certificates"');
+    follow('/settings/certificates#cert-masterTls');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings\/certificates$/); // the hash is kept by the router, the section renders
+    expect(screen.getByTestId('content-certificates')).toBeInTheDocument();
+  });
+
   it.each(['/settings?tab=account', '/settings/account'])('lot 2 — the former account tab %s redirects to /account', (url) => {
     follow(url);
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/account$/);

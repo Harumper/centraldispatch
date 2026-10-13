@@ -2,11 +2,11 @@
 /** Settings refonte, lot 1 — what each section renders: the historical tab contents, unchanged (moved out of Settings.tsx). */
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import GeneralTab from './GeneralTab';
-import AcmeSection from './AcmeSection';
-import CertManagerSection from './certManager/CertManagerSection';
-import MasterTlsPanel from './certManager/MasterTlsPanel';
+import CertificatesSection from './CertificatesSection';
+import { certAnchor } from './certSubsections';
 import ContainerUpdatesSection from './ContainerUpdatesSection';
 import ImportExportSection from './ImportExportSection';
 import SnapshotsSection from './SnapshotsSection';
@@ -23,7 +23,6 @@ import type { SettingsSectionKey } from '../../lib/settingsSections';
 
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
 const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
-const CertConsumersSection = eeLazy('delegation', 'CertConsumersSection'); // lot UI-4a (Pro, DELEGATION_ENABLED)
 const HaStatusSection = eeLazy('masterHa', 'HaStatusSection'); // lot UI-4c (Pro, when the edition carries Master HA)
 
 const STACK = 'space-y-10 divide-y divide-border [&>*:not(:first-child)]:pt-10';
@@ -33,20 +32,17 @@ export default function SettingsSectionContent({ section }: { section: SettingsS
   const features = useFeatures();
   switch (section) {
     case 'general': return <GeneralTab />;
-    case 'certificates': return (
-      <div className={STACK}>
-        <AcmeSection />
-        <CertManagerSection />
-        {features.delegation && <Suspense fallback={null}><CertConsumersSection /></Suspense>}
-        <MaintenanceSection groups={['certs']} />
-      </div>
-    );
-    // Night lot 3: what is rarely touched and must be handled with care — the Master's TLS source switch
-    // (demoted out of the cert-manager section, fully working: rollback included) and the Master HA state (Pro)
+    case 'certificates': return <CertificatesSection />; // lot 3: in sub-sections, the Master TLS source included
+    // Night lot 3 → refonte lot 3: the Master's TLS source moved to Certificates (a pointer stays here);
+    // the Master HA state (Pro) remains until lot 4 takes it to System.
     case 'advanced': return (
       <div className={STACK}>
-        <p className="text-sm text-content-muted" data-testid="advanced-intro">{t('settings:advanced.intro')}</p>
-        <MasterTlsPanel />
+        <div className="space-y-2">
+          <p className="text-sm text-content-muted" data-testid="advanced-intro">{t('settings:advanced.intro')}</p>
+          <Link to={`/settings/certificates#${certAnchor('masterTls')}`} className="inline-block text-sm text-primary-400 hover:text-primary-300" data-testid="advanced-master-tls-moved">
+            {t('settings:advanced.masterTlsMoved')}
+          </Link>
+        </div>
         {features.masterHa && <Suspense fallback={null}><HaStatusSection /></Suspense>}
       </div>
     );

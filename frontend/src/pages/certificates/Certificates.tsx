@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { LockClosedIcon } from '@heroicons/react/24/outline';
+import { LockClosedIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
 import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
 import { ownerLabel } from './ownerLabel';
@@ -31,7 +31,14 @@ export default function Certificates() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-content-primary flex items-center gap-2"><LockClosedIcon className="h-6 w-6 text-primary-400" />{t('title')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-content-primary flex items-center gap-2"><LockClosedIcon className="h-6 w-6 text-primary-400" />{t('title')}</h1>
+        {/* Settings refonte lot 3: the certificates' configuration lives in Settings → Certificates */}
+        <Link to="/settings/certificates" data-testid="cert-configure-link"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-surface-tertiary text-content-primary hover:bg-surface-tertiary/70 border border-border-secondary">
+          <Cog6ToothIcon className="h-4 w-4" />{t('configure')}
+        </Link>
+      </div>
       <p className="text-sm text-content-muted">{t('subtitle')}</p>
       <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
       <CertActions status={status} />
