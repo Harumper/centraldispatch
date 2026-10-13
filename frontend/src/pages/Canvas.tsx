@@ -28,6 +28,8 @@ import NodeStatsPanel from './canvas/NodeStatsPanel';
 import EdgeFlowPanel from './canvas/EdgeFlowPanel';
 import { popoverSelectionFor, nodeAnchor, pointAnchor } from './canvas/canvasSelection';
 import InternetPopover from './canvas/InternetPopover';
+import CertManagerPopover from './canvas/CertManagerPopover';
+import CaPopover from './canvas/CaPopover';
 import { flowSelectionFor } from '../stores/canvasEdgeFlow';
 import { useCanvasWindows, CanvasWindowsContext } from './canvas/useCanvasWindows';
 import CanvasLeaderLines from './canvas/CanvasLeaderLines';
@@ -223,6 +225,8 @@ export default function Canvas() {
             case 'domain': return <DomainPopover key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
             case 'service': return <ServicePopover key={w.id} windowId={w.id} selection={w.selection.sel} onClose={close} />;
             case 'internet': return <InternetPopover key={w.id} windowId={w.id} onClose={close} />;
+            case 'certManager': return <CertManagerPopover key={w.id} windowId={w.id} onClose={close} />;
+            case 'ca': return <CaPopover key={w.id} windowId={w.id} directory={w.selection.sel.directory} onClose={close} />;
           }
         })}
       </CanvasWindowsContext.Provider>

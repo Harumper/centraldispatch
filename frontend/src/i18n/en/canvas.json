@@ -206,6 +206,25 @@
       "other": "ACME certificate authority",
       "unknown": "Certificate authority",
       "how": "Outgoing ACME — DNS-01 through the DNS provider"
+    },
+    "popover": {
+      "state": "State",
+      "heartbeat": "Last heartbeat",
+      "image": "Image",
+      "container": "Container",
+      "noContainer": "no container",
+      "directory": "ACME directory",
+      "managed": "Valid certificates",
+      "failing": "Renewals failing",
+      "jobs": "Jobs queued",
+      "drift": "Drift reported: {{reason}}",
+      "targets": "Targets (the Masters' tls.yml)",
+      "noTlsFile": "no tls.yml (Traefik ACME mode)",
+      "files_one": "{{count}} certificate served",
+      "files_other": "{{count}} certificates served",
+      "open": "Open the cert-manager section",
+      "caTitle": "Certificate authority",
+      "host": "Host"
     }
   }
 }

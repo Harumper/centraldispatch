@@ -33,6 +33,8 @@ export function windowIdFor(sel: PopoverSelection): string {
     case 'domain': return `domain:${sel.sel.id}`;
     case 'service': return `service:${sel.sel.id}`;
     case 'internet': return 'internet'; // a single Internet node → a single window
+    case 'certManager': return 'cert-manager'; // part B: single nodes → single windows
+    case 'ca': return 'cert-ca';
   }
 }
 

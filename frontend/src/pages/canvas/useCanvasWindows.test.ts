@@ -14,6 +14,7 @@ const dom = (id: string): PopoverSelection => ({ kind: 'domain', sel: { id, name
 
 describe('pure helpers', () => {
   it('windowIdFor: one id per element, independent of the click', () => {
+    expect([windowIdFor({ kind: 'certManager' }), windowIdFor({ kind: 'ca', sel: { directory: null } })]).toEqual(['cert-manager', 'cert-ca']); // part B
     expect(windowIdFor(cont('i1'))).toBe('container:i1:traefik');
     expect(windowIdFor({ kind: 'container', sel: { instanceId: 'i1', target: 'waf', title: 'w' } })).toBe('container:i1:waf');
     expect(windowIdFor(dom('d1'))).toBe('domain:d1');

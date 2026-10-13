@@ -20,7 +20,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   certJob: { create: async ({ data }: { data: Record<string, unknown> }) => { const j = { id: `job-${db.jobs.length + 1}`, status: 'PENDING', ...data }; db.jobs.push(j); return j; }, findUnique: async () => null, findMany: async () => [] },
 } }));
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
-jest.unstable_mockModule('../src/services/certManager/certManagerContainer.js', () => ({ recreateCertManager: async () => ({}) }));
+jest.unstable_mockModule('../src/services/certManager/certManagerContainer.js', () => ({ recreateCertManager: async () => ({}), certManagerContainerInfo: async () => ({ image: 'cd/api:1.4.2', imageId: 'sha256:abc', state: 'running', status: 'Up 3 hours' }) }));
 let sweepGate: (() => void) | null = null;
 const sweep = jest.fn(async () => { await new Promise<void>((r) => { sweepGate = r; }); return { checked: 3, statuses: { 'a.fr': 'OK', 'b.fr': 'OK', 'c.fr': 'EXPIRING' }, notified: ['c.fr'] }; });
 jest.unstable_mockModule('../src/services/scheduler/certSweep.js', () => ({ runCertSweep: sweep }));

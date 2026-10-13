@@ -46,6 +46,8 @@ export interface CertManagerStatus {
   state: { active: boolean; beatAt: string; startedAt: string; driftReason: string | null; summary: CertManagerHealth | null } | null;
   certificates: ManagedCertificate[];
   jobs: CertJob[];
+  /** Part B — the cd-certs container as Docker lists it (image, state), null when absent. */
+  container?: { image: string; imageId: string; state: string; status: string } | null;
 }
 
 /** Lot UI-2b — the Master's TLS source: the preflight, why a switch is refused now (the CLI's texts), the last switch / import job. */

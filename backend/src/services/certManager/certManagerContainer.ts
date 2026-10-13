@@ -92,6 +92,12 @@ export async function ensureCertManager(client: Docker = docker): Promise<Ensure
   }
 }
 
+/** Part B — the cd-certs container as Docker lists it (read only, for the canvas info panel): image, image id, state; null when absent / no Docker. */
+export async function certManagerContainerInfo(client: Docker = docker): Promise<{ image: string; imageId: string; state: string; status: string } | null> {
+  const c = await findContainerByName(CERT_MANAGER_NAME, { client }).catch(() => null);
+  return c ? { image: c.Image, imageId: c.ImageID, state: c.State, status: c.Status } : null;
+}
+
 /** The explicit replacement: image first, the new container started BEFORE the old one goes, then renamed. */
 export async function recreateCertManager(client: Docker = docker): Promise<void> {
   const me = await self(client);

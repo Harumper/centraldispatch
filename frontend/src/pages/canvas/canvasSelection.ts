@@ -27,7 +27,9 @@ export type PopoverSelection =
   | { kind: 'flow'; sel: EdgeFlowSelection }
   | { kind: 'domain'; sel: DomainPopoverData }
   | { kind: 'service'; sel: ServicePopoverData }
-  | { kind: 'internet' }; // G2: local latency + optional Globalping world latency
+  | { kind: 'internet' } // G2: local latency + optional Globalping world latency
+  | { kind: 'certManager' } // part B: cd-certs (its status, read)
+  | { kind: 'ca'; sel: { directory: string | null } }; // part B: the CA cd-certs issues from
 /** Anything with a screen rectangle: a DOM element or a virtual click point. */
 export interface Anchor { getBoundingClientRect(): { left: number; top: number; right: number; bottom: number; width: number; height: number } }
 
@@ -63,6 +65,8 @@ export function popoverSelectionFor(node: NodeLike): PopoverSelection | null {
     } };
   }
   if (node.type === 'internetNode') return { kind: 'internet' };
+  if (node.type === 'certManagerNode') return { kind: 'certManager' };
+  if (node.type === 'caNode') return { kind: 'ca', sel: { directory: str(d.directory) } };
   return null;
 }
 

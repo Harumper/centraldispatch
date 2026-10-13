@@ -8,7 +8,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { certManagerState, recentJobs } from '../services/certManager/certJobs.js';
-import { recreateCertManager } from '../services/certManager/certManagerContainer.js';
+import { recreateCertManager, certManagerContainerInfo } from '../services/certManager/certManagerContainer.js';
 import { inventory, type InventoryFilters } from '../services/certManager/inventory.js';
 import { certificateDetail, probeFor } from '../services/certManager/inventoryDetail.js';
 import { jobsRouter } from './certManagerJobs.js';
@@ -19,7 +19,7 @@ const router = Router();
 router.get('/', requirePermission('settings:read'), async (_req, res) => {
   try {
     const { state, alive } = await certManagerState();
-    res.json({ alive, state, certificates: await inventory(), jobs: await recentJobs() }); // lot UI-1: the enriched rows (owner, cran, state)
+    res.json({ alive, state, certificates: await inventory(), jobs: await recentJobs(), container: await certManagerContainerInfo() }); // lot UI-1: the enriched rows (owner, cran, state); part B: the container (image, state) for the canvas panel
   } catch (error) {
     console.error('[CertManagerRoute] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read the cert-manager state' });

@@ -206,6 +206,25 @@
       "other": "Autorité de certification ACME",
       "unknown": "Autorité de certification",
       "how": "ACME sortant — DNS-01 via le fournisseur DNS"
+    },
+    "popover": {
+      "state": "État",
+      "heartbeat": "Dernier battement",
+      "image": "Image",
+      "container": "Conteneur",
+      "noContainer": "aucun conteneur",
+      "directory": "Annuaire ACME",
+      "managed": "Certificats valides",
+      "failing": "Renouvellements en échec",
+      "jobs": "Jobs en attente",
+      "drift": "Dérive signalée : {{reason}}",
+      "targets": "Cibles (tls.yml des Masters)",
+      "noTlsFile": "pas de tls.yml (mode ACME de Traefik)",
+      "files_one": "{{count}} certificat servi",
+      "files_other": "{{count}} certificats servis",
+      "open": "Ouvrir la section cert-manager",
+      "caTitle": "Autorité de certification",
+      "host": "Hôte"
     }
   }
 }

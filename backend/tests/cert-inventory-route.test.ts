@@ -13,7 +13,7 @@ const probeFor = jest.fn(async (cid: string) => (cid === 'c1' ? { ok: true, host
 jest.unstable_mockModule('../src/services/certManager/inventory.js', () => ({ inventory }));
 jest.unstable_mockModule('../src/services/certManager/inventoryDetail.js', () => ({ certificateDetail, probeFor }));
 jest.unstable_mockModule('../src/services/certManager/certJobs.js', () => ({ certManagerState: async () => ({ state: null, alive: false }), enqueueCertJob: async () => ({}), recentJobs: async () => [] }));
-jest.unstable_mockModule('../src/services/certManager/certManagerContainer.js', () => ({ recreateCertManager: async () => ({}) }));
+jest.unstable_mockModule('../src/services/certManager/certManagerContainer.js', () => ({ recreateCertManager: async () => ({}), certManagerContainerInfo: async () => ({ image: 'cd/api:1.4.2', imageId: 'sha256:abc', state: 'running', status: 'Up 3 hours' }) }));
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {} }));
 jest.unstable_mockModule('../src/routes/certMaster.js', () => ({ masterRouter: express.Router() })); // lot UI-2b: its own suite (cert-master-switch)
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_r: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
@@ -39,7 +39,7 @@ describe('lot UI-1 — the inventory routes', () => {
   it('the detail: 200 / 404 — and no live probe; the probe only on /live', async () => {
     await request(app).get('/cert-manager/certificates/c1').expect(200);
     await request(app).get('/cert-manager/certificates/nope').expect(404);
-    await request(app).get('/cert-manager/').expect(200);
+    expect((await request(app).get('/cert-manager/').expect(200)).body.container).toEqual({ image: 'cd/api:1.4.2', imageId: 'sha256:abc', state: 'running', status: 'Up 3 hours' }); // part B: for the canvas panel
     expect(probeFor).not.toHaveBeenCalled();
     const live = await request(app).get('/cert-manager/certificates/c1/live').expect(200);
     expect([live.body.serialNumber, probeFor.mock.calls.length]).toEqual(['04AB', 1]);

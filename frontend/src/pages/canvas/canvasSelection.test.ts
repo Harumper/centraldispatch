@@ -14,6 +14,9 @@ describe('popoverSelectionFor', () => {
   it('container node → container stats; internet → internet popover; service group → null', () => {
     expect(popoverSelectionFor(traefik)).toMatchObject({ kind: 'container', sel: { instanceId: 'i1', target: 'traefik' } });
     expect(popoverSelectionFor({ type: 'internetNode', data: {} })).toEqual({ kind: 'internet' });
+    // part B: cd-certs and its CA open their info windows (one each)
+    expect(popoverSelectionFor({ type: 'certManagerNode', data: { alive: false } })).toEqual({ kind: 'certManager' });
+    expect(popoverSelectionFor({ type: 'caNode', data: { directory: 'https://acme-v02.api.letsencrypt.org/directory', satelliteOf: 'cert-manager' } })).toEqual({ kind: 'ca', sel: { directory: 'https://acme-v02.api.letsencrypt.org/directory' } });
     expect(popoverSelectionFor({ type: 'serviceGroupNode', data: { name: 'g' } })).toBeNull();
   });
   it('domain node (block or raw) → cert mode/state, split-DNS, route count, flow, alert-aware destination', () => {
