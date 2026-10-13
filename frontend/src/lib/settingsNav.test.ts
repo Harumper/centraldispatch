@@ -9,12 +9,12 @@ const keys = (q: string, vpn = false) => visibleSections({ vpn }, q, (k) => LABE
 
 describe('settings sections', () => {
   it('legacy ?tab= → its sub-route; unknown or missing → General', () => {
-    expect(legacySettingsTarget('?tab=account')).toBe('/settings/account');
+    expect(legacySettingsTarget('?tab=account')).toBe('/account'); // lot 2: the personal page left the settings
     expect(legacySettingsTarget('?tab=advanced&x=1')).toBe('/settings/advanced');
     expect([legacySettingsTarget('?tab=../users'), legacySettingsTarget('')]).toEqual(['/settings/general', '/settings/general']);
   });
-  it('the historical ten, in order; VPN only with its module', () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.key)).toEqual(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'vpn', 'data', 'advanced', 'account']);
+  it('the historical sections minus Account (lot 2: /account), in order; VPN only with its module', () => {
+    expect(SETTINGS_SECTIONS.map((s) => s.key)).toEqual(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'vpn', 'data', 'advanced']);
     expect(keys('')).not.toContain('vpn');
     expect(keys('', true)).toContain('vpn');
   });

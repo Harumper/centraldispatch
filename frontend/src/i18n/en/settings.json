@@ -18,8 +18,7 @@
     "search": "Search settings",
     "noMatch": "No section matches.",
     "groups": {
-      "system": "Application",
-      "personal": "Personal"
+      "system": "Application"
     }
   },
   "general": {

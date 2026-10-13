@@ -2,19 +2,19 @@
 /**
  * Settings refonte, lot 1 — one section per sub-route `/settings/<key>`, navigated from the contextual
  * sidebar (components/SettingsSidebarNav). A bare `/settings`, the historical `?tab=<key>` deep links and an
- * unknown section redirect (replace: no dead history entry) to the right sub-route.
+ * unknown section redirect (replace: no dead history entry) to the right sub-route; the former account tab to `/account` (lot 2).
  */
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SettingsSectionContent from './settings/SettingsSectionContent';
-import { DEFAULT_SETTINGS_SECTION, isSettingsSection, legacySettingsTarget, sectionLabelKey, settingsPath } from '../lib/settingsSections';
+import { isSettingsSection, legacySettingsTarget, sectionLabelKey, settingsTarget } from '../lib/settingsSections';
 
 export default function Settings() {
   const { t } = useTranslation(['settings']);
   const { section } = useParams();
   const { search } = useLocation();
   if (section === undefined) return <Navigate to={legacySettingsTarget(search)} replace />;
-  if (!isSettingsSection(section)) return <Navigate to={settingsPath(DEFAULT_SETTINGS_SECTION)} replace />;
+  if (!isSettingsSection(section)) return <Navigate to={settingsTarget(section)} replace />; // lot 2: /settings/account → /account
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">

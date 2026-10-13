@@ -77,23 +77,20 @@ describe('createResponseErrorHandler', () => {
     expect(b.purge).not.toHaveBeenCalled();
   });
 
-  it('403 PASSWORD_CHANGE_REQUIRED → account tab, no purge, still rejects; no loop when already on /settings', async () => {
+  it('403 PASSWORD_CHANGE_REQUIRED → the personal page (/account), no purge, still rejects; no loop when already on it', async () => {
     const a = setup();
     const e = err(403, { code: 'PASSWORD_CHANGE_REQUIRED' });
     await expect(a.handler(e)).rejects.toBe(e);
-    expect(a.navigate).toHaveBeenCalledWith('/settings?tab=account');
+    expect(a.navigate).toHaveBeenCalledWith('/account');
     expect(a.purge).not.toHaveBeenCalled();
-    const b = setup('/settings');
+    const b = setup('/account');
     await expect(b.handler(e)).rejects.toBe(e);
     expect(b.navigate).not.toHaveBeenCalled();
-    // Settings refonte lot 1: the sections are sub-routes — none of them may loop (a full navigation each time)
-    for (const path of ['/settings/account', '/settings/general']) {
+    // Settings refonte lot 2: the settings no longer hold the password form — they send the user to /account too
+    for (const path of ['/settings', '/settings/general', '/accounts']) {
       const c = setup(path);
       await expect(c.handler(e)).rejects.toBe(e);
-      expect(c.navigate).not.toHaveBeenCalled();
+      expect(c.navigate).toHaveBeenCalledWith('/account');
     }
-    const d = setup('/settingsx'); // not a settings path: still sent to the account section
-    await expect(d.handler(e)).rejects.toBe(e);
-    expect(d.navigate).toHaveBeenCalledWith('/settings?tab=account');
   });
 });

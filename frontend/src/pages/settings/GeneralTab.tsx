@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { systemApi } from '../../services/api';
@@ -12,8 +11,7 @@ interface SystemStats {
 }
 
 export default function GeneralTab() {
-  const { t, i18n } = useTranslation(['settings', 'common']);
-  const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const { t } = useTranslation(['settings', 'common']);
 
   const { data: stats } = useQuery<SystemStats>({
     queryKey: ['database-info'],
@@ -65,50 +63,6 @@ export default function GeneralTab() {
             <p className="text-xs text-content-secondary mb-1">{t('settings:general.dnsRecords')}</p>
             <p className="text-xl font-bold text-content-primary">{stats?.dnsRecords || 0}</p>
           </div>
-        </div>
-      </div>
-
-      {/* Language */}
-      <div>
-        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.language')}</h3>
-        <div className="flex items-center justify-between p-4 bg-surface-tertiary rounded-lg">
-          <div>
-            <p className="text-content-primary font-medium">{t('settings:general.interfaceLanguage')}</p>
-            <p className="text-content-secondary text-xs mt-0.5">{t('settings:general.chooseLanguage')}</p>
-          </div>
-          <select
-            value={i18n.language?.split('-')[0] || 'en'}
-            onChange={(e) => i18n.changeLanguage(e.target.value)}
-            className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
-          >
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Theme */}
-      <div>
-        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.theme')}</h3>
-        <div className="flex items-center justify-between p-4 bg-surface-tertiary rounded-lg">
-          <div>
-            <p className="text-content-primary font-medium">{t('settings:general.theme')}</p>
-            <p className="text-content-secondary text-xs mt-0.5">{t('settings:general.toggleTheme')}</p>
-          </div>
-          <select
-            value={currentTheme}
-            onChange={(e) => {
-              const theme = e.target.value;
-              setCurrentTheme(theme);
-              localStorage.setItem('theme', theme);
-              document.documentElement.className = `theme-${theme}`;
-            }}
-            className="px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
-          >
-            <option value="dark">Dark</option>
-            <option value="dim">Dim</option>
-            <option value="light">Light</option>
-          </select>
         </div>
       </div>
     </div>

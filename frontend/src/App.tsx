@@ -16,6 +16,7 @@ import OvhCredentials from './pages/OvhCredentials';
 import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import OvhCredentialNew from './pages/ovhCredentials/OvhCredentialNew';
 import Settings from './pages/Settings';
+import AccountPage from './pages/account/AccountPage';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
 import ServiceNew from './pages/services/ServiceNew';
@@ -128,6 +129,7 @@ function App() {
         <Route path="users/:id" element={<UserDetail />} />
         <Route path="settings" element={<Settings />} />
         <Route path="settings/:section" element={<Settings />} />
+        <Route path="account" element={<AccountPage />} />
         <Route path="docs" element={<Documentation />} />
         <Route path="perimeter" element={<Suspense fallback={null}><ClientPerimeter /></Suspense>} />
       </Route>

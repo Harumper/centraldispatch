@@ -17,7 +17,6 @@ import TraefikImageSection from './TraefikImageSection';
 import PrometheusSdSection from './PrometheusSdSection';
 import KeycloakSection from './KeycloakSection';
 import GlobalpingSection from './GlobalpingSection';
-import AccountTab from './AccountTab';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
 import type { SettingsSectionKey } from '../../lib/settingsSections';
@@ -97,6 +96,5 @@ export default function SettingsSectionContent({ section }: { section: SettingsS
         <VpnSettingsSection />
       </Suspense>
     ) : null;
-    case 'account': return <AccountTab />;
   }
 }

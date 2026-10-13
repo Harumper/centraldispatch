@@ -23,7 +23,6 @@ vi.mock('./settings/KeycloakSection', () => stub('keycloak'));
 vi.mock('./settings/GlobalpingSection', () => stub('globalping'));
 vi.mock('./settings/ImportExportSection', () => stub('import-export'));
 vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
-vi.mock('./settings/AccountTab', () => stub('account'));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 const features = vi.hoisted(() => ({ ready: true, vpn: false, delegation: false, masterHa: false }));
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
@@ -62,7 +61,6 @@ describe('Settings composition', () => {
     ['auth', ['keycloak', 'maintenance-emergency']],
     ['containers', ['container-updates', 'traefik-image']],
     ['monitoring', ['prometheus', 'globalping', 'maintenance-health']],
-    ['account', ['account']],
   ])('themed section %s renders exactly its historical content', (section, ids) => {
     renderAt(`/settings/${section}`);
     present(...ids);

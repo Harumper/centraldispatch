@@ -12,8 +12,6 @@
  * Every other 403 is a plain permission denial on one action and is left to
  * the caller (toast), never a logout.
  */
-import { isSettingsPath } from '../lib/settingsReturn';
-
 export const ACCOUNT_INACTIVE_CODE = 'ACCOUNT_INACTIVE';
 
 /** 429: the server asks to slow down — NEVER a logout/"server unreachable" signal. */
@@ -25,7 +23,8 @@ const RATE_LIMIT_TOAST_EVERY_MS = 10_000;
 let lastRateLimitToast = -Infinity;
 /** 403 from the auth gate while the account still carries a temporary password. */
 export const PASSWORD_CHANGE_REQUIRED_CODE = 'PASSWORD_CHANGE_REQUIRED';
-export const PASSWORD_CHANGE_PATH = '/settings?tab=account';
+/** Settings refonte lot 2: the personal page (it was the settings' account tab, whose old link still redirects here). */
+export const PASSWORD_CHANGE_PATH = '/account';
 export type LoginReason = 'inactive' | 'pending';
 
 interface ErrorLike {
@@ -91,8 +90,8 @@ export function createResponseErrorHandler(deps: HandlerDeps = {}) {
     }
     // Temporary password: keep the session, send the user to the only page that works.
     if (isPasswordChangeRequired(error)) {
-      // Already in the settings (any section since the refonte: /settings/<key>): a full navigation would only loop.
-      if (!isSettingsPath(currentPath())) navigate(PASSWORD_CHANGE_PATH);
+      // Already on it: a full navigation would only loop.
+      if (currentPath() !== PASSWORD_CHANGE_PATH) navigate(PASSWORD_CHANGE_PATH);
       return Promise.reject(error);
     }
     const target = loginRedirectFor(error);

@@ -69,6 +69,18 @@ describe('Layout — contextual settings sidebar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('settings:nav.noMatch');
   });
 
+  it('lot 2 — the user menu leads to the personal page /account; the settings no longer list Account', () => {
+    renderAt('/settings/general');
+    expect(screen.queryByTestId('settings-nav-account')).toBeNull();
+    expect(screen.getByTestId('user-menu-account')).toHaveAttribute('href', '/account');
+  });
+
+  it.each([['CLIENT', false], ['VIEWER', true]])('lot 2 — a delegated account (%s) reaches /account (own password) instead of being sent home', (role, scoped) => {
+    auth.role = role; auth.scoped = scoped;
+    renderAt('/account');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/account$/);
+  });
+
   it('narrow screens: a hamburger controls the sidebar drawer', async () => {
     const user = userEvent.setup();
     renderAt('/domains');

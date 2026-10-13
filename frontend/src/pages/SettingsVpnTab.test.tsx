@@ -8,7 +8,7 @@ const status = vi.hoisted(() => ({ data: undefined as undefined | { features?: {
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: !!status.data?.features?.vpn }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 for (const m of ['GeneralTab', 'AcmeSection', 'ContainerUpdatesSection', 'ImportExportSection', 'SnapshotsSection', 'DnsSettingsSection', 'MaintenanceSection',
-  'LocalZonesSection', 'TraefikImageSection', 'PrometheusSdSection', 'KeycloakSection', 'GlobalpingSection', 'AccountTab']) {
+  'LocalZonesSection', 'TraefikImageSection', 'PrometheusSdSection', 'KeycloakSection', 'GlobalpingSection']) {
   vi.doMock(`./settings/${m}`, () => ({ default: () => null }));
 }
 vi.mock('../eeModules', () => ({ eeLazy: () => () => <div>vpn-section</div>, isEeAvailable: () => true }));

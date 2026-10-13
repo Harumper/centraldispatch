@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Settings refonte lot 1 — every existing deep link into the settings still lands on its section: the link
- * is read from the REAL source (so a changed link fails here), then followed through the real routes.
+ * Settings refonte — every existing deep link into the settings still lands where it should: the link is
+ * read from the REAL source (so a changed link fails here), then followed through the real routes.
+ * Lot 1: `?tab=<x>` → `/settings/<x>`. Lot 2: the account tab → `/account` (old links included).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -18,13 +19,15 @@ const SOURCES = import.meta.glob(['./**/*.tsx', '../ee/**/*.tsx', '../components
 function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname + l.search}</div>; }
 const follow = (url: string) => render(
   <MemoryRouter initialEntries={[url]}>
-    <Routes><Route path="/settings" element={<Settings />} /><Route path="/settings/:section" element={<Settings />} /></Routes>
+    <Routes>
+      <Route path="/settings" element={<Settings />} /><Route path="/settings/:section" element={<Settings />} />
+      <Route path="/account" element={<div data-testid="content-account-page" />} />
+    </Routes>
     <Where />
   </MemoryRouter>,
 );
 
 const LINKS: { from: string; link: string; section: string; ee?: boolean }[] = [
-  { from: './Login.tsx', link: '/settings?tab=account', section: 'account' },
   { from: './canvas/InternetPopover.tsx', link: '/settings?tab=monitoring', section: 'monitoring' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=dns', section: 'dns' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=data', section: 'data' },
@@ -46,14 +49,18 @@ describe('settings deep links', () => {
     expect(screen.getByTestId(`content-${section}`)).toBeInTheDocument();
   });
 
-  it('the forced password change (interceptor + login) lands on the account section', () => {
-    expect(PASSWORD_CHANGE_PATH).toBe('/settings?tab=account');
-    follow(PASSWORD_CHANGE_PATH);
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/account');
-    expect(screen.getByTestId('content-account')).toBeInTheDocument();
+  it('lot 2 — the forced password change (interceptor + login) goes straight to /account', () => {
+    expect(PASSWORD_CHANGE_PATH).toBe('/account');
+    expect(SOURCES['./Login.tsx'].match(/navigate\(.*mustChangePassword \? PASSWORD_CHANGE_PATH : '\/'\)/g)).toHaveLength(2);
   });
 
-  it.each(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'vpn', 'data', 'advanced', 'account'])('?tab=%s (every historical tab) redirects to /settings/%s', (tab) => {
+  it.each(['/settings?tab=account', '/settings/account'])('lot 2 — the former account tab %s redirects to /account', (url) => {
+    follow(url);
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/account$/);
+    expect(screen.getByTestId('content-account-page')).toBeInTheDocument();
+  });
+
+  it.each(['general', 'auth', 'certificates', 'dns', 'containers', 'monitoring', 'vpn', 'data', 'advanced'])('?tab=%s (every historical settings tab) redirects to /settings/%s', (tab) => {
     follow(`/settings?tab=${tab}`);
     expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^/settings/${tab}$`));
   });

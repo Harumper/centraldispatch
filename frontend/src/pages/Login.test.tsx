@@ -29,7 +29,7 @@ function renderLogin(path = '/login') {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<div>home</div>} />
-          <Route path="/settings" element={<div>account-tab</div>} />
+          <Route path="/account" element={<div>account-page</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -108,11 +108,11 @@ describe('local login', () => {
     await waitFor(() => expect(store.checkAuth).toHaveBeenCalled());
     expect(await screen.findByText('home')).toBeInTheDocument();
   });
-  it('a temporary password (mustChangePassword) lands on the account tab instead of home', async () => {
+  it('a temporary password (mustChangePassword) lands on the personal page (/account, settings refonte lot 2) instead of home', async () => {
     api.loginLocal.mockImplementation(async () => { store.isAuthenticated = true; store.user = { mustChangePassword: true }; return { success: true, user: { email: 'alice@example.test', name: 'Alice' } }; });
     renderLogin();
     await fillAndSubmit();
-    expect(await screen.findByText('account-tab')).toBeInTheDocument();
+    expect(await screen.findByText('account-page')).toBeInTheDocument();
   });
   it('401 INVALID_CREDENTIALS → inline alert, password cleared, email kept', async () => {
     api.loginLocal.mockImplementation(() => reject(401, { error: 'Authentication failed', code: 'INVALID_CREDENTIALS' }));

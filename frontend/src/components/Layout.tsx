@@ -8,6 +8,7 @@ import TourController from '../onboarding/TourController';
 import ErrorBoundary from './ErrorBoundary';
 import SettingsSidebarNav from './SettingsSidebarNav';
 import { isSettingsPath, rememberReturnPath } from '../lib/settingsReturn';
+import { ACCOUNT_PATH } from '../lib/settingsSections';
 import {
   HomeIcon,
   ServerStackIcon,
@@ -25,6 +26,7 @@ import {
   BuildingStorefrontIcon,
   LockClosedIcon,
   Bars3Icon,
+  UserCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath, SCOPED_HOME, SCOPED_NAV_KEYS, isScopedPath } from '../lib/clientNav';
@@ -123,17 +125,20 @@ export default function Layout() {
 
         {/* User section */}
         <div className="p-4 border-t border-border">
-          <div className="flex items-center mb-3">
-            <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center">
+          {/* Settings refonte lot 2: the user menu — the personal page (account, password, language, theme) */}
+          <NavLink to={ACCOUNT_PATH} title={t('account')} aria-label={t('account')} data-testid="user-menu-account"
+            className={({ isActive }: { isActive: boolean }) => `flex items-center mb-3 -mx-2 px-2 py-1.5 rounded-lg transition-colors ${isActive ? 'bg-surface-tertiary' : 'hover:bg-surface-tertiary'}`}>
+            <div className="w-8 h-8 shrink-0 rounded-full bg-primary-600 flex items-center justify-center">
               <span className="text-content-primary text-sm font-medium">
                 {user?.name?.charAt(0) || user?.email?.charAt(0) || 'U'}
               </span>
             </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-content-primary">{user?.name || 'User'}</p>
-              <p className="text-xs text-content-secondary">{user?.email || ''}</p>
+            <div className="ml-3 min-w-0 flex-1">
+              <p className="text-sm font-medium text-content-primary truncate">{user?.name || 'User'}</p>
+              <p className="text-xs text-content-secondary truncate">{user?.email || ''}</p>
             </div>
-          </div>
+            <UserCircleIcon className="h-5 w-5 shrink-0 text-content-muted" />
+          </NavLink>
           <button
             onClick={logout}
             className="flex items-center w-full px-4 py-2 text-sm text-content-secondary hover:bg-surface-tertiary rounded-lg transition-colors"

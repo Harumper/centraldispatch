@@ -4,7 +4,7 @@
  * just collect 403s (the server enforces the perimeter); the layout sends the client back here.
  */
 export const CLIENT_HOME = '/canvas';
-export const CLIENT_PATHS = ['/canvas', '/perimeter', '/docs'];
+export const CLIENT_PATHS = ['/canvas', '/perimeter', '/docs', '/account']; // /account: own password (lot 2; the server already allows it)
 export const CLIENT_NAV_KEYS = ['canvas', 'perimeter', 'documentation'];
 
 export const isClientPath = (path: string) => CLIENT_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
@@ -15,7 +15,7 @@ export const isClientPath = (path: string) => CLIENT_PATHS.some((p) => path === 
  * endpoints the server refuses to a scoped account; the layout sends it back to its containers.
  */
 export const SCOPED_HOME = '/containers';
-export const SCOPED_PATHS = ['/containers', '/domains', '/waf', '/services', '/backends', '/docs'];
+export const SCOPED_PATHS = ['/containers', '/domains', '/waf', '/services', '/backends', '/docs', '/account'];
 export const SCOPED_NAV_KEYS = ['containers', 'domains', 'waf', 'services', 'backends', 'documentation'];
 
 export const isScopedPath = (path: string) => SCOPED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));

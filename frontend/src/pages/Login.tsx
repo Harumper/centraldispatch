@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../services/api';
+import { PASSWORD_CHANGE_PATH } from '../services/apiInterceptors';
 import LocalLoginForm from './login/LocalLoginForm';
 import EmergencyLoginForm from './login/EmergencyLoginForm';
 import { callbackErrorKey, reasonKey } from './login/loginErrors';
@@ -35,11 +36,11 @@ export default function Login() {
 
   useEffect(() => { checkAuth(); }, [checkAuth]); // store action: stable identity, runs once
   // A temporary password (admin reset) must be changed first: land on the account tab.
-  useEffect(() => { if (isAuthenticated) navigate(user?.mustChangePassword ? '/settings?tab=account' : '/'); }, [isAuthenticated, user, navigate]);
+  useEffect(() => { if (isAuthenticated) navigate(user?.mustChangePassword ? PASSWORD_CHANGE_PATH : '/'); }, [isAuthenticated, user, navigate]);
 
   const afterLogin = async () => {
     await checkAuth();
-    navigate(useAuthStore.getState().user?.mustChangePassword ? '/settings?tab=account' : '/');
+    navigate(useAuthStore.getState().user?.mustChangePassword ? PASSWORD_CHANGE_PATH : '/');
   };
   const local = providers.data?.local === true;
   const keycloak = providers.data?.keycloak === true; // really usable (flag + discovery), per K1

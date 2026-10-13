@@ -3,14 +3,15 @@
  * Settings refonte, lot 1 — the settings sections as data, shared by the contextual sidebar and the page.
  * Each section is a sub-route `/settings/<key>`; the historical `?tab=<key>` deep links redirect to it.
  * Lot 1 is chrome only: the sections are the historical tabs, their content unchanged.
+ * Lot 2: the personal tab left for `/account` (ACCOUNT_PATH); its old links redirect there.
  */
 import {
-  Cog6ToothIcon, ShieldCheckIcon, GlobeAltIcon, CircleStackIcon, ServerStackIcon, UserIcon,
+  Cog6ToothIcon, ShieldCheckIcon, GlobeAltIcon, CircleStackIcon, ServerStackIcon,
   KeyIcon, SignalIcon, LockClosedIcon, WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline';
 
-export type SettingsSectionKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'advanced' | 'account';
-export type SettingsGroup = 'system' | 'personal';
+export type SettingsSectionKey = 'general' | 'auth' | 'certificates' | 'dns' | 'containers' | 'monitoring' | 'vpn' | 'data' | 'advanced';
+export type SettingsGroup = 'system';
 
 export interface SettingsSection {
   key: SettingsSectionKey;
@@ -30,22 +31,26 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { key: 'vpn', icon: LockClosedIcon, group: 'system', feature: 'vpn' },
   { key: 'data', icon: CircleStackIcon, group: 'system' },
   { key: 'advanced', icon: WrenchScrewdriverIcon, group: 'system' },
-  { key: 'account', icon: UserIcon, group: 'personal' },
 ];
 
-export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['system', 'personal'];
+export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['system'];
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionKey = 'general';
+/** Lot 2 — the personal page (account, password, language, theme), out of the settings. */
+export const ACCOUNT_PATH = '/account';
 
 export const settingsPath = (key: SettingsSectionKey) => `/settings/${key}`;
 export const isSettingsSection = (key: string | null | undefined): key is SettingsSectionKey =>
   SETTINGS_SECTIONS.some((s) => s.key === key);
 export const sectionLabelKey = (key: SettingsSectionKey) => `settings:tabs.${key}`;
 
-/** Where a bare `/settings[?tab=<key>]` goes: the requested section when it exists, the default one otherwise. */
-export function legacySettingsTarget(search: string): string {
-  const tab = new URLSearchParams(search).get('tab');
-  return settingsPath(isSettingsSection(tab) ? tab : DEFAULT_SETTINGS_SECTION);
+/** Where a historical section key goes: `account` to the personal page, a section to its sub-route, anything else to the default. */
+export function settingsTarget(key: string | null | undefined): string {
+  if (key === 'account') return ACCOUNT_PATH;
+  return settingsPath(isSettingsSection(key) ? key : DEFAULT_SETTINGS_SECTION);
 }
+
+/** Where a bare `/settings[?tab=<key>]` goes. */
+export const legacySettingsTarget = (search: string): string => settingsTarget(new URLSearchParams(search).get('tab'));
 
 /** Case- and accent-insensitive ("securite" finds "Sécurité"). */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();

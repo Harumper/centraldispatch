@@ -18,8 +18,7 @@
     "search": "Rechercher un paramètre",
     "noMatch": "Aucune section ne correspond.",
     "groups": {
-      "system": "Application",
-      "personal": "Personnel"
+      "system": "Application"
     }
   },
   "general": {
