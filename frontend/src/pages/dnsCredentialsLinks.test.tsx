@@ -4,36 +4,34 @@
  * (bookmark, old link) redirects with its query and hash; every in-app link, read from its REAL source, now
  * points at the new home; the standalone sidebar entry is gone (delegated accounts never had it).
  */
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import LegacyOvhRedirect from './ovhCredentials/LegacyOvhRedirect';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen } from '@testing-library/react';
 import { legacyOvhTarget } from '../lib/dnsCredentialsPaths';
 import { CLIENT_NAV_KEYS, SCOPED_NAV_KEYS } from '../lib/clientNav';
+import { SETTINGS_ROUTES } from '../settingsRoutes';
+import { mountSettingsRoutes, watchRouterWarnings } from '../test/settingsRouter';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+vi.mock('./OvhCredentials', () => ({ default: () => <div data-testid="page-list" /> }));
+vi.mock('./ovhCredentials/OvhCredentialNew', () => ({ default: () => <div data-testid="page-new" /> }));
+vi.mock('./ovhCredentials/OvhCredentialDetail', () => ({ default: () => <div data-testid="page-detail" /> }));
+vi.mock('./Settings', () => ({ default: () => <div data-testid="settings-page" /> }));
+vi.mock('./account/AccountPage', () => ({ default: () => null }));
 
 const SOURCES = import.meta.glob(['/src/**/*.ts', '/src/**/*.tsx', '!/src/**/*.test.ts', '!/src/**/*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname + l.search + l.hash}</div>; }
-// The routes as App.tsx declares them (checked against its source below).
-const follow = (url: string) => render(
-  <MemoryRouter initialEntries={[url]}>
-    <Routes>
-      <Route path="/ovh/*" element={<LegacyOvhRedirect />} />
-      <Route path="/settings/certificates/dns-credentials" element={<div data-testid="page-list" />} />
-      <Route path="/settings/certificates/dns-credentials/new" element={<div data-testid="page-new" />} />
-      <Route path="/settings/certificates/dns-credentials/:id" element={<div data-testid="page-detail" />} />
-    </Routes>
-    <Where />
-  </MemoryRouter>,
-);
+// The REAL routes (settingsRoutes.tsx, rendered by App.tsx).
+const follow = (url: string) => mountSettingsRoutes(url);
+let warnings: () => string[] = () => [];
 
 describe('DNS credentials — new home and redirects', () => {
-  it('App declares the new routes and the /ovh redirect, and nothing else under /ovh', () => {
-    const app = SOURCES['/src/App.tsx'];
-    for (const r of ['path="settings/certificates/dns-credentials"', 'path="settings/certificates/dns-credentials/new"', 'path="settings/certificates/dns-credentials/:id"', 'path="ovh/*" element={<LegacyOvhRedirect />}']) expect(app).toContain(r);
-    expect(app.match(/path="ovh/g)).toHaveLength(1);
+  beforeEach(() => { warnings = watchRouterWarnings(); });
+  afterEach(() => { expect(warnings()).toEqual([]); vi.restoreAllMocks(); });
+
+  it('the shared routes declare the new home and the /ovh redirect, and nothing else under /ovh', () => {
+    const paths = SETTINGS_ROUTES.map((r) => r.path);
+    for (const p of ['settings/certificates/dns-credentials', 'settings/certificates/dns-credentials/new', 'settings/certificates/dns-credentials/:id', 'ovh/*']) expect(paths).toContain(p);
+    expect(paths.filter((p) => p.startsWith('ovh'))).toEqual(['ovh/*']);
   });
 
   it.each([

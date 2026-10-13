@@ -6,31 +6,27 @@
  * System, « Advanced » → Certificates' Master TLS source. Sub-sections: a long section opens its first short
  * view `/settings/<x>/<sub>`; lot 3's `#cert-<key>` anchors → their sub-section.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import Settings from './Settings';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen } from '@testing-library/react';
 import { PASSWORD_CHANGE_PATH } from '../services/apiInterceptors';
+import { mountSettingsRoutes, watchRouterWarnings } from '../test/settingsRouter';
+import { SETTINGS_SECTIONS, settingsPath, subsectionPath } from '../lib/settingsSections';
 
 vi.mock('./settings/SettingsSectionContent', () => ({ default: ({ section, subsection }: { section: string; subsection?: string }) => <div data-testid={`content-${section}`}>{subsection ?? '-'}</div> }));
+vi.mock('./account/AccountPage', () => ({ default: () => <div data-testid="content-account-page" /> }));
+vi.mock('./OvhCredentials', () => ({ default: () => <div data-testid="page-list" /> }));
+vi.mock('./ovhCredentials/OvhCredentialNew', () => ({ default: () => <div data-testid="page-new" /> }));
+vi.mock('./ovhCredentials/OvhCredentialDetail', () => ({ default: () => <div data-testid="page-detail" /> }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 const features = vi.hoisted(() => ({ ready: true, vpn: true, delegation: false, masterHa: false, agent: false }));
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
 
 // Component sources as raw text (Vite); the ee ones are absent from the core edition (ee/ removed).
-const SOURCES = import.meta.glob(['./**/*.tsx', '../ee/**/*.tsx', '../components/**/*.tsx', '!./**/*.test.tsx', '!../ee/**/*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const SOURCES = import.meta.glob(['./**/*.tsx', '../ee/**/*.tsx', '../components/**/*.tsx', '../App.tsx', '!./**/*.test.tsx', '!../ee/**/*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname + l.search + l.hash}</div>; }
-const follow = (url: string) => render(
-  <MemoryRouter initialEntries={[url]}>
-    <Routes>
-      <Route path="/settings" element={<Settings />} /><Route path="/settings/:section" element={<Settings />} />
-      <Route path="/settings/:section/:subsection" element={<Settings />} />
-      <Route path="/account" element={<div data-testid="content-account-page" />} />
-    </Routes>
-    <Where />
-  </MemoryRouter>,
-);
+// The REAL routes (settingsRoutes.tsx, rendered by App.tsx) — never a table of the test's own.
+const follow = (url: string) => mountSettingsRoutes(url);
+let warnings: () => string[] = () => [];
 const landsOn = (path: string, section: string, sub = '-') => {
   expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${path}$`));
   expect(screen.getByTestId(`content-${section}`)).toHaveTextContent(sub);
@@ -50,7 +46,35 @@ const LINKS: { from: string; link: string; to: string; section: string; sub?: st
 ];
 
 describe('settings deep links', () => {
-  beforeEach(() => { features.ready = true; features.delegation = false; features.masterHa = false; });
+  beforeEach(() => { features.ready = true; features.delegation = false; features.masterHa = false; warnings = watchRouterWarnings(); });
+  afterEach(() => { expect(warnings()).toEqual([]); vi.restoreAllMocks(); }); // zero « No routes matched », in every test
+
+  it('App.tsx renders the shared settings routes under its "/" layout route — and declares none of its own', () => {
+    const app = SOURCES['../App.tsx'];
+    expect(app).toContain('{SETTINGS_ROUTES.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}');
+    expect(app).not.toMatch(/path="(settings|ovh|account)/);
+  });
+
+  it('every section and every sub-section (Pro modules on) RENDERS through the real routes', () => {
+    features.delegation = true; features.masterHa = true;
+    for (const s of SETTINGS_SECTIONS) {
+      const subs = s.subsections ?? [];
+      const targets = subs.length ? subs.map((x) => [subsectionPath(s.key, x.key), x.key]) : [[settingsPath(s.key), '-']];
+      for (const [path, sub] of targets) {
+        const r = follow(path);
+        landsOn(path, s.key, sub);
+        r.unmount();
+      }
+    }
+  });
+
+  it.each([
+    ['/settings/certificates/dns-credentials', 'page-list'], ['/settings/certificates/dns-credentials/new', 'page-new'],
+    ['/settings/certificates/dns-credentials/k1', 'page-detail'], ['/ovh/k1', 'page-detail'], ['/account', 'content-account-page'],
+  ])('%s renders its page (static segments above :subsection)', (path, page) => {
+    follow(path);
+    expect(screen.getByTestId(page)).toBeInTheDocument();
+  });
 
   it.each(LINKS)('$from → $link lands on $to', ({ from, link, to, section, sub, ee }) => {
     const src = SOURCES[from];

@@ -12,12 +12,6 @@ const ClientPerimeter = eeLazy('delegation', 'ClientPerimeter'); // delegation: 
 const AgentPage = eeLazy('agent', 'AgentPage'); // backend certificate agents (Pro module)
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
-import OvhCredentials from './pages/OvhCredentials';
-import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
-import OvhCredentialNew from './pages/ovhCredentials/OvhCredentialNew';
-import LegacyOvhRedirect from './pages/ovhCredentials/LegacyOvhRedirect';
-import Settings from './pages/Settings';
-import AccountPage from './pages/account/AccountPage';
 import Services from './pages/Services';
 import ServiceDetail from './pages/services/ServiceDetail';
 import ServiceNew from './pages/services/ServiceNew';
@@ -43,6 +37,7 @@ import Users from './pages/Users';
 import UserNew from './pages/users/UserNew';
 import UserDetail from './pages/users/UserDetail';
 import { eeLazy } from './eeModules';
+import { SETTINGS_ROUTES } from './settingsRoutes';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -119,20 +114,14 @@ function App() {
         <Route path="backends/new" element={<BackendNew />} />
         <Route path="backends/:id" element={<BackendDetail />} />
         <Route path="agents/:id" element={<Suspense fallback={null}><AgentPage /></Suspense>} />
-        {/* Settings refonte lot 5: the DNS credentials under Settings → Certificates; `/ovh[/…]` redirects there */}
-        <Route path="ovh/*" element={<LegacyOvhRedirect />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/new" element={<ChannelNew />} />
         <Route path="notifications/:id" element={<ChannelDetail />} />
         <Route path="users" element={<Users />} />
         <Route path="users/new" element={<UserNew />} />
         <Route path="users/:id" element={<UserDetail />} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="settings/:section" element={<Settings />} />
-        <Route path="settings/certificates/dns-credentials" element={<OvhCredentials />} />
-        <Route path="settings/certificates/dns-credentials/new" element={<OvhCredentialNew />} />
-        <Route path="settings/certificates/dns-credentials/:id" element={<OvhCredentialDetail />} />
-        <Route path="account" element={<AccountPage />} />
+        {/* Settings, their sub-sections, the DNS credentials (+ the /ovh redirect) and /account: one shared table */}
+        {SETTINGS_ROUTES.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
         <Route path="docs" element={<Documentation />} />
         <Route path="perimeter" element={<Suspense fallback={null}><ClientPerimeter /></Suspense>} />
       </Route>
