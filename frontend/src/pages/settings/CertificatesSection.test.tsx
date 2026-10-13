@@ -13,6 +13,7 @@ const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <di
 vi.mock('./AcmeSection', () => stub('acme'));
 vi.mock('./certManager/CertManagerSection', () => stub('cert-manager'));
 vi.mock('./certManager/MasterTlsPanel', () => stub('master-tls'));
+vi.mock('./DnsCredentialsEntry', () => stub('dns-credentials-entry'));
 vi.mock('./MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 const features = vi.hoisted(() => ({ ready: true, delegation: false }));
@@ -52,9 +53,9 @@ describe('Settings → Certificates sub-sections', () => {
     expect(within(zone).getByTestId('master-tls')).toBeInTheDocument();
   });
 
-  it('Emission points at the DNS credentials page (not moved — decision pending)', () => {
+  it('lot 5: Emission holds the entry point to the DNS credentials', () => {
     renderAt();
-    expect(within(screen.getByTestId('cert-dns-credentials')).getByRole('link')).toHaveAttribute('href', '/ovh');
+    expect(within(screen.getByTestId('cert-emission')).getByTestId('dns-credentials-entry')).toBeInTheDocument();
   });
 
   it('a hash deep link opens on its sub-section; a click on the in-page nav sets the hash and scrolls', async () => {

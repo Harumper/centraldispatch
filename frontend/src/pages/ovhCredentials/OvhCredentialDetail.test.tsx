@@ -26,8 +26,8 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 const renderPage = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ConfirmProvider><MemoryRouter initialEntries={['/ovh/k1']}>
-      <Routes><Route path="/ovh/:id" element={<OvhCredentialDetail />} /><Route path="/ovh" element={<div data-testid="list" />} /><Route path="/domains/:id" element={<div data-testid="domain" />} /></Routes>
+    <ConfirmProvider><MemoryRouter initialEntries={['/settings/certificates/dns-credentials/k1']}>
+      <Routes><Route path="/settings/certificates/dns-credentials/:id" element={<OvhCredentialDetail />} /><Route path="/settings/certificates/dns-credentials" element={<div data-testid="list" />} /><Route path="/domains/:id" element={<div data-testid="domain" />} /></Routes>
     </MemoryRouter></ConfirmProvider>
   </QueryClientProvider>
 );

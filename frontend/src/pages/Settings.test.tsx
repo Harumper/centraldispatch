@@ -13,6 +13,7 @@ vi.mock('./settings/GeneralTab', () => stub('general'));
 vi.mock('./settings/AcmeSection', () => stub('acme'));
 vi.mock('./settings/certManager/CertManagerSection', () => stub('cert-manager'));
 vi.mock('./settings/certManager/MasterTlsPanel', () => stub('master-tls'));
+vi.mock('./settings/DnsCredentialsEntry', () => stub('dns-credentials-entry'));
 vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
 vi.mock('./settings/LocalZonesSection', () => stub('local-zones'));
 vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));

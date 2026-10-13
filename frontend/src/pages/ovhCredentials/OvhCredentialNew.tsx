@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, FormEvent } from 'react';
+import { DNS_CREDENTIALS_PATH, DNS_CREDENTIALS_PARENT, dnsCredentialPath } from '../../lib/dnsCredentialsPaths';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -58,7 +59,7 @@ export default function OvhCredentialNew() {
       queryClient.invalidateQueries({ queryKey: ['ovh-credentials'] });
       clearDraft();
       const newId = (r.data as { id?: string })?.id;
-      navigate(newId ? `/ovh/${newId}` : '/ovh');
+      navigate(newId ? dnsCredentialPath(newId) : DNS_CREDENTIALS_PATH);
     },
     onError: (e) => toast.error(e.response?.data?.error || t('ovh:toasts.createFailed')),
   });
@@ -90,7 +91,7 @@ export default function OvhCredentialNew() {
   const handleCancel = () => {
     if (!confirmLeave()) return;
     clearDraft();
-    navigate('/ovh');
+    navigate(DNS_CREDENTIALS_PATH);
   };
 
   const set = <K extends keyof DraftState>(key: K, value: DraftState[K]) => {
@@ -107,7 +108,7 @@ export default function OvhCredentialNew() {
           title={t('ovh:newCredential')}
           description={t('ovh:newCredentialDescription')}
           icon={CloudIcon}
-          crumbs={[{ label: t('ovh:title'), to: '/ovh' }, { label: t('ovh:newCredential') }]}
+          crumbs={[{ label: t('ovh:parentCrumb'), to: DNS_CREDENTIALS_PARENT }, { label: t('ovh:title'), to: DNS_CREDENTIALS_PATH }, { label: t('ovh:newCredential') }]}
         />
 
         {/* How-to banner, per provider */}

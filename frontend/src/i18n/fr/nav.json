@@ -7,7 +7,6 @@
   "waf": "WAF",
   "services": "Services",
   "backends": "Backends",
-  "ovhCredentials": "Identifiants DNS",
   "notifications": "Notifications",
   "users": "Utilisateurs",
   "settings": "Paramètres",

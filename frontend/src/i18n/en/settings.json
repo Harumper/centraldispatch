@@ -26,8 +26,6 @@
     "masterTls": "Master TLS source",
     "monitoring": "Monitoring",
     "consumers": "Consumers",
-    "dnsCredentials": "The DNS credentials used for DNS-01 emission are managed on their own page:",
-    "dnsCredentialsLink": "DNS Credentials",
     "sensitive": {
       "badge": "Sensitive operation",
       "text": "Changes what the Master serves to every visitor. Take a snapshot before and a smoke test after; nothing switches without the preflight and an explicit confirmation."
@@ -472,5 +470,17 @@
   "access": {
     "usersHint": "Accounts, their roles and access are managed on the page",
     "usersLink": "Users"
+  },
+  "dnsCredentials": {
+    "title": "DNS Credentials",
+    "help": "The accounts at your DNS providers (OVH, Cloudflare) that write the TXT records of DNS-01 challenges.",
+    "count_one": "{{count}} credential",
+    "count_other": "{{count}} credentials",
+    "more_one": "… and {{count}} more",
+    "more_other": "… and {{count}} more",
+    "inactive": "Inactive",
+    "manage": "Manage DNS credentials",
+    "add": "Add",
+    "loadFailed": "Could not load the DNS credentials."
   }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
+import { DNS_CREDENTIALS_PATH } from '../../lib/dnsCredentialsPaths';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -73,7 +74,7 @@ export default function OvhCredentialDetail() {
 
   const deleteMutation = useMutation({
     mutationFn: () => ovhApi.deleteCredential(id!),
-    onSuccess: () => { toast.success(t('ovh:detail.deleted')); refreshQueries(); navigate('/ovh'); },
+    onSuccess: () => { toast.success(t('ovh:detail.deleted')); refreshQueries(); navigate(DNS_CREDENTIALS_PATH); },
     onError: (e: AxiosError<{ error?: string }>) => toast.error(e.response?.data?.error || t('ovh:detail.deleteFailed')),
   });
 
@@ -110,7 +111,7 @@ export default function OvhCredentialDetail() {
     }
   };
 
-  const back = { label: t('common:back'), onClick: () => navigate('/ovh') };
+  const back = { label: t('common:back'), onClick: () => navigate(DNS_CREDENTIALS_PATH) };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!credential) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 

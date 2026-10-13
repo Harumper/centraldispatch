@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useNavigate } from 'react-router-dom';
+import { dnsCredentialPath } from '../../lib/dnsCredentialsPaths';
 import { useTranslation } from 'react-i18next';
 import { CloudIcon } from '@heroicons/react/24/outline';
 import { formatDate } from '../../utils/formatDate';
@@ -16,7 +17,7 @@ export default function OvhGridItem({ credential: c }: { credential: OvhCredenti
 
   return (
     <DataViewGridItem
-      onClick={() => navigate(`/ovh/${c.id}`)}
+      onClick={() => navigate(dnsCredentialPath(c.id))}
       icon={CloudIcon}
       iconColor={c.isActive ? 'text-green-400' : 'text-red-400'}
       iconBg={c.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}

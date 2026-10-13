@@ -4,6 +4,7 @@ import { CheckCircleIcon, ExclamationTriangleIcon, ArrowTopRightOnSquareIcon } f
 import SetupInfo, { StepError } from './SetupInfo';
 import TopologyDiagram from '../../components/topology/TopologyDiagram';
 import type { CreatedMaster, StartResult } from './setupTypes';
+import { DNS_CREDENTIALS_PATH } from '../../lib/dnsCredentialsPaths';
 
 interface Props {
   master: CreatedMaster | null;
@@ -15,7 +16,7 @@ interface Props {
 
 const LATER: Array<{ key: string; to: string }> = [
   { key: 'laterNetwork', to: '/settings?tab=dns' },
-  { key: 'laterDns', to: '/ovh' },
+  { key: 'laterDns', to: DNS_CREDENTIALS_PATH }, // lot 5: under Settings → Certificates
   { key: 'laterNotifications', to: '/notifications' },
   { key: 'laterWaf', to: '/containers/new' },
   { key: 'laterSnapshots', to: '/settings?tab=data' },

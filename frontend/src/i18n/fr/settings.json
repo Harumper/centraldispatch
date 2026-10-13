@@ -26,8 +26,6 @@
     "masterTls": "Source TLS du Master",
     "monitoring": "Surveillance",
     "consumers": "Consommateurs",
-    "dnsCredentials": "Les identifiants DNS utilisés pour l'émission DNS-01 se gèrent dans leur page :",
-    "dnsCredentialsLink": "Identifiants DNS",
     "sensitive": {
       "badge": "Opération sensible",
       "text": "Change ce que le Master sert à tous les visiteurs. Faites un snapshot avant, puis un test de fumée après ; rien ne bascule sans le contrôle préalable et une confirmation explicite."
@@ -472,5 +470,17 @@
   "access": {
     "usersHint": "Les comptes, leurs rôles et leurs accès se gèrent dans la page",
     "usersLink": "Utilisateurs"
+  },
+  "dnsCredentials": {
+    "title": "Identifiants DNS",
+    "help": "Les comptes chez vos fournisseurs DNS (OVH, Cloudflare) qui écrivent les enregistrements TXT des défis DNS-01.",
+    "count_one": "{{count}} identifiant",
+    "count_other": "{{count}} identifiants",
+    "more_one": "… et {{count}} autre",
+    "more_other": "… et {{count}} autres",
+    "inactive": "Inactif",
+    "manage": "Gérer les identifiants DNS",
+    "add": "Ajouter",
+    "loadFailed": "Impossible de charger les identifiants DNS."
   }
 }

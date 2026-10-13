@@ -7,12 +7,13 @@
  */
 import { Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ExclamationTriangleIcon, KeyIcon } from '@heroicons/react/24/outline';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import AcmeSection from './AcmeSection';
 import CertManagerSection from './certManager/CertManagerSection';
 import MasterTlsPanel from './certManager/MasterTlsPanel';
 import MaintenanceSection from './MaintenanceSection';
+import DnsCredentialsEntry from './DnsCredentialsEntry';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
 import { CERT_SUBSECTIONS, certAnchor, type CertSubsection } from './certSubsections';
@@ -55,11 +56,8 @@ export default function CertificatesSection() {
 
       <Block id="emission" label={label('emission')}>
         <AcmeSection />
-        {/* Lot 3: where the DNS credentials (DNS-01 emission) may come — the page itself is not moved yet (decision pending). */}
-        <p className="text-sm text-content-muted flex items-center gap-2" data-testid="cert-dns-credentials">
-          <KeyIcon className="h-4 w-4 flex-shrink-0" />{t('settings:certSections.dnsCredentials')}
-          <Link to="/ovh" className="text-primary-400 hover:text-primary-300">{t('settings:certSections.dnsCredentialsLink')}</Link>
-        </p>
+        {/* Lot 5: the DNS credentials (DNS-01 emission) live here — entry point to their sub-page */}
+        <DnsCredentialsEntry />
       </Block>
 
       <Block id="engine" label={label('engine')}><CertManagerSection /></Block>

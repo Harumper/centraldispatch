@@ -15,6 +15,7 @@ import Containers from './pages/Containers';
 import OvhCredentials from './pages/OvhCredentials';
 import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import OvhCredentialNew from './pages/ovhCredentials/OvhCredentialNew';
+import LegacyOvhRedirect from './pages/ovhCredentials/LegacyOvhRedirect';
 import Settings from './pages/Settings';
 import AccountPage from './pages/account/AccountPage';
 import Services from './pages/Services';
@@ -118,9 +119,8 @@ function App() {
         <Route path="backends/new" element={<BackendNew />} />
         <Route path="backends/:id" element={<BackendDetail />} />
         <Route path="agents/:id" element={<Suspense fallback={null}><AgentPage /></Suspense>} />
-        <Route path="ovh" element={<OvhCredentials />} />
-        <Route path="ovh/new" element={<OvhCredentialNew />} />
-        <Route path="ovh/:id" element={<OvhCredentialDetail />} />
+        {/* Settings refonte lot 5: the DNS credentials under Settings → Certificates; `/ovh[/…]` redirects there */}
+        <Route path="ovh/*" element={<LegacyOvhRedirect />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/new" element={<ChannelNew />} />
         <Route path="notifications/:id" element={<ChannelDetail />} />
@@ -129,6 +129,9 @@ function App() {
         <Route path="users/:id" element={<UserDetail />} />
         <Route path="settings" element={<Settings />} />
         <Route path="settings/:section" element={<Settings />} />
+        <Route path="settings/certificates/dns-credentials" element={<OvhCredentials />} />
+        <Route path="settings/certificates/dns-credentials/new" element={<OvhCredentialNew />} />
+        <Route path="settings/certificates/dns-credentials/:id" element={<OvhCredentialDetail />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="docs" element={<Documentation />} />
         <Route path="perimeter" element={<Suspense fallback={null}><ClientPerimeter /></Suspense>} />

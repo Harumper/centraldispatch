@@ -59,16 +59,18 @@ describe('OvhCredentialNew — provider selector', () => {
   it('generic labels are provider-neutral in both locales (the “OVH server” confusion)', async () => {
     const files = await Promise.all([
       import('../../i18n/en/ovh.json'), import('../../i18n/fr/ovh.json'),
-      import('../../i18n/en/nav.json'), import('../../i18n/fr/nav.json'),
+      import('../../i18n/en/settings.json'), import('../../i18n/fr/settings.json'),
     ]);
-    const [enOvh, frOvh, enNav, frNav] = files.map(m => m.default as Record<string, unknown>);
+    const [enOvh, frOvh, enSettings, frSettings] = files.map(m => m.default as Record<string, unknown>);
     for (const ns of [enOvh, frOvh]) {
       for (const key of ['title', 'subtitle', 'noCredentials', 'newCredentialDescription'] as const) {
         // Naming the providers ("OVH, Cloudflare") is fine; "OVH" alone as the generic label is not.
         expect(String(ns[key])).not.toMatch(/OVH(?!.*Cloudflare)/);
       }
     }
-    expect(String(enNav.ovhCredentials)).toBe('DNS Credentials');
-    expect(String(frNav.ovhCredentials)).toBe('Identifiants DNS');
+    // Settings refonte lot 5: the entry point moved from the sidebar to Certificates → Emission, same neutral name
+    const entry = (s: Record<string, unknown>) => s.dnsCredentials as Record<string, string>;
+    expect([entry(enSettings).title, entry(frSettings).title]).toEqual(['DNS Credentials', 'Identifiants DNS']);
+    for (const s of [enSettings, frSettings]) expect(entry(s).help).not.toMatch(/OVH(?!.*Cloudflare)/);
   });
 });
