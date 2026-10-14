@@ -41,10 +41,13 @@ beforeEach(() => {
 afterEach(() => { delete process.env.CERTS_ACME_DIRECTORY; delete process.env.EXP02_WILDCARD_ISSUER; jest.restoreAllMocks(); });
 
 describe('lot UI-2a — every action is the right job', () => {
-  it('renew / issue-missing → RENEW / ISSUE_MISSING', async () => {
+  it('renew → RENEW', async () => {
     await post({ kind: 'RENEW', certificateId: db.certs[0] }).expect(202);
-    await post({ kind: 'ISSUE_MISSING' }).expect(202);
-    expect(db.jobs.map((j) => [j.kind, j.payload])).toEqual([['RENEW', { certificateId: db.certs[0] }], ['ISSUE_MISSING', {}]]);
+    expect(db.jobs.map((j) => [j.kind, j.payload])).toEqual([['RENEW', { certificateId: db.certs[0] }]]);
+  });
+  it('certificates top refonte lot 1: ISSUE_MISSING is refused from here too (400, schema), nothing queued', async () => {
+    for (const body of [{ kind: 'ISSUE_MISSING' }, { kind: 'ISSUE_MISSING', max: 3 }]) await post(body).expect(400);
+    expect(db.jobs).toEqual([]);
   });
   it('trim: an ISSUE of a free name set is refused (400, schema), nothing queued — whatever the names', async () => {
     for (const names of [['shop.example.net'], ['shop.example.net', 'evil.example.com'], ['*.shop.example.net']]) await post({ kind: 'ISSUE', names }).expect(400);
@@ -57,21 +60,18 @@ describe('lot UI-2a — every action is the right job', () => {
 });
 
 describe('lot UI-2a — the CLI\'s guards, refused at once with the reason', () => {
-  it('STAGING where production is expected: issue-missing refused (409 STAGING_REFUSED), the same text as the CLI', async () => {
-    process.env.CERTS_ACME_DIRECTORY = 'staging';
+  it('STAGING where production is expected: the ISSUE_MISSING JOB (the CLI\'s and the socle\'s) is still refused, the same text as the CLI', async () => {
+    process.env.CERTS_ACME_DIRECTORY = 'staging'; process.env.EXP02_WILDCARD_ISSUER = '1';
     const { stagingWhereProductionExpected } = await import('../src/services/certSocle/directoryGuard.js');
     const cli = await stagingWhereProductionExpected();
-    const r = await post({ kind: 'ISSUE_MISSING' }).expect(409);
-    expect([r.body.code, r.body.error]).toEqual(['STAGING_REFUSED', cli]);
-    expect(db.jobs).toEqual([]);
-    db.acmeServer = STAGING; // a bench issuing from staging on purpose: allowed
-    await post({ kind: 'ISSUE_MISSING' }).expect(202);
+    await expect(executeJob({ kind: 'ISSUE_MISSING', payload: {} })).rejects.toThrow(cli!);
+    expect(issued).toEqual([]);
   });
   it('the cert-manager down or inert → 409, nothing queued; SYNC_TLS only needs it alive', async () => {
     db.beatAt = new Date(Date.now() - 10 * 60_000);
     expect((await post({ kind: 'RENEW', certificateId: db.certs[0] }).expect(409)).body.code).toBe('CERT_MANAGER_DOWN');
     db.beatAt = new Date(); db.active = false;
-    expect((await post({ kind: 'ISSUE_MISSING' }).expect(409)).body.code).toBe('CERT_MANAGER_INERT');
+    expect((await post({ kind: 'RENEW', certificateId: db.certs[0] }).expect(409)).body.code).toBe('CERT_MANAGER_INERT');
     expect(db.jobs).toEqual([]);
     await post({ kind: 'SYNC_TLS' }).expect(202);
   });

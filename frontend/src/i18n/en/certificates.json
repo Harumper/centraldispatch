@@ -92,7 +92,6 @@
   },
   "actions": {
     "label": "Actions",
-    "issueMissing": "Issue the missing ones",
     "recheck": "Re-check the served certificates",
     "renew": "Renew now",
     "blocked": {

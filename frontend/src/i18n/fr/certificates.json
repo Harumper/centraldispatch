@@ -92,7 +92,6 @@
   },
   "actions": {
     "label": "Actions",
-    "issueMissing": "Émettre les manquants",
     "recheck": "Re-vérifier les certificats servis",
     "renew": "Renouveler maintenant",
     "blocked": {

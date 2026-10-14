@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * /api/cert-manager — the jobs (lot CM) and the lifecycle actions of the UI (lot UI-2a). Every write
- * is a job the cert-manager runs (renew, issue the missing ones, sync tls.yml), refused at once
+ * is a job the cert-manager runs (renew, sync tls.yml), refused at once
  * when it could not run or a guard of the CLI forbids it (services/certManager/uiActions.ts); the
  * certificate check is the API's own probe sweep, run now. Their state is read back by id.
- * Trim: no « ISSUE » of a free name set from here any more (a footgun for the Let's Encrypt weekly limits):
- * ISSUE_MISSING stays (bounded to the perimeter, idempotent). The ISSUE job itself is untouched — the
- * certificate socle still queues it for its own issuances (consumers, agents) and the cert-manager runs it.
+ * Trim: no « ISSUE » of a free name set from here any more (a footgun for the Let's Encrypt weekly limits).
+ * Certificates top refonte (lot 1): no ISSUE_MISSING from here either — the socle already issues the missing
+ * sets every 15 min (certRenewalTask) wherever the job would act, and it was a no-op elsewhere. Both jobs stay:
+ * the socle queues ISSUE for its own issuances, the CLI `certsMaster issue-missing` queues ISSUE_MISSING, and
+ * the cert-manager runs them.
  */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -14,13 +16,12 @@ import prisma from '../config/database.js';
 import { requirePermission } from '../middleware/roleAuth.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { enqueueCertJob } from '../services/certManager/certJobs.js';
-import { ActionRefused, assertDirectoryAllowed, assertEngineReady, recheckCertificates } from '../services/certManager/uiActions.js';
+import { ActionRefused, assertEngineReady, recheckCertificates } from '../services/certManager/uiActions.js';
 
 export const jobsRouter = Router();
 
 const JobSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('RENEW'), certificateId: z.string().uuid() }),
-  z.object({ kind: z.literal('ISSUE_MISSING'), max: z.number().int().min(1).max(10).optional() }),
   z.object({ kind: z.literal('SYNC_TLS') }),
 ]);
 type JobRequest = z.infer<typeof JobSchema>;
@@ -37,11 +38,6 @@ async function guardedPayload(body: JobRequest): Promise<Record<string, unknown>
   if (kind === 'RENEW') {
     if (!(await prisma.issuedCertificate.findUnique({ where: { id: body.certificateId }, select: { id: true } }))) return null;
     await assertEngineReady();
-    return rest;
-  }
-  if (kind === 'ISSUE_MISSING') {
-    await assertEngineReady();
-    await assertDirectoryAllowed(); // lot C1, as certsMaster issue-missing
     return rest;
   }
   await assertEngineReady(false); // SYNC_TLS runs with the issuer off too
