@@ -76,7 +76,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
           <p className="text-content-muted">{t('domains:routes.none')}</p>
           <button
             onClick={() => navigate('/services?add=true')}
-            className="mt-2 text-primary-400 hover:text-primary-300 text-sm"
+            className="mt-2 text-link hover:text-link-hover text-sm"
           >
             {t('domains:routes.createService')}
           </button>
@@ -121,7 +121,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                   {route.service && (
                     <button
                       onClick={() => goToService(route.service!.id)}
-                      className="flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 px-2 py-1 rounded hover:bg-primary-500/10 transition-colors"
+                      className="flex items-center gap-1 text-xs text-link hover:text-link-hover px-2 py-1 rounded hover:bg-primary-500/10 transition-colors"
                       title={t('domains:routes.editInServices')}
                     >
                       <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />

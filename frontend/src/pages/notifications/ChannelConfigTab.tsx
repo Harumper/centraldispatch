@@ -107,7 +107,7 @@ export default function ChannelConfigTab({ channel, onRefresh }: ChannelConfigTa
         </h3>
         {!editing && (
           <button onClick={() => setEditing(true)}
-            className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
+            className="text-sm text-link hover:text-link-hover">{t('common:edit')}</button>
         )}
       </div>
 

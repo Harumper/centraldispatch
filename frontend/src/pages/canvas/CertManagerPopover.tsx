@@ -49,7 +49,7 @@ export default function CertManagerPopover({ windowId, onClose }: { windowId: st
         <ul className="space-y-1" data-testid="cm-targets">
           {served.map(([master, files]) => <li key={master} className={ROW}><span className="text-content-secondary">{master}</span><span className="text-content-primary">{files === null ? t('canvas:certLayer.popover.noTlsFile') : t('canvas:certLayer.popover.files', { count: files.length })}</span></li>)}
         </ul>
-        <Link to="/settings?tab=certificates" className="text-xs text-primary-400 hover:text-primary-300 inline-flex items-center gap-0.5 pt-1">
+        <Link to="/settings?tab=certificates" className="text-xs text-link hover:text-link-hover inline-flex items-center gap-0.5 pt-1">
           {t('canvas:certLayer.popover.open')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
         </Link>
       </div>

@@ -46,7 +46,7 @@ export default function CertsTile() {
           <div className="p-2 bg-success-bg rounded-lg"><ShieldCheckIcon className="h-5 w-5 text-green-400" /></div>
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:certs.title')}</h2>
         </div>
-        <Link to="/certificates" className="text-primary-400 hover:text-primary-300 text-sm">{t('dashboard:certs.viewCertificates')}</Link>
+        <Link to="/certificates" className="text-link hover:text-link-hover text-sm">{t('dashboard:certs.viewCertificates')}</Link>
       </div>
       {failing > 0 && (
         <Link to="/certificates?state=FAILING" className="block mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-danger-border text-sm text-danger hover:bg-danger-bg" data-testid="certs-failing">
@@ -63,7 +63,7 @@ export default function CertsTile() {
         <ul className="mt-4 space-y-1">
           {alerts.map(d => (
             <li key={d.id} className="flex items-center justify-between text-sm">
-              <Link to={`/domains/${d.id}?tab=certificate`} className="text-content-primary hover:text-primary-300" title={t('dashboard:certs.openCertificate')}>{d.name}</Link>
+              <Link to={`/domains/${d.id}?tab=certificate`} className="text-content-primary hover:text-link-hover" title={t('dashboard:certs.openCertificate')}>{d.name}</Link>
               <span className={`text-xs px-2 py-0.5 rounded ${d.certCheckStatus === 'EXPIRING' ? 'badge-warning' : d.certCheckStatus === 'ERROR' ? 'badge-neutral' : 'badge-danger'}`}>{label(d)}</span>
             </li>
           ))}

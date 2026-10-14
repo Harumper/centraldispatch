@@ -6,7 +6,7 @@ import { InformationCircleIcon } from '@heroicons/react/24/outline';
 export default function SetupInfo({ title, children }: { title: string; children: ReactNode }) {
   return (
     <aside className="rounded-lg border border-primary-500/30 bg-primary-500/10 px-4 py-3 text-sm text-content-secondary space-y-1">
-      <p className="flex items-center gap-2 font-medium text-primary-300"><InformationCircleIcon className="h-4 w-4 shrink-0" /> {title}</p>
+      <p className="flex items-center gap-2 font-medium text-link-hover"><InformationCircleIcon className="h-4 w-4 shrink-0" /> {title}</p>
       <div className="space-y-1 leading-relaxed">{children}</div>
     </aside>
   );

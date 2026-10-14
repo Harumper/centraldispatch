@@ -43,7 +43,7 @@ export default function OnboardingPanel() {
       <div className="flex items-center gap-3 px-4 py-3">
         <button type="button" onClick={() => setOpen((o) => !o)} className="flex flex-1 items-center gap-2 text-left" aria-expanded={open}>
           <span className="text-sm font-medium text-content-primary">{t('tour:checklist.title')}</span>
-          <span className="text-xs rounded px-2 py-0.5 bg-primary-500/20 text-primary-300" data-testid="checklist-progress">{progress.done}/{progress.total}</span>
+          <span className="text-xs rounded px-2 py-0.5 bg-primary-500/20 text-link-hover" data-testid="checklist-progress">{progress.done}/{progress.total}</span>
           {open ? <ChevronUpIcon className="h-4 w-4 text-content-muted" /> : <ChevronDownIcon className="h-4 w-4 text-content-muted" />}
         </button>
         {offerTour && (
@@ -60,7 +60,7 @@ export default function OnboardingPanel() {
               {it.done ? <CheckCircleIcon className="h-4 w-4 text-green-400" /> : <span className="h-4 w-4 rounded-full border border-content-muted" aria-hidden="true" />}
               {it.done || !it.to
                 ? <span className={it.done ? 'text-content-muted line-through' : 'text-content-primary'}>{t(`tour:checklist.items.${it.id}`)}</span>
-                : <Link to={it.to} className="text-primary-300 hover:text-primary-200 underline">{t(`tour:checklist.items.${it.id}`)}</Link>}
+                : <Link to={it.to} className="text-link-hover hover:text-primary-200 underline">{t(`tour:checklist.items.${it.id}`)}</Link>}
             </li>
           ))}
         </ul>

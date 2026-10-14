@@ -31,11 +31,11 @@ export default function Stepper({ steps, current, onSelect }: StepperProps) {
               disabled={!reachable}
               aria-current={active ? 'step' : undefined}
               className={`flex items-center gap-2 text-sm uppercase tracking-wider font-semibold transition-colors ${
-                active ? 'text-primary-400' : done ? 'text-content-primary hover:text-primary-300' : 'text-content-muted'
+                active ? 'text-link' : done ? 'text-content-primary hover:text-link-hover' : 'text-content-muted'
               } ${reachable ? 'cursor-pointer' : 'cursor-default'}`}
             >
               <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                active ? 'bg-primary-500/20 text-primary-400' : done ? 'badge-success' : 'bg-surface-tertiary text-content-muted'
+                active ? 'bg-primary-500/20 text-link' : done ? 'badge-success' : 'bg-surface-tertiary text-content-muted'
               }`}>
                 {done ? <CheckIcon className="h-3.5 w-3.5" /> : i + 1}
               </span>

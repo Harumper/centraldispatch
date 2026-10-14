@@ -56,12 +56,12 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
                 className={`text-sm ${credential.isActive ? 'text-amber-400 hover:text-warning' : 'text-green-400 hover:text-success'}`}>
                 {credential.isActive ? t('common:deactivate', 'Deactivate') : t('common:activate', 'Activate')}
               </button>
-              <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
+              <button onClick={onStartEdit} className="text-sm text-link hover:text-link-hover">{t('common:edit')}</button>
             </div>
           ) : (
             <div className="flex gap-2">
               <button onClick={onCancel} className="text-sm text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
-              <button onClick={onSave} className="text-sm text-primary-400 hover:text-primary-300 font-medium">{t('common:save')}</button>
+              <button onClick={onSave} className="text-sm text-link hover:text-link-hover font-medium">{t('common:save')}</button>
             </div>
           )}
         </div>

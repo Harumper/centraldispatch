@@ -124,7 +124,7 @@ export default function CanvasToolbar({
           aria-pressed={certLayerOn}
           title={t('canvas:certLayer.toggleTitle')}
           data-testid="cert-layer-toggle"
-          className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-colors text-xs ${certLayerOn ? 'bg-primary-500/20 border-primary-500/40 text-primary-300' : 'bg-surface-secondary border-border text-content-secondary hover:bg-surface-tertiary'}`}
+          className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-colors text-xs ${certLayerOn ? 'bg-primary-500/20 border-primary-500/40 text-link-hover' : 'bg-surface-secondary border-border text-content-secondary hover:bg-surface-tertiary'}`}
         >
           <KeyIcon className="h-4 w-4" />
           {t('canvas:certLayer.toggle')}
@@ -135,7 +135,7 @@ export default function CanvasToolbar({
           aria-pressed={legendOpen}
           aria-label={legendOpen ? t('canvas:legendClose') : t('canvas:legendOpen')}
           title={legendOpen ? t('canvas:legendClose') : t('canvas:legendOpen')}
-          className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-colors text-xs ${legendOpen ? 'bg-primary-500/20 border-primary-500/40 text-primary-300' : 'bg-surface-secondary border-border text-content-secondary hover:bg-surface-tertiary'}`}
+          className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-colors text-xs ${legendOpen ? 'bg-primary-500/20 border-primary-500/40 text-link-hover' : 'bg-surface-secondary border-border text-content-secondary hover:bg-surface-tertiary'}`}
         >
           <InformationCircleIcon className="h-4 w-4" />
           {t('canvas:legend')}

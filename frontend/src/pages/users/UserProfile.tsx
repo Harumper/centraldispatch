@@ -84,7 +84,7 @@ export default function UserProfile({ myInfo }: UserProfileProps) {
                     {myInfo.keycloakRoles.map((role) => (
                       <span
                         key={role}
-                        className="px-2 py-1 bg-primary-900/50 border border-primary-700 rounded text-xs text-primary-300"
+                        className="px-2 py-1 bg-primary-900/50 border border-primary-700 rounded text-xs text-link-hover"
                       >
                         {role}
                       </span>

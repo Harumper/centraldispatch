@@ -33,7 +33,7 @@ export const NO_ACCESS_BADGE = 'bg-red-600/30 text-red-200 border border-red-500
 export const PROVIDER_BADGE: Record<NonNullable<import('../../types/models').User['authProvider']>, string> = {
   local: 'badge-info',
   sso: 'bg-blue-500/20 text-blue-300',
-  linked: 'bg-primary-500/20 text-primary-300',
+  linked: 'bg-primary-500/20 text-link-hover',
   pending_sso: 'bg-yellow-500/20 text-yellow-300',
   none: 'badge-danger',
   emergency: 'badge-warning',

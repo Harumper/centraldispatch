@@ -43,7 +43,7 @@ export default function InstanceAcmeCard({ instance }: { instance: TraefikInstan
           <p className="text-sm text-content-primary truncate" title={text}>{text}</p>
         </div>
       </div>
-      <Link to="/settings/certificates/emission" className="inline-flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 whitespace-nowrap">
+      <Link to="/settings/certificates/emission" className="inline-flex items-center gap-1 text-xs text-link hover:text-link-hover whitespace-nowrap">
         {t('containers:acme.openSettings')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
       </Link>
     </div>

@@ -42,7 +42,7 @@ export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: Ad
               <ul className="mt-2 space-y-1">
                 {junctions.map((j) => (
                   <li key={j.id}>
-                    <button type="button" className="text-sm text-content-primary underline hover:text-primary-400" disabled={!j.service}
+                    <button type="button" className="text-sm text-content-primary underline hover:text-link" disabled={!j.service}
                       onClick={() => j.service && navigate(`/services/${j.service.id}`)}>
                       {j.service?.name ?? '—'} <span className="font-mono text-content-secondary">(:{j.port})</span>
                     </button>

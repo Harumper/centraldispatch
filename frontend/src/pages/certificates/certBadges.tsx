@@ -53,7 +53,7 @@ export function KeyLocation({ cert }: { cert: ManagedCertificate }) {
   const { t } = useTranslation('certificates');
   const central = cert.custody === 'CENTRAL';
   return (
-    <span className={clsx('inline-flex items-center gap-1 text-xs px-2 py-1 rounded whitespace-nowrap', central ? 'bg-primary-500/20 text-primary-300' : 'bg-purple-500/20 text-purple-300')} data-testid="key-location">
+    <span className={clsx('inline-flex items-center gap-1 text-xs px-2 py-1 rounded whitespace-nowrap', central ? 'bg-primary-500/20 text-link-hover' : 'bg-purple-500/20 text-purple-300')} data-testid="key-location">
       <KeyIcon className="h-3 w-3" />{central ? t('key.central') : t('key.isolated', { owner: ownerLabel(cert, t) })}
     </span>
   );

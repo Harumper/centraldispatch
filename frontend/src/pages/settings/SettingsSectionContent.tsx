@@ -79,7 +79,7 @@ export default function SettingsSectionContent({ section, subsection }: { sectio
         {/* Settings refonte: the accounts themselves stay in the main navigation (Users) — cross-link */}
         <p className="text-sm text-content-muted flex flex-wrap items-center gap-2" data-testid="access-users-link">
           <UsersIcon className="h-4 w-4 flex-shrink-0" />{t('settings:access.usersHint')}
-          <Link to="/users" className="text-primary-400 hover:text-primary-300">{t('settings:access.usersLink')}</Link>
+          <Link to="/users" className="text-link hover:text-link-hover">{t('settings:access.usersLink')}</Link>
         </p>
         <KeycloakSection />
         <MaintenanceSection groups={['emergency']} />

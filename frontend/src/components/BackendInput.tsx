@@ -204,7 +204,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
                   onClick={() => chooseHost(q, true)}
                   className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-gray-700 text-left"
                 >
-                  <PlusIcon className="h-4 w-4 mt-0.5 flex-shrink-0 text-primary-400" />
+                  <PlusIcon className="h-4 w-4 mt-0.5 flex-shrink-0 text-link" />
                   <span className="min-w-0">
                     <span className="block text-sm text-white">{t('input.saveReusable', '…et l’enregistrer comme backend réutilisable')}</span>
                     <span className="block text-xs text-gray-400">{t('input.saveReusableHint', 'ajouté à votre liste de backends')}</span>
@@ -218,7 +218,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
           <button
             type="button"
             onClick={openFullForm}
-            className="flex items-center justify-center gap-2 px-3 py-2.5 border-t border-gray-700 bg-primary-500/10 hover:bg-primary-500/20 text-sm font-medium text-primary-300 hover:text-primary-200 transition-colors"
+            className="flex items-center justify-center gap-2 px-3 py-2.5 border-t border-gray-700 bg-primary-500/10 hover:bg-primary-500/20 text-sm font-medium text-link-hover hover:text-primary-200 transition-colors"
           >
             <PlusIcon className="h-4 w-4" />
             {t('input.createFull', 'Créer un backend (formulaire complet)')}

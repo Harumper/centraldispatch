@@ -21,7 +21,7 @@ export default function DataViewEmpty({ icon: Icon, text, hint, addButton }: Dat
         <button
           onClick={() => navigate(addButton.to)}
             data-tour={addButton.tourId}
-          className="mt-4 text-primary-400 hover:text-primary-300 transition-colors"
+          className="mt-4 text-link hover:text-link-hover transition-colors"
         >
           {addButton.label}
         </button>

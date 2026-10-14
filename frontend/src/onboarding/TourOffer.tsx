@@ -28,7 +28,7 @@ export default function TourOffer() {
   const dismiss = () => { void usersApi.markOnboardingDone().then(() => checkAuth()).catch(() => {}); };
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-primary-500/30 bg-primary-500/10 px-4 py-3" data-testid="tour-offer">
-      <MapIcon className="h-5 w-5 text-primary-300 shrink-0" />
+      <MapIcon className="h-5 w-5 text-link-hover shrink-0" />
       <div className="flex-1 min-w-[12rem]">
         <p className="text-sm font-medium text-content-primary">{t('tour:offer.title')}</p>
         <p className="text-xs text-content-secondary">{t('tour:offer.body')}</p>

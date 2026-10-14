@@ -113,7 +113,7 @@ export default function Dashboard() {
                 >
                   <div>
                     <p className="text-content-primary text-sm">
-                      <span className="text-primary-400">{log.action}</span> {log.resourceType}
+                      <span className="text-link">{log.action}</span> {log.resourceType}
                     </p>
                     <p className="text-content-secondary text-xs">{log.resourceName}</p>
                   </div>
@@ -133,7 +133,7 @@ export default function Dashboard() {
       <div className="bg-surface-secondary rounded-xl p-6 border border-border">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:instancesOverview.title')}</h2>
-          <Link to="/containers" className="text-primary-400 hover:text-primary-300 text-sm">
+          <Link to="/containers" className="text-link hover:text-link-hover text-sm">
             {t('dashboard:instancesOverview.viewAll')}
           </Link>
         </div>
@@ -200,7 +200,7 @@ export default function Dashboard() {
         ) : (
           <p className="text-content-secondary text-center py-8">
             {t('dashboard:instancesOverview.empty')}{' '}
-            <Link to="/containers" className="text-primary-400 hover:underline">
+            <Link to="/containers" className="text-link hover:underline">
               {t('dashboard:createOne')}
             </Link>
           </p>

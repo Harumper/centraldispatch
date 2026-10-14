@@ -27,7 +27,7 @@ function Section({ title, Icon, description, children }: SectionProps) {
   return (
     <div className="space-y-4 p-6 bg-surface-tertiary/30 border border-border rounded-xl">
       <div className="flex items-center gap-3">
-        <Icon className="h-5 w-5 text-primary-400" />
+        <Icon className="h-5 w-5 text-link" />
         <div>
           <h3 className="text-base font-semibold text-content-primary">{title}</h3>
           {description && <p className="text-xs text-content-secondary mt-0.5">{description}</p>}

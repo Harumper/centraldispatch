@@ -127,7 +127,7 @@ export function SignalForm({ signalApiUrl, setSignalApiUrl, signalSenderNumber, 
       <h4 className="text-sm font-medium text-content-secondary">{t('notifications:config.signalConfiguration')}</h4>
       <p className="text-xs text-content-muted">
         {t('notifications:config.signalDescription')}{' '}
-        <a href="https://github.com/bbernhard/signal-cli-rest-api" target="_blank" rel="noreferrer" className="text-primary-400 hover:underline">
+        <a href="https://github.com/bbernhard/signal-cli-rest-api" target="_blank" rel="noreferrer" className="text-link hover:underline">
           github.com/bbernhard/signal-cli-rest-api
         </a>
       </p>
@@ -178,7 +178,7 @@ export function ChannelTypeSelector({ type, setType, channelTypeIcons }: Channel
           return (
             <button key={ct} type="button" onClick={() => setType(ct)}
               className={`flex items-center justify-center gap-2 p-3 rounded-lg border ${
-                isSelected ? 'border-primary-500 bg-primary-500/10 text-primary-400' : 'border-border text-content-secondary hover:border-border-secondary'
+                isSelected ? 'border-primary-500 bg-primary-500/10 text-link' : 'border-border text-content-secondary hover:border-border-secondary'
               }`}>
               {Icon && <Icon className="w-5 h-5" />}
               <span>{ct}</span>

@@ -53,15 +53,15 @@ export default function ServicesSection() {
         <p className="text-neutral mb-3">{t('docs:services.automatedHealthChecksDesc')}</p>
         <div className="space-y-2 text-sm text-gray-400">
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:services.bulletInterval', { interval: t('docs:services.bulletIntervalStrong') })}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:services.bulletOffline', { threshold: t('docs:services.bulletOfflineStrong') })}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:services.bulletNotifications')}</span>
           </div>
         </div>

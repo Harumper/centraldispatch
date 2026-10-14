@@ -37,7 +37,7 @@ export default function AgentDeployments({ agent, canEdit }: { agent: Agent; can
             <li key={d.id} className="bg-surface-tertiary/50 rounded-lg px-4 py-3 text-sm space-y-1" data-testid="agent-deployment">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-content-primary font-medium break-all">{d.names.join(', ')}</span>
-                {d.serviceId && <Link to={`/services/${d.serviceId}`} className="text-primary-400 hover:text-primary-300 text-xs">{t('agent:page.service')}</Link>}
+                {d.serviceId && <Link to={`/services/${d.serviceId}`} className="text-link hover:text-link-hover text-xs">{t('agent:page.service')}</Link>}
                 {d.outOfPerimeter && <span className="text-xs px-2 py-0.5 rounded badge-warning" data-testid="deployment-out-of-perimeter">{t('agent:deployment.outOfPerimeter')}</span>}
               </div>
               <div className="text-xs text-content-muted break-all">{d.certPath} · {t(`agent:reload.${d.reloadKind}`)}{d.reloadTarget ? ` ${d.reloadTarget}` : ''}</div>

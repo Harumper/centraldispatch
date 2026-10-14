@@ -89,7 +89,7 @@ export default function DnsTab({ domain }: DnsTabProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <GlobeAltIcon className="h-6 w-6 text-primary-400" />
+          <GlobeAltIcon className="h-6 w-6 text-link" />
           <div>
             <h2 className="text-lg font-semibold text-content-primary">{t('domains:dnsTab.title')}</h2>
             <p className="text-sm text-content-secondary">

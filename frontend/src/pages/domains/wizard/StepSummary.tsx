@@ -60,7 +60,7 @@ export default function StepSummary({ values, instances, hubZone, outcome, local
           {outcome.dynhost === 'failed' && (
             <p className="flex items-center gap-2 text-sm text-danger"><XCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeDynhostFailed', { reason: outcome.dynhostError || '' })}</p>
           )}
-          <Link to={`/domains/${outcome.domainId}`} className="inline-block text-sm text-primary-400 hover:text-primary-300 underline">{t('domains:wizard.summary.openDomain')}</Link>
+          <Link to={`/domains/${outcome.domainId}`} className="inline-block text-sm text-link hover:text-link-hover underline">{t('domains:wizard.summary.openDomain')}</Link>
         </div>
       )}
     </div>

@@ -20,7 +20,7 @@ export default function StatsBar({ channels, logs, eventCount }: StatsBarProps) 
     <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
       <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
         <div className="flex items-center gap-2 mb-2">
-          <BellIcon className="w-5 h-5 text-primary-400" />
+          <BellIcon className="w-5 h-5 text-link" />
           <div className="text-sm text-gray-400">{t('notifications:stats.channels')}</div>
         </div>
         <div className="text-2xl font-bold text-white">

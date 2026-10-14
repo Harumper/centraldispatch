@@ -131,7 +131,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             </div>
           ))}
           <button onClick={() => setService({ backends: [...form.backends, emptyBackendRow()] })}
-            className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 py-1">
+            className="flex items-center gap-1 text-sm text-link hover:text-link-hover py-1">
             <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
           </button>
 

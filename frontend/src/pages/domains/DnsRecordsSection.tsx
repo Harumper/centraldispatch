@@ -118,7 +118,7 @@ export default function DnsRecordsSection({ zone, onRemoveZone }: Props) {
               {records.map((r, i) => (
                 <tr key={i} className="border-t border-border-secondary">
                   <td className="px-4 py-2 font-mono text-content-primary">{r.name || '@'}</td>
-                  <td className="px-4 py-2"><span className="text-xs px-2 py-0.5 bg-primary-500/20 text-primary-300 rounded">{r.type}</span></td>
+                  <td className="px-4 py-2"><span className="text-xs px-2 py-0.5 bg-primary-500/20 text-link-hover rounded">{r.type}</span></td>
                   <td className="px-4 py-2 font-mono text-content-secondary">{recordValue(r)}</td>
                   <td className="px-4 py-2 text-right text-content-muted">{r.ttl}</td>
                   <td className="px-2 py-2">

@@ -25,7 +25,7 @@ export default function LocalDnsTile() {
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:localDns.title')}</h2>
           <LocalDnsHealthBadge status={status} />
         </div>
-        <Link to="/domains" className="text-primary-400 hover:text-primary-300 text-sm">{t('dashboard:localDns.viewDomains')}</Link>
+        <Link to="/domains" className="text-link hover:text-link-hover text-sm">{t('dashboard:localDns.viewDomains')}</Link>
       </div>
       <div className="grid grid-cols-3 gap-4 text-center">
         <div><p className="text-2xl font-bold text-content-primary">{local.length}</p><p className="text-xs text-content-secondary">{t('dashboard:localDns.zones')}</p></div>
@@ -37,7 +37,7 @@ export default function LocalDnsTile() {
         <ul className="mt-4 space-y-1">
           {alerts.map(d => (
             <li key={d.id} className="flex items-center justify-between text-sm">
-              <Link to={`/domains/${d.id}`} className="text-content-primary hover:text-primary-300">{d.name}</Link>
+              <Link to={`/domains/${d.id}`} className="text-content-primary hover:text-link-hover">{d.name}</Link>
               <span className="text-xs px-2 py-0.5 rounded badge-danger">{t(`domains:localCheck.${d.localCheckStatus}`)}</span>
             </li>
           ))}

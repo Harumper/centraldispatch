@@ -30,27 +30,27 @@ export default function ContainerUpdatesSection() {
         </div>
         <div className="space-y-2 text-sm text-gray-400">
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">1.</span>
+            <span className="text-link font-bold">1.</span>
             <span><strong className="text-neutral">{t('docs:containerUpdates.stepPreflight')}</strong> — {t('docs:containerUpdates.stepPreflightDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">2.</span>
+            <span className="text-link font-bold">2.</span>
             <span><strong className="text-neutral">{t('docs:containerUpdates.stepPull')}</strong> — {t('docs:containerUpdates.stepPullDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">3.</span>
+            <span className="text-link font-bold">3.</span>
             <span><strong className="text-neutral">{t('docs:containerUpdates.stepStop')}</strong> — {t('docs:containerUpdates.stepStopDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">4.</span>
+            <span className="text-link font-bold">4.</span>
             <span><strong className="text-neutral">{t('docs:containerUpdates.stepRemove')}</strong> — {t('docs:containerUpdates.stepRemoveDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">5.</span>
+            <span className="text-link font-bold">5.</span>
             <span><strong className="text-neutral">{t('docs:containerUpdates.stepDeploy')}</strong> — {t('docs:containerUpdates.stepDeployDesc')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 font-bold">6.</span>
+            <span className="text-link font-bold">6.</span>
             <span><strong className="text-neutral">{t('docs:containerUpdates.stepVerify')}</strong> — {t('docs:containerUpdates.stepVerifyDesc')}</span>
           </div>
         </div>

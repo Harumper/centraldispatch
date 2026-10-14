@@ -47,7 +47,7 @@ export default function InstanceActionButtons({ instance, running, pending, onSt
         </button>
         <button onClick={() => onToggleAutoUpdate()} disabled={pending.autoUpdate}
           title={t('containers:actions.autoUpdateTitle')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg disabled:opacity-50 transition-colors ${instance.autoUpdate ? 'bg-primary-500/20 text-primary-300 hover:bg-primary-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/70'}`}>
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg disabled:opacity-50 transition-colors ${instance.autoUpdate ? 'bg-primary-500/20 text-link-hover hover:bg-primary-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary/70'}`}>
           <ArrowPathIcon className="h-4 w-4" /> {instance.autoUpdate ? t('containers:actions.autoUpdateOn') : t('containers:actions.autoUpdateOff')}
         </button>
       </div>

@@ -164,7 +164,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
 
       {/* Final Preview */}
       <div className="p-4 bg-primary-900/30 rounded-lg border border-primary-500/30">
-        <h3 className="text-primary-400 font-medium mb-3">{t('services:wizardOptions.summary')}</h3>
+        <h3 className="text-link font-medium mb-3">{t('services:wizardOptions.summary')}</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-content-secondary">{t('services:wizardOptions.service')}:</span>

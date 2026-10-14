@@ -58,7 +58,7 @@ export default function NewPageHeader({ title, description, icon: Icon, crumbs, 
           <div className="text-sm text-content-primary">
             {t('newPage.returnBanner', { label: returnHint.label })}
           </div>
-          <Link to={returnHint.to} className="text-sm text-primary-400 hover:text-primary-300 font-medium">
+          <Link to={returnHint.to} className="text-sm text-link hover:text-link-hover font-medium">
             {t('newPage.returnNow')}
           </Link>
         </div>

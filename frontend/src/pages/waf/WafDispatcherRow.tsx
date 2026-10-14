@@ -84,7 +84,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
       <div className="grid grid-cols-[minmax(0,2fr)_80px_110px_130px_150px_60px_130px] gap-3 items-start px-5 py-4">
         {/* Dispatcher + domain sub-rows — the name is a real link (keyboard access) to the same WAF detail */}
         <div className="min-w-0">
-          <Link to={`/waf/${instance.id}`} onClick={stop} className="flex items-center gap-2 text-content-primary font-medium hover:text-primary-400 transition-colors">
+          <Link to={`/waf/${instance.id}`} onClick={stop} className="flex items-center gap-2 text-content-primary font-medium hover:text-link transition-colors">
             <ShieldCheckIcon className="h-4 w-4 text-content-secondary flex-shrink-0" />
             <span className="truncate">{instance.name}</span>
           </Link>

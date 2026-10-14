@@ -99,7 +99,7 @@ export default function WafDetail() {
         )}
         {isWafDeployed && <span className="text-xs text-content-muted font-mono">{instance.wafContainerName}</span>}
         <button onClick={() => leaveTo(`/containers/${instance.id}`)}
-          className="inline-flex items-center gap-1 text-xs text-primary-400 hover:text-primary-300 transition-colors">
+          className="inline-flex items-center gap-1 text-xs text-link hover:text-link-hover transition-colors">
           {t('waf:detail.openInstance')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
         </button>
       </>}

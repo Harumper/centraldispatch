@@ -37,7 +37,7 @@ export default function CertificateDetail() {
   if (!cert) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('detail.notFound') }} />;
   return (
     <DetailLayout back={back} title={cert.names.join(', ')} maxWidth="5xl" card={false}
-      icon={<div className="p-3 rounded-xl bg-surface-tertiary border border-border"><LockClosedIcon className="h-7 w-7 text-primary-400" /></div>}
+      icon={<div className="p-3 rounded-xl bg-surface-tertiary border border-border"><LockClosedIcon className="h-7 w-7 text-link" /></div>}
       badges={<><StateBadge state={cert.state} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></>}>
     <div className="space-y-6 min-w-0">
       <FailurePanel cert={cert} />
@@ -55,7 +55,7 @@ export default function CertificateDetail() {
         <h2 className={h2}>{t('detail.termination')}</h2>
         <p className="text-sm text-content-secondary">{cert.cran.domain ? t('detail.terminationOf', { domain: cert.cran.domain.name }) : cert.cran.kind === 'BACKEND' ? t('detail.terminationBackend') : t('detail.terminationNone')}</p>
         {cert.cran.domain && (isAdmin
-          ? <Link to={`/domains/${cert.cran.domain.id}?tab=certificate`} className="text-sm text-primary-400 hover:text-primary-300" data-testid="cran-edit-link">{t('detail.changeOnDomain')}</Link>
+          ? <Link to={`/domains/${cert.cran.domain.id}?tab=certificate`} className="text-sm text-link hover:text-link-hover" data-testid="cran-edit-link">{t('detail.changeOnDomain')}</Link>
           : <p className="text-xs text-content-muted" data-testid="cran-admin-only">{t('detail.adminOnly')}</p>)}
       </section>
       <section className={card}>
@@ -64,7 +64,7 @@ export default function CertificateDetail() {
           <button type="button" onClick={() => live.refetch()} className="px-3 py-1 text-sm bg-surface-tertiary hover:bg-surface-tertiary/70 text-content-primary rounded-lg" data-testid="cert-probe">{t('detail.probe', { host: cert.probeHost })}</button>
         </div>
         {(live.data || live.isFetching) ? <LiveCertPanel data={live.data} isLoading={live.isFetching} onRefresh={() => live.refetch()} /> : <p className="text-xs text-content-muted">{t('detail.probeHint')}</p>}
-        {cert.cran.domain && <Link to={`/domains/${cert.cran.domain.id}?tab=certificate`} className="text-xs text-primary-400 hover:text-primary-300">{t('detail.acmeLogs')}</Link>}
+        {cert.cran.domain && <Link to={`/domains/${cert.cran.domain.id}?tab=certificate`} className="text-xs text-link hover:text-link-hover">{t('detail.acmeLogs')}</Link>}
       </section>
       <section className={card}><h2 className={h2}>{t('detail.history')}</h2><HistoryTable cert={cert} /></section>
       <section className={card}><h2 className={h2}>{t('detail.rateLimit')}</h2><RateLimits cert={cert} /></section>

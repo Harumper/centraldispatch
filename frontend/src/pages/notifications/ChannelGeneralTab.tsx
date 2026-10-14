@@ -48,7 +48,7 @@ export default function ChannelGeneralTab({ channel, onRefresh }: ChannelGeneral
         <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('notifications:general.generalInformation')}</h3>
         {!editing && (
           <button onClick={() => setEditing(true)}
-            className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>
+            className="text-sm text-link hover:text-link-hover">{t('common:edit')}</button>
         )}
       </div>
 

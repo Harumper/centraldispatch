@@ -58,7 +58,7 @@ export default function CertManagerSection() {
           <div className="p-3 rounded-lg bg-surface-tertiary"><div className="text-content-muted">{t('settings:certManager.heartbeat')}</div><div className="text-content-primary">{data?.state ? new Date(data.state.beatAt).toLocaleTimeString() : '—'}</div></div>
         </div>
       )}
-      <Link to="/certificates" className="inline-flex items-center gap-1 mb-4 text-sm text-primary-400 hover:text-primary-300" data-testid="cert-inventory-link">
+      <Link to="/certificates" className="inline-flex items-center gap-1 mb-4 text-sm text-link hover:text-link-hover" data-testid="cert-inventory-link">
         <LockClosedIcon className="h-4 w-4" />{t('settings:certManager.viewInventory', { count: data?.certificates.length ?? 0 })}
       </Link>
       <CertJobsList jobs={data?.jobs ?? []} />

@@ -114,7 +114,7 @@ export default function Certificates() {
               {shown.map((c) => (
                 <tr key={c.id} onClick={(e) => openRow(e, c.id)} data-testid="cert-inventory-row"
                   className="border-b border-border/50 last:border-b-0 align-top cursor-pointer hover:bg-surface-tertiary/50 transition-colors focus-within:bg-surface-tertiary/50 focus-within:outline focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-primary-500">
-                  <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-primary-400 hover:text-primary-300 focus:outline-none">{c.names.join(', ')}</Link></td>
+                  <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-link hover:text-link-hover focus:outline-none">{c.names.join(', ')}</Link></td>
                   <td className="py-3 px-4 whitespace-nowrap"><ExpiryBadge cert={c} /></td>
                   <td className="py-3 px-4"><StateBadge state={c.state} /></td>
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>

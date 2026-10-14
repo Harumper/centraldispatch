@@ -46,7 +46,7 @@ export default function WafFormFields({ formData, setFormData, instanceId }: Waf
             {' · '}
             {t('form.wafLevel')}: <span className="text-content-primary">{t(`form.${LEVEL_KEY[formData.wafLevel] || 'wafLevelMedium'}`)}</span>
           </span>
-          <Link to={`/waf/${instanceId}`} className="inline-flex items-center gap-1 text-primary-400 hover:text-primary-300 whitespace-nowrap">
+          <Link to={`/waf/${instanceId}`} className="inline-flex items-center gap-1 text-link hover:text-link-hover whitespace-nowrap">
             {t('form.wafEditOnPage')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
           </Link>
         </div>

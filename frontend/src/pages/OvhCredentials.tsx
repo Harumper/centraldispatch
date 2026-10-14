@@ -45,7 +45,7 @@ export default function OvhCredentials() {
       icon={CloudIcon}
       addButton={{ label: t('ovh:addCredential'), to: DNS_CREDENTIAL_NEW_PATH }}
       headerExtra={/* Lot 5: a sub-page of Certificates → Emission */
-        <Link to={DNS_CREDENTIALS_PARENT} data-testid="dns-credentials-parent" className="inline-flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300">
+        <Link to={DNS_CREDENTIALS_PARENT} data-testid="dns-credentials-parent" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">
           <ArrowLeftIcon className="h-4 w-4" />{t('ovh:parentLink')}
         </Link>}
       data={filtered}

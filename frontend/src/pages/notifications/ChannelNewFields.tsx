@@ -127,7 +127,7 @@ export function EventSelector({ events, selected, onToggle, onToggleAll }: Event
     <div>
       <div className="flex justify-between items-center mb-2">
         <label className="text-sm text-content-secondary">{t('notifications:events.eventsToNotify')}</label>
-        <button type="button" onClick={onToggleAll} className="text-xs text-primary-400 hover:text-primary-300">
+        <button type="button" onClick={onToggleAll} className="text-xs text-link hover:text-link-hover">
           {selected.length === events.length ? t('notifications:events.deselectAll') : t('notifications:events.selectAll')}
         </button>
       </div>

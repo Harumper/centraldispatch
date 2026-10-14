@@ -7,7 +7,7 @@ const Bullets = ({ keys }: { keys: string[] }) => {
   return (
     <div className="space-y-2 text-sm text-gray-400">
       {keys.map((k) => (
-        <div key={k} className="flex items-start gap-2"><span className="text-primary-400 mt-0.5">&#x2022;</span><span>{t(`docs:domains.${k}`)}</span></div>
+        <div key={k} className="flex items-start gap-2"><span className="text-link mt-0.5">&#x2022;</span><span>{t(`docs:domains.${k}`)}</span></div>
       ))}
     </div>
   );

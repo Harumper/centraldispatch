@@ -47,7 +47,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
           <div className="flex items-center gap-2 mb-2">
-            <ArrowsRightLeftIcon className="h-5 w-5 text-primary-400" />
+            <ArrowsRightLeftIcon className="h-5 w-5 text-link" />
             <span className="text-sm text-gray-400">{t('containers:updates.autoUpdate')}</span>
           </div>
           <div className="text-2xl font-bold text-white">

@@ -35,7 +35,7 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-content-primary break-all">{c.name}</span>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t(`consumers.kind.${consumerKind(c)}`)}</span>
-        <span className={clsx('text-xs px-2 py-0.5 rounded', c.custody === 'CENTRAL' ? 'bg-primary-500/20 text-primary-300' : 'bg-purple-500/20 text-purple-300')}>{t(`consumers.custody.${c.custody}`)}</span>
+        <span className={clsx('text-xs px-2 py-0.5 rounded', c.custody === 'CENTRAL' ? 'bg-primary-500/20 text-link-hover' : 'bg-purple-500/20 text-purple-300')}>{t(`consumers.custody.${c.custody}`)}</span>
         <span className={clsx('text-xs px-2 py-0.5 rounded', revoked ? 'badge-danger' : 'badge-success')} data-testid="consumer-state">{t(revoked ? 'consumers.stateRevoked' : 'consumers.stateActive')}</span>
         {c.agentVersion && <span className="text-xs text-content-muted">{t('consumers.agent', { version: c.agentVersion, host: c.agentHost ?? '—' })}</span>}
       </div>

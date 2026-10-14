@@ -28,7 +28,7 @@ export default function TopologyDiagram({ variant }: { variant: TopologyVariant 
           <InternetPlanet className="h-5 w-5" testId="diagram-planet" /> {t('setup:diagram.internet')}
         </Box>
         <Link />
-        <Box className="border-purple-500 bg-purple-500/10" testId="diagram-master"><ServerStackIcon className="h-4 w-4 text-primary-400" /> {t('setup:diagram.master')}</Box>
+        <Box className="border-purple-500 bg-purple-500/10" testId="diagram-master"><ServerStackIcon className="h-4 w-4 text-link" /> {t('setup:diagram.master')}</Box>
         <Link />
         {variant === 'master' ? (
           <div className="flex flex-wrap justify-center gap-2"><Domain name="app.example.com" /><Domain name="cloud.example.com" /></div>
@@ -37,7 +37,7 @@ export default function TopologyDiagram({ variant }: { variant: TopologyVariant 
             <div className="flex flex-col items-center"><Domain name="www.example.com" /></div>
             {['A', 'B'].map((n) => (
               <div key={n} className="flex flex-col items-center">
-                <Box className="border-blue-500 bg-blue-500/10" testId="diagram-dispatcher"><ServerStackIcon className="h-4 w-4 text-primary-400" /> {t('setup:diagram.dispatcher', { name: n })}</Box>
+                <Box className="border-blue-500 bg-blue-500/10" testId="diagram-dispatcher"><ServerStackIcon className="h-4 w-4 text-link" /> {t('setup:diagram.dispatcher', { name: n })}</Box>
                 <span className="mt-1 inline-flex items-center gap-1 rounded border border-amber-500 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-warning" data-testid="diagram-waf"><ShieldCheckIcon className="h-3 w-3" /> WAF</span>
                 <Link />
                 <Domain name={n === 'A' ? 'erp.example.com' : 'nas.example.com'} />

@@ -46,7 +46,7 @@ export default function StepDone({ master, startResult, error, onGo }: Props) {
         <ul className="space-y-1">
           {LATER.map(({ key, to }) => (
             <li key={key}>
-              <button type="button" onClick={() => onGo(to)} className="inline-flex items-center gap-1.5 text-sm text-primary-400 hover:text-primary-300">
+              <button type="button" onClick={() => onGo(to)} className="inline-flex items-center gap-1.5 text-sm text-link hover:text-link-hover">
                 <ArrowTopRightOnSquareIcon className="h-4 w-4" /> {t(`setup:done.${key}`)}
               </button>
             </li>

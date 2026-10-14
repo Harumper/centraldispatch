@@ -76,7 +76,7 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
       <label className="flex items-start gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-primary-500/50">
         <input type="checkbox" checked={values.options.setupLocalDns} onChange={(e) => setOptions({ setupLocalDns: e.target.checked })} className="mt-1 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
         <div className="flex-1">
-          <div className="flex items-center gap-2 text-content-primary font-medium"><BoltIcon className="h-4 w-4 text-primary-400" />{t('domains:newPage.setupLocalDns', 'Also resolve locally via internal DNS')}</div>
+          <div className="flex items-center gap-2 text-content-primary font-medium"><BoltIcon className="h-4 w-4 text-link" />{t('domains:newPage.setupLocalDns', 'Also resolve locally via internal DNS')}</div>
           <p className="text-xs text-content-muted mt-1">{t('domains:newPage.setupLocalDnsHelp', 'Creates a Technitium zone with a wildcard A record pointing to the Traefik instance. Useful for split DNS / local-only domains.')}</p>
         </div>
       </label>

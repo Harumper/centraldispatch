@@ -60,7 +60,7 @@ export default function StepChallenge({ values, setValues, hubZone, onVerify, ve
       <div className="p-4 bg-surface-tertiary rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-content-muted">{t('domains:wizard.challenge.cnameLabel')}</span>
-          <button type="button" onClick={copy} className="text-xs text-primary-400 hover:text-primary-300 inline-flex items-center gap-1"><ClipboardDocumentIcon className="h-4 w-4" />{t('domains:wizard.challenge.copy')}</button>
+          <button type="button" onClick={copy} className="text-xs text-link hover:text-link-hover inline-flex items-center gap-1"><ClipboardDocumentIcon className="h-4 w-4" />{t('domains:wizard.challenge.copy')}</button>
         </div>
         <code className="block font-mono text-sm text-content-primary break-all" data-testid="expected-cname">{expected}</code>
       </div>

@@ -46,7 +46,7 @@ export default function UserTable({ users, currentUserEmail, onRowClick }: UserT
                     <div className="font-medium text-content-primary">
                       {user.name || '-'}
                       {user.email === currentUserEmail && (
-                        <span className="ml-2 text-xs text-primary-400">({t('users:detail.you')})</span>
+                        <span className="ml-2 text-xs text-link">({t('users:detail.you')})</span>
                       )}
                     </div>
                     <div className="text-sm text-content-secondary">{user.email}</div>

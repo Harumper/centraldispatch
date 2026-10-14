@@ -77,7 +77,7 @@ export default function InstanceAdvancedConfig({ instanceId, initialValue }: Pro
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <CodeBracketIcon className="h-5 w-5 text-primary-400" />
+        <CodeBracketIcon className="h-5 w-5 text-link" />
         <h3 className="text-content-primary font-medium">{t('containers:advancedYaml.title')}</h3>
       </div>
       <p className="text-xs text-content-muted mb-4">{t('containers:advancedYaml.description')}</p>

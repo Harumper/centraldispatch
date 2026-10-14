@@ -118,7 +118,7 @@ export default function DnsSettingsSection() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <GlobeAltIcon className="h-6 w-6 text-primary-400" />
+        <GlobeAltIcon className="h-6 w-6 text-link" />
         <div>
           <h2 className="text-lg font-semibold text-content-primary">{t('settings:dnsConfig.title')}</h2>
           <p className="text-sm text-content-secondary">{t('settings:dnsConfig.subtitle')}</p>

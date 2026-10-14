@@ -124,7 +124,7 @@ export default function UserDetail() {
         </div>
       }
       title={user.name || user.email}
-      subtitle={<>{user.email}{isSelf && <span className="ml-2 text-xs text-primary-400">({t('users:detail.you')})</span>}</>}
+      subtitle={<>{user.email}{isSelf && <span className="ml-2 text-xs text-link">({t('users:detail.you')})</span>}</>}
       badges={<>
         <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${roleBadge.color}`}>
           <roleBadge.icon className="h-3 w-3" /> {t(roleBadge.label)}
@@ -165,7 +165,7 @@ export default function UserDetail() {
       <div className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-content-primary">{t('users:detail.information')}</h2>
-          {!editing && <button onClick={startEditing} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>}
+          {!editing && <button onClick={startEditing} className="text-sm text-link hover:text-link-hover">{t('common:edit')}</button>}
         </div>
 
         {editing && form ? (

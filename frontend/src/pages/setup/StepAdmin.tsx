@@ -54,7 +54,7 @@ export default function StepAdmin({ values, onChange, error, auth, onKeycloakLog
       </div>
       <TokenField value={values.token} onChange={(token) => onChange({ token })} />
       {auth.keycloak && (
-        <p className="text-xs text-content-muted">{t('setup:admin.keycloakAlso')} <button type="button" onClick={onKeycloakLogin} className="text-primary-400 hover:text-primary-300 underline">{t('setup:admin.keycloakButton')}</button></p>
+        <p className="text-xs text-content-muted">{t('setup:admin.keycloakAlso')} <button type="button" onClick={onKeycloakLogin} className="text-link hover:text-link-hover underline">{t('setup:admin.keycloakButton')}</button></p>
       )}
     </div>
   );

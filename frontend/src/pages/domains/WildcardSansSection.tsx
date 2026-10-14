@@ -131,7 +131,7 @@ export default function WildcardSansSection({
               wildcardSans: [...(formData.wildcardSans || []), `*.api.${formData.name || 'example.com'}`],
             });
           }}
-          className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-primary-400"
+          className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-link"
         >
           {t('domains:wildcards.addManually')}
         </button>

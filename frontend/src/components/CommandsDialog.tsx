@@ -20,7 +20,7 @@ export default function CommandsDialog({ title, intro, commands, onClose }: Prop
     <div className="fixed inset-0 bg-surface-overlay flex items-center justify-center z-[70]">
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="bg-surface-secondary rounded-xl p-6 w-full max-w-2xl mx-4 border border-border shadow-2xl" data-testid="commands-dialog">
         <div className="flex items-start gap-4">
-          <div className="p-2 rounded-lg bg-primary-500/20"><CommandLineIcon className="h-6 w-6 text-primary-400" aria-hidden="true" /></div>
+          <div className="p-2 rounded-lg bg-primary-500/20"><CommandLineIcon className="h-6 w-6 text-link" aria-hidden="true" /></div>
           <div className="flex-1 min-w-0 space-y-3">
             <h3 id={titleId} className="text-lg font-semibold text-content-primary">{title}</h3>
             <p className="text-sm text-content-secondary">{intro}</p>

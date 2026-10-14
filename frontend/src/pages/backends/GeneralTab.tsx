@@ -104,7 +104,7 @@ export default function BackendGeneralTab({ backend, onSave, isSaving }: General
               <p className="text-xs text-content-muted mb-2">{t('backends:general.tags')}</p>
               <div className="flex flex-wrap gap-2">
                 {backend.tags.map((tag) => (
-                  <span key={tag} className="text-xs px-2 py-1 rounded bg-primary-500/20 text-primary-300">{tag}</span>
+                  <span key={tag} className="text-xs px-2 py-1 rounded bg-primary-500/20 text-link-hover">{tag}</span>
                 ))}
               </div>
             </div>

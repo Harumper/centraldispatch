@@ -115,14 +115,14 @@ export default function VpnSettingsSection() {
           )}
           {view.suggestedHost && endpoint.trim() !== view.suggestedHost && (
             <div className="mt-2 text-xs text-content-muted space-y-1" data-testid="vpn-endpoint-suggestion">
-              <button type="button" className="text-primary-400 hover:underline" onClick={() => applyEndpoint(view.suggestedHost!)}>
+              <button type="button" className="text-link hover:underline" onClick={() => applyEndpoint(view.suggestedHost!)}>
                 {t('vpn:form.useSuggested', { endpoint: view.suggestedHost })}
               </button>
               <p>{t(`vpn:form.suggestionSource.${view.suggestionSource ?? 'master'}`)} {t('vpn:form.suggestionCreate')}</p>
               {view.hostAlternatives.length > 0 && (
                 <p>{t('vpn:form.otherZones')}{' '}
                   {view.hostAlternatives.map((a) => (
-                    <button key={a} type="button" className="text-primary-400 hover:underline mr-2" onClick={() => applyEndpoint(a)}>{a}</button>
+                    <button key={a} type="button" className="text-link hover:underline mr-2" onClick={() => applyEndpoint(a)}>{a}</button>
                   ))}
                 </p>
               )}

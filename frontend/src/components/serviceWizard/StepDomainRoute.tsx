@@ -65,7 +65,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
           <button
             type="button"
             onClick={openCreateDomain}
-            className="flex items-center gap-1.5 px-3 py-2 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/30 rounded-lg text-sm text-primary-300 whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3 py-2 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/30 rounded-lg text-sm text-link-hover whitespace-nowrap"
           >
             <PlusIcon className="h-4 w-4" />
             {t('domains:newPage.title', 'New domain')}

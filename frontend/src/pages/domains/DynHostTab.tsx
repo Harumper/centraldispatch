@@ -142,7 +142,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
       <div className="bg-gray-700/50 rounded-lg p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm text-gray-400">{t('domains:dynhost.currentPublicIp')}</span>
-          <span className="font-mono text-primary-400">{publicIp || t('common:loading')}</span>
+          <span className="font-mono text-link">{publicIp || t('common:loading')}</span>
         </div>
         {dynhostConfig?.lastIp && (
           <div className="flex items-center justify-between">

@@ -37,7 +37,7 @@ export default function NotificationSidebar({
           <h3 className="text-lg font-medium text-white">{t('notifications:sidebar.recentActivity')}</h3>
           <button
             onClick={onToggleExpanded}
-            className="text-xs text-primary-400 hover:text-primary-300"
+            className="text-xs text-link hover:text-link-hover"
           >
             {expandedLogs ? t('notifications:sidebar.showLess') : t('notifications:sidebar.showAll')}
           </button>

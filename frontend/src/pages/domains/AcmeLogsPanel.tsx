@@ -44,7 +44,7 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
               {t('domains:acmeLogs.filteredHint')}
             </p>
             <button onClick={onRefresh} disabled={isLoading}
-              className="text-xs text-primary-400 hover:text-primary-300">
+              className="text-xs text-link hover:text-link-hover">
               {isLoading ? t('common:loading') : t('domains:acmeLogs.refresh')}
             </button>
           </div>

@@ -61,7 +61,7 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center">
-          <ServerStackIcon className="h-5 w-5 text-primary-400 mr-2" />
+          <ServerStackIcon className="h-5 w-5 text-link mr-2" />
           <span className="font-semibold text-content-primary">{data.name}</span>
         </div>
         <div className={clsx('w-3 h-3 rounded-full', statusColors[data.status])} />

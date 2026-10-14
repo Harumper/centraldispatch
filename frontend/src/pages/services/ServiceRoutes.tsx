@@ -227,7 +227,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
         <div className="text-center py-8">
           <GlobeAltIcon className="h-10 w-10 text-content-muted mx-auto mb-2" />
           <p className="text-content-muted">{t('services:routes.noRoutes')}</p>
-          <button onClick={() => setShowForm(true)} className="mt-2 text-primary-400 hover:text-primary-300 text-sm">
+          <button onClick={() => setShowForm(true)} className="mt-2 text-link hover:text-link-hover text-sm">
             {t('services:routes.addARoute')}
           </button>
         </div>

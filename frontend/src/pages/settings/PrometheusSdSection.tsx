@@ -95,7 +95,7 @@ export default function PrometheusSdSection() {
           <div className="flex items-center justify-between mb-1">
             <label className="block text-xs text-content-secondary">{t('settings:prometheusSd.blockLabel')}</label>
             <button type="button" onClick={copy}
-              className="text-xs text-primary-400 hover:text-primary-300 flex items-center gap-1">
+              className="text-xs text-link hover:text-link-hover flex items-center gap-1">
               <ClipboardDocumentIcon className="h-4 w-4" /> {t('settings:prometheusSd.copy')}
             </button>
           </div>

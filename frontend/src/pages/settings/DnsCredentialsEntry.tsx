@@ -30,7 +30,7 @@ export default function DnsCredentialsEntry() {
         <ul className="text-sm space-y-1">
           {creds.slice(0, SHOWN).map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 min-w-0">
-              <Link to={dnsCredentialPath(c.id)} className="text-primary-400 hover:text-primary-300 [overflow-wrap:anywhere]">{c.name}</Link>
+              <Link to={dnsCredentialPath(c.id)} className="text-link hover:text-link-hover [overflow-wrap:anywhere]">{c.name}</Link>
               <span className="text-xs text-content-muted">{c.provider}</span>
               {!c.isActive && <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300">{t('settings:dnsCredentials.inactive')}</span>}
             </li>

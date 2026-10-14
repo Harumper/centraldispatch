@@ -56,7 +56,7 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('notifications:events.subscribeEvents')}</h3>
         <div className="flex items-center gap-3">
-          <button onClick={selectAll} className="text-xs text-primary-400 hover:text-primary-300">{t('notifications:events.selectAll')}</button>
+          <button onClick={selectAll} className="text-xs text-link hover:text-link-hover">{t('notifications:events.selectAll')}</button>
           <span className="text-content-muted">|</span>
           <button onClick={deselectAll} className="text-xs text-content-secondary hover:text-content-secondary">{t('notifications:events.deselectAll')}</button>
         </div>

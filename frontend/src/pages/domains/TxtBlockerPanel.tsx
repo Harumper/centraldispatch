@@ -61,7 +61,7 @@ export default function TxtBlockerPanel({ domainName, result: controlled, onResu
           <div key={k} className="p-3 bg-surface-secondary rounded-lg">
             <dt className="text-xs text-content-muted mb-1 flex items-center justify-between">
               {k}
-              <button type="button" onClick={() => copy(v)} className="text-primary-400 hover:text-primary-300" aria-label={`${t('domains:blocker.copy')} ${k}`}><ClipboardDocumentIcon className="h-4 w-4" /></button>
+              <button type="button" onClick={() => copy(v)} className="text-link hover:text-link-hover" aria-label={`${t('domains:blocker.copy')} ${k}`}><ClipboardDocumentIcon className="h-4 w-4" /></button>
             </dt>
             <dd className="font-mono text-sm text-content-primary break-all">{v}</dd>
           </div>

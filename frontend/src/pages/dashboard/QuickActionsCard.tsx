@@ -20,7 +20,7 @@ function QuickAction({ to, icon: Icon, tint, title, desc }: { to: string; icon: 
 }
 
 const ACTIONS: ReadonlyArray<{ to: string; icon: Icon; tint: string; key: string }> = [
-  { to: '/canvas', icon: Squares2X2Icon, tint: 'text-primary-400', key: 'openCanvas' },
+  { to: '/canvas', icon: Squares2X2Icon, tint: 'text-link', key: 'openCanvas' },
   { to: '/containers', icon: ServerStackIcon, tint: 'text-purple-400', key: 'addInstance' },
   { to: '/domains', icon: GlobeAltIcon, tint: 'text-green-400', key: 'addDomain' },
   { to: '/services/new', icon: CubeIcon, tint: 'text-cyan-400', key: 'addService' },

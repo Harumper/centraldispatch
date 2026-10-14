@@ -60,7 +60,7 @@ export default function ConfigSection({
         <div className="space-y-5">
           <div className="flex justify-between items-center">
             <h3 className="text-content-primary font-medium">{t('containers:config.instanceConfiguration')}</h3>
-            <button onClick={onStartEdit} className="px-3 py-1.5 text-sm text-primary-400 hover:bg-primary-500/10 rounded-lg">{t('common:edit')}</button>
+            <button onClick={onStartEdit} className="px-3 py-1.5 text-sm text-link hover:bg-primary-500/10 rounded-lg">{t('common:edit')}</button>
           </div>
           <div className="grid grid-cols-2 gap-6">
             <InfoField label={t('containers:config.name')} value={instance.name} />

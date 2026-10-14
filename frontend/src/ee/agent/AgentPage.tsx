@@ -27,7 +27,7 @@ const row = 'flex flex-wrap items-center justify-between gap-2 py-3';
 function Info({ agent }: { agent: Agent }) {
   const { t } = useTranslation(['agent', 'common']);
   const rows: Array<[string, React.ReactNode]> = [
-    [t('agent:page.backend'), <Link key="b" to={`/backends/${agent.backend.id}`} className="text-primary-400 hover:text-primary-300">{agent.backend.name}</Link>],
+    [t('agent:page.backend'), <Link key="b" to={`/backends/${agent.backend.id}`} className="text-link hover:text-link-hover">{agent.backend.name}</Link>],
     [t('agent:page.host'), agent.agentHost ?? '—'],
     [t('agent:page.platform'), agent.agentPlatform ?? '—'],
     [t('agent:page.lastSeen'), agent.lastUsedAt ? formatDateTime(agent.lastUsedAt) : t('common:never')],
@@ -96,7 +96,7 @@ export default function AgentPage() {
   };
   return (
     <DetailLayout back={back} title={agent.name}
-      icon={<div className="p-3 rounded-xl bg-primary-500/20"><ShieldCheckIcon className="h-7 w-7 text-primary-400" /></div>}
+      icon={<div className="p-3 rounded-xl bg-primary-500/20"><ShieldCheckIcon className="h-7 w-7 text-link" /></div>}
       badges={<span className={`text-xs px-2 py-0.5 rounded ${HEALTH_STYLE[agent.health]}`} data-testid="agent-health">{t(`agent:health.${agent.health}`)}</span>}
       actions={isAdmin && !agent.revokedAt && (
         <button type="button" onClick={askRevoke} className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">

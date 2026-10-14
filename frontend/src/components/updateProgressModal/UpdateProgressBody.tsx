@@ -76,7 +76,7 @@ function StepRow({ step }: { step: StepState }) {
       <div className="mt-0.5 flex-shrink-0">
         {step.status === 'done' ? <CheckCircleIcon className="h-5 w-5 text-green-400" /> :
          step.status === 'error' ? <XCircleIcon className="h-5 w-5 text-red-400" /> :
-         step.status === 'in_progress' ? <ArrowPathIcon className="h-5 w-5 text-primary-400 animate-spin" /> :
+         step.status === 'in_progress' ? <ArrowPathIcon className="h-5 w-5 text-link animate-spin" /> :
          <div className="h-5 w-5 rounded-full border-2 border-border-secondary" />}
       </div>
       <div className="flex-1 min-w-0">

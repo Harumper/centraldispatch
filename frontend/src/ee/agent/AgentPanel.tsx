@@ -24,7 +24,7 @@ export default function AgentPanel({ backendId }: { backendId: string }) {
         <div className="flex flex-wrap items-center gap-3 bg-surface-tertiary/50 rounded-lg px-4 py-3">
           <span className={`text-xs px-2 py-1 rounded ${HEALTH_STYLE[agent.health]}`}>{t(`agent:health.${agent.health}`)}</span>
           <span className="text-sm text-content-primary">{agent.agentVersion ? `v${agent.agentVersion}` : t('agent:unknownVersion')}</span>
-          <Link to={`/agents/${agent.id}`} className="text-sm text-primary-400 hover:text-primary-300">{t('agent:panel.open')}</Link>
+          <Link to={`/agents/${agent.id}`} className="text-sm text-link hover:text-link-hover">{t('agent:panel.open')}</Link>
         </div>
       )}
       <p className="text-sm text-content-secondary">{t(agent ? 'agent:panel.reRegister' : 'agent:panel.none')}</p>

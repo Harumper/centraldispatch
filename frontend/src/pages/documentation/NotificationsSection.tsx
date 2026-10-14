@@ -32,7 +32,7 @@ export default function NotificationsSection() {
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.supportedEvents')}</h3>
         <div className="space-y-4">
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.containerEvents')}</div>
+            <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.containerEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Update available', 'Updated', 'Failed', 'Stopped', 'Started'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded bg-blue-500/20 text-blue-300">{e}</span>
@@ -40,7 +40,7 @@ export default function NotificationsSection() {
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.certificateEvents')}</div>
+            <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.certificateEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Expiring', 'Renewed', 'Failed'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded badge-warning">{e}</span>
@@ -49,7 +49,7 @@ export default function NotificationsSection() {
           </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.backupEvents')}</div>
+            <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.backupEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Completed', 'Failed'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded badge-success">{e}</span>
@@ -57,14 +57,14 @@ export default function NotificationsSection() {
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.healthEvents')}</div>
+            <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.healthEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Service unhealthy', 'Service recovered'].map((e) => (
                 <span key={e} className="text-xs px-2 py-1 rounded badge-danger">{e}</span>
               ))}
             </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.localDnsEvents')}</div>
+            <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.localDnsEvents')}</div>
             <div className="space-y-1">
               {['TXT blocker missing', 'Sub-domains leaking publicly', 'Technitium unreachable'].map((e) => (
                 <div key={e} className="text-sm text-gray-400">• {e}</div>
@@ -73,7 +73,7 @@ export default function NotificationsSection() {
           </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.systemEvents')}</div>
+            <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.systemEvents')}</div>
             <div className="flex flex-wrap gap-2">
               <span className="text-xs px-2 py-1 rounded badge-neutral">{t('docs:notifications.severityError')}</span>
             </div>

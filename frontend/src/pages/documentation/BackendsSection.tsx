@@ -32,19 +32,19 @@ ${t('docs:backends.examplePostgres')}`}
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:backends.lifecycle')}</h3>
         <div className="space-y-2 text-sm text-gray-400">
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:backends.lifecycleCreate')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:backends.lifecycleAttach')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:backends.lifecycleHealth')}</span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-primary-400 mt-0.5">&#x2022;</span>
+            <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:backends.lifecycleUnused')}</span>
           </div>
         </div>
