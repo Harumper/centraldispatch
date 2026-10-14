@@ -3,7 +3,6 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import ReactFlow, {
   Background,
   Controls,
-  MiniMap,
   ConnectionMode,
   ReactFlowProvider,
   BackgroundVariant,
@@ -72,23 +71,6 @@ const edgeTypes = {
   switchEdge: SwitchEdge,
   masterBusEdge: MasterBusEdge,
 };
-
-/** MiniMap node color resolver. */
-function minimapNodeColor(node: { type?: string; data: Record<string, unknown> }): string {
-  if (node.type === 'internetNode') return '#10b981';
-  if (node.type === 'silhouetteNode') return '#4b5563';
-  if (node.type === 'traefikNode') {
-    return node.data.role === 'MASTER' ? '#a855f7' : '#3b82f6';
-  }
-  if (node.type === 'wafNode') return '#f59e0b';
-  if (node.type === 'certManagerNode') return '#22d3ee';
-  if (node.type === 'caNode') return '#9ca3af';
-  if (node.type === 'domainBlockNode') return '#22c55e';
-  if (node.type === 'serviceNode') {
-    return node.data.status === 'ONLINE' ? '#22c55e' : '#ef4444';
-  }
-  return '#22c55e';
-}
 
 export default function Canvas() {
   const navigate = useNavigate();
@@ -196,7 +178,6 @@ export default function Canvas() {
       >
         <Background color="#374151" gap={20} size={1} variant={BackgroundVariant.Dots} />
         <Controls className="bg-surface-secondary border-border" />
-        <MiniMap nodeColor={minimapNodeColor} className="bg-surface-secondary border-border" />
 
         <CanvasToolbar
           selectedDomain={selectedDomain}

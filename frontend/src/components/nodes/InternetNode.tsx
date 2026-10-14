@@ -46,13 +46,16 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
         <div className="absolute inset-0 bg-emerald-500/5 animate-pulse" />
       )}
 
-      {/* Only bottom handle - Internet connects downward to infrastructure */}
+      {/* Bottom handle - Internet connects downward to infrastructure */}
       <Handle
         type="source"
         position={Position.Bottom}
         id="bottom"
         className={handleClass}
       />
+      {/* Cert layer: cd-certs' ACME wire crosses the boundary (in on the right, out on the left to the CA) — never connectable */}
+      <Handle type="target" position={Position.Right} id="right" className="opacity-0" isConnectable={false} />
+      <Handle type="source" position={Position.Left} id="left" className="opacity-0" isConnectable={false} />
 
       {/* Header with globe */}
       <div className="flex items-center justify-between mb-3 relative">

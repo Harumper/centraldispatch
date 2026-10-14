@@ -18,6 +18,7 @@ function CaNode({ data }: NodeProps<{ directory: string | null }>) {
   return (
     <div className="rounded-lg border-2 border-dashed border-gray-400 bg-surface-secondary/60 w-60 px-4 py-3" data-testid="ca-node" data-kind={kind}>
       <Handle type="target" position={Position.Left} id="left" className="opacity-0" isConnectable={false} />
+      <Handle type="target" position={Position.Right} id="right" className="opacity-0" isConnectable={false} />
       <div className="flex items-center gap-2 mb-1">
         <CloudIcon className="h-5 w-5 text-content-secondary flex-shrink-0" />
         <span className="font-semibold text-white text-sm truncate">{t(`certLayer.ca.${kind}`)}</span>

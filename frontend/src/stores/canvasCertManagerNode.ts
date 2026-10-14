@@ -8,6 +8,8 @@
  * link goes OUT, to the CA it issues from (the ACME directory, DNS-01 through the DNS provider): a CA
  * node beside it (a layout « satellite », placed after the tree: the topology does not move) and an
  * outgoing arrow. Only once the cert-manager has reported at least once (never provisioned → nothing).
+ * Logic fix: the issuance does not go through the Master — cd-certs' ACME wire goes OUT through the Internet
+ * boundary to the CA (cd-certs → Internet → CA), and a dashed link goes OUT to each consumer it provisions.
  * Placement fix: cd-certs talks to the OUTSIDE (ACME DNS-01 toward the CA) — the cluster cd-certs → CA is
  * anchored beside the Internet node (cd-certs right next to it, the CA beyond, outward), or — no Internet
  * node — beside the outer edge (the rightmost Master), instead of floating after the whole tree. Still no
@@ -15,6 +17,7 @@
  */
 import { MarkerType, type Edge, type Node } from 'reactflow';
 import type { CertManagerStatus } from '../services/certManagerApi';
+import type { Domain } from '../types/models';
 
 export const CERT_MANAGER_NODE_ID = 'cert-manager';
 export const CA_NODE_ID = 'cert-ca';
@@ -56,12 +59,53 @@ export function certClusterAnchor(nodes: readonly Node[]): string | null {
   return [...nodes].reverse().find(isMaster)?.id ?? null;
 }
 
-/** Lot 2 — the CA it issues from: a satellite of the cd-certs node (beside it, after the layout), never connectable. */
-export function caNode(directory: string | null | undefined): Node {
-  return { id: CA_NODE_ID, type: 'caNode', position: { x: 0, y: 0 }, data: { directory: directory ?? null, satelliteOf: CERT_MANAGER_NODE_ID }, connectable: false };
+/** Lot 2 — the CA it issues from: a satellite (placed after the layout), never connectable. `side`: of its anchor. */
+export function caNode(directory: string | null | undefined, anchorId: string = CERT_MANAGER_NODE_ID, side: 'left' | 'right' = 'right'): Node {
+  return { id: CA_NODE_ID, type: 'caNode', position: { x: 0, y: 0 }, data: { directory: directory ?? null, satelliteOf: anchorId, satelliteSide: side }, connectable: false };
 }
 
-/** Lot 2 — cd-certs' only link: OUTGOING, to the CA (an arrow toward it). */
+const CERT_STROKE = '#22d3ee';
+/** The cluster's links are never tree edges (layout: 'none'): the topology's layout ignores them. */
+function certLink(id: string, source: string, target: string, sourceHandle: string, targetHandle: string, kind: 'acme' | 'provides'): Edge {
+  return {
+    id, source, target, sourceHandle, targetHandle, type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed },
+    style: { stroke: CERT_STROKE, strokeDasharray: kind === 'provides' ? '6 4' : '2 3' }, data: { layout: 'none', certLink: kind },
+    focusable: false, deletable: false,
+  };
+}
+
+/** Lot 2 — no Internet node: cd-certs' ACME link goes straight to the CA beside it. */
 export function caEdge(): Edge {
-  return { id: 'edge-cert-ca', source: CERT_MANAGER_NODE_ID, target: CA_NODE_ID, sourceHandle: 'right', targetHandle: 'left', type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed }, style: { stroke: '#22d3ee', strokeDasharray: '4 4' }, focusable: false, deletable: false };
+  return certLink('edge-cert-ca', CERT_MANAGER_NODE_ID, CA_NODE_ID, 'right', 'left', 'acme');
+}
+
+/**
+ * Who cd-certs provisions — the issuance does NOT go through the Master: cd-certs writes the certificates the
+ * consumers read. The Masters while the Master's TLS source is CentralDispatch's files; the Dispatchers that
+ * terminate TLS now with a CENTRAL custody (CD holds the key and pushes it). Only nodes actually drawn.
+ */
+export function certProvisionTargets(nodes: readonly Node[], domains: readonly Domain[], masterTlsSource: string | null): string[] {
+  const drawn = new Set(nodes.filter((n) => n.type === 'traefikNode').map((n) => n.id));
+  const masters = masterTlsSource === 'CD_FILES' ? nodes.filter((n) => n.type === 'traefikNode' && isMaster(n)).map((n) => n.id) : [];
+  const dispatchers = domains.filter((d) => d.traefikId && d.tlsTerminationActive === 'DISPATCHER' && d.dispatcherCustody === 'CENTRAL').map((d) => `traefik-${d.traefikId}`);
+  return [...new Set([...masters, ...dispatchers])].filter((id) => drawn.has(id));
+}
+
+/**
+ * The whole cert cluster: cd-certs and its CA placed beside the outside, cd-certs' ACME wire OUT through the
+ * Internet boundary to the CA (cd-certs → Internet → CA: cd-certs right of Internet, the CA left of it), and
+ * a dashed « provides the certificates » link OUT to each consumer. Nothing ever comes IN to cd-certs.
+ */
+export function certCluster(nodes: readonly Node[], domains: readonly Domain[], data: CertManagerNodeData): { nodes: Node[]; edges: Edge[] } {
+  const anchor = certClusterAnchor(nodes);
+  const internet = nodes.find((n) => n.type === 'internetNode')?.id ?? null;
+  const acme = internet
+    ? [certLink('edge-cert-acme', CERT_MANAGER_NODE_ID, internet, 'left', 'right', 'acme'), certLink('edge-cert-ca', internet, CA_NODE_ID, 'left', 'right', 'acme')]
+    : [caEdge()];
+  const provides = certProvisionTargets(nodes, domains, data.masterTlsSource)
+    .map((id) => certLink(`edge-cert-provides-${id}`, CERT_MANAGER_NODE_ID, id, 'bottom', 'right', 'provides'));
+  return {
+    nodes: [certManagerNode(data, anchor), internet ? caNode(data.directory, internet, 'left') : caNode(data.directory)],
+    edges: [...acme, ...provides],
+  };
 }

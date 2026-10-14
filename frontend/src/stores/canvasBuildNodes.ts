@@ -3,7 +3,7 @@ import type { Node, Edge } from 'reactflow';
 import type { TraefikInstance, Domain, Service } from '../types/models';
 import { instanceEdgeState, domainEdgeState, serviceEdgeState, serviceGroupEdgeState, edgeAppearance, type EdgeState } from './canvasEdgeState';
 import { withFlow, internetFlow, dispatcherFlow, domainFlow, serviceFlow } from './canvasEdgeFlow';
-import { certManagerNode, caNode, caEdge, certClusterAnchor, type CertManagerNodeData } from './canvasCertManagerNode';
+import { certCluster, type CertManagerNodeData } from './canvasCertManagerNode';
 import { layoutMetrics, rowHeightsFrom, DEFAULT_ROW_HEIGHTS, type LayoutMetrics } from './layoutMetrics';
 
 export const NODE_W = 240;
@@ -66,11 +66,12 @@ export function applyCenteredLayout(nodes: Node[], edges: Edge[], metrics: Layou
   const children = new Map<string, string[]>();
   const hasParent = new Set<string>();
 
-  // Lot 2: a « satellite » (data.satelliteOf) is placed beside its anchor AFTER the tree — never a root, a child or a width
+  // Lot 2: a « satellite » (data.satelliteOf) is placed beside its anchor AFTER the tree — never a root, a child or a width;
   const satelliteOf = (n: Node | undefined) => (n?.data as { satelliteOf?: string } | undefined)?.satelliteOf;
-  const isSatellite = (id: string) => nodeById.has(satelliteOf(nodeById.get(id)) ?? ''); // anchor not shown → laid out as a root
+  const isSatellite = (id: string) => nodeById.has(satelliteOf(nodeById.get(id)) ?? ''); // anchor not shown → a root
+  const notTree = (e: Edge) => isSatellite(e.target) || isSatellite(e.source) || (e.data as { layout?: string } | undefined)?.layout === 'none'; // cert cluster links
   for (const e of edges) {
-    if (isSatellite(e.target)) continue;
+    if (notTree(e)) continue;
     if (!children.has(e.source)) children.set(e.source, []);
     children.get(e.source)!.push(e.target);
     hasParent.add(e.target);
@@ -148,12 +149,12 @@ export function applyCenteredLayout(nodes: Node[], edges: Edge[], metrics: Layou
 
   for (const n of nodes) {
     const anchor = nodeById.get(satelliteOf(n) ?? '');
-    if (anchor?.position) n.position = { x: anchor.position.x + NODE_W + SATELLITE_GAP, y: anchor.position.y };
+    if (anchor?.position) n.position = { x: anchor.position.x + ((n.data as { satelliteSide?: string }).satelliteSide === 'left' ? -1 : 1) * (NODE_W + SATELLITE_GAP), y: anchor.position.y };
   }
 
   // Align edge handles top/bottom for a clean vertical flow; bus edges learn where the bus is.
   for (const edge of edges) {
-    if (isSatellite(edge.target)) { edge.sourceHandle = 'right'; edge.targetHandle = 'left'; continue; } // lot 2: beside, not below
+    if (notTree(edge)) continue; // the cert cluster's links keep their own handles (beside, not below)
     edge.sourceHandle = 'bottom';
     edge.targetHandle = 'top';
     if (edge.type === 'masterBusEdge') edge.data = { ...(edge.data ?? {}), busCenterY: metrics.busCenterY };
@@ -258,7 +259,7 @@ export async function buildCanvasFromApi(
   const result = viewMode === 'global'
     ? buildGlobalView(traefikInstances, domains, services, showInternet)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
-  if (certManager) { result.nodes.push(certManagerNode(certManager, certClusterAnchor(result.nodes)), caNode(certManager.directory)); result.edges.push(caEdge()); } // UI-3b + lot 2: cd-certs beside Internet (or the outer Master), its CA beyond, the outgoing link
+  if (certManager) { const c = certCluster(result.nodes, domains, certManager); result.nodes.push(...c.nodes); result.edges.push(...c.edges); } // cd-certs → Internet → CA, + « provides » links
 
   // Lot 1: heights injected (defaults, or measured ones from the caller in Lot 2); row = tallest node of the layer.
   applyCenteredLayout(result.nodes, result.edges, layoutMetrics(rowHeights ?? rowHeightsFrom(result.nodes, nodeLayer, DEFAULT_ROW_HEIGHTS)));

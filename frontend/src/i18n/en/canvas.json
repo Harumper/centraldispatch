@@ -175,7 +175,9 @@
       "central": "Key held by CentralDispatch (central, encrypted)",
       "isolated": "Key isolated (Master via acme.json, or Dispatcher)",
       "handover": "Termination handover in progress",
-      "failing": "Renewal failing"
+      "failing": "Renewal failing",
+      "acmeWire": "cd-certs → Internet → CA: ACME issuance (DNS-01), outgoing",
+      "provides": "cd-certs provides the certificates (Master in files mode, Dispatchers in central custody)"
     },
     "node": {
       "role": "certificate issuer",

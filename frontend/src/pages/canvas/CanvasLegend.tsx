@@ -33,6 +33,9 @@ const CERT_LAYER: Array<{ key: string; swatch: string }> = [
   { key: 'isolated', swatch: 'bg-purple-500/30 border border-purple-400' },
   { key: 'handover', swatch: 'bg-cyan-500/30 border border-cyan-400' },
   { key: 'failing', swatch: 'bg-red-500/30 border border-red-400' },
+  // cd-certs' links: its ACME wire out through Internet to the CA, and « provides the certificates » to its consumers
+  { key: 'acmeWire', swatch: 'h-0 rounded-none border-t-2 border-dotted border-cyan-400' },
+  { key: 'provides', swatch: 'h-0 rounded-none border-t-2 border-dashed border-cyan-400' },
 ];
 
 export default function CanvasLegend({ open, onClose, certLayer = false }: Props) {

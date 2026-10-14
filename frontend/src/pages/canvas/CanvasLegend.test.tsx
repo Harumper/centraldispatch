@@ -34,5 +34,6 @@ describe('CanvasLegend', () => {
     rerender(<ReactFlowProvider><CanvasLegend open onClose={() => {}} certLayer /></ReactFlowProvider>);
     expect(screen.getByTestId('legend-cert-layer')).toHaveTextContent('canvas:certLayer.legend.central');
     expect(screen.getByTestId('legend-cert-layer')).toHaveTextContent('canvas:certLayer.legend.isolated');
+    for (const k of ['acmeWire', 'provides']) expect(screen.getByTestId('legend-cert-layer')).toHaveTextContent(`canvas:certLayer.legend.${k}`); // cd-certs' links
   });
 });

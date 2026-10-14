@@ -211,16 +211,35 @@ describe('UI-3a — the cert layer\'s fields reach the domain block', () => {
 
 describe('UI-3b — the cert-manager node (cert layer)', () => {
   const cm = { alive: true, active: true, drift: false, failing: 0, pendingJobs: 0, masterTlsSource: 'CD_FILES', directory: 'https://acme-v02.api.letsencrypt.org/directory' };
-  it('absent without the layer; with it: RIGHT BESIDE the Internet node (top row), the CA beyond — its ONLY link goes OUT, to its CA (lot 2)', async () => {
+  it('absent without the layer; with it: cd-certs RIGHT of Internet, the CA LEFT of it — the ACME wire goes cd-certs → Internet → CA', async () => {
     expect((await buildCanvasFromApi([master, directDispatcher], [domain], [], null, 'global', true)).nodes.some(n => n.id === 'cert-manager')).toBe(false);
     const { nodes, edges } = await buildCanvasFromApi([master, directDispatcher], [domain], [], null, 'global', true, undefined, cm);
     const node = nodes.find(n => n.id === 'cert-manager')!;
     const internet = nodes.find(n => n.type === 'internetNode')!;
     const ca = nodes.find(n => n.id === 'cert-ca')!;
     expect([node.type, nodeLayer(node), node.position.y]).toEqual(['certManagerNode', 0, ROW_Y[0]]);
-    expect(node.position).toEqual({ x: internet.position.x + NODE_W + 80, y: internet.position.y }); // adjacent, not floating after the tree
-    expect(ca.position).toEqual({ x: node.position.x + NODE_W + 80, y: node.position.y }); // the CA beyond, outward
-    expect(edges.filter(e => e.source === 'cert-manager' || e.target === 'cert-manager').map(e => [e.source, e.target])).toEqual([['cert-manager', 'cert-ca']]); // nothing comes in
+    expect(node.position).toEqual({ x: internet.position.x + NODE_W + 80, y: internet.position.y });
+    expect(ca.position).toEqual({ x: internet.position.x - NODE_W - 80, y: internet.position.y }); // beyond the boundary, outward
+    const acme = edges.filter(e => (e.data as { certLink?: string } | undefined)?.certLink === 'acme').map(e => [e.source, e.sourceHandle, e.target, e.targetHandle]);
+    expect(acme).toEqual([['cert-manager', 'left', internet.id, 'right'], [internet.id, 'left', 'cert-ca', 'right']]);
+    expect(edges.some(e => e.source === 'cert-manager' && e.target === 'cert-ca')).toBe(false); // no isolated cd-certs → CA link any more
+    expect(edges.filter(e => e.target === 'cert-manager')).toEqual([]); // nothing ever comes IN
+  });
+  it('« provides the certificates »: dashed, OUT of cd-certs, to the Master in files mode and the Dispatchers in central custody — never the reverse, never through the Master', async () => {
+    const central = { ...domain, id: 'd2', name: 'b.example.net', traefikId: 'js', tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'CENTRAL' } as unknown as Domain;
+    const isolated = { ...domain, id: 'd3', name: 'c.example.net', traefikId: 'pp', tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'ISOLATED' } as unknown as Domain;
+    const provides = async (source: string | null) => (await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain, central, isolated], [], null, 'global', true, undefined, { ...cm, masterTlsSource: source }))
+      .edges.filter(e => (e.data as { certLink?: string } | undefined)?.certLink === 'provides');
+    const files = await provides('CD_FILES');
+    expect(files.map(e => [e.source, e.target])).toEqual([['cert-manager', 'traefik-m'], ['cert-manager', 'traefik-js']]);
+    expect(files.every(e => String((e.style as { strokeDasharray?: string }).strokeDasharray).length > 0 && (e.markerEnd as { type: string }).type === 'arrowclosed')).toBe(true);
+    expect((await provides('TRAEFIK_ACME')).map(e => e.target)).toEqual(['traefik-js']); // the Master issues itself: not provisioned
+  });
+  it('the cluster\'s links never move the topology (not tree edges)', async () => {
+    const without = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true);
+    const withCm = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true, undefined, cm);
+    const pos = (ns: typeof without.nodes) => Object.fromEntries(ns.filter(n => !['cert-manager', 'cert-ca'].includes(n.id)).map(n => [n.id, n.position]));
+    expect(pos(withCm.nodes)).toEqual(pos(without.nodes));
   });
   it('no Internet node: anchored beside the outer edge — the rightmost Master, on its row, nothing of the topology moved', async () => {
     const m2 = { ...master, id: 'm2', name: 'master-2' } as typeof master;
@@ -233,22 +252,15 @@ describe('UI-3b — the cert-manager node (cert layer)', () => {
     const node = withCm.nodes.find(n => n.id === 'cert-manager')!;
     expect(node.position).toEqual({ x: outer.position.x + NODE_W + 80, y: outer.position.y });
     expect(Math.max(...masters.map(n => n.position.x))).toBeLessThan(node.position.x); // nothing of the master row to its right
+    const ca = withCm.nodes.find(n => n.id === 'cert-ca')!;
+    expect(ca.position).toEqual({ x: node.position.x + NODE_W + 80, y: node.position.y }); // no Internet: the CA right beside, linked directly
+    expect(withCm.edges.find(e => e.id === 'edge-cert-ca')).toMatchObject({ source: 'cert-manager', target: 'cert-ca', sourceHandle: 'right', targetHandle: 'left' });
   });
   it('anchor not shown (e.g. a filtered view): cd-certs falls back to a root of its own — never stuck at the origin', () => {
     const nodes = [certManagerNode(cm, 'internet-main'), caNode(cm.directory)];
     applyCenteredLayout(nodes, [caEdge()]);
     expect(nodes[0].position.y).toBe(ROW_Y[0]);
     expect(nodes[1].position).toEqual({ x: nodes[0].position.x + NODE_W + 80, y: nodes[0].position.y });
-  });
-  it('lot 2 — the CA is a satellite: beside cd-certs (same row, to its right), outgoing arrow right → left; the topology does not move', async () => {
-    const without = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true);
-    const withCm = await buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [domain], [], null, 'global', true, undefined, cm);
-    const pos = (ns: typeof without.nodes) => Object.fromEntries(ns.filter(n => !['cert-manager', 'cert-ca'].includes(n.id)).map(n => [n.id, n.position]));
-    expect(pos(withCm.nodes)).toEqual(pos(without.nodes));
-    const cmNode = withCm.nodes.find(n => n.id === 'cert-manager')!; const ca = withCm.nodes.find(n => n.id === 'cert-ca')!;
-    expect([ca.type, ca.position.y, ca.position.x]).toEqual(['caNode', cmNode.position.y, cmNode.position.x + NODE_W + 80]);
-    const link = withCm.edges.find(e => e.id === 'edge-cert-ca')!;
-    expect([link.source, link.target, link.sourceHandle, link.targetHandle, (link.markerEnd as { type: string }).type]).toEqual(['cert-manager', 'cert-ca', 'right', 'left', 'arrowclosed']);
   });
   it('the domain block carries its instance (the path finds the terminating node)', async () => {
     const { nodes } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'global', true);

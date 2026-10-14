@@ -175,7 +175,9 @@
       "central": "Clé chez CentralDispatch (centralisée, chiffrée)",
       "isolated": "Clé isolée (Master via acme.json, ou Dispatcher)",
       "handover": "Bascule de terminaison en cours",
-      "failing": "Renouvellement en échec"
+      "failing": "Renouvellement en échec",
+      "acmeWire": "cd-certs → Internet → CA : émission ACME (DNS-01), sortante",
+      "provides": "cd-certs fournit les certificats (Master en mode fichiers, Dispatchers en custody centrale)"
     },
     "node": {
       "role": "émetteur des certificats",

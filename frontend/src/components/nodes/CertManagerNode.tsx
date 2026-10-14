@@ -21,6 +21,7 @@ function CertManagerNode({ data, selected }: NodeProps<CertManagerNodeData>) {
     <div className={clsx('rounded-lg border-2 border-dashed transition-all w-60 px-4 py-3', STATE_CLASS[state], selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900')} data-testid="cert-manager-node" data-state={state}>
       <Handle type="source" position={Position.Bottom} id="bottom" className="w-3 h-3 border-2 border-gray-800 bg-cyan-500" isConnectable={false} />
       <Handle type="source" position={Position.Right} id="right" className="w-3 h-3 border-2 border-gray-800 bg-cyan-500" isConnectable={false} />
+      <Handle type="source" position={Position.Left} id="left" className="w-3 h-3 border-2 border-gray-800 bg-cyan-500" isConnectable={false} />
       <div className="flex items-center gap-2 mb-2">
         <ShieldCheckIcon className="h-5 w-5 text-cyan-400 flex-shrink-0" />
         <span className="font-semibold text-white text-sm truncate">cd-certs</span>
