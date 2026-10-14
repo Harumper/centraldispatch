@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Vue transit TLS, lot T1 — the pure path: every case the generated config produces today (V-maintenant). */
 import { describe, it, expect } from 'vitest';
-import { transitPath, type TransitDomain, type TransitInstance, type TransitService, type CertInfo } from './transitPath';
+import { transitPath, axisBGaps, type TransitDomain, type TransitInstance, type TransitService, type CertInfo } from './transitPath';
 import type { Domain, Service, TraefikInstance } from '../types/models';
 
 const master: TransitInstance = { id: 'm', name: 'master', parentId: null };
@@ -79,8 +79,12 @@ describe('transitPath — the last hop (edge → backend)', () => {
   it('https without the flag: 🔒✔ verified (Traefik\'s default) — on a public name', () => {
     expect(last(service({ backends: [backend('nas.example.net', 'https')] }))).toEqual({ state: 'verified', notes: [] });
   });
-  it('https without the flag on an IP: verified against the system roots — no public chain names an IP: likely fails (axis B)', () => {
-    expect(last(service({ backends: [backend('10.0.0.5', 'https')] }))).toEqual({ state: 'verified', notes: ['verifyLikelyFails'] });
+  it('https without the flag on an IP: 🔒❓ unverifiable — verified against the system roots, no public chain names an IP: likely fails (axis B)', () => {
+    expect(last(service({ backends: [backend('10.0.0.5', 'https')] }))).toEqual({ state: 'unverifiable', notes: [] });
+    expect(last(service({ backends: [backend('fd00::5', 'https')] })).state).toBe('unverifiable');
+  });
+  it('🔒❓ stays distinct from 🔒⚠: the flag wins (it is what Traefik does: no verification at all)', () => {
+    expect(last(service({ insecureSkipVerify: true, backends: [backend('10.0.0.5', 'https')] })).state).toBe('unverified');
   });
   it('https + insecureSkipVerify: 🔒⚠ encrypted, NOT verified (the axis B hole)', () => {
     expect(last(service({ insecureSkipVerify: true, backends: [backend('10.0.0.5', 'https')] }))).toEqual({ state: 'unverified', notes: [] });
@@ -97,19 +101,31 @@ describe('transitPath — the last hop (edge → backend)', () => {
   });
   it('one path per backend of a load-balanced service, the edge part shared', () => {
     const paths = transitPath(domain(), [service({ backends: [backend('10.0.0.5'), backend('10.0.0.6', 'https')] })], [master, disp], files).paths;
-    expect(paths.map((p) => [p.nodes.slice(-1)[0].name, states(p).slice(-1)[0]])).toEqual([['10.0.0.5:8080', 'clear'], ['10.0.0.6:8080', 'verified']]);
+    expect(paths.map((p) => [p.nodes.slice(-1)[0].name, states(p).slice(-1)[0]])).toEqual([['10.0.0.5:8080', 'clear'], ['10.0.0.6:8080', 'unverifiable']]);
   });
 });
 
 describe('transitPath — TCP, UDP and the edges of the model', () => {
-  it('TCP with TLS: HostSNI passthrough end to end — the BACKEND terminates with its own certificate', () => {
-    const [p] = transitPath(domain(), [service({ routes: [{ domainId: 'dom', type: 'TCP', tlsEnabled: true, serviceUrl: 'db.lan:5432' }] })], [master, disp], files).paths;
-    expect([p.routeType, kinds(p), states(p)]).toEqual(['TCP', ['internet', 'dispatcher', 'backend'], ['passthrough', 'passthrough']]);
-    expect([p.nodes[2].terminates, p.segments[1].notes]).toEqual([true, ['backendTerminates']]);
+  // TCP is served by the instance that PUBLISHES its ports (a Master, or a Dispatcher without a parent).
+  const masterTcp: TransitInstance = { ...master, entryPoints: [{ routingMode: 'HTTP' }, { routingMode: 'TCP_PASSTHROUGH' }] };
+  const tcp = (tlsEnabled: boolean, serviceUrl: string) => service({ routes: [{ domainId: 'dom', type: 'TCP', tlsEnabled, serviceUrl }] });
+  it('TCP with TLS on a published instance: HostSNI passthrough end to end — the BACKEND terminates with its own certificate', () => {
+    const [p] = transitPath(domain({ traefikId: 'm' }), [tcp(true, 'db.lan:5432')], [masterTcp], files).paths;
+    expect([p.routeType, kinds(p), states(p)]).toEqual(['TCP', ['internet', 'master', 'backend'], ['passthrough', 'passthrough']]);
+    expect([p.nodes[1].terminates, p.nodes[2].terminates, p.segments[1].notes]).toEqual([false, true, ['backendTerminates']]);
   });
   it('TCP without TLS: raw TCP, clear as far as CD can tell', () => {
-    const [p] = transitPath(domain(), [service({ routes: [{ domainId: 'dom', type: 'TCP', tlsEnabled: false, serviceUrl: 'mqtt.lan:1883' }] })], [master, disp], files).paths;
+    const [p] = transitPath(domain({ traefikId: 'm' }), [tcp(false, 'mqtt.lan:1883')], [masterTcp], files).paths;
     expect(p.segments.map((s) => [s.state, s.notes])).toEqual([['clear', ['rawTcp']], ['clear', ['rawTcp']]]);
+  });
+  it('TCP on an internal Dispatcher: NOT reachable from the Internet (it publishes no port, the Master relays no TCP) — said, not drawn', () => {
+    const [p] = transitPath(domain(), [tcp(true, 'db.lan:5432')], [master, disp], files).paths;
+    expect([p.unsupported, p.nodes]).toEqual(['tcpNotExposed', []]);
+  });
+  it('TCP on an instance without a TCP_PASSTHROUGH entry point: the generator emits no router — said; entry points unknown: not judged', () => {
+    const noTcp: TransitInstance = { ...master, entryPoints: [{ routingMode: 'HTTP' }, { routingMode: 'HTTPS' }] };
+    expect(transitPath(domain({ traefikId: 'm' }), [tcp(true, 'db.lan:5432')], [noTcp], files).paths[0].unsupported).toBe('tcpNoEntryPoint');
+    expect(transitPath(domain({ traefikId: 'm' }), [tcp(true, 'db.lan:5432')], [master], files).paths[0].unsupported).toBeUndefined();
   });
   it('UDP: no TLS model — listed, not drawn; a service without backend: the edge part only, flagged', () => {
     const r = transitPath(domain(), [service({ id: 'u', routes: [{ domainId: 'dom', type: 'UDP' }] }), service({ id: 'n', backends: [] })], [master, disp], files);
@@ -125,5 +141,25 @@ describe('transitPath — fed by the app\'s models', () => {
   it('Domain, Service[] and TraefikInstance[] pass as they are (type-checked: no mapping layer for T2)', () => {
     const fit = (d: Domain, s: Service[], i: TraefikInstance[]) => transitPath(d, s, i, files);
     expect(fit(domain() as Domain, [], [master, disp] as TraefikInstance[]).paths).toEqual([]);
+  });
+});
+
+describe('axisBGaps — what the view highlights (the axis B hole)', () => {
+  it('🔒⚠, 🔒❓ and every 🔓 after a node ended TLS; nothing before termination, nothing verified', () => {
+    const [masterEnds] = transitPath(domain(), [service()], [master, disp], files).paths; // ✔ 🔓 🔓
+    expect(axisBGaps(masterEnds)).toEqual([1, 2]);
+    const [passthroughVerified] = transitPath(domain({ tlsTerminationActive: 'DISPATCHER' }), [service({ backends: [backend('nas.example.net', 'https')] })], [master, disp], files).paths; // ⇢ ⇢ ✔
+    expect(axisBGaps(passthroughVerified)).toEqual([]);
+    const [unverified] = transitPath(domain({ tlsTerminationActive: 'DISPATCHER' }), [service({ insecureSkipVerify: true, backends: [backend('nas.example.net', 'https')] })], [master, disp], files).paths;
+    expect(axisBGaps(unverified)).toEqual([2]);
+    const [ip] = transitPath(domain({ tlsTerminationActive: 'DISPATCHER' }), [service({ backends: [backend('10.0.0.5', 'https')] })], [master, disp], files).paths;
+    expect(axisBGaps(ip)).toEqual([2]);
+  });
+  it('raw TCP is clear but no TLS was ever ended: not an axis B gap; a VPN tunnel is not one either', () => {
+    const masterTcp: TransitInstance = { ...master, entryPoints: [{ routingMode: 'TCP_PASSTHROUGH' }] };
+    const [raw] = transitPath(domain({ traefikId: 'm' }), [service({ routes: [{ domainId: 'dom', type: 'TCP', tlsEnabled: false, serviceUrl: 'x:1' }] })], [masterTcp], files).paths;
+    expect(axisBGaps(raw)).toEqual([]);
+    const [vpn] = transitPath(domain({ tlsTerminationActive: 'DISPATCHER' }), [service({ backends: [backend('100.64.0.2', 'http', { meshNodeId: 'n' })] })], [master, disp], files).paths;
+    expect(axisBGaps(vpn)).toEqual([]);
   });
 });

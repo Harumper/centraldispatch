@@ -9,17 +9,22 @@
  *    terminates; the TCP stream straight to the Dispatcher's :443 in passthrough — the WAF is BYPASSED then;
  *  - Dispatcher → backend: per junction `protocol` (http = clear, https = encrypted) and per service
  *    `insecureSkipVerify` (default false: Traefik verifies against the system roots, name from the URL);
- *  - TCP routes: `HostSNI` passthrough to the backend when `tlsEnabled` (the backend ends TLS), raw TCP otherwise;
+ *  - TCP routes: `HostSNI` passthrough to the backend when `tlsEnabled` (the backend ends TLS), raw TCP otherwise —
+ *    on an instance that PUBLISHES its ports: an internal Dispatcher publishes none (portBindings.ts:38) and the
+ *    Master relays only HTTP and the domain's :443 passthrough, so its TCP routes are not reachable from the
+ *    Internet; an instance without a TCP_PASSTHROUGH entry point gets no TCP router at all (tcpUdpRouteGenerator.ts:67);
  *  - the endpoint: local network, or remote through the VPN (`meshNodeId`), with a cert agent (Pro) or not.
  * Honest about the limit: « verified » means a public chain valid for that name; a LAN IP backend with a
  * self-signed certificate can only be « unverified » (or fail) today — what axis B will fix.
  */
 
-/** 🔒✔ verified · 🔒⚠ unverified · 🔓 clear · ⇢ passthrough · 🛡 tunnel (VPN). */
-export type SegmentState = 'verified' | 'unverified' | 'clear' | 'passthrough' | 'tunnel';
+/**
+ * 🔒✔ verified · 🔒⚠ unverified (insecureSkipVerify) · 🔒❓ unverifiable (verified, but the host is an IP: no
+ * public chain names it — likely fails) · 🔓 clear · ⇢ passthrough · 🛡 tunnel (VPN).
+ */
+export type SegmentState = 'verified' | 'unverified' | 'unverifiable' | 'clear' | 'passthrough' | 'tunnel';
 export type SegmentNote =
   | 'internalNetwork' // Master → WAF → Dispatcher, plain HTTP inside the Docker network
-  | 'verifyLikelyFails' // https verified against the system roots, but the host is an IP: no public chain names it
   | 'viaTunnel' // https over the VPN tunnel (encrypted twice)
   | 'backendTerminates' // TCP passthrough: the backend ends TLS with its own certificate
   | 'rawTcp'; // TCP without TLS: whatever the application does itself is not visible here
@@ -51,8 +56,11 @@ export interface TransitPath {
   segments: TransitSegment[];
   /** The Dispatcher carries a WAF, but the stream goes past it (passthrough). */
   wafBypassed: boolean;
-  /** No path drawn: a UDP route (no TLS model here), or a service without a backend. */
-  unsupported?: 'UDP' | 'noBackend';
+  /**
+   * No (full) path: a UDP route (no TLS model here), a service without a backend (the edge part only), a TCP
+   * route on an internal Dispatcher (not reachable from the Internet), or on an instance without a TCP entry point.
+   */
+  unsupported?: 'UDP' | 'noBackend' | 'tcpNotExposed' | 'tcpNoEntryPoint';
 }
 
 export interface TransitResult { handover: boolean; paths: TransitPath[]; reason?: 'noInstance' }
@@ -62,7 +70,11 @@ export interface TransitDomain {
   id: string; name: string; traefikId?: string | null; certMode?: string | null;
   tlsTermination?: string | null; tlsTerminationActive?: string | null; dispatcherCustody?: string | null;
 }
-export interface TransitInstance { id: string; name: string; parentId?: string | null; wafEnabled?: boolean | null; wafContainerName?: string | null }
+export interface TransitInstance {
+  id: string; name: string; parentId?: string | null; wafEnabled?: boolean | null; wafContainerName?: string | null;
+  /** Known → a TCP route needs a TCP_PASSTHROUGH one; absent → not judged. */
+  entryPoints?: Array<{ routingMode: string }> | null;
+}
 export interface TransitBackendJunction { backendId: string; port: number; protocol: string; backend?: { id: string; name: string; host: string; meshNodeId?: string | null } }
 export interface TransitService {
   id: string; name: string; insecureSkipVerify?: boolean; backends?: TransitBackendJunction[];
@@ -131,8 +143,7 @@ function backendSegment(j: TransitBackendJunction, service: TransitService): Tra
   if (j.protocol.toLowerCase() !== 'https') return vpn ? seg('tunnel') : seg('clear');
   const notes: SegmentNote[] = vpn ? ['viaTunnel'] : [];
   if (service.insecureSkipVerify) return seg('unverified', ...notes);
-  if (j.backend && isIpHost(j.backend.host)) notes.push('verifyLikelyFails');
-  return seg('verified', ...notes);
+  return seg(j.backend && isIpHost(j.backend.host) ? 'unverifiable' : 'verified', ...notes);
 }
 
 function httpPaths(domain: TransitDomain, service: TransitService, owner: TransitInstance, master: TransitInstance | null, info: CertInfo): TransitPath[] {
@@ -144,13 +155,16 @@ function httpPaths(domain: TransitDomain, service: TransitService, owner: Transi
   return junctions.map((j) => ({ ...base, nodes: [...edge.nodes, backendNode(j, info)], segments: [...edge.segments, backendSegment(j, service)] }));
 }
 
-/** TCP: HostSNI passthrough to the backend when TLS is on (the backend terminates), raw TCP otherwise. */
+/** TCP: HostSNI passthrough to the backend when TLS is on (the backend terminates), raw TCP otherwise — on a published instance only. */
 function tcpPath(service: TransitService, owner: TransitInstance, tlsEnabled: boolean, target: string): TransitPath {
+  const base = { serviceId: service.id, serviceName: service.name, routeType: 'TCP' as const, wafBypassed: false };
+  if (owner.parentId) return { ...base, nodes: [], segments: [], unsupported: 'tcpNotExposed' };
+  if (owner.entryPoints && !owner.entryPoints.some((e) => e.routingMode === 'TCP_PASSTHROUGH')) return { ...base, nodes: [], segments: [], unsupported: 'tcpNoEntryPoint' };
   const end: TransitNode = { kind: 'backend', id: null, name: target, terminates: tlsEnabled, endpoint: { location: 'lan', agent: false } };
   const hop = tlsEnabled ? seg('passthrough', 'backendTerminates') : seg('clear', 'rawTcp');
   return {
-    serviceId: service.id, serviceName: service.name, routeType: 'TCP', wafBypassed: false,
-    nodes: [{ kind: 'internet', id: null, name: 'Internet', terminates: false }, instanceNode(owner.parentId ? 'dispatcher' : 'master', owner), end],
+    ...base,
+    nodes: [{ kind: 'internet', id: null, name: 'Internet', terminates: false }, instanceNode('master', owner), end],
     segments: [hop, hop],
   };
 }
@@ -170,4 +184,19 @@ export function transitPath(domain: TransitDomain, services: readonly TransitSer
     else paths.push(...httpPaths(domain, service, owner, master, info));
   }
   return { handover, paths };
+}
+
+/**
+ * Vue transit, lot T2 — the segments that make the axis B hole visible (what to prioritise): encrypted but
+ * not verified (🔒⚠), verification likely failing (🔒❓), and clear text AFTER TLS was ended (🔓 once a node
+ * terminated — inside the Docker network or to the backend). Indexes into `path.segments`.
+ */
+export function axisBGaps(path: TransitPath): number[] {
+  const gaps: number[] = [];
+  let terminated = false;
+  path.segments.forEach((s, i) => {
+    if (path.nodes[i]?.terminates) terminated = true;
+    if (s.state === 'unverified' || s.state === 'unverifiable' || (terminated && s.state === 'clear')) gaps.push(i);
+  });
+  return gaps;
 }
