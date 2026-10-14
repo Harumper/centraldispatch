@@ -92,21 +92,12 @@
   },
   "actions": {
     "label": "Actions",
-    "recheck": "Re-vérifier les certificats servis",
     "renew": "Renouveler maintenant",
     "blocked": {
       "down": "Le cert-manager (cd-certs) ne répond pas : aucune émission ne partirait.",
       "inert": "Le cert-manager est inerte (émetteur coupé) : il n'émet rien.",
       "isolated": "Clé isolée chez le consommateur : il renouvelle lui-même."
     }
-  },
-  "check": {
-    "running": "Vérification…",
-    "done_one": "{{count}} domaine vérifié",
-    "done_other": "{{count}} domaines vérifiés",
-    "failed": "La vérification a échoué",
-    "result_one": "{{count}} domaine vérifié, {{ok}} OK",
-    "result_other": "{{count}} domaines vérifiés, {{ok}} OK"
   },
   "jobs": {
     "queued": "{{kind}} : demandé au cert-manager",

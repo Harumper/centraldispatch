@@ -24,7 +24,7 @@ jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermis
 jest.unstable_mockModule('../src/services/certManager/certManagerContainer.js', () => ({ recreateCertManager: async () => ({}), certManagerContainerInfo: async () => ({ image: 'cd/api:1.4.2', imageId: 'sha256:abc', state: 'running', status: 'Up 3 hours' }) }));
 let sweepGate: (() => void) | null = null;
 const sweep = jest.fn(async () => { await new Promise<void>((r) => { sweepGate = r; }); return { checked: 3, statuses: { 'a.fr': 'OK', 'b.fr': 'OK', 'c.fr': 'EXPIRING' }, notified: ['c.fr'] }; });
-jest.unstable_mockModule('../src/services/scheduler/certSweep.js', () => ({ runCertSweep: sweep }));
+jest.unstable_mockModule('../src/services/scheduler/certSweep.js', () => ({ runCertSweep: sweep, runRecordedCertSweep: sweep })); // lot 2: the « run now » records its finish time
 const issued: unknown[] = [];
 jest.unstable_mockModule('../src/services/certSocle/certIssuance.js', () => ({ issueAndStore: async (req: unknown) => { issued.push(req); return { id: 'x' }; } }));
 

@@ -13,7 +13,7 @@ import {
 } from './notificationService.js';
 import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
-import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runCertSweep } from './scheduler/certSweep.js';
+import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runRecordedCertSweep } from './scheduler/certSweep.js';
 import { applyCertRenewalSchedule, stopCertRenewal, startFilesModeAlert } from './scheduler/certRenewalTask.js';
 import { engineLocal } from './certManager/role.js';
 import { startCertFollower, stopCertFollower } from './certManager/certFollower.js';
@@ -246,8 +246,8 @@ export async function getSchedulerStatus(): Promise<SchedulerStatus> {
 }
 
 /** Manually trigger the split-DNS surveillance run (same as the scheduled one). */
-export async function triggerCertCheck(): Promise<Awaited<ReturnType<typeof runCertSweep>>> {
-  return runCertSweep();
+export async function triggerCertCheck(): Promise<Awaited<ReturnType<typeof runRecordedCertSweep>>> {
+  return runRecordedCertSweep();
 }
 
 export async function triggerLocalDnsCheck(): Promise<Awaited<ReturnType<typeof runLocalDnsMonitor>>> {

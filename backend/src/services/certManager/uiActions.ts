@@ -5,7 +5,7 @@
  *  - nothing is queued for a cert-manager that is down or inert (no job « into the void »);
  *  - the certificate check (the daily probe sweep, run by the API) runs once at a time.
  */
-import { runCertSweep } from '../scheduler/certSweep.js';
+import { runRecordedCertSweep } from '../scheduler/certSweep.js';
 import { certManagerState } from './certJobs.js';
 
 export class ActionRefused extends Error {
@@ -23,7 +23,7 @@ let checking: Promise<unknown> | null = null;
 /** Lot UI-2a — re-run the certificate check now (the same sweep as the scheduled one); one at a time. */
 export async function recheckCertificates() {
   if (checking) throw new ActionRefused('CHECK_RUNNING', 'a certificate check is already running');
-  const run = runCertSweep(); // what schedulerService.triggerCertCheck runs
+  const run = runRecordedCertSweep(); // what the schedule and schedulerService.triggerCertCheck run (the sweep + its finish time)
   checking = run;
   try { return await run; } finally { checking = null; }
 }

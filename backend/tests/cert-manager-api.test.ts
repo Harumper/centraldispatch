@@ -13,7 +13,7 @@ jest.unstable_mockModule('node-cron', () => ({ default: { schedule: (expr: strin
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ getSettings: async () => ({ autoBackupEnabled: false, autoBackupSchedule: '0 3 * * *' }), onSettingsChange: () => {}, resolveTraefikImage: async () => 'traefik:test' }));
 jest.unstable_mockModule('../src/services/containerUpdateService.js', () => ({ scanForUpdates: async () => [], getUpdateConfig: async () => ({ enabled: false }), cleanupOldLogs: async () => 0 }));
 jest.unstable_mockModule('../src/services/scheduler/localDnsMonitor.js', () => ({ applyLocalDnsMonitorSchedule: () => {}, stopLocalDnsMonitor: () => {}, isLocalDnsMonitorRunning: () => false, runLocalDnsMonitor: async () => {} }));
-jest.unstable_mockModule('../src/services/scheduler/certSweep.js', () => ({ applyCertSweepSchedule: () => {}, stopCertSweep: () => {}, isCertSweepRunning: () => false, runCertSweep: async () => {} }));
+jest.unstable_mockModule('../src/services/scheduler/certSweep.js', () => ({ applyCertSweepSchedule: () => {}, stopCertSweep: () => {}, isCertSweepRunning: () => false, runCertSweep: async () => {}, runRecordedCertSweep: async () => {} }));
 
 const db = { certs: [] as Array<{ consumerId: string | null; updatedAt: Date }>, settings: { masterTlsSource: 'TRAEFIK_ACME' }, beatAt: new Date() as Date | null };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {

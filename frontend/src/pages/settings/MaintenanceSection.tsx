@@ -10,6 +10,7 @@ import {
 import type { AxiosError, AxiosResponse } from 'axios';
 import type { AppSettings } from '../../types/models';
 import { emptyForm, pickGroupFields, ALL_GROUPS, type FormState, type MaintGroup } from './maintenanceFields';
+import CertSweepNow from './CertSweepNow';
 
 const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-3 py-2 text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500';
 
@@ -156,6 +157,8 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
             onChange={(e) => update('certExpiryWarnDays', parseInt(e.target.value) || 14)}
             className={inputClass} />
         </Field>
+        {/* Certificates top refonte lot 2: « run now » lives next to the sweep's schedule */}
+        <CertSweepNow lastRunAt={settings?.certCheckLastRunAt} />
       </Section>
       )}
 

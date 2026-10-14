@@ -1246,6 +1246,8 @@ model AppSettings {
   certCheckEnabled      Boolean   @default(true)
   certCheckSchedule     String    @default("0 5 * * *")
   certExpiryWarnDays    Int       @default(14)
+  /// Certificates top refonte lot 2: when the last sweep (scheduled or « run now ») FINISHED — shown in Surveillance.
+  certCheckLastRunAt    DateTime?
 
   // -------------------------------------------------------------------
   // Backup / Snapshot

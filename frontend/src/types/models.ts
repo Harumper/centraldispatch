@@ -437,6 +437,8 @@ export interface AppSettings {
   localDnsCheckSchedule: string;
   /** Canvas Lot 4: TLS certificate sweep. */
   certCheckEnabled: boolean;
+  /** Certificates top refonte lot 2: when the last certificate sweep finished (null: never). */
+  certCheckLastRunAt?: string | null;
   certCheckSchedule: string;
   certExpiryWarnDays: number;
   // Maintenance

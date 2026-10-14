@@ -14,7 +14,6 @@ import { DataViewHeader, ListPage } from '../../components/DataView';
 import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
 import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
 import { ownerLabel } from './ownerLabel';
-import CertActions from './CertActions';
 import FailingBanner from './FailingBanner';
 import RenewButton from './RenewButton';
 
@@ -55,7 +54,6 @@ export default function Certificates() {
           </Link>} />
       <div className="space-y-6 min-w-0">
       <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
-      <CertActions />
       <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t('filters.label')}>
         <div className="relative flex-1 min-w-[12rem] max-w-md">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted pointer-events-none" />

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, beforeEach } from 'vitest';
-import { formatDate, formatDateTime, formatTime } from './formatDate';
+import { formatDate, formatDateTime, formatTime, formatAgo } from './formatDate';
 import i18n from '../i18n';
 
 describe('formatDate', () => {
@@ -58,5 +58,17 @@ describe('formatTime', () => {
     const expected = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     expect(formatTime('2026-07-02T18:51:30Z')).toBe(expected);
     expect(formatTime('2026-07-02T18:51:30Z')).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+});
+
+describe('formatAgo (certificates top refonte lot 2)', () => {
+  const now = new Date('2026-10-14T12:00:00Z');
+  it('the largest unit that fits, in the interface language; nothing → a dash', async () => {
+    await i18n.changeLanguage('en');
+    expect([formatAgo('2026-10-14T11:59:30Z', now), formatAgo('2026-10-14T11:45:00Z', now), formatAgo('2026-10-14T09:00:00Z', now), formatAgo('2026-10-12T12:00:00Z', now)])
+      .toEqual(['30 seconds ago', '15 minutes ago', '3 hours ago', '2 days ago']);
+    await i18n.changeLanguage('fr');
+    expect(formatAgo('2026-10-14T09:00:00Z', now)).toBe('il y a 3 heures');
+    expect([formatAgo(null, now), formatAgo('not a date', now)].every((v) => v === formatDateTime(null))).toBe(true);
   });
 });

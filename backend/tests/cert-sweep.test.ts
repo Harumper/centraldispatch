@@ -10,6 +10,7 @@ import type { CertProbe } from '../src/services/certificates/tlsProbe.js';
 
 type Row = { id: string; name: string; certificateType: string; traefikId: string | null; certCheckStatus: string | null; routes: Array<{ subdomain: string; enabled: boolean }>; [k: string]: unknown };
 let rows: Row[] = [];
+const settingsUpdate = jest.fn(async (_a: { where: { id: string }; data: Record<string, unknown> }) => ({}));
 const update = jest.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => { const r = rows.find(x => x.id === where.id)!; Object.assign(r, data); return r; });
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   domain: {
@@ -17,14 +18,14 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
       rows.filter(r => r.certificateType === where.certificateType && r.traefikId !== null).map(r => ({ id: r.id, name: r.name, certCheckStatus: r.certCheckStatus, routes: r.routes.filter(x => x.enabled).map(x => ({ subdomain: x.subdomain })) })),
     update,
   },
-  appSettings: { findUnique: async () => ({ certExpiryWarnDays: 14 }) },
+  appSettings: { findUnique: async () => ({ certExpiryWarnDays: 14 }), update: settingsUpdate },
 } }));
 const expiring = jest.fn(async () => ({}));
 const defaultServed = jest.fn(async () => ({}));
 jest.unstable_mockModule('../src/services/notificationService.js', () => ({ notifyCertificateExpiring: expiring, notifyCertificateDefaultServed: defaultServed }));
 jest.unstable_mockModule('node-cron', () => ({ default: { schedule: () => ({ stop: () => {} }), validate: () => true } }));
 
-const { runCertSweep, classifyCert, hostForDomain } = await import('../src/services/scheduler/certSweep.js');
+const { runCertSweep, runRecordedCertSweep, classifyCert, hostForDomain } = await import('../src/services/scheduler/certSweep.js');
 
 const NOW = new Date('2026-09-30T05:00:00Z');
 const le = (hostname: string, days: number): CertProbe => ({ ok: true, hostname, subject: hostname, issuer: "Let's Encrypt", validFrom: '2026-08-01T00:00:00Z', validTo: new Date(NOW.getTime() + days * 86_400_000).toISOString(), daysRemaining: days, sans: [hostname] });
@@ -86,5 +87,26 @@ describe('runCertSweep', () => {
     const run = await runCertSweep(deps());
     expect(run.statuses['ok.example.test']).toBe('ERROR');
     expect(rows.find(r => r.id === 'd1')!.certError).toBe('boom');
+  });
+});
+
+describe('runRecordedCertSweep (certificates top refonte lot 2)', () => {
+  beforeEach(() => { settingsUpdate.mockReset().mockResolvedValue({}); });
+  it('runs the sweep as is, then records WHEN it finished on the settings row', async () => {
+    rows.splice(0, rows.length, row('d1', 'a.example.net'));
+    probes['a.example.net'] = async () => le('a.example.net', 60);
+    const run = await runRecordedCertSweep(deps());
+    expect(run.statuses).toEqual({ 'a.example.net': 'OK' });
+    expect(settingsUpdate).toHaveBeenCalledWith({ where: { id: 'default' }, data: { certCheckLastRunAt: NOW } });
+  });
+  it('a failure to record is logged, never a failed sweep; a sweep that throws records nothing', async () => {
+    rows.splice(0, rows.length, row('d1', 'a.example.net'));
+    settingsUpdate.mockRejectedValueOnce(new Error('db down'));
+    const err = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(runRecordedCertSweep(deps())).resolves.toMatchObject({ checked: 1 });
+    settingsUpdate.mockClear();
+    await expect(runRecordedCertSweep({ ...deps(), warnDays: async () => { throw new Error('settings unreadable'); } })).rejects.toThrow('settings unreadable');
+    expect(settingsUpdate).not.toHaveBeenCalled();
+    err.mockRestore();
   });
 });

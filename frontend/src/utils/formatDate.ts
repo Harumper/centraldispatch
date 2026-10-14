@@ -50,3 +50,18 @@ export function formatDateTime(iso: string | Date | null | undefined): string {
   if (Number.isNaN(d.getTime())) return DASH;
   return d.toLocaleString(currentLocale());
 }
+
+/**
+ * Certificates top refonte lot 2 — « 3 hours ago » / « il y a 3 heures » in the interface language (Intl,
+ * no translation keys): the largest unit that fits, seconds to days.
+ */
+export function formatAgo(iso: string | Date | null | undefined, now: Date = new Date()): string {
+  if (!iso) return DASH;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return DASH;
+  const seconds = Math.round((d.getTime() - now.getTime()) / 1000);
+  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [['day', 86_400], ['hour', 3_600], ['minute', 60]];
+  const rtf = new Intl.RelativeTimeFormat(currentLocale(), { numeric: 'auto' });
+  for (const [unit, size] of units) if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  return rtf.format(seconds, 'second');
+}

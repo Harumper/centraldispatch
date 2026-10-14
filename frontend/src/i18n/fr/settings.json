@@ -383,7 +383,18 @@
       "desc": "Sonde le certificat réellement servi par chaque domaine Let's Encrypt : expiration, certificat par défaut (auto-signé) de Traefik quand aucun n'a été obtenu, CA de staging. Affiché sur le canvas et le tableau de bord ; notifie une fois par transition (événements Certificats).",
       "scheduleHint": "Défaut : tous les jours à 5 h.",
       "warnDays": "Alerter quand l'expiration est sous (jours)",
-      "warnDaysHint": "Let's Encrypt renouvelle à 30 jours de l'échéance ; 14 laisse le temps de réagir si le renouvellement échoue en boucle."
+      "warnDaysHint": "Let's Encrypt renouvelle à 30 jours de l'échéance ; 14 laisse le temps de réagir si le renouvellement échoue en boucle.",
+      "sweep": {
+        "run": "Lancer le balayage maintenant",
+        "running": "Balayage en cours…",
+        "last": "Dernier balayage : {{date}} ({{ago}})",
+        "never": "Aucun balayage encore",
+        "done_one": "{{count}} domaine vérifié",
+        "done_other": "{{count}} domaines vérifiés",
+        "failed": "Le balayage a échoué",
+        "result_one": "{{count}} domaine vérifié, {{ok}} OK",
+        "result_other": "{{count}} domaines vérifiés, {{ok}} OK"
+      }
     },
     "logs": {
       "title": "Rétention des journaux",

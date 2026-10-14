@@ -92,21 +92,12 @@
   },
   "actions": {
     "label": "Actions",
-    "recheck": "Re-check the served certificates",
     "renew": "Renew now",
     "blocked": {
       "down": "The cert-manager (cd-certs) is not responding: nothing would be issued.",
       "inert": "The cert-manager is inert (issuer off): it issues nothing.",
       "isolated": "Key isolated on the consumer: it renews itself."
     }
-  },
-  "check": {
-    "running": "Checking…",
-    "done_one": "{{count}} domain checked",
-    "done_other": "{{count}} domains checked",
-    "failed": "The check failed",
-    "result_one": "{{count}} domain checked, {{ok}} OK",
-    "result_other": "{{count}} domains checked, {{ok}} OK"
   },
   "jobs": {
     "queued": "{{kind}}: requested from the cert-manager",

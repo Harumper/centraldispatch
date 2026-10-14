@@ -383,7 +383,18 @@
       "desc": "Probes the certificate really served by each Let's Encrypt domain: expiry, Traefik's default (self-signed) certificate when none was obtained, staging CA. Shown on the canvas and the dashboard; notifies once per transition (Certificate events).",
       "scheduleHint": "Default: daily at 5 AM.",
       "warnDays": "Warn when expiring within (days)",
-      "warnDaysHint": "Let's Encrypt renews at 30 days left; 14 leaves time to react if renewal keeps failing."
+      "warnDaysHint": "Let's Encrypt renews at 30 days left; 14 leaves time to react if renewal keeps failing.",
+      "sweep": {
+        "run": "Run the sweep now",
+        "running": "Sweeping…",
+        "last": "Last sweep: {{date}} ({{ago}})",
+        "never": "No sweep yet",
+        "done_one": "{{count}} domain checked",
+        "done_other": "{{count}} domains checked",
+        "failed": "The sweep failed",
+        "result_one": "{{count}} domain checked, {{ok}} OK",
+        "result_other": "{{count}} domains checked, {{ok}} OK"
+      }
     },
     "logs": {
       "title": "Log retention",

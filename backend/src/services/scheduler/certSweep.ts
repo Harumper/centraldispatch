@@ -74,6 +74,18 @@ export async function runCertSweep(deps: CertSweepDeps = defaultCertSweepDeps): 
   return run;
 }
 
+/**
+ * Certificates top refonte lot 2 — the sweep, then WHEN it finished (AppSettings.certCheckLastRunAt, shown in
+ * Settings → Certificates → Surveillance). The probe sweep itself (runCertSweep) is untouched; a sweep that
+ * throws records nothing; a failure to record is logged, never turned into a failed sweep.
+ */
+export async function runRecordedCertSweep(deps: CertSweepDeps = defaultCertSweepDeps): Promise<CertSweepRun> {
+  const run = await runCertSweep(deps);
+  await prisma.appSettings.update({ where: { id: 'default' }, data: { certCheckLastRunAt: deps.now() } })
+    .catch((err: Error) => console.error('[CertSweep] last-run time not recorded:', err.message));
+  return run;
+}
+
 async function sweepOne(d: SweepDomain, warnDays: number, deps: CertSweepDeps, run: CertSweepRun): Promise<void> {
   const host = hostForDomain(d);
   let probe: CertProbe;
@@ -113,7 +125,7 @@ export function applyCertSweepSchedule(s: { certCheckEnabled: boolean; certCheck
   stopCertSweep();
   if (want.enabled && cron.validate(want.cron)) {
     task = cron.schedule(want.cron, async () => {
-      try { await runCertSweep(); } catch (error) { console.error('[Scheduler] Certificate sweep error:', error instanceof Error ? error.message : String(error)); }
+      try { await runRecordedCertSweep(); } catch (error) { console.error('[Scheduler] Certificate sweep error:', error instanceof Error ? error.message : String(error)); }
     });
     console.log(`Scheduler: Certificate sweep scheduled (${want.cron})`);
   } else {

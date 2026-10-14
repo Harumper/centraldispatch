@@ -82,6 +82,13 @@ describe('Certificates (lot UI-1)', () => {
     expect(new Set(history)).toEqual(new Set(['/certificates/c1']));
     b.unmount();
   });
+  it('certificates top refonte lot 2: no « Re-check » on the inventory any more (it moved to Settings → Certificates → Surveillance)', async () => {
+    api.inventory.mockResolvedValue([]);
+    renderIt();
+    await screen.findByTestId('cert-inventory-empty');
+    expect(screen.queryByTestId('cert-recheck')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Re-check|Issue the missing/ })).toBeNull();
+  });
   it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
     api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);
     renderIt();
