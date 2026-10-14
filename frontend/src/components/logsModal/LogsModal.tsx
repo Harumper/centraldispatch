@@ -196,7 +196,7 @@ export default function LogsModal({ instance, onClose }: LogsModalProps) {
   // --- Render ---
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-900 rounded-xl w-full max-w-7xl h-[90vh] border border-gray-700 flex flex-col shadow-2xl">
+      <div className="bg-surface-primary rounded-xl w-full max-w-7xl h-[90vh] border border-border flex flex-col shadow-2xl">
         <LogToolbar
           instanceName={instance.name}
           containerName={instance.containerName}

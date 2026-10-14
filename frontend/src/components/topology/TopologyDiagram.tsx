@@ -12,11 +12,11 @@ import InternetPlanet from '../InternetPlanet';
 export type TopologyVariant = 'master' | 'dispatchers';
 
 function Box({ className, children, testId }: { className: string; children: ReactNode; testId?: string }) {
-  return <div className={`rounded-lg border-2 px-3 py-2 text-xs font-semibold text-white flex items-center gap-2 ${className}`} data-testid={testId}>{children}</div>;
+  return <div className={`rounded-lg border-2 px-3 py-2 text-xs font-semibold text-content-primary flex items-center gap-2 ${className}`} data-testid={testId}>{children}</div>;
 }
 const Link = () => <div className="mx-auto h-4 w-px bg-gray-500" aria-hidden="true" />;
 function Domain({ name }: { name: string }) {
-  return <Box className="border-gray-700 bg-gray-800/40 font-normal" testId="diagram-domain"><GlobeAltIcon className="h-4 w-4 text-green-400" /> {name}</Box>;
+  return <Box className="border-border bg-surface-secondary/40 font-normal" testId="diagram-domain"><GlobeAltIcon className="h-4 w-4 text-green-400" /> {name}</Box>;
 }
 
 export default function TopologyDiagram({ variant }: { variant: TopologyVariant }) {

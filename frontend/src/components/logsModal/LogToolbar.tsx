@@ -54,25 +54,25 @@ export default function LogToolbar({
 }: LogToolbarProps) {
   const { t } = useTranslation(['containers', 'common']);
   return (
-    <div className="flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800/50">
+    <div className="flex items-center justify-between p-4 border-b border-border bg-surface-secondary/50">
       <div className="flex items-center gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-content-primary flex items-center gap-2">
             {instanceName}
             <span className={`text-xs px-2 py-0.5 rounded-full ${
               instanceStatus === 'RUNNING'
                 ? 'bg-success-bg text-green-400'
-                : 'bg-neutral-bg text-gray-400'
+                : 'bg-neutral-bg text-content-secondary'
             }`}>
               {instanceStatus}
             </span>
           </h2>
-          <p className="text-xs text-gray-500 font-mono">{containerName}</p>
+          <p className="text-xs text-content-muted font-mono">{containerName}</p>
         </div>
 
         {/* Stats */}
         <div className="flex items-center gap-3 text-xs">
-          <span className="text-gray-400">{t('containers:logs.linesCount', { count: stats.total })}</span>
+          <span className="text-content-secondary">{t('containers:logs.linesCount', { count: stats.total })}</span>
           {stats.errors > 0 && (
             <span className="text-red-400">{t('containers:logs.errorsCount', { count: stats.errors })}</span>
           )}
@@ -85,19 +85,19 @@ export default function LogToolbar({
       <div className="flex items-center gap-2">
         {/* Search */}
         <div className="relative">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t('containers:logs.searchShortcut')}
-            className="pl-9 pr-3 py-1.5 w-48 bg-gray-800 border border-gray-600 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-64 transition-all"
+            className="pl-9 pr-3 py-1.5 w-48 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-content-primary placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-64 transition-all"
           />
           {searchQuery && (
             <button
               onClick={() => onSearchChange('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary"
             >
               <XMarkIcon className="h-4 w-4" />
             </button>
@@ -109,7 +109,7 @@ export default function LogToolbar({
           <select
             value={filter}
             onChange={(e) => onFilterChange(e.target.value as LogFilter)}
-            className="appearance-none pl-8 pr-8 py-1.5 bg-gray-800 border border-gray-600 rounded-lg text-sm text-white focus:outline-none focus:border-primary-500"
+            className="appearance-none pl-8 pr-8 py-1.5 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500"
           >
             <option value="all">{t('common:all')}</option>
             <option value="stdout">Stdout</option>
@@ -117,10 +117,10 @@ export default function LogToolbar({
             <option value="error">{t('containers:logs.errorsFilter')}</option>
             <option value="warn">{t('containers:logs.warningsFilter')}</option>
           </select>
-          <FunnelIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+          <FunnelIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted pointer-events-none" />
         </div>
 
-        <div className="w-px h-6 bg-gray-700" />
+        <div className="w-px h-6 bg-surface-tertiary" />
 
         {/* Stream toggle */}
         <button
@@ -128,7 +128,7 @@ export default function LogToolbar({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
             isStreaming
               ? 'bg-success-bg text-green-400 hover:bg-green-500/30'
-              : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+              : 'bg-surface-tertiary text-content-secondary hover:bg-border-secondary'
           }`}
           title={isStreaming ? t('containers:logs.pauseStream') : t('containers:logs.resumeStream')}
         >
@@ -148,7 +148,7 @@ export default function LogToolbar({
         {/* Refresh */}
         <button
           onClick={onReload}
-          className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
+          className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-border-secondary hover:text-content-primary transition-colors"
           title={t('containers:logs.reload')}
         >
           <ArrowPathIcon className="h-4 w-4" />
@@ -157,7 +157,7 @@ export default function LogToolbar({
         {/* Copy */}
         <button
           onClick={onCopy}
-          className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
+          className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-border-secondary hover:text-content-primary transition-colors"
           title={t('containers:logs.copy')}
         >
           <DocumentDuplicateIcon className="h-4 w-4" />
@@ -166,7 +166,7 @@ export default function LogToolbar({
         {/* Download */}
         <button
           onClick={onDownload}
-          className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
+          className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-border-secondary hover:text-content-primary transition-colors"
           title={t('containers:logs.download')}
         >
           <ArrowDownTrayIcon className="h-4 w-4" />
@@ -175,18 +175,18 @@ export default function LogToolbar({
         {/* Clear */}
         <button
           onClick={onClear}
-          className="p-2 bg-gray-700 text-gray-400 rounded-lg hover:bg-gray-600 hover:text-white transition-colors"
+          className="p-2 bg-surface-tertiary text-content-secondary rounded-lg hover:bg-border-secondary hover:text-content-primary transition-colors"
           title={t('containers:logs.clear')}
         >
           <TrashIcon className="h-4 w-4" />
         </button>
 
-        <div className="w-px h-6 bg-gray-700" />
+        <div className="w-px h-6 bg-surface-tertiary" />
 
         {/* Close */}
         <button
           onClick={onClose}
-          className="p-2 text-gray-400 hover:text-white transition-colors"
+          className="p-2 text-content-secondary hover:text-content-primary transition-colors"
           title={t('containers:logs.closeEsc')}
         >
           <XMarkIcon className="h-5 w-5" />

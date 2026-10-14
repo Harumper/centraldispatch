@@ -120,13 +120,13 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
         type="button"
         disabled={disabled}
         onClick={() => { setOpen((o) => !o); setQuery(''); }}
-        className="w-full flex items-center justify-between px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500 disabled:opacity-50"
+        className="w-full flex items-center justify-between px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500 disabled:opacity-50"
       >
         {selected ? (
           <span className="flex items-center gap-2 min-w-0">
             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${selected.reachable ? 'bg-green-400' : 'bg-red-400'}`} />
             <span className="truncate">{selected.name}</span>
-            <span className="text-xs text-gray-400 font-mono truncate">({selected.host})</span>
+            <span className="text-xs text-content-secondary font-mono truncate">({selected.host})</span>
           </span>
         ) : value.host ? (
           <span className="flex items-center gap-2 min-w-0">
@@ -137,24 +137,24 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
             </span>
           </span>
         ) : (
-          <span className="text-gray-400">{t('input.placeholder', 'Choisir un backend ou saisir une adresse…')}</span>
+          <span className="text-content-secondary">{t('input.placeholder', 'Choisir un backend ou saisir une adresse…')}</span>
         )}
-        <ChevronDownIcon className="h-4 w-4 text-gray-400 flex-shrink-0" />
+        <ChevronDownIcon className="h-4 w-4 text-content-secondary flex-shrink-0" />
       </button>
 
       {/* Open — search + suggestions + create rows */}
       {open && (
-        <div className="absolute z-30 mt-1 w-full bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-h-96 overflow-hidden flex flex-col">
-          <div className="p-2 border-b border-gray-700">
+        <div className="absolute z-30 mt-1 w-full bg-surface-secondary border border-border rounded-lg shadow-xl max-h-96 overflow-hidden flex flex-col">
+          <div className="p-2 border-b border-border">
             <div className="relative">
-              <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+              <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={t('input.searchPlaceholder', 'Nom d’un backend, ou IP / hôte (ex. 10.0.20.5)')}
-                className="w-full pl-8 pr-2 py-1.5 bg-gray-900 border border-gray-700 rounded text-white text-sm focus:outline-none focus:border-primary-500"
+                className="w-full pl-8 pr-2 py-1.5 bg-surface-primary border border-border rounded text-content-primary text-sm focus:outline-none focus:border-primary-500"
                 // eslint-disable-next-line jsx-a11y/no-autofocus -- popover opened by user action, focus is expected
                 autoFocus
               />
@@ -168,46 +168,46 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
                 key={b.id}
                 type="button"
                 onClick={() => pickManaged(b)}
-                className={`w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-700 text-left ${b.id === value.backendId ? 'bg-primary-500/10' : ''}`}
+                className={`w-full flex items-center gap-3 px-3 py-2 hover:bg-surface-tertiary text-left ${b.id === value.backendId ? 'bg-primary-500/10' : ''}`}
               >
                 <span className={`w-2 h-2 rounded-full flex-shrink-0 ${b.reachable ? 'bg-green-400' : 'bg-red-400'}`} />
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm text-white truncate">{b.name}</span>
-                  <span className="block text-xs text-gray-400 font-mono truncate">{b.host}</span>
+                  <span className="block text-sm text-content-primary truncate">{b.name}</span>
+                  <span className="block text-xs text-content-secondary font-mono truncate">{b.host}</span>
                 </span>
                 {(b._count?.services || 0) > 0 && (
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700 text-neutral">{b._count?.services}</span>
+                  <span className="text-xs px-1.5 py-0.5 rounded bg-surface-tertiary text-neutral">{b._count?.services}</span>
                 )}
               </button>
             ))}
 
             {filtered.length === 0 && !canCreate && (
-              <p className="px-3 py-4 text-sm text-gray-400 text-center">{t('input.noBackends', 'Aucun backend enregistré')}</p>
+              <p className="px-3 py-4 text-sm text-content-secondary text-center">{t('input.noBackends', 'Aucun backend enregistré')}</p>
             )}
 
             {/* One-off / save-as-reusable for a typed address */}
             {canCreate && (
-              <div className="border-t border-gray-700">
+              <div className="border-t border-border">
                 <button
                   type="button"
                   onClick={() => chooseHost(q, false)}
-                  className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-gray-700 text-left"
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-surface-tertiary text-left"
                 >
                   <BoltIcon className="h-4 w-4 mt-0.5 flex-shrink-0 text-amber-400" />
                   <span className="min-w-0">
-                    <span className="block text-sm text-white">{t('input.chooseHost', 'Utiliser « {{host}} »', { host: q })}</span>
-                    <span className="block text-xs text-gray-400">{t('input.chooseHostHint', 'usage unique · non ajouté à votre liste')}</span>
+                    <span className="block text-sm text-content-primary">{t('input.chooseHost', 'Utiliser « {{host}} »', { host: q })}</span>
+                    <span className="block text-xs text-content-secondary">{t('input.chooseHostHint', 'usage unique · non ajouté à votre liste')}</span>
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => chooseHost(q, true)}
-                  className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-gray-700 text-left"
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-surface-tertiary text-left"
                 >
                   <PlusIcon className="h-4 w-4 mt-0.5 flex-shrink-0 text-link" />
                   <span className="min-w-0">
-                    <span className="block text-sm text-white">{t('input.saveReusable', '…et l’enregistrer comme backend réutilisable')}</span>
-                    <span className="block text-xs text-gray-400">{t('input.saveReusableHint', 'ajouté à votre liste de backends')}</span>
+                    <span className="block text-sm text-content-primary">{t('input.saveReusable', '…et l’enregistrer comme backend réutilisable')}</span>
+                    <span className="block text-xs text-content-secondary">{t('input.saveReusableHint', 'ajouté à votre liste de backends')}</span>
                   </span>
                 </button>
               </div>
@@ -218,7 +218,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
           <button
             type="button"
             onClick={openFullForm}
-            className="flex items-center justify-center gap-2 px-3 py-2.5 border-t border-gray-700 bg-primary-500/10 hover:bg-primary-500/20 text-sm font-medium text-link-hover hover:text-primary-200 transition-colors"
+            className="flex items-center justify-center gap-2 px-3 py-2.5 border-t border-border bg-primary-500/10 hover:bg-primary-500/20 text-sm font-medium text-link-hover hover:text-primary-200 transition-colors"
           >
             <PlusIcon className="h-4 w-4" />
             {t('input.createFull', 'Créer un backend (formulaire complet)')}
