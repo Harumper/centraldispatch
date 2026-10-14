@@ -25,7 +25,10 @@ describe('DnsCredentialsEntry', () => {
   it('the first three named (linked to their detail, inactive marked), the rest counted', async () => {
     creds.list = [cred('a'), cred('b', { provider: 'CLOUDFLARE', isActive: false }), cred('c'), cred('d')];
     renderIt();
-    expect(await screen.findByRole('link', { name: 'cred-a' })).toHaveAttribute('href', '/settings/certificates/dns-credentials/a');
+    // C5-bis: wait for the STATE (the count badge renders with the data) with a cheap query, then query the links
+    // once — a role query by name re-run at every poll overran the 1 s wait under load.
+    expect(await screen.findByTestId('dns-credentials-count')).toHaveTextContent('settings:dnsCredentials.count:4');
+    expect(screen.getByRole('link', { name: 'cred-a' })).toHaveAttribute('href', '/settings/certificates/dns-credentials/a');
     expect(screen.getByText('CLOUDFLARE')).toBeInTheDocument();
     expect(screen.getByText('settings:dnsCredentials.inactive')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'cred-d' })).toBeNull();

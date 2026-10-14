@@ -19,6 +19,16 @@ vi.mock('./vpnApi', () => ({ vpnApi: api }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><VpnSettingsSection /></QueryClientProvider>);
+/**
+ * C5-bis: the range field exists BEFORE the view is loaded; the view then seeds it. Waiting for the field only
+ * let a test clear it, then the seed land, then the typing append (« 10.88.0.0/1610.0.0.0/8 ») — under load.
+ * Wait for the seeded VALUE (the loaded state), never the bare element.
+ */
+const seededRange = async (value = base.cidr) => {
+  const input = await screen.findByLabelText('VPN address range');
+  await waitFor(() => expect(input).toHaveValue(value));
+  return input;
+};
 
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); });
 
@@ -40,7 +50,7 @@ describe('VpnSettingsSection', () => {
       { source: 'host', name: 'ens19', cidr: '10.0.42.0/24' }, { source: 'docker', name: 'proj_net', cidr: '10.0.0.0/16' },
     ] });
     renderIt();
-    const input = await screen.findByLabelText('VPN address range');
+    const input = await seededRange();
     await userEvent.clear(input); await userEvent.type(input, '10.0.0.0/8');
     await userEvent.click(screen.getByRole('button', { name: 'Check the range' }));
     const ko = await screen.findByTestId('vpn-preflight-ko');
@@ -66,7 +76,7 @@ describe('VpnSettingsSection', () => {
     api.get.mockResolvedValue(base);
     api.save.mockRejectedValue({ response: { data: { error: 'Invalid VPN range', preflight: { valid: false, problem: 'cgnat', conflicts: [], hostRoutesChecked: true } } } });
     renderIt();
-    const input = await screen.findByLabelText('VPN address range');
+    const input = await seededRange();
     await userEvent.clear(input); await userEvent.type(input, '100.96.0.0/16');
     await userEvent.click(screen.getByRole('button', { name: 'Activate the VPN' }));
     expect(await screen.findByTestId('vpn-preflight-ko')).toHaveTextContent('Tailscale');
@@ -75,7 +85,7 @@ describe('VpnSettingsSection', () => {
   it('remote backends exist: the range is FROZEN (disabled + why); changing the endpoint warns about them', async () => {
     api.get.mockResolvedValue({ ...base, initialized: true, publicHost: 'old.example.test', remoteBackendCount: 2, rangeLocked: true });
     renderIt();
-    const input = await screen.findByLabelText('VPN address range');
+    const input = await seededRange(); // the lock comes with the loaded view, like the value
     expect(input).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Check the range' })).toBeDisabled();
     expect(screen.getByTestId('vpn-range-locked')).toHaveTextContent('2 remote backends exist');
