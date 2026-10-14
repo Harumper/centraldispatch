@@ -15,7 +15,13 @@
     "addInstance": "Add Traefik Instance",
     "addInstanceDesc": "Create a new master or dispatcher instance",
     "addDomain": "Add Domain",
-    "addDomainDesc": "Register a new domain to manage"
+    "addDomainDesc": "Register a new domain to manage",
+    "addService": "Add Service",
+    "addServiceDesc": "Publish an application behind a domain",
+    "addBackend": "Add Backend",
+    "addBackendDesc": "Declare a target server (IP or hostname)",
+    "settings": "Settings",
+    "settingsDesc": "Certificates, DNS, access, monitoring and data"
   },
   "recentActivity": {
     "title": "Recent Activity",

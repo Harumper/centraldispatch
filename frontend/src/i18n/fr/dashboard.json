@@ -15,7 +15,13 @@
     "addInstance": "Ajouter une instance Traefik",
     "addInstanceDesc": "Créer une nouvelle instance maître ou répartiteur",
     "addDomain": "Ajouter un domaine",
-    "addDomainDesc": "Enregistrer un nouveau domaine à gérer"
+    "addDomainDesc": "Enregistrer un nouveau domaine à gérer",
+    "addService": "Ajouter un service",
+    "addServiceDesc": "Publier une application derrière un domaine",
+    "addBackend": "Ajouter un backend",
+    "addBackendDesc": "Déclarer un serveur cible (IP ou nom d’hôte)",
+    "settings": "Paramètres",
+    "settingsDesc": "Certificats, DNS, accès, supervision et données"
   },
   "recentActivity": {
     "title": "Activité récente",
