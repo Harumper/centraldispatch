@@ -32,7 +32,7 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
               {backends.map((backend, idx) => (
                 <div
                   key={backend.id || idx}
-                  className="flex items-center justify-between p-2 bg-gray-900/50 rounded text-xs"
+                  className="flex items-center justify-between p-2 bg-surface-primary/50 rounded text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span
@@ -41,7 +41,7 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
                         backend.healthy !== false && backend.backend?.reachable !== false ? 'bg-green-500' : 'bg-red-500'
                       )}
                     />
-                    <span className="text-white font-mono truncate" title={`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}>
+                    <span className="text-content-primary font-mono truncate" title={`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}>
                       {`${backend.protocol}://${backend.backend?.host || '?'}:${backend.port}`}
                     </span>
                   </div>
@@ -58,11 +58,11 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
       {/* Expanded: Routes/Subdomains list */}
       {isExpanded && hasRoutes && (
         <div className={clsx(
-          "border-t border-gray-700 bg-gray-800/50",
+          "border-t border-border bg-surface-secondary/50",
           !loadBalancer && "rounded-b-lg"
         )}>
           <div className="px-3 py-2">
-            <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 flex items-center gap-1">
+            <div className="text-xs text-content-muted uppercase tracking-wide mb-2 flex items-center gap-1">
               <GlobeAltIcon className="h-3 w-3" />
               Sous-domaines ({routes.length})
             </div>
@@ -70,7 +70,7 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
               {routes.map((route, idx) => (
                 <div
                   key={route.id || idx}
-                  className="flex items-center justify-between p-2 bg-gray-900/50 rounded text-xs group hover:bg-gray-900 transition-colors"
+                  className="flex items-center justify-between p-2 bg-surface-primary/50 rounded text-xs group hover:bg-surface-primary transition-colors"
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span
@@ -79,12 +79,12 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
                         route.enabled !== false ? 'bg-green-500' : 'bg-gray-500'
                       )}
                     />
-                    <span className="text-white font-mono truncate" title={getFullSubdomain(route)}>
+                    <span className="text-content-primary font-mono truncate" title={getFullSubdomain(route)}>
                       {getFullSubdomain(route)}
                     </span>
                   </div>
                   {route.pathPrefix && (
-                    <span className="text-gray-500 ml-2 flex-shrink-0">{route.pathPrefix}</span>
+                    <span className="text-content-muted ml-2 flex-shrink-0">{route.pathPrefix}</span>
                   )}
                 </div>
               ))}

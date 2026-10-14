@@ -21,7 +21,7 @@ function CaNode({ data }: NodeProps<{ directory: string | null }>) {
       <Handle type="target" position={Position.Right} id="right" className="opacity-0" isConnectable={false} />
       <div className="flex items-center gap-2 mb-1">
         <CloudIcon className="h-5 w-5 text-content-secondary flex-shrink-0" />
-        <span className="font-semibold text-white text-sm truncate">{t(`certLayer.ca.${kind}`)}</span>
+        <span className="font-semibold text-content-primary text-sm truncate">{t(`certLayer.ca.${kind}`)}</span>
       </div>
       {kind === 'other' && host && <p className="text-xs text-content-muted truncate">{host}</p>}
       <p className="text-xs text-content-muted">{t('certLayer.ca.how')}</p>

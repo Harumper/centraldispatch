@@ -52,7 +52,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
   const { t } = useTranslation('canvas');
   const [expanded, setExpanded] = useState<boolean>(false);
 
-  const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-green-500';
+  const handleClass = 'w-3 h-3 border-2 border-surface-secondary transition-all hover:scale-125 bg-green-500';
 
   // Get routes from domain data
   const routes = data.routes || [];
@@ -62,8 +62,8 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
     <div
       className={clsx(
         // The former SYNC_FAILED red border was dead state (the OVH sync was removed).
-        'rounded-lg border-2 transition-all border-gray-700 bg-gray-800/40',
-        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
+        'rounded-lg border-2 transition-all border-border bg-surface-secondary/40',
+        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary',
         'w-[240px]'
       )}
     >
@@ -78,7 +78,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center">
             <GlobeAltIcon className="h-5 w-5 text-green-400 mr-2" />
-            <span className="font-semibold text-white text-sm">{data.name}</span>
+            <span className="font-semibold text-content-primary text-sm">{data.name}</span>
           </div>
         </div>
 
@@ -105,7 +105,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
               e.stopPropagation();
               setExpanded(!expanded);
             }}
-            className="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white transition-colors py-1 px-2 rounded bg-gray-800/50 hover:bg-gray-700/50"
+            className="w-full flex items-center justify-between text-xs text-content-secondary hover:text-content-primary transition-colors py-1 px-2 rounded bg-surface-secondary/50 hover:bg-surface-tertiary/50"
           >
             <span>{routeCount} route{routeCount !== 1 ? 's' : ''}</span>
             {expanded ? (
@@ -126,12 +126,12 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
 
       {/* Expanded routes list */}
       {expanded && routes.length > 0 && (
-        <div className="border-t border-gray-700 px-2 py-2 max-h-[200px] overflow-y-auto">
+        <div className="border-t border-border px-2 py-2 max-h-[200px] overflow-y-auto">
           <div className="space-y-1">
             {routes.map((route, idx) => (
               <div
                 key={route.id || idx}
-                className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-gray-800/70 hover:bg-gray-700/70"
+                className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-surface-secondary/70 hover:bg-surface-tertiary/70"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   {route.enabled !== false ? (
@@ -139,7 +139,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
                   ) : (
                     <SignalSlashIcon className="h-3 w-3 text-red-400 flex-shrink-0" />
                   )}
-                  <span className="text-white truncate">
+                  <span className="text-content-primary truncate">
                     {route.subdomain === '@' ? '/' : route.subdomain}
                   </span>
                   {route.websocket && (
@@ -147,7 +147,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
                   )}
                 </div>
                 <div className="flex items-center gap-1 ml-2">
-                  <span className="text-gray-500 font-mono text-[10px] truncate max-w-[80px]">
+                  <span className="text-content-muted font-mono text-[10px] truncate max-w-[80px]">
                     {route.serviceUrl?.split(':').pop() || '80'}
                   </span>
                 </div>

@@ -18,22 +18,22 @@ function CertManagerNode({ data, selected }: NodeProps<CertManagerNodeData>) {
   const { t } = useTranslation('canvas');
   const state = !data.alive ? 'down' : data.active ? 'active' : 'inert';
   return (
-    <div className={clsx('rounded-lg border-2 border-dashed transition-all w-60 px-4 py-3', STATE_CLASS[state], selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900')} data-testid="cert-manager-node" data-state={state}>
-      <Handle type="source" position={Position.Bottom} id="bottom" className="w-3 h-3 border-2 border-gray-800 bg-cyan-500" isConnectable={false} />
-      <Handle type="source" position={Position.Right} id="right" className="w-3 h-3 border-2 border-gray-800 bg-cyan-500" isConnectable={false} />
-      <Handle type="source" position={Position.Left} id="left" className="w-3 h-3 border-2 border-gray-800 bg-cyan-500" isConnectable={false} />
+    <div className={clsx('rounded-lg border-2 border-dashed transition-all w-60 px-4 py-3', STATE_CLASS[state], selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary')} data-testid="cert-manager-node" data-state={state}>
+      <Handle type="source" position={Position.Bottom} id="bottom" className="w-3 h-3 border-2 border-surface-secondary bg-cyan-500" isConnectable={false} />
+      <Handle type="source" position={Position.Right} id="right" className="w-3 h-3 border-2 border-surface-secondary bg-cyan-500" isConnectable={false} />
+      <Handle type="source" position={Position.Left} id="left" className="w-3 h-3 border-2 border-surface-secondary bg-cyan-500" isConnectable={false} />
       <div className="flex items-center gap-2 mb-2">
         <ShieldCheckIcon className="h-5 w-5 text-cyan-400 flex-shrink-0" />
-        <span className="font-semibold text-white text-sm truncate">cd-certs</span>
+        <span className="font-semibold text-content-primary text-sm truncate">cd-certs</span>
         <span className="text-xs text-content-muted truncate">{t('certLayer.node.role')}</span>
       </div>
       <p className="text-xs text-content-muted mb-2" data-testid="cert-manager-internal">{t('certLayer.node.internal')}</p>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={clsx('text-xs px-2 py-0.5 rounded', state === 'active' ? 'bg-green-500/20 text-green-300' : state === 'inert' ? 'bg-yellow-500/20 text-yellow-300' : 'bg-red-500/20 text-red-300')} data-testid="cert-manager-state">
+        <span className={clsx('text-xs px-2 py-0.5 rounded', state === 'active' ? 'bg-success-bg text-success' : state === 'inert' ? 'bg-yellow-500/20 text-yellow-300' : 'bg-danger-bg text-danger')} data-testid="cert-manager-state">
           {t(`certLayer.node.${state}`)}
         </span>
         {data.drift && <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300">{t('certLayer.node.drift')}</span>}
-        {data.failing > 0 && <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">{t('certLayer.node.failing', { count: data.failing })}</span>}
+        {data.failing > 0 && <span className="text-xs px-2 py-0.5 rounded bg-danger-bg text-danger">{t('certLayer.node.failing', { count: data.failing })}</span>}
         {data.pendingJobs > 0 && <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t('certLayer.node.jobs', { count: data.pendingJobs })}</span>}
       </div>
       {/* T3 (domain view): this domain's terminating node issues its own certificate — no « provides » link */}

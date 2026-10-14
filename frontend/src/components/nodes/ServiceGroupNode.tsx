@@ -40,14 +40,14 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
   const offlineCount = totalServices - onlineCount;
 
   const handleClass =
-    'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-orange-500';
+    'w-3 h-3 border-2 border-surface-secondary transition-all hover:scale-125 bg-orange-500';
 
   return (
     <div
       className={clsx(
-        'rounded-lg border-2 transition-all bg-gray-800/90',
+        'rounded-lg border-2 transition-all bg-surface-secondary/90',
         offlineCount > 0 ? 'border-orange-500' : 'border-orange-400',
-        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900',
+        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary',
         'w-[240px]'
       )}
     >
@@ -62,7 +62,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center">
             <CubeIcon className="h-5 w-5 text-orange-400 mr-2" />
-            <span className="font-semibold text-white text-sm">
+            <span className="font-semibold text-content-primary text-sm">
               {data.name || 'Services'}
             </span>
           </div>
@@ -89,7 +89,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
             e.stopPropagation();
             setExpanded(!expanded);
           }}
-          className="w-full flex items-center justify-between text-xs text-gray-400 hover:text-white transition-colors py-1 px-2 rounded bg-gray-700/50 hover:bg-gray-600/50"
+          className="w-full flex items-center justify-between text-xs text-content-secondary hover:text-content-primary transition-colors py-1 px-2 rounded bg-surface-tertiary/50 hover:bg-border-secondary/50"
         >
           <span>{t('canvas:node.viewServices')}</span>
           {expanded ? (
@@ -102,12 +102,12 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
 
       {/* Expanded services list */}
       {expanded && (
-        <div className="border-t border-gray-700 px-2 py-2 max-h-[250px] overflow-y-auto">
+        <div className="border-t border-border px-2 py-2 max-h-[250px] overflow-y-auto">
           <div className="space-y-1">
             {services.map((service, idx) => (
               <div
                 key={service.id || idx}
-                className="flex items-center justify-between text-xs px-2 py-2 rounded bg-gray-700/70 hover:bg-gray-600/70"
+                className="flex items-center justify-between text-xs px-2 py-2 rounded bg-surface-tertiary/70 hover:bg-border-secondary/70"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   {service.status === 'ONLINE' ? (
@@ -116,17 +116,17 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
                     <SignalIcon className="h-3 w-3 text-red-400 flex-shrink-0" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-white truncate font-medium">
+                    <div className="text-content-primary truncate font-medium">
                       {service.name}
                     </div>
-                    <div className="text-gray-500 font-mono text-[10px] truncate">
+                    <div className="text-content-muted font-mono text-[10px] truncate">
                       {service.backends?.length ? `${service.backends[0].protocol}://${service.backends[0].backend?.host || '?'}:${service.backends[0].port}` : ''}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 ml-2">
                   {service.routes && service.routes.length > 0 && (
-                    <span className="text-gray-500 text-[10px]">
+                    <span className="text-content-muted text-[10px]">
                       {service.routes.length} route{service.routes.length > 1 ? 's' : ''}
                     </span>
                   )}

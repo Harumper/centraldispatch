@@ -38,7 +38,7 @@ export function ContainerActions({ selection, onRecreate, recreateDisabled = fal
         {canRecreate(selection) && onRecreate && (
           <Gate permission="traefik:deploy">
             <button type="button" onClick={() => onRecreate(selection)} disabled={recreateDisabled} title={t('containers:recreateHint')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:opacity-50 transition-colors">
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-warning-bg text-warning hover:bg-amber-500/30 disabled:opacity-50 transition-colors">
               <ArrowPathIcon className="h-3.5 w-3.5" />{t('containers:recreate')}
             </button>
           </Gate>

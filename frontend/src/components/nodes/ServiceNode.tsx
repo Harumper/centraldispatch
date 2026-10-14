@@ -67,7 +67,7 @@ const statusBorders: Record<ServiceStatus, string> = {
 function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
   const { t } = useTranslation('canvas');
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
-  const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-orange-500';
+  const handleClass = 'w-3 h-3 border-2 border-surface-secondary transition-all hover:scale-125 bg-orange-500';
 
   const routes = data.routes || [];
   const backends = data.backends || [];
@@ -101,7 +101,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
       className={clsx(
         'rounded-lg border-2 w-[240px] transition-all',
         hasDown ? 'border-red-500 bg-red-500/10' : (statusBorders[data.status] || 'border-gray-500 bg-gray-500/10'),
-        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
+        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary'
       )}
     >
       {/* 1 handle per side - orange for services */}
@@ -116,7 +116,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
             <ServerIcon className="h-5 w-5 text-orange-400" />
-            <span className="font-semibold text-white text-sm">{data.name}</span>
+            <span className="font-semibold text-content-primary text-sm">{data.name}</span>
             {getCertIcon()}
           </div>
           <div className="flex items-center gap-2">
@@ -127,13 +127,13 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
                   e.stopPropagation();
                   setIsExpanded(!isExpanded);
                 }}
-                className="p-0.5 hover:bg-gray-700 rounded transition-colors"
+                className="p-0.5 hover:bg-surface-tertiary rounded transition-colors"
                 title={isExpanded ? 'Reduire' : 'Developper'}
               >
                 {isExpanded ? (
-                  <ChevronUpIcon className="h-4 w-4 text-gray-400" />
+                  <ChevronUpIcon className="h-4 w-4 text-content-secondary" />
                 ) : (
-                  <ChevronDownIcon className="h-4 w-4 text-gray-400" />
+                  <ChevronDownIcon className="h-4 w-4 text-content-secondary" />
                 )}
               </button>
             )}
@@ -141,7 +141,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
         </div>
 
         {hasDown && (
-          <div className="mb-2 text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300 inline-flex items-center gap-1" data-testid="backend-unreachable"
+          <div className="mb-2 text-xs px-2 py-0.5 rounded bg-danger-bg text-danger inline-flex items-center gap-1" data-testid="backend-unreachable"
             title={down.map(b => `${b.host ?? '?'}: ${b.lastError ?? 'unreachable'}`).join('\n')}>
             <SignalSlashIcon className="h-3 w-3" />{down.length} backend{down.length > 1 ? 's' : ''} unreachable
           </div>
@@ -149,21 +149,21 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
         {/* Environment badge */}
         {data.environment && (
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-300">
+            <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-neutral">
               {data.environment}
             </span>
           </div>
         )}
 
         {/* Backend URL or Load Balancer info */}
-        <div className="text-xs text-gray-400 space-y-1">
+        <div className="text-xs text-content-secondary space-y-1">
           {data.loadBalancer ? (
             <>
               <div className="flex items-center gap-1.5">
                 <ScaleIcon className="h-3.5 w-3.5 text-purple-400" />
                 <span className="text-purple-300 font-medium">{t('canvas:node.loadBalancer')}</span>
               </div>
-              <div className="flex items-center gap-2 text-gray-500">
+              <div className="flex items-center gap-2 text-content-muted">
                 <span className="capitalize">{data.lbStrategy?.toLowerCase().replace('_', ' ') || 'round robin'}</span>
                 <span>•</span>
                 <span>{t('canvas:node.backendsCount', { count: data.backends?.length || 0 })}</span>
@@ -220,13 +220,13 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
             {data.tags.slice(0, 3).map((tag, idx) => (
               <span
                 key={idx}
-                className="text-xs px-1.5 py-0.5 bg-gray-700 rounded text-gray-400"
+                className="text-xs px-1.5 py-0.5 bg-surface-tertiary rounded text-content-secondary"
               >
                 {tag}
               </span>
             ))}
             {data.tags.length > 3 && (
-              <span className="text-xs text-gray-500">+{data.tags.length - 3}</span>
+              <span className="text-xs text-content-muted">+{data.tags.length - 3}</span>
             )}
           </div>
         )}

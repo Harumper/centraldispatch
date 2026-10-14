@@ -33,7 +33,7 @@ interface DomainBlockData {
   offlineCount: number;
 }
 
-const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-[#10b981]';
+const handleClass = 'w-3 h-3 border-2 border-surface-secondary transition-all hover:scale-125 bg-[#10b981]';
 
 function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
   const { t } = useTranslation('canvas');
@@ -41,7 +41,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
     <div
       className={clsx(
         'rounded-lg border-2 border-green-500 bg-green-500/10 transition-all w-[240px]',
-        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
+        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary'
       )}
     >
       <Handle type="source" position={Position.Top} id="top" className={handleClass} />
@@ -54,7 +54,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center min-w-0 flex-1">
             <GlobeAltIcon className="h-5 w-5 text-green-400 mr-2 flex-shrink-0" />
-            <span className="font-semibold text-white text-sm truncate">{data.name}</span>
+            <span className="font-semibold text-content-primary text-sm truncate">{data.name}</span>
           </div>
         </div>
 
@@ -76,7 +76,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-1.5">
             <span className="text-2xl font-bold text-green-400">{data.serviceCount}</span>
-            <span className="text-xs text-gray-400">services</span>
+            <span className="text-xs text-content-secondary">services</span>
           </div>
           <div className="flex items-center gap-3 text-xs">
             <span className="flex items-center gap-1">

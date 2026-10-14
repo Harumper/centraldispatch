@@ -19,7 +19,7 @@ export interface OverlayNodeData {
 }
 
 const TONE = { edge: 'border-amber-500 bg-amber-500/10', replica: 'border-purple-400 border-dashed bg-purple-500/10', standby: 'border-gray-400 border-dotted bg-gray-500/10', agent: 'border-emerald-500 bg-emerald-500/10' } as const;
-const BADGE = { ok: 'bg-green-500/20 text-green-300', warn: 'bg-yellow-500/20 text-yellow-300', bad: 'bg-red-500/20 text-red-300', info: 'bg-surface-tertiary text-content-secondary' } as const;
+const BADGE = { ok: 'bg-success-bg text-success', warn: 'bg-yellow-500/20 text-yellow-300', bad: 'bg-danger-bg text-danger', info: 'bg-surface-tertiary text-content-secondary' } as const;
 
 function OverlayNode({ data }: NodeProps<OverlayNodeData>) {
   return (
@@ -28,7 +28,7 @@ function OverlayNode({ data }: NodeProps<OverlayNodeData>) {
       <Handle type="source" position={Position.Bottom} id="bottom" className="opacity-0" isConnectable={false} />
       <Handle type="target" position={Position.Left} id="left" className="opacity-0" isConnectable={false} />
       <Handle type="source" position={Position.Right} id="right" className="opacity-0" isConnectable={false} />
-      <p className="font-semibold text-white text-sm truncate">{data.title}</p>
+      <p className="font-semibold text-content-primary text-sm truncate">{data.title}</p>
       {data.subtitle && <p className="text-xs text-content-muted truncate">{data.subtitle}</p>}
       {!!data.badges?.length && (
         <div className="flex flex-wrap gap-1 mt-2">{data.badges.map((b) => <span key={b.text} className={clsx('text-xs px-2 py-0.5 rounded', BADGE[b.tone])}>{b.text}</span>)}</div>

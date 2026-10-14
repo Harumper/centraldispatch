@@ -24,7 +24,7 @@ const levelColors: Record<WafLevel, string> = {
 };
 
 function WafNode({ data, selected }: NodeProps<WafNodeData>) {
-  const handleClass = 'w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-amber-500';
+  const handleClass = 'w-3 h-3 border-2 border-surface-secondary transition-all hover:scale-125 bg-amber-500';
   // Real state (docker inspect server-side, shared cache with the WAF pages): a stopped
   // or missing WAF must not look like a healthy one (mode/level are configuration only).
   const status = useWafStatus(data.dispatcherId);
@@ -38,7 +38,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
       className={clsx(
         'px-4 py-3 rounded-lg border-2 w-[240px] transition-all',
         degraded ? 'border-red-500 bg-red-500/10' : notDeployed ? 'border-gray-500 border-dashed bg-gray-500/10' : 'border-amber-500 bg-amber-500/10',
-        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900'
+        selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary'
       )}
     >
       {/* Handles */}
@@ -51,16 +51,16 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center">
           <ShieldCheckIcon className="h-5 w-5 text-amber-400 mr-2" />
-          <span className="font-semibold text-white">WAF</span>
+          <span className="font-semibold text-content-primary">WAF</span>
         </div>
         <div className={clsx('w-3 h-3 rounded-full', dot)} title={WAF_RUNTIME_LABEL[runtime]} data-testid="waf-dot" />
       </div>
-      <div className={clsx('text-xs mb-2', degraded ? 'text-red-300 font-medium' : notDeployed ? 'text-gray-400' : 'text-green-300')} data-testid="waf-runtime">
+      <div className={clsx('text-xs mb-2', degraded ? 'text-red-300 font-medium' : notDeployed ? 'text-content-secondary' : 'text-green-300')} data-testid="waf-runtime">
         {WAF_RUNTIME_LABEL[runtime]}
       </div>
 
       {/* Container name */}
-      <div className="text-xs text-gray-400 mb-2 font-mono truncate">
+      <div className="text-xs text-content-secondary mb-2 font-mono truncate">
         {data.containerName}
       </div>
 
@@ -70,19 +70,19 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
           className={clsx(
             'text-xs px-2 py-0.5 rounded',
             data.mode === 'BLOCK'
-              ? 'bg-red-500/20 text-red-300'
+              ? 'bg-danger-bg text-danger'
               : 'bg-yellow-500/20 text-yellow-300'
           )}
         >
           {data.mode}
         </span>
-        <span className={clsx('text-xs', levelColors[data.level] || 'text-gray-400')}>
+        <span className={clsx('text-xs', levelColors[data.level] || 'text-content-secondary')}>
           {data.level}
         </span>
       </div>
 
       {/* Dispatcher info */}
-      <div className="text-xs text-gray-500 mt-2">
+      <div className="text-xs text-content-muted mt-2">
         Protecting: {data.dispatcherName}
       </div>
     </div>

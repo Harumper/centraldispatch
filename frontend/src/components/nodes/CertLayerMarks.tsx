@@ -26,13 +26,13 @@ export default function CertLayerMarks({ domain }: { domain: DomainCertFields & 
         <ServerIcon className="h-3 w-3" />{t(`certLayer.terminates.${mark.terminates}`)}{/* T4: the only lock is the domain's own */}
       </span>
       {mark.handoverTo && (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300" data-testid="cert-handover"
+        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-info-bg text-info" data-testid="cert-handover"
           title={t('certLayer.handoverTitle', { wish: t(`certLayer.terminates.${mark.handoverTo}`), active: t(`certLayer.terminates.${mark.terminates}`) })}>
           <ArrowsRightLeftIcon className="h-3 w-3" />{t('certLayer.handover')}
         </span>
       )}
       {layer.failing.has(domain.id) && (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300" data-testid="cert-renewal-failing">
+        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-danger-bg text-danger" data-testid="cert-renewal-failing">
           <ExclamationTriangleIcon className="h-3 w-3" />{t('certLayer.renewalFailing')}
         </span>
       )}

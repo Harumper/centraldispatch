@@ -14,8 +14,8 @@ import { certLockTone, type CertLockTone } from '../../lib/certLock';
 import type { CertCheckStatus } from '../../types/models';
 
 const TONE: Record<CertLockTone, string> = {
-  ok: 'bg-green-500/20 text-green-300', warn: 'bg-amber-500/20 text-amber-300', bad: 'bg-red-500/20 text-red-300',
-  unknown: 'bg-gray-500/20 text-gray-300', none: 'bg-gray-500/10 text-gray-400',
+  ok: 'bg-success-bg text-success', warn: 'bg-warning-bg text-warning', bad: 'bg-danger-bg text-danger',
+  unknown: 'bg-neutral-bg text-neutral', none: 'bg-gray-500/10 text-content-secondary',
 };
 
 export default function DomainCertLock({ domain }: { domain: { id: string; certificateType?: string | null; certCheckStatus?: CertCheckStatus | null } }) {

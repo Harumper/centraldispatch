@@ -29,7 +29,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
 
   const tier = latencyTier(latency, isOnline);
   const style = TIER_STYLE[tier];
-  const handleClass = `w-3 h-3 border-2 border-gray-800 transition-all hover:scale-125 bg-emerald-500`;
+  const handleClass = `w-3 h-3 border-2 border-surface-secondary transition-all hover:scale-125 bg-emerald-500`;
 
   return (
     <div
@@ -38,7 +38,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
         isOnline
           ? 'border-emerald-500 bg-gradient-to-br from-emerald-900/30 to-emerald-950/50'
           : 'border-red-500 bg-gradient-to-br from-red-900/30 to-red-950/50',
-        selected && 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-gray-900'
+        selected && 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-surface-primary'
       )}
     >
       {/* Animated background pulse when online */}
@@ -62,14 +62,14 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
         <div className="flex items-center">
           <InternetPlanet tier={tier} />
           <div>
-            <span className="font-bold text-white text-lg">Internet</span>
-            <div className="text-xs text-gray-400">World Wide Web</div>
+            <span className="font-bold text-content-primary text-lg">Internet</span>
+            <div className="text-xs text-content-secondary">World Wide Web</div>
           </div>
         </div>
       </div>
 
       {/* Status indicator */}
-      <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-700/50">
+      <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
         <div className="flex items-center gap-2">
           {isOnline ? (
             <SignalIcon className="h-4 w-4 text-emerald-400" />
@@ -92,7 +92,7 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       </div>
 
       {/* Connection info */}
-      <div className="mt-2 text-xs text-gray-500">
+      <div className="mt-2 text-xs text-content-muted">
         {t('canvas:node.externalEntrypoint')}
       </div>
     </div>

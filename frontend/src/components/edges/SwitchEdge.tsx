@@ -154,11 +154,11 @@ function SwitchEdge({
               'w-12 h-6 rounded-full',
               'border-2 transition-all duration-300',
               'shadow-lg hover:shadow-xl',
-              'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900',
+              'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-primary',
               isTransitioning && 'cursor-wait',
               isEnabled
                 ? 'bg-emerald-500/20 border-emerald-500 focus:ring-emerald-500'
-                : 'bg-gray-700/50 border-gray-500 focus:ring-gray-500'
+                : 'bg-surface-tertiary/50 border-gray-500 focus:ring-gray-500'
             )}
             title={isEnabled ? 'Click to disconnect' : 'Click to connect'}
           >
@@ -183,7 +183,7 @@ function SwitchEdge({
             <span
               className={clsx(
                 'absolute text-[8px] font-bold transition-opacity duration-300',
-                isEnabled ? 'right-1.5 text-emerald-200' : 'left-1.5 text-gray-400'
+                isEnabled ? 'right-1.5 text-emerald-200' : 'left-1.5 text-content-secondary'
               )}
             >
               {isTransitioning ? '...' : isEnabled ? 'ON' : 'OFF'}
@@ -196,8 +196,8 @@ function SwitchEdge({
               className={clsx(
                 'absolute -bottom-5 left-1/2 -translate-x-1/2',
                 'text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap',
-                'bg-gray-800/90 border border-gray-700',
-                isEnabled ? 'text-gray-300' : 'text-gray-500'
+                'bg-surface-secondary/90 border border-border',
+                isEnabled ? 'text-neutral' : 'text-content-muted'
               )}
             >
               {data.label}
@@ -210,7 +210,7 @@ function SwitchEdge({
               className={clsx(
                 'absolute -top-8 left-1/2 -translate-x-1/2',
                 'text-xs px-2 py-1 rounded whitespace-nowrap',
-                'bg-gray-900 border border-gray-600 text-white',
+                'bg-surface-primary border border-border-secondary text-content-primary',
                 'shadow-lg z-50'
               )}
             >

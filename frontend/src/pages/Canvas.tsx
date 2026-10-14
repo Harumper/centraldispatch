@@ -171,7 +171,7 @@ export default function Canvas() {
         className="bg-surface-primary"
         defaultEdgeOptions={{ type: 'smoothstep' }}
       >
-        <Background color="#374151" gap={20} size={1} variant={BackgroundVariant.Dots} />
+        <Background color="var(--color-border)" gap={20} size={1} variant={BackgroundVariant.Dots} />{/* theme L1: the dots follow the theme (dark: #374151, unchanged) */}
         <Controls className="bg-surface-secondary border-border" />
 
         <CanvasToolbar

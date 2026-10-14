@@ -68,9 +68,9 @@ describe('DomainBlockNode certificate state (Lot 4)', () => {
   it('DEFAULT_CERT → red "No certificate"; EXPIRING → amber with the days; STAGING amber; ERROR grey with the error; OK → nothing', () => {
     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
     let r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'DEFAULT_CERT' })} />);
-    expect(screen.getByTestId('cert-state')).toHaveTextContent('node.noCertificate'); expect(screen.getByTestId('cert-state')).toHaveClass('bg-red-500/20'); r.unmount();
+    expect(screen.getByTestId('cert-state')).toHaveTextContent('node.noCertificate'); expect(screen.getByTestId('cert-state')).toHaveClass('bg-danger-bg'); r.unmount(); // theme L1: the danger token (dark = red-500/20)
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'EXPIRING', certNotAfter: soon })} />);
-    expect(screen.getByTestId('cert-state')).toHaveTextContent(/node\.certExpiresIn [23]/); expect(screen.getByTestId('cert-state')).toHaveClass('bg-amber-500/20'); r.unmount();
+    expect(screen.getByTestId('cert-state')).toHaveTextContent(/node\.certExpiresIn [23]/); expect(screen.getByTestId('cert-state')).toHaveClass('bg-warning-bg'); r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'STAGING' })} />);
     expect(screen.getByTestId('cert-state')).toHaveTextContent('node.stagingCert'); r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certCheckStatus: 'ERROR', certError: 'ECONNREFUSED' })} />);
@@ -84,7 +84,7 @@ describe('DomainNode state', () => {
   it('no red border for the dead SYNC_FAILED state; S4 + certMode + no-route badges rendered', () => {
     const r = wrap(<DomainNode {...props('domainNode', { name: 'nas.example.test', syncStatus: 'SYNC_FAILED', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', localZone: true, localCheckStatus: 'OK', traefikId: 'i1', routes: [], _count: { routes: 0 } })} />);
     expect(r.container.firstElementChild).not.toHaveClass('border-red-500');
-    expect(r.container.firstElementChild).toHaveClass('border-gray-700');
+    expect(r.container.firstElementChild).toHaveClass('border-border'); // theme L1: the border token (dark = gray-700)
     expect(screen.getByText('SSL · wildcard')).toBeInTheDocument();
     expect(screen.getByTestId('local-check')).toHaveTextContent('domains:localCheck.OK');
     expect(screen.getByTestId('no-route')).toBeInTheDocument();

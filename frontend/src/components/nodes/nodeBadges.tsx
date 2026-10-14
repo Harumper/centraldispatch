@@ -10,9 +10,9 @@ import { sslBadgeText, certDaysLeft } from '../../lib/nodeState';
 export function SslBadge({ certificateType, certMode }: { certificateType: string; certMode?: CertMode | null }) {
   const { t } = useTranslation('canvas');
   const text = sslBadgeText(certificateType, certMode);
-  if (!text) return certificateType === 'NONE' ? <span className="text-xs px-2 py-0.5 rounded bg-gray-500/20 text-gray-400">{t('node.noCert')}</span> : null;
+  if (!text) return certificateType === 'NONE' ? <span className="text-xs px-2 py-0.5 rounded bg-neutral-bg text-content-secondary">{t('node.noCert')}</span> : null;
   return (
-    <span className="flex items-center text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300" title={certMode === 'HTTP_PER_HOST' ? t('node.certHttpTitle') : t('node.certDnsTitle')}>
+    <span className="flex items-center text-xs px-2 py-0.5 rounded bg-success-bg text-success" title={certMode === 'HTTP_PER_HOST' ? t('node.certHttpTitle') : t('node.certDnsTitle')}>
       <ShieldCheckIcon className="h-3 w-3 mr-1" />{text}
     </span>
   );
@@ -35,7 +35,7 @@ export function NoRouteBadge({ routeCount }: { routeCount: number | undefined })
   const { t } = useTranslation('canvas');
   if (routeCount === undefined || routeCount > 0) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" title={t('node.noRouteTitle')} data-testid="no-route">
+    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-warning-bg text-warning" title={t('node.noRouteTitle')} data-testid="no-route">
       <ExclamationTriangleIcon className="h-3 w-3" />{t('node.noRoute')}
     </span>
   );
@@ -47,10 +47,10 @@ export function CertStateBadge({ status, notAfter, error }: { status?: CertCheck
   if (!status || status === 'OK') return null;
   const days = certDaysLeft(notAfter);
   const spec: Record<Exclude<CertCheckStatus, 'OK'>, { text: string; cls: string; title: string }> = {
-    EXPIRING: { text: days !== null && days < 0 ? t('node.certExpired') : t('node.certExpiresIn', { days: days ?? '?' }), cls: 'bg-amber-500/20 text-amber-300', title: t('node.certExpiringTitle', { notAfter: notAfter ?? '—' }) },
-    DEFAULT_CERT: { text: t('node.noCertificate'), cls: 'bg-red-500/20 text-red-300', title: t('node.defaultCertTitle') },
-    STAGING: { text: t('node.stagingCert'), cls: 'bg-amber-500/20 text-amber-300', title: t('node.stagingCertTitle') },
-    ERROR: { text: t('node.certCheckFailed'), cls: 'bg-gray-500/20 text-gray-300', title: error ?? t('node.tlsProbeFailed') },
+    EXPIRING: { text: days !== null && days < 0 ? t('node.certExpired') : t('node.certExpiresIn', { days: days ?? '?' }), cls: 'bg-warning-bg text-warning', title: t('node.certExpiringTitle', { notAfter: notAfter ?? '—' }) },
+    DEFAULT_CERT: { text: t('node.noCertificate'), cls: 'bg-danger-bg text-danger', title: t('node.defaultCertTitle') },
+    STAGING: { text: t('node.stagingCert'), cls: 'bg-warning-bg text-warning', title: t('node.stagingCertTitle') },
+    ERROR: { text: t('node.certCheckFailed'), cls: 'bg-neutral-bg text-neutral', title: error ?? t('node.tlsProbeFailed') },
   };
   const { text, cls, title } = spec[status];
   return (

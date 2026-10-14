@@ -190,8 +190,8 @@ function makeEdge(id: string, source: string, target: string, label?: string, ty
   };
   if (label !== undefined) {
     edge.label = label;
-    edge.labelStyle = { fill: '#9ca3af', fontSize: 10 };
-    edge.labelBgStyle = { fill: '#1f2937', fillOpacity: 0.8 };
+    edge.labelStyle = { fill: 'var(--color-content-secondary)', fontSize: 10 }; // theme L1: dark = #9ca3af, unchanged
+    edge.labelBgStyle = { fill: 'var(--color-surface-secondary)', fillOpacity: 0.8 }; // dark = #1f2937
   }
   return edge;
 }
