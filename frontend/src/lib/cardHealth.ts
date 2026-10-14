@@ -99,14 +99,14 @@ const STRIPE: Record<HealthLevel, string> = {
 
 export function healthClasses(level: HealthLevel): HealthClasses {
   const base: HealthClasses = { borderColor: STRIPE[level], statusDot: level };
-  if (level === 'red') return { ...base, iconColor: 'text-red-400', iconBg: 'bg-red-500/20' };
+  if (level === 'red') return { ...base, iconColor: 'text-red-400', iconBg: 'bg-danger-bg' };
   if (level === 'yellow') return { ...base, iconColor: 'text-yellow-400', iconBg: 'bg-yellow-500/20' };
   return base;
 }
 
 /** Instance status badge colors, aligned with the card levels. */
 export function instanceStatusBadgeClass(status: string): string {
-  if (status === 'RUNNING') return 'bg-green-500/20 text-green-300';
-  if (status === 'ERROR') return 'bg-red-500/20 text-red-300';
-  return 'bg-gray-500/20 text-gray-300';
+  if (status === 'RUNNING') return 'badge-success';
+  if (status === 'ERROR') return 'badge-danger';
+  return 'badge-neutral';
 }

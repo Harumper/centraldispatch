@@ -22,7 +22,7 @@ export default function DnsCredentialsEntry() {
       <div className="flex flex-wrap items-center gap-2">
         <CloudIcon className="h-5 w-5 text-cyan-400 flex-shrink-0" />
         <h3 className="text-base font-semibold text-content-primary">{t('settings:dnsCredentials.title')}</h3>
-        {creds && <span className="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300" data-testid="dns-credentials-count">{t('settings:dnsCredentials.count', { count: creds.length })}</span>}
+        {creds && <span className="text-xs px-2 py-1 rounded badge-info" data-testid="dns-credentials-count">{t('settings:dnsCredentials.count', { count: creds.length })}</span>}
       </div>
       <p className="text-sm text-content-muted">{t('settings:dnsCredentials.help')}</p>
       {isError && <p className="text-sm text-red-400">{t('settings:dnsCredentials.loadFailed')}</p>}

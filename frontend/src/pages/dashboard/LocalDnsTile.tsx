@@ -38,7 +38,7 @@ export default function LocalDnsTile() {
           {alerts.map(d => (
             <li key={d.id} className="flex items-center justify-between text-sm">
               <Link to={`/domains/${d.id}`} className="text-content-primary hover:text-primary-300">{d.name}</Link>
-              <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">{t(`domains:localCheck.${d.localCheckStatus}`)}</span>
+              <span className="text-xs px-2 py-0.5 rounded badge-danger">{t(`domains:localCheck.${d.localCheckStatus}`)}</span>
             </li>
           ))}
         </ul>

@@ -29,7 +29,7 @@ export default function UserAccessAlerts({ users }: { users: User[] }) {
       {lockedOut.length > 0 && (
         <div role="alert" className="bg-red-900/30 border border-red-600 rounded-lg p-3 flex items-start gap-3" data-testid="lockout-banner">
           <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0" />
-          <span className="text-sm text-red-300">{t('users:access.lockedOut', { count: lockedOut.length, admins: lockedAdmins })}</span>
+          <span className="text-sm text-danger">{t('users:access.lockedOut', { count: lockedOut.length, admins: lockedAdmins })}</span>
         </div>
       )}
       {(ifKeycloakOff?.n || ifLocalOff?.n) ? (

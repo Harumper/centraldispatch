@@ -65,6 +65,7 @@ docker compose up -d
 
 - Functional components only, no class components
 - TailwindCSS utility classes only, no custom CSS (except `index.css`)
+- Colours are theme tokens only (`index.css` — the dark, dim and light themes each define them): `bg-surface-*`, `text-content-*`, `border-border*` for surfaces and text; status badges `badge-success` / `badge-warning` / `badge-danger` / `badge-info` / `badge-neutral` (outline: `border border-<status>-border`), status text `text-<status>`, links `text-link hover:text-link-hover`. **Never** `text-white` / `*-gray-*` on a themed surface, nor `bg-<color>-500/20 text-<color>-300` (unreadable in the light theme); `text-white` only on a solid colour fill (`bg-primary-600`). Check new UI in the three themes.
 - API calls via `services/api.ts`, never call `fetch` or `axios` directly
 - State: `useState` for local, React Query for server, Zustand for global UI
 - List pages must use the `<DataView>` component for consistent layout
@@ -159,7 +160,7 @@ See [docs/database-migrations.md](docs/database-migrations.md).
   onClick={() => navigate(`/things/${item.id}`)}
   icon={MyIcon}
   title={item.name}
-  badges={[{ label: 'Active', className: 'bg-green-500/20 text-green-300' }]}
+  badges={[{ label: 'Active', className: 'badge-success' }]}
   meta={['detail 1', 'detail 2']}
   detailTo={`/things/${item.id}`}
 />

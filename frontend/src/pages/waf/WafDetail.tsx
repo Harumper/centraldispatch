@@ -90,7 +90,7 @@ export default function WafDetail() {
     <DetailLayout
       back={back}
       card={false}
-      icon={<div className="p-3 rounded-xl bg-amber-500/20"><ShieldCheckIcon className="h-7 w-7 text-amber-400" /></div>}
+      icon={<div className="p-3 rounded-xl bg-warning-bg"><ShieldCheckIcon className="h-7 w-7 text-amber-400" /></div>}
       title={instance.name}
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{instance.role}</span>

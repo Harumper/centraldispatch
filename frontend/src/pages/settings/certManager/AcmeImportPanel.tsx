@@ -22,7 +22,7 @@ function Counts({ r }: { r: ImportSummary }) {
       {r.files.length === 0 && <p className="text-xs text-content-muted">{t('import.noFile')}</p>}
       {r.skipped.slice(0, 5).map((s) => <p key={s.what} className="text-xs text-content-muted [overflow-wrap:anywhere]">{s.what} — {s.reason}</p>)}
       {r.inRenewalWindow.length > 0 && <p className="text-xs text-yellow-300">{t('import.inRenewalWindow', { count: r.inRenewalWindow.length })}</p>}
-      {r.directoryMismatch && <p className="text-xs text-red-300 break-words">{r.directoryMismatch}</p>}
+      {r.directoryMismatch && <p className="text-xs text-danger break-words">{r.directoryMismatch}</p>}
     </div>
   );
 }
@@ -43,7 +43,7 @@ export default function AcmeImportPanel() {
           <button type="button" className={`${btn} bg-primary-600 hover:bg-primary-700 text-white`} disabled={job.busy} onClick={() => setConfirming(true)}>{t('import.run', { count: preview.data.imported.length })}</button>
         )}
       </div>
-      {preview.isError && <p className="text-xs text-red-300" role="alert">{getApiErrorMessage(preview.error, t('import.previewFailed'))}</p>}
+      {preview.isError && <p className="text-xs text-danger" role="alert">{getApiErrorMessage(preview.error, t('import.previewFailed'))}</p>}
       {preview.data && !result && <Counts r={preview.data} />}
       {confirming && (
         <div role="dialog" aria-label={t('import.confirmTitle')} className="p-3 rounded-lg bg-surface-tertiary border border-border flex flex-wrap items-center gap-3" data-testid="confirm-import">

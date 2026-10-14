@@ -6,7 +6,7 @@ import type { WafEvent } from './wafLogParser';
 import { formatDateTime } from '../../utils/formatDate';
 
 const SEVERITY_CLS: Record<string, string> = {
-  CRITICAL: 'text-red-300', ERROR: 'text-orange-300', WARNING: 'text-amber-300', NOTICE: 'text-blue-300',
+  CRITICAL: 'text-danger', ERROR: 'text-orange-300', WARNING: 'text-warning', NOTICE: 'text-blue-300',
 };
 
 /**
@@ -27,7 +27,7 @@ export default function WafEventCard({ event }: { event: WafEvent }) {
               : <ChevronRightIcon className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-content-muted" />}
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`px-1.5 py-0.5 rounded font-medium ${event.denied ? 'bg-red-500/20 text-red-300' : 'bg-orange-500/20 text-orange-300'}`}>
+            <span className={`px-1.5 py-0.5 rounded font-medium ${event.denied ? 'badge-danger' : 'bg-orange-500/20 text-orange-300'}`}>
               {event.denied ? t('events.blocked') : t('events.detected')}
             </span>
             {(event.timestampIso || event.timestamp) && (
@@ -37,7 +37,7 @@ export default function WafEventCard({ event }: { event: WafEvent }) {
             )}
             {event.clientIp && <span className="text-cyan-400 font-mono">{event.clientIp}</span>}
             {event.anomalyScore !== undefined && (
-              <span className="px-1.5 py-0.5 bg-red-500/10 text-red-300 rounded font-mono">
+              <span className="px-1.5 py-0.5 bg-red-500/10 text-danger rounded font-mono">
                 {t('events.score')} {event.anomalyScore}{event.anomalyThreshold !== undefined ? ` ≥ ${event.anomalyThreshold}` : ''}
               </span>
             )}
@@ -59,7 +59,7 @@ export default function WafEventCard({ event }: { event: WafEvent }) {
           {realRules.map((r, i) => (
             <div key={i} className="space-y-0.5">
               <div className="flex flex-wrap items-baseline gap-2">
-                {r.ruleId && <span className="font-mono text-red-300">#{r.ruleId}</span>}
+                {r.ruleId && <span className="font-mono text-danger">#{r.ruleId}</span>}
                 {r.severity && <span className={`font-medium ${SEVERITY_CLS[r.severity] ?? 'text-content-muted'}`}>{r.severity}</span>}
                 <span className="text-content-primary break-words">{r.msg}</span>
               </div>

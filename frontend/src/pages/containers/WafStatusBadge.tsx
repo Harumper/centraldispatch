@@ -20,7 +20,7 @@ export default function WafStatusBadge({ isLoading, isError, status }: WafStatus
 
   if (isLoading) {
     return (
-      <span className={`${CHIP} bg-gray-500/20 text-gray-400`}>
+      <span className={`${CHIP} bg-neutral-bg text-gray-400`}>
         <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-pulse" />
         {t('waf.statusChecking')}
       </span>
@@ -34,7 +34,7 @@ export default function WafStatusBadge({ isLoading, isError, status }: WafStatus
   switch (status) {
     case 'RUNNING':
       return (
-        <span className={`${CHIP} bg-green-500/20 text-green-400`}>
+        <span className={`${CHIP} bg-success-bg text-green-400`}>
           <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
           {t('waf.statusRunning')}
         </span>
@@ -42,8 +42,8 @@ export default function WafStatusBadge({ isLoading, isError, status }: WafStatus
     case 'STOPPED':
       return <span className={`${CHIP} bg-orange-500/20 text-orange-400`}>{t('waf.statusStopped')}</span>;
     case 'NOT_FOUND':
-      return <span className={`${CHIP} bg-red-500/20 text-red-400`}>{t('waf.statusNotFound')}</span>;
+      return <span className={`${CHIP} bg-danger-bg text-red-400`}>{t('waf.statusNotFound')}</span>;
     default:
-      return <span className={`${CHIP} bg-gray-500/20 text-gray-400`}>{t('waf.statusNotDeployed')}</span>;
+      return <span className={`${CHIP} bg-neutral-bg text-gray-400`}>{t('waf.statusNotDeployed')}</span>;
   }
 }

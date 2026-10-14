@@ -19,8 +19,8 @@ import CertJobsList from './CertJobsList';
 function StatusBadge({ data }: { data: CertManagerStatus | undefined }) {
   const { t } = useTranslation('settings');
   if (!data) return null;
-  const [cls, label] = !data.alive ? ['bg-red-500/20 text-red-300', t('certManager.down')]
-    : data.state?.active ? ['bg-green-500/20 text-green-300', t('certManager.active')] : ['bg-yellow-500/20 text-yellow-300', t('certManager.inert')];
+  const [cls, label] = !data.alive ? ['badge-danger', t('certManager.down')]
+    : data.state?.active ? ['badge-success', t('certManager.active')] : ['bg-yellow-500/20 text-yellow-300', t('certManager.inert')];
   return <span className={`text-xs px-2 py-1 rounded ${cls}`} data-testid="cert-manager-status">{label}</span>;
 }
 

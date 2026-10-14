@@ -155,11 +155,11 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-content-primary font-mono text-sm">{excl.path}</span>
                   {excl.target ? (
-                    <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300 font-mono" title={t('waf:exclusions.targetedTitle')}>
+                    <span className="text-xs px-2 py-0.5 rounded badge-success font-mono" title={t('waf:exclusions.targetedTitle')}>
                       🎯 {excl.target}
                     </span>
                   ) : (
-                    <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300" title={t('waf:exclusions.wholeRuleTitle')}>
+                    <span className="text-xs px-2 py-0.5 rounded badge-warning" title={t('waf:exclusions.wholeRuleTitle')}>
                       {t('waf:exclusions.wholeRule')}
                     </span>
                   )}
@@ -167,11 +167,11 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
                 {excl.description && <p className="text-content-secondary text-xs mt-1 mb-1.5">{excl.description}</p>}
                 <div className="flex flex-wrap gap-1 mt-1">
                   {excl.ruleIds.map((id) => (
-                    <span key={id} className="text-xs px-2 py-0.5 bg-red-500/20 text-red-300 rounded font-mono">{id}</span>
+                    <span key={id} className="text-xs px-2 py-0.5 badge-danger rounded font-mono">{id}</span>
                   ))}
                 </div>
               </div>
-              <button onClick={() => removeExclusion(i)} className="p-1 text-red-400 hover:text-red-300 ml-3" title={t('waf:exclusions.remove')}>
+              <button onClick={() => removeExclusion(i)} className="p-1 text-red-400 hover:text-danger ml-3" title={t('waf:exclusions.remove')}>
                 <TrashIcon className="h-4 w-4" />
               </button>
             </div>
@@ -201,7 +201,7 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
           ))}
         </div>
         <p className="text-xs text-content-muted mt-1.5">
-          <span className="text-green-300">{t('waf:exclusions.targetedWord')}</span> {t('waf:exclusions.targetHint')}
+          <span className="text-success">{t('waf:exclusions.targetedWord')}</span> {t('waf:exclusions.targetHint')}
         </p>
         <button onClick={addExclusion}
           className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary transition-colors text-content-primary text-sm">

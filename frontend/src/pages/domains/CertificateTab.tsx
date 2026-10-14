@@ -40,12 +40,12 @@ const CERT_TYPES: { value: CertificateType; label: string; descKey: string; reco
 ];
 
 const CERT_COLORS: Record<CertificateType, string> = {
-  LETSENCRYPT: 'bg-green-500/20 text-green-300',
-  NONE: 'bg-red-500/20 text-red-300',
+  LETSENCRYPT: 'badge-success',
+  NONE: 'badge-danger',
 };
 
 const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
-const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
+const sectionTitle = 'text-sm font-semibold text-neutral uppercase tracking-wider';
 
 export default function CertificateTab({ domain, routes = [], formData, setFormData, wildcardAnalysis, isAnalyzingWildcards, onSyncWildcards, isSyncingWildcards, onSaveCertConfig }: CertificateTabProps) {
   const { t } = useTranslation(['domains', 'common']);

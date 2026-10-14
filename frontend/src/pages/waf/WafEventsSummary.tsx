@@ -4,9 +4,9 @@ import { countByRule, countBySeverity } from './wafLogParser';
 import type { WafEvent } from './wafLogParser';
 
 const SEVERITY_STYLE: Record<string, string> = {
-  CRITICAL: 'bg-red-500/20 text-red-300',
+  CRITICAL: 'badge-danger',
   ERROR: 'bg-orange-500/20 text-orange-300',
-  WARNING: 'bg-amber-500/20 text-amber-300',
+  WARNING: 'badge-warning',
   NOTICE: 'bg-blue-500/20 text-blue-300',
 };
 
@@ -33,7 +33,7 @@ export default function WafEventsSummary({ events }: { events: WafEvent[] }) {
           {events.length} {t('events.summaryEvents', { count: events.length })}
         </span>
         {blocked > 0 && (
-          <span className="px-2 py-1 rounded bg-red-500/20 text-red-300 font-medium">{blocked} {t('events.blocked')}</span>
+          <span className="px-2 py-1 rounded badge-danger font-medium">{blocked} {t('events.blocked')}</span>
         )}
         {Object.entries(SEVERITY_STYLE).map(([sev, cls]) =>
           severities[sev] ? <span key={sev} className={`px-2 py-1 rounded font-medium ${cls}`}>{severities[sev]} {sev}</span> : null
@@ -47,7 +47,7 @@ export default function WafEventsSummary({ events }: { events: WafEvent[] }) {
           <div className="space-y-1">
             {rules.slice(0, TOP_RULES).map(r => (
               <div key={r.ruleId} className="flex items-baseline gap-2 text-xs">
-                <span className="font-mono text-red-300 flex-shrink-0">#{r.ruleId}</span>
+                <span className="font-mono text-danger flex-shrink-0">#{r.ruleId}</span>
                 <span className="font-mono text-content-primary flex-shrink-0">×{r.count}</span>
                 <span className="text-content-secondary truncate">{r.msg}</span>
               </div>

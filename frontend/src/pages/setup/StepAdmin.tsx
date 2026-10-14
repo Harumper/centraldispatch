@@ -65,7 +65,7 @@ function TokenField({ value, onChange }: { value: string; onChange: (token: stri
   const { t } = useTranslation(['setup']);
   return (
     <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
-      <p className="flex items-center gap-2 text-sm font-medium text-amber-300"><KeyIcon className="h-4 w-4" /> {t('setup:admin.tokenTitle')}</p>
+      <p className="flex items-center gap-2 text-sm font-medium text-warning"><KeyIcon className="h-4 w-4" /> {t('setup:admin.tokenTitle')}</p>
       <p className="text-xs text-content-secondary">{t('setup:admin.tokenHelp')}</p>
       <pre className="text-xs bg-surface-tertiary rounded px-3 py-2 text-content-primary overflow-x-auto">docker logs traefik-manager-api 2&gt;&amp;1 | grep -A 4 FIRST-RUN</pre>
       <Field id="setup-token" label={t('setup:admin.token')}>

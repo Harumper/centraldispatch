@@ -48,17 +48,17 @@ export default function StepSummary({ values, instances, hubZone, outcome, local
           <div key={k} className="p-3 bg-surface-tertiary rounded-lg"><dt className="text-xs text-content-muted mb-1">{k}</dt><dd className="text-sm text-content-primary font-mono break-all">{v}</dd></div>
         ))}
       </dl>
-      <div role={challengeWarns ? 'alert' : undefined} className={`p-3 rounded-lg text-sm flex items-start gap-2 ${challengeWarns ? 'bg-amber-500/10 border border-amber-500/30 text-amber-200' : 'bg-green-500/10 border border-green-500/30 text-green-300'}`}>
+      <div role={challengeWarns ? 'alert' : undefined} className={`p-3 rounded-lg text-sm flex items-start gap-2 ${challengeWarns ? 'bg-amber-500/10 border border-warning-border text-amber-200' : 'bg-green-500/10 border border-success-border text-success'}`}>
         {challengeWarns ? <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /> : <CheckCircleIcon className="h-5 w-5 shrink-0" />}
         <span>{challengeLine}</span>
       </div>
 
       {outcome && (
         <div className="p-4 rounded-lg bg-surface-tertiary space-y-2" data-testid="creation-outcome">
-          <p className="flex items-center gap-2 text-sm text-green-300"><CheckCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeDomainOk')}</p>
-          {outcome.localDns === 'failed' && <p className="flex items-center gap-2 text-sm text-red-300"><XCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeLocalDnsFailed')}</p>}
+          <p className="flex items-center gap-2 text-sm text-success"><CheckCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeDomainOk')}</p>
+          {outcome.localDns === 'failed' && <p className="flex items-center gap-2 text-sm text-danger"><XCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeLocalDnsFailed')}</p>}
           {outcome.dynhost === 'failed' && (
-            <p className="flex items-center gap-2 text-sm text-red-300"><XCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeDynhostFailed', { reason: outcome.dynhostError || '' })}</p>
+            <p className="flex items-center gap-2 text-sm text-danger"><XCircleIcon className="h-5 w-5" />{t('domains:wizard.summary.outcomeDynhostFailed', { reason: outcome.dynhostError || '' })}</p>
           )}
           <Link to={`/domains/${outcome.domainId}`} className="inline-block text-sm text-primary-400 hover:text-primary-300 underline">{t('domains:wizard.summary.openDomain')}</Link>
         </div>

@@ -41,7 +41,7 @@ export default function CertConsumersSection() {
             {!refusals?.length && <p className="text-xs text-content-muted">{t('consumers.noRefusal')}</p>}
             <ul className="space-y-1 text-xs" data-testid="broker-refusals">
               {(refusals ?? []).slice(0, 20).map((r) => (
-                <li key={r.id} className="break-all"><span className="text-content-muted">{formatDateTime(r.createdAt)}</span> <span className="text-content-primary">{r.resourceName ?? r.resourceId}</span> <span className="text-red-300">{r.message}</span></li>
+                <li key={r.id} className="break-all"><span className="text-content-muted">{formatDateTime(r.createdAt)}</span> <span className="text-content-primary">{r.resourceName ?? r.resourceId}</span> <span className="text-danger">{r.message}</span></li>
               ))}
             </ul>
           </div>

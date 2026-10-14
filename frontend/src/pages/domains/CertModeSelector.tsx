@@ -41,14 +41,14 @@ export default function CertModeSelector({ value, onChange, locked = false, warn
               <div className="flex items-center mb-1">
                 <Icon className={`h-5 w-5 mr-2 ${color}`} />
                 <span className="text-content-primary font-medium">{t(`domains:certMode.${mode}.name`)}</span>
-                {mode === 'DNS_WILDCARD' && <span className="ml-2 text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">{t('domains:certMode.recommended')}</span>}
+                {mode === 'DNS_WILDCARD' && <span className="ml-2 text-xs px-2 py-0.5 rounded badge-success">{t('domains:certMode.recommended')}</span>}
               </div>
               <p className="text-xs text-content-secondary">{t(`domains:certMode.${mode}.desc`)}</p>
             </label>
           );
         })}
       </div>
-      {locked && <p role="note" className="text-xs text-amber-300">{t('domains:certMode.locked')}</p>}
+      {locked && <p role="note" className="text-xs text-warning">{t('domains:certMode.locked')}</p>}
       {warnings.map(w => (
         <div key={w} role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs">
           <ExclamationTriangleIcon className="h-4 w-4 flex-shrink-0 text-amber-400" />

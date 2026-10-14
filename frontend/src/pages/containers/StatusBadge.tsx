@@ -28,11 +28,11 @@ const statusConfig: Record<string, {
   /** i18n key resolved at render time. */
   label: string;
 }> = {
-  RUNNING: { icon: CheckCircleIcon, bg: 'bg-green-500/20', text: 'text-green-400', dot: 'bg-green-400', label: 'common:status.running' },
-  ERROR: { icon: XCircleIcon, bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400', label: 'common:status.error' },
+  RUNNING: { icon: CheckCircleIcon, bg: 'bg-success-bg', text: 'text-green-400', dot: 'bg-green-400', label: 'common:status.running' },
+  ERROR: { icon: XCircleIcon, bg: 'bg-danger-bg', text: 'text-red-400', dot: 'bg-red-400', label: 'common:status.error' },
   // STOPPED and PENDING are intended states, not failures → grey, never red.
-  STOPPED: { icon: XCircleIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'common:status.stopped' },
-  PENDING: { icon: ClockIcon, bg: 'bg-gray-500/20', text: 'text-gray-400', dot: 'bg-gray-400', label: 'containers:config.notDeployed' },
+  STOPPED: { icon: XCircleIcon, bg: 'bg-neutral-bg', text: 'text-gray-400', dot: 'bg-gray-400', label: 'common:status.stopped' },
+  PENDING: { icon: ClockIcon, bg: 'bg-neutral-bg', text: 'text-gray-400', dot: 'bg-gray-400', label: 'containers:config.notDeployed' },
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {

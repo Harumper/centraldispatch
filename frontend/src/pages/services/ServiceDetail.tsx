@@ -29,14 +29,14 @@ import type { Service, ServiceStatus } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
 
 const statusColors: Record<ServiceStatus, string> = {
-  ONLINE: 'bg-green-500/20 text-green-300 border-green-500/50',
-  OFFLINE: 'bg-red-500/20 text-red-300 border-red-500/50',
-  UNKNOWN: 'bg-gray-500/20 text-gray-300 border-gray-500/50',
+  ONLINE: 'badge-success border-green-500/50',
+  OFFLINE: 'badge-danger border-red-500/50',
+  UNKNOWN: 'badge-neutral border-gray-500/50',
   MAINTENANCE: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/50',
 };
 
 const envColors: Record<string, string> = {
-  production: 'bg-red-500/20 text-red-300',
+  production: 'badge-danger',
   staging: 'bg-yellow-500/20 text-yellow-300',
   development: 'bg-blue-500/20 text-blue-300',
   testing: 'bg-purple-500/20 text-purple-300',
@@ -117,7 +117,7 @@ export default function ServiceDetail() {
     <DetailLayout
       back={back}
       icon={
-        <div className={`p-3 rounded-xl ${online ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
+        <div className={`p-3 rounded-xl ${online ? 'bg-success-bg' : 'bg-surface-tertiary'}`}>
           <ServerIcon className={`h-7 w-7 ${online ? 'text-green-400' : 'text-content-secondary'}`} />
         </div>
       }

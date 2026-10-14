@@ -10,9 +10,9 @@ const ANSI_COLOR_MAP: Record<number, string> = {
   30: 'text-gray-500',   31: 'text-red-400',    32: 'text-green-400',
   33: 'text-yellow-400', 34: 'text-blue-400',   35: 'text-purple-400',
   36: 'text-cyan-400',   37: 'text-gray-200',
-  90: 'text-gray-500',   91: 'text-red-300',    92: 'text-green-300',
+  90: 'text-gray-500',   91: 'text-danger',    92: 'text-success',
   93: 'text-yellow-300', 94: 'text-blue-300',   95: 'text-purple-300',
-  96: 'text-cyan-300',   97: 'text-gray-100',
+  96: 'text-info',   97: 'text-gray-100',
 };
 
 function parseAnsiCodes(raw: string): string {

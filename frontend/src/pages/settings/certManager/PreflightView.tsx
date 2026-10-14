@@ -16,11 +16,11 @@ export default function PreflightView({ p }: { p: Preflight }) {
       <Check ok={p.issuerOn}>{t(p.issuerOn ? 'master.pf.issuerOn' : 'master.pf.issuerOff')}</Check>
       <Check ok={!p.directoryRefused}>
         {t('master.pf.directory', { kind: t(p.production ? 'master.pf.production' : 'master.pf.notProduction'), directory: p.directory })}
-        {p.directoryRefused && <span className="block text-red-300 break-words" data-testid="preflight-directory-refused">{p.directoryRefused}</span>}
+        {p.directoryRefused && <span className="block text-danger break-words" data-testid="preflight-directory-refused">{p.directoryRefused}</span>}
       </Check>
       <Check ok={p.uncovered.length === 0}>
         {t('master.pf.coverage', { served: p.served, required: p.required })}
-        {p.uncovered.length > 0 && <span className="block text-red-300 [overflow-wrap:anywhere]">{t('master.pf.uncovered', { count: p.uncovered.length, names: p.uncovered.slice(0, 8).join(', ') })}</span>}
+        {p.uncovered.length > 0 && <span className="block text-danger [overflow-wrap:anywhere]">{t('master.pf.uncovered', { count: p.uncovered.length, names: p.uncovered.slice(0, 8).join(', ') })}</span>}
       </Check>
       {p.expiringSoon.length > 0 && <li className="text-yellow-300 text-xs">{t('master.pf.expiringSoon', { count: p.expiringSoon.length })}</li>}
     </ul>

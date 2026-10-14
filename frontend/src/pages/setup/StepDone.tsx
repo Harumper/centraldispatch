@@ -27,12 +27,12 @@ export default function StepDone({ master, startResult, error, onGo }: Props) {
   const { t } = useTranslation(['setup']);
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-3 text-green-300"><CheckCircleIcon className="h-8 w-8" /><h3 className="text-lg font-semibold text-content-primary">{t('setup:done.title')}</h3></div>
+      <div className="flex items-center gap-3 text-success"><CheckCircleIcon className="h-8 w-8" /><h3 className="text-lg font-semibold text-content-primary">{t('setup:done.title')}</h3></div>
       <StepError message={error} />
       <p className="text-sm text-content-secondary">{master ? t('setup:done.masterReady', { name: master.name }) : t('setup:done.noMaster')}</p>
-      {master && startResult?.state === 'started' && <p className="text-sm text-green-300" data-testid="start-result">{t('setup:done.start.started')}</p>}
+      {master && startResult?.state === 'started' && <p className="text-sm text-success" data-testid="start-result">{t('setup:done.start.started')}</p>}
       {master && startResult?.state === 'failed' && (
-        <p className="flex items-start gap-2 text-sm text-amber-300" data-testid="start-result"><ExclamationTriangleIcon className="h-5 w-5 shrink-0" /> {t('setup:done.start.failed', { message: startResult.message })}</p>
+        <p className="flex items-start gap-2 text-sm text-warning" data-testid="start-result"><ExclamationTriangleIcon className="h-5 w-5 shrink-0" /> {t('setup:done.start.failed', { message: startResult.message })}</p>
       )}
       {master && (!startResult || startResult.state === 'notRequested') && <p className="text-sm text-content-muted" data-testid="start-result">{t('setup:done.start.notRequested')}</p>}
       <SetupInfo title={t('setup:done.nextTitle')}>

@@ -19,9 +19,9 @@ export default function DomainListItem({ domain: d }: Props) {
 
   const localCheck = localCheckBadgeSpec(d, t);
   const badges = [
-    ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }] : []),
-    ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }] : []),
-    ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }] : []),
+    ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'badge-danger', icon: ExclamationTriangleIcon }] : []),
+    ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'badge-success', icon: ShieldCheckIcon }] : []),
+    ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'badge-info', icon: SignalIcon }] : []),
     ...(d.localZone ? [{ label: t('domains:detail.localDnsBadge'), className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
     ...(localCheck ? [localCheck] : []),
   ];

@@ -125,7 +125,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
                 />
               ) : <div />}
               <button onClick={() => setService({ backends: form.backends.filter((_, j) => j !== i) })}
-                className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg">
+                className="p-2 text-red-400 hover:text-danger hover:bg-red-500/10 rounded-lg">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>

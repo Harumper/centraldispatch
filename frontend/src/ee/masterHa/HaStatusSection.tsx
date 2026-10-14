@@ -15,7 +15,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { formatDateTime } from '../../utils/formatDate';
 
-const pill = (ok: boolean) => clsx('text-xs px-2 py-0.5 rounded', ok ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300');
+const pill = (ok: boolean) => clsx('text-xs px-2 py-0.5 rounded', ok ? 'badge-success' : 'badge-danger');
 
 function MasterHa({ m, active, isAdmin }: { m: HaMaster; active: boolean; isAdmin: boolean }) {
   const { t } = useTranslation('masterHa');
@@ -41,7 +41,7 @@ function MasterHa({ m, active, isAdmin }: { m: HaMaster; active: boolean; isAdmi
       </ul>
       {m.standby.length > 0 && (
         <ul className="text-xs text-content-secondary space-y-1" data-testid="ha-standby">
-          {m.standby.map((h) => <li key={h.id}>{t('standby.line', { name: h.name, state: t(h.revoked ? 'standby.revoked' : h.online ? 'standby.online' : 'standby.offline'), sync: h.lastSyncAt ? formatDateTime(h.lastSyncAt) : '—' })}{h.lastError && <span className="text-red-300"> — {h.lastError}</span>}</li>)}
+          {m.standby.map((h) => <li key={h.id}>{t('standby.line', { name: h.name, state: t(h.revoked ? 'standby.revoked' : h.online ? 'standby.online' : 'standby.offline'), sync: h.lastSyncAt ? formatDateTime(h.lastSyncAt) : '—' })}{h.lastError && <span className="text-danger"> — {h.lastError}</span>}</li>)}
         </ul>
       )}
       {active && isAdmin && !confirming && <button type="button" className="px-3 py-1 text-sm bg-surface-secondary text-content-primary rounded-lg" onClick={() => setConfirming(true)}>{t('edge.recreate')}</button>}
@@ -65,7 +65,7 @@ export default function HaStatusSection() {
     <section data-testid="ha-status">
       <h2 className="text-lg font-semibold text-content-primary mb-2 flex items-center gap-2"><ServerStackIcon className="h-5 w-5 text-purple-400" />{t('title')}</h2>
       <p className="text-sm text-content-secondary mb-3" data-testid="ha-active">{data.active ? t('on', { count: data.masterReplicas }) : t('off')}</p>
-      {data.rolling && <p className="text-sm text-cyan-300 mb-3" role="status" data-testid="ha-rolling">{t('rolling', { master: data.rolling.master, step: data.rolling.step })}</p>}
+      {data.rolling && <p className="text-sm text-info mb-3" role="status" data-testid="ha-rolling">{t('rolling', { master: data.rolling.master, step: data.rolling.step })}</p>}
       {!isAdmin && data.active && <p className="text-xs text-content-muted mb-3" data-testid="ha-admin-only">{t('adminOnly')}</p>}
       <div className="space-y-3">{data.masters.map((m) => <MasterHa key={m.id} m={m} active={data.active} isAdmin={isAdmin} />)}</div>
     </section>

@@ -113,14 +113,14 @@ export default function OvhCredentialNew() {
 
         {/* How-to banner, per provider */}
         {isCloudflare ? (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-6" data-testid="cloudflare-help">
-            <h3 className="text-amber-300 font-medium mb-2">{t('ovh:cloudflare.howToTitle')}</h3>
+          <div className="bg-amber-500/10 border border-warning-border rounded-xl p-4 mb-6" data-testid="cloudflare-help">
+            <h3 className="text-warning font-medium mb-2">{t('ovh:cloudflare.howToTitle')}</h3>
             <ol className="text-sm text-content-secondary space-y-1 list-decimal list-inside">
               <li>{t('ovh:cloudflare.howToStep1')} <a href={CLOUDFLARE_TOKENS_URL} target="_blank" rel="noreferrer" className="text-primary-400 hover:underline">{CLOUDFLARE_TOKENS_URL}</a></li>
               <li>{t('ovh:cloudflare.howToStep2')} <code className="font-mono text-content-primary">{CLOUDFLARE_PERMISSIONS.join(' + ')}</code></li>
               <li>{t('ovh:cloudflare.howToStep3')}</li>
             </ol>
-            <p className="text-xs text-amber-300 mt-2 font-medium">{t('ovh:cloudflare.neverGlobalKey')}</p>
+            <p className="text-xs text-warning mt-2 font-medium">{t('ovh:cloudflare.neverGlobalKey')}</p>
           </div>
         ) : (
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">

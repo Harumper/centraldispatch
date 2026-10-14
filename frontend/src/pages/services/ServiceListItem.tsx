@@ -6,11 +6,11 @@ import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Service, ServiceStatus } from '../../types/models';
 
 const statusColors: Record<ServiceStatus, string> = {
-  ONLINE: 'bg-green-500/20 text-green-300', OFFLINE: 'bg-red-500/20 text-red-300',
-  UNKNOWN: 'bg-gray-500/20 text-gray-300', MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
+  ONLINE: 'badge-success', OFFLINE: 'badge-danger',
+  UNKNOWN: 'badge-neutral', MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
 };
 const envColors: Record<string, string> = {
-  production: 'bg-red-500/20 text-red-300', staging: 'bg-yellow-500/20 text-yellow-300',
+  production: 'badge-danger', staging: 'bg-yellow-500/20 text-yellow-300',
   development: 'bg-blue-500/20 text-blue-300', testing: 'bg-purple-500/20 text-purple-300',
 };
 
@@ -37,8 +37,8 @@ export default function ServiceListItem({ service: s, onHealthCheck, isHealthChe
       onClick={() => navigate(`/services/${s.id}`)}
       icon={ServerIcon}
       iconColor={isOnline ? 'text-green-400' : 'text-content-secondary'}
-      iconBg={isOnline ? 'bg-green-500/20' : 'bg-surface-tertiary'}
-      borderColor={isOnline ? 'border-green-500/30' : 'border-border'}
+      iconBg={isOnline ? 'bg-success-bg' : 'bg-surface-tertiary'}
+      borderColor={isOnline ? 'border-success-border' : 'border-border'}
       title={s.name}
       badges={badges}
       meta={meta}

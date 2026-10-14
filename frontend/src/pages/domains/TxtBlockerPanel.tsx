@@ -21,7 +21,7 @@ interface Props {
 }
 
 const split = (name: string) => { const [label, ...rest] = name.trim().toLowerCase().split('.'); return { label, zone: rest.join('.') }; };
-const OUTCOME_CLS = { nxdomain: 'text-green-300', leaks: 'text-red-300', error: 'text-amber-300' } as const;
+const OUTCOME_CLS = { nxdomain: 'text-success', leaks: 'text-danger', error: 'text-warning' } as const;
 
 /**
  * Split-DNS S1 — guides the operator to create the TXT blocker at the DNS
@@ -77,7 +77,7 @@ export default function TxtBlockerPanel({ domainName, result: controlled, onResu
 
       {result && (
         <div className="space-y-2" data-testid="txt-blocker-result">
-          <p className={`flex items-center gap-2 text-sm ${result.txtPresent ? 'text-green-300' : 'text-red-300'}`}>
+          <p className={`flex items-center gap-2 text-sm ${result.txtPresent ? 'text-success' : 'text-danger'}`}>
             {result.txtPresent ? <CheckCircleIcon className="h-5 w-5" /> : <XCircleIcon className="h-5 w-5" />}
             {result.txtPresent ? t('domains:blocker.txtPresent') : t('domains:blocker.txtMissing', { label })}
             {result.txtValue && <span className="font-mono text-xs text-content-muted truncate">“{result.txtValue}”</span>}
@@ -87,9 +87,9 @@ export default function TxtBlockerPanel({ domainName, result: controlled, onResu
             {result.cascadePublic.map((p) => <Outcome key={p.resolver} label={t('domains:blocker.public', { resolver: p.resolver })} outcome={p.result} />)}
           </ul>
           {result.ok
-            ? <p role="status" className="text-sm text-green-300">{t('domains:blocker.allGood', { label })}</p>
+            ? <p role="status" className="text-sm text-success">{t('domains:blocker.allGood', { label })}</p>
             : (result.cascadePublic.some(p => p.result === 'leaks') || result.cascadeAuthoritative === 'leaks')
-              ? <p role="alert" className="flex items-start gap-2 text-sm text-red-300"><ExclamationTriangleIcon className="h-5 w-5 shrink-0" />{t('domains:blocker.leakHint', { label })}</p>
+              ? <p role="alert" className="flex items-start gap-2 text-sm text-danger"><ExclamationTriangleIcon className="h-5 w-5 shrink-0" />{t('domains:blocker.leakHint', { label })}</p>
               : null}
           {result.warning && <p className="text-xs text-content-muted">{result.warning}</p>}
         </div>

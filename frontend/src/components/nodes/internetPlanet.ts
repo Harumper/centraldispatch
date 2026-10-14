@@ -24,9 +24,9 @@ export function latencyTier(latencyMs: number | null, online: boolean): LatencyT
 /** Planet fill (ocean) and land colours, plus the text/badge classes of the latency pill. */
 export const TIER_STYLE: Record<LatencyTier, { ocean: string; land: string; text: string; badge: string }> = {
   good: { ocean: '#34d399', land: '#065f46', text: 'text-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300' },
-  fair: { ocean: '#fbbf24', land: '#92400e', text: 'text-amber-400', badge: 'bg-amber-500/20 text-amber-300' },
-  poor: { ocean: '#f87171', land: '#7f1d1d', text: 'text-red-400', badge: 'bg-red-500/20 text-red-300' },
-  offline: { ocean: '#9ca3af', land: '#4b5563', text: 'text-gray-400', badge: 'bg-gray-500/20 text-gray-300' },
+  fair: { ocean: '#fbbf24', land: '#92400e', text: 'text-amber-400', badge: 'badge-warning' },
+  poor: { ocean: '#f87171', land: '#7f1d1d', text: 'text-red-400', badge: 'badge-danger' },
+  offline: { ocean: '#9ca3af', land: '#4b5563', text: 'text-gray-400', badge: 'badge-neutral' },
 };
 
 /**

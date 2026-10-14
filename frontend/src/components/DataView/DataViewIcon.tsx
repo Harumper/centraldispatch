@@ -7,7 +7,7 @@
 interface DataViewIconProps {
   icon: React.ComponentType<{ className?: string }>;
   color?: string;        // e.g. 'text-green-400'
-  bg?: string;           // e.g. 'bg-green-500/20'
+  bg?: string;           // e.g. 'bg-success-bg'
   statusDot?: StatusDotColor | null;
 }
 

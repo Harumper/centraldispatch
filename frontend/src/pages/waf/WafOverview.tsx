@@ -22,7 +22,7 @@ export default function WafOverview() {
     <ListPage>
       {/* Shared list header (same as the 7 DataView pages); the WAF counters keep their banner below it. */}
       <DataViewHeader title={t('overview.title')} subtitle={t('overview.subtitle')} icon={ShieldCheckIcon} />
-      <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-4 mb-6 flex flex-wrap gap-3 text-xs" data-testid="waf-counters">
+      <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-warning-border rounded-xl p-4 mb-6 flex flex-wrap gap-3 text-xs" data-testid="waf-counters">
         {([
           ['running', 'bg-green-400'],
           ['degraded', 'bg-orange-400'],

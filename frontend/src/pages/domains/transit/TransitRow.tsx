@@ -14,7 +14,7 @@ function NodeChip({ node }: { node: TransitNode }) {
       <p className="text-xs uppercase tracking-wide text-content-muted">{t(`transit.nodes.${node.kind}`)}</p>
       <p className="text-content-primary [overflow-wrap:anywhere]">{node.name}</p>
       {node.kind !== 'internet' && (node.terminates
-        ? <p className="mt-1 text-xs text-green-300" data-testid="transit-terminates">
+        ? <p className="mt-1 text-xs text-success" data-testid="transit-terminates">
             {t('transit.terminates')}
             {node.cert && <> · {t(`transit.owner.${node.cert.owner}`)}{node.cert.mode && <> · {t(`transit.mode.${node.cert.mode}`)}</>}{node.cert.custody && <> · {t(`transit.custody.${node.cert.custody}`)}</>}</>}
           </p>
@@ -66,8 +66,8 @@ export default function TransitRow({ path }: { path: TransitPath }) {
             ))}
           </div>
         )}
-      {path.unsupported === 'noBackend' && <p className="text-xs text-amber-300" data-testid="transit-unsupported">{t('transit.unsupported.noBackend')}</p>}
-      {path.wafBypassed && <p className="text-xs text-amber-300" data-testid="transit-waf-bypassed">{t('transit.wafBypassed')}</p>}
+      {path.unsupported === 'noBackend' && <p className="text-xs text-warning" data-testid="transit-unsupported">{t('transit.unsupported.noBackend')}</p>}
+      {path.wafBypassed && <p className="text-xs text-warning" data-testid="transit-waf-bypassed">{t('transit.wafBypassed')}</p>}
     </li>
   );
 }

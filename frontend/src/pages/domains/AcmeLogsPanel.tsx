@@ -23,14 +23,14 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
         className="w-full flex items-center justify-between p-3 hover:bg-gray-700/50 transition-colors text-left"
       >
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-300 font-medium">{t('domains:acmeLogs.title')}</span>
+          <span className="text-sm text-neutral font-medium">{t('domains:acmeLogs.title')}</span>
           {recentError && !open && (
-            <span className="text-xs px-2 py-0.5 bg-red-500/20 text-red-300 rounded">
+            <span className="text-xs px-2 py-0.5 badge-danger rounded">
               {t('domains:acmeLogs.errorsInWindow', { count: errorLines.length })}
             </span>
           )}
           {!recentError && lines.length > 0 && !open && (
-            <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-300 rounded">
+            <span className="text-xs px-2 py-0.5 badge-success rounded">
               {t('domains:acmeLogs.lines', { count: lines.length })}
             </span>
           )}
@@ -49,7 +49,7 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
             </button>
           </div>
           {error && (
-            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded p-2">
+            <div className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded p-2">
               {error}
             </div>
           )}
@@ -57,9 +57,9 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
             <p className="text-xs text-gray-500 italic">{t('domains:acmeLogs.empty')}</p>
           )}
           {lines.length > 0 && (
-            <pre className="bg-gray-900 text-xs text-gray-300 p-3 rounded overflow-x-auto max-h-80">
+            <pre className="bg-gray-900 text-xs text-neutral p-3 rounded overflow-x-auto max-h-80">
               {lines.map((l, i) => (
-                <div key={i} className={/error|fail/i.test(l.message) ? 'text-red-300' : ''}>
+                <div key={i} className={/error|fail/i.test(l.message) ? 'text-danger' : ''}>
                   {l.message}
                 </div>
               ))}

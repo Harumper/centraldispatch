@@ -58,8 +58,8 @@ function UpdateBox({ agent, refresh }: { agent: Agent; refresh: () => void }) {
         <span className="text-sm text-content-secondary">{t('agent:update.running')}</span>
         <span className="text-sm text-content-primary">{agent.agentVersion ? `v${agent.agentVersion}` : '—'} · {t('agent:update.available')} {agent.availableVersion ? `v${agent.availableVersion}` : '—'}</span>
       </div>
-      {agent.agentTargetVersion && <p className="text-xs text-cyan-300">{t('agent:update.pending', { version: agent.agentTargetVersion })}</p>}
-      {agent.agentUpdateError && <p className="text-xs text-amber-300" data-testid="agent-update-error">{agent.agentUpdateError}</p>}
+      {agent.agentTargetVersion && <p className="text-xs text-info">{t('agent:update.pending', { version: agent.agentTargetVersion })}</p>}
+      {agent.agentUpdateError && <p className="text-xs text-warning" data-testid="agent-update-error">{agent.agentUpdateError}</p>}
       {choices.length === 0 ? <p className="text-sm text-content-muted">{t('agent:update.upToDate')}</p> : (
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label={t('agent:update.version')} value={target} onChange={(e) => setVersion(e.target.value)}

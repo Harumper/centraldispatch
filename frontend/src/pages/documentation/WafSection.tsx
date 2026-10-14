@@ -36,7 +36,7 @@ export default function WafSection() {
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.activation')}</h3>
         <p className="text-gray-400 text-sm mb-3">{t('docs:waf.activationScope')}</p>
-        <ol className="list-decimal list-inside space-y-2 text-gray-300">
+        <ol className="list-decimal list-inside space-y-2 text-neutral">
           <li>
             <strong>{t('docs:waf.activationStep1Strong')}</strong>{' '}
             <span className="text-gray-500">{t('docs:waf.activationStep1Hint')}</span>
@@ -53,13 +53,13 @@ export default function WafSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.centralPage')}</h3>
-        <p className="text-gray-300 text-sm">{t('docs:waf.centralPageDesc')}</p>
+        <p className="text-neutral text-sm">{t('docs:waf.centralPageDesc')}</p>
         <p className="text-gray-500 text-xs mt-2">{t('docs:waf.eventsLimit')}</p>
       </div>
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.workflow')}</h3>
-        <ol className="list-decimal list-inside space-y-2 text-gray-300">
+        <ol className="list-decimal list-inside space-y-2 text-neutral">
           {([1, 2, 3, 4, 5, 6] as const).map(n => (
             <li key={n}>{t(`docs:waf.workflowStep${n}`)}</li>
           ))}
@@ -105,15 +105,15 @@ export default function WafSection() {
                 <th className="text-left py-2 px-3 text-gray-400">{t('docs:waf.tableDescription')}</th>
               </tr>
             </thead>
-            <tbody className="text-gray-300">
+            <tbody className="text-neutral">
               <tr className="border-b border-gray-800">
-                <td className="py-2 px-3"><span className="px-2 py-0.5 bg-green-500/20 text-green-300 rounded">{t('docs:waf.levelLow')}</span></td>
+                <td className="py-2 px-3"><span className="px-2 py-0.5 badge-success rounded">{t('docs:waf.levelLow')}</span></td>
                 <td className="py-2 px-3">1</td>
                 <td className="py-2 px-3">10</td>
                 <td className="py-2 px-3">{t('docs:waf.levelLowDesc')}</td>
               </tr>
               <tr className="border-b border-gray-800">
-                <td className="py-2 px-3"><span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 rounded">{t('docs:waf.levelMedium')}</span></td>
+                <td className="py-2 px-3"><span className="px-2 py-0.5 badge-warning rounded">{t('docs:waf.levelMedium')}</span></td>
                 <td className="py-2 px-3">2</td>
                 <td className="py-2 px-3">5</td>
                 <td className="py-2 px-3">{t('docs:waf.levelMediumDesc')}</td>
@@ -125,7 +125,7 @@ export default function WafSection() {
                 <td className="py-2 px-3">{t('docs:waf.levelHighDesc')}</td>
               </tr>
               <tr>
-                <td className="py-2 px-3"><span className="px-2 py-0.5 bg-red-500/20 text-red-300 rounded">{t('docs:waf.levelParanoid')}</span></td>
+                <td className="py-2 px-3"><span className="px-2 py-0.5 badge-danger rounded">{t('docs:waf.levelParanoid')}</span></td>
                 <td className="py-2 px-3">4</td>
                 <td className="py-2 px-3">1</td>
                 <td className="py-2 px-3">{t('docs:waf.levelParanoidDesc')}</td>
@@ -139,7 +139,7 @@ export default function WafSection() {
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:waf.owaspProtections')}</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           {(['sqli', 'xss', 'pathTraversal', 'rce', 'lfi', 'rfi', 'commandInjection', 'protocolAttacks', 'scannerDetection'] as const).map((key) => (
-            <div key={key} className="flex items-center gap-2 text-sm text-gray-300">
+            <div key={key} className="flex items-center gap-2 text-sm text-neutral">
               <CheckCircleIcon className="h-4 w-4 text-green-400" />
               {t(`docs:waf.owasp.${key}`)}
             </div>

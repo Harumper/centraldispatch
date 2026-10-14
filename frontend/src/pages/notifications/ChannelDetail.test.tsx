@@ -47,7 +47,7 @@ describe('ChannelDetail layout contract', () => {
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-5xl mx-auto');
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge('DISCORD')).toBeInTheDocument();
-    expect(badge('common:status.active')).toHaveClass('bg-green-500/20');
+    expect(badge('common:status.active')).toHaveClass('badge-success');
     expect(screen.getByRole('button', { name: /notifications:testNotification/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map(t => t.textContent)).toEqual(['notifications:tabs.general', 'notifications:tabs.configuration', 'notifications:tabs.events', 'notifications:tabs.logs', 'notifications:tabs.advanced']);

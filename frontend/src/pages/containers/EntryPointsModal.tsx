@@ -33,12 +33,12 @@ const getTransportColor = (transport: TransportProtocol): string =>
 
 const getRoutingColor = (mode: RoutingMode): string => {
   const colors: Record<string, string> = {
-    HTTP: 'bg-green-500/20 text-green-300',
+    HTTP: 'badge-success',
     HTTPS: 'bg-emerald-500/20 text-emerald-300',
     TCP_PASSTHROUGH: 'bg-purple-500/20 text-purple-300',
-    UDP_PASSTHROUGH: 'bg-amber-500/20 text-amber-300',
+    UDP_PASSTHROUGH: 'badge-warning',
   };
-  return colors[mode] || 'bg-gray-500/20 text-gray-300';
+  return colors[mode] || 'badge-neutral';
 };
 
 const defaultEpFormData: EntryPointFormData = {
@@ -179,12 +179,12 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
                           <span className="text-content-secondary font-mono">:{ep.port}</span>
                           <span className={`text-xs px-2 py-0.5 rounded ${getTransportColor(ep.transport)}`}>{ep.transport}</span>
                           <span className={`text-xs px-2 py-0.5 rounded ${getRoutingColor(ep.routingMode)}`}>{getRoutingModeLabel(ep.routingMode)}</span>
-                          {ep.tlsEnabled && <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300">TLS</span>}
+                          {ep.tlsEnabled && <span className="text-xs px-2 py-0.5 rounded badge-success">TLS</span>}
                         </div>
                         <div className="flex items-center gap-2">
                           <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-content-secondary hover:text-content-primary"><PencilIcon className="h-4 w-4" /></button>
                           <button onClick={async () => { if (await confirm({ title: t('containers:entryPoints.deleteTitle'), message: t('containers:entryPoints.deleteMessage'), confirmLabel: t('common:delete'), variant: 'danger' })) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
-                            className="p-1 text-red-400 hover:text-red-300"><TrashIcon className="h-4 w-4" /></button>
+                            className="p-1 text-red-400 hover:text-danger"><TrashIcon className="h-4 w-4" /></button>
                         </div>
                       </div>
                     ))}

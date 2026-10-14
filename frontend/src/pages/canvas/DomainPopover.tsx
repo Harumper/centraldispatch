@@ -37,13 +37,13 @@ export default function DomainPopover({ selection: d, windowId, onClose }: Props
         <dl className="grid grid-cols-2 gap-2 text-xs" data-testid="domain-info">
           <div className={ROW}><dt className={LABEL}>{t('canvas:entity.ssl')}</dt><dd className={VALUE}>{ssl ?? '—'}</dd></div>
           <div className={ROW}><dt className={LABEL}>{t('canvas:entity.certState')}</dt>
-            <dd className={`${VALUE} ${certAlert || d.certCheckStatus === 'ERROR' ? 'text-amber-300' : ''}`} title={d.certError ?? undefined}>
+            <dd className={`${VALUE} ${certAlert || d.certCheckStatus === 'ERROR' ? 'text-warning' : ''}`} title={d.certError ?? undefined}>
               {d.certCheckStatus ?? t('canvas:entity.unchecked')}{days !== null ? ` · ${t('canvas:entity.daysLeft', { count: days })}` : ''}
             </dd></div>
           <div className={ROW}><dt className={LABEL}>{t('canvas:entity.splitDns')}</dt>
-            <dd className={`${VALUE} ${d.localZone && d.localCheckStatus && d.localCheckStatus !== 'OK' ? 'text-amber-300' : ''}`}>{d.localZone ? (d.localCheckStatus ?? t('canvas:entity.unchecked')) : t('canvas:entity.public')}</dd></div>
+            <dd className={`${VALUE} ${d.localZone && d.localCheckStatus && d.localCheckStatus !== 'OK' ? 'text-warning' : ''}`}>{d.localZone ? (d.localCheckStatus ?? t('canvas:entity.unchecked')) : t('canvas:entity.public')}</dd></div>
           <div className={ROW}><dt className={LABEL}>{t('canvas:entity.routes')}</dt>
-            <dd className={`${VALUE} ${d.routeCount === 0 ? 'text-amber-300' : ''}`}>{d.routeCount === undefined ? '—' : d.routeCount === 0 ? t('canvas:entity.noRoute') : d.routeCount}</dd></div>
+            <dd className={`${VALUE} ${d.routeCount === 0 ? 'text-warning' : ''}`}>{d.routeCount === undefined ? '—' : d.routeCount === 0 ? t('canvas:entity.noRoute') : d.routeCount}</dd></div>
         </dl>
         <p className="text-xs text-content-secondary">{t('canvas:entity.metrics')}{d.flow ? ` · ${d.flow.instanceName}` : ''}</p>
         <FlowMetricsBody selection={d.flow} />

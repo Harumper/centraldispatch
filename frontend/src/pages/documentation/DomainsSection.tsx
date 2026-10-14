@@ -27,11 +27,11 @@ export default function DomainsSection() {
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:domains.certificateTypes')}</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
-            <span className="px-2 py-0.5 bg-green-500/20 text-green-300 rounded text-sm">{t('docs:domains.certLetsencrypt')}</span>
+            <span className="px-2 py-0.5 badge-success rounded text-sm">{t('docs:domains.certLetsencrypt')}</span>
             <span className="text-gray-400 text-sm">{t('docs:domains.certLetsencryptDesc')}</span>
           </div>
           <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
-            <span className="px-2 py-0.5 bg-gray-500/20 text-gray-300 rounded text-sm">{t('docs:domains.certNone')}</span>
+            <span className="px-2 py-0.5 badge-neutral rounded text-sm">{t('docs:domains.certNone')}</span>
             <span className="text-gray-400 text-sm">{t('docs:domains.certNoneDesc')}</span>
           </div>
         </div>

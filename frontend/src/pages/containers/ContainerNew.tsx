@@ -131,13 +131,13 @@ export default function ContainerNew() {
           />
 
           {clashes.length > 0 && (
-            <div role="alert" data-testid="port-clash" className="mt-4 p-3 bg-amber-500/10 border border-amber-500/40 rounded-lg text-sm text-amber-300">
+            <div role="alert" data-testid="port-clash" className="mt-4 p-3 bg-amber-500/10 border border-amber-500/40 rounded-lg text-sm text-warning">
               {t('containers:form.portClash', { list: clashes.map((c) => `${c.port}/${c.proto} (${c.instance})`).join(', ') })}
             </div>
           )}
 
           {error && (
-            <div className="mt-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
+            <div className="mt-4 p-3 bg-red-500/10 border border-danger-border rounded-lg text-sm text-red-400">
               {error}
             </div>
           )}

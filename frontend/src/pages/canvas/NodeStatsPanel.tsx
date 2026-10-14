@@ -33,16 +33,16 @@ export default function NodeStatsPanel({ selection, windowId, onClose, onRecreat
     )}>
       <div className="p-3 space-y-3 text-sm">
         {isLoading && <p className="text-content-muted text-xs">{t('canvas:stats.loading')}</p>}
-        {isError && <p className="text-red-300 text-xs" role="alert">{t('canvas:stats.error')}</p>}
+        {isError && <p className="text-danger text-xs" role="alert">{t('canvas:stats.error')}</p>}
         {data && (
           <>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs" data-testid="container-info">
-              <dt className="text-content-secondary">{t('canvas:stats.state')}</dt><dd className={c?.state === 'running' ? 'text-green-300' : 'text-red-300'}>{c?.state ?? (data.found ? '?' : t('canvas:stats.notFound'))}</dd>
+              <dt className="text-content-secondary">{t('canvas:stats.state')}</dt><dd className={c?.state === 'running' ? 'text-success' : 'text-danger'}>{c?.state ?? (data.found ? '?' : t('canvas:stats.notFound'))}</dd>
               <dt className="text-content-secondary">{t('canvas:stats.image')}</dt><dd className="font-mono text-content-primary truncate" title={c?.image ?? ''}>{c?.image ?? '—'}</dd>
               <dt className="text-content-secondary">{t('canvas:stats.uptime')}</dt><dd className="text-content-primary">{formatUptime(c?.uptimeSec)}</dd>
               <dt className="text-content-secondary">{t('canvas:stats.ports')}</dt><dd className="font-mono text-content-primary">{c?.ports?.length ? c.ports.join(', ') : '—'}</dd>
             </dl>
-            {!data.available && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded p-2" data-testid="stats-unavailable">{t('canvas:stats.unavailable')}{data.reason ? ` — ${data.reason}` : ''}</p>}
+            {!data.available && <p className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded p-2" data-testid="stats-unavailable">{t('canvas:stats.unavailable')}{data.reason ? ` — ${data.reason}` : ''}</p>}
             {s && (
               <div className="space-y-3" data-testid="live-stats">
                 <div>

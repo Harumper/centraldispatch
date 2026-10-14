@@ -50,10 +50,10 @@ export default function KeycloakSection() {
   const enabled = config.data.enabled;
   const usable = providers.data?.keycloak === true;
   const badge = !enabled
-    ? { text: t('settings:keycloak.status.disabled'), cls: 'bg-gray-500/20 text-gray-300' }
+    ? { text: t('settings:keycloak.status.disabled'), cls: 'badge-neutral' }
     : usable
       ? { text: t('settings:keycloak.status.usable'), cls: 'bg-emerald-500/20 text-emerald-300' }
-      : { text: t('settings:keycloak.status.unavailable'), cls: 'bg-amber-500/20 text-amber-300' };
+      : { text: t('settings:keycloak.status.unavailable'), cls: 'badge-warning' };
 
   return (
     <div>

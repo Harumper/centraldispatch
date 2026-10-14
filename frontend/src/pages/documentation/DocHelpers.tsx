@@ -15,8 +15,8 @@ interface AlertProps {
 
 const styles: Record<AlertType, string> = {
   info: 'bg-blue-500/10 border-blue-500/30 text-blue-200',
-  warning: 'bg-amber-500/10 border-amber-500/30 text-amber-200',
-  success: 'bg-green-500/10 border-green-500/30 text-green-200',
+  warning: 'bg-amber-500/10 border-warning-border text-amber-200',
+  success: 'bg-green-500/10 border-success-border text-green-200',
 };
 
 const icons: Record<AlertType, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
@@ -45,11 +45,11 @@ export function CodeBlock({ children, title }: CodeBlockProps) {
   return (
     <div className="my-4">
       {title && (
-        <div className="bg-gray-700 text-gray-300 text-xs px-3 py-1 rounded-t-lg border-b border-gray-600">
+        <div className="bg-gray-700 text-neutral text-xs px-3 py-1 rounded-t-lg border-b border-gray-600">
           {title}
         </div>
       )}
-      <pre className={`bg-gray-800 p-4 overflow-x-auto text-sm text-gray-300 ${title ? 'rounded-b-lg' : 'rounded-lg'}`}>
+      <pre className={`bg-gray-800 p-4 overflow-x-auto text-sm text-neutral ${title ? 'rounded-b-lg' : 'rounded-lg'}`}>
         <code>{children}</code>
       </pre>
     </div>

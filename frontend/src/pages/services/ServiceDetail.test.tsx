@@ -46,11 +46,11 @@ describe('ServiceDetail layout contract', () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'nas' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
-    expect(container.querySelector('.p-3.rounded-xl.bg-green-500\\/20')).not.toBeNull();
+    expect(container.querySelector('.p-3.rounded-xl.bg-success-bg')).not.toBeNull();
     expect(screen.getByText(/10\.0\.0\.5/)).toHaveClass('font-mono');
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
-    expect(badge('ONLINE')).toHaveClass('bg-green-500/20');
-    expect(badge('production')).toHaveClass('bg-red-500/20');
+    expect(badge('ONLINE')).toHaveClass('badge-success');
+    expect(badge('production')).toHaveClass('badge-danger');
     expect(screen.getByRole('button', { name: /services:healthCheck/ })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['services:tabs.general', 'services:tabs.backends', 'services:tabs.routes', 'services:tabs.advanced']);
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();

@@ -95,7 +95,7 @@ export default function ContainerUpdatesSection() {
 
       {status && (
         <div className={`mb-4 p-3 rounded-lg flex items-center justify-between ${
-          config?.enabled ? 'bg-green-500/10 border border-green-500/30' : 'bg-surface-tertiary/50 border border-border-secondary'
+          config?.enabled ? 'bg-green-500/10 border border-success-border' : 'bg-surface-tertiary/50 border border-border-secondary'
         }`}>
           <div className="flex items-center">
             {config?.enabled ? (

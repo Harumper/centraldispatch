@@ -66,10 +66,10 @@ export default function IssuanceModeSelector({ domainName, certMode, locked = fa
               <ArrowPathIcon className={`h-4 w-4 ${verify.isPending ? 'animate-spin' : ''}`} />{verify.isPending ? t('domains:issuance.checking') : t('domains:issuance.verifyZone')}
             </button>
           </div>
-          {credentials && credentials.length === 0 && <p className="text-xs text-amber-300">{t('domains:issuance.noCredentials')}</p>}
-          {check && check.inAccount && <p role="status" className="flex items-center gap-1 text-xs text-green-300"><CheckCircleIcon className="h-4 w-4" />{t('domains:issuance.zoneOk', { zone: check.zone, provider: check.provider })}</p>}
-          {check && !check.inAccount && <p role="alert" className="flex items-center gap-1 text-xs text-amber-300"><ExclamationTriangleIcon className="h-4 w-4" />{t('domains:issuance.zoneMissing', { warning: check.warning ?? '' })}</p>}
-          {verify.isError && <p role="alert" className="text-xs text-red-300">{t('domains:issuance.zoneFailed')}</p>}
+          {credentials && credentials.length === 0 && <p className="text-xs text-warning">{t('domains:issuance.noCredentials')}</p>}
+          {check && check.inAccount && <p role="status" className="flex items-center gap-1 text-xs text-success"><CheckCircleIcon className="h-4 w-4" />{t('domains:issuance.zoneOk', { zone: check.zone, provider: check.provider })}</p>}
+          {check && !check.inAccount && <p role="alert" className="flex items-center gap-1 text-xs text-warning"><ExclamationTriangleIcon className="h-4 w-4" />{t('domains:issuance.zoneMissing', { warning: check.warning ?? '' })}</p>}
+          {verify.isError && <p role="alert" className="text-xs text-danger">{t('domains:issuance.zoneFailed')}</p>}
         </div>
       )}
       <p className="text-[11px] text-content-muted">{t('domains:issuance.notions')}</p>

@@ -35,7 +35,7 @@ export default function InstanceListItem({ instance: i, onDeploy, onLogs }: Prop
       tooltip={tooltip}
       title={i.name}
       badges={[
-        { label: i.role, className: roleColors[i.role] ?? 'bg-gray-500/20 text-gray-300' },
+        { label: i.role, className: roleColors[i.role] ?? 'badge-neutral' },
         { label: i.status, className: instanceStatusBadgeClass(i.status) },
       ]}
       meta={meta}

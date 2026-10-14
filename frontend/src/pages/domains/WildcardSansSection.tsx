@@ -38,7 +38,7 @@ export default function WildcardSansSection({
       {editingDomain && (
         <div className="mb-3 p-3 bg-gray-700/50 rounded-lg border border-gray-600">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-300 font-medium">{t('domains:wildcards.autoDetection')}</span>
+            <span className="text-sm text-neutral font-medium">{t('domains:wildcards.autoDetection')}</span>
             {isAnalyzingWildcards ? (
               <span className="text-xs text-gray-500">{t('domains:wildcards.analyzing')}</span>
             ) : wildcardAnalysis?.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (

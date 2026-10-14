@@ -12,11 +12,11 @@ import { formatDateTime } from '../utils/formatDate';
 export interface LocalCheckStyle { className: string; icon: ComponentType<{ className?: string }> }
 
 export const LOCAL_CHECK_STYLE: Record<LocalCheckStatus, LocalCheckStyle> = {
-  OK: { className: 'bg-green-500/20 text-green-300', icon: CheckCircleIcon },
+  OK: { className: 'badge-success', icon: CheckCircleIcon },
   TXT_MISSING: { className: 'bg-yellow-500/20 text-yellow-300', icon: ExclamationTriangleIcon },
-  CASCADE_LEAK: { className: 'bg-red-500/20 text-red-300', icon: XCircleIcon },
-  DNS_DOWN: { className: 'bg-red-500/20 text-red-300', icon: XCircleIcon },
-  ERROR: { className: 'bg-gray-500/20 text-gray-300', icon: QuestionMarkCircleIcon },
+  CASCADE_LEAK: { className: 'badge-danger', icon: XCircleIcon },
+  DNS_DOWN: { className: 'badge-danger', icon: XCircleIcon },
+  ERROR: { className: 'badge-neutral', icon: QuestionMarkCircleIcon },
 };
 
 /** Canvas nodes are not translated: English labels mirroring i18n `domains:localCheck.*`. */

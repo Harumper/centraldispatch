@@ -23,8 +23,8 @@ export default function FlowMetricsBody({ selection }: { selection: EdgeFlowSele
   return (
     <>
       {isLoading && <p className="text-content-muted text-xs">{t('canvas:stats.loading')}</p>}
-      {isError && <p className="text-red-300 text-xs" role="alert">{t('canvas:flow.error')}</p>}
-      {data && !data.available && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded p-2" data-testid="flow-unavailable">{t('canvas:flow.unavailable')}{data.reason ? ` — ${data.reason}` : ''}</p>}
+      {isError && <p className="text-danger text-xs" role="alert">{t('canvas:flow.error')}</p>}
+      {data && !data.available && <p className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded p-2" data-testid="flow-unavailable">{t('canvas:flow.unavailable')}{data.reason ? ` — ${data.reason}` : ''}</p>}
       {flow && !flow.found && <p className="text-xs text-content-secondary bg-surface-tertiary/50 rounded p-2" data-testid="flow-no-data">{t('canvas:flow.noData')}</p>}
       {flow && flow.found && (
         <div className="space-y-3" data-testid="flow-metrics">

@@ -35,7 +35,7 @@ export default function Stepper({ steps, current, onSelect }: StepperProps) {
               } ${reachable ? 'cursor-pointer' : 'cursor-default'}`}
             >
               <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                active ? 'bg-primary-500/20 text-primary-400' : done ? 'bg-green-500/20 text-green-300' : 'bg-surface-tertiary text-content-muted'
+                active ? 'bg-primary-500/20 text-primary-400' : done ? 'badge-success' : 'bg-surface-tertiary text-content-muted'
               }`}>
                 {done ? <CheckIcon className="h-3.5 w-3.5" /> : i + 1}
               </span>

@@ -47,19 +47,19 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
       <dl className="grid grid-cols-2 gap-5 text-sm">
         <div><dt className="text-content-secondary">{t('users:security.signIn')}</dt><dd className="text-content-primary mt-0.5" data-testid="auth-provider">{t(`users:security.provider.${user.authProvider ?? (hasLocal ? 'local' : 'sso')}`)}</dd></div>
         {user.ssoRole && user.ssoRole !== user.role && (
-          <div className="col-span-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-300" data-testid="roles-differ">
+          <div className="col-span-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-warning" data-testid="roles-differ">
             {t('users:security.rolesDiffer', { sso: user.ssoRole, db: user.role })}
           </div>
         )}
-        <div><dt className="text-content-secondary">{t('users:lockedUntil')}</dt><dd className={`mt-0.5 ${locked ? 'text-red-300' : 'text-content-primary'}`}>{locked ? formatDate(user.lockedUntil!) : t('users:security.notLocked')}</dd></div>
+        <div><dt className="text-content-secondary">{t('users:lockedUntil')}</dt><dd className={`mt-0.5 ${locked ? 'text-danger' : 'text-content-primary'}`}>{locked ? formatDate(user.lockedUntil!) : t('users:security.notLocked')}</dd></div>
         {(user.failedLoginCount ?? 0) > 0 && <div><dt className="text-content-secondary">{t('users:failedLogins')}</dt><dd className="text-content-primary mt-0.5">{user.failedLoginCount}</dd></div>}
         {user.passwordChangedAt && <div><dt className="text-content-secondary">{t('users:security.passwordChangedAt')}</dt><dd className="text-content-primary mt-0.5">{formatDate(user.passwordChangedAt)}</dd></div>}
-        {user.mustChangePassword && <div className="col-span-2 text-amber-300">{t('users:security.mustChange')}</div>}
+        {user.mustChangePassword && <div className="col-span-2 text-warning">{t('users:security.mustChange')}</div>}
       </dl>
 
       {temporary && (
         <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-2">
-          <p className="text-xs text-amber-300">{t('users:security.temporaryPassword')} — {t('users:security.shownOnce')}</p>
+          <p className="text-xs text-warning">{t('users:security.temporaryPassword')} — {t('users:security.shownOnce')}</p>
           <div className="flex items-center gap-2">
             <code className="flex-1 font-mono text-content-primary bg-surface-tertiary rounded px-3 py-2 break-all" data-testid="temporary-password">{temporary}</code>
             <button type="button" onClick={copy} className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary hover:bg-surface-primary inline-flex items-center gap-1 text-sm">

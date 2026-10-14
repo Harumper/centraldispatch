@@ -21,7 +21,7 @@ import AcmeImportPanel from './AcmeImportPanel';
 
 function Refused({ r }: { r: SwitchRefusal }) {
   const { t } = useTranslation('certificates');
-  return <p className="text-sm text-red-300 break-words" role="alert" data-testid="switch-refused">{t('jobs.refused', { reason: r.refused })}</p>;
+  return <p className="text-sm text-danger break-words" role="alert" data-testid="switch-refused">{t('jobs.refused', { reason: r.refused })}</p>;
 }
 
 export default function MasterTlsPanel() {

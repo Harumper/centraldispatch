@@ -43,13 +43,13 @@ export default function CertsTile() {
     <section aria-label={t('dashboard:certs.title')} className="bg-surface-secondary rounded-xl p-6 border border-border mb-8">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-green-500/20 rounded-lg"><ShieldCheckIcon className="h-5 w-5 text-green-400" /></div>
+          <div className="p-2 bg-success-bg rounded-lg"><ShieldCheckIcon className="h-5 w-5 text-green-400" /></div>
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:certs.title')}</h2>
         </div>
         <Link to="/certificates" className="text-primary-400 hover:text-primary-300 text-sm">{t('dashboard:certs.viewCertificates')}</Link>
       </div>
       {failing > 0 && (
-        <Link to="/certificates?state=FAILING" className="block mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300 hover:bg-red-500/20" data-testid="certs-failing">
+        <Link to="/certificates?state=FAILING" className="block mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-danger-border text-sm text-danger hover:bg-danger-bg" data-testid="certs-failing">
           {t('dashboard:certs.renewalFailing', { count: failing })}
         </Link>
       )}
@@ -64,7 +64,7 @@ export default function CertsTile() {
           {alerts.map(d => (
             <li key={d.id} className="flex items-center justify-between text-sm">
               <Link to={`/domains/${d.id}?tab=certificate`} className="text-content-primary hover:text-primary-300" title={t('dashboard:certs.openCertificate')}>{d.name}</Link>
-              <span className={`text-xs px-2 py-0.5 rounded ${d.certCheckStatus === 'EXPIRING' ? 'bg-amber-500/20 text-amber-300' : d.certCheckStatus === 'ERROR' ? 'bg-gray-500/20 text-gray-300' : 'bg-red-500/20 text-red-300'}`}>{label(d)}</span>
+              <span className={`text-xs px-2 py-0.5 rounded ${d.certCheckStatus === 'EXPIRING' ? 'badge-warning' : d.certCheckStatus === 'ERROR' ? 'badge-neutral' : 'badge-danger'}`}>{label(d)}</span>
             </li>
           ))}
         </ul>

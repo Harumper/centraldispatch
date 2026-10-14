@@ -132,7 +132,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
           <span className="flex items-center gap-2 min-w-0">
             <BoltIcon className="h-4 w-4 flex-shrink-0 text-amber-400" />
             <span className="font-mono truncate">{value.host}</span>
-            <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+            <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded badge-warning">
               {t('input.oneOffBadge', 'usage unique')}
             </span>
           </span>
@@ -176,7 +176,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
                   <span className="block text-xs text-gray-400 font-mono truncate">{b.host}</span>
                 </span>
                 {(b._count?.services || 0) > 0 && (
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700 text-gray-300">{b._count?.services}</span>
+                  <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700 text-neutral">{b._count?.services}</span>
                 )}
               </button>
             ))}

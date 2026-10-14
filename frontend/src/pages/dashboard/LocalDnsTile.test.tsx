@@ -51,6 +51,6 @@ describe('LocalDnsTile', () => {
     api.getDomains.mockResolvedValue({ data: [{ id: 'd1', name: 'lab.example.fr', localZone: true }] });
     api.status.mockResolvedValueOnce({ data: { online: false, error: 'ECONNREFUSED' } as { online: boolean } });
     renderIt();
-    expect(await screen.findByText('dashboard:localDns.unreachable')).toHaveClass('bg-red-500/20');
+    expect(await screen.findByText('dashboard:localDns.unreachable')).toHaveClass('badge-danger');
   });
 });

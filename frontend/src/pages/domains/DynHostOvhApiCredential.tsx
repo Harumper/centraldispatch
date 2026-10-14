@@ -39,7 +39,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
 
   return (
     <div className={`p-4 rounded-lg border ${domain.dnsCredentialId ? 'bg-green-900/30 border-green-700' : 'bg-yellow-900/30 border-yellow-600'}`}>
-      <label className="block text-sm text-gray-300 mb-1" htmlFor="dynhost-ovh-credential">{t('domains:wizard.dynhost.credential')} <span className="text-red-400">*</span></label>
+      <label className="block text-sm text-neutral mb-1" htmlFor="dynhost-ovh-credential">{t('domains:wizard.dynhost.credential')} <span className="text-red-400">*</span></label>
       <p className="text-xs text-gray-400 mb-2">
         {t('domains:dynhostCredential.help')}
       </p>
@@ -54,7 +54,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
           {save.isPending ? t('common:saving') : t('common:save')}
         </button>
       </div>
-      {linked && !changed && <p className="text-xs text-green-300 mt-2">{t('domains:dynhostCredential.linked', { name: linked.name, endpoint: linked.endpoint ?? 'ovh-eu' })}</p>}
+      {linked && !changed && <p className="text-xs text-success mt-2">{t('domains:dynhostCredential.linked', { name: linked.name, endpoint: linked.endpoint ?? 'ovh-eu' })}</p>}
       {!domain.dnsCredentialId && <p className="text-xs text-yellow-200 mt-2">{t('domains:dynhostCredential.requiredBefore')}</p>}
     </div>
   );

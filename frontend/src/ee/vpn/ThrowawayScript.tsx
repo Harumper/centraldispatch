@@ -32,7 +32,7 @@ function BlockByBlock({ blocks }: { blocks: string }) {
   return (
     <details className="text-sm" data-testid="throwaway-blocks">
       <summary className="cursor-pointer text-content-secondary hover:text-content-primary">{t('throwaway.advanced')}</summary>
-      <div role="note" className="mt-3 flex items-start gap-2 text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3" data-testid="throwaway-step0">
+      <div role="note" className="mt-3 flex items-start gap-2 text-sm text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3" data-testid="throwaway-step0">
         <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
         <span>{t('throwaway.step0Title')} <code className="font-mono font-semibold text-content-primary">sudo -s</code> — {t('throwaway.step0')}</span>
       </div>

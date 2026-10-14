@@ -95,7 +95,7 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
       </div>
 
       {changed && (
-        <div role="alert" className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+        <div role="alert" className="flex items-start gap-2 text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3">
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
           <span>
             {t('settings:acmeHub.redeployWarning')}{' '}

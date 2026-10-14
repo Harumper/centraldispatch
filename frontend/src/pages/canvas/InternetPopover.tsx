@@ -29,7 +29,7 @@ function RegionRows({ answer }: { answer: Extract<GlobalLatencyAnswer, { status:
           <span className="text-content-secondary">{r.continent} · {r.city} ({r.country})</span>
           {r.status === 'ok'
             ? <span className="font-semibold text-content-primary">{r.latencyMs !== null ? `${r.latencyMs}ms` : '—'}</span>
-            : <span className="font-semibold text-amber-300">{t('canvas:internetPopover.probeFailed')}</span>}
+            : <span className="font-semibold text-warning">{t('canvas:internetPopover.probeFailed')}</span>}
         </li>
       ))}
     </ul>
@@ -83,10 +83,10 @@ export default function InternetPopover({ windowId, onClose }: Props) {
               <ArrowPathIcon className={`h-3.5 w-3.5 ${world.isPending ? 'animate-spin' : ''}`} />
               {world.isPending ? t('canvas:internetPopover.measuring') : t('canvas:internetPopover.run', { target: settings?.globalpingTarget })}
             </button>
-            {world.isError && <p className="text-xs text-amber-300" data-testid="global-unavailable">{t('canvas:internetPopover.unavailable')}</p>}
+            {world.isError && <p className="text-xs text-warning" data-testid="global-unavailable">{t('canvas:internetPopover.unavailable')}</p>}
             {answer?.status === 'ok' && <RegionRows answer={answer} />}
-            {answer?.status === 'ok' && icmpFiltered(answer) && <p className="text-xs text-amber-300" data-testid="global-icmp-hint">{t('canvas:internetPopover.icmpFiltered')}</p>}
-            {answer?.status === 'unavailable' && <p className="text-xs text-amber-300" data-testid="global-unavailable">{t('canvas:internetPopover.unavailable')} — {answer.reason}</p>}
+            {answer?.status === 'ok' && icmpFiltered(answer) && <p className="text-xs text-warning" data-testid="global-icmp-hint">{t('canvas:internetPopover.icmpFiltered')}</p>}
+            {answer?.status === 'unavailable' && <p className="text-xs text-warning" data-testid="global-unavailable">{t('canvas:internetPopover.unavailable')} — {answer.reason}</p>}
             {(answer?.status === 'disabled' || answer?.status === 'no_target') && (
               <p className="text-xs text-content-muted" data-testid="global-hint">{t('canvas:internetPopover.notConfigured')}</p>
             )}

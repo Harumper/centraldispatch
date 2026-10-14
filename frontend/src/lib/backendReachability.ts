@@ -28,9 +28,9 @@ export function reachabilityState(b: { reachable: boolean; lastCheckedAt?: strin
 }
 
 const CLASSES: Record<ReachabilityState, Omit<ReachabilityClasses, 'state' | 'labelKey'>> = {
-  reachable: { iconColor: 'text-green-400', iconBg: 'bg-green-500/20', statusDot: 'green', borderColor: 'border-green-500/30', badge: 'bg-green-500/20 text-green-400', dot: 'bg-green-400' },
-  unreachable: { iconColor: 'text-red-400', iconBg: 'bg-red-500/20', statusDot: 'red', borderColor: 'border-red-500/30', badge: 'bg-red-500/20 text-red-400', dot: 'bg-red-400' },
-  unchecked: { iconColor: 'text-content-secondary', iconBg: 'bg-surface-tertiary', statusDot: 'gray', borderColor: 'border-border', badge: 'bg-gray-500/20 text-gray-300', dot: 'bg-gray-400' },
+  reachable: { iconColor: 'text-green-400', iconBg: 'bg-success-bg', statusDot: 'green', borderColor: 'border-success-border', badge: 'bg-success-bg text-green-400', dot: 'bg-green-400' },
+  unreachable: { iconColor: 'text-red-400', iconBg: 'bg-danger-bg', statusDot: 'red', borderColor: 'border-danger-border', badge: 'bg-danger-bg text-red-400', dot: 'bg-red-400' },
+  unchecked: { iconColor: 'text-content-secondary', iconBg: 'bg-surface-tertiary', statusDot: 'gray', borderColor: 'border-border', badge: 'badge-neutral', dot: 'bg-gray-400' },
 };
 
 export function reachabilityClasses(b: { reachable: boolean; lastCheckedAt?: string | null }): ReachabilityClasses {

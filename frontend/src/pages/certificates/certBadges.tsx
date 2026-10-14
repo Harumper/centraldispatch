@@ -14,8 +14,8 @@ import { formatDateTime } from '../../utils/formatDate';
 import { ownerLabel } from './ownerLabel';
 
 const STATE_CLS: Record<CertState, string> = {
-  EXPIRED: 'bg-red-500/20 text-red-300', FAILING: 'bg-red-500/20 text-red-300', RENEWING: 'bg-cyan-500/20 text-cyan-300',
-  EXPIRING: 'bg-yellow-500/20 text-yellow-300', VALID: 'bg-green-500/20 text-green-300',
+  EXPIRED: 'badge-danger', FAILING: 'badge-danger', RENEWING: 'badge-info',
+  EXPIRING: 'bg-yellow-500/20 text-yellow-300', VALID: 'badge-success',
 };
 
 export function ExpiryBadge({ cert }: { cert: ManagedCertificate }) {
@@ -40,7 +40,7 @@ export function CranBadge({ cert }: { cert: ManagedCertificate }) {
     <span className="inline-flex flex-wrap items-center gap-1">
       <span className="text-xs px-2 py-1 rounded bg-surface-tertiary text-content-secondary whitespace-nowrap">{kind ? t(`cran.${kind}`) : t('cran.unknown')}</span>
       {handover && (
-        <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 whitespace-nowrap" data-testid="cran-handover" title={t('cran.handoverTitle', { wish: t(`cran.${wish}`), active: t(`cran.${active}`) })}>
+        <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded badge-info whitespace-nowrap" data-testid="cran-handover" title={t('cran.handoverTitle', { wish: t(`cran.${wish}`), active: t(`cran.${active}`) })}>
           <ArrowsRightLeftIcon className="h-3 w-3" />{t('cran.handover', { wish: t(`cran.${wish}`) })}
         </span>
       )}

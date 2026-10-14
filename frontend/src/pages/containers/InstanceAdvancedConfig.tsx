@@ -97,7 +97,7 @@ export default function InstanceAdvancedConfig({ instanceId, initialValue }: Pro
 
       {overrides.length > 0 && (
         <div className="mt-3 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10">
-          <p className="text-sm font-medium text-amber-300">{t('containers:advancedYaml.overrideTitle')}</p>
+          <p className="text-sm font-medium text-warning">{t('containers:advancedYaml.overrideTitle')}</p>
           <ul className="mt-1 space-y-0.5">
             {overrides.map((o, i) => (
               <li key={`${o.type}-${o.name}-${i}`} className="text-xs text-amber-200/90">

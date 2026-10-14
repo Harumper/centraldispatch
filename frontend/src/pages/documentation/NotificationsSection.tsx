@@ -18,7 +18,7 @@ export default function NotificationsSection() {
           {([
             { label: 'Email', color: 'bg-blue-500/20 text-blue-300', descKey: 'channelEmailDesc' },
             { label: 'Discord', color: 'bg-purple-500/20 text-purple-300', descKey: 'channelDiscordDesc' },
-            { label: 'Signal', color: 'bg-green-500/20 text-green-300', descKey: 'channelSignalDesc' },
+            { label: 'Signal', color: 'badge-success', descKey: 'channelSignalDesc' },
           ] as const).map(({ label, color, descKey }) => (
             <div key={label} className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
               <span className={`px-2 py-0.5 ${color} rounded text-sm font-mono`}>{label}</span>
@@ -43,7 +43,7 @@ export default function NotificationsSection() {
             <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.certificateEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Expiring', 'Renewed', 'Failed'].map((e) => (
-                <span key={e} className="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300">{e}</span>
+                <span key={e} className="text-xs px-2 py-1 rounded badge-warning">{e}</span>
               ))}
               <p className="text-xs text-content-muted mt-2">{t('docs:notifications.certificateEventsNote')}</p>
           </div>
@@ -52,7 +52,7 @@ export default function NotificationsSection() {
             <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.backupEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Completed', 'Failed'].map((e) => (
-                <span key={e} className="text-xs px-2 py-1 rounded bg-green-500/20 text-green-300">{e}</span>
+                <span key={e} className="text-xs px-2 py-1 rounded badge-success">{e}</span>
               ))}
             </div>
           </div>
@@ -60,7 +60,7 @@ export default function NotificationsSection() {
             <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.healthEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Service unhealthy', 'Service recovered'].map((e) => (
-                <span key={e} className="text-xs px-2 py-1 rounded bg-red-500/20 text-red-300">{e}</span>
+                <span key={e} className="text-xs px-2 py-1 rounded badge-danger">{e}</span>
               ))}
             </div>
           <div>
@@ -75,7 +75,7 @@ export default function NotificationsSection() {
           <div>
             <div className="text-sm font-medium text-primary-400 mb-2">{t('docs:notifications.systemEvents')}</div>
             <div className="flex flex-wrap gap-2">
-              <span className="text-xs px-2 py-1 rounded bg-gray-500/20 text-gray-300">{t('docs:notifications.severityError')}</span>
+              <span className="text-xs px-2 py-1 rounded badge-neutral">{t('docs:notifications.severityError')}</span>
             </div>
           </div>
         </div>
@@ -83,7 +83,7 @@ export default function NotificationsSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.setup')}</h3>
-        <ol className="list-decimal list-inside space-y-2 text-gray-300">
+        <ol className="list-decimal list-inside space-y-2 text-neutral">
           <li>{t('docs:notifications.setupStep1')}</li>
           <li>{t('docs:notifications.setupStep2Before')} <strong>{t('docs:notifications.setupStep2Bold')}</strong> {t('docs:notifications.setupStep2After')}</li>
           <li>{t('docs:notifications.setupStep3')}</li>

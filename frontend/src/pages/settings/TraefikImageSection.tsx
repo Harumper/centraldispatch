@@ -105,7 +105,7 @@ export default function TraefikImageSection() {
 
         {(verdict === 'custom' || verdict === 'outOfRange') && (
           <div role="alert" data-testid={`traefik-image-${verdict}`}
-            className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${verdict === 'custom' ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-red-500/40 bg-red-500/10 text-red-300'}`}>
+            className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${verdict === 'custom' ? 'border-amber-500/40 bg-amber-500/10 text-warning' : 'border-red-500/40 bg-red-500/10 text-danger'}`}>
             <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
             <span>{verdict === 'custom' ? t('settings:traefikImage.customWarning') : t('settings:traefikImage.outOfRange', { min: policy?.minVersion, below: `v${policy?.belowMajor}` })}</span>
           </div>

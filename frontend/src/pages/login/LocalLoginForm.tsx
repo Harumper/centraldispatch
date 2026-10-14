@@ -33,7 +33,7 @@ export default function LocalLoginForm({ onSuccess }: Props) {
   return (
     <form onSubmit={submit} className="space-y-4" aria-label={t('auth:signIn')}>
       {error && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-danger">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
           <span>{t(error.key, error.params)}</span>
         </div>

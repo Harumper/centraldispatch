@@ -84,9 +84,9 @@ describe('rendering helpers', () => {
   });
 
   it('status badge: RUNNING green, ERROR red, PENDING/STOPPED gray', () => {
-    expect(instanceStatusBadgeClass('RUNNING')).toContain('green');
-    expect(instanceStatusBadgeClass('ERROR')).toContain('red');
-    expect(instanceStatusBadgeClass('PENDING')).toContain('gray');
-    expect(instanceStatusBadgeClass('STOPPED')).toContain('gray');
+    expect(instanceStatusBadgeClass('RUNNING')).toContain('success');
+    expect(instanceStatusBadgeClass('ERROR')).toContain('danger');
+    expect(instanceStatusBadgeClass('PENDING')).toContain('neutral');
+    expect(instanceStatusBadgeClass('STOPPED')).toContain('neutral');
   });
 });

@@ -68,7 +68,7 @@ export function formatTime(timestamp: string | null): string {
 /** Return Tailwind class sets based on log level and stream type. */
 export function getLevelStyles(level: LogLevel, type: string): LogLevelStyles {
   if (type === 'stderr' || level === 'error') {
-    return { bg: 'bg-red-500/10', border: 'border-l-red-500', text: 'text-red-300' };
+    return { bg: 'bg-red-500/10', border: 'border-l-red-500', text: 'text-danger' };
   }
   if (level === 'warn') {
     return { bg: 'bg-yellow-500/5', border: 'border-l-yellow-500', text: 'text-yellow-200' };
@@ -76,7 +76,7 @@ export function getLevelStyles(level: LogLevel, type: string): LogLevelStyles {
   if (level === 'debug') {
     return { bg: '', border: 'border-l-gray-600', text: 'text-gray-500' };
   }
-  return { bg: '', border: 'border-l-transparent', text: 'text-gray-300' };
+  return { bg: '', border: 'border-l-transparent', text: 'text-neutral' };
 }
 
 /** Compute aggregate stats from a log array. */

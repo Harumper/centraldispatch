@@ -6,8 +6,8 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { ConfirmContext, type ConfirmOptions } from '../hooks/useConfirm';
 
 const variantStyles = {
-  danger: { bg: 'bg-red-500/20', text: 'text-red-400', btn: 'bg-red-600 hover:bg-red-700' },
-  warning: { bg: 'bg-amber-500/20', text: 'text-amber-400', btn: 'bg-amber-600 hover:bg-amber-700' },
+  danger: { bg: 'bg-danger-bg', text: 'text-red-400', btn: 'bg-red-600 hover:bg-red-700' },
+  warning: { bg: 'bg-warning-bg', text: 'text-amber-400', btn: 'bg-amber-600 hover:bg-amber-700' },
   info: { bg: 'bg-primary-500/20', text: 'text-primary-400', btn: 'bg-primary-600 hover:bg-primary-700' },
 };
 

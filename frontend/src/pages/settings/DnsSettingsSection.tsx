@@ -32,7 +32,7 @@ function ListEditor({ label, hint, values, onChange, placeholder }: ListEditorPr
             <button
               type="button"
               onClick={() => onChange(values.filter((_, j) => j !== i))}
-              className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg"
+              className="p-2 text-red-400 hover:bg-danger-bg rounded-lg"
               aria-label={t('settings:dnsConfig.removeAria', { value: v })}
             >
               <XMarkIcon className="h-4 w-4" />

@@ -53,7 +53,7 @@ describe('UserDetail layout contract', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(container.querySelectorAll('.rounded-full.text-xs.font-medium')).toHaveLength(2); // role + status badges
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull(); // info card, page-owned
-    expect(container.querySelector('.border-red-500\\/30')).not.toBeNull(); // danger zone (not self)
+    expect(container.querySelector('.border-danger-border')).not.toBeNull(); // danger zone (not self)
     expect(screen.getByRole('button', { name: /common:back/ }).textContent!.trim()).toBe('common:back');
   });
 
@@ -63,7 +63,7 @@ describe('UserDetail layout contract', () => {
     await screen.findByRole('heading', { level: 1, name: 'Nicolas' });
     expect(screen.getByText('users:detail.pendingTitle')).toBeInTheDocument();
     expect(screen.getByText(/users:detail\.you/)).toBeInTheDocument();
-    expect(container.querySelector('.border-red-500\\/30')).toBeNull();
+    expect(container.querySelector('.border-danger-border')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'common:edit' }));
     await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
     await waitFor(() => expect(state.updateUser).toHaveBeenCalled());

@@ -33,7 +33,7 @@ export default function CertificatesSection({ subsection }: { subsection?: strin
     case 'master-tls': return (
       <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4 sm:p-6 space-y-4" data-testid="cert-sensitive">
         <div className="flex flex-wrap items-start gap-2">
-          <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-red-500/20 text-red-300">
+          <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded badge-danger">
             <ExclamationTriangleIcon className="h-4 w-4" />{t('settings:certSections.sensitive.badge')}
           </span>
           <p className="text-sm text-content-secondary flex-1 min-w-0">{t('settings:certSections.sensitive.text')}</p>

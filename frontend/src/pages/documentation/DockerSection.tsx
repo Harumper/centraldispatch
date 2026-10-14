@@ -21,7 +21,7 @@ export default function DockerSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:docker.configuration')}</h3>
-        <ol className="list-decimal list-inside space-y-2 text-gray-300">
+        <ol className="list-decimal list-inside space-y-2 text-neutral">
           <li>{t('docs:docker.configStep1')}</li>
           <li>{t('docs:docker.configStep2')}</li>
           <li>{t('docs:docker.configStep3')}</li>

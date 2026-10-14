@@ -104,7 +104,7 @@ export default function ChannelGeneralTab({ channel, onRefresh }: ChannelGeneral
           ) : (
             <div className="p-4 bg-surface-tertiary rounded-lg">
               {channel.enabled ? (
-                <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400">{t('common:status.active')}</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-success-bg text-green-400">{t('common:status.active')}</span>
               ) : (
                 <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t('common:disabled')}</span>
               )}

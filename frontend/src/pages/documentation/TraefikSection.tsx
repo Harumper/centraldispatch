@@ -57,13 +57,13 @@ netbird:    port 33073 (UDP)     -> UDP passthrough`}
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:traefik.lifecycle')}</h3>
         <div className="flex items-center gap-2 text-sm flex-wrap">
-          <span className="px-2 py-1 bg-gray-700 text-gray-300 rounded">PENDING</span>
+          <span className="px-2 py-1 bg-gray-700 text-neutral rounded">PENDING</span>
           <ChevronRightIcon className="h-4 w-4 text-gray-500" />
           <span className="px-2 py-1 bg-blue-500/20 text-blue-300 rounded">Deploy</span>
           <ChevronRightIcon className="h-4 w-4 text-gray-500" />
-          <span className="px-2 py-1 bg-green-500/20 text-green-300 rounded">RUNNING</span>
+          <span className="px-2 py-1 badge-success rounded">RUNNING</span>
           <ChevronRightIcon className="h-4 w-4 text-gray-500" />
-          <span className="px-2 py-1 bg-red-500/20 text-red-300 rounded">STOPPED</span>
+          <span className="px-2 py-1 badge-danger rounded">STOPPED</span>
         </div>
       </div>
 

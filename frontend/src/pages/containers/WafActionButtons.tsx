@@ -34,7 +34,7 @@ export default function WafActionButtons({ isWafDeployed, runtimeStatus, deploy,
       )}
       {isWafDeployed ? (
         <button onClick={onRemove} disabled={undeploy.isPending}
-          className="flex items-center gap-2 px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50">
+          className="flex items-center gap-2 px-3 py-2 bg-danger-bg text-red-400 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50">
           <TrashIcon className="h-4 w-4" /><span className="text-sm font-medium">{t('waf:overview.actionUndeploy')}</span>
         </button>
       ) : (

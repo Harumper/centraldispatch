@@ -27,8 +27,8 @@ describe('AcmeLogsPanel', () => {
 
     await userEvent.click(screen.getByText('Recent ACME activity'));
     expect(screen.getByText(lines[0].message)).toBeInTheDocument();
-    expect(screen.getByText(lines[1].message)).toHaveClass('text-red-300');
-    expect(screen.getByText(lines[0].message)).not.toHaveClass('text-red-300');
+    expect(screen.getByText(lines[1].message)).toHaveClass('text-danger');
+    expect(screen.getByText(lines[0].message)).not.toHaveClass('text-danger');
     await userEvent.click(screen.getByText('Refresh'));
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });

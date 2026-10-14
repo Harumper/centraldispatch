@@ -173,7 +173,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
             ))}
           </div>
           {isHttp && form.brandAllErrors && (
-            <p role="note" className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2" data-testid="brand-all-errors-warning">{t('services:routes.brandAllErrorsWarning')}</p>
+            <p role="note" className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-2" data-testid="brand-all-errors-warning">{t('services:routes.brandAllErrorsWarning')}</p>
           )}
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={closeForm} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
@@ -198,14 +198,14 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                     {route.pathPrefix && <span className="text-sm font-mono text-content-muted">{route.pathPrefix}</span>}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <span className={`text-xs px-2 py-0.5 rounded ${route.type === 'TCP' ? 'bg-blue-500/20 text-blue-300' : route.type === 'UDP' ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}`}>{route.type}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded ${route.type === 'TCP' ? 'bg-blue-500/20 text-blue-300' : route.type === 'UDP' ? 'badge-warning' : 'badge-info'}`}>{route.type}</span>
                     {route.tlsEnabled ? (
-                      <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-300"><LockClosedIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.tls')}</span>
+                      <span className="text-xs px-2 py-0.5 rounded badge-success"><LockClosedIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.tls')}</span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded bg-gray-500/20 text-gray-400"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-neutral-bg text-gray-400"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
                     )}
                     {route.websocket && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">WS</span>}
-                    {!route.enabled && <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">{t('common:disabled')}</span>}
+                    {!route.enabled && <span className="text-xs px-2 py-0.5 rounded badge-danger">{t('common:disabled')}</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -215,7 +215,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                   <button onClick={() => handleEdit(route)} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg">
                     <PencilIcon className="h-4 w-4" />
                   </button>
-                  <button onClick={() => handleDelete(route)} className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg">
+                  <button onClick={() => handleDelete(route)} className="p-2 text-red-400 hover:text-danger hover:bg-danger-bg rounded-lg">
                     <TrashIcon className="h-4 w-4" />
                   </button>
                 </div>

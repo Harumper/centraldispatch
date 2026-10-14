@@ -18,15 +18,15 @@ export default function OvhListItem({ credential: c }: { credential: OvhCredenti
       onClick={() => navigate(dnsCredentialPath(c.id))}
       icon={CloudIcon}
       iconColor={c.isActive ? 'text-green-400' : 'text-red-400'}
-      iconBg={c.isActive ? 'bg-green-500/20' : 'bg-red-500/20'}
+      iconBg={c.isActive ? 'bg-success-bg' : 'bg-danger-bg'}
       statusDot={c.isActive ? 'green' : 'red'}
-      borderColor={c.isActive ? 'border-green-500/30' : 'border-red-500/30'}
+      borderColor={c.isActive ? 'border-success-border' : 'border-danger-border'}
       title={c.name}
       badges={[
         { label: c.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${c.endpoint ?? 'ovh-eu'}`, className: 'bg-surface-tertiary text-content-secondary' },
         c.isActive
-          ? { label: t('common:status.active'), className: 'bg-green-500/20 text-green-300' }
-          : { label: t('common:status.inactive'), className: 'bg-red-500/20 text-red-300' },
+          ? { label: t('common:status.active'), className: 'badge-success' }
+          : { label: t('common:status.inactive'), className: 'badge-danger' },
       ]}
       meta={[
         `${c._count?.domains || 0} ${t('ovh:domainsLinked')}`,

@@ -61,8 +61,8 @@ export default function LogToolbar({
             {instanceName}
             <span className={`text-xs px-2 py-0.5 rounded-full ${
               instanceStatus === 'RUNNING'
-                ? 'bg-green-500/20 text-green-400'
-                : 'bg-gray-500/20 text-gray-400'
+                ? 'bg-success-bg text-green-400'
+                : 'bg-neutral-bg text-gray-400'
             }`}>
               {instanceStatus}
             </span>
@@ -127,7 +127,7 @@ export default function LogToolbar({
           onClick={onToggleStreaming}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
             isStreaming
-              ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
+              ? 'bg-success-bg text-green-400 hover:bg-green-500/30'
               : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
           }`}
           title={isStreaming ? t('containers:logs.pauseStream') : t('containers:logs.resumeStream')}

@@ -57,19 +57,19 @@ export default function LoadBalancerSection() {
         <p className="text-gray-400">{t('docs:loadBalancer.healthChecksDesc')}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.interval')}</div>
+            <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.interval')}</div>
             <div className="text-xs text-gray-500">{t('docs:loadBalancer.intervalDesc')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.timeout')}</div>
+            <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.timeout')}</div>
             <div className="text-xs text-gray-500">{t('docs:loadBalancer.timeoutDesc')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.path')}</div>
+            <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.path')}</div>
             <div className="text-xs text-gray-500">{t('docs:loadBalancer.pathDesc')}</div>
           </div>
           <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
-            <div className="text-sm font-medium text-gray-300">{t('docs:loadBalancer.passHostHeader')}</div>
+            <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.passHostHeader')}</div>
             <div className="text-xs text-gray-500">{t('docs:loadBalancer.passHostHeaderDesc')}</div>
           </div>
         </div>

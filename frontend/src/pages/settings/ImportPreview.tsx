@@ -56,7 +56,7 @@ export default function ImportPreview({ result, onClose }: { result: PreviewResu
           {result.details.errors.map((e, i) => (
             <div key={i} className="flex items-center text-sm">
               <XCircleIcon className="h-4 w-4 text-red-400 mr-2" />
-              <span className="text-red-300">{e.name}: {e.error}</span>
+              <span className="text-danger">{e.name}: {e.error}</span>
             </div>
           ))}
         </Section>

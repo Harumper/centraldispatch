@@ -21,7 +21,7 @@ export default function UserListItem({ user: u, currentUserEmail }: Props) {
       onClick={() => navigate(`/users/${u.id}`)}
       icon={UserIcon}
       iconColor={u.role === 'ADMIN' ? 'text-red-400' : u.role === 'OPERATOR' ? 'text-yellow-400' : u.role === 'CLIENT' ? 'text-purple-400' : 'text-blue-400'}
-      iconBg={u.role === 'ADMIN' ? 'bg-red-500/20' : u.role === 'OPERATOR' ? 'bg-yellow-500/20' : u.role === 'CLIENT' ? 'bg-purple-500/20' : 'bg-blue-500/20'}
+      iconBg={u.role === 'ADMIN' ? 'bg-danger-bg' : u.role === 'OPERATOR' ? 'bg-yellow-500/20' : u.role === 'CLIENT' ? 'bg-purple-500/20' : 'bg-blue-500/20'}
       title={`${u.name || u.email}${titleSuffix}`}
       badges={[
         { label: t(roleBadge.label), className: roleBadge.color, icon: roleBadge.icon },

@@ -64,7 +64,7 @@ describe('LocalZonesSection', () => {
     api.listZones.mockRejectedValue(new Error('Technitium down'));
     api.status.mockResolvedValueOnce({ data: { online: false, error: 'ECONNREFUSED' } as { online: boolean } });
     renderIt();
-    expect(await screen.findByText('dashboard:localDns.unreachable')).toHaveClass('bg-red-500/20');
+    expect(await screen.findByText('dashboard:localDns.unreachable')).toHaveClass('badge-danger');
     const section = screen.getByRole('region', { name: 'settings:dnsTab.zones.title' });
     await waitFor(() => expect(section.querySelectorAll('.text-2xl')[0].textContent).toBe('—'));
     expect(screen.getByRole('link', { name: /lab\.example\.fr/ })).toBeInTheDocument();

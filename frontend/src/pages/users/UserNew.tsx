@@ -118,10 +118,10 @@ export default function UserNew() {
 
         {created ? <TemporaryPasswordNotice email={created.email} password={created.password} onDone={() => navigate('/users')} /> : (
         <form onSubmit={handleSubmit} className="bg-surface-secondary rounded-xl border border-border p-8 space-y-6">
-          {!providersLoading && available.length === 0 && <p role="alert" className="text-sm text-amber-300">{t('users:form.provider.none')}</p>}
+          {!providersLoading && available.length === 0 && <p role="alert" className="text-sm text-warning">{t('users:form.provider.none')}</p>}
           <ProviderChoice available={available} value={provider ?? 'local'} onChange={(p) => setDraft({ ...draft, provider: p, role: p !== 'local' && draft.role === 'CLIENT' ? 'VIEWER' : draft.role })} disabled={busy} />
           {keycloakMode && (
-            <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30">
+            <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-warning-border">
               <KeyIcon className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
               <div className="text-sm">
                 <p className="text-amber-200 font-medium">{t('users:form.keycloakModeTitle')}</p>

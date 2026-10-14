@@ -61,8 +61,8 @@ export default function Certificates() {
       {/* Lot 3: information, not actions — the counts; renewals are per certificate (on its row, in its detail) */}
       <p className="flex flex-wrap items-center gap-y-1 text-sm text-content-secondary whitespace-pre-wrap" data-testid="cert-counters">
         <span>{t('counters.listed', { count: counters.listed })}</span><span aria-hidden="true">{' · '}</span>
-        <span className={counters.toRenew ? 'text-amber-300' : undefined}>{t('counters.toRenew', { count: counters.toRenew })}</span><span aria-hidden="true">{' · '}</span>
-        <span className={counters.failing ? 'text-red-300' : undefined}>{t('counters.failing', { count: counters.failing })}</span>
+        <span className={counters.toRenew ? 'text-warning' : undefined}>{t('counters.toRenew', { count: counters.toRenew })}</span><span aria-hidden="true">{' · '}</span>
+        <span className={counters.failing ? 'text-danger' : undefined}>{t('counters.failing', { count: counters.failing })}</span>
         {counters.filtered && <span className="text-xs text-content-muted">{' '}({t('counters.filtered')})</span>}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center" role="group" aria-label={t('filters.label')}>
@@ -120,7 +120,7 @@ export default function Certificates() {
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
                   <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
-                  <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
+                  <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded badge-info">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
                   {/* The row's own action: its click never opens the detail */}
                   <td className="py-3 px-4 text-right cursor-default" onClick={(e) => e.stopPropagation()}><RenewButton cert={c} status={status} compact /></td>
                 </tr>

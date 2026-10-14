@@ -72,7 +72,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
     }
     // RUNNING
     return (
-      <button onClick={handleUndeploy} disabled={anyPending} className={`${BTN_CLS} bg-red-500/20 text-red-400 hover:bg-red-500/30`}>
+      <button onClick={handleUndeploy} disabled={anyPending} className={`${BTN_CLS} bg-danger-bg text-red-400 hover:bg-red-500/30`}>
         <TrashIcon className={`h-3.5 w-3.5 ${undeploy.isPending ? 'animate-pulse' : ''}`} />
         {t('waf:overview.actionUndeploy')}
       </button>
@@ -140,7 +140,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
           {instance.wafEnabled && statusQuery ? (
             <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={status} />
           ) : (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-500/20 text-gray-400">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-bg text-gray-400">
               {t('waf:overview.inactive')}
             </span>
           )}

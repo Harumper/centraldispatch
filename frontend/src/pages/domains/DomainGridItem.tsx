@@ -22,13 +22,13 @@ export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
   const localCheck = localCheckBadgeSpec(d, t);
   const badges = [
     ...(hasSyncError
-      ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'bg-red-500/20 text-red-300', icon: ExclamationTriangleIcon }]
+      ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'badge-danger', icon: ExclamationTriangleIcon }]
       : []),
     ...(d.certificateType && d.certificateType !== 'NONE'
-      ? [{ label: 'TLS', className: 'bg-green-500/20 text-green-300', icon: ShieldCheckIcon }]
+      ? [{ label: 'TLS', className: 'badge-success', icon: ShieldCheckIcon }]
       : []),
     ...(d.dynHost?.enabled
-      ? [{ label: 'DH', className: 'bg-cyan-500/20 text-cyan-300', icon: SignalIcon }]
+      ? [{ label: 'DH', className: 'badge-info', icon: SignalIcon }]
       : []),
     ...(d.localZone
       ? [{ label: t('domains:detail.localBadgeShort'), className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }]

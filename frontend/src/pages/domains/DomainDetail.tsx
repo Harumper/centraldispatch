@@ -192,7 +192,7 @@ export default function DomainDetail() {
   return (
     <DetailLayout
       back={back}
-      icon={<div className="p-3 rounded-xl bg-cyan-500/20"><GlobeAltIcon className="h-7 w-7 text-cyan-400" /></div>}
+      icon={<div className="p-3 rounded-xl bg-info-bg"><GlobeAltIcon className="h-7 w-7 text-cyan-400" /></div>}
       title={domain.name}
       subtitle={assignedInstance && <>{t('domains:detail.assignedTo')} <span className="text-content-secondary">{assignedInstance}</span></>}
       badges={<>

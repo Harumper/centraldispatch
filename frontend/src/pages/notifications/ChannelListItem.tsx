@@ -18,7 +18,7 @@ export default function ChannelListItem({ channel: c }: { channel: NotificationC
       badges={[
         { label: c.type, className: channelTypeColors[c.type] },
         c.enabled
-          ? { label: t('common:status.active'), className: 'bg-green-500/20 text-green-300' }
+          ? { label: t('common:status.active'), className: 'badge-success' }
           : { label: t('common:disabled'), className: 'bg-surface-tertiary text-content-secondary' },
       ]}
       meta={[

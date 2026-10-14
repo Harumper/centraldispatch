@@ -55,5 +55,5 @@ export function updatableTo(agent: Agent, releases: Release[]): string[] {
 }
 
 export const HEALTH_STYLE: Record<AgentHealth, string> = {
-  healthy: 'bg-green-500/20 text-green-300', degraded: 'bg-amber-500/20 text-amber-300', offline: 'bg-surface-tertiary text-content-secondary', revoked: 'bg-red-500/20 text-red-300',
+  healthy: 'badge-success', degraded: 'badge-warning', offline: 'bg-surface-tertiary text-content-secondary', revoked: 'badge-danger',
 };

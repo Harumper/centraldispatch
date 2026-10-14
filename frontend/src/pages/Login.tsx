@@ -58,7 +58,7 @@ export default function Login() {
         </div>
 
         {bannerKey && (
-          <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
             <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
             <span>{t(bannerKey)}</span>
           </div>
@@ -71,9 +71,9 @@ export default function Login() {
             <>
               <h2 className="text-xl font-semibold text-content-primary mb-6 text-center">{t('auth:signInTitle')}</h2>
               {providers.isPending && <p className="text-sm text-content-muted text-center" role="status">{t('auth:loadingProviders')}</p>}
-              {providers.isError && <p className="text-sm text-red-300 text-center" role="alert">{t('auth:providersUnavailable')}</p>}
+              {providers.isError && <p className="text-sm text-danger text-center" role="alert">{t('auth:providersUnavailable')}</p>}
               {providers.isSuccess && !local && !keycloak && !ssoUnavailable && (
-                <p className="text-sm text-amber-300 text-center" role="alert">{t('auth:noProvider')}</p>
+                <p className="text-sm text-warning text-center" role="alert">{t('auth:noProvider')}</p>
               )}
               {local && <LocalLoginForm onSuccess={afterLogin} />}
               {local && keycloak && (

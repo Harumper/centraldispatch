@@ -55,7 +55,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
         </div>
         <div className={clsx('w-3 h-3 rounded-full', dot)} title={WAF_RUNTIME_LABEL[runtime]} data-testid="waf-dot" />
       </div>
-      <div className={clsx('text-xs mb-2', degraded ? 'text-red-300 font-medium' : notDeployed ? 'text-content-secondary' : 'text-green-300')} data-testid="waf-runtime">
+      <div className={clsx('text-xs mb-2', degraded ? 'text-danger font-medium' : notDeployed ? 'text-content-secondary' : 'text-success')} data-testid="waf-runtime">
         {WAF_RUNTIME_LABEL[runtime]}
       </div>
 

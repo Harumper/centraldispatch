@@ -3,8 +3,8 @@
 import type { CertJob, CertManagerStatus } from '../../services/certManagerApi';
 
 export const JOB_STATUS_CLASS: Record<CertJob['status'], string> = {
-  PENDING: 'bg-surface-tertiary text-content-secondary', RUNNING: 'bg-cyan-500/20 text-cyan-300',
-  DONE: 'bg-green-500/20 text-green-300', FAILED: 'bg-red-500/20 text-red-300',
+  PENDING: 'bg-surface-tertiary text-content-secondary', RUNNING: 'badge-info',
+  DONE: 'badge-success', FAILED: 'badge-danger',
 };
 
 /** Why an issuing job could not run now, or null. */

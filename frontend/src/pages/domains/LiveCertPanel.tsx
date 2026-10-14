@@ -35,7 +35,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
 
   if (!data || !data.ok) {
     return (
-      <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 space-y-3">
+      <div className="bg-red-500/10 border border-danger-border rounded-lg p-4 space-y-3">
         <div className="flex items-start gap-2">
           <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
@@ -46,7 +46,7 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
               {' '}{t('domains:liveCert.notReachableCauses')}
             </p>
             {data?.error && (
-              <p className="text-xs text-red-300 mt-2 font-mono">{data.error}</p>
+              <p className="text-xs text-danger mt-2 font-mono">{data.error}</p>
             )}
           </div>
           <button onClick={onRefresh}
@@ -62,9 +62,9 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
   const days = data.daysRemaining ?? 0;
   const tone = days > 14 ? 'green' : days > 0 ? 'amber' : 'red';
   const styles = {
-    green: 'bg-green-500/10 border-green-500/30 text-green-200',
-    amber: 'bg-amber-500/10 border-amber-500/30 text-amber-200',
-    red: 'bg-red-500/10 border-red-500/30 text-red-200',
+    green: 'bg-green-500/10 border-success-border text-green-200',
+    amber: 'bg-amber-500/10 border-warning-border text-amber-200',
+    red: 'bg-red-500/10 border-danger-border text-red-200',
   }[tone];
 
   return (

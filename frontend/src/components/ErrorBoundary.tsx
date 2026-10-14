@@ -47,9 +47,9 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-8">
-        <div className="max-w-xl w-full bg-surface-secondary border border-red-500/30 rounded-xl p-8">
+        <div className="max-w-xl w-full bg-surface-secondary border border-danger-border rounded-xl p-8">
           <div className="flex items-start gap-4 mb-6">
-            <div className="p-3 rounded-lg bg-red-500/20 flex-shrink-0">
+            <div className="p-3 rounded-lg bg-danger-bg flex-shrink-0">
               <ExclamationTriangleIcon className="h-6 w-6 text-red-400" />
             </div>
             <div className="min-w-0 flex-1">
@@ -61,7 +61,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           </div>
 
           {this.state.error?.message && (
-            <pre className="text-xs bg-surface-primary border border-border rounded-lg p-3 overflow-x-auto text-red-300 font-mono mb-6">
+            <pre className="text-xs bg-surface-primary border border-border rounded-lg p-3 overflow-x-auto text-danger font-mono mb-6">
               {this.state.error.message}
             </pre>
           )}

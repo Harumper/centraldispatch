@@ -44,7 +44,7 @@ export default function PasswordChangeForm() {
   return (
     <form onSubmit={submit} className="space-y-4 max-w-md" aria-label={t('settings:account.changePassword')}>
       <p className="text-xs text-content-muted">{t('settings:account.passwordHint')}</p>
-      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div>
         <label htmlFor="pw-current" className="block text-xs text-content-secondary mb-1">{t('settings:account.currentPassword')}</label>
         <input id="pw-current" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required autoComplete="current-password" className={inputClass} />

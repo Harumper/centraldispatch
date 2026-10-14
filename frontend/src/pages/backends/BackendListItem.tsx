@@ -18,7 +18,7 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
   const location = useBackendLocation(b);
   const badges = [
     ...(location ? [location] : []),
-    ...(b.ephemeral ? [{ label: t('backends:ephemeral', { defaultValue: 'temp' }), className: 'bg-amber-500/20 text-amber-300' }] : []),
+    ...(b.ephemeral ? [{ label: t('backends:ephemeral', { defaultValue: 'temp' }), className: 'badge-warning' }] : []),
     ...(usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-yellow-500/20 text-yellow-400' }] : []),
   ];
 

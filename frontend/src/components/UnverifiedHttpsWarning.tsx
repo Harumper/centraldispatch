@@ -18,7 +18,7 @@ export default function UnverifiedHttpsWarning({ service, className = '' }: Unve
   const { t } = useTranslation(['services']);
   if (!hasUnverifiedHttpsBackend(service)) return null;
   return (
-    <div role="alert" className={`flex items-start gap-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg ${className}`}>
+    <div role="alert" className={`flex items-start gap-3 p-3 bg-amber-500/10 border border-warning-border rounded-lg ${className}`}>
       <ExclamationTriangleIcon className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
       <p className="text-sm text-amber-200">{t('services:general.unverifiedHttpsWarning')}</p>
     </div>

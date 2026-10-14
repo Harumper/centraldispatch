@@ -30,7 +30,7 @@ interface DataViewListItemProps {
   iconBg?: string;
   statusDot?: StatusDotColor | null;
 
-  /** Left border accent color (e.g. 'border-green-500/30') */
+  /** Left border accent color (e.g. 'border-success-border') */
   borderColor?: string;
   /** Native tooltip on the row (e.g. health reasons) */
   tooltip?: string;

@@ -21,7 +21,7 @@ export default function StepMaster({ values, onChange, error, created }: Props) 
       <TopologyDiagram variant="master" />
       <StepError message={error} />
       {created ? (
-        <p className="flex items-center gap-2 text-sm text-green-300" data-testid="master-created"><CheckCircleIcon className="h-5 w-5" /> {t('setup:master.created', { name: created.name })}</p>
+        <p className="flex items-center gap-2 text-sm text-success" data-testid="master-created"><CheckCircleIcon className="h-5 w-5" /> {t('setup:master.created', { name: created.name })}</p>
       ) : (
         <>
           <Field id="setup-master-name" label={t('setup:master.name')} hint={t('setup:master.nameHint')}>

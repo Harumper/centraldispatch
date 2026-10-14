@@ -42,7 +42,7 @@ export default function WafEventsLog({ instanceId }: WafEventsLogProps) {
         <h3 className="text-sm font-medium text-content-secondary flex items-center gap-2">
           <ShieldExclamationIcon className="h-4 w-4 text-amber-400" />
           {t('events.title')}
-          {events.length > 0 && <span className="text-xs bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">{events.length}</span>}
+          {events.length > 0 && <span className="text-xs badge-warning px-1.5 py-0.5 rounded">{events.length}</span>}
         </h3>
         <div className="flex items-center gap-2">
           <button onClick={() => setShowRaw(v => !v)}

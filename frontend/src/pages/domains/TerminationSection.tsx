@@ -15,7 +15,7 @@ import type { Domain, TraefikInstance, TlsTermination, CertCustody } from '../..
 import { useAuthStore } from '../../stores/authStore';
 
 const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
-const sectionTitle = 'text-sm font-semibold text-gray-300 uppercase tracking-wider';
+const sectionTitle = 'text-sm font-semibold text-neutral uppercase tracking-wider';
 
 export default function TerminationSection({ domain }: { domain: Domain }) {
   const { t } = useTranslation(['domains']);

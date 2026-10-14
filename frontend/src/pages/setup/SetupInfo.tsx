@@ -24,5 +24,5 @@ export function Field({ id, label, hint, children }: { id: string; label: string
 
 export function StepError({ message }: { message?: string | null }) {
   if (!message) return null;
-  return <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">{message}</p>;
+  return <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-danger">{message}</p>;
 }

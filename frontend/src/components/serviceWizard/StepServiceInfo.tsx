@@ -161,7 +161,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
                     <button
                       type="button"
                       onClick={() => setService({ backends: backends.filter((_, i) => i !== index) })}
-                      className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg"
+                      className="p-2 text-red-400 hover:bg-danger-bg rounded-lg"
                     >
                       <TrashIcon className="h-4 w-4" />
                     </button>

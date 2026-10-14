@@ -31,10 +31,10 @@ export const NO_ACCESS_BADGE = 'bg-red-600/30 text-red-200 border border-red-500
 
 /** Colour of the "how this user signs in" badge (derived authProvider). */
 export const PROVIDER_BADGE: Record<NonNullable<import('../../types/models').User['authProvider']>, string> = {
-  local: 'bg-cyan-500/20 text-cyan-300',
+  local: 'badge-info',
   sso: 'bg-blue-500/20 text-blue-300',
   linked: 'bg-primary-500/20 text-primary-300',
   pending_sso: 'bg-yellow-500/20 text-yellow-300',
-  none: 'bg-red-500/20 text-red-300',
-  emergency: 'bg-amber-500/20 text-amber-300',
+  none: 'badge-danger',
+  emergency: 'badge-warning',
 };

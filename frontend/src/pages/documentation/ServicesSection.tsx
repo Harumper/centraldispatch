@@ -3,18 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from './DocHelpers';
 
 const HEALTH_METHODS = [
-  { label: 'TCP', color: 'bg-green-500/20 text-green-300', descKey: 'methodTcp' },
+  { label: 'TCP', color: 'badge-success', descKey: 'methodTcp' },
   { label: 'HEAD', color: 'bg-blue-500/20 text-blue-300', descKey: 'methodHead' },
   { label: 'GET', color: 'bg-purple-500/20 text-purple-300', descKey: 'methodGet' },
-  { label: 'ICMP', color: 'bg-cyan-500/20 text-cyan-300', descKey: 'methodIcmp' },
-  { label: 'NONE', color: 'bg-gray-500/20 text-gray-300', descKey: 'methodNone' },
+  { label: 'ICMP', color: 'badge-info', descKey: 'methodIcmp' },
+  { label: 'NONE', color: 'badge-neutral', descKey: 'methodNone' },
 ] as const;
 
 const STATUSES = [
-  { label: 'ONLINE', color: 'bg-green-500/20 text-green-300' },
-  { label: 'OFFLINE', color: 'bg-red-500/20 text-red-300' },
-  { label: 'UNKNOWN', color: 'bg-gray-500/20 text-gray-300' },
-  { label: 'MAINTENANCE', color: 'bg-amber-500/20 text-amber-300' },
+  { label: 'ONLINE', color: 'badge-success' },
+  { label: 'OFFLINE', color: 'badge-danger' },
+  { label: 'UNKNOWN', color: 'badge-neutral' },
+  { label: 'MAINTENANCE', color: 'badge-warning' },
 ] as const;
 
 export default function ServicesSection() {
@@ -50,7 +50,7 @@ export default function ServicesSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.automatedHealthChecks')}</h3>
-        <p className="text-gray-300 mb-3">{t('docs:services.automatedHealthChecksDesc')}</p>
+        <p className="text-neutral mb-3">{t('docs:services.automatedHealthChecksDesc')}</p>
         <div className="space-y-2 text-sm text-gray-400">
           <div className="flex items-start gap-2">
             <span className="text-primary-400 mt-0.5">&#x2022;</span>
@@ -69,7 +69,7 @@ export default function ServicesSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.serviceArchiving')}</h3>
-        <p className="text-gray-300 mb-3">{t('docs:services.serviceArchivingDesc')}</p>
+        <p className="text-neutral mb-3">{t('docs:services.serviceArchivingDesc')}</p>
         <Alert type="info">
           <span>{t('docs:services.serviceArchivingAlertBefore')} <strong>{t('docs:services.serviceArchivingAlertBold')}</strong>{t('docs:services.serviceArchivingAlertAfter')}</span>
         </Alert>

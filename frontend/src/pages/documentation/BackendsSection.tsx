@@ -14,12 +14,12 @@ export default function BackendsSection() {
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:backends.concept')}</h3>
-        <p className="text-gray-300">{t('docs:backends.conceptDesc')}</p>
+        <p className="text-neutral">{t('docs:backends.conceptDesc')}</p>
       </div>
 
       <div>
         <h3 className="text-lg font-semibold text-white mb-3">{t('docs:backends.example')}</h3>
-        <p className="text-gray-300 mb-3">{t('docs:backends.exampleDesc')}</p>
+        <p className="text-neutral mb-3">{t('docs:backends.exampleDesc')}</p>
         <CodeBlock>
 {`${t('docs:backends.exampleNextcloud')}
 ${t('docs:backends.exampleGrafana')}

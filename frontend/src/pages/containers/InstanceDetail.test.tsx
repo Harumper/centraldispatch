@@ -48,11 +48,11 @@ describe('InstanceDetail layout contract', () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'beta' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
-    expect(container.querySelector('.p-3.rounded-xl.bg-green-500\\/20')).not.toBeNull();
+    expect(container.querySelector('.p-3.rounded-xl.bg-success-bg')).not.toBeNull();
     // Role/status also appear in the config card: take the header badges (spans with the badge classes).
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge('DISPATCHER')).toHaveClass('bg-blue-500/20');
-    expect(badge('RUNNING')).toHaveClass('bg-green-500/20');
+    expect(badge('RUNNING')).toHaveClass('badge-success');
     for (const name of ['containers:stop', 'containers:deploy', 'containers:update', 'containers:actions.autoUpdateOff']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advanced']);
     expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true');

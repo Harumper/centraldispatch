@@ -46,7 +46,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
       {result && (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className={`rounded px-2 py-1 text-xs ${gapCount ? 'bg-amber-500/20 text-amber-300' : 'bg-green-500/20 text-green-300'}`} data-testid="transit-gap-summary">
+            <span className={`rounded px-2 py-1 text-xs ${gapCount ? 'badge-warning' : 'badge-success'}`} data-testid="transit-gap-summary">
               {gapCount ? t('transit.gaps', { count: gapCount }) : t('transit.noGap')}
             </span>
             {edgeCert && (
@@ -56,7 +56,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
               </span>
             )}
             {result.handover && (
-              <span className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs bg-cyan-500/20 text-cyan-300" data-testid="transit-handover">
+              <span className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs badge-info" data-testid="transit-handover">
                 <ArrowsRightLeftIcon className="h-3 w-3" />{t('transit.handover')}
               </span>
             )}

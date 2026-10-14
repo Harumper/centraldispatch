@@ -50,8 +50,8 @@ function formatBytes(n: number): string {
 
 
 const LEVEL_BADGES: Record<string, { label: string; cls: string; icon?: boolean }> = {
-  full: { label: 'full', cls: 'bg-red-500/20 text-red-300', icon: true },
-  config: { label: 'config', cls: 'bg-amber-500/20 text-amber-300' },
+  full: { label: 'full', cls: 'badge-danger', icon: true },
+  config: { label: 'config', cls: 'badge-warning' },
   metadata: { label: 'metadata', cls: 'bg-sky-500/20 text-sky-300' },
 };
 
@@ -241,7 +241,7 @@ export default function SnapshotsSection() {
                 <button
                   onClick={() => handleDelete(s.name)}
                   disabled={deleteMut.isPending}
-                  className="flex items-center px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                  className="flex items-center px-3 py-1.5 text-sm text-red-400 hover:bg-danger-bg rounded-lg transition-colors"
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>

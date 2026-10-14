@@ -36,12 +36,12 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
         <span className="font-medium text-content-primary break-all">{c.name}</span>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t(`consumers.kind.${consumerKind(c)}`)}</span>
         <span className={clsx('text-xs px-2 py-0.5 rounded', c.custody === 'CENTRAL' ? 'bg-primary-500/20 text-primary-300' : 'bg-purple-500/20 text-purple-300')}>{t(`consumers.custody.${c.custody}`)}</span>
-        <span className={clsx('text-xs px-2 py-0.5 rounded', revoked ? 'bg-red-500/20 text-red-300' : 'bg-green-500/20 text-green-300')} data-testid="consumer-state">{t(revoked ? 'consumers.stateRevoked' : 'consumers.stateActive')}</span>
+        <span className={clsx('text-xs px-2 py-0.5 rounded', revoked ? 'badge-danger' : 'badge-success')} data-testid="consumer-state">{t(revoked ? 'consumers.stateRevoked' : 'consumers.stateActive')}</span>
         {c.agentVersion && <span className="text-xs text-content-muted">{t('consumers.agent', { version: c.agentVersion, host: c.agentHost ?? '—' })}</span>}
       </div>
       <p className="text-xs text-content-secondary break-all">{t('consumers.perimeter')} : {c.domains.map((d) => d.name).join(', ') || '—'}</p>
       <p className="text-xs text-content-muted">{t('consumers.lastUsed', { at: c.lastUsedAt ? formatDateTime(c.lastUsedAt) : '—' })}</p>
-      {c.lastAuthFailureAt && <p className="text-xs text-red-300 break-all">{t('consumers.lastRefused', { at: formatDateTime(c.lastAuthFailureAt), why: c.lastAuthFailure ?? '' })}</p>}
+      {c.lastAuthFailureAt && <p className="text-xs text-danger break-all">{t('consumers.lastRefused', { at: formatDateTime(c.lastAuthFailureAt), why: c.lastAuthFailure ?? '' })}</p>}
       {managed(c) && <p className="text-xs text-content-muted">{t('consumers.managed')}</p>}
       {editing && (
         <div className="space-y-2 p-3 rounded-lg bg-surface-tertiary">
@@ -54,7 +54,7 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
         </div>
       )}
       {confirmRevoke && (
-        <div role="dialog" aria-label={t('consumers.revokeTitle')} className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex flex-wrap items-center gap-2" data-testid="confirm-revoke">
+        <div role="dialog" aria-label={t('consumers.revokeTitle')} className="p-3 rounded-lg bg-red-500/10 border border-danger-border flex flex-wrap items-center gap-2" data-testid="confirm-revoke">
           <span className="text-xs text-red-200 flex-1">{t('consumers.revokeText')}</span>
           <button type="button" className={`${btn} bg-red-600 text-white`} disabled={revoke.isPending} onClick={() => revoke.mutate()}>{t('consumers.revoke')}</button>
           <button type="button" className={`${btn} bg-surface-secondary text-content-primary`} onClick={() => setConfirmRevoke(false)}>{t('consumers.cancel')}</button>

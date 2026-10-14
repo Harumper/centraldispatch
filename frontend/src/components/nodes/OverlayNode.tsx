@@ -33,7 +33,7 @@ function OverlayNode({ data }: NodeProps<OverlayNodeData>) {
       {!!data.badges?.length && (
         <div className="flex flex-wrap gap-1 mt-2">{data.badges.map((b) => <span key={b.text} className={clsx('text-xs px-2 py-0.5 rounded', BADGE[b.tone])}>{b.text}</span>)}</div>
       )}
-      {data.lock && <p className="flex items-center gap-1 mt-2 text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-200" data-testid="overlay-lock"><LockClosedIcon className="h-3.5 w-3.5 flex-shrink-0" />{data.lock}</p>}
+      {data.lock && <p className="flex items-center gap-1 mt-2 text-xs px-2 py-1 rounded bg-info-bg text-cyan-200" data-testid="overlay-lock"><LockClosedIcon className="h-3.5 w-3.5 flex-shrink-0" />{data.lock}</p>}
     </div>
   );
 }

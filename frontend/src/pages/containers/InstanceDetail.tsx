@@ -215,14 +215,14 @@ export default function InstanceDetail() {
     <DetailLayout
       back={back}
       icon={
-        <div className={`p-3 rounded-xl ${running ? 'bg-green-500/20' : 'bg-surface-tertiary'}`}>
+        <div className={`p-3 rounded-xl ${running ? 'bg-success-bg' : 'bg-surface-tertiary'}`}>
           <ServerStackIcon className={`h-7 w-7 ${running ? 'text-green-400' : 'text-content-secondary'}`} />
         </div>
       }
       title={instance.name}
       badges={<>
         <span className={`text-xs px-2 py-0.5 rounded ${instance.role === 'MASTER' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>{instance.role}</span>
-        <span className={`text-xs px-2 py-0.5 rounded ${running ? 'bg-green-500/20 text-green-300' : 'bg-gray-500/20 text-gray-300'}`}>{instance.status}</span>
+        <span className={`text-xs px-2 py-0.5 rounded ${running ? 'badge-success' : 'badge-neutral'}`}>{instance.status}</span>
       </>}
       actions={<InstanceActionButtons instance={instance} running={running}
         pending={{ stop: stopMutation.isPending, start: startMutation.isPending, deploy: deployMutation.isPending, autoUpdate: autoUpdateMutation.isPending }}

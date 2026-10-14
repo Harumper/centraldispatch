@@ -75,6 +75,14 @@
   --link-hover: var(--color-primary-300);
 }
 
+/* Light theme L3 — the badge convention (CLAUDE.md): a status badge is `badge-<status>` (its tint + its text,
+   readable in every theme); add `border border-<status>-border` when it needs an outline. */
+@utility badge-success { background-color: var(--color-success-bg); color: var(--color-success); }
+@utility badge-warning { background-color: var(--color-warning-bg); color: var(--color-warning); }
+@utility badge-danger { background-color: var(--color-danger-bg); color: var(--color-danger); }
+@utility badge-info { background-color: var(--color-info-bg); color: var(--color-info); }
+@utility badge-neutral { background-color: var(--color-neutral-bg); color: var(--color-neutral); }
+
 /* ============================
    Theme System — CSS Variables
    ============================ */

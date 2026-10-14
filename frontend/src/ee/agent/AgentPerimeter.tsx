@@ -28,7 +28,7 @@ export default function AgentPerimeter({ agent, canEdit }: { agent: Agent; canEd
   return (
     <div className="space-y-2" data-testid="agent-perimeter">
       <p className="text-sm text-content-primary break-all">{agent.domains.map((d) => d.name).join(', ') || '—'}</p>
-      {outside && outside.length > 0 && <p className="text-xs text-amber-300 break-all" role="status" data-testid="perimeter-rescoped">{t('perimeter.rescoped', { count: outside.length, names: names(outside) })}</p>}
+      {outside && outside.length > 0 && <p className="text-xs text-warning break-all" role="status" data-testid="perimeter-rescoped">{t('perimeter.rescoped', { count: outside.length, names: names(outside) })}</p>}
       {canEdit && !editing && !agent.revokedAt && (
         <button type="button" className="px-3 py-1 text-sm bg-surface-tertiary text-content-primary rounded-lg" onClick={() => { setOutside(null); setEditing(agent.domains.map((d) => d.id)); }}>{t('perimeter.edit')}</button>
       )}

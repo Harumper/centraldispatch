@@ -28,12 +28,12 @@ type TFn = (key: string, opts?: Record<string, unknown>) => string;
 function certBadge(live: LiveCertInfo | undefined, hasTls: boolean, t: TFn) {
   if (!hasTls || !live) return null;
   if (!live.ok) {
-    return { tone: 'bg-red-500/20 text-red-300', label: t('domains:routes.certError'), title: live.error || t('domains:routes.unreachable') };
+    return { tone: 'badge-danger', label: t('domains:routes.certError'), title: live.error || t('domains:routes.unreachable') };
   }
   const d = live.daysRemaining ?? 0;
-  if (d <= 0) return { tone: 'bg-red-500/20 text-red-300', label: t('domains:routes.certExpired'), title: live.issuer };
-  if (d <= 30) return { tone: 'bg-amber-500/20 text-amber-300', label: t('domains:routes.certDaysLeft', { count: d }), title: live.issuer };
-  return { tone: 'bg-green-500/20 text-green-300', label: t('domains:routes.certOk'), title: `${live.issuer} • ${t('domains:routes.certDaysLeft', { count: d })}` };
+  if (d <= 0) return { tone: 'badge-danger', label: t('domains:routes.certExpired'), title: live.issuer };
+  if (d <= 30) return { tone: 'badge-warning', label: t('domains:routes.certDaysLeft', { count: d }), title: live.issuer };
+  return { tone: 'badge-success', label: t('domains:routes.certOk'), title: `${live.issuer} • ${t('domains:routes.certDaysLeft', { count: d })}` };
 }
 
 export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
@@ -99,7 +99,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                     <span className="text-sm text-cyan-400 font-mono">{fullDomain}</span>
                     {route.pathPrefix && <span className="text-xs text-content-muted">{route.pathPrefix}</span>}
                     {route.type !== 'HTTP' && (
-                      <span className={`text-xs px-1.5 py-0.5 rounded ${route.type === 'TCP' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                      <span className={`text-xs px-1.5 py-0.5 rounded ${route.type === 'TCP' ? 'badge-info' : 'badge-warning'}`}>
                         {route.type}
                       </span>
                     )}
@@ -115,7 +115,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                       ) : null;
                     })()}
                     {!route.enabled && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">{t('domains:routes.disabledBadge')}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded badge-danger">{t('domains:routes.disabledBadge')}</span>
                     )}
                   </div>
                   {route.service && (

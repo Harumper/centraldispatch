@@ -82,7 +82,7 @@ export default function GlobalpingSection() {
             {t('settings:globalping.tokenHint')}
             {settings?.globalpingTokenSet && <>
               {' '}<span className="text-emerald-300" data-testid="gp-token-set">{t('settings:globalping.tokenSet')}</span>
-              {' '}<button type="button" onClick={() => save.mutate({ globalpingToken: '' })} className="text-amber-300 hover:text-amber-200 underline">{t('settings:globalping.tokenClear')}</button>
+              {' '}<button type="button" onClick={() => save.mutate({ globalpingToken: '' })} className="text-warning hover:text-amber-200 underline">{t('settings:globalping.tokenClear')}</button>
             </>}
           </p>
         </div>

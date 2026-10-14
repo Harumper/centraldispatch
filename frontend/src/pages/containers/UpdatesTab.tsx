@@ -91,7 +91,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
 
       {/* Pending Updates */}
       {updateStatus?.pendingInstances && updateStatus.pendingInstances.length > 0 && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
+        <div className="bg-amber-500/10 border border-warning-border rounded-xl p-4">
           <h3 className="text-lg font-semibold text-amber-400 mb-3 flex items-center gap-2">
             <ExclamationTriangleIcon className="h-5 w-5" />
             {t('containers:updates.pendingAvailable')}
@@ -109,7 +109,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                       onStartUpdate(pending.instanceId, pending.instanceName);
                     }
                   }}
-                  className="px-3 py-1.5 bg-amber-500/20 text-amber-400 rounded-lg hover:bg-amber-500/30 text-sm font-medium"
+                  className="px-3 py-1.5 bg-warning-bg text-amber-400 rounded-lg hover:bg-amber-500/30 text-sm font-medium"
                 >
                   {t('containers:pendingUpdates.applyUpdate')}
                 </button>
@@ -151,17 +151,17 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                       <div className="flex items-center gap-2">
                         <span className="text-white font-medium">{log.instanceName}</span>
                         {log.updateAvailable && !log.updateApplied && (
-                          <span className="px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 rounded">{t('containers:updates.badgeAvailable')}</span>
+                          <span className="px-2 py-0.5 text-xs bg-warning-bg text-amber-400 rounded">{t('containers:updates.badgeAvailable')}</span>
                         )}
                         {log.updateApplied && log.success && (
-                          <span className="px-2 py-0.5 text-xs bg-green-500/20 text-green-400 rounded">{t('containers:updates.badgeApplied')}</span>
+                          <span className="px-2 py-0.5 text-xs bg-success-bg text-green-400 rounded">{t('containers:updates.badgeApplied')}</span>
                         )}
                         {log.updateApplied && log.success === false && (
-                          <span className="px-2 py-0.5 text-xs bg-red-500/20 text-red-400 rounded">{t('containers:updates.badgeFailed')}</span>
+                          <span className="px-2 py-0.5 text-xs bg-danger-bg text-red-400 rounded">{t('containers:updates.badgeFailed')}</span>
                         )}
                       </div>
                       <div className="text-sm text-gray-400 mt-1">
-                        {t('containers:updates.image')} <span className="font-mono text-gray-300">{log.currentImage}</span>
+                        {t('containers:updates.image')} <span className="font-mono text-neutral">{log.currentImage}</span>
                       </div>
                       {log.currentDigest && (
                         <div className="text-xs text-gray-500 mt-1 font-mono truncate max-w-md">

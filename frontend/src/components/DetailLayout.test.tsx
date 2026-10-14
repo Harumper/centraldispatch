@@ -8,7 +8,7 @@ import DetailLayout from './DetailLayout';
 const Icon = ({ className }: { className?: string }) => <svg className={className} data-testid="tab-icon" />;
 const base = {
   back: { label: 'Back', onClick: vi.fn() },
-  icon: <div data-testid="icon-square" className="p-3 rounded-xl bg-cyan-500/20" />,
+  icon: <div data-testid="icon-square" className="p-3 rounded-xl bg-info-bg" />,
   title: 'example.fr',
 };
 

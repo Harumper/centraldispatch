@@ -53,7 +53,7 @@ describe('domain cards (grid + list)', () => {
     const root = card(make(domain({ syncStatus: 'SYNC_FAILED' })));
     expect(root.className).toContain('!border-l-red-500');
     expect(dot(root)).toContain('bg-red-400');
-    expect(badge(root, 'Sync failed')).toContain('text-red-300');
+    expect(badge(root, 'Sync failed')).toContain('badge-danger');
     expect(root.getAttribute('title')).toBe('DNS sync failed');
   });
 
@@ -75,7 +75,7 @@ describe('domain cards (grid + list)', () => {
     expect(dot(green)).toContain('bg-green-400');
     expect(green.getAttribute('title')).toBeNull();
     // Existing badges untouched: TLS (grid) / LE (list) still rendered green.
-    expect(badge(green, 'TLS') || badge(green, 'LE')).toContain('text-green-300');
+    expect(badge(green, 'TLS') || badge(green, 'LE')).toContain('badge-success');
   });
 });
 
@@ -89,7 +89,7 @@ describe('instance cards (grid + list)', () => {
     const root = card(make(instance({ status: 'ERROR' })));
     expect(root.className).toContain('!border-l-red-500');
     expect(dot(root)).toContain('bg-red-400');
-    expect(badge(root, 'ERROR')).toContain('text-red-300');
+    expect(badge(root, 'ERROR')).toContain('badge-danger');
     expect(root.getAttribute('title')).toBe('Container is down');
   });
 
@@ -99,7 +99,7 @@ describe('instance cards (grid + list)', () => {
       expect(root.className).toContain('!border-l-gray-500/60');
       expect(root.className).not.toContain('red');
       expect(dot(root)).toContain('bg-gray-400');
-      expect(badge(root, status)).toContain('text-gray-300');
+      expect(badge(root, status)).toContain('badge-neutral');
       expect(badge(root, status)).not.toContain('red');
     }
   });
@@ -112,7 +112,7 @@ describe('instance cards (grid + list)', () => {
     const green = card(make(instance()));
     expect(green.className).toContain('!border-l-green-500');
     expect(dot(green)).toContain('bg-green-400');
-    expect(badge(green, 'RUNNING')).toContain('text-green-300');
+    expect(badge(green, 'RUNNING')).toContain('badge-success');
     expect(badge(green, 'DISPATCHER')).toContain('text-blue-300');
   });
 });

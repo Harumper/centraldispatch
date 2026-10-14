@@ -32,9 +32,9 @@ describe('local check status', () => {
   it('grid item: CASCADE_LEAK badge in red', () => {
     wrap(<DomainGridItem domain={{ ...base, localCheckStatus: 'CASCADE_LEAK' }} />);
     expect(screen.getByText('domains:localCheck.CASCADE_LEAK')).toBeInTheDocument();
-    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'CASCADE_LEAK' }, t)!.className).toContain('red');
-    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'OK' }, t)!.className).toContain('green');
-    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'DNS_DOWN' }, t)!.className).toContain('red');
+    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'CASCADE_LEAK' }, t)!.className).toContain('danger');
+    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'OK' }, t)!.className).toContain('success');
+    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'DNS_DOWN' }, t)!.className).toContain('danger');
     expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'TXT_MISSING' }, t)!.className).toContain('yellow');
   });
 

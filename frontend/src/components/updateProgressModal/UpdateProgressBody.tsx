@@ -34,7 +34,7 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
               </div>
             </div>
           ) : connectionLost ? (
-            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg" data-testid="connection-lost">
+            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-warning-border rounded-lg" data-testid="connection-lost">
               {finalCheck === 'running' ? <CheckCircleIcon className="h-8 w-8 text-green-400" /> : <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />}
               <p className="text-content-primary font-medium">{t(finalCheck === 'running' ? 'containers:updateProgress.verifiedRunning' : finalCheck === 'not-running' ? 'containers:updateProgress.verifiedNotRunning' : 'containers:updateProgress.connectionLost')}</p>
               <p className="text-sm text-content-secondary text-center">{t(finalCheck ? 'containers:updateProgress.finalCheckDetail' : 'containers:updateProgress.connectionLostDetail')}</p>
@@ -46,7 +46,7 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
           ) : (
             <>
               {reconnecting && (
-                <p className="text-xs text-amber-300 flex items-center gap-1" role="status" data-testid="reconnecting"><ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />{t('containers:updateProgress.reconnectingDetail')}</p>
+                <p className="text-xs text-warning flex items-center gap-1" role="status" data-testid="reconnecting"><ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />{t('containers:updateProgress.reconnectingDetail')}</p>
               )}
               {steps.map((step) => (
                 <StepRow key={step.name} step={step} />
@@ -55,12 +55,12 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
           )}
 
           {rollbackMessage && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+            <div className="p-3 bg-amber-500/10 border border-warning-border rounded-lg">
               <p className="text-sm text-amber-400">{rollbackMessage}</p>
             </div>
           )}
           {errorMessage && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+            <div className="p-3 bg-red-500/10 border border-danger-border rounded-lg">
               <p className="text-sm text-red-400">{errorMessage}</p>
             </div>
           )}

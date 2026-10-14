@@ -101,7 +101,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
         <button
           onClick={(e) => { e.stopPropagation(); handlePurgeAll(); }}
           disabled={purgeAllMutation.isPending}
-          className="flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded disabled:opacity-50"
+          className="flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-danger hover:bg-red-500/10 rounded disabled:opacity-50"
           title={t('services:archiveSection.purgeAllTitle')}
         >
           <TrashIcon className="h-3.5 w-3.5" />

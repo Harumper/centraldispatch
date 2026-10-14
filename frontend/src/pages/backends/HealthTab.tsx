@@ -39,7 +39,7 @@ export default function BackendHealthTab({ backend, onCheck, isChecking }: Healt
         </div>
         {backend.lastError && (
           <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-            <p className="text-xs text-red-300 font-medium mb-1">{t('health.lastError')}</p>
+            <p className="text-xs text-danger font-medium mb-1">{t('health.lastError')}</p>
             <p className="text-sm text-red-400 font-mono">{backend.lastError}</p>
           </div>
         )}

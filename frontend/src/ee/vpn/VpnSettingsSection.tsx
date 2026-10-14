@@ -23,7 +23,7 @@ function PreflightResult({ result }: { result: VpnPreflight }) {
     return <p className="text-xs text-green-400" data-testid="vpn-preflight-ok">{t(result.hostRoutesChecked ? 'preflight.ok' : 'preflight.okDockerOnly')}</p>;
   }
   return (
-    <div role="alert" className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 space-y-1" data-testid="vpn-preflight-ko">
+    <div role="alert" className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3 space-y-1" data-testid="vpn-preflight-ko">
       {result.problem && <p>{t(`preflight.problem.${result.problem}`)}</p>}
       {result.conflicts.map((c) => (
         <p key={`${c.source}-${c.cidr}`}>{t(`preflight.conflict.${c.source}`, { name: c.name, cidr: c.cidr })}</p>
@@ -111,7 +111,7 @@ export default function VpnSettingsSection() {
           </p>
           {endpointCheck && <div className="mt-2"><EndpointCheckResult result={endpointCheck} /></div>}
           {view.remoteBackendCount > 0 && endpoint.trim() !== (view.publicHost ?? '') && (
-            <p className="text-xs text-amber-300 mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
+            <p className="text-xs text-warning mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
           )}
           {view.suggestedHost && endpoint.trim() !== view.suggestedHost && (
             <div className="mt-2 text-xs text-content-muted space-y-1" data-testid="vpn-endpoint-suggestion">
@@ -130,7 +130,7 @@ export default function VpnSettingsSection() {
           )}
         </div>
 
-        <div role="note" className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+        <div role="note" className="flex items-start gap-2 text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3">
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
           <span>{t(view.publicPort === view.listenPort ? 'vpn:prerequisite' : 'vpn:prerequisiteRemap', { port: view.listenPort, publicPort: view.publicPort, listenPort: view.listenPort })}</span>
         </div>

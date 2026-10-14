@@ -16,7 +16,7 @@ import { countdown, sessionStatus } from './throwawayCountdown';
 import ThrowawayScript from './ThrowawayScript';
 
 type ApiError = { response?: { data?: { code?: string } } };
-const TONE = { PENDING: 'text-content-secondary', USED: 'text-green-300', EXPIRED: 'text-red-300', SUPERSEDED: 'text-content-muted' } as const;
+const TONE = { PENDING: 'text-content-secondary', USED: 'text-success', EXPIRED: 'text-danger', SUPERSEDED: 'text-content-muted' } as const;
 
 interface Props { backendId: string; live?: ThrowawayView | null; autoStart?: boolean; onChange?: () => void }
 

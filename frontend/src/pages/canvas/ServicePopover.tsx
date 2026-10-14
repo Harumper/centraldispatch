@@ -16,7 +16,7 @@ interface Props { selection: ServicePopoverData; windowId: string; onClose: () =
 const ROW = 'bg-surface-tertiary/50 rounded p-2';
 const LABEL = 'text-content-secondary';
 const VALUE = 'font-semibold text-sm text-content-primary';
-const STATUS_COLOR: Record<string, string> = { ONLINE: 'text-green-300', OFFLINE: 'text-red-300', DEGRADED: 'text-amber-300' };
+const STATUS_COLOR: Record<string, string> = { ONLINE: 'text-success', OFFLINE: 'text-danger', DEGRADED: 'text-warning' };
 
 export default function ServicePopover({ selection: s, windowId, onClose }: Props) {
   const { t } = useTranslation(['canvas']);
@@ -34,7 +34,7 @@ export default function ServicePopover({ selection: s, windowId, onClose }: Prop
     )}>
       <div className="p-3 space-y-3 text-sm">
         <dl className="grid grid-cols-2 gap-2 text-xs" data-testid="service-info">
-          <div className={ROW}><dt className={LABEL}>{t('canvas:entity.status')}</dt><dd className={`${VALUE} ${down.length ? 'text-red-300' : STATUS_COLOR[s.status] ?? ''}`}>{s.status}{down.length ? ` · ${t('canvas:entity.unreachableCount', { count: down.length })}` : ''}</dd></div>
+          <div className={ROW}><dt className={LABEL}>{t('canvas:entity.status')}</dt><dd className={`${VALUE} ${down.length ? 'text-danger' : STATUS_COLOR[s.status] ?? ''}`}>{s.status}{down.length ? ` · ${t('canvas:entity.unreachableCount', { count: down.length })}` : ''}</dd></div>
           <div className={ROW}><dt className={LABEL}>{s.loadBalancer ? t('canvas:entity.loadBalancer') : t('canvas:entity.target')}</dt><dd className={`${VALUE} font-mono truncate`} title={target}>{target}</dd></div>
         </dl>
         {s.backends.length > 0 && (

@@ -47,13 +47,13 @@ export default function ScopeSection({ userId, role }: { userId: string; role: S
       <div className="flex items-center gap-2"><ServerStackIcon className="h-5 w-5 text-purple-300" /><h3 className="text-lg font-semibold text-content-primary">{t(`${k}.title`)}</h3></div>
       <p className="text-sm text-content-secondary">{t(role === 'CLIENT' ? 'admin.intro' : role === 'OPERATOR' ? 'scope.introOperator' : 'scope.introViewer')}</p>
       {role !== 'CLIENT' && (
-        <p data-testid="scope-state" className={`flex items-center gap-2 text-sm rounded-lg p-3 border ${selected.length === 0 ? 'text-green-300 bg-green-500/10 border-green-500/30' : 'text-amber-300 bg-amber-500/10 border-amber-500/30'}`}>
+        <p data-testid="scope-state" className={`flex items-center gap-2 text-sm rounded-lg p-3 border ${selected.length === 0 ? 'text-success bg-green-500/10 border-success-border' : 'text-warning bg-amber-500/10 border-warning-border'}`}>
           {selected.length === 0 ? <GlobeAltIcon className="h-5 w-5 shrink-0" /> : <ServerStackIcon className="h-5 w-5 shrink-0" />}
           {selected.length === 0 ? t('scope.fullAccess') : t('scope.scopedTo', { count: selected.length })}
         </p>
       )}
       {legacyMasters.map((g) => (
-        <p key={g.traefikId} role="alert" className="flex items-start gap-2 text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+        <p key={g.traefikId} role="alert" className="flex items-start gap-2 text-sm text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />{t('admin.legacyMaster', { name: g.name })}
         </p>
       ))}

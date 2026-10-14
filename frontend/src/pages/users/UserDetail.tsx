@@ -183,7 +183,7 @@ export default function UserDetail() {
       <UserSecurityPanel user={user} isSelf={isSelf} />
 
       {!isSelf && (
-        <div className="mt-6 bg-surface-secondary rounded-xl border border-red-500/30 p-6">
+        <div className="mt-6 bg-surface-secondary rounded-xl border border-danger-border p-6">
           <h3 className="text-sm font-semibold text-red-400 uppercase mb-3">{t('common:dangerZone')}</h3>
           <div className="flex items-center justify-between">
             <p className="text-sm text-content-secondary">{t('users:detail.deleteWarning')}</p>

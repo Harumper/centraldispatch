@@ -83,7 +83,7 @@ export default function AcmeSection() {
       </h2>
 
       <div className={`mb-4 p-3 rounded-lg flex items-center ${
-        acmeStatus?.configured ? 'bg-green-500/10 border border-green-500/30' : 'bg-yellow-500/10 border border-yellow-500/30'
+        acmeStatus?.configured ? 'bg-green-500/10 border border-success-border' : 'bg-yellow-500/10 border border-yellow-500/30'
       }`}>
         {acmeStatus?.configured ? (
           <><CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" /><span className="text-green-400">{t('settings:acmeSection.statusReady')}</span></>
@@ -122,7 +122,7 @@ export default function AcmeSection() {
           <label className="block text-sm text-content-secondary mb-2 flex items-center">
             <ServerIcon className="h-4 w-4 mr-1" />{t('settings:acmeSection.dns01ModeLabel')}
           </label>
-          <div data-testid="dns01-state" className={`mb-3 p-3 rounded-lg text-sm flex items-center gap-2 ${acmeStatus?.dns01Configured ? 'bg-green-500/10 border border-green-500/30 text-green-300' : 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-300'}`}>
+          <div data-testid="dns01-state" className={`mb-3 p-3 rounded-lg text-sm flex items-center gap-2 ${acmeStatus?.dns01Configured ? 'bg-green-500/10 border border-success-border text-success' : 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-300'}`}>
             {acmeStatus?.dns01Configured ? <CheckCircleIcon className="h-4 w-4" /> : <ExclamationTriangleIcon className="h-4 w-4" />}
             <span>
               {acmeStatus?.dns01Configured

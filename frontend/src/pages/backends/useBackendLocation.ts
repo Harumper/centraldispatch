@@ -5,7 +5,7 @@ import type { Backend } from '../../types/models';
 
 export interface LocationBadge { label: string; className: string }
 
-const REMOTE_STYLE = { PENDING: 'bg-amber-500/20 text-amber-300', ACTIVE: 'bg-cyan-500/20 text-cyan-300', REVOKED: 'bg-red-500/20 text-red-300' } as const;
+const REMOTE_STYLE = { PENDING: 'badge-warning', ACTIVE: 'badge-info', REVOKED: 'badge-danger' } as const;
 
 /**
  * How a backend is reached: « LAN » or « VPN · <state> » (remote: pending / connected /

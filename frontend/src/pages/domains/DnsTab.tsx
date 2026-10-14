@@ -104,7 +104,7 @@ export default function DnsTab({ domain }: DnsTabProps) {
       </div>
 
       {/* Toggle: internal resolution wanted for this domain */}
-      <label className={`flex items-center justify-between p-4 rounded-lg border cursor-pointer ${enabled ? 'bg-green-500/10 border-green-500/30' : 'bg-surface-tertiary/30 border-border'}`}>
+      <label className={`flex items-center justify-between p-4 rounded-lg border cursor-pointer ${enabled ? 'bg-green-500/10 border-success-border' : 'bg-surface-tertiary/30 border-border'}`}>
         <div className="flex items-center gap-3">
           {enabled ? <CheckCircleIcon className="h-6 w-6 text-green-400 flex-shrink-0" /> : <BoltIcon className="h-6 w-6 text-content-muted flex-shrink-0" />}
           <div>
@@ -124,7 +124,7 @@ export default function DnsTab({ domain }: DnsTabProps) {
       </label>
 
       {enabled && !zoneExists && (
-        <div className="p-4 rounded-lg border bg-amber-500/10 border-amber-500/30">
+        <div className="p-4 rounded-lg border bg-amber-500/10 border-warning-border">
           <div className="flex items-end gap-3">
             <div className="flex-1">
               <label className="block text-xs text-content-secondary mb-1 uppercase tracking-wide" htmlFor="dns-target-ip">{t('domains:dnsTab.targetIp')}</label>

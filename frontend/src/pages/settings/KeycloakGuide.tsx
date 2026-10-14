@@ -70,7 +70,7 @@ export default function KeycloakGuide({ config }: { config: KeycloakGuideConfig 
           </button>
         </div>
         <pre className="bg-surface-tertiary rounded-lg px-4 py-3 text-xs text-content-primary overflow-x-auto" data-testid="keycloak-env-block">{envBlock}</pre>
-        <p className="text-xs text-amber-300 mt-2">{kc('envRestart')}</p>
+        <p className="text-xs text-warning mt-2">{kc('envRestart')}</p>
       </div>
     </div>
   );

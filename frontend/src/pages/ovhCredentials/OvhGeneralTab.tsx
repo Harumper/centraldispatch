@@ -53,7 +53,7 @@ export default function OvhGeneralTab({ credential, isEditing, editName, editEnd
           {!isEditing ? (
             <div className="flex gap-3">
               <button onClick={onToggleActive}
-                className={`text-sm ${credential.isActive ? 'text-amber-400 hover:text-amber-300' : 'text-green-400 hover:text-green-300'}`}>
+                className={`text-sm ${credential.isActive ? 'text-amber-400 hover:text-warning' : 'text-green-400 hover:text-success'}`}>
                 {credential.isActive ? t('common:deactivate', 'Deactivate') : t('common:activate', 'Activate')}
               </button>
               <button onClick={onStartEdit} className="text-sm text-primary-400 hover:text-primary-300">{t('common:edit')}</button>

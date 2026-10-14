@@ -26,7 +26,7 @@ export default function BackendAdvancedTab({ backend, onDelete, isDeleting }: Ad
     <div className="space-y-6">
       <div>
         <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('advanced.dangerZone')}</h2>
-        <div className="p-6 bg-red-500/5 border border-red-500/30 rounded-lg">
+        <div className="p-6 bg-red-500/5 border border-danger-border rounded-lg">
           <div className="flex items-start gap-3 mb-4">
             <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
             <div>

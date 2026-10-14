@@ -14,11 +14,11 @@ interface StatCardProps {
 
 const colorMap: Record<string, { border: string; bg: string; text: string }> = {
   purple: { border: 'hover:border-purple-500', bg: 'bg-purple-500/20', text: 'text-purple-400' },
-  green: { border: 'hover:border-green-500', bg: 'bg-green-500/20', text: 'text-green-400' },
+  green: { border: 'hover:border-green-500', bg: 'bg-success-bg', text: 'text-green-400' },
   blue: { border: 'hover:border-blue-500', bg: 'bg-blue-500/20', text: 'text-blue-400' },
   orange: { border: 'hover:border-orange-500', bg: 'bg-orange-500/20', text: 'text-orange-400' },
-  amber: { border: 'hover:border-amber-500', bg: 'bg-amber-500/20', text: 'text-amber-400' },
-  red: { border: 'hover:border-red-500', bg: 'bg-red-500/20', text: 'text-red-400' },
+  amber: { border: 'hover:border-amber-500', bg: 'bg-warning-bg', text: 'text-amber-400' },
+  red: { border: 'hover:border-red-500', bg: 'bg-danger-bg', text: 'text-red-400' },
 };
 
 /**

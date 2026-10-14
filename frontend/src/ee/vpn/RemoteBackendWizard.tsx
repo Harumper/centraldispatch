@@ -34,7 +34,7 @@ function PortTest({ backendId }: { backendId: string }) {
       </div>
       <p className="text-xs text-content-muted">{t('remote.portHint')}</p>
       {result && (
-        <p className={`flex items-center gap-2 text-sm ${result.port.responds ? 'text-green-300' : 'text-red-300'}`} data-testid="remote-port-result">
+        <p className={`flex items-center gap-2 text-sm ${result.port.responds ? 'text-success' : 'text-danger'}`} data-testid="remote-port-result">
           <Icon className="h-4 w-4" />{t(result.port.responds ? 'remote.portResponds' : 'remote.portSilent', { port: result.port.number, ms: result.port.responseTimeMs })}
         </p>
       )}
@@ -54,7 +54,7 @@ function CommandStep({ enrolled, onDone }: { enrolled: Enrolled; onDone: (id: st
       {!joined && <ThrowawayEnrollment backendId={enrolled.id} live={data?.throwaway} autoStart />}
       {joined ? (
         <>
-          <p className="flex items-center gap-2 text-green-300 bg-green-500/10 border border-green-500/30 rounded-lg p-3" data-testid="remote-joined">
+          <p className="flex items-center gap-2 text-success bg-green-500/10 border border-success-border rounded-lg p-3" data-testid="remote-joined">
             <CheckCircleIcon className="h-5 w-5" />{t('remote.joined', { name: enrolled.name, ip: enrolled.meshIp })}
           </p>
           <PortTest backendId={enrolled.id} />

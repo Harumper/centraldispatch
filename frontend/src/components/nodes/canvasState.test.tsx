@@ -49,7 +49,7 @@ describe('DomainBlockNode state', () => {
     expect(screen.getByText('SSL · per-host')).toBeInTheDocument();
     expect(screen.getByText('canvas:node.localDns')).toBeInTheDocument();
     expect(screen.getByTestId('local-check')).toHaveTextContent('domains:localCheck.CASCADE_LEAK');
-    expect(screen.getByTestId('local-check')).toHaveClass('bg-red-500/20');
+    expect(screen.getByTestId('local-check')).toHaveClass('badge-danger');
     expect(screen.getByTestId('no-route')).toHaveTextContent('node.noRoute');
     r.unmount();
     r = wrap(<DomainBlockNode {...props('domainBlockNode', { ...base, certMode: 'DNS_WILDCARD', localZone: false, localCheckStatus: 'TXT_MISSING', routeCount: 3 })} />);

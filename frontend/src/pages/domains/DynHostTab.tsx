@@ -153,7 +153,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
         {dynhostConfig?.lastUpdate && (
           <div className="flex items-center justify-between mt-2">
             <span className="text-sm text-gray-400">{t('domains:dynhost.lastUpdate')}</span>
-            <span className="text-gray-300">{formatDateTime(dynhostConfig.lastUpdate)}</span>
+            <span className="text-neutral">{formatDateTime(dynhostConfig.lastUpdate)}</span>
           </div>
         )}
         {dynhostConfig?.lastError && (

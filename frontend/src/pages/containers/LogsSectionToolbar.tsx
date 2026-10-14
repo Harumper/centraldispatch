@@ -93,7 +93,7 @@ export default function LogsSectionToolbar({ tailLines, setTailLines, filter, se
           <button
             onClick={onToggleStream}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              isStreaming ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary'
+              isStreaming ? 'bg-success-bg text-green-400 hover:bg-green-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary'
             }`}
             title={isStreaming ? t('containers:logs.pauseStream') : t('containers:logs.resumeStream')}
           >
