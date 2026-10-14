@@ -34,10 +34,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           position="top-right"
           toastOptions={{
             duration: 4000,
+            // Theme L2: the toasts follow the theme (dark: #1f2937 / ≈#f3f4f6 / #374151, unchanged)
             style: {
-              background: '#1f2937',
-              color: '#f3f4f6',
-              border: '1px solid #374151',
+              background: 'var(--color-surface-secondary)',
+              color: 'color-mix(in srgb, var(--color-content-primary) 95%, var(--color-surface-secondary))',
+              border: '1px solid var(--color-border)',
             },
           }}
         />

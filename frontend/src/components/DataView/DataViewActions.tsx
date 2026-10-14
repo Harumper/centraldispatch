@@ -30,9 +30,9 @@ function ActionButton({ action }: { action: Action }) {
       onMouseLeave={() => setHovered(false)}
       className="px-2.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 border transition-transform duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
       style={{
-        backgroundColor: hovered ? '#0ea5e9' : 'var(--bg-tertiary)',
-        color: hovered ? '#ffffff' : 'var(--text-secondary)',
-        borderColor: hovered ? '#0ea5e9' : 'var(--border-primary)',
+        backgroundColor: hovered ? 'var(--color-primary-500)' : 'var(--bg-tertiary)', // theme L2: tokens, dark unchanged
+        color: hovered ? 'var(--color-content-inverted)' : 'var(--text-secondary)',
+        borderColor: hovered ? 'var(--color-primary-500)' : 'var(--border-primary)',
       }}
     >
       <action.icon className={`h-3.5 w-3.5 ${action.spinning ? 'animate-spin' : ''}`} />
@@ -54,9 +54,10 @@ function DetailButton({ to }: { to: string }) {
       onMouseLeave={() => setHovered(false)}
       className="px-2.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 border transition-transform duration-100 active:scale-95 cursor-pointer"
       style={{
-        backgroundColor: hovered ? '#0284c7' : 'rgba(2, 132, 199, 0.1)',
-        color: hovered ? '#ffffff' : '#38bdf8',
-        borderColor: hovered ? '#0284c7' : 'rgba(14, 165, 233, 0.3)',
+        // theme L2: tokens — the resting text is the link colour (dark: #38bdf8 as before; light: readable)
+        backgroundColor: hovered ? 'var(--color-primary-600)' : 'color-mix(in srgb, var(--color-primary-600) 10%, transparent)',
+        color: hovered ? 'var(--color-content-inverted)' : 'var(--color-link)',
+        borderColor: hovered ? 'var(--color-primary-600)' : 'color-mix(in srgb, var(--color-primary-500) 30%, transparent)',
       }}
     >
       <span className="hidden sm:inline">Details</span>
