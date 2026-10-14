@@ -114,7 +114,7 @@ export default function ContainerUpdatesSection() {
         <div className="flex items-center justify-between py-2">
           <div><p className="text-content-primary">{t('settings:updates.enableCheckingTitle')}</p><p className="text-content-secondary text-sm">{t('settings:updates.enableCheckingHint')}</p></div>
           <button onClick={() => updateConfigMutation.mutate({ enabled: !config?.enabled })} disabled={updateConfigMutation.isPending}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${config?.enabled ? 'bg-green-600' : 'bg-gray-600'}`}>
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${config?.enabled ? 'bg-green-600' : 'bg-border-secondary'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${config?.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
           </button>
         </div>
@@ -132,7 +132,7 @@ export default function ContainerUpdatesSection() {
         <div className="flex items-center justify-between py-2 border-t border-border pt-4">
           <div className="pr-4"><p className="text-content-primary">{t('settings:updates.masterSwitch')}</p><p className="text-content-secondary text-sm">{t('settings:updates.masterSwitchHint')}</p></div>
           <button onClick={() => updateConfigMutation.mutate({ autoUpdate: !config?.autoUpdate })} disabled={updateConfigMutation.isPending}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${config?.autoUpdate ? 'bg-primary-600' : 'bg-gray-600'}`}>
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${config?.autoUpdate ? 'bg-primary-600' : 'bg-border-secondary'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${config?.autoUpdate ? 'translate-x-6' : 'translate-x-1'}`} />
           </button>
         </div>
@@ -143,7 +143,7 @@ export default function ContainerUpdatesSection() {
               <div><p className="text-content-primary text-sm">{t('settings:updates.maintenanceWindow')}</p><p className="text-content-secondary text-xs">{t('settings:updates.maintenanceWindowHint')}</p></div>
               <button onClick={() => updateConfigMutation.mutate({ maintenanceWindowEnabled: !config?.maintenanceWindowEnabled })}
                 disabled={updateConfigMutation.isPending}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${config?.maintenanceWindowEnabled ? 'bg-primary-600' : 'bg-gray-600'}`}>
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${config?.maintenanceWindowEnabled ? 'bg-primary-600' : 'bg-border-secondary'}`}>
                 <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${config?.maintenanceWindowEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
               </button>
             </div>

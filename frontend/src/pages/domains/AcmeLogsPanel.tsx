@@ -17,10 +17,10 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
   const recentError = errorLines[errorLines.length - 1];
 
   return (
-    <div className="bg-gray-700/30 border border-gray-600 rounded-lg overflow-hidden">
+    <div className="bg-surface-tertiary/30 border border-border-secondary rounded-lg overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between p-3 hover:bg-gray-700/50 transition-colors text-left"
+        className="w-full flex items-center justify-between p-3 hover:bg-surface-tertiary/50 transition-colors text-left"
       >
         <div className="flex items-center gap-2">
           <span className="text-sm text-neutral font-medium">{t('domains:acmeLogs.title')}</span>
@@ -35,12 +35,12 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
             </span>
           )}
         </div>
-        <span className="text-xs text-gray-500">{open ? t('domains:acmeLogs.hide') : t('domains:acmeLogs.show')}</span>
+        <span className="text-xs text-content-muted">{open ? t('domains:acmeLogs.hide') : t('domains:acmeLogs.show')}</span>
       </button>
       {open && (
-        <div className="border-t border-gray-600 p-3 space-y-2">
+        <div className="border-t border-border-secondary p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-content-secondary">
               {t('domains:acmeLogs.filteredHint')}
             </p>
             <button onClick={onRefresh} disabled={isLoading}
@@ -54,10 +54,10 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
             </div>
           )}
           {lines.length === 0 && !error && (
-            <p className="text-xs text-gray-500 italic">{t('domains:acmeLogs.empty')}</p>
+            <p className="text-xs text-content-muted italic">{t('domains:acmeLogs.empty')}</p>
           )}
           {lines.length > 0 && (
-            <pre className="bg-gray-900 text-xs text-neutral p-3 rounded overflow-x-auto max-h-80">
+            <pre className="bg-surface-primary text-xs text-neutral p-3 rounded overflow-x-auto max-h-80">
               {lines.map((l, i) => (
                 <div key={i} className={/error|fail/i.test(l.message) ? 'text-danger' : ''}>
                   {l.message}

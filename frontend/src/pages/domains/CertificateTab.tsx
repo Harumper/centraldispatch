@@ -44,7 +44,7 @@ const CERT_COLORS: Record<CertificateType, string> = {
   NONE: 'badge-danger',
 };
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 const sectionTitle = 'text-sm font-semibold text-neutral uppercase tracking-wider';
 
 export default function CertificateTab({ domain, routes = [], formData, setFormData, wildcardAnalysis, isAnalyzingWildcards, onSyncWildcards, isSyncingWildcards, onSaveCertConfig }: CertificateTabProps) {
@@ -77,11 +77,11 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
   return (
     <div className="space-y-8">
       {/* Certificate Type Config */}
-      <section className="border-b border-gray-700 pb-6">
+      <section className="border-b border-border pb-6">
         <h4 className={sectionTitle}>{t('domains:certificate.certificateConfig')}</h4>
         <div className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">{t('domains:certificate.certificateType')}</label>
+            <label className="block text-sm text-content-secondary mb-1">{t('domains:certificate.certificateType')}</label>
             <select value={formData.certificateType}
               onChange={e => setFormData({ ...formData, certificateType: e.target.value as CertificateType })}
               className={inputClass}>
@@ -91,7 +91,7 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
                 </option>
               ))}
             </select>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-content-muted mt-1">
               {t(CERT_TYPES.find(ct => ct.value === formData.certificateType)?.descKey ?? '')}
             </p>
           </div>
@@ -127,9 +127,9 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
       <section>
         <h4 className={sectionTitle}>{t('domains:certificate.certificateStatus')}</h4>
         <div className="mt-4 space-y-4">
-          <div className="bg-gray-700/50 rounded-lg p-4">
+          <div className="bg-surface-tertiary/50 rounded-lg p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-400">{t('domains:certificate.type')}</span>
+              <span className="text-sm text-content-secondary">{t('domains:certificate.type')}</span>
               <span className={`px-2 py-1 rounded text-sm ${CERT_COLORS[domain.certificateType]}`}>
                 {(() => { const ct = CERT_TYPES.find(c => c.value === domain.certificateType); return ct ? certTypeLabel(ct) : null; })()}
               </span>
@@ -153,7 +153,7 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
           )}
           {domain.certificateType === 'NONE' && (
             <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
-              <p className="text-sm text-gray-400">{t('domains:certificate.noTls')}</p>
+              <p className="text-sm text-content-secondary">{t('domains:certificate.noTls')}</p>
             </div>
           )}
         </div>

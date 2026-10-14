@@ -64,7 +64,7 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
         <div className="flex flex-wrap gap-2">
           <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} onClick={() => setEditing(c.domains.map((d) => d.id))}>{t('consumers.editPerimeter')}</button>
           <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} disabled={rotate.isPending} onClick={() => rotate.mutate()}>{t('consumers.rotate')}</button>
-          <button type="button" className={`${btn} bg-red-600/80 text-white`} onClick={() => setConfirmRevoke(true)}>{t('consumers.revoke')}</button>
+          <button type="button" className={`${btn} bg-red-600/80 text-content-primary`} onClick={() => setConfirmRevoke(true)}>{t('consumers.revoke')}</button>
         </div>
       )}
     </li>

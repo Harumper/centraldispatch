@@ -32,9 +32,9 @@ export default function NotificationSidebar({
   return (
     <div className="space-y-6">
       {/* Recent logs */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700">
-        <div className="flex items-center justify-between p-4 border-b border-gray-700">
-          <h3 className="text-lg font-medium text-white">{t('notifications:sidebar.recentActivity')}</h3>
+      <div className="bg-surface-secondary rounded-xl border border-border">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <h3 className="text-lg font-medium text-content-primary">{t('notifications:sidebar.recentActivity')}</h3>
           <button
             onClick={onToggleExpanded}
             className="text-xs text-link hover:text-link-hover"
@@ -56,12 +56,12 @@ export default function NotificationSidebar({
                   <XCircleIcon className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm text-white truncate">{log.subject}</div>
+                  <div className="text-sm text-content-primary truncate">{log.subject}</div>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className={`px-1.5 py-0.5 text-xs rounded ${channelTypeColors[log.channel?.type || ''] || 'bg-gray-700'}`}>
+                    <span className={`px-1.5 py-0.5 text-xs rounded ${channelTypeColors[log.channel?.type || ''] || 'bg-surface-tertiary'}`}>
                       {log.channel?.name || t('notifications:sidebar.unknownChannel')}
                     </span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-content-muted">
                       {formatDate(log.createdAt)}
                     </span>
                   </div>
@@ -73,19 +73,19 @@ export default function NotificationSidebar({
             ))}
           </div>
         ) : (
-          <div className="p-6 text-center text-gray-500 text-sm">
+          <div className="p-6 text-center text-content-muted text-sm">
             {t('notifications:sidebar.noRecentActivity')}
           </div>
         )}
       </div>
 
       {/* Available Event Types */}
-      <div className="bg-gray-800 rounded-xl border border-gray-700 p-4">
-        <h3 className="text-lg font-medium text-white mb-4">{t('notifications:sidebar.availableEvents')}</h3>
+      <div className="bg-surface-secondary rounded-xl border border-border p-4">
+        <h3 className="text-lg font-medium text-content-primary mb-4">{t('notifications:sidebar.availableEvents')}</h3>
         <div className="space-y-4">
           {groupEventsByCategory(events ?? []).map(([category, categoryEvents]) => (
             <div key={category}>
-              <div className="text-xs font-medium text-gray-500 uppercase mb-2">
+              <div className="text-xs font-medium text-content-muted uppercase mb-2">
                 {category}
               </div>
               <div className="space-y-1">
@@ -94,9 +94,9 @@ export default function NotificationSidebar({
                   return (
                     <div
                       key={eventValue}
-                      className="flex items-center gap-2 text-sm text-gray-400 py-1"
+                      className="flex items-center gap-2 text-sm text-content-secondary py-1"
                     >
-                      <div className="w-1.5 h-1.5 rounded-full bg-gray-600"></div>
+                      <div className="w-1.5 h-1.5 rounded-full bg-border-secondary"></div>
                       {event.label}
                     </div>
                   );

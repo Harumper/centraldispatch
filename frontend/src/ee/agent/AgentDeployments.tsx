@@ -46,7 +46,7 @@ export default function AgentDeployments({ agent, canEdit }: { agent: Agent; can
               {editable && confirmDelete !== d.id && (
                 <div className="flex gap-2 pt-1">
                   <button type="button" className="px-2 py-1 text-xs bg-surface-tertiary text-content-primary rounded-lg" onClick={() => setEditing(d.id)}>{t('agent:deployment.edit')}</button>
-                  <button type="button" className="px-2 py-1 text-xs bg-red-600/80 text-white rounded-lg" onClick={() => setConfirmDelete(d.id)}>{t('agent:deployment.delete')}</button>
+                  <button type="button" className="px-2 py-1 text-xs bg-red-600/80 text-content-primary rounded-lg" onClick={() => setConfirmDelete(d.id)}>{t('agent:deployment.delete')}</button>
                 </div>
               )}
               {confirmDelete === d.id && (

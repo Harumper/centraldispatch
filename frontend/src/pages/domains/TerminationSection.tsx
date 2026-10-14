@@ -14,7 +14,7 @@ import { getApiErrorMessage } from '../../lib/apiError';
 import type { Domain, TraefikInstance, TlsTermination, CertCustody } from '../../types';
 import { useAuthStore } from '../../stores/authStore';
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 const sectionTitle = 'text-sm font-semibold text-neutral uppercase tracking-wider';
 
 export default function TerminationSection({ domain }: { domain: Domain }) {
@@ -42,32 +42,32 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
   const dirty = termination !== (domain.tlsTermination ?? 'MASTER') || custody !== (domain.dispatcherCustody ?? 'ISOLATED');
 
   return (
-    <section className="border-b border-gray-700 pb-6" data-testid="termination-section">
+    <section className="border-b border-border pb-6" data-testid="termination-section">
       <h4 className={sectionTitle}>{t('domains:termination.title')}</h4>
       {instance.wafEnabled ? (
-        <p className="mt-3 text-sm text-gray-400" data-testid="termination-waf">{t('domains:termination.wafBlocked')}</p>
+        <p className="mt-3 text-sm text-content-secondary" data-testid="termination-waf">{t('domains:termination.wafBlocked')}</p>
       ) : (
         <div className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1" htmlFor="tls-termination">{t('domains:termination.label')}</label>
+            <label className="block text-sm text-content-secondary mb-1" htmlFor="tls-termination">{t('domains:termination.label')}</label>
             <select id="tls-termination" value={termination} disabled={!isAdmin} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
               <option value="MASTER">{t('domains:termination.MASTER')}</option>
               <option value="DISPATCHER">{t('domains:termination.DISPATCHER', { name: instance.name })}</option>
             </select>
-            <p className="text-xs text-gray-500 mt-1">{t(`domains:termination.${termination}Desc`)}</p>
+            <p className="text-xs text-content-muted mt-1">{t(`domains:termination.${termination}Desc`)}</p>
           </div>
           {termination === 'DISPATCHER' && (
             <div>
-              <label className="block text-sm text-gray-400 mb-1" htmlFor="dispatcher-custody">{t('domains:termination.custody')}</label>
+              <label className="block text-sm text-content-secondary mb-1" htmlFor="dispatcher-custody">{t('domains:termination.custody')}</label>
               <select id="dispatcher-custody" value={custody} disabled={!isAdmin} onChange={(e) => setCustody(e.target.value as CertCustody)} className={inputClass}>
                 <option value="ISOLATED">{t('domains:termination.ISOLATED')}</option>
                 <option value="CENTRAL">{t('domains:termination.CENTRAL')}</option>
               </select>
-              <p className="text-xs text-gray-500 mt-1">{t(`domains:termination.${custody}Desc`)}</p>
+              <p className="text-xs text-content-muted mt-1">{t(`domains:termination.${custody}Desc`)}</p>
             </div>
           )}
           {dirty && <p className="text-xs text-yellow-300">{t('domains:termination.recreateHint', { name: instance.name })}</p>}
-          {!isAdmin && <p className="text-xs text-gray-400" data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
+          {!isAdmin && <p className="text-xs text-content-secondary" data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
           {isAdmin && <div className="flex justify-end">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}
               className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white transition-colors disabled:opacity-50">

@@ -106,7 +106,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                     {route.tlsEnabled ? (
                       <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title={t('domains:routes.tlsEnabled')} />
                     ) : (
-                      <LockOpenIcon className="h-3.5 w-3.5 text-gray-500" title={t('domains:routes.noTls')} />
+                      <LockOpenIcon className="h-3.5 w-3.5 text-content-muted" title={t('domains:routes.noTls')} />
                     )}
                     {(() => {
                       const b = certBadge(live, !!route.tlsEnabled && route.enabled, t);

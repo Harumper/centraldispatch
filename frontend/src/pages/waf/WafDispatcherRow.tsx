@@ -140,7 +140,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
           {instance.wafEnabled && statusQuery ? (
             <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={status} />
           ) : (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-bg text-gray-400">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-bg text-content-secondary">
               {t('waf:overview.inactive')}
             </span>
           )}

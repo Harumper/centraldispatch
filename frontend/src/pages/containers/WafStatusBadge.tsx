@@ -20,7 +20,7 @@ export default function WafStatusBadge({ isLoading, isError, status }: WafStatus
 
   if (isLoading) {
     return (
-      <span className={`${CHIP} bg-neutral-bg text-gray-400`}>
+      <span className={`${CHIP} bg-neutral-bg text-content-secondary`}>
         <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-pulse" />
         {t('waf.statusChecking')}
       </span>
@@ -44,6 +44,6 @@ export default function WafStatusBadge({ isLoading, isError, status }: WafStatus
     case 'NOT_FOUND':
       return <span className={`${CHIP} bg-danger-bg text-red-400`}>{t('waf.statusNotFound')}</span>;
     default:
-      return <span className={`${CHIP} bg-neutral-bg text-gray-400`}>{t('waf.statusNotDeployed')}</span>;
+      return <span className={`${CHIP} bg-neutral-bg text-content-secondary`}>{t('waf.statusNotDeployed')}</span>;
   }
 }

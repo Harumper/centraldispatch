@@ -54,13 +54,13 @@ export default function UserTable({ users, currentUserEmail, onRowClick }: UserT
                 </div>
               </td>
               <td className="px-4 py-3">
-                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${roleBadge?.color || 'bg-gray-600 text-content-primary'}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${roleBadge?.color || 'bg-border-secondary text-content-primary'}`}>
                   <RoleIcon className="h-3 w-3" />
                   {roleBadge ? t(roleBadge.label) : user.role}
                 </span>
               </td>
               <td className="px-4 py-3">
-                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${statusBadge?.color || 'bg-gray-600 text-content-primary'}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${statusBadge?.color || 'bg-border-secondary text-content-primary'}`}>
                   <StatusIcon className="h-3 w-3" />
                   {statusBadge ? t(statusBadge.label) : user.status}
                 </span>

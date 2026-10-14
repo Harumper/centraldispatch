@@ -139,20 +139,20 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-gray-700/50 rounded-lg p-4">
+      <div className="bg-surface-tertiary/50 rounded-lg p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-gray-400">{t('domains:dynhost.currentPublicIp')}</span>
+          <span className="text-sm text-content-secondary">{t('domains:dynhost.currentPublicIp')}</span>
           <span className="font-mono text-link">{publicIp || t('common:loading')}</span>
         </div>
         {dynhostConfig?.lastIp && (
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-400">{t('domains:dynhost.lastRecordedIp')}</span>
+            <span className="text-sm text-content-secondary">{t('domains:dynhost.lastRecordedIp')}</span>
             <span className="font-mono text-green-400">{dynhostConfig.lastIp}</span>
           </div>
         )}
         {dynhostConfig?.lastUpdate && (
           <div className="flex items-center justify-between mt-2">
-            <span className="text-sm text-gray-400">{t('domains:dynhost.lastUpdate')}</span>
+            <span className="text-sm text-content-secondary">{t('domains:dynhost.lastUpdate')}</span>
             <span className="text-neutral">{formatDateTime(dynhostConfig.lastUpdate)}</span>
           </div>
         )}
@@ -168,26 +168,26 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
           <input type="checkbox" checked={dynhostForm.enabled}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, enabled: e.target.checked })}
             className="mr-2" />
-          <span className="text-sm text-gray-400">{t('domains:dynhost.enable')}</span>
+          <span className="text-sm text-content-secondary">{t('domains:dynhost.enable')}</span>
         </label>
       </div>
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('domains:dynhost.provider')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('domains:dynhost.provider')}</label>
         <select value={dynhostForm.provider}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setDynhostForm({ ...dynhostForm, provider: e.target.value as DynHostProvider })}
-          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500">
+          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500">
           {DYNHOST_PROVIDERS.map((p) => (<option key={p.value} value={p.value}>{p.label}</option>))}
         </select>
       </div>
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('domains:dynhost.hostname')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('domains:dynhost.hostname')}</label>
         <input type="text" value={dynhostForm.hostname}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, hostname: e.target.value })}
           placeholder={domain.name}
-          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
-        <p className="text-xs text-gray-500 mt-1">{t('domains:dynhost.hostnameHint')}</p>
+          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500" />
+        <p className="text-xs text-content-muted mt-1">{t('domains:dynhost.hostnameHint')}</p>
       </div>
 
       {dynhostForm.provider === 'OVH_API' ? (
@@ -195,33 +195,33 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
       ) : (
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">
-              {t('domains:wizard.dynhost.username')} {dynhostConfig?.hasCredentials ? (<span className="text-gray-500">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
+            <label className="block text-sm text-content-secondary mb-1">
+              {t('domains:wizard.dynhost.username')} {dynhostConfig?.hasCredentials ? (<span className="text-content-muted">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
             </label>
             <input type="text" value={dynhostForm.username}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, username: e.target.value })}
               placeholder={dynhostConfig?.hasCredentials ? '--------' : t('domains:dynhost.usernamePlaceholder')}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500" />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">
-              {t('domains:wizard.dynhost.password')} {dynhostConfig?.hasCredentials ? (<span className="text-gray-500">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
+            <label className="block text-sm text-content-secondary mb-1">
+              {t('domains:wizard.dynhost.password')} {dynhostConfig?.hasCredentials ? (<span className="text-content-muted">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
             </label>
             <input type="password" value={dynhostForm.password}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, password: e.target.value })}
               placeholder={dynhostConfig?.hasCredentials ? '--------' : t('domains:dynhost.passwordPlaceholder')}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
+              className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500" />
           </div>
         </div>
       )}
 
       <div>
-        <label className="block text-sm text-gray-400 mb-1">{t('domains:wizard.dynhost.interval')}</label>
+        <label className="block text-sm text-content-secondary mb-1">{t('domains:wizard.dynhost.interval')}</label>
         <input type="number" value={dynhostForm.checkInterval}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, checkInterval: e.target.value })}
           min="60"
-          className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500" />
-        <p className="text-xs text-gray-500 mt-1">{t('domains:dynhost.intervalHint')}</p>
+          className="w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500" />
+        <p className="text-xs text-content-muted mt-1">{t('domains:dynhost.intervalHint')}</p>
       </div>
 
       <div className="flex justify-between gap-3 mt-6">

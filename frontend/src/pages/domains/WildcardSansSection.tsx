@@ -30,17 +30,17 @@ export default function WildcardSansSection({
   const { t } = useTranslation(['domains']);
   return (
     <div>
-      <label className="block text-sm text-gray-400 mb-1">
+      <label className="block text-sm text-content-secondary mb-1">
         {t('domains:wildcards.label')}
       </label>
 
       {/* Auto-detection panel - only when editing existing domain */}
       {editingDomain && (
-        <div className="mb-3 p-3 bg-gray-700/50 rounded-lg border border-gray-600">
+        <div className="mb-3 p-3 bg-surface-tertiary/50 rounded-lg border border-border-secondary">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-neutral font-medium">{t('domains:wildcards.autoDetection')}</span>
             {isAnalyzingWildcards ? (
-              <span className="text-xs text-gray-500">{t('domains:wildcards.analyzing')}</span>
+              <span className="text-xs text-content-muted">{t('domains:wildcards.analyzing')}</span>
             ) : wildcardAnalysis?.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
               <button
                 type="button"
@@ -56,7 +56,7 @@ export default function WildcardSansSection({
           </div>
 
           {isAnalyzingWildcards ? (
-            <div className="flex items-center gap-2 text-gray-400 text-sm">
+            <div className="flex items-center gap-2 text-content-secondary text-sm">
               <div className="animate-spin h-4 w-4 border-2 border-primary-500 border-t-transparent rounded-full"></div>
               {t('domains:wildcards.analyzingRoutes')}
             </div>
@@ -69,8 +69,8 @@ export default function WildcardSansSection({
                     {wildcardAnalysis.missingWildcards.map((wc, i) => (
                       <li key={i} className="flex items-center gap-2 text-xs">
                         <span className="text-yellow-300 font-mono">{wc.wildcard}</span>
-                        <span className="text-gray-500">&larr;</span>
-                        <span className="text-gray-400">
+                        <span className="text-content-muted">&larr;</span>
+                        <span className="text-content-secondary">
                           {wc.subdomains.slice(0, 3).join(', ')}
                           {wc.subdomains.length > 3 && ` +${wc.subdomains.length - 3}`}
                         </span>
@@ -83,13 +83,13 @@ export default function WildcardSansSection({
                   {t('domains:wildcards.allConfigured', { count: wildcardAnalysis.routesAnalyzed })}
                 </p>
               ) : (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-content-muted">
                   {t('domains:wildcards.noSubSub')}
                 </p>
               )}
             </div>
           ) : (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-content-muted">
               {t('domains:wildcards.addRoutesHint')}
             </p>
           )}
@@ -109,7 +109,7 @@ export default function WildcardSansSection({
                 setFormData({ ...formData, wildcardSans: newSans });
               }}
               placeholder="*.api.example.com"
-              className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500"
+              className="flex-1 px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500"
             />
             <button
               type="button"
@@ -131,12 +131,12 @@ export default function WildcardSansSection({
               wildcardSans: [...(formData.wildcardSans || []), `*.api.${formData.name || 'example.com'}`],
             });
           }}
-          className="w-full px-4 py-2 bg-gray-700 border border-dashed border-gray-500 rounded-lg text-gray-400 hover:border-primary-500 hover:text-link"
+          className="w-full px-4 py-2 bg-surface-tertiary border border-dashed border-gray-500 rounded-lg text-content-secondary hover:border-primary-500 hover:text-link"
         >
           {t('domains:wildcards.addManually')}
         </button>
       </div>
-      <p className="text-xs text-gray-500 mt-1">
+      <p className="text-xs text-content-muted mt-1">
         {t('domains:wildcards.hint')}
       </p>
     </div>

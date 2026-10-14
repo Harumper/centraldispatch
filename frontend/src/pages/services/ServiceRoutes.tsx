@@ -202,14 +202,14 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                     {route.tlsEnabled ? (
                       <span className="text-xs px-2 py-0.5 rounded badge-success"><LockClosedIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.tls')}</span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded bg-neutral-bg text-gray-400"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-neutral-bg text-content-secondary"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
                     )}
                     {route.websocket && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">WS</span>}
                     {!route.enabled && <span className="text-xs px-2 py-0.5 rounded badge-danger">{t('common:disabled')}</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => toggleMut.mutate(route.id)} className={`p-2 rounded-lg hover:bg-surface-tertiary ${route.enabled ? 'text-green-400' : 'text-gray-500'}`}>
+                  <button onClick={() => toggleMut.mutate(route.id)} className={`p-2 rounded-lg hover:bg-surface-tertiary ${route.enabled ? 'text-green-400' : 'text-content-muted'}`}>
                     {route.enabled ? <SignalIcon className="h-4 w-4" /> : <SignalSlashIcon className="h-4 w-4" />}
                   </button>
                   <button onClick={() => handleEdit(route)} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg">

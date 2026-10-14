@@ -40,12 +40,12 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
   return (
     <div className={`p-4 rounded-lg border ${domain.dnsCredentialId ? 'bg-green-900/30 border-green-700' : 'bg-yellow-900/30 border-yellow-600'}`}>
       <label className="block text-sm text-neutral mb-1" htmlFor="dynhost-ovh-credential">{t('domains:wizard.dynhost.credential')} <span className="text-red-400">*</span></label>
-      <p className="text-xs text-gray-400 mb-2">
+      <p className="text-xs text-content-secondary mb-2">
         {t('domains:dynhostCredential.help')}
       </p>
       <div className="flex gap-2">
         <select id="dynhost-ovh-credential" value={credentialId} onChange={(e) => setCredentialId(e.target.value)}
-          className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-primary-500">
+          className="flex-1 px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:border-primary-500">
           <option value="">{t('domains:wizard.dynhost.selectCredential')}</option>
           {credentials?.filter((c) => c.provider !== 'CLOUDFLARE').map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint ?? 'ovh-eu'})</option>)}
         </select>
