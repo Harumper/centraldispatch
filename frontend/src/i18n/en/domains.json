@@ -395,5 +395,79 @@
     "saved": "TLS termination saved",
     "saveFailed": "Could not save the TLS termination",
     "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology."
+  },
+  "transit": {
+    "title": "TLS transit",
+    "intro": "The path of every service, from the Internet to its backend, as the generated configuration makes it today: where TLS ends, with which certificate, and what each hop is worth.",
+    "loading": "Loading the path…",
+    "gaps_one": "{{count}} hop to prioritise (axis B)",
+    "gaps_other": "{{count}} hops to prioritise (axis B)",
+    "noGap": "No unverified hop, nothing in clear after termination",
+    "edgeCert": "Certificate at the edge:",
+    "staging": "staging",
+    "handover": "Termination handover in progress (wish ≠ actual termination)",
+    "empty": "No service routed on this domain.",
+    "reason": {
+      "noInstance": "No instance serves this domain: no path."
+    },
+    "nodes": {
+      "internet": "Internet",
+      "master": "Master",
+      "waf": "WAF",
+      "dispatcher": "Dispatcher",
+      "backend": "Backend"
+    },
+    "terminates": "TLS ends here",
+    "crossed": "crossed",
+    "owner": {
+      "CD": "key held by CentralDispatch",
+      "TRAEFIK_ACME": "the Master's own ACME",
+      "DISPATCHER": "the Dispatcher's own ACME",
+      "UNKNOWN": "unknown source"
+    },
+    "mode": {
+      "DNS_WILDCARD": "wildcard (DNS-01)",
+      "HTTP_PER_HOST": "per host (HTTP-01)"
+    },
+    "custody": {
+      "CENTRAL": "central custody",
+      "ISOLATED": "isolated key"
+    },
+    "location": {
+      "lan": "local network",
+      "vpn": "remote (VPN)"
+    },
+    "agent": "certificate agent",
+    "states": {
+      "verified": "encrypted, verified",
+      "unverified": "encrypted, not verified",
+      "unverifiable": "verification likely failing",
+      "clear": "clear text",
+      "passthrough": "passthrough",
+      "tunnel": "VPN tunnel"
+    },
+    "legend": {
+      "verified": "Encrypted and verified: a public chain valid for that name.",
+      "unverified": "Encrypted but NOT verified (insecureSkipVerify): the axis B hole.",
+      "unverifiable": "Encrypted, verification requested but toward an IP: no public chain names it, likely failing.",
+      "clear": "Clear text (HTTP, or the internal Docker network after termination).",
+      "passthrough": "Passthrough: encrypted, not terminated at this node (SNI).",
+      "tunnel": "VPN tunnel: encrypted by the network, even over HTTP.",
+      "gap": "Ringed: a hop to prioritise for axis B."
+    },
+    "limit": "« Verified » means a public chain valid for that name. A local-network IP backend with a self-signed certificate can only be unverified or failing today: what axis B will fix.",
+    "notes": {
+      "internalNetwork": "internal Docker network",
+      "viaTunnel": "through the VPN tunnel",
+      "backendTerminates": "the backend ends TLS with its own certificate",
+      "rawTcp": "raw TCP: any application-level encryption is not visible here"
+    },
+    "wafBypassed": "This Dispatcher's WAF is bypassed: in passthrough the stream goes straight to its :443.",
+    "unsupported": {
+      "UDP": "UDP route: no TLS model, not drawn.",
+      "noBackend": "No backend: only the edge part is shown.",
+      "tcpNotExposed": "TCP route on an internal Dispatcher: not reachable from the Internet (no published port, the Master relays no TCP).",
+      "tcpNoEntryPoint": "TCP route without a TCP_PASSTHROUGH entry point on the instance: no router is generated."
+    }
   }
 }

@@ -9,6 +9,7 @@ import { isLocalDomainName } from './wizard/localDomain';
 import { useAcmeStatus } from '../../hooks/useAcmeStatus';
 import WildcardSansSection from './WildcardSansSection';
 import TerminationSection from './TerminationSection';
+import TransitTlsSection from './transit/TransitTlsSection';
 import AcmeLogsPanel from './AcmeLogsPanel';
 import LiveCertPanel, { type LiveCertInfo } from './LiveCertPanel';
 import type { Domain, CertificateType, Route, AppSettings } from '../../types';
@@ -118,6 +119,9 @@ export default function CertificateTab({ domain, routes = [], formData, setFormD
 
       {/* Lot 5: TLS termination (Master or Dispatcher) — a domain served by a Dispatcher behind a Master only */}
       {domain.certificateType === 'LETSENCRYPT' && <TerminationSection domain={domain} />}
+
+      {/* Vue transit TLS (T2): the path of every service from the Internet to its backend, each segment typed */}
+      <TransitTlsSection domain={domain} />
 
       {/* Certificate Status & Actions */}
       <section>

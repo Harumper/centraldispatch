@@ -20,6 +20,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Re
 vi.mock('./WildcardSansSection', () => ({ default: () => <div data-testid="wildcard-sans" /> }));
 vi.mock('./AcmeLogsPanel', () => ({ default: () => null }));
 vi.mock('./LiveCertPanel', () => ({ default: () => null }));
+vi.mock('./transit/TransitTlsSection', () => ({ default: () => <div data-testid="transit-tls" /> })); // its own test (T2)
 
 const domain = (over: Partial<Domain> = {}) => ({ id: 'd1', name: 'shop.example.fr', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], localZone: false, ...over }) as unknown as Domain;
 const route = (subdomain: string) => ({ id: subdomain, subdomain, enabled: true }) as unknown as Route;
@@ -44,6 +45,11 @@ describe('CertificateTab — cert mode', () => {
     expect(setFormData).toHaveBeenCalledWith(expect.objectContaining({ certMode: 'HTTP_PER_HOST' }));
     expect(screen.queryByRole('note')).toBeNull();
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull()); // hub configured → no warning
+  });
+
+  it('vue transit TLS (T2): the TLS transit section is part of the Certificate tab', () => {
+    renderIt(domain(), [route('app')]);
+    expect(screen.getByTestId('transit-tls')).toBeInTheDocument();
   });
 
   it('per-host mode hides the wildcard SANs section', () => {

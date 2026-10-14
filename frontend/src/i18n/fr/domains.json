@@ -395,5 +395,79 @@
     "saved": "Terminaison TLS enregistrée",
     "saveFailed": "Impossible d'enregistrer la terminaison TLS",
     "adminOnly": "Réservé à un administrateur : la garde centrale fait sortir une clé de CentralDispatch et la terminaison change la topologie de confiance."
+  },
+  "transit": {
+    "title": "Transit TLS",
+    "intro": "Le chemin de chaque service, d'Internet jusqu'au backend, tel que la configuration générée le fait aujourd'hui : où le TLS s'arrête, avec quel certificat, et ce que vaut chaque saut.",
+    "loading": "Chargement du chemin…",
+    "gaps_one": "{{count}} saut à prioriser (axe B)",
+    "gaps_other": "{{count}} sauts à prioriser (axe B)",
+    "noGap": "Aucun saut non vérifié ni en clair après terminaison",
+    "edgeCert": "Certificat au bord :",
+    "staging": "staging",
+    "handover": "Bascule de terminaison en cours (souhait ≠ terminaison réelle)",
+    "empty": "Aucun service routé sur ce domaine.",
+    "reason": {
+      "noInstance": "Ce domaine n'est servi par aucune instance : pas de chemin."
+    },
+    "nodes": {
+      "internet": "Internet",
+      "master": "Master",
+      "waf": "WAF",
+      "dispatcher": "Dispatcher",
+      "backend": "Backend"
+    },
+    "terminates": "TLS terminé ici",
+    "crossed": "traversé",
+    "owner": {
+      "CD": "clé chez CentralDispatch",
+      "TRAEFIK_ACME": "ACME propre du Master",
+      "DISPATCHER": "ACME propre du Dispatcher",
+      "UNKNOWN": "source inconnue"
+    },
+    "mode": {
+      "DNS_WILDCARD": "générique (DNS-01)",
+      "HTTP_PER_HOST": "par hôte (HTTP-01)"
+    },
+    "custody": {
+      "CENTRAL": "custody centrale",
+      "ISOLATED": "clé isolée"
+    },
+    "location": {
+      "lan": "réseau local",
+      "vpn": "distant (VPN)"
+    },
+    "agent": "agent de certificat",
+    "states": {
+      "verified": "chiffré, vérifié",
+      "unverified": "chiffré, non vérifié",
+      "unverifiable": "vérification probablement en échec",
+      "clear": "en clair",
+      "passthrough": "passthrough",
+      "tunnel": "tunnel VPN"
+    },
+    "legend": {
+      "verified": "Chiffré et vérifié : chaîne publique valide pour ce nom.",
+      "unverified": "Chiffré mais NON vérifié (insecureSkipVerify) : le trou de l'axe B.",
+      "unverifiable": "Chiffré, vérification demandée mais vers une IP : aucune chaîne publique ne la nomme, échec probable.",
+      "clear": "En clair (HTTP, ou réseau Docker interne après terminaison).",
+      "passthrough": "Passthrough : chiffré, non terminé à ce nœud (SNI).",
+      "tunnel": "Tunnel VPN : chiffré par le réseau, même en HTTP.",
+      "gap": "Cerclé : saut à prioriser pour l'axe B."
+    },
+    "limit": "« Vérifié » signifie une chaîne publique valide pour ce nom. Un backend en IP de réseau local avec un certificat auto-signé ne peut être aujourd'hui que non vérifié ou en échec : c'est ce que l'axe B corrigera.",
+    "notes": {
+      "internalNetwork": "réseau Docker interne",
+      "viaTunnel": "par le tunnel VPN",
+      "backendTerminates": "le backend termine avec son propre certificat",
+      "rawTcp": "TCP brut : le chiffrement applicatif éventuel n'est pas visible ici"
+    },
+    "wafBypassed": "Le WAF de ce Dispatcher est contourné : en passthrough, le flux va directement à son :443.",
+    "unsupported": {
+      "UDP": "Route UDP : pas de modèle TLS, non dessinée.",
+      "noBackend": "Aucun backend : seule la partie bord est montrée.",
+      "tcpNotExposed": "Route TCP sur un Dispatcher interne : non joignable depuis Internet (aucun port publié, le Master ne relaie pas le TCP).",
+      "tcpNoEntryPoint": "Route TCP sans point d'entrée TCP_PASSTHROUGH sur l'instance : aucun routeur n'est généré."
+    }
   }
 }
