@@ -7,6 +7,7 @@
 import '../../i18n';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { ReactFlowProvider } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import DomainBlockNode from './DomainBlockNode';
@@ -17,7 +18,7 @@ const base = { id: 'd1', name: 'shop.example.net', certificateType: 'LETSENCRYPT
 const props = (data: Partial<Data>): NodeProps<Data> => ({ id: 'n', data: { ...base, ...data } as Data, selected: false, type: 'domainBlockNode', isConnectable: false, xPos: 0, yPos: 0, zIndex: 0, dragging: false });
 const on = (over: Partial<CertLayer> = {}): CertLayer => ({ on: true, masterTlsSource: 'CD_FILES', failing: new Set(), ...over });
 const renderNode = (data: Partial<Data>, layer: CertLayer) => render(
-  <ReactFlowProvider><CertLayerContext.Provider value={layer}><DomainBlockNode {...props(data)} /></CertLayerContext.Provider></ReactFlowProvider>,
+  <MemoryRouter><ReactFlowProvider><CertLayerContext.Provider value={layer}><DomainBlockNode {...props(data)} /></CertLayerContext.Provider></ReactFlowProvider></MemoryRouter>, // T4: the domain lock navigates
 );
 
 describe('the certificate layer on a domain block (lot UI-3a)', () => {

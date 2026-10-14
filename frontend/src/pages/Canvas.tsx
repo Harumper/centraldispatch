@@ -45,7 +45,6 @@ import type { InstanceVersionInfo } from '../types/models';
 import SilhouetteNode from '../components/nodes/SilhouetteNode';
 import { useAuthStore } from '../stores/authStore';
 import { CertLayerContext, useCertLayerState } from './canvas/certLayer';
-import { useIssuanceOverlay } from './canvas/issuanceOverlay';
 import CertManagerNode from '../components/nodes/CertManagerNode';
 import CaNode from '../components/nodes/CaNode';
 import OverlayNode from '../components/nodes/OverlayNode';
@@ -122,13 +121,11 @@ export default function Canvas() {
     domains, pendingChanges, applyAllChanges,
     handleConnect, handleRefresh,
   } = useCanvasData(showInternet, selectedDomain, certManagerNode);
-  // UI-3b: the selected domain's issuance path (an overlay edge + the lock on the terminating node)
-  const overlay = useIssuanceOverlay(certLayer.layer, nodes);
   // UI-4c: the Pro modules' overlays (HA around a selected Master, backend agents of a selected domain)
   const ee = useEeOverlays(nodes);
   const shownNodes = useMemo(() => (ee.overlay.nodes.length ? [...nodes, ...ee.overlay.nodes] : nodes), [nodes, ee.overlay.nodes]);
-  const shownEdges = useMemo(() => (overlay.edges.length || ee.overlay.edges.length ? [...edges, ...overlay.edges, ...ee.overlay.edges] : edges), [edges, overlay.edges, ee.overlay.edges]);
-  const layerValue = useMemo(() => ({ ...certLayer.layer, lock: overlay.lock }), [certLayer.layer, overlay.lock]);
+  const shownEdges = useMemo(() => (ee.overlay.edges.length ? [...edges, ...ee.overlay.edges] : edges), [edges, ee.overlay.edges]);
+  const layerValue = certLayer.layer; // T4: no issuance-path overlay any more (the « provides » links say it)
 
   // Layout Lot 2: measure → relayout → reveal; fitView once on the first reveal and on each domain change.
   useMeasuredLayout(selectedDomain);

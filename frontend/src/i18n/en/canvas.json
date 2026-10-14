@@ -151,8 +151,8 @@
     "outOfScope": "Outside your perimeter"
   },
   "certLayer": {
-    "toggle": "Cert layer",
-    "toggleTitle": "Show who holds the key, where TLS ends, handovers and failing renewals",
+    "toggle": "TLS layer",
+    "toggleTitle": "Shows, changes nothing: who holds the key, where TLS ends, handovers and failing renewals",
     "key": {
       "CD": "Key: CD",
       "MASTER_ACME": "Key: Master",
@@ -192,17 +192,12 @@
       "internal": "Internal engine: no published port, nothing comes in",
       "selfIssued": "This domain: its terminating node issues its own certificate"
     },
-    "lock": {
-      "central": "TLS ends here — CentralDispatch's key delivered",
-      "isolated": "TLS ends here — isolated key, issued on the spot",
-      "traefikAcme": "TLS ends here — Traefik issues itself (acme.json)"
-    },
     "path": {
       "central": "{{challenge}} · key →",
       "isolated": "{{challenge}} · no key",
       "traefikAcme": "{{challenge}}"
     },
-    "legendPath": "Select a domain: issuance path from cd-certs (solid = key delivered, dashed = no key), lock on the terminating node.",
+    "legendPath": "A domain's lock gives its certificate's state; a click opens its TLS transit.",
     "ca": {
       "production": "Let's Encrypt",
       "staging": "Let's Encrypt (staging)",
@@ -230,5 +225,13 @@
       "host": "Host"
     }
   },
-  "viewTransit": "View the TLS transit"
+  "viewTransit": "View the TLS transit",
+  "certLock": {
+    "ok": "Valid certificate",
+    "warn": "Certificate to watch (expiring soon or staging)",
+    "bad": "Certificate at fault (missing or renewal failing)",
+    "unknown": "Certificate not checked",
+    "none": "No TLS",
+    "open": "open the TLS transit"
+  }
 }

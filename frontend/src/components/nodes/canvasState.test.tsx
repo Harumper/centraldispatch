@@ -2,6 +2,7 @@
 /** Canvas Lot 1: nodes render the real state they already receive (WAF runtime, S4 local check, certMode, no-route, unreachable backends). */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { ReactFlowProvider, type NodeProps } from 'reactflow';
 import WafNode from './WafNode';
 import DomainBlockNode from './DomainBlockNode';
@@ -13,7 +14,7 @@ vi.mock('../../hooks/useWafStatus', () => ({ useWafStatus: () => waf.current }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
 const props = (type: string, data: Record<string, unknown>) => ({ id: 'n', type, selected: false, isConnectable: false, xPos: 0, yPos: 0, zIndex: 0, dragging: false, data } as unknown as NodeProps);
-const wrap = (el: React.ReactElement) => render(<ReactFlowProvider>{el}</ReactFlowProvider>);
+const wrap = (el: React.ReactElement) => render(<MemoryRouter><ReactFlowProvider>{el}</ReactFlowProvider></MemoryRouter>); // T4: the domain lock navigates
 
 describe('WafNode runtime', () => {
   const data = { containerName: 'waf-lab', mode: 'BLOCK', level: 'MEDIUM', dispatcherName: 'lab', dispatcherId: 'i1' };

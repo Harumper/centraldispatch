@@ -39,7 +39,6 @@ describe('useCertLayerState (lot UI-3a)', () => {
     await waitFor(() => expect(result.current.layer.masterTlsSource).toBe('CD_FILES'));
     await waitFor(() => expect([...result.current.layer.failing]).toEqual(['d1']));
     expect([api.live.mock.calls.length, api.certificate.mock.calls.length]).toEqual([0, 0]);
-    expect([...result.current.layer.challengeByDomain!]).toEqual([['d1', 'DNS01'], ['d2', 'HTTP01']]); // UI-3b: CD's own row first
     expect(result.current.layer.status?.alive).toBe(true);
     expect(localStorage.getItem('canvas-cert-layer')).toBe('true');
     act(() => result.current.toggle());

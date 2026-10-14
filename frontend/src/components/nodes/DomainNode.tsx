@@ -13,6 +13,7 @@ import clsx from 'clsx';
 import type { CertificateType, CertMode, LocalCheckStatus, CertCheckStatus } from '../../types/models';
 import { SslBadge, LocalCheckNodeBadge, NoRouteBadge, CertStateBadge } from './nodeBadges';
 import CertLayerMarks from './CertLayerMarks';
+import DomainCertLock from './DomainCertLock';
 import type { Termination } from '../../lib/certLayer';
 
 interface DomainNodeRoute {
@@ -83,6 +84,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
 
         {/* Badges: certificate + mode, Local DNS + its S4 check, inert domain */}
         <div className="flex flex-wrap items-center gap-1.5 mb-2">
+          <DomainCertLock domain={data} />{/* T4: the single lock — certificate state, opens the TLS transit */}
           <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
           {data.localZone && (
             <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">

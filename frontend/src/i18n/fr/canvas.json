@@ -151,8 +151,8 @@
     "outOfScope": "Hors de votre périmètre"
   },
   "certLayer": {
-    "toggle": "Couche certs",
-    "toggleTitle": "Afficher qui détient la clé, où le TLS se termine, les bascules et les renouvellements en échec",
+    "toggle": "Couche TLS",
+    "toggleTitle": "Montre, sans rien changer : qui détient la clé, où le TLS se termine, les bascules et les renouvellements en échec",
     "key": {
       "CD": "Clé : CD",
       "MASTER_ACME": "Clé : Master",
@@ -192,17 +192,12 @@
       "internal": "Moteur interne : aucun port publié, aucun lien entrant",
       "selfIssued": "Ce domaine : son nœud de terminaison émet lui-même son certificat"
     },
-    "lock": {
-      "central": "Le TLS se termine ici — clé de CentralDispatch déposée",
-      "isolated": "Le TLS se termine ici — clé isolée, émise sur place",
-      "traefikAcme": "Le TLS se termine ici — Traefik émet lui-même (acme.json)"
-    },
     "path": {
       "central": "{{challenge}} · clé →",
       "isolated": "{{challenge}} · sans clé",
       "traefikAcme": "{{challenge}}"
     },
-    "legendPath": "Sélectionnez un domaine : chemin d'émission depuis cd-certs (plein = clé transmise, pointillé = sans clé), cadenas sur le nœud terminant.",
+    "legendPath": "Le cadenas d'un domaine donne l'état de son certificat ; un clic ouvre son transit TLS.",
     "ca": {
       "production": "Let's Encrypt",
       "staging": "Let's Encrypt (environnement de test)",
@@ -230,5 +225,13 @@
       "host": "Hôte"
     }
   },
-  "viewTransit": "Voir le transit TLS"
+  "viewTransit": "Voir le transit TLS",
+  "certLock": {
+    "ok": "Certificat valide",
+    "warn": "Certificat à surveiller (expire bientôt ou staging)",
+    "bad": "Certificat en défaut (absent ou renouvellement en échec)",
+    "unknown": "Certificat non vérifié",
+    "none": "Pas de TLS",
+    "open": "ouvrir le transit TLS"
+  }
 }

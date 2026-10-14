@@ -26,7 +26,7 @@ describe('InstanceAcmeCard', () => {
     const card = screen.getByTestId('instance-acme-card');
     expect(card).toHaveTextContent('containers:acme.dns:{"credential":"hub","endpoint":"ovh-eu"}');
     expect(card).toHaveTextContent('containers:acme.hubZone:{"zone":"example.net"}');
-    expect(screen.getByRole('link', { name: /openSettings/ })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('link', { name: /openSettings/ })).toHaveAttribute('href', '/settings/certificates/emission'); // T4: straight to Emission
   });
 
   it('master, HTTP-01 / not configured', async () => {

@@ -6,7 +6,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { KeyIcon, ArrowsRightLeftIcon, LockClosedIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { KeyIcon, ArrowsRightLeftIcon, ServerIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useCertLayer } from '../../pages/canvas/certLayer';
 import { certLayerMark, type DomainCertFields } from '../../lib/certLayer';
 
@@ -23,7 +23,7 @@ export default function CertLayerMarks({ domain }: { domain: DomainCertFields & 
         <KeyIcon className="h-3 w-3" />{t(`certLayer.key.${mark.holder}`)}
       </span>
       <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary" data-testid="cert-terminates">
-        <LockClosedIcon className="h-3 w-3" />{t(`certLayer.terminates.${mark.terminates}`)}
+        <ServerIcon className="h-3 w-3" />{t(`certLayer.terminates.${mark.terminates}`)}{/* T4: the only lock is the domain's own */}
       </span>
       {mark.handoverTo && (
         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300" data-testid="cert-handover"

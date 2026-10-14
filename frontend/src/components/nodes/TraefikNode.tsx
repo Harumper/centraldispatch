@@ -7,7 +7,6 @@ import clsx from 'clsx';
 import type { TraefikRole, TraefikStatus, EntryPoint } from '../../types/models';
 import { instancePortLines } from '../../lib/instancePorts';
 import { useStaticDrift } from '../../hooks/useStaticDrift';
-import TerminationLock from './TerminationLock';
 
 interface TraefikNodeData {
   id?: string;
@@ -68,7 +67,6 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
         <div className={clsx('w-3 h-3 rounded-full', statusColors[data.status])} />
       </div>
 
-      <TerminationLock nodeId={`traefik-${data.id}`} />
 
       {(recreate || data.configDirty) && (
         <div className="flex flex-wrap gap-1 mb-2">

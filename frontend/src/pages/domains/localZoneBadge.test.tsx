@@ -31,10 +31,10 @@ describe('Local DNS badge = localZone', () => {
 
   it('canvas block node: Local DNS badge from localZone only; no provider badge any more', () => {
     const props = (data: Record<string, unknown>) => ({ id: 'n', type: 'domainBlockNode', selected: false, isConnectable: false, xPos: 0, yPos: 0, zIndex: 0, dragging: false, data } as unknown as NodeProps);
-    const a = render(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd1', name: 'lab.example.net', localZone: true, certificateType: 'LETSENCRYPT', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
+    const a = wrap(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd1', name: 'lab.example.net', localZone: true, certificateType: 'LETSENCRYPT', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
     expect(screen.getByText('Local DNS')).toBeInTheDocument();
     a.unmount();
-    render(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd2', name: 'nas.lan', localZone: false, certificateType: 'NONE', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
+    wrap(<ReactFlowProvider><DomainBlockNode {...props({ id: 'd2', name: 'nas.lan', localZone: false, certificateType: 'NONE', syncStatus: 'OK', serviceCount: 0, onlineCount: 0, offlineCount: 0 })} /></ReactFlowProvider>);
     expect(screen.queryByText('Local DNS')).toBeNull();
     expect(screen.queryByText(/^(LCL|DNS|OVH|CF)$/)).toBeNull(); // provider badge removed
   });
