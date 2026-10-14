@@ -13,11 +13,13 @@ import { serviceApi, traefikApi, certManagerApi } from '../../../services/api';
 import { axisBGaps, transitPath } from '../../../lib/transitPath';
 import type { Domain, Service, TraefikInstance } from '../../../types/models';
 import { StateBadge } from '../../certificates/certBadges';
+import { useFeatures } from '../../../hooks/useFeatures';
 import TransitRow from './TransitRow';
 import TransitLegend from './TransitLegend';
 
 export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const { t } = useTranslation('domains');
+  const features = useFeatures();
   const services = useQuery<Service[]>({ queryKey: ['services'], queryFn: () => serviceApi.getServices().then((r) => r.data) });
   const instances = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
   const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus });
@@ -26,7 +28,11 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const loading = services.isLoading || instances.isLoading;
   // T3: opened from the canvas (`…?tab=certificate#transit-tls`) → brought into view once its content is there
   useEffect(() => { if (!loading && window.location.hash === '#transit-tls') document.getElementById('transit-tls')?.scrollIntoView?.({ block: 'start' }); }, [loading]);
-  const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null });
+  // T5 (Pro): the backends a cert agent runs on — sent by the API only while the agents are on
+  const agentBackendIds = features.agent
+    ? new Set((services.data ?? []).flatMap((s) => (s.backends ?? []).filter((j) => j.backend?.certAgent).map((j) => j.backendId)))
+    : undefined;
+  const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null, agentBackendIds });
   const gapCount = result?.paths.reduce((n, p) => n + axisBGaps(p).length, 0) ?? 0;
   const edgeCert = inventory.data?.find((c) => c.cran.domain?.id === domain.id && c.owner.kind === 'CD') ?? inventory.data?.find((c) => c.cran.domain?.id === domain.id);
 

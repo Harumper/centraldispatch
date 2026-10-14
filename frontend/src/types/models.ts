@@ -271,6 +271,8 @@ export interface Backend {
   /** VPN module: set for a REMOTE backend (its internal machine; null/absent = local network). */
   meshNodeId?: string | null;
   meshNode?: { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED' } | null;
+  /** Lot T5 (Pro, agents on): the cert agent running there — its id only (absent otherwise). */
+  certAgent?: { id: string } | null;
 }
 
 export interface ServiceBackend {

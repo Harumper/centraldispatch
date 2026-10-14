@@ -11,6 +11,7 @@ import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { backendsExclusiveTo, purgeDetachedBackends } from '../../utils/scopeCascade.js';
+import { backendInclude } from '../../utils/backendAgentInclude.js';
 
 // Re-export autoApplyForService so existing imports from './services.js' still work
 export { autoApplyForService } from './crud.js';
@@ -31,7 +32,7 @@ router.get('/', async (req, res) => {
       where: withScope(where, scopeWhere.service(scope)),
       include: {
         backends: {
-          include: { backend: true },
+          include: { backend: backendInclude() }, // T5: + whether a cert agent runs there (Pro, agents on)
           orderBy: { weight: 'desc' }
         },
         routes: {
