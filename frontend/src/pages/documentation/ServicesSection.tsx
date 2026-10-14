@@ -23,24 +23,24 @@ export default function ServicesSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:services.title')}</h2>
-        <p className="text-gray-400">{t('docs:services.subtitle')}</p>
+        <h2 className="text-2xl font-bold text-content-primary mb-2">{t('docs:services.title')}</h2>
+        <p className="text-content-secondary">{t('docs:services.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.healthCheckMethods')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:services.healthCheckMethods')}</h3>
         <div className="space-y-2">
           {HEALTH_METHODS.map(({ label, color, descKey }) => (
-            <div key={label} className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
+            <div key={label} className="flex items-center gap-3 p-3 bg-surface-secondary rounded-lg border border-border">
               <span className={`px-2 py-0.5 ${color} rounded text-sm font-mono`}>{label}</span>
-              <span className="text-gray-400 text-sm">{t(`docs:services.${descKey}`)}</span>
+              <span className="text-content-secondary text-sm">{t(`docs:services.${descKey}`)}</span>
             </div>
           ))}
         </div>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.statuses')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:services.statuses')}</h3>
         <div className="flex flex-wrap gap-2">
           {STATUSES.map(({ label, color }) => (
             <span key={label} className={`px-3 py-1 ${color} rounded-full text-sm`}>{label}</span>
@@ -49,9 +49,9 @@ export default function ServicesSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.automatedHealthChecks')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:services.automatedHealthChecks')}</h3>
         <p className="text-neutral mb-3">{t('docs:services.automatedHealthChecksDesc')}</p>
-        <div className="space-y-2 text-sm text-gray-400">
+        <div className="space-y-2 text-sm text-content-secondary">
           <div className="flex items-start gap-2">
             <span className="text-link mt-0.5">&#x2022;</span>
             <span>{t('docs:services.bulletInterval', { interval: t('docs:services.bulletIntervalStrong') })}</span>
@@ -68,7 +68,7 @@ export default function ServicesSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:services.serviceArchiving')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:services.serviceArchiving')}</h3>
         <p className="text-neutral mb-3">{t('docs:services.serviceArchivingDesc')}</p>
         <Alert type="info">
           <span>{t('docs:services.serviceArchivingAlertBefore')} <strong>{t('docs:services.serviceArchivingAlertBold')}</strong>{t('docs:services.serviceArchivingAlertAfter')}</span>

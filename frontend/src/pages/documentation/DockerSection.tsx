@@ -13,14 +13,14 @@ export default function DockerSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:docker.title')}</h2>
-        <p className="text-gray-400">{t('docs:docker.subtitle')}</p>
+        <h2 className="text-2xl font-bold text-content-primary mb-2">{t('docs:docker.title')}</h2>
+        <p className="text-content-secondary">{t('docs:docker.subtitle')}</p>
       </div>
 
       <Alert type="info">{t('docs:docker.alertAutoDiscovery')}</Alert>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:docker.configuration')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:docker.configuration')}</h3>
         <ol className="list-decimal list-inside space-y-2 text-neutral">
           <li>{t('docs:docker.configStep1')}</li>
           <li>{t('docs:docker.configStep2')}</li>
@@ -29,8 +29,8 @@ export default function DockerSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:docker.dockerLabels')}</h3>
-        <p className="text-gray-400">{t('docs:docker.dockerAccessDesc')}</p>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:docker.dockerLabels')}</h3>
+        <p className="text-content-secondary">{t('docs:docker.dockerAccessDesc')}</p>
       </div>
 
       <Alert type="warning">

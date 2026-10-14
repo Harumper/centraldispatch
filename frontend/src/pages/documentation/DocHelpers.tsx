@@ -45,11 +45,11 @@ export function CodeBlock({ children, title }: CodeBlockProps) {
   return (
     <div className="my-4">
       {title && (
-        <div className="bg-gray-700 text-neutral text-xs px-3 py-1 rounded-t-lg border-b border-gray-600">
+        <div className="bg-surface-tertiary text-neutral text-xs px-3 py-1 rounded-t-lg border-b border-border-secondary">
           {title}
         </div>
       )}
-      <pre className={`bg-gray-800 p-4 overflow-x-auto text-sm text-neutral ${title ? 'rounded-b-lg' : 'rounded-lg'}`}>
+      <pre className={`bg-surface-secondary p-4 overflow-x-auto text-sm text-neutral ${title ? 'rounded-b-lg' : 'rounded-lg'}`}>
         <code>{children}</code>
       </pre>
     </div>

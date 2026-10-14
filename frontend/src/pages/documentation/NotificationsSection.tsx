@@ -8,28 +8,28 @@ export default function NotificationsSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:notifications.title')}</h2>
-        <p className="text-gray-400">{t('docs:notifications.subtitle')}</p>
+        <h2 className="text-2xl font-bold text-content-primary mb-2">{t('docs:notifications.title')}</h2>
+        <p className="text-content-secondary">{t('docs:notifications.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.channelTypes')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:notifications.channelTypes')}</h3>
         <div className="space-y-2">
           {([
             { label: 'Email', color: 'bg-blue-500/20 text-blue-300', descKey: 'channelEmailDesc' },
             { label: 'Discord', color: 'bg-purple-500/20 text-purple-300', descKey: 'channelDiscordDesc' },
             { label: 'Signal', color: 'badge-success', descKey: 'channelSignalDesc' },
           ] as const).map(({ label, color, descKey }) => (
-            <div key={label} className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
+            <div key={label} className="flex items-center gap-3 p-3 bg-surface-secondary rounded-lg border border-border">
               <span className={`px-2 py-0.5 ${color} rounded text-sm font-mono`}>{label}</span>
-              <span className="text-gray-400 text-sm">{t(`docs:notifications.${descKey}`)}</span>
+              <span className="text-content-secondary text-sm">{t(`docs:notifications.${descKey}`)}</span>
             </div>
           ))}
         </div>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.supportedEvents')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:notifications.supportedEvents')}</h3>
         <div className="space-y-4">
           <div>
             <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.containerEvents')}</div>
@@ -67,7 +67,7 @@ export default function NotificationsSection() {
             <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.localDnsEvents')}</div>
             <div className="space-y-1">
               {['TXT blocker missing', 'Sub-domains leaking publicly', 'Technitium unreachable'].map((e) => (
-                <div key={e} className="text-sm text-gray-400">• {e}</div>
+                <div key={e} className="text-sm text-content-secondary">• {e}</div>
               ))}
             </div>
           </div>
@@ -82,7 +82,7 @@ export default function NotificationsSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:notifications.setup')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:notifications.setup')}</h3>
         <ol className="list-decimal list-inside space-y-2 text-neutral">
           <li>{t('docs:notifications.setupStep1')}</li>
           <li>{t('docs:notifications.setupStep2Before')} <strong>{t('docs:notifications.setupStep2Bold')}</strong> {t('docs:notifications.setupStep2After')}</li>

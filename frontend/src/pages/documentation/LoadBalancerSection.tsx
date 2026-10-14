@@ -8,30 +8,30 @@ export default function LoadBalancerSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">{t('docs:loadBalancer.title')}</h2>
-        <p className="text-gray-400">{t('docs:loadBalancer.subtitle')}</p>
+        <h2 className="text-2xl font-bold text-content-primary mb-2">{t('docs:loadBalancer.title')}</h2>
+        <p className="text-content-secondary">{t('docs:loadBalancer.subtitle')}</p>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.strategies')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:loadBalancer.strategies')}</h3>
         <div className="space-y-3">
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="font-medium text-white mb-1">{t('docs:loadBalancer.roundRobin')}</div>
-            <p className="text-sm text-gray-400">{t('docs:loadBalancer.roundRobinDesc')}</p>
+          <div className="bg-surface-secondary rounded-lg p-4 border border-border">
+            <div className="font-medium text-content-primary mb-1">{t('docs:loadBalancer.roundRobin')}</div>
+            <p className="text-sm text-content-secondary">{t('docs:loadBalancer.roundRobinDesc')}</p>
           </div>
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="font-medium text-white mb-1">{t('docs:loadBalancer.weighted')}</div>
-            <p className="text-sm text-gray-400">{t('docs:loadBalancer.weightedDesc')}</p>
+          <div className="bg-surface-secondary rounded-lg p-4 border border-border">
+            <div className="font-medium text-content-primary mb-1">{t('docs:loadBalancer.weighted')}</div>
+            <p className="text-sm text-content-secondary">{t('docs:loadBalancer.weightedDesc')}</p>
           </div>
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="font-medium text-white mb-1">{t('docs:loadBalancer.failover')}</div>
-            <p className="text-sm text-gray-400">{t('docs:loadBalancer.failoverDesc')}</p>
+          <div className="bg-surface-secondary rounded-lg p-4 border border-border">
+            <div className="font-medium text-content-primary mb-1">{t('docs:loadBalancer.failover')}</div>
+            <p className="text-sm text-content-secondary">{t('docs:loadBalancer.failoverDesc')}</p>
           </div>
         </div>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.configuration')}</h3>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:loadBalancer.configuration')}</h3>
         <CodeBlock title={t('docs:loadBalancer.exampleCodeTitle')}>
 {`Service: my-api
 ├── Load Balancer: Enabled
@@ -47,30 +47,30 @@ export default function LoadBalancerSection() {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.stickySessions')}</h3>
-        <p className="text-gray-400 mb-3">{t('docs:loadBalancer.stickySessionsDesc')}</p>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:loadBalancer.stickySessions')}</h3>
+        <p className="text-content-secondary mb-3">{t('docs:loadBalancer.stickySessionsDesc')}</p>
         <Alert type="info">{t('docs:loadBalancer.stickySessionsAlert')}</Alert>
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold text-white mb-3">{t('docs:loadBalancer.healthChecks')}</h3>
-        <p className="text-gray-400">{t('docs:loadBalancer.healthChecksDesc')}</p>
+        <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:loadBalancer.healthChecks')}</h3>
+        <p className="text-content-secondary">{t('docs:loadBalancer.healthChecksDesc')}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-          <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
+          <div className="bg-surface-secondary rounded-lg p-3 border border-border">
             <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.interval')}</div>
-            <div className="text-xs text-gray-500">{t('docs:loadBalancer.intervalDesc')}</div>
+            <div className="text-xs text-content-muted">{t('docs:loadBalancer.intervalDesc')}</div>
           </div>
-          <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
+          <div className="bg-surface-secondary rounded-lg p-3 border border-border">
             <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.timeout')}</div>
-            <div className="text-xs text-gray-500">{t('docs:loadBalancer.timeoutDesc')}</div>
+            <div className="text-xs text-content-muted">{t('docs:loadBalancer.timeoutDesc')}</div>
           </div>
-          <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
+          <div className="bg-surface-secondary rounded-lg p-3 border border-border">
             <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.path')}</div>
-            <div className="text-xs text-gray-500">{t('docs:loadBalancer.pathDesc')}</div>
+            <div className="text-xs text-content-muted">{t('docs:loadBalancer.pathDesc')}</div>
           </div>
-          <div className="bg-gray-800 rounded-lg p-3 border border-gray-700">
+          <div className="bg-surface-secondary rounded-lg p-3 border border-border">
             <div className="text-sm font-medium text-neutral">{t('docs:loadBalancer.passHostHeader')}</div>
-            <div className="text-xs text-gray-500">{t('docs:loadBalancer.passHostHeaderDesc')}</div>
+            <div className="text-xs text-content-muted">{t('docs:loadBalancer.passHostHeaderDesc')}</div>
           </div>
         </div>
       </div>
