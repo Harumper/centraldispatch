@@ -15,10 +15,12 @@ import { certManagerApi, type InventoryFilters, type CertState } from '../../ser
 import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
 import { ownerLabel } from './ownerLabel';
 import FailingBanner from './FailingBanner';
+import { certCounters } from '../../lib/certCounters';
 import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
-const select = 'max-w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
+// Lot 3: condensed filters — two per row on a narrow screen, one line when there is room (never a page scroll).
+const select = 'w-full sm:w-auto min-w-0 px-2.5 py-1.5 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
 
 export default function Certificates() {
   const { t } = useTranslation(['certificates', 'common']);
@@ -43,6 +45,9 @@ export default function Certificates() {
     return q ? certs?.filter((c) => c.names.some((n) => n.toLowerCase().includes(q))) : certs;
   }, [certs, search]);
 
+  // Lot 3: the status line — counted on the client (no API call added).
+  const counters = certCounters(certs, status?.state?.summary?.failing.length ?? 0, filters);
+
   // Same shell as the other list pages (ListPage gutter + DataViewHeader with its icon tile).
   return (
     <ListPage>
@@ -52,14 +57,21 @@ export default function Certificates() {
             className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-surface-tertiary text-content-primary hover:bg-surface-tertiary/70 border border-border-secondary">
             <Cog6ToothIcon className="h-4 w-4" />{t('configure')}
           </Link>} />
-      <div className="space-y-6 min-w-0">
-      <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
-      <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t('filters.label')}>
-        <div className="relative flex-1 min-w-[12rem] max-w-md">
+      <div className="space-y-4 min-w-0">
+      {/* Lot 3: information, not actions — the counts; renewals are per certificate (on its row, in its detail) */}
+      <p className="flex flex-wrap items-center gap-y-1 text-sm text-content-secondary whitespace-pre-wrap" data-testid="cert-counters">
+        <span>{t('counters.listed', { count: counters.listed })}</span><span aria-hidden="true">{' · '}</span>
+        <span className={counters.toRenew ? 'text-amber-300' : undefined}>{t('counters.toRenew', { count: counters.toRenew })}</span><span aria-hidden="true">{' · '}</span>
+        <span className={counters.failing ? 'text-red-300' : undefined}>{t('counters.failing', { count: counters.failing })}</span>
+        {counters.filtered && <span className="text-xs text-content-muted">{' '}({t('counters.filtered')})</span>}
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center" role="group" aria-label={t('filters.label')}>
+        <div className="relative w-full sm:flex-1 sm:min-w-[12rem] sm:max-w-md">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-muted pointer-events-none" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} data-testid="cert-search"
             className="w-full pl-10 pr-4 py-2 bg-surface-secondary border border-border rounded-lg text-content-primary placeholder-content-muted focus:outline-none focus:ring-2 focus:ring-primary-500/50 text-sm" />
         </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <select aria-label={t('filters.state')} className={select} value={filters.state?.[0] ?? ''} onChange={(e) => set('state', e.target.value ? [e.target.value as CertState] : '')}>
           <option value="">{t('filters.anyState')}</option>
           {STATES.map((s) => <option key={s} value={s}>{t(`state.${s}`)}</option>)}
@@ -79,7 +91,10 @@ export default function Certificates() {
         <select aria-label={t('filters.sort')} className={select} value={filters.sort ?? 'expiry'} onChange={(e) => set('sort', e.target.value as InventoryFilters['sort'])}>
           {(['expiry', 'state', 'name'] as const).map((s) => <option key={s} value={s}>{t(`filters.sort_${s}`)}</option>)}
         </select>
+        </div>
       </div>
+      {/* the « renewal failing » banner, kept as it was, just above the table */}
+      <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
 
       {isLoading && <p className="text-content-muted text-sm">{t('common:loading')}</p>}
       {isError && <p className="text-red-400 text-sm">{t('loadFailed')}</p>}

@@ -204,5 +204,14 @@
   },
   "configure": "Configure",
   "search": "Search a name…",
-  "searchEmpty": "No certificate matches the search."
+  "searchEmpty": "No certificate matches the search.",
+  "counters": {
+    "listed_one": "{{count}} certificate",
+    "listed_other": "{{count}} certificates",
+    "toRenew_one": "{{count}} to renew",
+    "toRenew_other": "{{count}} to renew",
+    "failing_one": "{{count}} failing",
+    "failing_other": "{{count}} failing",
+    "filtered": "filtered list"
+  }
 }

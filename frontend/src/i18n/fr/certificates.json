@@ -204,5 +204,14 @@
   },
   "configure": "Configurer",
   "search": "Rechercher un nom…",
-  "searchEmpty": "Aucun certificat ne correspond à la recherche."
+  "searchEmpty": "Aucun certificat ne correspond à la recherche.",
+  "counters": {
+    "listed_one": "{{count}} certificat",
+    "listed_other": "{{count}} certificats",
+    "toRenew_one": "{{count}} à renouveler",
+    "toRenew_other": "{{count}} à renouveler",
+    "failing_one": "{{count}} en échec",
+    "failing_other": "{{count}} en échec",
+    "filtered": "liste filtrée"
+  }
 }

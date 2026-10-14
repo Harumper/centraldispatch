@@ -89,6 +89,31 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByTestId('cert-recheck')).toBeNull();
     expect(screen.queryByRole('button', { name: /Re-check|Issue the missing/ })).toBeNull();
   });
+  it('lot 3 — the status line, counted on the client: N certificates · M to renew · K failing (the banner\'s source); a filter is said', async () => {
+    api.getStatus.mockResolvedValue({ alive: true, state: { active: true, summary: { failing: [] } }, certificates: [], jobs: [] });
+    api.inventory.mockResolvedValue([]);
+    const a = renderIt();
+    expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('cert-counters')).toHaveTextContent('0 certificates · 0 to renew · 0 failing');
+    a.unmount();
+    api.getStatus.mockResolvedValue({ alive: true, state: { active: true, summary: { failing: [{ names: 'x', notAfter: '', renewFailures: 1, lastError: 'e', nextAttemptAt: null }] } }, certificates: [], jobs: [] });
+    api.inventory.mockResolvedValue([aCert(), aCert({ id: 'c2', state: 'EXPIRING' }), aCert({ id: 'c3', state: 'EXPIRING' })]);
+    renderIt();
+    await rows();
+    await waitFor(() => expect(screen.getByTestId('cert-counters')).toHaveTextContent('3 certificates · 2 to renew · 1 failing'));
+    expect(screen.getByTestId('cert-counters')).not.toHaveTextContent('filtered');
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'EXPIRING');
+    await waitFor(() => expect(screen.getByTestId('cert-counters')).toHaveTextContent('filtered list'));
+  });
+  it('lot 3 — no global action left on the page: information + search + filters, « Configure » kept', async () => {
+    api.inventory.mockResolvedValue([]);
+    renderIt();
+    await screen.findByTestId('cert-inventory-empty');
+    expect(screen.queryByRole('group', { name: 'Actions' })).toBeNull();
+    expect(screen.getByTestId('cert-configure-link')).toBeInTheDocument();
+    expect(screen.getByTestId('cert-search')).toBeInTheDocument();
+    for (const l of ['State', 'Expiry', 'TLS termination', 'Owner', 'Sort']) expect(screen.getByLabelText(l)).toBeInTheDocument(); // no filter removed
+  });
   it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
     api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);
     renderIt();
