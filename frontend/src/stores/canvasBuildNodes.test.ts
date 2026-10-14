@@ -262,6 +262,37 @@ describe('UI-3b — the cert-manager node (cert layer)', () => {
     expect(nodes[0].position.y).toBe(ROW_Y[0]);
     expect(nodes[1].position).toEqual({ x: nodes[0].position.x + NODE_W + 80, y: nodes[0].position.y });
   });
+  describe('T3 — domain view: cd-certs always there, « provides » to THIS domain\'s terminating node only', () => {
+    const central = { ...domain, id: 'd9', name: 'z.example.test', traefikId: 'js', tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'CENTRAL' } as unknown as Domain;
+    const view = async (d: Domain, source: string | null) => buildCanvasFromApi([master, protectedDispatcher, directDispatcher], [d, central], [], null, d.id, true, undefined, { ...cm, masterTlsSource: source });
+    const provides = (r: Awaited<ReturnType<typeof view>>) => r.edges.filter(e => (e.data as { certLink?: string } | undefined)?.certLink === 'provides').map(e => e.target);
+    const selfIssued = (r: Awaited<ReturnType<typeof view>>) => (r.nodes.find(n => n.id === 'cert-manager')!.data as { domainSelfIssued?: boolean }).domainSelfIssued;
+    it('Master terminates, files mode → the Master only (never the other domains\' consumers)', async () => {
+      const r = await view(domain, 'CD_FILES');
+      expect([provides(r), selfIssued(r)]).toEqual([['traefik-m'], false]);
+    });
+    it('Master terminates with its own ACME → no link, « issues its own »; unknown source → neither', async () => {
+      const own = await view(domain, 'TRAEFIK_ACME');
+      expect([provides(own), selfIssued(own)]).toEqual([[], true]);
+      const unknown = await view(domain, null);
+      expect([provides(unknown), selfIssued(unknown)]).toEqual([[], false]);
+    });
+    it('Dispatcher terminates: central custody → that Dispatcher; isolated → no link, « issues its own »', async () => {
+      const c = await view({ ...domain, tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'CENTRAL' } as unknown as Domain, 'CD_FILES');
+      expect([provides(c), selfIssued(c)]).toEqual([['traefik-pp'], false]);
+      const i = await view({ ...domain, tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'ISOLATED' } as unknown as Domain, 'CD_FILES');
+      expect([provides(i), selfIssued(i)]).toEqual([[], true]);
+    });
+    it('the other nodes keep their positions; cd-certs beside Internet, no link comes in', async () => {
+      const without = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, domain.id, true);
+      const withCm = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, domain.id, true, undefined, cm);
+      const pos = (ns: typeof without.nodes) => Object.fromEntries(ns.filter(n => !['cert-manager', 'cert-ca'].includes(n.id)).map(n => [n.id, n.position]));
+      expect(pos(withCm.nodes)).toEqual(pos(without.nodes));
+      const internet = withCm.nodes.find(n => n.type === 'internetNode')!;
+      expect(withCm.nodes.find(n => n.id === 'cert-manager')!.position).toEqual({ x: internet.position.x + NODE_W + 80, y: internet.position.y });
+      expect(withCm.edges.filter(e => e.target === 'cert-manager')).toEqual([]);
+    });
+  });
   it('the domain block carries its instance (the path finds the terminating node)', async () => {
     const { nodes } = await buildCanvasFromApi([master, protectedDispatcher], [domain], [], null, 'global', true);
     expect(nodes.find(n => n.id === 'domain-d1')!.data.traefikId).toBe('pp');

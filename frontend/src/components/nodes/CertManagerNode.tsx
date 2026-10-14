@@ -36,6 +36,8 @@ function CertManagerNode({ data, selected }: NodeProps<CertManagerNodeData>) {
         {data.failing > 0 && <span className="text-xs px-2 py-0.5 rounded bg-red-500/20 text-red-300">{t('certLayer.node.failing', { count: data.failing })}</span>}
         {data.pendingJobs > 0 && <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{t('certLayer.node.jobs', { count: data.pendingJobs })}</span>}
       </div>
+      {/* T3 (domain view): this domain's terminating node issues its own certificate — no « provides » link */}
+      {data.domainSelfIssued && <p className="mt-2 text-xs text-purple-300" data-testid="cert-manager-self-issued">{t('certLayer.node.selfIssued')}</p>}
     </div>
   );
 }

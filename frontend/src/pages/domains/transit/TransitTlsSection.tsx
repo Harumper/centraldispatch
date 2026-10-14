@@ -5,6 +5,7 @@
  * shows the RESULT of the generated config today (V-maintenant); the axis B hole is ringed so it can be
  * prioritised. Reads the existing queries only — nothing is probed, nothing is written.
  */
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
@@ -23,12 +24,14 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const inventory = useQuery({ queryKey: ['cert-inventory', {}], queryFn: () => certManagerApi.inventory() });
 
   const loading = services.isLoading || instances.isLoading;
+  // T3: opened from the canvas (`…?tab=certificate#transit-tls`) → brought into view once its content is there
+  useEffect(() => { if (!loading && window.location.hash === '#transit-tls') document.getElementById('transit-tls')?.scrollIntoView?.({ block: 'start' }); }, [loading]);
   const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null });
   const gapCount = result?.paths.reduce((n, p) => n + axisBGaps(p).length, 0) ?? 0;
   const edgeCert = inventory.data?.find((c) => c.cran.domain?.id === domain.id && c.owner.kind === 'CD') ?? inventory.data?.find((c) => c.cran.domain?.id === domain.id);
 
   return (
-    <section className="space-y-4" data-testid="transit-tls">
+    <section id="transit-tls" className="space-y-4 scroll-mt-20" data-testid="transit-tls">
       <div>
         <h4 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('transit.title')}</h4>
         <p className="mt-1 text-xs text-content-muted">{t('transit.intro')}</p>

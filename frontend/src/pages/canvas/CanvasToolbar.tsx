@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../stores/authStore';
 import { Panel } from 'reactflow';
-import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, KeyIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, KeyIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import type { Domain } from '../../types/models';
 
 interface PendingChangesData {
@@ -46,6 +48,7 @@ export default function CanvasToolbar({
   onToggleCertLayer,
 }: CanvasToolbarProps) {
   const { t } = useTranslation(['canvas']);
+  const isClient = useAuthStore((s) => s.user?.role === 'CLIENT');
 
   return (
     <>
@@ -63,6 +66,13 @@ export default function CanvasToolbar({
             ))}
           </select>
         </div>
+        {/* T3: the domain view opens its TLS transit (the domain's Certificate tab) — not for a client (no domain page) */}
+        {selectedDomain !== 'global' && !isClient && (
+          <Link to={`/domains/${selectedDomain}?tab=certificate#transit-tls`} data-testid="canvas-transit-link"
+            className="flex items-center gap-1 px-3 py-2 rounded-lg border border-border bg-surface-secondary text-xs text-content-secondary hover:bg-surface-tertiary hover:text-content-primary transition-colors">
+            <LockClosedIcon className="h-4 w-4" />{t('canvas:viewTransit')}
+          </Link>
+        )}
       </Panel>
 
       {/* Top Right - Controls */}

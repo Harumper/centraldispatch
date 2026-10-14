@@ -189,7 +189,8 @@
       "failing_other": "{{count}} échecs",
       "jobs_one": "{{count}} job",
       "jobs_other": "{{count}} jobs",
-      "internal": "Moteur interne : aucun port publié, aucun lien entrant"
+      "internal": "Moteur interne : aucun port publié, aucun lien entrant",
+      "selfIssued": "Ce domaine : son nœud de terminaison émet lui-même son certificat"
     },
     "lock": {
       "central": "Le TLS se termine ici — clé de CentralDispatch déposée",
@@ -228,5 +229,6 @@
       "caTitle": "Autorité de certification",
       "host": "Hôte"
     }
-  }
+  },
+  "viewTransit": "Voir le transit TLS"
 }

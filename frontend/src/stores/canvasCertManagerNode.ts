@@ -31,6 +31,8 @@ export interface CertManagerNodeData {
   masterTlsSource: string | null;
   /** The ACME directory it issues from (its health), for the CA node. */
   directory?: string | null;
+  /** T3 (domain view): the node ending THIS domain's TLS issues its own certificate — cd-certs provides nothing here. */
+  domainSelfIssued?: boolean;
 }
 
 /** The node's data from the status (only what it shows: a heartbeat alone does not rebuild the canvas). */
@@ -92,20 +94,40 @@ export function certProvisionTargets(nodes: readonly Node[], domains: readonly D
 }
 
 /**
+ * T3 — the domain view: cd-certs provides THIS domain's certificate only to the node that ends its TLS — the
+ * Master while its source is CentralDispatch's files, the Dispatcher in central custody. That node issuing for
+ * itself (the Master's own ACME, an isolated Dispatcher): no link, « issues its own » (an unknown source: neither).
+ */
+export function domainProvision(nodes: readonly Node[], domain: Domain | undefined, masterTlsSource: string | null): { target: string | null; selfIssued: boolean } {
+  const owner = domain?.traefikId ? nodes.find((n) => n.id === `traefik-${domain.traefikId}`) : undefined;
+  if (!domain || !owner) return { target: null, selfIssued: false };
+  const parentId = (owner.data as { parentId?: string | null } | undefined)?.parentId ?? null;
+  if (parentId && domain.tlsTerminationActive === 'DISPATCHER') {
+    return domain.dispatcherCustody === 'CENTRAL' ? { target: owner.id, selfIssued: false } : { target: null, selfIssued: true };
+  }
+  const edge = parentId ? nodes.find((n) => n.id === `traefik-${parentId}`) : owner;
+  if (!edge || masterTlsSource === null) return { target: null, selfIssued: false };
+  return masterTlsSource === 'CD_FILES' ? { target: edge.id, selfIssued: false } : { target: null, selfIssued: true };
+}
+
+/**
  * The whole cert cluster: cd-certs and its CA placed beside the outside, cd-certs' ACME wire OUT through the
  * Internet boundary to the CA (cd-certs → Internet → CA: cd-certs right of Internet, the CA left of it), and
  * a dashed « provides the certificates » link OUT to each consumer. Nothing ever comes IN to cd-certs.
  */
-export function certCluster(nodes: readonly Node[], domains: readonly Domain[], data: CertManagerNodeData): { nodes: Node[]; edges: Edge[] } {
+export function certCluster(nodes: readonly Node[], domains: readonly Domain[], data: CertManagerNodeData, focusDomainId: string | null = null): { nodes: Node[]; edges: Edge[] } {
   const anchor = certClusterAnchor(nodes);
   const internet = nodes.find((n) => n.type === 'internetNode')?.id ?? null;
   const acme = internet
     ? [certLink('edge-cert-acme', CERT_MANAGER_NODE_ID, internet, 'left', 'right', 'acme'), certLink('edge-cert-ca', internet, CA_NODE_ID, 'left', 'right', 'acme')]
     : [caEdge()];
-  const provides = certProvisionTargets(nodes, domains, data.masterTlsSource)
-    .map((id) => certLink(`edge-cert-provides-${id}`, CERT_MANAGER_NODE_ID, id, 'bottom', 'right', 'provides'));
+  // Domain view (T3): only the node ending THIS domain's TLS; the global view: every consumer.
+  const focus = focusDomainId ? domainProvision(nodes, domains.find((d) => d.id === focusDomainId), data.masterTlsSource) : null;
+  const targets = focus ? (focus.target ? [focus.target] : []) : certProvisionTargets(nodes, domains, data.masterTlsSource);
+  const provides = targets.map((id) => certLink(`edge-cert-provides-${id}`, CERT_MANAGER_NODE_ID, id, 'bottom', 'right', 'provides'));
+  const shown = focus ? { ...data, domainSelfIssued: focus.selfIssued } : data;
   return {
-    nodes: [certManagerNode(data, anchor), internet ? caNode(data.directory, internet, 'left') : caNode(data.directory)],
+    nodes: [certManagerNode(shown, anchor), internet ? caNode(data.directory, internet, 'left') : caNode(data.directory)],
     edges: [...acme, ...provides],
   };
 }

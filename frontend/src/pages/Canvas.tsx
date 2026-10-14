@@ -50,7 +50,7 @@ import CertManagerNode from '../components/nodes/CertManagerNode';
 import CaNode from '../components/nodes/CaNode';
 import OverlayNode from '../components/nodes/OverlayNode';
 import { useEeOverlays } from './canvas/eeOverlays';
-import { certManagerNodeData } from '../stores/canvasCertManagerNode';
+import { useCertManagerNode } from './canvas/useCertManagerNode';
 
 const nodeTypes = {
   traefikNode: TraefikNode,
@@ -78,10 +78,6 @@ export default function Canvas() {
 
   const [legendOpen, setLegendOpen] = useState(false);
   const certLayer = useCertLayerState(); // UI-3a: the certificate layer (toolbar toggle; read by the domain blocks)
-  // UI-3b: cd-certs as a node while the layer is on — rebuilt only when what it SHOWS changes (not every heartbeat)
-  const cmData = certLayer.layer.on ? certManagerNodeData(certLayer.layer.status) : null;
-  const cmKey = JSON.stringify(cmData);
-  const certManagerNode = useMemo(() => cmData, [cmKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Interactive canvas (A1): single click → a draggable detail window next to the element (container
   // stats, domain / service details, edge flow). Several at once (max 3), Esc closes the last one.
   const win = useCanvasWindows();
@@ -119,6 +115,8 @@ export default function Canvas() {
     });
   };
 
+  // UI-3b: cd-certs while the layer is on; T3: always on a domain view
+  const certManagerNode = useCertManagerNode(certLayer.layer, selectedDomain !== 'global');
   const {
     nodes, edges, onNodesChange, onEdgesChange,
     domains, pendingChanges, applyAllChanges,

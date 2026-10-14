@@ -26,6 +26,13 @@ describe('CertManagerNode (lot UI-3b)', () => {
     renderNode({ alive: false });
     expect(screen.getByTestId('cert-manager-node')).toHaveAttribute('data-state', 'down');
   });
+  it('T3 — domain view: « issues its own » only when this domain\'s terminating node issues for itself', () => {
+    const a = renderNode({});
+    expect(screen.queryByTestId('cert-manager-self-issued')).toBeNull();
+    a.unmount();
+    renderNode({ domainSelfIssued: true });
+    expect(screen.getByTestId('cert-manager-self-issued')).toBeInTheDocument();
+  });
   it('lot 2 — drawn as an internal engine (no published port, nothing comes in)', () => {
     renderNode({});
     expect(screen.getByTestId('cert-manager-internal')).toHaveTextContent('no published port');

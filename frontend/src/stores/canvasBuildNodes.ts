@@ -259,7 +259,7 @@ export async function buildCanvasFromApi(
   const result = viewMode === 'global'
     ? buildGlobalView(traefikInstances, domains, services, showInternet)
     : buildDomainDetailView(traefikInstances, domains, services, viewMode, showInternet);
-  if (certManager) { const c = certCluster(result.nodes, domains, certManager); result.nodes.push(...c.nodes); result.edges.push(...c.edges); } // cd-certs → Internet → CA, + « provides » links
+  if (certManager) { const c = certCluster(result.nodes, domains, certManager, viewMode === 'global' ? null : viewMode); result.nodes.push(...c.nodes); result.edges.push(...c.edges); } // + « provides » (T3: domain view → its terminating node only)
 
   // Lot 1: heights injected (defaults, or measured ones from the caller in Lot 2); row = tallest node of the layer.
   applyCenteredLayout(result.nodes, result.edges, layoutMetrics(rowHeights ?? rowHeightsFrom(result.nodes, nodeLayer, DEFAULT_ROW_HEIGHTS)));
