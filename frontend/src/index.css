@@ -29,6 +29,50 @@
   --color-content-secondary: var(--text-secondary);
   --color-content-muted: var(--text-muted);
   --color-content-inverted: var(--text-inverted);
+
+  /* Light theme L0 — status and link tokens (the design system had none: a palette class is the same in every
+     theme). Badge = text-<status> on bg-<status>-bg with border-<status>-border; links = text-link / hover. */
+  --color-success: var(--success-fg);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-danger: var(--danger-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-info: var(--info-fg);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-neutral: var(--neutral-fg);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-border: var(--neutral-border);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+}
+
+/* Status + link values for the two DARK themes: EXACTLY today's look — the classes they replace
+   (text-<c>-300, bg-<c>-500/20, border-<c>-500/30, text-primary-400 / hover 300), same colour-mix as Tailwind's
+   opacity modifier. Dark must not change by a pixel. */
+.theme-dark,
+.theme-dim {
+  --success-fg: var(--color-green-300);
+  --success-bg: color-mix(in oklab, var(--color-green-500) 20%, transparent);
+  --success-border: color-mix(in oklab, var(--color-green-500) 30%, transparent);
+  --warning-fg: var(--color-amber-300);
+  --warning-bg: color-mix(in oklab, var(--color-amber-500) 20%, transparent);
+  --warning-border: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
+  --danger-fg: var(--color-red-300);
+  --danger-bg: color-mix(in oklab, var(--color-red-500) 20%, transparent);
+  --danger-border: color-mix(in oklab, var(--color-red-500) 30%, transparent);
+  --info-fg: var(--color-cyan-300);
+  --info-bg: color-mix(in oklab, var(--color-cyan-500) 20%, transparent);
+  --info-border: color-mix(in oklab, var(--color-cyan-500) 30%, transparent);
+  --neutral-fg: var(--color-gray-300);
+  --neutral-bg: color-mix(in oklab, var(--color-gray-500) 20%, transparent);
+  --neutral-border: color-mix(in oklab, var(--color-gray-500) 30%, transparent);
+  --link: var(--color-primary-400);
+  --link-hover: var(--color-primary-300);
 }
 
 /* ============================
@@ -64,14 +108,32 @@
 .theme-light {
   --bg-primary: #f8fafc;
   --bg-secondary: #ffffff;
-  --bg-tertiary: #f1f5f9;
+  --bg-tertiary: #e5ebf2; /* L0: was #f1f5f9 (1.10:1 against white — cards and hovers vanished) */
   --bg-overlay: rgba(0, 0, 0, 0.2);
   --border-primary: #e2e8f0;
   --border-secondary: #cbd5e1;
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #5b6b80; /* L0: was #94a3b8 (2.56:1) — now 5.44:1 on white, 4.53:1 on bg-tertiary */
   --text-inverted: #ffffff;
+  /* L0 — status + link, readable on a light ground (badge text on its tint >= 4.5:1) */
+  --success-fg: var(--color-green-800);
+  --success-bg: var(--color-green-100);
+  --success-border: var(--color-green-300);
+  --warning-fg: var(--color-amber-800);
+  --warning-bg: var(--color-amber-100);
+  --warning-border: var(--color-amber-300);
+  --danger-fg: var(--color-red-800);
+  --danger-bg: var(--color-red-100);
+  --danger-border: var(--color-red-300);
+  --info-fg: var(--color-cyan-800);
+  --info-bg: var(--color-cyan-100);
+  --info-border: var(--color-cyan-300);
+  --neutral-fg: var(--color-slate-700);
+  --neutral-bg: var(--color-slate-100);
+  --neutral-border: var(--color-slate-300);
+  --link: var(--color-primary-700);
+  --link-hover: var(--color-primary-800);
 }
 
 /* React Flow custom styles */
