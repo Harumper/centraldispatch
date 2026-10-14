@@ -7,7 +7,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent, act } from '@testing-library/react';
+import { STEP_SETTLE_MS } from '../../hooks/useStepSettle';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -114,14 +115,22 @@ describe('regression: ONE click on Next must never submit the wizard', () => {
     setNumber(screen.getByPlaceholderText('Port'), '3000');
     await next();
     await pickDomain();
+    // C5-ter: the guard measures its window on the WALL CLOCK (useStepSettle: Date.now()). « The same gesture »
+    // must be the same instant: the clock is frozen while the test fires it — under load, the role queries
+    // between the step change and the submit used to outlast the 600 ms window, and the guard rightly let it through.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(Date.now() - STEP_SETTLE_MS); // frozen one window in the past: back on the real clock, the window IS over
     // first click swaps Next for the submit-typed Create at the same spot; the second click of a double click hits it
     fireEvent.click(screen.getByRole('button', { name: 'services:wizard.next' }));
     const createBtn = screen.getByRole('button', { name: 'services:wizard.createService' });
     expect(createBtn).toBeDisabled();
     fireEvent.click(createBtn); fireEvent.submit(createBtn.closest('form')!);
     expect(onStep(3)).toBe(true);
+    act(() => { vi.advanceTimersByTime(STEP_SETTLE_MS); }); // the button's own timer: the window is over — explicitly, not by waiting
+    vi.useRealTimers();
+    await act(async () => {}); // a submit the guard had let through would have reached the API by now
     expect(api.createService).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'services:wizard.createService' })).toBeEnabled(), { timeout: 2000 });
+    expect(screen.getByRole('button', { name: 'services:wizard.createService' })).toBeEnabled();
     await create();
     await waitFor(() => expect(api.createService).toHaveBeenCalledTimes(1));
   });
