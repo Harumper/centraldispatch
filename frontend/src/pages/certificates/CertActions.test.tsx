@@ -14,7 +14,7 @@ import { useAuthStore } from '../../stores/authStore';
 import CertActions from './CertActions';
 import type { CertManagerStatus } from '../../services/certManagerApi';
 
-const api = vi.hoisted(() => ({ issue: vi.fn(), issueMissing: vi.fn(), getJob: vi.fn(), check: vi.fn() }));
+const api = vi.hoisted(() => ({ issueMissing: vi.fn(), getJob: vi.fn(), check: vi.fn() }));
 vi.mock('../../services/api', () => ({ certManagerApi: api }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
@@ -53,20 +53,12 @@ describe('CertActions (lot UI-2a)', () => {
     expect(api.getJob).not.toHaveBeenCalled();
   });
 
-  it('« Issue… » → an ISSUE job for the names typed, with the chosen challenge; a foreign name is refused with the reason', async () => {
-    api.issue.mockRejectedValueOnce(refusal('not under a CentralDispatch domain: evil.example')).mockResolvedValue({ id: 'j3', kind: 'ISSUE', status: 'PENDING' });
-    api.getJob.mockResolvedValue({ id: 'j3', kind: 'ISSUE', status: 'DONE' });
+  it('trim: no « Issue… » of a free name set any more — « Issue the missing ones » and the re-check stay', () => {
     renderIt();
-    await userEvent.click(screen.getByRole('button', { name: /Issue…/ }));
-    await userEvent.type(screen.getByLabelText(/Names to cover/), 'evil.example');
-    await userEvent.click(screen.getByRole('button', { name: 'Issue (1 name)' }));
-    expect(await screen.findByTestId('action-refused')).toHaveTextContent('not under a CentralDispatch domain: evil.example');
-    await userEvent.clear(screen.getByLabelText(/Names to cover/));
-    await userEvent.type(screen.getByLabelText(/Names to cover/), '*.shop.example.net, shop.example.net');
-    await userEvent.selectOptions(screen.getByLabelText('Mode'), 'DNS01');
-    await userEvent.click(screen.getByRole('button', { name: 'Issue (2 names)' }));
-    expect(api.issue).toHaveBeenLastCalledWith(['*.shop.example.net', 'shop.example.net'], 'DNS01');
-    await waitFor(() => expect(screen.getByTestId('job-status')).toHaveTextContent('Done'));
+    expect(screen.queryByRole('button', { name: /^Issue…/ })).toBeNull();
+    expect(screen.queryByTestId('issue-form')).toBeNull();
+    expect(screen.getByRole('button', { name: /Issue the missing ones/ })).toBeInTheDocument();
+    expect(screen.getByTestId('cert-recheck')).toBeInTheDocument();
   });
 
   it('the cert-manager down: issuing actions blocked WITH the reason; the re-check still runs and shows its count', async () => {

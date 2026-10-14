@@ -92,7 +92,6 @@
   },
   "actions": {
     "label": "Actions",
-    "issue": "Émettre…",
     "issueMissing": "Émettre les manquants",
     "recheck": "Re-vérifier les certificats servis",
     "renew": "Renouveler maintenant",
@@ -101,12 +100,6 @@
       "inert": "Le cert-manager est inerte (émetteur coupé) : il n'émet rien.",
       "isolated": "Clé isolée chez le consommateur : il renouvelle lui-même."
     }
-  },
-  "issue": {
-    "names": "Noms à couvrir (domaines de CentralDispatch)",
-    "hint": "Séparés par des virgules ou des retours à la ligne. Le certificat est celui de CentralDispatch (clé détenue, chiffrée).",
-    "submit_one": "Émettre ({{count}} nom)",
-    "submit_other": "Émettre ({{count}} noms)"
   },
   "check": {
     "running": "Vérification…",

@@ -67,7 +67,6 @@ export const masterTlsApi = {
 export const certManagerApi = {
   getStatus: (): Promise<CertManagerStatus> => api.get<CertManagerStatus>('/cert-manager').then((r) => r.data),
   renew: (certificateId: string): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'RENEW', certificateId }).then((r) => r.data),
-  issue: (names: string[], challenge: 'DNS01' | 'HTTP01'): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'ISSUE', names, challenge }).then((r) => r.data),
   check: (): Promise<CertCheckRun> => api.post<CertCheckRun>('/cert-manager/check').then((r) => r.data),
   issueMissing: (): Promise<CertJob> => api.post<CertJob>('/cert-manager/jobs', { kind: 'ISSUE_MISSING' }).then((r) => r.data),
   getJob: (id: string): Promise<CertJob> => api.get<CertJob>(`/cert-manager/jobs/${id}`).then((r) => r.data),

@@ -92,7 +92,6 @@
   },
   "actions": {
     "label": "Actions",
-    "issue": "Issue…",
     "issueMissing": "Issue the missing ones",
     "recheck": "Re-check the served certificates",
     "renew": "Renew now",
@@ -101,12 +100,6 @@
       "inert": "The cert-manager is inert (issuer off): it issues nothing.",
       "isolated": "Key isolated on the consumer: it renews itself."
     }
-  },
-  "issue": {
-    "names": "Names to cover (CentralDispatch domains)",
-    "hint": "Separated by commas or new lines. The certificate is CentralDispatch's own (key held, encrypted).",
-    "submit_one": "Issue ({{count}} name)",
-    "submit_other": "Issue ({{count}} names)"
   },
   "check": {
     "running": "Checking…",
