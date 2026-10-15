@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/** Track 2 brique 1 — the Services page: a TLS posture badge per row (weakest path), a posture filter, a drill-down to Transit. */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import Services from '../Services';
+
+const be = (host: string, protocol: string) => ({ id: `j-${host}`, backendId: `b-${host}`, port: 8443, protocol, weight: 1, backend: { id: `b-${host}`, name: host, host } });
+const route = { id: 'r', domainId: 'dom', type: 'HTTP', enabled: true, tlsEnabled: true };
+const services = [
+  { id: 's-clear', name: 'plain-app', status: 'ONLINE', tags: [], routes: [route], backends: [be('10.0.0.5', 'http')] },
+  { id: 's-mixed', name: 'mixed-app', status: 'ONLINE', tags: [], routes: [route], backends: [be('a.example.net', 'https'), be('b.example.net', 'https'), be('10.0.0.6', 'https')] },
+  { id: 's-ok', name: 'safe-app', status: 'ONLINE', tags: [], routes: [route], backends: [be('c.example.net', 'https')] },
+  { id: 's-none', name: 'lonely-app', status: 'UNKNOWN', tags: [], routes: [], backends: [be('10.0.0.8', 'http')] },
+];
+const api = vi.hoisted(() => ({
+  getServices: vi.fn(), getDomains: vi.fn(), getInstances: vi.fn(),
+}));
+vi.mock('../../services/api', () => ({
+  serviceApi: { getServices: api.getServices, checkHealth: vi.fn(), checkAllHealth: vi.fn(), getArchived: vi.fn(async () => ({ data: [] })) },
+  domainApi: { getDomains: api.getDomains },
+  traefikApi: { getInstances: api.getInstances },
+}));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: unknown) => (typeof o === 'string' ? o : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+vi.mock('./ArchivedSection', () => ({ default: () => null })); // archived list: not the subject here (needs the confirm provider)
+
+function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search + l.hash}</p>; }
+const renderPage = () => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={['/services']}>
+      <Routes><Route path="/services" element={<Services />} /><Route path="*" element={<Where />} /></Routes>
+    </MemoryRouter>
+  </QueryClientProvider>,
+);
+// Groups start collapsed: open them through their header (the domain filter <option> shares the label).
+const groupButton = async (label: string) => (await screen.findAllByText(label)).find((el) => el.tagName === 'SPAN') as HTMLElement;
+const openGroups = async () => { for (const label of ['example.net', 'No domain']) fireEvent.click(await groupButton(label)); };
+const postureOf = (name: string) => within(screen.getByText(name).closest('div[class*="rounded-xl"]') as HTMLElement).getByTestId('posture-badge');
+
+beforeEach(() => {
+  localStorage.clear();
+  api.getServices.mockResolvedValue({ data: services });
+  api.getDomains.mockResolvedValue({ data: [{ id: 'dom', name: 'example.net', traefikId: 'm', tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER' }] });
+  api.getInstances.mockResolvedValue({ data: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }] });
+});
+
+describe('Services — TLS posture', () => {
+  it('each row carries its posture; multi-backend → the weakest; no route → neutral, never « verified »', async () => {
+    renderPage();
+    await openGroups();
+    expect(postureOf('plain-app').dataset.posture).toBe('clear');
+    expect(postureOf('mixed-app').dataset.posture).toBe('unverifiable'); // 2 verified + 1 IP → the weakest
+    expect(postureOf('mixed-app')).toHaveTextContent('· 3');
+    expect(postureOf('safe-app').dataset.posture).toBe('verified');
+    expect(postureOf('lonely-app').dataset.posture).toBe('noRoute');
+    expect(postureOf('lonely-app')).toBeDisabled();
+    expect(postureOf('mixed-app').title).toContain('services:posture.deduced'); // says it is deduced, not probed
+  });
+  it('the posture filter keeps only the services whose badge matches', async () => {
+    renderPage();
+    await openGroups();
+    fireEvent.change(screen.getByTestId('posture-filter'), { target: { value: 'clear' } });
+    expect(screen.getByText('plain-app')).toBeInTheDocument();
+    for (const n of ['mixed-app', 'safe-app', 'lonely-app']) expect(screen.queryByText(n)).toBeNull();
+    fireEvent.change(screen.getByTestId('posture-filter'), { target: { value: 'noRoute' } });
+    fireEvent.click(await groupButton('No domain'));
+    expect(screen.getByText('lonely-app')).toBeInTheDocument();
+    expect(screen.queryByText('plain-app')).toBeNull();
+  });
+  it('the badge drills down to the Transit view of the weakest path\'s domain (not the service page)', async () => {
+    renderPage();
+    await openGroups();
+    fireEvent.click(postureOf('plain-app'));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/domains/dom?tab=certificate#transit-tls');
+  });
+});

@@ -4,6 +4,8 @@ import { ServerIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { primaryBackendUrl } from '../../lib/backendDisplay';
 import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Service, ServiceStatus } from '../../types/models';
+import type { ServicePosture } from '../../lib/servicePosture';
+import PostureBadge from './PostureBadge';
 
 const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'badge-success', OFFLINE: 'badge-danger',
@@ -14,9 +16,9 @@ const envColors: Record<string, string> = {
   development: 'bg-blue-500/20 text-blue-300', testing: 'bg-purple-500/20 text-purple-300',
 };
 
-interface Props { service: Service; onHealthCheck?: (id: string) => void; isHealthChecking?: boolean }
+interface Props { service: Service; posture?: ServicePosture; onHealthCheck?: (id: string) => void; isHealthChecking?: boolean }
 
-export default function ServiceListItem({ service: s, onHealthCheck, isHealthChecking }: Props) {
+export default function ServiceListItem({ service: s, posture, onHealthCheck, isHealthChecking }: Props) {
   const navigate = useNavigate();
   const url = primaryBackendUrl(s);
   const routeCount = (s as Service & { _count?: { routes?: number } })._count?.routes || s.routes?.length || 0;
@@ -41,6 +43,7 @@ export default function ServiceListItem({ service: s, onHealthCheck, isHealthChe
       borderColor={isOnline ? 'border-success-border' : 'border-border'}
       title={s.name}
       badges={badges}
+      titleExtra={posture && <PostureBadge posture={posture} />}
       meta={meta}
       tags={s.tags}
       detailTo={`/services/${s.id}`}

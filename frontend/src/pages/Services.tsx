@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { serviceApi, domainApi } from '../services/api';
+import { serviceApi, domainApi, traefikApi } from '../services/api';
 import { ArrowPathIcon, ServerIcon } from '@heroicons/react/24/outline';
-import type { Service, Domain } from '../types/models';
+import type { Service, Domain, TraefikInstance } from '../types/models';
+import { servicePosture, POSTURE_ORDER, type ServicePosture, type PostureHead } from '../lib/servicePosture';
+import { usePostureLabel } from './services/postureLook';
 import type { AxiosResponse, AxiosError } from 'axios';
 import { DataView } from '../components/DataView';
 import type { GroupByConfig } from '../components/DataView';
@@ -24,6 +26,8 @@ export default function Services() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [domainFilter, setDomainFilter] = useState('');
+  const [postureFilter, setPostureFilter] = useState<PostureHead | ''>('');
+  const postureLabel = usePostureLabel();
   const [archivedExpanded, setArchivedExpanded] = useState(false);
 
   const { data: services, isLoading } = useQuery<Service[]>({
@@ -35,6 +39,19 @@ export default function Services() {
     queryKey: ['domains'],
     queryFn: () => domainApi.getDomains().then((res: AxiosResponse) => res.data),
   });
+
+  // Track 2 brique 1: the same instances source as the canvas and the Transit view (no new endpoint).
+  const { data: instances } = useQuery<TraefikInstance[]>({
+    queryKey: ['traefik-instances'],
+    queryFn: () => traefikApi.getInstances().then((res: AxiosResponse) => res.data),
+  });
+  const postures = useMemo(() => {
+    const m = new Map<string, ServicePosture>();
+    if (!services || !domains || !instances) return m;
+    const byId = new Map(domains.map((d) => [d.id, d]));
+    for (const s of services) m.set(s.id, servicePosture(s, byId, instances));
+    return m;
+  }, [services, domains, instances]);
 
   useEffect(() => {
     if (searchParams.get('add') === 'true') navigate('/services/new', { replace: true });
@@ -54,9 +71,10 @@ export default function Services() {
         const domainIds = s.routes?.map((r) => r.domainId) || [];
         if (!domainIds.includes(domainFilter)) return false;
       }
+      if (postureFilter && postures.get(s.id)?.head !== postureFilter) return false; // the badge you see = the head
       return true;
     });
-  }, [services, search, statusFilter, domainFilter]);
+  }, [services, search, statusFilter, domainFilter, postureFilter, postures]);
 
   const healthCheckMutation = useMutation({
     mutationFn: (id: string) => serviceApi.checkHealth(id),
@@ -114,8 +132,8 @@ export default function Services() {
         data={filtered}
         isLoading={isLoading}
         keyExtractor={(s) => s.id}
-        renderListItem={(s) => <ServiceListItem service={s} onHealthCheck={(id) => healthCheckMutation.mutate(id)} isHealthChecking={healthCheckMutation.isPending} />}
-        renderGridItem={(s) => <ServiceGridItem service={s} />}
+        renderListItem={(s) => <ServiceListItem service={s} posture={postures.get(s.id)} onHealthCheck={(id) => healthCheckMutation.mutate(id)} isHealthChecking={healthCheckMutation.isPending} />}
+        renderGridItem={(s) => <ServiceGridItem service={s} posture={postures.get(s.id)} />}
         searchPlaceholder={t('services:searchPlaceholder', 'Search services...')}
         searchValue={search}
         onSearch={setSearch}
@@ -133,6 +151,10 @@ export default function Services() {
                 {domains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             )}
+            <select value={postureFilter} onChange={(e) => setPostureFilter(e.target.value as PostureHead | '')} className={sc} aria-label={t('services:posture.filterAll')} data-testid="posture-filter">
+              <option value="">{t('services:posture.filterAll')}</option>
+              {[...POSTURE_ORDER, 'noRoute' as const, 'unknown' as const].map((h) => <option key={h} value={h}>{postureLabel(h)}</option>)}
+            </select>
           </>
         }
         headerExtra={

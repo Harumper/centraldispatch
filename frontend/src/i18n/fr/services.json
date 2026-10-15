@@ -222,5 +222,14 @@
     "staging": "Staging",
     "development": "Développement",
     "testing": "Test"
+  },
+  "posture": {
+    "filterAll": "Toutes les postures TLS",
+    "noRoute": "pas de route",
+    "unknown": "posture inconnue",
+    "noModel": "pas de modèle TLS",
+    "detail": "{{domain}} → {{target}} : {{state}}",
+    "deduced": "Déduit de la configuration, non sondé. Clic : vue Transit du domaine.",
+    "wafBypassed": "WAF contourné"
   }
 }

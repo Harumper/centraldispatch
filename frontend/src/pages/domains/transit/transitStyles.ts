@@ -7,10 +7,10 @@ export const SEGMENT_STATES: readonly SegmentState[] = ['verified', 'unverified'
 export const STATE_LOOK: Record<SegmentState, { glyph: string; cls: string }> = {
   verified: { glyph: '🔒✔', cls: 'bg-green-500/15 text-success border-green-500/40' },
   unverified: { glyph: '🔒⚠', cls: 'bg-amber-500/15 text-warning border-amber-500/50' },
-  unverifiable: { glyph: '🔒❓', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/50' },
+  unverifiable: { glyph: '🔒❓', cls: 'bg-orange-500/15 text-cat-orange border-orange-500/50' },
   clear: { glyph: '🔓', cls: 'bg-red-500/15 text-danger border-red-500/40' },
   passthrough: { glyph: '⇢', cls: 'bg-cyan-500/15 text-info border-cyan-500/40' },
-  tunnel: { glyph: '🛡', cls: 'bg-blue-500/15 text-blue-300 border-blue-500/40' },
+  tunnel: { glyph: '🛡', cls: 'bg-blue-500/15 text-cat-blue border-blue-500/40' },
 };
 
 /** A segment of the axis B hole: ringed so it shows at a glance. */

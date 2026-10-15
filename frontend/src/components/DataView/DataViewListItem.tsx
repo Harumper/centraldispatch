@@ -38,6 +38,8 @@ interface DataViewListItemProps {
   /** Title line */
   title: string;
   badges?: Badge[];
+  /** Interactive element after the badges (e.g. the services' TLS posture badge). */
+  titleExtra?: React.ReactNode;
 
   /** Second line — array of text segments joined by · */
   meta?: (string | React.ReactNode)[];
@@ -53,7 +55,7 @@ interface DataViewListItemProps {
 
 export default function DataViewListItem({
   onClick, icon, iconColor, iconBg, statusDot, borderColor, tooltip,
-  title, badges, meta, tags,
+  title, badges, titleExtra, meta, tags,
   detailTo, primaryAction, menuActions,
 }: DataViewListItemProps) {
   return (
@@ -74,6 +76,7 @@ export default function DataViewListItem({
               {b.label}
             </span>
           ))}
+          {titleExtra}
         </div>
 
         {/* Meta line */}

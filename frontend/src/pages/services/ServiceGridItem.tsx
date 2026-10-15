@@ -4,6 +4,8 @@ import { ServerIcon } from '@heroicons/react/24/outline';
 import { primaryBackendUrl } from '../../lib/backendDisplay';
 import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { Service, ServiceStatus } from '../../types/models';
+import type { ServicePosture } from '../../lib/servicePosture';
+import { postureLook, usePostureLabel } from './postureLook';
 
 const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'badge-success',
@@ -12,7 +14,8 @@ const statusColors: Record<ServiceStatus, string> = {
   MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
 };
 
-export default function ServiceGridItem({ service: s }: { service: Service }) {
+export default function ServiceGridItem({ service: s, posture }: { service: Service; posture?: ServicePosture }) {
+  const postureLabel = usePostureLabel();
   const navigate = useNavigate();
   const url = primaryBackendUrl(s);
   const isOnline = s.status === 'ONLINE';
@@ -20,6 +23,8 @@ export default function ServiceGridItem({ service: s }: { service: Service }) {
   const badges = [
     { label: s.status, className: statusColors[s.status] },
     ...(s.environment ? [{ label: s.environment, className: 'bg-surface-tertiary text-content-secondary' }] : []),
+    // Track 2 brique 1: the weakest TLS posture (the list row has the detailed, clickable badge)
+    ...(posture ? [{ label: `${postureLook(posture.head).glyph} ${postureLabel(posture.head)}`, className: `border ${postureLook(posture.head).cls}` }] : []),
   ];
 
   return (
