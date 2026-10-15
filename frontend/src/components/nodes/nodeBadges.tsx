@@ -51,6 +51,8 @@ export function CertStateBadge({ status, notAfter, error }: { status?: CertCheck
     DEFAULT_CERT: { text: t('node.noCertificate'), cls: 'bg-danger-bg text-danger', title: t('node.defaultCertTitle') },
     STAGING: { text: t('node.stagingCert'), cls: 'bg-warning-bg text-warning', title: t('node.stagingCertTitle') },
     ERROR: { text: t('node.certCheckFailed'), cls: 'bg-neutral-bg text-neutral', title: error ?? t('node.tlsProbeFailed') },
+    // Track 1 lot 3: the host did not answer — an outage, not a certificate problem.
+    UNREACHABLE: { text: t('node.hostUnreachable'), cls: 'bg-neutral-bg text-neutral', title: error ?? t('node.hostUnreachableTitle') },
   };
   const { text, cls, title } = spec[status];
   return (

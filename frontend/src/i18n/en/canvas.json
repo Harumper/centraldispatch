@@ -143,6 +143,8 @@
     "stagingCertTitle": "Issued by the Let's Encrypt staging CA: not trusted by browsers",
     "certCheckFailed": "Cert check failed",
     "tlsProbeFailed": "TLS probe failed",
+    "hostUnreachable": "Host unreachable",
+    "hostUnreachableTitle": "The host does not answer (DNS, connection refused or timed out) — an outage, not a certificate problem",
     "externalEntrypoint": "External traffic entrypoint"
   },
   "silhouette": {

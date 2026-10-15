@@ -47,7 +47,7 @@ export type NotificationEvent =
   | 'LOCAL_DNS_BLOCKER_MISSING' | 'LOCAL_DNS_LEAK' | 'LOCAL_DNS_DOWN'
   | 'CERTIFICATE_DEFAULT_SERVED';
 /** Canvas Lot 4: outcome of the scheduled TLS certificate sweep. */
-export type CertCheckStatus = 'OK' | 'EXPIRING' | 'DEFAULT_CERT' | 'STAGING' | 'ERROR';
+export type CertCheckStatus = 'OK' | 'EXPIRING' | 'DEFAULT_CERT' | 'STAGING' | 'ERROR' | 'UNREACHABLE';
 /** Split-DNS S4: outcome of the scheduled local-resolution check. */
 export type LocalCheckStatus = 'OK' | 'TXT_MISSING' | 'CASCADE_LEAK' | 'DNS_DOWN' | 'ERROR';
 export type AcmeChallengeType = 'HTTP' | 'DNS';

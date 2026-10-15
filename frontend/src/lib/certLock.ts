@@ -13,5 +13,5 @@ export function certLockTone(certificateType: string | null | undefined, status:
   if (renewalFailing || status === 'DEFAULT_CERT') return 'bad';
   if (status === 'EXPIRING' || status === 'STAGING') return 'warn';
   if (status === 'OK') return 'ok';
-  return 'unknown'; // not checked yet, or the TLS check itself failed (ERROR)
+  return 'unknown'; // not checked yet, the TLS check failed (ERROR), or the host did not answer (UNREACHABLE)
 }

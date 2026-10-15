@@ -208,7 +208,8 @@ enum CertCheckStatus {
   EXPIRING       // notAfter within certExpiryWarnDays
   DEFAULT_CERT   // Traefik's self-signed default certificate is served: no cert was obtained
   STAGING        // issued by the Let's Encrypt staging CA (browser-untrusted)
-  ERROR          // handshake failed (unreachable, timeout, no certificate)
+  ERROR          // the host answered but TLS failed (handshake error, no certificate presented)
+  UNREACHABLE    // Track 1 lot 3: the host did not answer (DNS, refused, timeout) — not a certificate problem
 }
 
 enum LocalCheckStatus {

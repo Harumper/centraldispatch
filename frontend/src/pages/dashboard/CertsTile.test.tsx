@@ -35,7 +35,7 @@ describe('CertsTile', () => {
     ] });
     renderIt();
     const tile = await screen.findByRole('region', { name: 'dashboard:certs.title' });
-    expect(Array.from(tile.querySelectorAll('.text-2xl')).map(c => c.textContent)).toEqual(['1', '1', '2']);
+    expect(Array.from(tile.querySelectorAll('.text-2xl')).map(c => c.textContent)).toEqual(['1', '1', '2', '0']);
     expect(screen.getByText('dashboard:certs.unchecked:{"count":1}')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'nocert.fr' })).toHaveAttribute('href', '/domains/d3?tab=certificate');
     expect(screen.getByText('dashboard:certs.DEFAULT_CERT')).toBeInTheDocument();
@@ -43,6 +43,22 @@ describe('CertsTile', () => {
     expect(screen.getByText(/dashboard:certs\.EXPIRING:\{"days":[45]\}/)).toBeInTheDocument();
     expect(screen.queryByText('ok.fr')).toBeNull();
     expect(screen.getByRole('link', { name: 'dashboard:certs.viewCertificates' })).toHaveAttribute('href', '/certificates'); // lot UI-1: the Certificates view
+  });
+  it('Track 1 lot 3: an unreachable host is counted apart, NOT as a cert issue; each line tells its cause', async () => {
+    api.getDomains.mockResolvedValue({ data: [
+      { id: 'd1', name: 'demo.example.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'UNREACHABLE', certError: 'connect ECONNREFUSED 1.2.3.4:443' },
+      { id: 'd2', name: 'broken.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'ERROR', certError: 'No certificate presented' },
+      { id: 'd3', name: 'ok.fr', certificateType: 'LETSENCRYPT', certCheckStatus: 'OK' },
+    ] });
+    renderIt();
+    const tile = await screen.findByRole('region', { name: 'dashboard:certs.title' });
+    // valid / expiring / cert issues / unreachable
+    expect(Array.from(tile.querySelectorAll('.text-2xl')).map(c => c.textContent)).toEqual(['1', '0', '1', '1']);
+    expect(screen.getByTestId('certs-unreachable')).toHaveTextContent('1dashboard:certs.unreachable');
+    expect(screen.getByText('dashboard:certs.UNREACHABLE')).toBeInTheDocument();
+    expect(screen.getByText('connect ECONNREFUSED 1.2.3.4:443')).toBeInTheDocument();
+    expect(screen.getByText('dashboard:certs.ERROR')).toBeInTheDocument();
+    expect(screen.getByText('No certificate presented')).toBeInTheDocument();
   });
   it('lot UI-2a: renewals failing at the cert-manager are flagged, linking to the failing certificates — even before any probe', async () => {
     api.getDomains.mockResolvedValue({ data: [] });

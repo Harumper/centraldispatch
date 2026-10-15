@@ -8,7 +8,8 @@
  * probes one representative host per Let's Encrypt domain (apex, or the first enabled
  * route), persists issuer / notAfter / status on the Domain row, and notifies ONCE per
  * transition into EXPIRING or DEFAULT_CERT (the persisted status is the dedup key, as in
- * the split-DNS monitor). An unreachable domain records an ERROR and never blocks the rest.
+ * the split-DNS monitor). A host that does not answer records UNREACHABLE (Track 1 lot 3: an
+ * outage, not a certificate problem — no alert), a TLS failure ERROR; neither blocks the rest.
  */
 import cron from 'node-cron';
 import prisma from '../../config/database.js';
@@ -26,16 +27,26 @@ export function isStagingIssuer(issuer: string | undefined): boolean {
   return !!issuer && /staging/i.test(issuer);
 }
 
+/**
+ * Track 1 lot 3 — the host did not answer at all (no DNS answer, nothing listening, no route, timed
+ * out): an availability problem, NOT a certificate one. Read from the probe's error, the probe itself
+ * untouched. A connection reset or a TLS alert means something answered — that stays ERROR.
+ */
+const UNREACHABLE_RE = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT|timed out/i;
+export function isUnreachable(p: Pick<CertProbe, 'ok' | 'error'>): boolean {
+  return !p.ok && UNREACHABLE_RE.test(p.error ?? '');
+}
+
 /** Pure classification of a probe (warnDays = certExpiryWarnDays). */
 export function classifyCert(p: CertProbe, warnDays: number): CertCheckStatus {
-  if (!p.ok) return 'ERROR';
+  if (!p.ok) return isUnreachable(p) ? 'UNREACHABLE' : 'ERROR';
   if (isDefaultCert(p)) return 'DEFAULT_CERT';
   if (isStagingIssuer(p.issuer)) return 'STAGING';
   if (p.daysRemaining !== undefined && p.daysRemaining <= warnDays) return 'EXPIRING';
   return 'OK';
 }
 
-export interface SweepDomain { id: string; name: string; certCheckStatus: CertCheckStatus | null; routes: Array<{ subdomain: string }> }
+export interface SweepDomain { id: string; name: string; certCheckStatus: CertCheckStatus | null; certNotAfter?: Date | null; routes: Array<{ subdomain: string }> }
 
 /** Host Traefik should answer on: apex when a root route exists or no route, else the first enabled route. */
 export function hostForDomain(d: Pick<SweepDomain, 'name' | 'routes'>): string {
@@ -59,12 +70,23 @@ export const defaultCertSweepDeps: CertSweepDeps = {
 export interface CertSweepRun { checked: number; statuses: Record<string, CertCheckStatus>; notified: string[] }
 const NOTIFIED: ReadonlySet<CertCheckStatus> = new Set<CertCheckStatus>(['EXPIRING', 'DEFAULT_CERT']);
 
+/**
+ * Notify once per transition INTO a certificate problem. A host that was down and comes back serving
+ * the very certificate it served before (same notAfter) is no new transition: it was notified then —
+ * an outage never re-sends "certificate problem" alerts. An unreachable host itself notifies nothing.
+ */
+export function shouldNotify(prev: Pick<SweepDomain, 'certCheckStatus' | 'certNotAfter'>, status: CertCheckStatus, probeNotAfter: Date | null): boolean {
+  if (status === prev.certCheckStatus || !NOTIFIED.has(status)) return false;
+  if (prev.certCheckStatus === 'UNREACHABLE' && prev.certNotAfter && probeNotAfter && prev.certNotAfter.getTime() === probeNotAfter.getTime()) return false;
+  return true;
+}
+
 export async function runCertSweep(deps: CertSweepDeps = defaultCertSweepDeps): Promise<CertSweepRun> {
   const warnDays = await deps.warnDays();
   // Only domains that expect a Let's Encrypt certificate AND are served by an instance.
   const domains = await prisma.domain.findMany({
     where: { certificateType: 'LETSENCRYPT', traefikId: { not: null } },
-    select: { id: true, name: true, certCheckStatus: true, routes: { where: { enabled: true }, select: { subdomain: true } } },
+    select: { id: true, name: true, certCheckStatus: true, certNotAfter: true, routes: { where: { enabled: true }, select: { subdomain: true } } },
   }) as SweepDomain[];
   const run: CertSweepRun = { checked: 0, statuses: {}, notified: [] };
   for (let i = 0; i < domains.length; i += SWEEP_CONCURRENCY) {
@@ -94,10 +116,13 @@ async function sweepOne(d: SweepDomain, warnDays: number, deps: CertSweepDeps, r
   try {
     await prisma.domain.update({
       where: { id: d.id },
-      data: {
-        certCheckStatus: status, certCheckedAt: deps.now(), certHost: host,
-        certIssuer: probe.issuer ?? null, certNotAfter: probe.validTo ? new Date(probe.validTo) : null, certError: probe.error ?? null,
-      },
+      // UNREACHABLE: nothing was learnt about the certificate — keep the last one seen (issuer, notAfter).
+      data: status === 'UNREACHABLE'
+        ? { certCheckStatus: status, certCheckedAt: deps.now(), certHost: host, certError: probe.error ?? null }
+        : {
+          certCheckStatus: status, certCheckedAt: deps.now(), certHost: host,
+          certIssuer: probe.issuer ?? null, certNotAfter: probe.validTo ? new Date(probe.validTo) : null, certError: probe.error ?? null,
+        },
     });
   } catch (err) {
     console.error(`[CertSweep] persist failed for ${d.name}:`, (err as Error).message);
@@ -105,7 +130,7 @@ async function sweepOne(d: SweepDomain, warnDays: number, deps: CertSweepDeps, r
   }
   run.checked += 1;
   run.statuses[d.name] = status;
-  if (status === d.certCheckStatus || !NOTIFIED.has(status)) return;
+  if (!shouldNotify(d, status, probe.validTo ? new Date(probe.validTo) : null)) return;
   run.notified.push(d.name);
   try {
     if (status === 'DEFAULT_CERT') await notifyCertificateDefaultServed(d.name, host);

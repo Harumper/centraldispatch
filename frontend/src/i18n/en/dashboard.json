@@ -59,13 +59,15 @@
     "ok": "Valid",
     "expiring": "Expiring soon",
     "issues": "No cert / staging / error",
+    "unreachable": "Unreachable",
     "unchecked": "{{count}} not probed yet (scheduled sweep)",
     "openCertificate": "Open the Certificate tab",
     "EXPIRING": "expires in {{days}} d",
     "EXPIRED": "expired",
     "DEFAULT_CERT": "no certificate (default cert served)",
     "STAGING": "staging certificate",
-    "ERROR": "probe failed",
+    "ERROR": "TLS failure",
+    "UNREACHABLE": "not answering (host unreachable)",
     "renewalFailing_one": "{{count}} renewal failing at the cert-manager",
     "renewalFailing_other": "{{count}} renewals failing at the cert-manager"
   }
