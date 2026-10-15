@@ -5,6 +5,7 @@
  * before this field existed (no timestamp) is treated as stale.
  */
 import prisma from '../../config/database.js';
+import { syncAgentTransportSoon } from './agentTransport.js';
 
 export const UPDATE_ORDER_TTL_MS = 30 * 60_000;
 
@@ -18,5 +19,8 @@ export async function expireUpdateOrders(now: Date = new Date()): Promise<number
 }
 
 export function startHousekeeping(): void {
-  setInterval(() => { expireUpdateOrders().catch((e) => console.error('[Agent] update-order expiry failed:', (e as Error).message)); }, 5 * 60_000).unref();
+  setInterval(() => {
+    expireUpdateOrders().catch((e) => console.error('[Agent] update-order expiry failed:', (e as Error).message));
+    syncAgentTransportSoon(); // brique 3 Part B: also catches an agent deleted outright (its deployments cascade away)
+  }, 5 * 60_000).unref();
 }

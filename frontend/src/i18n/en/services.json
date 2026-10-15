@@ -238,7 +238,8 @@
     "measuredTag": "probed",
     "via": {
       "privateCa": "private CA",
-      "pinned": "pinned"
+      "pinned": "pinned",
+      "agent": "by the agent"
     }
   },
   "tlsProbe": {
@@ -283,6 +284,7 @@
     "saved": "Strict verification applied",
     "failed": "Strict verification failed",
     "unchecked": "CD could not reach {{targets}} to check: applied unchecked.",
-    "skipOn": "« Skip verification » is on for this service: turn it off for a strict verification."
+    "skipOn": "« Skip verification » is on for this service: turn it off for a strict verification.",
+    "byAgent": "Set automatically by the cert agent: verified against {{name}} (public roots). Saving a setting here replaces it and the agent will leave it alone."
   }
 }

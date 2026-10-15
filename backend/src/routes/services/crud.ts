@@ -174,7 +174,7 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
               port: b.port,
               protocol: b.protocol,
               weight: b.weight,
-              ...(strict && b.protocol.toLowerCase() === 'https' ? { verifyServerName: strict.verifyServerName, verifyAnchorId: strict.verifyAnchorId } : {}),
+              ...(strict && b.protocol.toLowerCase() === 'https' ? { verifyServerName: strict.verifyServerName, verifyAnchorId: strict.verifyAnchorId, verifyByAgent: strict.verifyByAgent } : {}),
             }))
           });
         }

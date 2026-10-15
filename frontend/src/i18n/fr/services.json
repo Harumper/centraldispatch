@@ -238,7 +238,8 @@
     "measuredTag": "sondé",
     "via": {
       "privateCa": "CA privée",
-      "pinned": "épinglé"
+      "pinned": "épinglé",
+      "agent": "par l'agent"
     }
   },
   "tlsProbe": {
@@ -283,6 +284,7 @@
     "saved": "Vérification stricte appliquée",
     "failed": "Échec de la vérification stricte",
     "unchecked": "CD n'a pas pu joindre {{targets}} pour vérifier : appliqué sans contrôle.",
-    "skipOn": "« Ignorer la vérification » est activé sur ce service : désactivez-le pour une vérification stricte."
+    "skipOn": "« Ignorer la vérification » est activé sur ce service : désactivez-le pour une vérification stricte.",
+    "byAgent": "Posé automatiquement par l'agent de certificat : vérifié contre {{name}} (racines publiques). Enregistrer un réglage ici le remplace et l'agent n'y touchera plus."
   }
 }

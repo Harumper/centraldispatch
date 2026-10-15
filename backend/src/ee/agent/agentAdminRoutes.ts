@@ -20,6 +20,7 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { setDomains, revokeConsumer, ConsumerError } from '../delegation/certBroker/consumerService.js';
 import { mint, BackendNotFoundError } from './registrationService.js';
 import { createDeployment, updateDeployment, deleteDeployment, outsidePerimeter, DeploymentError } from './deploymentService.js';
+import { syncAgentTransportSoon } from './agentTransport.js'; // brique 3 Part B
 import { isOnline, pushConfig, cut, agentHealth } from './agentRegistry.js';
 import { availableFor } from './releases.js';
 import { reconcileCentral } from './centralService.js';
@@ -75,16 +76,16 @@ router.put('/agents/:id/domains', requirePermission('settings:write'), admin, va
   } catch (e) { fail(res, e, 'Setting the perimeter'); }
 });
 router.post('/agents/:id/revoke', requirePermission('settings:write'), admin, async (req, res) => {
-  try { if (!(await agentOr404(req.params.id, res))) return; await revokeConsumer(req.params.id); cut(req.params.id); await audit(AuditAction.UPDATE, req.params.id, req.session?.user?.id); res.json({ ok: true }); } catch (e) { fail(res, e, 'Revoking the agent'); }
+  try { if (!(await agentOr404(req.params.id, res))) return; await revokeConsumer(req.params.id); cut(req.params.id); syncAgentTransportSoon(); await audit(AuditAction.UPDATE, req.params.id, req.session?.user?.id); res.json({ ok: true }); } catch (e) { fail(res, e, 'Revoking the agent'); }
 });
 router.post('/agents/:id/deployments', requirePermission('settings:write'), admin, validateBody(Deployment), async (req, res) => {
-  try { if (!(await agentOr404(req.params.id, res))) return; const out = await createDeployment(req.params.id, req.body as z.infer<typeof Deployment>); await audit(AuditAction.CREATE, out.id, req.session?.user?.id); await pushConfig(req.params.id); if (out.custody === 'CENTRAL') reconcileCentral(req.params.id).catch(() => {}); res.status(201).json(out); } catch (e) { fail(res, e, 'Creating the deployment'); }
+  try { if (!(await agentOr404(req.params.id, res))) return; const out = await createDeployment(req.params.id, req.body as z.infer<typeof Deployment>); await audit(AuditAction.CREATE, out.id, req.session?.user?.id); await pushConfig(req.params.id); syncAgentTransportSoon(); if (out.custody === 'CENTRAL') reconcileCentral(req.params.id).catch(() => {}); res.status(201).json(out); } catch (e) { fail(res, e, 'Creating the deployment'); }
 });
 router.put('/agents/:id/deployments/:depId', requirePermission('settings:write'), admin, validateBody(Deployment), async (req, res) => {
-  try { const out = await updateDeployment(req.params.id, req.params.depId, req.body as z.infer<typeof Deployment>); await audit(AuditAction.UPDATE, out.id, req.session?.user?.id); await pushConfig(req.params.id); if (out.custody === 'CENTRAL') reconcileCentral(req.params.id).catch(() => {}); res.json(out); } catch (e) { fail(res, e, 'Updating the deployment'); }
+  try { const out = await updateDeployment(req.params.id, req.params.depId, req.body as z.infer<typeof Deployment>); await audit(AuditAction.UPDATE, out.id, req.session?.user?.id); await pushConfig(req.params.id); syncAgentTransportSoon(); if (out.custody === 'CENTRAL') reconcileCentral(req.params.id).catch(() => {}); res.json(out); } catch (e) { fail(res, e, 'Updating the deployment'); }
 });
 router.delete('/agents/:id/deployments/:depId', requirePermission('settings:write'), admin, async (req, res) => {
-  try { await deleteDeployment(req.params.id, req.params.depId); await audit(AuditAction.DELETE, req.params.depId, req.session?.user?.id); await pushConfig(req.params.id); res.status(204).end(); } catch (e) { fail(res, e, 'Deleting the deployment'); }
+  try { await deleteDeployment(req.params.id, req.params.depId); await audit(AuditAction.DELETE, req.params.depId, req.session?.user?.id); await pushConfig(req.params.id); syncAgentTransportSoon(); res.status(204).end(); } catch (e) { fail(res, e, 'Deleting the deployment'); }
 });
 
 export default router;

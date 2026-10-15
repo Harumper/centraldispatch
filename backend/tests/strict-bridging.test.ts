@@ -105,7 +105,7 @@ describe('strict verification — probe-checked before it is written', () => {
     const probe = jest.fn(async () => ok);
     expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: 'anc' }, probe)).toEqual({ ok: true, applied: 1, unchecked: [] });
     expect(probe).toHaveBeenCalledWith({ host: '10.0.0.5', port: 8443, expectedName: 'nas.internal', ca: 'PEM' });
-    expect(db.updateMany[0]).toEqual({ where: { id: { in: ['j1'] } }, data: { verifyServerName: 'nas.internal', verifyAnchorId: 'anc' } });
+    expect(db.updateMany[0]).toEqual({ where: { id: { in: ['j1'] } }, data: { verifyServerName: 'nas.internal', verifyAnchorId: 'anc', verifyByAgent: false } }); // Part B: a person takes over from the agent
   });
   it('fails (Traefik would refuse) → 409 with the reason, nothing written; confirmed → written', async () => {
     const probe = async () => ({ ...ok, chainValid: false, verifyError: 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' });

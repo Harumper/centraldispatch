@@ -48,15 +48,15 @@ export async function applyStrictVerification(serviceId: string, input: StrictIn
       return { ok: false, status: 409, body: { error: 'The backend does not pass this verification — Traefik would refuse it (broken route)', code: 'STRICT_VERIFY_FAILS', failures } };
     }
   }
-  await prisma.serviceBackend.updateMany({ where: { id: { in: https.map((j) => j.id) } }, data: { verifyServerName: serverName, verifyAnchorId: anchorId } });
+  await prisma.serviceBackend.updateMany({ where: { id: { in: https.map((j) => j.id) } }, data: { verifyServerName: serverName, verifyAnchorId: anchorId, verifyByAgent: false } }); // a person takes over: the agent automation leaves it alone
   return { ok: true, applied: https.length, unchecked };
 }
 
 /** The strict verification of a service as stored (its first https junction carrying one) — to copy onto a new junction. */
-export async function serviceStrictVerification(serviceId: string): Promise<{ verifyServerName: string | null; verifyAnchorId: string | null } | null> {
+export async function serviceStrictVerification(serviceId: string): Promise<{ verifyServerName: string | null; verifyAnchorId: string | null; verifyByAgent: boolean } | null> {
   const j = await prisma.serviceBackend.findFirst({
     where: { serviceId, protocol: 'https', OR: [{ verifyServerName: { not: null } }, { verifyAnchorId: { not: null } }] },
-    select: { verifyServerName: true, verifyAnchorId: true },
+    select: { verifyServerName: true, verifyAnchorId: true, verifyByAgent: true },
   });
   return j ?? null;
 }

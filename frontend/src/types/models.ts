@@ -303,6 +303,8 @@ export interface ServiceBackend {
   verifyServerName?: string | null;
   verifyAnchorId?: string | null;
   verifyAnchor?: { id: string; name: string; kind: 'CA' | 'PIN' } | null;
+  /** Brique 3 Part B (Pro): the verification was set by the backend's cert agent (its certificate's name). */
+  verifyByAgent?: boolean;
 }
 
 export interface TrustAnchor { id: string; name: string; kind: 'CA' | 'PIN'; fingerprint: string; subject?: string | null; notAfter?: string | null; _count?: { junctions: number } }

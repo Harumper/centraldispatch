@@ -86,7 +86,7 @@ router.put('/:id/backends/:junctionId', scopedService, requirePermission('servic
     }
 
     // Brique 3: turned https → joins the service's strict verification; turned non-https → it no longer applies (cleared)
-    const strict = protocol === undefined ? {} : protocol.toLowerCase() === 'https' ? (await serviceStrictVerification(id)) ?? {} : { verifyServerName: null, verifyAnchorId: null };
+    const strict = protocol === undefined ? {} : protocol.toLowerCase() === 'https' ? (await serviceStrictVerification(id)) ?? {} : { verifyServerName: null, verifyAnchorId: null, verifyByAgent: false };
     const junction = await prisma.serviceBackend.update({
       where: { id: junctionId },
       data: { port, protocol, weight, ...strict },

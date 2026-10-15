@@ -463,7 +463,8 @@
       "rawTcp": "raw TCP: any application-level encryption is not visible here",
       "privateCa": "verified against a private CA",
       "pinned": "verified against a pinned certificate",
-      "serverName": "verified against a name decoupled from the host"
+      "serverName": "verified against a name decoupled from the host",
+      "byAgent": "verified against the name set by the cert agent"
     },
     "wafBypassed": "This Dispatcher's WAF is bypassed: in passthrough the stream goes straight to its :443.",
     "unsupported": {

@@ -44,6 +44,14 @@ describe('StrictVerifyForm', () => {
     await waitFor(() => expect(api.setTlsVerification).toHaveBeenLastCalledWith('s1', { serverName: 'nas.internal', anchorId: 'anc', confirm: true }));
   });
 
+  it('Part B: a verification set by the cert agent says so (a manual save takes it over)', () => {
+    const s = service();
+    Object.assign(s.backends![0], { verifyServerName: 'nas.example.net', verifyByAgent: true });
+    renderIt(s);
+    expect(screen.getByTestId('strict-by-agent')).toHaveTextContent('strict.byAgent');
+    expect(screen.getByTestId('strict-server-name')).toHaveValue('nas.example.net');
+  });
+
   it('skip-verify on → no form, the reason; no https backend → nothing', () => {
     const { unmount } = renderIt(service({ insecureSkipVerify: true }));
     expect(screen.getByTestId('strict-skip-on')).toBeInTheDocument();

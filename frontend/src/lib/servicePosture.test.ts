@@ -86,6 +86,9 @@ describe('servicePosture — brique 2: the probe MEASURES the https-verified hop
     expect(one({ ...probed('10.0.0.5'), verifyAnchor: { kind: 'CA' } } as ReturnType<typeof probed>)).toMatchObject({ state: 'verified', via: 'privateCa', measuredAt: expect.any(String) });
     expect(one({ ...probed('10.0.0.5', { tlsChainValid: false }), verifyAnchor: { kind: 'PIN' } } as ReturnType<typeof probed>)).toMatchObject({ state: 'unverifiable', via: 'pinned' }); // measured: the pin no longer matches
   });
+  it('Part B: a verification set by the cert agent is carried as « via agent »', () => {
+    expect(one({ ...probed('10.0.0.5'), verifyServerName: 'nas.example.net', verifyByAgent: true } as ReturnType<typeof probed>)).toMatchObject({ state: 'verified', via: 'agent' });
+  });
   it('a measure never upgrades what Traefik does not verify: skip-verify stays unverified, http stays clear', () => {
     expect(one(probed('app.example.net'), { insecureSkipVerify: true }).state).toBe('unverified');
     expect(one({ ...probed('app.example.net'), protocol: 'http' }).state).toBe('clear');

@@ -22,6 +22,7 @@ import prisma from '../../config/database.js';
 import { present, cleanup, reportCertificate, OutOfPerimeterError, MalformedError } from '../delegation/certBroker/brokerService.js';
 import type { AuthedConsumer } from '../delegation/certBroker/consumerService.js';
 import { recordStatus, DeploymentError } from './deploymentService.js';
+import { syncAgentTransportSoon } from './agentTransport.js';
 import { attach, pushConfig } from './agentRegistry.js';
 import { pushCertificates, notePushResult } from './centralService.js';
 import { signAgentCsr } from './agentPki.js';
@@ -81,6 +82,7 @@ async function handleRequest(consumer: AuthedConsumer & { current: boolean }, ms
     case 'report': await reportCertificate(consumer, msg.certPem); return;
     case 'status':
       await recordStatus(consumer.id, { deploymentId: msg.deploymentId, ok: msg.ok, error: msg.error, fingerprint: msg.fingerprint, notAfter: msg.notAfter });
+      if (msg.ok === true) syncAgentTransportSoon(); // brique 3 Part B: an installed certificate can drive its service's transport
       if (typeof msg.deploymentId === 'string') notePushResult(msg.deploymentId, msg.ok === true, msg.fingerprint); // lot C3: CD backs off a failed push
       return;
     default: throw new MalformedError('unknown request');

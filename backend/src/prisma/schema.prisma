@@ -534,6 +534,9 @@ model ServiceBackend {
   verifyServerName  String?
   verifyAnchorId    String?
   verifyAnchor      TrustAnchor?  @relation(fields: [verifyAnchorId], references: [id], onDelete: Restrict)
+  /// Brique 3 Part B (ee/agent): the verification above was set by a cert agent (its certificate's name) — removed
+  /// when the agent no longer covers it; a manual setting (false) is never touched by the automation.
+  verifyByAgent     Boolean       @default(false)
 
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
