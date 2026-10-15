@@ -8,6 +8,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateWafSettingsSchema, UpdateWafExclusionsSchema } from '../../schemas/traefikEntryPoint.js';
 import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
+import { wafImageTarget } from '../../services/waf/wafImage.js';
 
 const router = Router();
 
@@ -184,7 +185,7 @@ router.patch('/instances/:id/waf/settings', operableInstance, requirePermission(
   }
 });
 
-// Redeploy WAF container (useful when routes change)
+// Redeploy = RECREATE the WAF container (settings, routes, or an image update onto the pinned digest)
 router.post('/instances/:id/waf/redeploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
@@ -218,7 +219,7 @@ router.post('/instances/:id/waf/redeploy', operableInstance, requirePermission('
       resourceType: 'WAF',
       resourceId: id,
       resourceName: instance.wafContainerName,
-      message: 'WAF container redeployed with updated route configuration',
+      message: `WAF container recreated (image ${wafImageTarget().ref})`,
       userId: req.session?.user?.id
     });
 

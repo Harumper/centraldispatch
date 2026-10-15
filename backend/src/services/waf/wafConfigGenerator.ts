@@ -6,6 +6,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { CONFIG_BASE_PATH, HOST_CONFIG_PATH } from '../traefik/dockerClient.js';
 import { getParanoiaLevel, getAnomalyThresholds, getModSecRuleEngine, assertModsecSafe, safeComment, MODSEC_PATH_RE, MODSEC_RULE_ID_RE, MODSEC_TARGET_RE } from './wafModsecParams.js';
+import { ensureWafImage, wafImageTarget } from './wafImage.js';
 
 // Q1 extraction: same public surface as before, now served by the dedicated modules.
 export { getParanoiaLevel, getAnomalyThresholds, getModSecRuleEngine } from './wafModsecParams.js';
@@ -33,9 +34,6 @@ export function wafConfigDir(containerName: string): string {
 export function wafExclusionsHostPath(containerName: string): string {
   return path.join(HOST_CONFIG_PATH, WAF_SUBDIR, containerName, 'exclusions.conf');
 }
-
-// Default WAF image
-const WAF_IMAGE: string = process.env.WAF_IMAGE || 'ghcr.io/harumper/centraldispatch/waf:latest';
 
 // A3/NONROOT: the WAF is the most attacker-adjacent container (it parses hostile
 // HTTP by design), so it must be at least as confined as the Traefik dispatchers.
@@ -190,7 +188,7 @@ export async function createContainer(
   backendUrl: string,
   exclusionsPath: string
 ): Promise<Docker.Container> {
-  const imageName = WAF_IMAGE;
+  const imageName = wafImageTarget().ref;
 
   // WAF configuration
   const paranoia = getParanoiaLevel(dispatcher.wafLevel);
@@ -200,27 +198,9 @@ export async function createContainer(
   // must listen on the SAME port, so honor the DB field instead of hardcoding.
   const wafPort = dispatcher.wafPort || 8080;
 
-  // Pull image if not present
-  try {
-    await docker.getImage(imageName).inspect();
-    console.log(`[WafService] Image ${imageName} already exists`);
-  } catch (err: unknown) {
-    if ((err as { statusCode?: number }).statusCode === 404) {
-      console.log(`[WafService] Pulling image ${imageName}...`);
-      await new Promise<void>((resolve, reject) => {
-        docker.pull(imageName, (pullErr: Error | null, stream: NodeJS.ReadableStream) => {
-          if (pullErr) return reject(pullErr);
-          docker.modem.followProgress(stream, (progressErr: Error | null, _output: { status?: string }[]) => {
-            if (progressErr) return reject(progressErr);
-            console.log(`[WafService] Image ${imageName} pulled successfully`);
-            resolve();
-          });
-        });
-      });
-    } else {
-      throw err;
-    }
-  }
+  // Pinned by digest (wafImage.ts); the caller already ensured it is local, but a
+  // direct call must not create on a missing image either — the pull is a no-op when present.
+  await ensureWafImage(imageName);
 
   // Prepare volume binds for exclusions config. The bind SOURCE must be the HOST
   // path (Docker resolves it host-side), not the API-container path that

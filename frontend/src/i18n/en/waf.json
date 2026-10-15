@@ -106,5 +106,22 @@
     "pathExists": "This path already has an exclusion",
     "presetAdded": "Added {{name}} preset",
     "defaultDescription": "Custom exclusion for {{path}}"
+  },
+  "image": {
+    "title": "Engine & ruleset",
+    "hint": "The WAF runs the OWASP CRS image pinned by digest. A CentralDispatch release can move the pin; \"Update\" then recreates the container on it.",
+    "crs": "OWASP CRS",
+    "modsec": "ModSecurity",
+    "date": "Image of",
+    "digest": "Digest",
+    "running": "Running image",
+    "notDeployed": "Deployed with this image once the WAF is deployed.",
+    "upToDate": "Up to date",
+    "updateAvailable": "Update available",
+    "updateText": "This WAF runs another image than the pinned one ({{running}}). Recreate it on the pinned image — a few seconds of WAF restart.",
+    "unknownImage": "unknown image",
+    "update": "Update",
+    "updating": "Updating…",
+    "override": "Private mirror (WAF_IMAGE): versions not vouched for by CentralDispatch."
   }
 }

@@ -5,6 +5,7 @@ import { ShieldCheckIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/
 import { useWafStatus } from '../../hooks/useWafStatus';
 import WafStatusBadge from './WafStatusBadge';
 import WafConfigGrid from './WafConfigGrid';
+import WafImageCard from '../waf/WafImageCard';
 import type { TraefikInstance } from '../../types';
 
 interface WafSummaryTabProps {
@@ -62,6 +63,10 @@ export default function WafSummaryTab({ instance }: WafSummaryTabProps) {
       <div className="p-6">
         {/* Read-only grid: no updateSettings → selects disabled, no Save. */}
         <WafConfigGrid instance={instance} network={statusQuery.data?.network} />
+        {/* Read-only: the Update action lives on /waf/:id (single WAF edit surface). */}
+        <div className="mt-6 pt-6 border-t border-border/50">
+          <WafImageCard image={statusQuery.data?.image} isWafDeployed={!!instance.wafContainerName} />
+        </div>
       </div>
     </div>
   );

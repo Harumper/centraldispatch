@@ -9,6 +9,7 @@ import type { Prisma } from '@prisma/client';
 type JsonValue = Prisma.JsonValue;
 import prisma from '../../config/database.js';
 import { getExclusionPresets as getPresetsFromConfig, type ExclusionPreset } from './wafConfigGenerator.js';
+import { wafImageState, type WafImageState } from './wafImage.js';
 
 const docker: Docker = new Docker({ socketPath: '/var/run/docker.sock' });
 
@@ -38,6 +39,9 @@ export interface WafStatus {
   // currently only known from the deploy response, lost on refresh).
   network: string | null;
   exclusions: JsonValue[];
+  // Lot 1: the image the container runs vs the pinned target (CRS / ModSecurity
+  // versions + date). `running` is null when there is no container.
+  image: WafImageState;
 }
 
 export interface WafLogsResult {
@@ -102,6 +106,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
       enabled: dispatcher?.wafEnabled || false,
       status: 'NOT_DEPLOYED',
       network: null,
+      image: wafImageState(null),
       exclusions: (dispatcher?.wafExclusions as JsonValue[]) || []
     };
   }
@@ -124,6 +129,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
       level: dispatcher.wafLevel,
       routesTotal: routes.length,
       network,
+      image: wafImageState(info.Config?.Image ?? null),
       exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
     };
   } catch (err: unknown) {
@@ -132,6 +138,7 @@ export async function getStatus(dispatcherId: string): Promise<WafStatus> {
         enabled: dispatcher.wafEnabled,
         status: 'NOT_FOUND',
         network: null,
+        image: wafImageState(null),
         exclusions: (dispatcher.wafExclusions as JsonValue[]) || []
       };
     }

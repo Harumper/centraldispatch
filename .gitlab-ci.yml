@@ -280,7 +280,6 @@ build-images:
 
       build_and_push api backend/Dockerfile.prod ./backend
       build_and_push ui  frontend/Dockerfile.prod ./frontend
-      build_and_push waf docker/waf/Dockerfile ./docker/waf
 
       echo "All images built, pushed and verified in the registry"
   rules:
@@ -332,8 +331,6 @@ deploy_dev:
     - echo "Deploying to development server..."
     - echo "Copying docker-compose.prod.yml as docker-compose.yaml..."
     - scp docker-compose.prod.yml $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/docker-compose.yaml
-    - echo "Copying docker/ (WAF build context)..."
-    - scp -r docker/ $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/
     - echo "Copying backend scripts..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "mkdir -p $DEPLOY_PATH/backend/scripts"
     - scp -r backend/scripts/ $DEV_SERVER_USER@$DEV_SERVER_HOST:$DEPLOY_PATH/backend/
@@ -344,8 +341,6 @@ deploy_dev:
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "cd $DEPLOY_PATH && docker compose pull"
-    - echo "Pulling WAF image..."
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "docker pull $CI_REGISTRY_IMAGE/waf:latest || true"
     - echo "Creating traefik network if not exists..."
     - ssh $DEV_SERVER_USER@$DEV_SERVER_HOST "docker network create traefik_network || true"
     - echo "Stopping containers..."
@@ -406,16 +401,12 @@ deploy_prod:
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
     - echo "Pulling images..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd $DEPLOY_PATH && docker compose pull"
-    - echo "Pulling WAF image..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker pull $CI_REGISTRY_IMAGE/waf:latest || true"
     - echo "Creating traefik network if not exists..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker network create traefik_network || true"
     - echo "Stopping containers..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd $DEPLOY_PATH && docker compose down || true"
     - echo "Starting containers..."
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd $DEPLOY_PATH && docker compose up -d"
-    - echo "Updating WAF containers if running..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker ps -q --filter 'label=traefik-manager=waf' | xargs -r docker restart || true"
     - echo "Production deployment complete!"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'

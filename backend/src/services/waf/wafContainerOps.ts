@@ -16,6 +16,7 @@ import {
   createContainer,
   wafConfigDir
 } from './wafConfigGenerator.js';
+import { ensureWafImage, wafImageTarget } from './wafImage.js';
 import type { WafExclusion } from '../../types/index.js';
 import { getRoutesForDispatcher } from './wafStatusOps.js';
 import { controlNetworkName } from '../traefik/dockerClient.js';
@@ -98,7 +99,12 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   console.log(`[WafService] Deploying ${containerName} for ${dispatcher.name}`);
   console.log(`[WafService] Mode: ${ruleEngine}, Paranoia: ${paranoia}, Backend: ${backendUrl}`);
 
-  // Check if container already exists
+  // Pull the pinned image FIRST: a recreate (redeploy, image update) must never
+  // remove the running WAF and only then discover its replacement can't be pulled.
+  await ensureWafImage(wafImageTarget().ref);
+
+  // Check if container already exists — always RECREATE (never `docker restart`):
+  // only a new container picks up a new image, settings or exclusions.
   try {
     const existing = docker.getContainer(containerName);
     await existing.inspect();

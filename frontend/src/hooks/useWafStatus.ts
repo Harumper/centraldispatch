@@ -13,6 +13,19 @@ export interface WafStatusData {
   routesTotal?: number;
   /** Actual Docker network from docker inspect — null when no container. */
   network: string | null;
+  /** Image the container runs vs the digest-pinned target (backend wafImage.ts). */
+  image?: WafImageData;
+}
+
+export interface WafImageData {
+  running: string | null;
+  runningDigest: string | null;
+  target: {
+    ref: string; digest: string; tag: string | null;
+    crsVersion: string | null; modsecVersion: string | null; imageDate: string | null;
+    source: 'pinned' | 'override';
+  };
+  upToDate: boolean;
 }
 
 /**

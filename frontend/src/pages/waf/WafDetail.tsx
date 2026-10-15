@@ -20,6 +20,7 @@ import WafExclusionsPanel from '../containers/WafExclusionsPanel';
 import WafEnableEmptyState from '../containers/WafEnableEmptyState';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import WafEventsLog from './WafEventsLog';
+import WafImageCard from './WafImageCard';
 import DetailLayout from '../../components/DetailLayout';
 import type { TraefikInstance } from '../../types';
 
@@ -125,6 +126,9 @@ export default function WafDetail() {
           {/* Panels stay mounted: unsaved edits survive a tab switch. The page owns its cards (card=false). */}
           <div hidden={activeTab !== 'config'} className="bg-surface-secondary rounded-xl border border-border p-6">
             <WafConfigGrid instance={instance} network={statusQuery.data?.network} updateSettings={updateSettings} />
+            <div className="mt-6 pt-6 border-t border-border/50">
+              <WafImageCard image={statusQuery.data?.image} isWafDeployed={isWafDeployed} update={redeploy} />
+            </div>
           </div>
           <div hidden={activeTab !== 'exclusions'} className="bg-surface-secondary rounded-xl border border-border">
             {isWafDeployed

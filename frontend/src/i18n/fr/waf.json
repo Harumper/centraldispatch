@@ -106,5 +106,22 @@
     "pathExists": "Ce chemin a déjà une exclusion",
     "presetAdded": "Préréglage {{name}} ajouté",
     "defaultDescription": "Exclusion personnalisée pour {{path}}"
+  },
+  "image": {
+    "title": "Moteur et règles",
+    "hint": "Le WAF exécute l'image OWASP CRS épinglée par digest. Une version de CentralDispatch peut déplacer l'épingle ; « Mettre à jour » recrée alors le conteneur dessus.",
+    "crs": "OWASP CRS",
+    "modsec": "ModSecurity",
+    "date": "Image du",
+    "digest": "Digest",
+    "running": "Image en service",
+    "notDeployed": "Déployé avec cette image quand le WAF sera déployé.",
+    "upToDate": "À jour",
+    "updateAvailable": "Mise à jour disponible",
+    "updateText": "Ce WAF tourne sur une autre image que celle épinglée ({{running}}). Recréez-le sur l'image épinglée — quelques secondes de redémarrage du WAF.",
+    "unknownImage": "image inconnue",
+    "update": "Mettre à jour",
+    "updating": "Mise à jour…",
+    "override": "Miroir privé (WAF_IMAGE) : versions non garanties par CentralDispatch."
   }
 }
