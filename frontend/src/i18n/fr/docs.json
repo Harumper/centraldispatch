@@ -68,7 +68,9 @@
     },
     "alertModsecurity": "ModSecurity v3 est le WAF open-source standard de l'industrie, sous licence Apache 2.0. Il utilise les règles OWASP CRS pour protéger contre les attaques web courantes (Injection SQL, XSS, etc.).",
     "alertFalsePositives": "Attention aux faux positifs :",
-    "alertFalsePositivesDesc": "Commencez en mode DETECT avec un niveau FAIBLE ou MOYEN, observez les événements ModSecurity, ajoutez des exclusions si nécessaire, puis passez en BLOCK."
+    "alertFalsePositivesDesc": "Commencez en mode DETECT avec un niveau FAIBLE ou MOYEN, observez les événements ModSecurity, ajoutez des exclusions si nécessaire, puis passez en BLOCK.",
+    "engineTitle": "Moteur et règles",
+    "engineDesc": "le WAF exécute l'image officielle OWASP CRS épinglée par digest. La page WAF affiche les versions de CRS et de ModSecurity et la date de l'image ; quand une version de CentralDispatch déplace l'épingle, « Mettre à jour » recrée le conteneur dessus (l'image est tirée d'abord — un échec ne retire jamais le WAF en service)."
   },
   "loadBalancer": {
     "title": "Load Balancer",
@@ -302,5 +304,23 @@
     "pitfallTargetIpTitle": "Wildcard pointant vers le serveur DNS au lieu de Traefik.",
     "pitfallTargetIpDesc": "Les enregistrements <code>@</code> et <code>*</code> de la zone locale doivent résoudre vers le point d'entrée Traefik. Renseigne <em>IP cible du wildcard local</em> dans Réglages → DNS (préremplit le formulaire) ; le repli historique vers l'IP du serveur DNS n'est juste que si Technitium et Traefik partagent l'hôte.",
     "step1After": "Le domaine existe déjà ? Ouvrez-le, onglet DNS : activez « Résolution interne (DNS local) », renseignez l'IP cible du wildcard et cliquez sur Setup. Le même onglet porte le panneau TXT bloqueur et les enregistrements locaux. Dès qu'au moins un domaine est résolu en local, le tableau de bord affiche une tuile DNS local : santé Technitium, nombre de zones locales et résumé de la surveillance."
+  },
+  "tlsPosture": {
+    "title": "Posture TLS des backends",
+    "intro": "Chaque service affiche la posture TLS de son saut bord → backend sous forme de badge (page Services, avec un filtre), dans le vocabulaire de la vue Transit du domaine :",
+    "weakest": "Avec plusieurs routes ou backends, le badge montre le chemin le PLUS FAIBLE (la sécurité, c'est le maillon le plus faible) ; l'infobulle liste chaque chemin et le badge ouvre la vue Transit du domaine.",
+    "probeStrong": "Sondé ou déduit",
+    "probe": "CD sonde lui-même chaque backend (parle-t-il TLS, sa chaîne est-elle valide pour le nom que vérifie Traefik, répond-il aussi en clair). Une sonde récente rend le badge « sondé le <date> » ; sans elle, il est déduit de la configuration. Une sonde ratée ne fait jamais bouger le badge : le dernier résultat reste, avec sa date.",
+    "cadenceStrong": "Cadence",
+    "cadence": "à chaque enregistrement d'un service, avec « Re-sonder » (service › onglet Backends), et toutes les heures pour les résultats absents ou périmés (50 au plus par passage ; un backend injoignable n'est retenté qu'après 6 h). Fraîcheur et balayage se règlent dans Réglages › Certificats › Surveillance.",
+    "strictStrong": "Vérification stricte",
+    "strict": "service › onglet Backends : le nom à vérifier, découplé de l'hôte — un backend joint par IP peut vérifier le vrai nom de son certificat — pré-rempli avec les noms vus par la sonde.",
+    "anchorStrong": "Ancre de confiance",
+    "anchor": "une CA privée, ou un certificat épinglé (à ré-épingler au renouvellement) ; le certificat seulement, une clé privée est refusée. Elle est écrite en ligne dans le transport du service : aucun montage, rechargement à chaud, et une ancre invalide ne touche que son propre service.",
+    "checkStrong": "Vérifié d'abord",
+    "check": "avant d'enregistrer, CD sonde exactement cette vérification ; si le backend répond mais échoue, l'enregistrement est refusé sauf confirmation (Traefik le refuserait : route cassée).",
+    "agentStrong": "Agent de certificat (Pro)",
+    "agent": "dès qu'un agent a installé son certificat sur un backend lié à un service, le service est réglé automatiquement pour vérifier le nom de ce certificat (racines publiques), après le même contrôle — jamais par-dessus un réglage manuel, et retiré quand l'agent ne le couvre plus.",
+    "honesty": "« Vérifié » dit toujours contre quoi : les racines publiques, une CA privée, un certificat épinglé ou le nom posé par l'agent. Un hôte qu'aucune autorité publique ne peut certifier (IP, nom court, suffixe local) est « non vérifiable », sauf ancre de confiance ou nom de serveur correspondant."
   }
 }

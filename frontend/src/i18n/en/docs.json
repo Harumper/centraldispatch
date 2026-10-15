@@ -68,7 +68,9 @@
     },
     "alertModsecurity": "ModSecurity v3 is the industry-standard open-source WAF, licensed under Apache 2.0. It uses OWASP CRS rules to protect against common web attacks (SQL Injection, XSS, etc.).",
     "alertFalsePositives": "Beware of false positives:",
-    "alertFalsePositivesDesc": "Start in DETECT mode with a LOW or MEDIUM level, watch the ModSecurity events, add exclusions where needed, then switch to BLOCK."
+    "alertFalsePositivesDesc": "Start in DETECT mode with a LOW or MEDIUM level, watch the ModSecurity events, add exclusions where needed, then switch to BLOCK.",
+    "engineTitle": "Engine & ruleset",
+    "engineDesc": "the WAF runs the official OWASP CRS image pinned by digest. The WAF page shows the CRS and ModSecurity versions and the image date; when a CentralDispatch release moves the pin, « Update » recreates the container on it (the image is pulled first — a failed pull never removes the running WAF)."
   },
   "loadBalancer": {
     "title": "Load Balancer",
@@ -302,5 +304,23 @@
     "pitfallTargetIpTitle": "Wildcard pointing at the DNS server instead of Traefik.",
     "pitfallTargetIpDesc": "The <code>@</code> and <code>*</code> records of the local zone must resolve to the Traefik entry point. Set <em>Local wildcard target IP</em> in Settings → DNS (it prefills the setup form); the legacy fallback to the DNS server IP is only right when Technitium and Traefik share the host.",
     "step1After": "Already have the domain? Open it, DNS tab: switch on “Internal resolution (local DNS)”, set the wildcard target IP and click Setup. The same tab hosts the TXT blocker panel and the local records. Once at least one domain is resolved locally, the dashboard shows a Local DNS tile: Technitium health, number of local zones and the surveillance summary."
+  },
+  "tlsPosture": {
+    "title": "Backend TLS posture",
+    "intro": "Each service shows the TLS posture of its edge → backend hop as a badge (Services page, with a filter), in the vocabulary of the domain's Transit view:",
+    "weakest": "With several routes or backends, the badge shows the WEAKEST path (security is the weakest link); the tooltip lists every path and the badge opens the domain's Transit view.",
+    "probeStrong": "Probed or deduced",
+    "probe": "CD probes each backend itself (does it speak TLS, is its chain valid for the name Traefik verifies, does it also answer in clear). A fresh probe makes the badge « probed on <date> »; without one, it is deduced from the configuration. A failed probe never moves the badge: the last result stays, with its date.",
+    "cadenceStrong": "Cadence",
+    "cadence": "on every service save, with « Re-probe » (service › Backends tab), and hourly for missing or stale results (at most 50 per run; an unreachable backend is retried after 6 h). Freshness and the sweep are set in Settings › Certificates › Monitoring.",
+    "strictStrong": "Strict verification",
+    "strict": "service › Backends tab: the name to verify, decoupled from the host — a backend reached by IP can verify its real certificate name — pre-filled with the names the probe saw.",
+    "anchorStrong": "Trust anchor",
+    "anchor": "a private CA, or a pinned certificate (re-pin it on renewal); the certificate only, a private key is refused. It is written inline into the service's transport: no mount, hot-reloaded, and a bad anchor only affects its own service.",
+    "checkStrong": "Checked first",
+    "check": "before saving, CD probes exactly that verification; if the backend answers but fails it, the save is refused unless you confirm (Traefik would refuse it: a broken route).",
+    "agentStrong": "Cert agent (Pro)",
+    "agent": "once an agent has installed its certificate on a backend linked to a service, the service is set automatically to verify that certificate's name (public roots), after the same check — never over a manual setting, and removed when the agent no longer covers it.",
+    "honesty": "« Verified » always says against what: the public roots, a private CA, a pinned certificate or the name set by the agent. A host no public authority can certify (IP, single label, local suffix) is « unverifiable » unless a trust anchor or a matching server name is set."
   }
 }

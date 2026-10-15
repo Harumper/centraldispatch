@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
 import { Alert } from './DocHelpers';
+import TlsPostureDoc from './TlsPostureDoc';
 
 const HEALTH_METHODS = [
   { label: 'TCP', color: 'badge-success', descKey: 'methodTcp' },
@@ -74,6 +75,7 @@ export default function ServicesSection() {
           <span>{t('docs:services.serviceArchivingAlertBefore')} <strong>{t('docs:services.serviceArchivingAlertBold')}</strong>{t('docs:services.serviceArchivingAlertAfter')}</span>
         </Alert>
       </div>
+      <TlsPostureDoc />{/* Track 2: the backend TLS posture */}
     </div>
   );
 }

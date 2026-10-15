@@ -18,6 +18,8 @@ export default function WafSection() {
       </div>
 
       <Alert type="info">{t('docs:waf.alertModsecurity')}</Alert>
+      {/* Track 1: the engine & ruleset — pinned image, honest versions, update = recreate */}
+      <p className="text-sm text-content-secondary" data-testid="doc-waf-engine"><strong className="text-content-primary">{t('docs:waf.engineTitle')}</strong> — {t('docs:waf.engineDesc')}</p>
 
       <div>
         <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:waf.architecture')}</h3>
