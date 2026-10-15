@@ -147,7 +147,8 @@
     "detectHint": "Attacks logged but allowed",
     "controlNetwork": "Control network",
     "backend": "Backend",
-    "proxiedToDispatcher": "Proxied to dispatcher"
+    "proxiedToDispatcher": "Proxied to dispatcher",
+    "terminationConflict": "These domains terminate their TLS on this Dispatcher: {{domains}}. A WAF would be bypassed by the passthrough — move their termination back to the Master first (domain › Certificate › Termination)."
   },
   "danger": {
     "deleteDescription": "This will permanently delete the Traefik instance and its configuration. This action cannot be undone.",

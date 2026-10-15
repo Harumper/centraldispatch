@@ -14,6 +14,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../schemas/traefikInstance.js';
 import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
 import { defaultEntryPointRows, followedEntryPointPorts } from '../../services/traefik/portBindings.js';
+import { wafEnableRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 const router = Router();
 
@@ -232,6 +233,8 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
       if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
     }
 
+    const wafConflict = updates.wafEnabled === true && !previous.wafEnabled ? await wafEnableRefusal(id) : null; // Track 1 lot 2
+    if (wafConflict) return res.status(409).json(wafConflict);
     const moves = followed.map((f) => prisma.entryPoint.update({ where: { id: f.id }, data: { port: f.port } }));
     const updated = await prisma.$transaction([...moves, prisma.traefikInstance.update({
       where: { id },

@@ -29,7 +29,8 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
   const instance = instances?.find((i) => i.id === domain.traefikId);
 
   const save = useMutation({
-    mutationFn: () => domainApi.updateDomain(domain.id, { tlsTermination: termination, dispatcherCustody: custody }),
+    // Track 1 lot 2: the custody only goes with a Dispatcher termination (the server stores none on the Master).
+    mutationFn: () => domainApi.updateDomain(domain.id, termination === 'DISPATCHER' ? { tlsTermination: termination, dispatcherCustody: custody } : { tlsTermination: termination }),
     onSuccess: (res: { data: { terminationWarning?: string } }) => {
       toast.success(t('domains:termination.saved'));
       if (res.data.terminationWarning) toast(res.data.terminationWarning, { icon: '⚠️', duration: 10_000 });
@@ -39,7 +40,7 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
   });
 
   if (!instance || instance.role !== 'DISPATCHER' || !instance.parentId) return null;
-  const dirty = termination !== (domain.tlsTermination ?? 'MASTER') || custody !== (domain.dispatcherCustody ?? 'ISOLATED');
+  const dirty = termination !== (domain.tlsTermination ?? 'MASTER') || (termination === 'DISPATCHER' && custody !== (domain.dispatcherCustody ?? 'ISOLATED'));
 
   return (
     <section className="border-b border-border pb-6" data-testid="termination-section">

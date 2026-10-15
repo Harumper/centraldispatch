@@ -11,6 +11,7 @@ import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js'
 import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
+import { custodyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 import { masterSideConflict } from '../../services/traefik/dispatcherTls/http01Guard.js';
 import { terminationChangeRefusal } from '../../middleware/terminationGuard.js';
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
@@ -130,6 +131,8 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     if (!direct.ok) return res.status(400).json({ error: direct.error });
     const termination = await validateTermination({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, dispatcherCustody: updates.dispatcherCustody ?? previous.dispatcherCustody, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certificateType: updates.certificateType ?? previous.certificateType, certMode: effectiveMode, domainId: id });
     if (!termination.ok) return res.status(400).json({ error: termination.error }); // lot 5
+    const custody = custodyDecision({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, tlsTerminationActive: previous.tlsTerminationActive, requested: updates.dispatcherCustody, stored: previous.dispatcherCustody });
+    if (!custody.ok) return res.status(400).json({ error: custody.error }); // Track 1 lot 2: no phantom custody
     const http01Clash = await masterSideConflict({ id, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certMode: effectiveMode, tlsTermination: updates.tlsTermination ?? previous.tlsTermination });
     if (http01Clash) return res.status(400).json({ error: http01Clash }); // lot C2: the Master side keeps the Dispatchers' HTTP-01 working
 
@@ -151,7 +154,7 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
         forceHttps: updates.forceHttps,
         disableLanOnly: updates.disableLanOnly,
         tlsTermination: updates.tlsTermination,
-        dispatcherCustody: updates.dispatcherCustody
+        dispatcherCustody: custody.custody
       } as Prisma.DomainUncheckedUpdateInput,
       include: {
         traefik: { select: { id: true, name: true } }

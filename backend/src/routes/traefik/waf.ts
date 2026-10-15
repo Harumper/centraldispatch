@@ -9,6 +9,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { UpdateWafSettingsSchema, UpdateWafExclusionsSchema } from '../../schemas/traefikEntryPoint.js';
 import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
 import { wafImageTarget } from '../../services/waf/wafImage.js';
+import { wafEnableRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 const router = Router();
 
@@ -132,6 +133,8 @@ router.patch('/instances/:id/waf/settings', operableInstance, requirePermission(
     if (instance.role !== 'DISPATCHER') {
       return res.status(400).json({ error: 'WAF settings can only be modified on DISPATCHER instances' });
     }
+    const wafConflict = wafEnabled === true ? await wafEnableRefusal(id) : null; // Track 1 lot 2
+    if (wafConflict) return res.status(409).json(wafConflict);
 
     const updated = await prisma.traefikInstance.update({
       where: { id },

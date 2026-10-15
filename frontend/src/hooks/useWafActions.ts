@@ -9,6 +9,8 @@ import type { AxiosError, AxiosResponse } from 'axios';
 interface WafActionErrorBody {
   error?: string;
   code?: string;
+  /** WAF_TERMINATION_CONFLICT: the domains terminating their TLS on this Dispatcher. */
+  domains?: string[];
 }
 
 /** Deploy/redeploy responses carry the route-flip outcome (backend 2d58021d). */
@@ -102,7 +104,9 @@ export function useWafActions(instanceId: string) {
       invalidate();
     },
     onError: (error: AxiosError<WafActionErrorBody>) => {
-      toast.error(error.response?.data?.error || t('containers:waf.settingsFailed'));
+      const body = error.response?.data;
+      if (body?.code === 'WAF_TERMINATION_CONFLICT') toast.error(t('containers:waf.terminationConflict', { domains: body.domains?.join(', ') }), { duration: 10_000 });
+      else toast.error(body?.error || t('containers:waf.settingsFailed'));
       invalidate();
     },
   });

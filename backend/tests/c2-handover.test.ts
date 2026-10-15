@@ -81,7 +81,7 @@ describe('lot C2 — back to the Master', () => {
     expect((await advanceHandovers(o.deps))[0].state).toBe('waiting-certificate');
     await acmeJson('traefik-master', ['lab.example.com', '*.lab.example.com']);
     expect((await advanceHandovers(o.deps))[0].state).toBe('switched');
-    expect([db.updates, o.calls]).toEqual([[{ id: 'd1', tlsTerminationActive: 'MASTER' }], ['regenerate:master', 'regenerate:disp']]);
+    expect([db.updates, o.calls]).toEqual([[{ id: 'd1', tlsTerminationActive: 'MASTER', dispatcherCustody: 'ISOLATED' }], ['regenerate:master', 'regenerate:disp']]); // Track 1 lot 2: custody reset on the switch back
   });
   it('files mode: held = CD\'s store (not the Master\'s acme.json)', async () => {
     db.domains = [domain('MASTER', 'DISPATCHER')]; db.settings = { masterTlsSource: 'CD_FILES' };

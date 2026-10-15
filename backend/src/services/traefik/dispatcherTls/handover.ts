@@ -58,7 +58,8 @@ async function toDispatcher(d: Row, deps: HandoverDeps): Promise<HandoverStep> {
 async function toMaster(d: Row, deps: HandoverDeps): Promise<HandoverStep> {
   const master = d.traefik?.parent ?? null;
   if (master && !(await masterHolds(d, master, await deps.filesMode()))) return { domain: d.name, to: 'MASTER', state: 'waiting-certificate', detail: `${master.containerName} has no certificate for every name yet` };
-  await prisma.domain.update({ where: { id: d.id }, data: { tlsTerminationActive: 'MASTER' } });
+  // Track 1 lot 2: back on the Master, the custody no longer has any effect — reset it (no phantom CENTRAL).
+  await prisma.domain.update({ where: { id: d.id }, data: { tlsTerminationActive: 'MASTER', dispatcherCustody: 'ISOLATED' } });
   if (master) await deps.regenerate(master.id); // the Master first: it terminates again
   if (d.traefik) await deps.regenerate(d.traefik.id);
   return { domain: d.name, to: 'MASTER', state: 'switched' };

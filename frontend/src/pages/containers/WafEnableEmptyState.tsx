@@ -26,8 +26,12 @@ export default function WafEnableEmptyState({ instanceId, onEnabled }: WafEnable
       toast.success(t('waf.enabledToast'));
       onEnabled();
     },
-    onError: (error: AxiosError<{ error?: string }>) =>
-      toast.error(error.response?.data?.error || t('waf.settingsFailed')),
+    onError: (error: AxiosError<{ error?: string; code?: string; domains?: string[] }>) => {
+      const body = error.response?.data;
+      // Track 1 lot 2: refused, never silently neutralized — name the domains to move first.
+      if (body?.code === 'WAF_TERMINATION_CONFLICT') toast.error(t('waf.terminationConflict', { domains: body.domains?.join(', ') }), { duration: 10_000 });
+      else toast.error(body?.error || t('waf.settingsFailed'));
+    },
   });
 
   return (

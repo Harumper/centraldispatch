@@ -147,7 +147,8 @@
     "detectHint": "Les attaques sont journalisées mais autorisées",
     "controlNetwork": "Réseau de contrôle",
     "backend": "Backend",
-    "proxiedToDispatcher": "Relayé vers le dispatcher"
+    "proxiedToDispatcher": "Relayé vers le dispatcher",
+    "terminationConflict": "Ces domaines terminent leur TLS sur ce Dispatcher : {{domains}}. Un WAF serait contourné par le passthrough — repassez d'abord leur terminaison au Master (domaine › Certificat › Terminaison)."
   },
   "danger": {
     "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",

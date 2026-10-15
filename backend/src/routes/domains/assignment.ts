@@ -8,6 +8,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { AssignDomainSchema } from '../../schemas/misc.js';
 import { scopedDomain } from '../../middleware/scopeGuards.js';
 import { scopedDomainAssign } from '../../middleware/scopeBodyGuards.js';
+import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 
 const router = Router();
 
@@ -34,8 +35,16 @@ router.patch('/:id/assign', scopedDomain, requirePermission('domains:write'), va
     // Get previous domain to check old traefik assignment
     const previousDomain = await prisma.domain.findUnique({
       where: { id },
-      select: { traefikId: true, name: true }
+      select: { traefikId: true, name: true, tlsTermination: true, dispatcherCustody: true, certificateType: true, certMode: true }
     });
+    if (!previousDomain) return res.status(404).json({ error: 'Domain not found' });
+
+    // Track 1 lot 2: a domain whose TLS ends on its Dispatcher must stay eligible on the target —
+    // the same check as the domain update, never a silent fallback to the Master by the generator.
+    const termination = await validateTermination({ ...previousDomain, traefikId: traefikId ?? null, domainId: id });
+    if (!termination.ok) {
+      return res.status(400).json({ error: `Reassigning would break this domain's TLS termination: ${termination.error}`, code: 'TERMINATION_INVALID_AFTER_ASSIGN' });
+    }
 
     // Validate: If assigning to a Dispatcher with a parent (internal dispatcher),
     // the domain should not already be assigned to the parent Master
