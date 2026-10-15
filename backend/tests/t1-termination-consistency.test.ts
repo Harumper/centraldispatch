@@ -99,8 +99,13 @@ describe('custody without a Dispatcher termination → refused, never stored', (
   });
   it('back to the Master (handover done) → stored ISOLATED, not the stale CENTRAL', async () => {
     state.domain = { ...state.domain, tlsTermination: 'DISPATCHER', dispatcherCustody: 'CENTRAL' };
-    await request(app).put('/domains/d1').send({ tlsTermination: 'MASTER' }).expect(200);
-    expect(domainUpdate.mock.calls[0][0].data.dispatcherCustody).toBe('ISOLATED');
+    // A termination change schedules the handover pass (2 s timer + dynamic import): faked and purged here, so it
+    // never runs after this file — in an in-band run (CI) its late import() crashed the whole Jest process.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask', 'Date', 'hrtime', 'performance'] });
+    try {
+      await request(app).put('/domains/d1').send({ tlsTermination: 'MASTER' }).expect(200);
+      expect(domainUpdate.mock.calls[0][0].data.dispatcherCustody).toBe('ISOLATED');
+    } finally { jest.clearAllTimers(); jest.useRealTimers(); }
   });
   it('custodyDecision keeps the custody while the Dispatcher still terminates (handover back pending)', () => {
     expect(custodyDecision({ tlsTermination: 'MASTER', tlsTerminationActive: 'DISPATCHER', requested: undefined, stored: 'CENTRAL' })).toEqual({ ok: true, custody: 'CENTRAL' });

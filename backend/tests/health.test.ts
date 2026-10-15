@@ -2,7 +2,7 @@
  * Health endpoint test — the only route that works without a database.
  * Tests that the Express app boots and responds correctly.
  */
-import { describe, it, expect, beforeAll, jest } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import request from 'supertest';
 
 // Env must be set before `src/index.js` is imported (it reads env at load time).
@@ -36,14 +36,30 @@ jest.unstable_mockModule('../src/services/middlewareService.js', () => ({
 jest.unstable_mockModule('../src/services/dns/forwardersSync.js', () => ({
   initForwardersSync: async () => {},
 }));
+// The background start-up tasks too: against the dev container they would reach the real Docker socket
+// (cert-manager provisioning), and they used to outlive this file — their late import() failed the NEXT
+// test file in an in-band run (CI). Every export their other importers use is stubbed.
+jest.unstable_mockModule('../src/services/certManager/masterJobs.js', () => ({
+  failInterruptedApiJobs: async () => 0, importSummary: async () => ({}), requestApiJob: async () => ({}),
+}));
+jest.unstable_mockModule('../src/services/certManager/certManagerBootstrap.js', () => ({
+  bootstrapCertManager: async () => ({}), writeTlsSourceMarker: async () => {},
+}));
+jest.unstable_mockModule('../src/services/traefik/errorPagesBootstrap.js', () => ({
+  reconcileErrorPagesOnStart: async () => ({ masters: 0, rewritten: [] }),
+}));
 
 describe('GET /api/health', () => {
   let app: unknown;
+  let startupSettled: Promise<void> = Promise.resolve();
 
   beforeAll(async () => {
     const mod = await import('../src/index.js');
     app = mod.default;
+    startupSettled = mod.startupSettled;
   });
+  // Nothing of the start-up may run after this file (bounded: a start-up step that throws never settles it).
+  afterAll(async () => { await Promise.race([startupSettled, new Promise((r) => setTimeout(r, 15_000))]); }, 20_000);
 
   it('returns 200 with status ok — and neither version nor auth mode (S2: public endpoint, reconnaissance data)', async () => {
     const res = await request(app as never).get('/api/health');

@@ -216,6 +216,11 @@ app.use(errorHandler);
 // Start Server
 // ===========================================
 
+/** Settles once the start-up sequence and its background tasks are done — the in-band test runner awaits it,
+ * so no start-up import runs after the test file that booted the app (they used to fail the NEXT file). */
+let markStartupSettled: () => void = () => {};
+export const startupSettled = new Promise<void>((resolve) => { markStartupSettled = resolve; });
+
 app.listen(Number(PORT), '0.0.0.0', async () => {
   const authMode = process.env.KEYCLOAK_ENABLED === 'true'
     ? 'Keycloak SSO'
@@ -248,15 +253,15 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   await initScheduler();
 
   // Lot UI-2b: a Master switch / import left running by the last stop is failed, never silently resumed
-  void import('./services/certManager/masterJobs.js').then(({ failInterruptedApiJobs }) => failInterruptedApiJobs())
+  const masterJobsCheck = import('./services/certManager/masterJobs.js').then(({ failInterruptedApiJobs }) => failInterruptedApiJobs())
     .catch((error) => console.error('[MasterSwitch] Start-up check not run:', (error as Error).message));
 
   // Lot CM: the cert-manager container (cd-certs, the certificate engine) — ensured, never replaced destructively
-  void import('./services/certManager/certManagerBootstrap.js').then(({ bootstrapCertManager }) => bootstrapCertManager())
+  const certManagerBootstrap = import('./services/certManager/certManagerBootstrap.js').then(({ bootstrapCertManager }) => bootstrapCertManager())
     .catch((error) => console.error('[CertManager] Start-up provisioning not run:', (error as Error).message));
 
   // Branded error pages on every deployed Master + its dispatchers — no manual edge redeploy (errorPagesBootstrap.ts)
-  void Promise.all([import('./services/traefik/errorPagesBootstrap.js'), import('./services/traefikService.js')])
+  const errorPagesReconcile = Promise.all([import('./services/traefik/errorPagesBootstrap.js'), import('./services/traefikService.js')])
     .then(([{ reconcileErrorPagesOnStart }, { default: traefik }]) => reconcileErrorPagesOnStart({ build: (id) => traefik.buildConfigs(id), generate: (id) => traefik.generateConfig(id) }))
     .catch((error) => console.error('[ErrorPages] Start-up reconcile not run:', (error as Error).message)); // never an unhandled rejection
 
@@ -272,6 +277,8 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
   } catch (error) {
     console.error('Failed to seed middleware presets:', error);
   }
+  // Background start-up tasks keep running on their own; this only tells a waiting test they are done.
+  void Promise.allSettled([masterJobsCheck, certManagerBootstrap, errorPagesReconcile]).then(() => markStartupSettled());
 });
 
 export default app;

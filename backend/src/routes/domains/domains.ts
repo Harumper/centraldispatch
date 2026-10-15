@@ -180,7 +180,7 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     }
     // Lot C2: a termination change is a handover — started now (the Dispatcher prepared / recreated, then the flip)
     if (updates.tlsTermination !== undefined && updates.tlsTermination !== previous.tlsTermination) {
-      setTimeout(() => { void import('../../services/traefik/dispatcherTls/handover.js').then((h) => h.advanceHandovers()); }, 2_000).unref?.();
+      setTimeout(() => { import('../../services/traefik/dispatcherTls/handover.js').then((h) => h.advanceHandovers()).catch((e: Error) => console.error('[Domain Update] Handover start failed:', e.message)); }, 2_000).unref?.();
     }
     // Also update old traefik if assignment changed
     if (previous?.traefikId && previous.traefikId !== domain.traefikId) {
