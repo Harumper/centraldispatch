@@ -78,7 +78,7 @@ Anything marked *roadmap* is not wired yet. Traefik's ACME engine (lego) support
 - **Shared Backends** -- Define servers once, attach to multiple services with different ports
 - **DynHost** -- Automatic dynamic DNS updates for home/dynamic IP setups
 - **Docker Native** -- Deploy and manage Traefik containers from the UI
-- **WAF** -- Optional ModSecurity/OWASP CRS integration per instance
+- **WAF** -- Optional ModSecurity/OWASP CRS container per dispatcher (behind a Master): it filters every domain of that dispatcher, exclusions by path prefix; image pinned by digest, updated from the WAF page
 - **Notifications** -- Email, Discord, Signal alerts for service health, certificate expiry, updates
 - **Authentication** -- local accounts (email + password) and/or Keycloak SSO, plus a break-glass emergency account
 - **RBAC** -- Role-based access control (Admin, Operator, Viewer)

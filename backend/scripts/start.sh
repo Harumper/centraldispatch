@@ -12,7 +12,6 @@ echo "=== Starting Traefik Manager Backend ==="
 
 # Create required directories
 echo "Creating required directories..."
-mkdir -p /app/coraza-instances
 mkdir -p /app/traefik-instances
 
 # Wait for database to be ready

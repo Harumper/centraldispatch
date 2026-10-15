@@ -16,6 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Multi-provider DNS credentials (OVH + Cloudflare): per-provider ACME injection and resolvers, hub delegation or per-domain direct issuance
 - Live operational canvas (states, container stats, Traefik flow metrics, draggable windows with leader lines), real-time topology events over SSE
 
+### Fixed
+- **WAF updates were impossible**: the image is now the upstream OWASP CRS image pinned by digest (no floating tag, no custom build); the WAF page shows the CRS / ModSecurity versions and its Update action recreates the container on the pinned image (pull first — a failed pull never removes the running WAF). The CI no longer runs a `docker restart` that changed nothing
+- **No silent neutralizations**: enabling a WAF on a dispatcher that terminates domains itself, reassigning a dispatcher-terminated domain to an ineligible instance, or a CENTRAL custody without a dispatcher termination are now refused (a data migration cleans up existing inconsistent rows)
+- **An unreachable host is not a certificate problem**: the certificate sweep records `UNREACHABLE` apart from TLS errors, the dashboard counts it separately with its cause, and an outage never sends certificate alerts
+- **TLS transit view**: a backend no public CA can name (IP, single label, local suffix) is shown as unverifiable, never verified; "verified" now says it means the public roots, deduced from the configuration. The skip-verification checkbox is only offered for https backends
+
 ---
 
 ## [2.1.0] - 2026-04-13
