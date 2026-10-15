@@ -10,7 +10,7 @@ import type { AxiosError } from 'axios';
 import LoadBalancerFields from './LoadBalancerFields';
 import UnverifiedHttpsWarning from '../../components/UnverifiedHttpsWarning';
 import { useServiceForm } from '../../hooks/useServiceForm';
-import { defaultValues, deriveServiceType, fromService, isHealthCheckEnabled, toUpdatePayload } from '../../lib/serviceFormModel';
+import { defaultValues, hasHttpsBackend, deriveServiceType, fromService, isHealthCheckEnabled, toUpdatePayload } from '../../lib/serviceFormModel';
 import { BTN_PRIMARY } from '../../lib/ui';
 
 interface GeneralSectionProps {
@@ -114,15 +114,17 @@ export default function GeneralSection({ service, onRefresh }: GeneralSectionPro
                 <label className="text-sm text-content-secondary mb-1 block">{t('services:general.description')}</label>
                 <input type="text" value={form.description} onChange={e => setService({ description: e.target.value })} className={inputClass} />
               </div>
-              <label className="col-span-2 flex items-start gap-3 p-3 bg-surface-tertiary/40 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
+              {/* Track 1 lot 4: only for https backends — still shown while checked, so a stale value can be cleared. */}
+              {(hasHttpsBackend(form) || form.insecureSkipVerify) && <label className="col-span-2 flex items-start gap-3 p-3 bg-surface-tertiary/40 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
                 <input type="checkbox" checked={form.insecureSkipVerify}
                   onChange={e => setService({ insecureSkipVerify: e.target.checked })}
                   className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500" />
                 <div className="flex-1">
                   <span className="text-sm text-content-primary font-medium">{t('services:general.skipTlsVerify')}</span>
                   <p className="text-xs text-content-muted mt-0.5">{t('services:general.skipTlsVerifyHelp')}</p>
+                  {!hasHttpsBackend(form) && <p className="text-xs text-warning mt-1">{t('services:general.skipTlsVerifyNoEffect')}</p>}
                 </div>
-              </label>
+              </label>}
             </div>
           </div>
 

@@ -439,23 +439,23 @@
     },
     "agent": "certificate agent",
     "states": {
-      "verified": "encrypted, verified",
+      "verified": "encrypted, verified (public roots)",
       "unverified": "encrypted, not verified",
-      "unverifiable": "verification likely failing",
+      "unverifiable": "encrypted, unverifiable",
       "clear": "clear text",
       "passthrough": "passthrough",
       "tunnel": "VPN tunnel"
     },
     "legend": {
-      "verified": "Encrypted and verified: a public chain valid for that name.",
+      "verified": "Encrypted, verification requested against the public roots for this name (deduced from the configuration, not probed: Traefik refuses the connection if the chain is not valid).",
       "unverified": "Encrypted but NOT verified (insecureSkipVerify): the axis B hole.",
-      "unverifiable": "Encrypted, verification requested but toward an IP: no public chain names it, likely failing.",
+      "unverifiable": "Encrypted, verification requested but towards a host no public authority can certify (IP, single label, local suffix such as .lan or .local): likely fails.",
       "clear": "Clear text (HTTP, or the internal Docker network after termination).",
       "passthrough": "Passthrough: encrypted, not terminated at this node (SNI).",
       "tunnel": "VPN tunnel: encrypted by the network, even over HTTP.",
       "gap": "Ringed: a hop to prioritise for axis B."
     },
-    "limit": "« Verified » means a public chain valid for that name. A local-network IP backend with a self-signed certificate can only be unverified or failing today: what axis B will fix.",
+    "limit": "“Verified” means verification against the public roots, deduced from the configuration — no probe has observed it. A backend addressed by IP, a single label or a local suffix cannot be verified that way: with a self-signed certificate it can only be unverified or fail today. This is what axis B will fix (verification by name and private CA).",
     "notes": {
       "internalNetwork": "internal Docker network",
       "viaTunnel": "through the VPN tunnel",

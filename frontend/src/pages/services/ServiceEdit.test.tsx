@@ -70,7 +70,9 @@ describe('General tab', () => {
   });
 
   it('PUTs identity + monitoring + LB settings with the derived type, never the health check', async () => {
-    renderWith(<GeneralSection service={service} onRefresh={() => {}} />);
+    // https junction: the skip-verify checkbox is only offered for https backends (Track 1 lot 4).
+    const httpsService = { ...service, backends: [{ ...service.backends![0], protocol: 'https' }] } as unknown as Service;
+    renderWith(<GeneralSection service={httpsService} onRefresh={() => {}} />);
     await edit();
     const name = screen.getByDisplayValue('alpha');
     setValue(name, 'alpha-2');
@@ -87,6 +89,17 @@ describe('General tab', () => {
       loadBalancer: false, lbStrategy: 'ROUND_ROBIN', lbStickySessions: false, lbCookieName: null,
       lbPassHostHeader: true, insecureSkipVerify: true,
     });
+  });
+
+  it('Track 1 lot 4: no skip-verify checkbox on an http backend (no effect); still shown while checked, flagged without effect', async () => {
+    const { unmount } = renderWith(<GeneralSection service={service} onRefresh={() => {}} />);
+    await edit();
+    expect(screen.queryByRole('checkbox', { name: /services:general.skipTlsVerify/ })).toBeNull();
+    unmount();
+    renderWith(<GeneralSection service={{ ...service, insecureSkipVerify: true } as unknown as Service} onRefresh={() => {}} />);
+    await edit();
+    expect(screen.getByRole('checkbox', { name: /services:general.skipTlsVerify/ })).toBeChecked();
+    expect(screen.getByText('services:general.skipTlsVerifyNoEffect')).toBeInTheDocument();
   });
 
   it('hides the monitoring endpoint for TCP and refuses an invalid name before calling the API', async () => {

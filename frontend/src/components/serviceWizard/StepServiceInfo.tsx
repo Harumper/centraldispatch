@@ -5,7 +5,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import { emptyBackendRow } from '../../lib/serviceFormModel';
+import { emptyBackendRow, hasHttpsBackend } from '../../lib/serviceFormModel';
 import UnverifiedHttpsWarning from '../UnverifiedHttpsWarning';
 import type { ServiceValues, BackendRow } from '../../lib/serviceFormModel';
 import { LOAD_BALANCER_STRATEGIES, LOAD_BALANCER_STRATEGY_LABELS, type LoadBalancerStrategy } from '../../types/models';
@@ -214,7 +214,8 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
         </div>
       )}
 
-      <label className="flex items-start gap-3 p-3 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
+      {/* Track 1 lot 4: only for https backends — still shown while checked, so a stale value can be cleared. */}
+      {(hasHttpsBackend(service) || service.insecureSkipVerify) && <label className="flex items-start gap-3 p-3 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
         <input
           type="checkbox"
           checked={service.insecureSkipVerify}
@@ -224,8 +225,9 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
         <div className="flex-1">
           <span className="text-sm text-content-primary font-medium">{t('services:general.skipTlsVerify')}</span>
           <p className="text-xs text-content-muted mt-0.5">{t('services:general.skipTlsVerifyHelp')}</p>
+          {!hasHttpsBackend(service) && <p className="text-xs text-warning mt-1">{t('services:general.skipTlsVerifyNoEffect')}</p>}
         </div>
-      </label>
+      </label>}
       <UnverifiedHttpsWarning service={service} />
     </div>
   );

@@ -49,6 +49,7 @@
     "typeDerivedHelp": "Derived from the service's first route.",
     "skipTlsVerify": "Skip backend certificate verification (encrypted, identity not verified)",
     "skipTlsVerifyHelp": "Traffic to the backend stays ENCRYPTED (HTTPS), but the certificate identity is NOT verified. Use it for a self-signed backend or one addressed by IP on the LAN (Proxmox, iDRAC, IPMI, …).",
+    "skipTlsVerifyNoEffect": "No effect: no backend is https. Uncheck it.",
     "loadBalancer": "Load balancer",
     "lbStrategy": "Strategy",
     "lbCookieName": "Cookie name (sticky)",

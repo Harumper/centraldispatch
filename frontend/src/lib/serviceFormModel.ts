@@ -81,6 +81,10 @@ export interface ServiceFormValues {
 export const hasUnverifiedHttpsBackend = (service: Pick<ServiceValues, 'backends' | 'insecureSkipVerify'>): boolean =>
   !service.insecureSkipVerify && service.backends.some(b => b.protocol === 'https');
 
+/** Track 1 lot 4: insecureSkipVerify only acts on https backend rows — the checkbox is offered for those. */
+export const hasHttpsBackend = (service: Pick<ServiceValues, 'backends'>): boolean =>
+  service.backends.some(b => b.protocol === 'https');
+
 export const emptyBackendRow = (): BackendRow => ({ backendId: null, host: '', port: 80, protocol: 'http', weight: 1 });
 
 /** Single Traefik health-check fallback set, aligned with the generator's own defaults (httpRouteHelpers). */

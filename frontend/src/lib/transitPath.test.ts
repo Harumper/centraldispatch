@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Vue transit TLS, lot T1 — the pure path: every case the generated config produces today (V-maintenant). */
 import { describe, it, expect } from 'vitest';
-import { transitPath, axisBGaps, type TransitDomain, type TransitInstance, type TransitService, type CertInfo } from './transitPath';
+import { transitPath, axisBGaps, noPublicName, type TransitDomain, type TransitInstance, type TransitService, type CertInfo } from './transitPath';
 import type { Domain, Service, TraefikInstance } from '../types/models';
 
 const master: TransitInstance = { id: 'm', name: 'master', parentId: null };
@@ -82,6 +82,17 @@ describe('transitPath — the last hop (edge → backend)', () => {
   it('https without the flag on an IP: 🔒❓ unverifiable — verified against the system roots, no public chain names an IP: likely fails (axis B)', () => {
     expect(last(service({ backends: [backend('10.0.0.5', 'https')] }))).toEqual({ state: 'unverifiable', notes: [] });
     expect(last(service({ backends: [backend('fd00::5', 'https')] })).state).toBe('unverifiable');
+  });
+  it('Track 1 lot 4: a host no public chain can name is 🔒❓, never 🔒✔ — single label, Docker name, private suffix', () => {
+    for (const host of ['nas', 'proxmox', 'app-backend', 'nas.lan', 'printer.local', 'pve.home.arpa', 'db.internal', 'svc.corp', 'nas.lan.']) {
+      expect(last(service({ backends: [backend(host, 'https')] })).state).toBe('unverifiable');
+    }
+    // a public name stays « verified » (against the public roots, deduced from the config)
+    for (const host of ['nas.example.net', 'api.example.fr', 'lan.example.com', 'local-shop.fr']) {
+      expect(last(service({ backends: [backend(host, 'https')] })).state).toBe('verified');
+    }
+    expect(noPublicName('10.0.0.5')).toBe(true);
+    expect(noPublicName('backend.example.org')).toBe(false);
   });
   it('🔒❓ stays distinct from 🔒⚠: the flag wins (it is what Traefik does: no verification at all)', () => {
     expect(last(service({ insecureSkipVerify: true, backends: [backend('10.0.0.5', 'https')] })).state).toBe('unverified');

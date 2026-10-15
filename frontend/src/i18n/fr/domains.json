@@ -439,23 +439,23 @@
     },
     "agent": "agent de certificat",
     "states": {
-      "verified": "chiffré, vérifié",
+      "verified": "chiffré, vérifié (racines publiques)",
       "unverified": "chiffré, non vérifié",
-      "unverifiable": "vérification probablement en échec",
+      "unverifiable": "chiffré, non vérifiable",
       "clear": "en clair",
       "passthrough": "passthrough",
       "tunnel": "tunnel VPN"
     },
     "legend": {
-      "verified": "Chiffré et vérifié : chaîne publique valide pour ce nom.",
+      "verified": "Chiffré, vérification demandée contre les racines publiques pour ce nom (déduit de la configuration, non sondé : Traefik refuse la connexion si la chaîne n'est pas valide).",
       "unverified": "Chiffré mais NON vérifié (insecureSkipVerify) : le trou de l'axe B.",
-      "unverifiable": "Chiffré, vérification demandée mais vers une IP : aucune chaîne publique ne la nomme, échec probable.",
+      "unverifiable": "Chiffré, vérification demandée mais vers un hôte qu'aucune autorité publique ne peut certifier (IP, nom court, suffixe local comme .lan ou .local) : échec probable.",
       "clear": "En clair (HTTP, ou réseau Docker interne après terminaison).",
       "passthrough": "Passthrough : chiffré, non terminé à ce nœud (SNI).",
       "tunnel": "Tunnel VPN : chiffré par le réseau, même en HTTP.",
       "gap": "Cerclé : saut à prioriser pour l'axe B."
     },
-    "limit": "« Vérifié » signifie une chaîne publique valide pour ce nom. Un backend en IP de réseau local avec un certificat auto-signé ne peut être aujourd'hui que non vérifié ou en échec : c'est ce que l'axe B corrigera.",
+    "limit": "« Vérifié » signifie une vérification contre les racines publiques, déduite de la configuration — aucune sonde ne l'a constatée. Un backend en IP, en nom court ou en suffixe local ne peut pas être vérifié ainsi : avec un certificat auto-signé, il ne peut être aujourd'hui que non vérifié ou en échec. C'est ce que l'axe B corrigera (vérification par nom et CA privée).",
     "notes": {
       "internalNetwork": "réseau Docker interne",
       "viaTunnel": "par le tunnel VPN",

@@ -49,6 +49,7 @@
     "typeDerivedHelp": "Dérivé de la première route du service.",
     "skipTlsVerify": "Ignorer la vérification du certificat backend (chiffré, identité non vérifiée)",
     "skipTlsVerifyHelp": "Le trafic vers le backend reste CHIFFRÉ (HTTPS), mais l'identité du certificat n'est PAS vérifiée. À utiliser pour un backend à certificat auto-signé ou adressé par IP sur le LAN (Proxmox, iDRAC, IPMI, …).",
+    "skipTlsVerifyNoEffect": "Sans effet : aucun backend n'est en https. Décochez-la.",
     "loadBalancer": "Répartition de charge",
     "lbStrategy": "Stratégie",
     "lbCookieName": "Nom du cookie (sessions persistantes)",

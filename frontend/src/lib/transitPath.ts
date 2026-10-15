@@ -14,13 +14,16 @@
  *    Master relays only HTTP and the domain's :443 passthrough, so its TCP routes are not reachable from the
  *    Internet; an instance without a TCP_PASSTHROUGH entry point gets no TCP router at all (tcpUdpRouteGenerator.ts:67);
  *  - the endpoint: local network, or remote through the VPN (`meshNodeId`), with a cert agent (Pro) or not.
- * Honest about the limit: « verified » means a public chain valid for that name; a LAN IP backend with a
- * self-signed certificate can only be « unverified » (or fail) today — what axis B will fix.
+ * Honest about the limit: « verified » means verification against the PUBLIC roots is requested — deduced
+ * from the config, never probed (Traefik refuses the connection if the chain is not valid for that name). A
+ * host no public chain can name (IP, single label, private suffix) is « unverifiable », never 🔒✔; with a
+ * self-signed certificate it can only be « unverified » (or fail) today — what axis B will fix.
  */
 
 /**
- * 🔒✔ verified · 🔒⚠ unverified (insecureSkipVerify) · 🔒❓ unverifiable (verified, but the host is an IP: no
- * public chain names it — likely fails) · 🔓 clear · ⇢ passthrough · 🛡 tunnel (VPN).
+ * 🔒✔ verified (against the public roots) · 🔒⚠ unverified (insecureSkipVerify) · 🔒❓ unverifiable (verification
+ * requested, but no public chain can name the host: IP, single label, private suffix — fails) · 🔓 clear ·
+ * ⇢ passthrough · 🛡 tunnel (VPN).
  */
 export type SegmentState = 'verified' | 'unverified' | 'unverifiable' | 'clear' | 'passthrough' | 'tunnel';
 export type SegmentNote =
@@ -90,6 +93,16 @@ export interface CertInfo {
 const seg = (state: SegmentState, ...notes: SegmentNote[]): TransitSegment => ({ state, notes });
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 const isIpHost = (host: string) => IPV4.test(host) || host.includes(':') || host.startsWith('[');
+/** Special-use / private suffixes: no public CA issues for them (RFC 6761/6762/8375, de-facto LAN TLDs). */
+const PRIVATE_SUFFIX = /\.(local|lan|home|internal|intranet|private|corp|localdomain|localhost|home\.arpa|test|example|invalid)$/i;
+/**
+ * Track 1 lot 4 — a host no public chain can ever name: an IP, a single label (`nas`, a Docker container
+ * name), a private suffix. Verifying it against the public roots cannot succeed → « unverifiable », never 🔒✔.
+ */
+export const noPublicName = (host: string): boolean => {
+  const h = host.replace(/\.$/, '');
+  return isIpHost(h) || !h.includes('.') || PRIVATE_SUFFIX.test(h);
+};
 
 function masterCert(domain: TransitDomain, info: CertInfo): TransitCert {
   const source = info.masterTlsSource;
@@ -143,7 +156,7 @@ function backendSegment(j: TransitBackendJunction, service: TransitService): Tra
   if (j.protocol.toLowerCase() !== 'https') return vpn ? seg('tunnel') : seg('clear');
   const notes: SegmentNote[] = vpn ? ['viaTunnel'] : [];
   if (service.insecureSkipVerify) return seg('unverified', ...notes);
-  return seg(j.backend && isIpHost(j.backend.host) ? 'unverifiable' : 'verified', ...notes);
+  return seg(j.backend && noPublicName(j.backend.host) ? 'unverifiable' : 'verified', ...notes);
 }
 
 function httpPaths(domain: TransitDomain, service: TransitService, owner: TransitInstance, master: TransitInstance | null, info: CertInfo): TransitPath[] {
