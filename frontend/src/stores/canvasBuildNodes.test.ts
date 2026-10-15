@@ -17,7 +17,7 @@ const protectedDispatcher = {
   wafEnabled: true, wafContainerName: 'waf-alpha', wafMode: 'BLOCK', wafLevel: 'MEDIUM',
 } as unknown as TraefikInstance;
 const directDispatcher = { id: 'js', name: 'main', role: 'DISPATCHER', parentId: 'm', status: 'RUNNING' } as unknown as TraefikInstance;
-const domain = { id: 'd1', name: 'alpha.example.test', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp' } as unknown as Domain;
+const domain = { id: 'd1', name: 'alpha.example.test', syncStatus: 'OK', certificateType: 'LETSENCRYPT', traefikId: 'pp', wafEnabled: true } as unknown as Domain; // brique 4: its WAF is on (per domain)
 
 const typeOf = (edges: { id: string; type?: string }[], id: string) => edges.find(e => e.id === id)?.type;
 /** Default metrics: what the builder uses when no measured heights are injected (Lot 1). */
@@ -146,6 +146,24 @@ describe('C3 — WAF placement, global vs per-domain', () => {
     assertNoOverlap(detail.nodes as never);
     const wafEdges = (edges: typeof detail.edges) => edges.filter(e => e.id.includes('waf')).map(e => ({ id: e.id, type: e.type, stroke: (e.style as { stroke: string }).stroke, sh: e.sourceHandle, th: e.targetHandle }));
     expect(wafEdges(detail.edges)).toEqual(wafEdges(global.edges));
+  });
+});
+
+describe('brique 4 — the WAF is per domain on the canvas', () => {
+  const plain = { ...domain, id: 'd9', name: 'plain.example.test', wafEnabled: false } as unknown as Domain;
+  it('the view of a domain WITHOUT WAF draws its path direct: no WAF node, the master → dispatcher edge', async () => {
+    const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher], [domain, plain], [], null, 'd9', true);
+    expect(nodes.find(n => n.id === 'waf-pp')).toBeUndefined();
+    expect(edges.find(e => e.id === 'edge-t-m-pp')).toBeDefined();
+  });
+  it('the view of a domain WITH its WAF on keeps master → WAF → dispatcher', async () => {
+    const { nodes, edges } = await buildCanvasFromApi([master, protectedDispatcher], [domain, plain], [], null, 'd1', true);
+    expect(nodes.find(n => n.id === 'waf-pp')).toBeDefined();
+    expect(edges.find(e => e.id === 'edge-t-m-pp')).toBeUndefined();
+  });
+  it('the global view tells which domain crosses the WAF (wafEnabled on the domain card data)', async () => {
+    const { nodes } = await buildCanvasFromApi([master, protectedDispatcher], [domain, plain], [], null, 'global', true);
+    expect([nodes.find(n => n.id === 'domain-d1')!.data.wafEnabled, nodes.find(n => n.id === 'domain-d9')!.data.wafEnabled]).toEqual([true, false]);
   });
 });
 

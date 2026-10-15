@@ -15,6 +15,8 @@ interface DomainBlockData {
   name: string;
   /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists). */
   localZone?: boolean;
+  /** Brique 4: the WAF is per domain — this one is routed through its Dispatcher's WAF. */
+  wafEnabled?: boolean;
   certificateType: string;
   /** Lot 1 canvas: state already in the API payload. */
   certMode?: CertMode | null;
@@ -66,6 +68,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
             <span className="text-xs px-2 py-0.5 rounded badge-cat-purple">{t('canvas:node.localDns')}</span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
+          {data.wafEnabled && <span className="text-xs px-2 py-0.5 rounded badge-cat-amber" data-testid="domain-waf-badge">{t('canvas:node.waf')}</span>}{/* brique 4: this domain crosses its Dispatcher's WAF */}
           <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
           <NoRouteBadge routeCount={data.routeCount} />
         </div>

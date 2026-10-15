@@ -303,7 +303,7 @@ function buildGlobalView(
         localCheckStatus: domain.localCheckStatus ?? null, localCheckedAt: domain.localCheckedAt ?? null,
         certCheckStatus: domain.certCheckStatus ?? null, certNotAfter: domain.certNotAfter ?? null, certError: domain.certError ?? null,
         // UI-3a cert layer: where TLS ends (wish / now) and who holds the key — read by the layer, never probed
-        tlsTermination: domain.tlsTermination ?? null, tlsTerminationActive: domain.tlsTerminationActive ?? null, dispatcherCustody: domain.dispatcherCustody ?? null,
+        tlsTermination: domain.tlsTermination ?? null, tlsTerminationActive: domain.tlsTerminationActive ?? null, dispatcherCustody: domain.dispatcherCustody ?? null, wafEnabled: !!domain.wafEnabled, // brique 4
         routeCount: domain._count?.routes ?? domain.routes?.length ?? 0,
         serviceCount: linked.length, onlineCount, offlineCount: linked.length - onlineCount,
         // Domain popover: the Traefik series of this domain (same descriptor as its edge).
@@ -351,7 +351,7 @@ function buildDomainDetailView(
     nodes.push(instanceNode(t));
   });
 
-  addMasterOutputs(relevant, nodes, edges);
+  addMasterOutputs(domain.wafEnabled ? relevant : relevant.map((t) => ({ ...t, wafContainerName: null })), nodes, edges); // brique 4: a domain without WAF goes direct
 
   nodes.push({
     id: `domain-${domain.id}`, type: 'domainNode', position: { x: 0, y: 0 }, data: { ...domain, flow: domainFlow(domain, dispatcher, services) },

@@ -40,6 +40,8 @@ interface DomainNodeData {
   certError?: string | null;
   /** Split-DNS S2: resolved by the internal DNS (Technitium zone exists) — the single 'Local' criterion. */
   localZone?: boolean;
+  /** Brique 4: the WAF is per domain — this one is routed through its Dispatcher's WAF. */
+  wafEnabled?: boolean;
   certificateType: CertificateType;
   traefikId?: string | null;
   routes?: DomainNodeRoute[];
@@ -92,6 +94,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
             </span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
+          {data.wafEnabled && <span className="text-xs px-2 py-0.5 rounded badge-cat-amber" data-testid="domain-waf-badge">{t('canvas:node.waf')}</span>}{/* brique 4: this domain crosses its Dispatcher's WAF */}
           <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
           <NoRouteBadge routeCount={routeCount} />
         </div>

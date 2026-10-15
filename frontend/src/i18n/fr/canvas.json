@@ -145,7 +145,8 @@
     "tlsProbeFailed": "Sonde TLS échouée",
     "hostUnreachable": "Hôte injoignable",
     "hostUnreachableTitle": "L'hôte ne répond pas (DNS, connexion refusée ou délai dépassé) — une panne, pas un problème de certificat",
-    "externalEntrypoint": "Point d’entrée du trafic externe"
+    "externalEntrypoint": "Point d’entrée du trafic externe",
+    "waf": "WAF"
   },
   "silhouette": {
     "master": "Master",
