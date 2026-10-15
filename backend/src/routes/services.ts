@@ -3,6 +3,7 @@ import { Router } from 'express';
 import servicesRouter from './services/services.js';
 import crudRouter from './services/crud.js';
 import backendsRouter from './services/backends.js';
+import migrateOrphansRouter from './services/migrateOrphans.js';
 import healthCheckRouter from './services/healthCheck.js';
 
 const router = Router();
@@ -12,6 +13,7 @@ const router = Router();
 router.use('/', healthCheckRouter);
 router.use('/', servicesRouter);
 router.use('/', crudRouter);
+router.use('/', migrateOrphansRouter);
 router.use('/', backendsRouter);
 
 export default router;
