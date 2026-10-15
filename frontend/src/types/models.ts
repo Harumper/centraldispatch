@@ -287,6 +287,17 @@ export interface ServiceBackend {
   lastHealthCheck?: string | null;
   healthError?: string | null;
   service?: { id: string; name: string; type?: string };
+  /** Track 2 brique 2 — last TLS probe by CD (facts; null = never probed). */
+  tlsProbedAt?: string | null;
+  tlsProbeAttemptAt?: string | null;
+  tlsSpeaks?: boolean | null;
+  tlsChainValid?: boolean | null;
+  tlsAnswersClear?: boolean | null;
+  tlsProbeName?: string | null;
+  tlsIssuer?: string | null;
+  tlsNotAfter?: string | null;
+  tlsVerifyError?: string | null;
+  tlsProbeError?: string | null;
 }
 
 export interface Route {

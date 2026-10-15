@@ -84,6 +84,8 @@ lint:
 .unit-tests-base:
   stage: test
   image: node:${NODE_VERSION}-alpine
+  before_script:
+    - apk add --no-cache openssl # Track 2 brique 2: the backend TLS probe tests mint a throwaway CA + certificate
   services:
     - name: postgres:16-alpine
       alias: postgres

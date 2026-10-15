@@ -229,7 +229,12 @@
     "unknown": "posture inconnue",
     "noModel": "pas de modèle TLS",
     "detail": "{{domain}} → {{target}} : {{state}}",
-    "deduced": "Déduit de la configuration, non sondé. Clic : vue Transit du domaine.",
-    "wafBypassed": "WAF contourné"
+    "deduced": "Sondé = CD a testé le backend lui-même (chaîne valide pour le nom vérifié par Traefik) ; déduit = lu dans la configuration. Clic : vue Transit du domaine.",
+    "wafBypassed": "WAF contourné",
+    "probedOn": "sondé le {{date}}",
+    "deducedShort": "déduit de la config",
+    "probeStale": "sonde périmée du {{date}}, déduit de la config",
+    "lastAttemptFailed": "dernière sonde en échec : {{error}}",
+    "measuredTag": "sondé"
   }
 }

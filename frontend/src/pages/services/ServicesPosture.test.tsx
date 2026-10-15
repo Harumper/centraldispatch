@@ -12,6 +12,7 @@ const services = [
   { id: 's-clear', name: 'plain-app', status: 'ONLINE', tags: [], routes: [route], backends: [be('10.0.0.5', 'http')] },
   { id: 's-mixed', name: 'mixed-app', status: 'ONLINE', tags: [], routes: [route], backends: [be('a.example.net', 'https'), be('b.example.net', 'https'), be('10.0.0.6', 'https')] },
   { id: 's-ok', name: 'safe-app', status: 'ONLINE', tags: [], routes: [route], backends: [be('c.example.net', 'https')] },
+  { id: 's-probed', name: 'probed-app', status: 'ONLINE', tags: [], routes: [route], backends: [{ ...be('d.example.net', 'https'), tlsProbedAt: new Date().toISOString(), tlsSpeaks: true, tlsChainValid: true }] },
   { id: 's-none', name: 'lonely-app', status: 'UNKNOWN', tags: [], routes: [], backends: [be('10.0.0.8', 'http')] },
 ];
 const api = vi.hoisted(() => ({
@@ -57,12 +58,21 @@ describe('Services — TLS posture', () => {
     expect(postureOf('lonely-app')).toBeDisabled();
     expect(postureOf('mixed-app').title).toContain('services:posture.deduced'); // says it is deduced, not probed
   });
+  it('brique 2: a probed backend says « probed on <date> », a deduced one « deduced »', async () => {
+    renderPage();
+    await openGroups();
+    expect(postureOf('probed-app').dataset.measured).toBe('true');
+    expect(postureOf('probed-app')).toHaveTextContent('services:posture.measuredTag');
+    expect(postureOf('probed-app').title).toContain('services:posture.probedOn');
+    expect(postureOf('safe-app').dataset.measured).toBeUndefined();
+    expect(postureOf('safe-app').title).toContain('services:posture.deducedShort');
+  });
   it('the posture filter keeps only the services whose badge matches', async () => {
     renderPage();
     await openGroups();
     fireEvent.change(screen.getByTestId('posture-filter'), { target: { value: 'clear' } });
     expect(screen.getByText('plain-app')).toBeInTheDocument();
-    for (const n of ['mixed-app', 'safe-app', 'lonely-app']) expect(screen.queryByText(n)).toBeNull();
+    for (const n of ['mixed-app', 'safe-app', 'probed-app', 'lonely-app']) expect(screen.queryByText(n)).toBeNull();
     fireEvent.change(screen.getByTestId('posture-filter'), { target: { value: 'noRoute' } });
     fireEvent.click(await groupButton('No domain'));
     expect(screen.getByText('lonely-app')).toBeInTheDocument();

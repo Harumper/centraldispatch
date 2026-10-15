@@ -14,6 +14,7 @@ import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelp
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedBackendAttach } from '../../middleware/scopeBodyGuards.js';
 import { normalizeSkipVerify } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
+import { probeServiceJunctions, probeServiceInBackground } from '../../services/backendProbe/junctionProbe.js';
 
 const UpdateJunctionSchema = z.object({
   port: z.number().int().min(1).max(65535).optional(),
@@ -50,6 +51,7 @@ router.post('/:id/backends', scopedService, requirePermission('services:write'),
       });
 
       autoApplyForService(id).catch((err) => console.error('[Backend Add] Auto-apply failed:', err));
+      probeServiceInBackground(id); // Track 2 brique 2
       res.status(201).json(junction);
     } catch (error) {
       if ((error as { code?: string }).code === 'P2002') {
@@ -85,6 +87,7 @@ router.put('/:id/backends/:junctionId', scopedService, requirePermission('servic
       include: { backend: true }
     });
     await normalizeSkipVerify(id); // Track 1 lot 2-bis: the last https junction may have gone
+    probeServiceInBackground(id); // Track 2 brique 2: port / protocol changed — re-measure
 
     autoApplyForService(id).catch((err) => console.error('[Backend Update] Auto-apply failed:', err));
     res.json(junction);
@@ -129,6 +132,20 @@ router.delete('/:id/backends/:junctionId', scopedService, requirePermission('ser
   } catch (error) {
     console.error('Error deleting backend junction:', error);
     res.status(500).json({ error: 'Failed to delete backend' });
+  }
+});
+
+// Track 2 brique 2 — re-probe the TLS of every junction now (forced, bounded) and return the measured junctions.
+router.post('/:id/tls-probe', scopedService, requirePermission('services:write'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!(await prisma.service.findUnique({ where: { id }, select: { id: true } }))) return res.status(404).json({ error: 'Service not found' });
+    const probed = await probeServiceJunctions(id, { force: true });
+    const junctions = await prisma.serviceBackend.findMany({ where: { serviceId: id }, include: { backend: true } });
+    res.json({ probed, junctions });
+  } catch (error) {
+    console.error('Error probing backend TLS:', error);
+    res.status(500).json({ error: 'Failed to probe backend TLS' });
   }
 });
 

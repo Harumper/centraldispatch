@@ -4,10 +4,23 @@
  * no rule of its own). One entry per path (route × backend); the posture of a path is its LAST hop — the
  * edge→backend link (axis B: offloading 🔓 / bridging 🔒⚠ / verified 🔒✔ / unverifiable 🔒❓ / passthrough ⇢ /
  * VPN tunnel 🛡). The Master→Dispatcher hop on the internal Docker network is the same for every service; the
- * Transit view shows it. Deduced from the configuration — nothing is probed (brique 2).
+ * Transit view shows it. Deduced from the configuration, unless measured (below).
  * The head badge is the WEAKEST entry: security is the weakest link.
+ * Brique 2: where CD probed the backend (fresh result), the https-verified hop is MEASURED — the chain valid
+ * for the name Traefik verifies → verified, not valid (or no TLS) → unverifiable (Traefik refuses: fails
+ * closed). A failed probe never moves the badge (last result + its date; the outage is operational).
  */
-import { transitPath, type SegmentState, type TransitDomain, type TransitInstance, type TransitService } from './transitPath';
+import { transitPath, type SegmentState, type TransitBackendJunction, type TransitDomain, type TransitInstance, type TransitService } from './transitPath';
+
+/** A probe older than this falls back to the deduction (decision pending: freshness). */
+export const PROBE_FRESH_DAYS = 7;
+
+/** The probe facts the posture reads (backend: ServiceBackend.tls*). */
+export interface ProbedJunction extends TransitBackendJunction {
+  tlsProbedAt?: string | null; tlsProbeAttemptAt?: string | null; tlsProbeError?: string | null;
+  tlsSpeaks?: boolean | null; tlsChainValid?: boolean | null;
+}
+export type ProbedService = Omit<TransitService, 'backends'> & { backends?: ProbedJunction[] };
 
 /** Weakest first. `unverifiable` fails closed (Traefik refuses an unverifiable chain): broken rather than open. */
 export const POSTURE_ORDER: readonly SegmentState[] = ['clear', 'unverified', 'unverifiable', 'tunnel', 'passthrough', 'verified'];
@@ -24,6 +37,12 @@ export interface PostureEntry {
   state: SegmentState | null;
   reason?: string;
   wafBypassed: boolean;
+  /** Probe date when the state is MEASURED; absent = deduced from the configuration. */
+  measuredAt?: string;
+  /** The probe exists but is older than PROBE_FRESH_DAYS (the state is deduced again). */
+  staleProbeAt?: string;
+  /** The latest attempt reached nothing (the state keeps the last measure, or the deduction). */
+  lastAttemptError?: string;
 }
 
 export interface ServicePosture {
@@ -36,21 +55,34 @@ export interface ServicePosture {
 
 const rank = (s: SegmentState) => POSTURE_ORDER.indexOf(s);
 
-export function servicePosture(service: TransitService, domains: ReadonlyMap<string, TransitDomain>, instances: readonly TransitInstance[]): ServicePosture {
+/** Overlay the probe on a deduced last hop: only the https-verified case is changed by a measure. */
+export function measure(state: SegmentState, j: ProbedJunction | undefined, insecure: boolean, now: Date): Pick<PostureEntry, 'state' | 'measuredAt' | 'staleProbeAt' | 'lastAttemptError'> {
+  if (!j?.tlsProbedAt) return { state, ...(j?.tlsProbeError ? { lastAttemptError: j.tlsProbeError } : {}) };
+  const failedSince = j.tlsProbeError && j.tlsProbeAttemptAt && j.tlsProbeAttemptAt > j.tlsProbedAt ? { lastAttemptError: j.tlsProbeError } : {};
+  if (now.getTime() - new Date(j.tlsProbedAt).getTime() > PROBE_FRESH_DAYS * 86_400_000) return { state, staleProbeAt: j.tlsProbedAt, ...failedSince };
+  const https = j.protocol.toLowerCase() === 'https';
+  const measured = https && !insecure && (state === 'verified' || state === 'unverifiable')
+    ? (j.tlsSpeaks && j.tlsChainValid ? 'verified' : 'unverifiable')
+    : state;
+  return { state: measured, measuredAt: j.tlsProbedAt, ...failedSince };
+}
+
+export function servicePosture(service: ProbedService, domains: ReadonlyMap<string, TransitDomain>, instances: readonly TransitInstance[], now: Date = new Date()): ServicePosture {
   const routes = service.routes ?? [];
   if (routes.length === 0) return { head: 'noRoute', entries: [], wafBypassed: false };
   const entries: PostureEntry[] = [];
   for (const domainId of new Set(routes.map((r) => r.domainId))) {
     const domain = domains.get(domainId);
     if (!domain) continue; // a route to a domain the viewer cannot see: nothing to judge
-    const result = transitPath(domain, [service], instances, { masterTlsSource: null });
+    const result = transitPath(domain, [service as TransitService], instances, { masterTlsSource: null });
     if (result.reason) entries.push({ domainId, domainName: domain.name, target: service.name, routeType: 'HTTP', state: null, reason: result.reason, wafBypassed: false });
     for (const p of result.paths) {
       const last = p.segments[p.segments.length - 1];
-      entries.push({
-        domainId, domainName: domain.name, target: p.nodes[p.nodes.length - 1]?.name ?? service.name, routeType: p.routeType,
-        state: p.unsupported || !last ? null : last.state, reason: p.unsupported, wafBypassed: p.wafBypassed,
-      });
+      const end = p.nodes[p.nodes.length - 1];
+      const base = { domainId, domainName: domain.name, target: end?.name ?? service.name, routeType: p.routeType, reason: p.unsupported, wafBypassed: p.wafBypassed };
+      if (p.unsupported || !last) { entries.push({ ...base, state: null }); continue; }
+      const j = p.routeType === 'HTTP' ? service.backends?.find((b) => b.backendId === end?.id && end?.name.endsWith(`:${b.port}`)) : undefined;
+      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now) });
     }
   }
   const judged = entries.filter((e): e is PostureEntry & { state: SegmentState } => e.state !== null);

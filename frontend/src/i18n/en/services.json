@@ -229,7 +229,12 @@
     "unknown": "unknown posture",
     "noModel": "no TLS model",
     "detail": "{{domain}} → {{target}}: {{state}}",
-    "deduced": "Deduced from the configuration, not probed. Click: the domain's Transit view.",
-    "wafBypassed": "WAF bypassed"
+    "deduced": "Probed = CD tested the backend itself (chain valid for the name Traefik verifies); deduced = read from the configuration. Click: the domain's Transit view.",
+    "wafBypassed": "WAF bypassed",
+    "probedOn": "probed on {{date}}",
+    "deducedShort": "deduced from the config",
+    "probeStale": "stale probe from {{date}}, deduced from the config",
+    "lastAttemptFailed": "latest probe failed: {{error}}",
+    "measuredTag": "probed"
   }
 }

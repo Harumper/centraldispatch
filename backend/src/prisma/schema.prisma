@@ -490,6 +490,20 @@ model ServiceBackend {
   lastHealthCheck DateTime?
   healthError     String?
 
+  // Track 2 brique 2 — last TLS probe of host:port by CD (facts, point-in-time; null = never probed, hence
+  // nullable booleans). tlsProbedAt = when something last ANSWERED; a failed attempt only sets
+  // tlsProbeAttemptAt + tlsProbeError — the facts stay (a backend down is not a posture).
+  tlsProbedAt       DateTime?
+  tlsProbeAttemptAt DateTime?
+  tlsSpeaks         Boolean?
+  tlsChainValid     Boolean?
+  tlsAnswersClear   Boolean?
+  tlsProbeName      String?
+  tlsIssuer         String?
+  tlsNotAfter       DateTime?
+  tlsVerifyError    String?
+  tlsProbeError     String?
+
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 

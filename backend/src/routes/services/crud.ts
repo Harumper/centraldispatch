@@ -11,6 +11,7 @@ import { scopeFor } from '../../utils/scope.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedServiceBackends } from '../../middleware/scopeBodyGuards.js';
 import { skipVerifyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
+import { probeServiceInBackground } from '../../services/backendProbe/junctionProbe.js';
 
 /**
  * Auto-apply Traefik config for all instances using this service.
@@ -130,6 +131,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
       userId: req.session?.user?.id
     });
 
+    probeServiceInBackground(service.id); // Track 2 brique 2: measure what the backends present (async)
     res.status(201).json(service);
   } catch (error) {
     if ((error as { code?: string }).code === 'P2002') {
@@ -224,6 +226,7 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
       console.error('[Service Update] Auto-apply failed:', err);
     });
 
+    probeServiceInBackground(id); // Track 2 brique 2: re-measure after a save (async, debounced)
     res.json(service);
   } catch (error) {
     console.error('Error updating service:', error);

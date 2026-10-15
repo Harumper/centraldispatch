@@ -55,3 +55,30 @@ describe('servicePosture — the weakest wins, neutral when nothing can be judge
     expect(POSTURE_ORDER).toEqual(['clear', 'unverified', 'unverifiable', 'tunnel', 'passthrough', 'verified']);
   });
 });
+
+describe('servicePosture — brique 2: the probe MEASURES the https-verified hop (fresh), never moves on a failed probe', () => {
+  const NOW = new Date('2026-10-15T12:00:00Z');
+  const probed = (host: string, over: Record<string, unknown> = {}) => ({ ...be(host, 'https'), tlsProbedAt: '2026-10-14T10:00:00.000Z', tlsSpeaks: true, tlsChainValid: true, ...over });
+  const one = (b: ReturnType<typeof probed>, over: Partial<TransitService> = {}) => servicePosture(svc({ backends: [b], ...over }), domains(dom()), [master, disp], NOW).entries[0];
+
+  it('public name, chain valid → verified MEASURED (with the date); chain invalid → unverifiable measured (Traefik refuses)', () => {
+    expect(one(probed('app.example.net'))).toMatchObject({ state: 'verified', measuredAt: '2026-10-14T10:00:00.000Z' });
+    expect(one(probed('app.example.net', { tlsChainValid: false }))).toMatchObject({ state: 'unverifiable', measuredAt: expect.any(String) });
+    expect(one(probed('app.example.net', { tlsSpeaks: false, tlsChainValid: null }))).toMatchObject({ state: 'unverifiable' });
+  });
+  it('an IP backend whose certificate does name that IP → verified measured (the deduction said unverifiable)', () => {
+    expect(one(probed('10.0.0.5'))).toMatchObject({ state: 'verified', measuredAt: expect.any(String) });
+  });
+  it('no probe → deduced (no measuredAt); a stale probe → deduced again, flagged stale', () => {
+    expect(one({ ...be('app.example.net', 'https') } as ReturnType<typeof probed>).measuredAt).toBeUndefined();
+    expect(one(probed('10.0.0.5', { tlsProbedAt: '2026-09-01T00:00:00.000Z' }))).toMatchObject({ state: 'unverifiable', staleProbeAt: '2026-09-01T00:00:00.000Z' });
+  });
+  it('a failed latest probe keeps the last measure (no drop to « unreachable »), and says so', () => {
+    const e = one(probed('app.example.net', { tlsProbeAttemptAt: '2026-10-15T11:00:00.000Z', tlsProbeError: 'connect ECONNREFUSED' }));
+    expect(e).toMatchObject({ state: 'verified', measuredAt: '2026-10-14T10:00:00.000Z', lastAttemptError: 'connect ECONNREFUSED' });
+  });
+  it('a measure never upgrades what Traefik does not verify: skip-verify stays unverified, http stays clear', () => {
+    expect(one(probed('app.example.net'), { insecureSkipVerify: true }).state).toBe('unverified');
+    expect(one({ ...probed('app.example.net'), protocol: 'http' }).state).toBe('clear');
+  });
+});
