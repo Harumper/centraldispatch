@@ -17,7 +17,9 @@ import { stagingWhereProductionExpected } from '../../certSocle/directoryGuard.j
 import { brokerAvailable } from './termination.js';
 import { masterAnswersHttp01 } from './http01Guard.js';
 
-export interface TerminationInput { tlsTermination: string; dispatcherCustody: string; traefikId: string | null; certificateType: string; certMode: string; domainId?: string }
+export interface TerminatingInstance { role: string; parentId: string | null; wafEnabled: boolean }
+/** `instance`: judge against this (target) state of the serving instance instead of the stored one — Track 1 lot 2-bis. */
+export interface TerminationInput { tlsTermination: string; dispatcherCustody: string; traefikId: string | null; certificateType: string; certMode: string; domainId?: string; instance?: TerminatingInstance }
 export type TerminationCheck = { ok: true; warning?: string } | { ok: false; error: string };
 
 /**
@@ -35,9 +37,9 @@ async function selfPerHostDuringHandover(input: TerminationInput): Promise<boole
 
 export async function validateTermination(input: TerminationInput): Promise<TerminationCheck> {
   if (input.tlsTermination !== 'DISPATCHER') return { ok: true };
-  const instance = input.traefikId
+  const instance = input.instance ?? (input.traefikId
     ? await prisma.traefikInstance.findUnique({ where: { id: input.traefikId }, select: { role: true, parentId: true, wafEnabled: true } })
-    : null;
+    : null);
   if (!instance || instance.role !== 'DISPATCHER' || !instance.parentId) return { ok: false, error: 'Only a domain served by a Dispatcher behind a Master can terminate its TLS there' };
   if (instance.wafEnabled) return { ok: false, error: 'This Dispatcher is behind a WAF: a TLS passthrough would bypass it — keep the termination on the Master' };
   if (input.certificateType === 'NONE') return { ok: false, error: 'A domain without certificate cannot terminate its TLS on the Dispatcher' };

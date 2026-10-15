@@ -50,7 +50,8 @@
     "standaloneAdvanced": "Advanced: standalone dispatcher (no Master in front)",
     "standaloneWarning": "A standalone dispatcher publishes its own HTTP/HTTPS ports (it clashes with a Master on the same host), only gets certificates once you create its entry points, and has no WAF. In most cases a Master does the same job better.",
     "wafOnlyInternal": "The WAF protects the domains of a dispatcher placed behind a Master: it is available on internal dispatchers only.",
-    "portClash": "Port already published on this host by another instance: {{list}}. Pick free ports."
+    "portClash": "Port already published on this host by another instance: {{list}}. Pick free ports.",
+    "roleTerminationConflict": "This change would break the TLS termination of {{domains}} on this Dispatcher (a Dispatcher terminating TLS must stay behind a Master, without WAF). Move their termination back to the Master first (domain › Certificate › Termination)."
   },
   "details": "Instance Details",
   "deploy": "Deploy",

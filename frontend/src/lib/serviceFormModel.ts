@@ -219,7 +219,8 @@ export function toCreateServicePayload(v: ServiceFormValues): Record<string, unk
     lbStickySessions: s.lbStickySessions, lbCookieName: s.lbCookieName || null,
     lbHealthCheck: isHealthCheckEnabled(s.lbHealthPath), lbHealthPath: s.lbHealthPath || null,
     lbHealthInterval: s.lbHealthInterval, lbHealthTimeout: s.lbHealthTimeout,
-    lbPassHostHeader: s.lbPassHostHeader, insecureSkipVerify: s.insecureSkipVerify,
+    // Track 1 lot 2-bis: the server refuses an explicit skip-verify without an https backend — never send a dead one.
+    lbPassHostHeader: s.lbPassHostHeader, insecureSkipVerify: s.insecureSkipVerify && hasHttpsBackend(s),
     backends: toBackendEntries(s.backends),
   };
 }
@@ -264,7 +265,8 @@ export function toUpdatePayload(section: EditSection, s: ServiceValues): Record<
     tags: parseTags(s.tags),
     loadBalancer: s.loadBalancer, lbStrategy: s.lbStrategy, lbStickySessions: s.lbStickySessions,
     lbCookieName: s.lbCookieName || null,
-    lbPassHostHeader: s.lbPassHostHeader, insecureSkipVerify: s.insecureSkipVerify,
+    // Track 1 lot 2-bis: the server refuses an explicit skip-verify without an https backend — never send a dead one.
+    lbPassHostHeader: s.lbPassHostHeader, insecureSkipVerify: s.insecureSkipVerify && hasHttpsBackend(s),
   };
 }
 

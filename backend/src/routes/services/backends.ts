@@ -13,6 +13,7 @@ import { AttachBackendSchema } from '../../schemas/backend.js';
 import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedBackendAttach } from '../../middleware/scopeBodyGuards.js';
+import { normalizeSkipVerify } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 const UpdateJunctionSchema = z.object({
   port: z.number().int().min(1).max(65535).optional(),
@@ -83,6 +84,7 @@ router.put('/:id/backends/:junctionId', scopedService, requirePermission('servic
       data: { port, protocol, weight },
       include: { backend: true }
     });
+    await normalizeSkipVerify(id); // Track 1 lot 2-bis: the last https junction may have gone
 
     autoApplyForService(id).catch((err) => console.error('[Backend Update] Auto-apply failed:', err));
     res.json(junction);
@@ -120,6 +122,7 @@ router.delete('/:id/backends/:junctionId', scopedService, requirePermission('ser
       throw txError;
     }
 
+    await normalizeSkipVerify(id); // Track 1 lot 2-bis: the last https junction may have gone
     cleanupOrphanEphemeralBackends().catch((err) => console.error('[Backend Delete] Cleanup failed:', err));
     autoApplyForService(id).catch((err) => console.error('[Backend Delete] Auto-apply failed:', err));
     res.json({ success: true });

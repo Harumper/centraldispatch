@@ -3,21 +3,22 @@
  * neutralize quietly is now refused (or explicitly normalized) at the door:
  *  - enabling a WAF on a Dispatcher that terminates domains itself (settings route AND instance update);
  *  - reassigning a Dispatcher-terminated domain where it cannot terminate (validateTermination);
- *  - a CENTRAL custody with the termination on the Master (refused; never stored as a phantom).
+ *  - a CENTRAL custody with the termination on the Master (refused; never stored as a phantom);
+ *  - lot 2-bis: a role / parent change of a Dispatcher terminating domains (re-validated in the target state).
  */
-import { describe, it, expect, jest, beforeEach } from '@jest/globals';
+import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
 type Row = Record<string, any>;
 const pass = () => (_r: unknown, _s: unknown, next: () => void) => next();
-const state = { domain: {} as Row, instance: {} as Row, terminating: [] as Row[] };
+const state = { domain: {} as Row, instance: {} as Row, terminating: [] as Row[], wished: [] as Row[] };
 const domainUpdate = jest.fn(async (a: { where: { id: string }; data: Row }) => ({ ...state.domain, ...a.data, traefik: null }));
 const instanceUpdate = jest.fn(async (a: { data: Row }) => ({ ...state.instance, ...a.data }));
 const db = {
   domain: {
     findUnique: async () => state.domain,
-    findMany: async (a: { where?: { OR?: unknown } }) => (a?.where?.OR ? state.terminating : []),
+    findMany: async (a: { where?: { OR?: unknown; tlsTermination?: string } }) => (a?.where?.OR ? state.terminating : a?.where?.tlsTermination === 'DISPATCHER' ? state.wished : []),
     update: domainUpdate, count: async () => 0,
   },
   traefikInstance: { findUnique: async () => state.instance, update: instanceUpdate, findMany: async () => [] },
@@ -45,7 +46,7 @@ beforeEach(() => {
   domainUpdate.mockClear(); instanceUpdate.mockClear();
   state.domain = { id: 'd1', name: 'app.example.test', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', dispatcherCustody: 'ISOLATED' };
   state.instance = { id: 'disp', name: 'beta', role: 'DISPATCHER', parentId: 'master', wafEnabled: false, children: [], entryPoints: [] };
-  state.terminating = [];
+  state.terminating = []; state.wished = [];
 });
 
 describe('WAF enabled on a Dispatcher that terminates domains itself → refused, domains named', () => {
@@ -106,5 +107,32 @@ describe('custody without a Dispatcher termination → refused, never stored', (
     expect(custodyDecision({ tlsTermination: 'DISPATCHER', tlsTerminationActive: 'MASTER', requested: 'CENTRAL', stored: 'ISOLATED' })).toEqual({ ok: true, custody: 'CENTRAL' });
     expect(custodyDecision({ tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', requested: undefined, stored: 'CENTRAL' })).toEqual({ ok: true, custody: 'ISOLATED' });
     expect(custodyDecision({ tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', requested: 'CENTRAL', stored: 'ISOLATED' }).ok).toBe(false);
+  });
+});
+
+describe('lot 2-bis — role / parent change of a Dispatcher terminating domains → refused, domains named', () => {
+  const wished = (name: string) => ({ id: `id-${name}`, name, tlsTermination: 'DISPATCHER', dispatcherCustody: 'CENTRAL', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD' });
+  beforeEach(() => { process.env.EXP02_WILDCARD_ISSUER = '1'; });
+  afterEach(() => { delete process.env.EXP02_WILDCARD_ISSUER; });
+  it('detached from its Master (parentId → null) → 409 DISPATCHER_ROLE_TERMINATION_CONFLICT with each domain and its reason, nothing written', async () => {
+    state.wished = [wished('a.example.test'), wished('b.example.test')];
+    const r = await request(app).put('/traefik/instances/disp').send({ parentId: null }).expect(409);
+    expect(r.body.code).toBe('DISPATCHER_ROLE_TERMINATION_CONFLICT');
+    expect(r.body.domains.map((d: Row) => d.name)).toEqual(['a.example.test', 'b.example.test']);
+    expect(r.body.domains[0].reason).toMatch(/Dispatcher behind a Master/);
+    expect(instanceUpdate).not.toHaveBeenCalled();
+  });
+  it('turned into a Master → 409 too', async () => {
+    state.instance.parentId = null; state.instance.role = 'DISPATCHER';
+    state.wished = [wished('a.example.test')];
+    await request(app).put('/traefik/instances/disp').send({ role: 'MASTER' }).expect(409);
+    expect(instanceUpdate).not.toHaveBeenCalled();
+  });
+  it('no domain at the Dispatcher (all on the Master) → the change goes through; moving under another Master keeps them eligible', async () => {
+    await request(app).put('/traefik/instances/disp').send({ parentId: null }).expect(200);
+    expect(instanceUpdate).toHaveBeenCalledTimes(1);
+    state.wished = [wished('a.example.test')];
+    const { roleChangeRefusal } = await import('../src/services/traefik/dispatcherTls/consistencyGuards.js');
+    expect(await roleChangeRefusal('disp', { role: 'DISPATCHER', parentId: 'other-master', wafEnabled: false })).toBeNull();
   });
 });

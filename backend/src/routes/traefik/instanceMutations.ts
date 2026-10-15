@@ -14,7 +14,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../schemas/traefikInstance.js';
 import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
 import { defaultEntryPointRows, followedEntryPointPorts } from '../../services/traefik/portBindings.js';
-import { wafEnableRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
+import { wafEnableRefusal, roleChangeRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 const router = Router();
 
@@ -220,6 +220,11 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
         return res.status(parentError.status).json({ error: parentError.error });
       }
     }
+
+    // Track 1 lot 2-bis: a role / parent change re-validates the domains terminating here, in the TARGET state.
+    const roleTouched = (updates.role !== undefined && updates.role !== previous.role) || (updates.parentId !== undefined && updates.parentId !== previous.parentId);
+    const roleConflict = roleTouched ? await roleChangeRefusal(id, { role: updates.role ?? previous.role, parentId: updates.parentId !== undefined ? updates.parentId : previous.parentId, wafEnabled: updates.wafEnabled ?? previous.wafEnabled }) : null;
+    if (roleConflict) return res.status(409).json(roleConflict);
 
     // Port conflicts, only when something that changes the published ports is touched (legacy data never blocks a rename).
     if (['httpPort', 'httpsPort', 'dashboardPort', 'metricsPort', 'role', 'parentId'].some((k) => updates[k] !== undefined)) {

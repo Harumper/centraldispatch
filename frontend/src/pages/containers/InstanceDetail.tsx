@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { traefikApi, containerUpdatesApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import { getApiErrorMessage } from '../../lib/apiError';
+import { instanceConflictMessage } from '../../lib/instanceConflict';
 import useContainerMutations from './useContainerMutations';
 import useInstanceVersion from './useInstanceVersion';
 import { instanceToFormData, INITIAL_FORM_DATA } from './instanceFormTypes';
@@ -78,7 +79,10 @@ export default function InstanceDetail() {
       queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
       queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
     },
-    onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('containers:detail.updateFailedInstance'))),
+    onError: (e: unknown) => {
+      const conflict = instanceConflictMessage(e, t); // Track 1 lots 2 / 2-bis: named domains, longer toast
+      if (conflict) toast.error(conflict, { duration: 10_000 }); else toast.error(getApiErrorMessage(e, t('containers:detail.updateFailedInstance')));
+    },
   });
 
   const autoUpdateMutation = useMutation({

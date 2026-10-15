@@ -121,6 +121,15 @@ describe('edition — reconciled behaviour (lot 1c)', () => {
     expect(toUpdatePayload('general', fromService(full))).toMatchObject({ type: 'HTTP' });
   });
 
+  it('Track 1 lot 2-bis: a skip-verify is only sent with an https backend (the server refuses a dead one)', () => {
+    const base = fromService(full);
+    const http = { ...base, insecureSkipVerify: true, backends: base.backends.map((b) => ({ ...b, protocol: 'http' })) };
+    const https = { ...http, backends: [...http.backends, { ...http.backends[0], protocol: 'https' }] };
+    expect(toUpdatePayload('general', http)).toMatchObject({ insecureSkipVerify: false });
+    expect(toUpdatePayload('general', https)).toMatchObject({ insecureSkipVerify: true });
+    expect(toCreateServicePayload({ ...defaultValues(), service: { ...defaultValues().service, insecureSkipVerify: true } })).toMatchObject({ insecureSkipVerify: false });
+  });
+
   it('General PUT carries identity, monitoring and LB settings — never the health check (decision 1)', () => {
     const payload = toUpdatePayload('general', fromService(full));
     expect(payload).toEqual({

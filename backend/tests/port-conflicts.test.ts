@@ -14,6 +14,7 @@ const created: Array<Record<string, unknown>> = [];
 const epCreated: Array<Record<string, unknown>> = [];
 const db = {
   $transaction: async (ops: Array<Promise<unknown>>) => Promise.all(ops),
+  domain: { findMany: async () => [] }, // Track 1 lot 2-bis: the role/parent guard looks for Dispatcher-terminated domains (none here)
   traefikInstance: {
     findMany: async ({ where }: { where: { id?: { not: string } } }) => instances.filter(i => !where.id || i.id !== where.id.not),
     findUnique: async ({ where }: { where: { id: string } }) => { const i = instances.find(x => x.id === where.id); return i ? { ...i, children: i.children ?? [], parent: null } : null; },

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 import type { AxiosError } from 'axios';
 import { getApiErrorMessage } from '../../lib/apiError';
+import { instanceConflictMessage } from '../../lib/instanceConflict';
 
 interface DeployValidation {
   conflicts?: Array<{ host: string; path: string; routes: Array<{ name: string }> }>;
@@ -59,7 +60,10 @@ export default function useContainerMutations(onCloseModal: () => void) {
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => traefikApi.updateInstance(id, data),
     onSuccess: () => { toast.success(t('containers:toasts.updated')); invalidate(); onCloseModal(); },
-    onError: onErr(t('containers:toasts.updateFailed')),
+    onError: (error: ApiError) => {
+      const conflict = instanceConflictMessage(error, t); // Track 1 lots 2 / 2-bis: named domains, longer toast
+      if (conflict) toast.error(conflict, { duration: 10_000 }); else onErr(t('containers:toasts.updateFailed'))(error);
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => traefikApi.deleteInstance(id),

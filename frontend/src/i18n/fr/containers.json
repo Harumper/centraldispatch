@@ -50,7 +50,8 @@
     "standaloneAdvanced": "Avancé : dispatcher autonome (sans Master devant)",
     "standaloneWarning": "Un dispatcher autonome publie ses propres ports HTTP/HTTPS (conflit avec un Master sur le même hôte), n'obtient de certificats qu'après création de ses entry points, et n'a pas de WAF. Dans la plupart des cas, un Master fait mieux le même travail.",
     "wafOnlyInternal": "Le WAF protège les domaines d'un dispatcher placé derrière un Master : il n'est disponible que sur les dispatchers internes.",
-    "portClash": "Port déjà publié sur cet hôte par une autre instance : {{list}}. Choisissez des ports libres."
+    "portClash": "Port déjà publié sur cet hôte par une autre instance : {{list}}. Choisissez des ports libres.",
+    "roleTerminationConflict": "Ce changement casserait la terminaison TLS de {{domains}} sur ce Dispatcher (un Dispatcher qui termine le TLS doit rester derrière un Master, sans WAF). Repassez d'abord leur terminaison au Master (domaine › Certificat › Terminaison)."
   },
   "details": "Détails de l'instance",
   "deploy": "Déployer",

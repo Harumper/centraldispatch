@@ -10,6 +10,7 @@ import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelp
 import { scopeFor } from '../../utils/scope.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedServiceBackends } from '../../middleware/scopeBodyGuards.js';
+import { skipVerifyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 /**
  * Auto-apply Traefik config for all instances using this service.
@@ -78,6 +79,8 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
     if (normalizedBackends.length === 0) {
       return res.status(400).json({ error: 'No valid backend provided' });
     }
+    const skipVerify = skipVerifyDecision({ requested: insecureSkipVerify, stored: false, protocols: normalizedBackends.map((b) => b.protocol) }); // Track 1 lot 2-bis
+    if (!skipVerify.ok) { await cleanupOrphanEphemeralBackends(); return res.status(400).json({ error: skipVerify.error }); }
 
     const service = await prisma.service.create({
       data: {
@@ -101,7 +104,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
         lbHealthInterval: lbHealthInterval || '10s',
         lbHealthTimeout: lbHealthTimeout || '3s',
         lbPassHostHeader: lbPassHostHeader !== false,
-        insecureSkipVerify: insecureSkipVerify === true,
+        insecureSkipVerify: skipVerify.value,
         createdById: (await scopeFor(req))?.ownerId ?? null, // scoped creator: owns it until a route attaches it
         backends: {
           create: normalizedBackends.map((b) => ({
@@ -148,9 +151,14 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
       include: { backends: { include: { backend: true } } }
     });
 
+    if (!previous) return res.status(404).json({ error: 'Service not found' });
+    const normalizedBackends = updates.backends !== undefined ? await normalizeBackends(updates.backends) : null;
+    const protocols = (normalizedBackends ?? previous.backends).map((b) => b.protocol);
+    const skipVerify = skipVerifyDecision({ requested: updates.insecureSkipVerify, stored: previous.insecureSkipVerify, protocols }); // Track 1 lot 2-bis
+    if (!skipVerify.ok) { await cleanupOrphanEphemeralBackends(); return res.status(400).json({ error: skipVerify.error }); }
+
     // Handle backends update if provided — atomic delete + create
-    if (updates.backends !== undefined) {
-      const normalizedBackends = await normalizeBackends(updates.backends);
+    if (normalizedBackends) {
       await prisma.$transaction(async (tx) => {
         await tx.serviceBackend.deleteMany({ where: { serviceId: id } });
         if (normalizedBackends.length > 0) {
@@ -193,7 +201,7 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
         lbHealthInterval: updates.lbHealthInterval,
         lbHealthTimeout: updates.lbHealthTimeout,
         lbPassHostHeader: updates.lbPassHostHeader,
-        insecureSkipVerify: updates.insecureSkipVerify,
+        insecureSkipVerify: skipVerify.value,
       },
       include: {
         backends: { include: { backend: true } }
