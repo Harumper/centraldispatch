@@ -3,7 +3,6 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraefikInstance, InstanceVersionInfo } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
-import WafFormFields from './WafFormFields';
 import HostPortWarning from '../../components/HostPortWarning';
 import useHostPortConflicts from '../../hooks/useHostPortConflicts';
 
@@ -109,11 +108,8 @@ export default function ConfigSection({
             </div>
           )}
           {formData.role === 'MASTER' && <HostPortWarning conflicts={hostConflicts} />}
-          {/* C1/W2: only the WAF enable flag is written here (PATCH /waf/settings in
-              InstanceDetail.handleSubmit); mode/level are edited on /waf/:id. */}
-          {formData.role === 'DISPATCHER' && (
-            <WafFormFields formData={formData} setFormData={setFormData} instanceId={instance.id} />
-          )}
+          {/* Brique 4: the WAF is set per domain (domain › WAF tab) */}
+          {formData.role === 'DISPATCHER' && <p className="text-xs text-content-muted" data-testid="waf-note">{t('containers:form.wafPerDomain')}</p>}
           <InfoField label={t('containers:config.container')} value={instance.containerName} mono />
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onCancel} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>

@@ -44,6 +44,7 @@ jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({
 const dispatcher = {
   id: 'd1', name: 'beta', role: 'DISPATCHER', parentId: null, containerName: 'traefik-beta', wafEnabled: true,
   wafContainerName: 'waf-beta', wafMode: 'DETECT', wafLevel: 'LOW', wafPort: 8080, wafExclusions: [], entryPoints: [{ routingMode: 'HTTP', port: 80 }],
+  domains: [{ name: 'app.example.test', wafEnabled: true, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [] }], // brique 4
 };
 jest.unstable_mockModule('../src/config/database.js', () => ({
   default: {

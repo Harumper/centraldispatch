@@ -47,6 +47,6 @@ describe('WafOverview layout contract', () => {
     expect(instanceLinks.map(l => l.getAttribute('href'))).toEqual(['/containers/a', '/containers/b']); // dispatchers only, sorted by name
     expect(screen.getByRole('link', { name: /allo/ })).toHaveAttribute('href', '/waf/a'); // U1: name → WAF detail like the row
     expect(screen.queryByText('master')).toBeNull();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2); // per-row WAF toggle preserved
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0); // brique 4: no per-Dispatcher toggle — the WAF is set per domain
   });
 });

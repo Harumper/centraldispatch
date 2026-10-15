@@ -235,5 +235,8 @@
     "unknown": "Certificate not checked",
     "none": "No TLS",
     "open": "open the TLS transit"
+  },
+  "waf": {
+    "perDomain": "Set per domain"
   }
 }

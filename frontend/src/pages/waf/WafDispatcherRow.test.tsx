@@ -16,7 +16,7 @@ vi.mock('../../services/api', () => ({ traefikApi: new Proxy({}, { get: (_t, pro
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
-const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'MEDIUM', domains: [{ id: 'd1', name: 'beta.example.test' }] } as unknown as TraefikInstance;
+const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', wafEnabled: true, domains: [{ id: 'd1', name: 'beta.example.test', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH' }, { id: 'd2', name: 'blog.example.test', wafEnabled: false }] } as unknown as TraefikInstance;
 const running = { data: { status: 'RUNNING', routesTotal: 2 }, isLoading: false, isError: false } as unknown as UseQueryResult<WafStatusData>;
 
 function Location() { const l = useLocation(); return <div data-testid="loc">{l.pathname}</div>; }
@@ -45,26 +45,20 @@ describe('WafDispatcherRow (U1)', () => {
     expect(at()).toBe('/waf/i1');
   });
 
-  it('inline controls never navigate: mode/level selects, Undeploy (opens the confirm), instance icon (goes to /containers)', async () => {
-    const user = userEvent.setup();
+  it('brique 4: no Dispatcher toggle nor mode/level selects — the WAF count of its domains, each domain with its own mode · level', () => {
     renderRow(base, running);
-    const [mode, level] = screen.getAllByRole('combobox');
-    await user.selectOptions(mode, 'DETECT');
-    expect(at()).toBe('/waf');
-    await user.selectOptions(level, 'HIGH');
-    expect(at()).toBe('/waf');
-    expect(api.updateWafSettings).toHaveBeenCalledTimes(2);
-    await user.click(screen.getByRole('button', { name: /actionUndeploy/ }));
-    expect(at()).toBe('/waf');
-    expect(await screen.findByText('waf:overview.undeployConfirmTitle')).toBeInTheDocument(); // confirm dialog, not navigation
-    await user.click(screen.getByRole('link', { name: 'waf:overview.openInstance' }));
-    expect(at()).toBe('/containers/i1');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
+    expect(screen.getByTestId('waf-domain-count')).toHaveTextContent('1/2');
+    expect(screen.getByText('beta.example.test').parentElement).toHaveTextContent('waf:overview.modeBlock · HIGH');
+    expect(screen.getByText('blog.example.test').parentElement).not.toHaveTextContent('waf:overview.mode');
+    expect(screen.queryByRole('button', { name: /actionUndeploy/ })).toBeNull(); // the container goes with its last WAF domain
+    expect(api.updateWafSettings).not.toHaveBeenCalled();
   });
 
-  it('the WAF toggle records intent without navigating', async () => {
-    renderRow({ ...base, wafEnabled: false });
-    await userEvent.setup().click(screen.getByRole('checkbox'));
-    expect(at()).toBe('/waf');
-    expect(api.updateWafSettings).toHaveBeenCalledWith('i1', { wafEnabled: true });
+  it('the instance icon still goes to /containers without opening the row', async () => {
+    renderRow(base, running);
+    await userEvent.setup().click(screen.getByRole('link', { name: 'waf:overview.openInstance' }));
+    expect(at()).toBe('/containers/i1');
   });
 });

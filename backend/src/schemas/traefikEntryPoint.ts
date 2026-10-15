@@ -77,3 +77,11 @@ const WafExclusionSchema = z.object({
 export const UpdateWafExclusionsSchema = z.object({
   exclusions: z.array(WafExclusionSchema).max(256),
 }).strict();
+
+// Brique 4 — a domain's WAF (PUT /domains/:id/waf): the same exclusion format, now per domain.
+export const UpdateDomainWafSchema = z.object({
+  wafEnabled: z.boolean().optional(),
+  wafMode: z.enum(['BLOCK', 'DETECT']).optional(),
+  wafLevel: z.enum(['LOW', 'MEDIUM', 'HIGH', 'PARANOID']).optional(),
+  wafExclusions: z.array(WafExclusionSchema).max(256).optional(),
+}).strict();

@@ -9,6 +9,8 @@ import { AssignDomainSchema } from '../../schemas/misc.js';
 import { scopedDomain } from '../../middleware/scopeGuards.js';
 import { scopedDomainAssign } from '../../middleware/scopeBodyGuards.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
+import { wafEnableRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
+import { reconcileDispatcherWaf } from '../../services/waf/domainWaf.js';
 
 const router = Router();
 
@@ -35,7 +37,7 @@ router.patch('/:id/assign', scopedDomain, requirePermission('domains:write'), va
     // Get previous domain to check old traefik assignment
     const previousDomain = await prisma.domain.findUnique({
       where: { id },
-      select: { traefikId: true, name: true, tlsTermination: true, dispatcherCustody: true, certificateType: true, certMode: true }
+      select: { traefikId: true, name: true, tlsTermination: true, dispatcherCustody: true, certificateType: true, certMode: true, wafEnabled: true }
     });
     if (!previousDomain) return res.status(404).json({ error: 'Domain not found' });
 
@@ -88,6 +90,14 @@ router.patch('/:id/assign', scopedDomain, requirePermission('domains:write'), va
       }
     }
 
+    // Brique 4: a WAF domain keeps its WAF — only on an internal Dispatcher, never a silent loss of filtering.
+    if (previousDomain.wafEnabled && traefikId !== previousDomain.traefikId) {
+      const target = traefikId ? await prisma.traefikInstance.findUnique({ where: { id: traefikId }, select: { role: true, parentId: true, wafEnabled: true } }) : null;
+      if (!target || target.role !== 'DISPATCHER' || !target.parentId) return res.status(400).json({ error: 'This domain has its WAF on: it can only move to a Dispatcher behind a Master — turn its WAF off first', code: 'WAF_NEEDS_INTERNAL_DISPATCHER' });
+      const conflict = target.wafEnabled ? null : await wafEnableRefusal(traefikId);
+      if (conflict) return res.status(409).json(conflict);
+    }
+
     const domain = await prisma.domain.update({
       where: { id },
       data: { traefikId },
@@ -95,6 +105,11 @@ router.patch('/:id/assign', scopedDomain, requirePermission('domains:write'), va
         traefik: { select: { id: true, name: true } }
       }
     });
+
+    // Brique 4: the WAF containers follow — the old Dispatcher may lose its last WAF domain, the new one gain its first
+    if (previousDomain.wafEnabled && traefikId !== previousDomain.traefikId) {
+      for (const inst of [previousDomain.traefikId, traefikId]) if (inst) await reconcileDispatcherWaf(inst);
+    }
 
     await logAudit({
       action: AuditAction.UPDATE,

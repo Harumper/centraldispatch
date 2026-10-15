@@ -235,5 +235,8 @@
     "unknown": "Certificat non vérifié",
     "none": "Pas de TLS",
     "open": "ouvrir le transit TLS"
+  },
+  "waf": {
+    "perDomain": "Réglé par domaine"
   }
 }

@@ -7,7 +7,7 @@
  *  2. the generator refuses to write a config for an injectable value already
  *     stored (throws, nothing written) and neutralises control characters in
  *     the comment line;
- *  3. a legitimate exclusion generates exactly the same lines as before.
+ *  3. a legitimate exclusion generates exactly the expected lines — brique 4: chained to its domain's Host, then the path.
  */
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
@@ -25,8 +25,10 @@ const { UpdateWafExclusionsSchema } = await import('../src/schemas/traefikEntryP
 const { generateExclusionsConfig } = await import('../src/services/waf/wafConfigGenerator.js');
 
 const dispatcher = (exclusions: unknown[]) => ({
-  id: 'd1', name: 'beta', containerName: 'traefik-beta', wafLevel: 'MEDIUM', wafMode: 'BLOCK', wafExclusions: exclusions,
+  id: 'd1', name: 'beta', containerName: 'traefik-beta', wafLevel: 'MEDIUM', wafMode: 'BLOCK',
+  domains: [{ name: 'app.example.test', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'MEDIUM', wafExclusions: exclusions }], // brique 4: per domain
 });
+const HOST = 'SecRule REQUEST_HEADERS:Host "@rx ^(?:[a-z0-9-]+\\.)*app\\.example\\.test(?::\\d+)?$"';
 const parse = (exclusions: unknown[]) => UpdateWafExclusionsSchema.safeParse({ exclusions });
 const LEGIT = { path: '/api/upload', ruleIds: ['942100', 920420], description: 'Upload endpoint (JSON body)', target: 'ARGS:payload' };
 
@@ -61,11 +63,11 @@ describe('generator — last barrier', () => {
   it('emits exactly the expected directives for a legitimate exclusion (with and without target)', async () => {
     await generateExclusionsConfig(dispatcher([LEGIT, { path: '/legacy', ruleIds: [930120], description: 'Whole rule off on /legacy' }]));
     const content = written[0].content;
-    expect(content).toContain('# Upload endpoint (JSON body) (target ARGS:payload)');
-    expect(content).toContain('SecRule REQUEST_URI "@beginsWith /api/upload" "id:1000000,phase:1,pass,nolog,ctl:ruleRemoveTargetById=942100;ARGS:payload"');
-    expect(content).toContain('SecRule REQUEST_URI "@beginsWith /api/upload" "id:1000001,phase:1,pass,nolog,ctl:ruleRemoveTargetById=920420;ARGS:payload"');
-    expect(content).toContain('# Whole rule off on /legacy');
-    expect(content).toContain('SecRule REQUEST_URI "@beginsWith /legacy" "id:1000002,phase:1,pass,nolog,ctl:ruleRemoveById=930120"');
+    expect(content).toContain('#   Upload endpoint (JSON body) (target ARGS:payload)');
+    expect(content).toContain(`${HOST} "id:1000000,phase:1,pass,nolog,t:none,t:lowercase,chain"\n  SecRule REQUEST_URI "@beginsWith /api/upload" "t:none,ctl:ruleRemoveTargetById=942100;ARGS:payload"`);
+    expect(content).toContain(`${HOST} "id:1000001,phase:1,pass,nolog,t:none,t:lowercase,chain"\n  SecRule REQUEST_URI "@beginsWith /api/upload" "t:none,ctl:ruleRemoveTargetById=920420;ARGS:payload"`);
+    expect(content).toContain('#   Whole rule off on /legacy');
+    expect(content).toContain(`${HOST} "id:1000002,phase:1,pass,nolog,t:none,t:lowercase,chain"\n  SecRule REQUEST_URI "@beginsWith /legacy" "t:none,ctl:ruleRemoveById=930120"`);
     expect(content).toContain('SecAction "id:999999,phase:1,pass,nolog"');
   });
 
@@ -81,8 +83,8 @@ describe('generator — last barrier', () => {
   it('neutralises control characters in a stored description so the comment cannot become a directive', async () => {
     await generateExclusionsConfig(dispatcher([{ ...LEGIT, target: undefined, description: 'ok\nSecRuleEngine Off\r\n' }]));
     const content = written[0].content;
-    expect(content).toContain('# ok SecRuleEngine Off');
-    expect(content).not.toMatch(/^SecRuleEngine Off/m);
-    expect(content.split('\n').filter(l => l.startsWith('Sec')).every(l => l.startsWith('SecRule REQUEST_URI') || l.startsWith('SecAction'))).toBe(true);
+    expect(content).toContain('#   ok SecRuleEngine Off');
+    expect(content).not.toMatch(/^\s*SecRuleEngine Off/m);
+    expect(content.split('\n').map(l => l.trim()).filter(l => l.startsWith('Sec')).every(l => l.startsWith('SecRule REQUEST_HEADERS:Host') || l.startsWith('SecRule REQUEST_URI') || l.startsWith('SecAction'))).toBe(true);
   });
 });

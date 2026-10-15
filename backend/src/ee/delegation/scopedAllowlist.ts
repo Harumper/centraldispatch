@@ -57,6 +57,8 @@ export const SCOPED_ALLOWLIST: ScopedEntry[] = [
   { method: 'PUT', path: '/api/backends/:id', why: 'exclusive backend (scopedBackend)', cap: 'write' },
   { method: 'PATCH', path: '/api/traefik/instances/:id/waf/settings', why: 'own dispatcher WAF (operableInstance)', cap: 'write' },
   { method: 'PUT', path: '/api/traefik/instances/:id/waf/exclusions', why: 'own dispatcher WAF (operableInstance)', cap: 'write' },
+  { method: 'GET', path: '/api/domains/:id/waf', why: 'brique 4: the WAF of an in-scope domain (scopedDomain)', cap: 'read' },
+  { method: 'PUT', path: '/api/domains/:id/waf', why: 'brique 4: the WAF of an in-scope domain — the right the dispatcher-level WAF gave (scopedDomain)', cap: 'write' },
   // deploy — operations on an own, non-Master container / service
   ...['generate-config', 'deploy', 'stop', 'start', 'restart', 'recreate', 'update', 'apply', 'waf/deploy', 'waf/undeploy', 'waf/redeploy']
     .map((op): ScopedEntry => ({ method: 'POST', path: `/api/traefik/instances/:id/${op}`, why: `${op} own container (operableInstance)`, cap: 'deploy' })),

@@ -32,7 +32,11 @@
     "undeployConfirmText": "Retirer ce conteneur WAF ? Le trafic ira directement au dispatcher, sans filtrage.",
     "noDomains": "Aucun domaine assigné",
     "noDispatchers": "Aucun dispatcher — créez une instance DISPATCHER pour activer un WAF",
-    "openInstance": "Ouvrir la page de l'instance"
+    "openInstance": "Ouvrir la page de l'instance",
+    "perDomain": "Réglé par domaine",
+    "perDomainHelp": "Le mode, le niveau de paranoïa et les exclusions se règlent par domaine (fiche du domaine › onglet WAF). Ce conteneur applique un bloc de règles par domaine, selon l'hôte de la requête.",
+    "emptyTitle": "Aucun domaine protégé",
+    "emptyText": "Le WAF s'active par domaine : ouvrez un domaine de ce Dispatcher › onglet WAF. Le conteneur WAF est créé avec le premier domaine protégé et retiré avec le dernier."
   },
   "detail": {
     "openInstance": "Ouvrir la fiche de l'instance",
@@ -42,7 +46,8 @@
     "tabs": {
       "config": "Configuration",
       "exclusions": "Exclusions",
-      "events": "Événements"
+      "events": "Événements",
+      "domains": "Domaines"
     },
     "exclusionsNeedContainer": "Déployez d’abord le conteneur WAF : les exclusions de règles s’appliquent à un WAF en fonctionnement.",
     "eventsNeedContainer": "Pas encore de conteneur WAF : les événements apparaîtront une fois déployé."
@@ -123,5 +128,12 @@
     "update": "Mettre à jour",
     "updating": "Mise à jour…",
     "override": "Miroir privé (WAF_IMAGE) : versions non garanties par CentralDispatch."
+  },
+  "domains": {
+    "none": "Aucun domaine sur ce Dispatcher.",
+    "help": "Chaque domaine règle son propre WAF ; cliquez pour l'ouvrir.",
+    "off": "WAF désactivé",
+    "exclusions_one": "{{count}} règle exclue",
+    "exclusions_other": "{{count}} règles exclues"
   }
 }

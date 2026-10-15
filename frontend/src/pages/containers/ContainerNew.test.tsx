@@ -29,18 +29,19 @@ describe('ContainerNew defaults', () => {
     expect(screen.getByLabelText('form.httpPort')).toBeInTheDocument();
     expect(screen.getByTestId('waf-note')).toHaveTextContent('form.wafOnlyInternal');
   });
-  it('a Master exists → dispatcher behind it by default (parent preselected, required), no ports, WAF fields available', async () => {
+  it('a Master exists → dispatcher behind it by default (parent preselected, required), no ports, the WAF said per domain', async () => {
     api.instances = [MASTER];
     renderPage();
     expect((await screen.findByLabelText('form.parentInstance *') as HTMLSelectElement).value).toBe('m1');
     expect(role().value).toBe('DISPATCHER');
     expect(screen.queryByLabelText('form.httpPort')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('waf-note')).not.toBeInTheDocument();
+    expect(screen.getByTestId('waf-note')).toHaveTextContent('form.wafPerDomain'); // brique 4: nothing to choose on the instance
     await userEvent.type(screen.getByLabelText('form.name *'), 'inner');
     await userEvent.click(screen.getByRole('button', { name: 'containers:newPage.submit' }));
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
     expect(api.create.mock.calls[0][0]).toMatchObject({ role: 'DISPATCHER', parentId: 'm1' });
     expect(api.create.mock.calls[0][0]).not.toHaveProperty('standalone');
+    for (const k of ['wafEnabled', 'wafMode', 'wafLevel']) expect(api.create.mock.calls[0][0]).not.toHaveProperty(k); // the API refuses them now
   });
   it('dispatcher chosen with no Master at all → explained, cannot be created by accident', async () => {
     renderPage();

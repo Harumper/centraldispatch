@@ -97,28 +97,16 @@ export function generateMasterRouting(
     const childHttpEntryPoint = child.entryPoints?.find(ep => ep.routingMode === 'HTTP');
     const childInternalPort: number = childHttpEntryPoint?.port || 80;
 
-    // Create a service for this child dispatcher
-    // If WAF is enabled, route through WAF container instead of directly to dispatcher
+    // Brique 4 — the WAF per domain: a DIRECT service to the dispatcher for every domain without WAF, and a service
+    // through the dispatcher's WAF container (NGINX + ModSecurity, one block per domain) for the domains with it on.
+    // A domain with the WAF off never crosses the WAF; the container is there iff one of its domains wants it.
     const childServiceName: string = `service-dispatcher-${child.containerName}`;
-    let targetUrl: string;
-    if (child.wafEnabled && child.wafContainerName) {
-      // Route through WAF container (NGINX + ModSecurity) which proxies to dispatcher
-      const wafPort: number = child.wafPort || 8080;
-      targetUrl = `http://${child.wafContainerName}:${wafPort}`;
-      console.log(`[TraefikService] WAF enabled for ${child.name}, routing through ${child.wafContainerName}`);
-    } else {
-      // Route directly to dispatcher
-      targetUrl = `http://${child.containerName}:${childInternalPort}`;
+    const directService = { loadBalancer: { servers: [{ url: `http://${child.containerName}:${childInternalPort}` }], passHostHeader: true } }; // forward Host; no healthCheck (/ping is on the API port)
+    config.http.services[childServiceName] = directService;
+    const wafServiceName: string | null = child.wafEnabled && child.wafContainerName ? `${childServiceName}-waf` : null;
+    if (wafServiceName) {
+      config.http.services[wafServiceName] = { loadBalancer: { servers: [{ url: `http://${child.wafContainerName}:${child.wafPort || 8080}` }], passHostHeader: true } };
     }
-    config.http.services[childServiceName] = {
-      loadBalancer: {
-        servers: [
-          { url: targetUrl }
-        ],
-        passHostHeader: true  // IMPORTANT: Forward Host header to dispatcher
-        // Note: No healthCheck - dispatcher's /ping endpoint is on API port, not web port
-      }
-    };
 
     // Create routes for each domain assigned to this child
     for (const domain of childDomains) {
@@ -129,7 +117,8 @@ export function generateMasterRouting(
         continue;
       }
 
-      const ctx: DomainEmitContext = { childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider };
+      const viaWaf = !!wafServiceName && !!(domain as { wafEnabled?: boolean }).wafEnabled;
+      const ctx: DomainEmitContext = { childServiceName: viaWaf ? wafServiceName as string : childServiceName, httpEntryPoints, httpsEntryPoints, lanOnly, hubProvider };
       // lot 5 + C2: passthrough while TLS ends at the Dispatcher; the Master's own routers while it still (or again) terminates
       if (childTerminates(child, domain)) emitPassthroughDomain(config, domain, child, { ...ctx, scopeNames, withHttp: domain.tlsTermination === 'DISPATCHER' });
       if (fullyAtDispatcher(child, domain)) continue;

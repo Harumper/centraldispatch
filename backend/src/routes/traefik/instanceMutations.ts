@@ -14,7 +14,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateTraefikInstanceSchema, UpdateTraefikInstanceSchema } from '../../schemas/traefikInstance.js';
 import { findPortConflicts, portConflictBody } from '../../services/traefik/portConflicts.js';
 import { defaultEntryPointRows, followedEntryPointPorts } from '../../services/traefik/portBindings.js';
-import { wafEnableRefusal, roleChangeRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
+import { roleChangeRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 const router = Router();
 
@@ -91,6 +91,8 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
       wafLevel
     } = req.body;
 
+    // Brique 4: the WAF is per domain — an instance is created without it (its flag is derived from its domains)
+    if (wafEnabled || wafMode || wafLevel) return res.status(409).json({ error: 'The WAF is configured per domain now: set it on the domains', code: 'WAF_PER_DOMAIN' });
     validatePort(httpPort, 'HTTP port');
     validatePort(httpsPort, 'HTTPS port');
     validatePort(dashboardPort, 'Dashboard port');
@@ -127,9 +129,6 @@ router.post('/instances', requirePermission('traefik:write'), validateBody(Creat
         positionY: positionY || 0,
         dockerEnabled: dockerEnabled || false,
         dockerExposedByDefault: dockerExposedByDefault || false,
-        wafEnabled: wafEnabled || false,
-        wafMode: wafMode || 'BLOCK',
-        wafLevel: wafLevel || 'MEDIUM',
         config: {
           create: {
             staticConfig: {},
@@ -238,8 +237,9 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
       if (conflicts.length > 0) return res.status(409).json(portConflictBody(conflicts));
     }
 
-    const wafConflict = updates.wafEnabled === true && !previous.wafEnabled ? await wafEnableRefusal(id) : null; // Track 1 lot 2
-    if (wafConflict) return res.status(409).json(wafConflict);
+    // Brique 4: the WAF is per domain (lot 2's guard moved to PUT /domains/:id/waf) — never silently ignored here.
+    const wafChange = (updates.wafEnabled !== undefined && updates.wafEnabled !== previous.wafEnabled) || (updates.wafMode && updates.wafMode !== previous.wafMode) || (updates.wafLevel && updates.wafLevel !== previous.wafLevel);
+    if (wafChange) return res.status(409).json({ error: 'The WAF is configured per domain now: set it on the domains', code: 'WAF_PER_DOMAIN' });
     const moves = followed.map((f) => prisma.entryPoint.update({ where: { id: f.id }, data: { port: f.port } }));
     const updated = await prisma.$transaction([...moves, prisma.traefikInstance.update({
       where: { id },
@@ -256,9 +256,6 @@ router.put('/instances/:id', requirePermission('traefik:write'), validateBody(Up
         positionY: updates.positionY,
         dockerEnabled: updates.dockerEnabled,
         dockerExposedByDefault: updates.dockerExposedByDefault,
-        wafEnabled: updates.wafEnabled,
-        wafMode: updates.wafMode,
-        wafLevel: updates.wafLevel
       },
       include: { config: true }
     })]);

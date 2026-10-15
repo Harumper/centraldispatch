@@ -105,11 +105,8 @@ export default function InstanceDetail() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!instance) return;
-    // D1(b): waf* fields are written via PATCH /waf/settings (which redeploys a
-    // live WAF), NOT via PUT /instances. TODO post-v1: drop waf* handling from
-    // PUT /instances backend-side — until then two write paths exist in the API.
     // `standalone` is a UI-only flag of the shared form type: never part of the payload.
-    const { wafEnabled, wafMode, wafLevel, standalone, ...instanceFields } = formData;
+    const { standalone, ...instanceFields } = formData;
     void standalone;
     try {
       await updateMutation.mutateAsync({
@@ -122,22 +119,6 @@ export default function InstanceDetail() {
     } catch (error) {
       toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || t('containers:detail.updateFailedInstance'));
       return;
-    }
-    // W2: mode/level have a single edit surface (the WAF page) — only the
-    // enable flag is written from this form.
-    void wafMode; void wafLevel;
-    if (formData.role === 'DISPATCHER' && wafEnabled !== instance.wafEnabled) {
-      try {
-        await traefikApi.updateWafSettings(id!, { wafEnabled });
-        // D2(b): settings only — deploying the container stays an explicit action.
-        toast.success(instance.wafContainerName
-          ? t('containers:waf.settingsApplied')
-          : t('containers:waf.settingsSaved'));
-        queryClient.invalidateQueries({ queryKey: ['traefik-instance', id] });
-        queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-      } catch (error) {
-        toast.error((error as AxiosError<{ error?: string }>).response?.data?.error || t('containers:waf.settingsFailed'));
-      }
     }
   };
 

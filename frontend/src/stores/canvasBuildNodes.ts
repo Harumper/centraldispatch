@@ -201,9 +201,9 @@ function makeEdge(id: string, source: string, target: string, label?: string, ty
  * views (C3): the global view and the per-domain view used to carry a copy each,
  * so the WAF placement/edges could drift apart. For every dispatcher of `instances`:
  *  - WAF deployed (wafEnabled + container): a `wafNode` above the dispatcher, the
- *    master → WAF hop on the bus (amber), the WAF → dispatcher hop as a straight
- *    smoothstep in the same column (amber);
- *  - otherwise: the direct master → dispatcher bus edge (green).
+ *    master → WAF hop on the bus (amber), the WAF → dispatcher hop (amber);
+ *  - otherwise: the direct master → dispatcher bus edge (green). (Brique 4: the WAF
+ *    is per domain — drawing the direct path of the non-WAF domains is a follow-up.)
  * Placement itself is left to applyCenteredLayout (WAF = layer 2, centered over
  * its dispatcher since it is its only child).
  */
@@ -212,7 +212,7 @@ function addMasterOutputs(instances: TraefikInstance[], nodes: Node[], edges: Ed
     if (!t.wafEnabled || !t.wafContainerName || !t.parentId) return;
     nodes.push({
       id: `waf-${t.id}`, type: 'wafNode', position: { x: 0, y: 0 },
-      data: { containerName: t.wafContainerName, mode: t.wafMode, level: t.wafLevel, dispatcherName: t.name, dispatcherId: t.id },
+      data: { containerName: t.wafContainerName, dispatcherName: t.name, dispatcherId: t.id }, // brique 4: mode/level per domain
     });
   });
 

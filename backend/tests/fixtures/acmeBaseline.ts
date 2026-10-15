@@ -44,7 +44,8 @@ export const MASTER = {
         domain('shop.example.test', [route('44444444-4444-4444-8444-444444444444', 'www', 'www', '10.0.0.30')], { wwwRedirect: 'APEX_TO_WWW' }),
       ] },
     { name: 'edge', containerName: 'traefik-edge', wafEnabled: true, wafContainerName: 'waf-edge', wafPort: 8080, entryPoints: [{ routingMode: 'HTTP', port: 80 }],
-      domains: [domain('plain.example.test', [route('55555555-5555-4555-8555-555555555555', 'app', 'app', '10.0.0.40')], { forceHttps: false })] },
+      // Brique 4: the WAF is per domain — this domain inherited its Dispatcher's WAF (as the migration does)
+      domains: [domain('plain.example.test', [route('55555555-5555-4555-8555-555555555555', 'app', 'app', '10.0.0.40')], { forceHttps: false, wafEnabled: true })] },
   ],
 };
 

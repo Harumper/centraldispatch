@@ -62,6 +62,8 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       wwwRedirect: d.wwwRedirect,
       forceHttps: d.forceHttps,
       autoSync: d.autoSync,
+      // Brique 4: the domain's own WAF (a restore must not silently drop a domain's filtering)
+      wafEnabled: d.wafEnabled, wafMode: d.wafMode, wafLevel: d.wafLevel, wafExclusions: d.wafExclusions,
       positionX: d.positionX,
       positionY: d.positionY,
       // Snapshot keys kept as `ovhCredential*` (pre-L3 snapshots); the row field is dnsCredentialId.

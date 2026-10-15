@@ -19,7 +19,8 @@
     "dynhost": "DynHost",
     "dns": "DNS",
     "routes": "Routes",
-    "advanced": "Paramètres"
+    "advanced": "Paramètres",
+    "waf": "WAF"
   },
   "general": {
     "identity": "Identité",
@@ -472,6 +473,23 @@
       "noBackend": "Aucun backend : seule la partie bord est montrée.",
       "tcpNotExposed": "Route TCP sur un Dispatcher interne : non joignable depuis Internet (aucun port publié, le Master ne relaie pas le TCP).",
       "tcpNoEntryPoint": "Route TCP sans point d'entrée TCP_PASSTHROUGH sur l'instance : aucun routeur n'est généré."
+    }
+  },
+  "waf": {
+    "title": "Pare-feu applicatif (WAF) de ce domaine",
+    "scope": "Portée : ce domaine et ses sous-noms. Ses réglages et exclusions ne s'appliquent à aucun autre domaine.",
+    "off": "désactivé",
+    "needsInternalDispatcher": "Le WAF se place entre le Master et le Dispatcher : ce domaine doit être servi par un Dispatcher derrière un Master.",
+    "terminates": "Ce domaine termine son TLS sur son Dispatcher : un WAF n'y verrait que du chiffré. Repassez sa terminaison au Master (onglet Certificat) avant d'activer le WAF.",
+    "newDefaults": "Un WAF nouvellement activé démarre en mode détection, niveau 1 (recommandation OWASP CRS) : observez les événements, ajoutez les exclusions nécessaires, puis passez en blocage.",
+    "saved": "WAF du domaine enregistré — le conteneur WAF du Dispatcher est à jour",
+    "failed": "Échec de l'enregistrement du WAF du domaine",
+    "containerPage": "Conteneur WAF de {{name}} (image, versions, événements)",
+    "errors": {
+      "WAF_TERMINATION_CONFLICT": "Ce Dispatcher termine le TLS d'autres domaines ({{domains}}) : un WAF serait contourné. Repassez-les au Master d'abord.",
+      "WAF_DOMAIN_TERMINATES": "Ce domaine termine son TLS sur son Dispatcher : repassez sa terminaison au Master d'abord.",
+      "WAF_NEEDS_INTERNAL_DISPATCHER": "Le WAF exige un domaine servi par un Dispatcher derrière un Master.",
+      "WAF_NOT_APPLIED": "Le WAF est déployé mais le routage du Master n'a pas basculé : le trafic le contourne encore. Réessayez."
     }
   }
 }

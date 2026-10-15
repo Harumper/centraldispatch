@@ -79,7 +79,7 @@ async function applyMasterRouting(parentId: string | null): Promise<{ applied: b
 export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   const dispatcher = await prisma.traefikInstance.findUnique({
     where: { id: dispatcherId },
-    include: { entryPoints: true }
+    include: { entryPoints: true, domains: { select: { name: true, wafEnabled: true, wafMode: true, wafLevel: true, wafExclusions: true } } } // brique 4: per-domain blocks
   });
 
   if (!dispatcher) throw new Error('Dispatcher not found');
@@ -92,12 +92,11 @@ export async function deploy(dispatcherId: string): Promise<WafDeployResult> {
   // Master's direct route (masterRoutingGenerator), not a hardcoded :80.
   const httpEntryPoint = dispatcher.entryPoints.find(ep => ep.routingMode === 'HTTP');
   const backendUrl = `http://${dispatcher.containerName}:${httpEntryPoint?.port || 80}`;
-  const paranoia = getParanoiaLevel(dispatcher.wafLevel);
-  const ruleEngine = getModSecRuleEngine(dispatcher.wafMode);
   const exclusionsPath = await generateExclusionsConfig(dispatcher);
+  const wafDomains = dispatcher.domains.filter((d) => d.wafEnabled).map((d) => `${d.name} (${getModSecRuleEngine(d.wafMode)}, PL${getParanoiaLevel(d.wafLevel)})`);
 
   console.log(`[WafService] Deploying ${containerName} for ${dispatcher.name}`);
-  console.log(`[WafService] Mode: ${ruleEngine}, Paranoia: ${paranoia}, Backend: ${backendUrl}`);
+  console.log(`[WafService] Domains behind it: ${wafDomains.join(', ') || 'none'} — backend ${backendUrl}`);
 
   // Pull the pinned image FIRST: a recreate (redeploy, image update) must never
   // remove the running WAF and only then discover its replacement can't be pulled.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 import {
@@ -13,7 +13,7 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import type { TraefikInstance, WafExclusion } from '../../types';
+import type { WafExclusion } from '../../types';
 import type { AxiosError } from 'axios';
 
 interface WafExclusionPreset {
@@ -31,19 +31,22 @@ interface NewExclusionForm {
 }
 
 interface WafExclusionsPanelProps {
-  instance: TraefikInstance;
+  /** Brique 4: the exclusions of ONE DOMAIN (path-scoped, applied on its Host) — the editor knows no instance. */
+  initial: WafExclusion[];
+  /** The domain's WAF is on: the editor is live. */
+  enabled: boolean;
+  save: (exclusions: WafExclusion[]) => Promise<unknown>;
   onRefresh: () => void;
   /** C6: lets a container (drawer) confirm before discarding unsaved edits. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
- * CRS rule-exclusions editor (presets + custom, save & redeploy) — the
- * Exclusions tab of the /waf/:id page, the single WAF edit surface.
+ * CRS rule-exclusions editor (presets + custom, save → the WAF re-generated) — brique 4: per domain, in the
+ * domain's WAF section; each exclusion applies to that domain's Host and the given path prefix only.
  */
-export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange }: WafExclusionsPanelProps) {
+export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, onDirtyChange }: WafExclusionsPanelProps) {
   const { t } = useTranslation(['waf', 'common']);
-  const queryClient = useQueryClient();
   const [exclusions, setExclusions] = useState<WafExclusion[]>([]);
   const [presets, setPresets] = useState<WafExclusionPreset[]>([]);
   const [newExclusion, setNewExclusion] = useState<NewExclusionForm>({ path: '', ruleIds: '', target: '', description: '' });
@@ -52,32 +55,24 @@ export default function WafExclusionsPanel({ instance, onRefresh, onDirtyChange 
   const [savedSnapshot, setSavedSnapshot] = useState('[]');
 
   useEffect(() => {
-    if (!instance.wafEnabled || loaded) return;
+    if (!enabled || loaded) return;
     setLoaded(true);
-    Promise.all([
-      traefikApi.getWafExclusions(instance.id),
-      traefikApi.getWafExclusionPresets(),
-    ]).then(([exclusionsRes, presetsRes]) => {
-      const initial = exclusionsRes.data.exclusions || [];
-      setExclusions(initial);
-      setSavedSnapshot(JSON.stringify(initial));
-      setPresets(presetsRes.data || []);
-    }).catch(() => {
+    setExclusions(initial);
+    setSavedSnapshot(JSON.stringify(initial));
+    traefikApi.getWafExclusionPresets().then((presetsRes) => setPresets(presetsRes.data || [])).catch(() => {
       toast.error(t('waf:exclusions.loadFailed'));
     });
-  }, [instance.id, instance.wafEnabled, loaded, t]);
+  }, [enabled, loaded, initial, t]);
 
   const isDirty = JSON.stringify(exclusions) !== savedSnapshot
     || !!(newExclusion.path || newExclusion.ruleIds || newExclusion.target || newExclusion.description);
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
 
   const updateExclusionsMutation = useMutation({
-    mutationFn: (excl: WafExclusion[]) => traefikApi.updateWafExclusions(instance.id, excl),
+    mutationFn: (excl: WafExclusion[]) => save(excl),
     onSuccess: (_res, excl) => {
       toast.success(t('waf:exclusions.saved'));
       setSavedSnapshot(JSON.stringify(excl));
-      queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-      queryClient.invalidateQueries({ queryKey: ['waf-status', instance.id] });
       onRefresh();
     },
     onError: (error: AxiosError<{ error?: string }>) =>

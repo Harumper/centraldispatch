@@ -50,18 +50,19 @@ beforeEach(() => {
 });
 
 describe('WAF enabled on a Dispatcher that terminates domains itself → refused, domains named', () => {
-  it('PATCH /instances/:id/waf/settings → 409 WAF_TERMINATION_CONFLICT, nothing written', async () => {
+  // Brique 4: the WAF is enabled PER DOMAIN — the Dispatcher-level routes refuse (WAF_PER_DOMAIN), never silently;
+  // this guard (wafEnableRefusal) now protects PUT /domains/:id/waf (tests/waf-per-domain.test.ts).
+  it('PATCH /instances/:id/waf/settings → 409 WAF_PER_DOMAIN, nothing written (with or without terminating domains)', async () => {
     state.terminating = [{ name: 'app.example.test' }];
-    const r = await request(app).patch('/traefik/instances/disp/waf/settings').send({ wafEnabled: true }).expect(409);
-    expect(r.body).toMatchObject({ code: 'WAF_TERMINATION_CONFLICT', domains: ['app.example.test'] });
+    expect((await request(app).patch('/traefik/instances/disp/waf/settings').send({ wafEnabled: true }).expect(409)).body.code).toBe('WAF_PER_DOMAIN');
+    state.terminating = [];
+    expect((await request(app).patch('/traefik/instances/disp/waf/settings').send({ wafEnabled: true }).expect(409)).body.code).toBe('WAF_PER_DOMAIN');
     expect(instanceUpdate).not.toHaveBeenCalled();
   });
-  it('PUT /instances/:id (instance form) → 409 too; without such domain the enable goes through', async () => {
-    state.terminating = [{ name: 'app.example.test' }];
-    await request(app).put('/traefik/instances/disp').send({ wafEnabled: true }).expect(409);
+  it('PUT /instances/:id (instance form) with a WAF change → 409 WAF_PER_DOMAIN; the same value is no change', async () => {
+    expect((await request(app).put('/traefik/instances/disp').send({ wafEnabled: true }).expect(409)).body.code).toBe('WAF_PER_DOMAIN');
     expect(instanceUpdate).not.toHaveBeenCalled();
-    state.terminating = [];
-    await request(app).patch('/traefik/instances/disp/waf/settings').send({ wafEnabled: true }).expect(200);
+    await request(app).put('/traefik/instances/disp').send({ wafEnabled: false, name: 'beta' }).expect(200);
     expect(instanceUpdate).toHaveBeenCalled();
   });
   it('the guard counts a handover still active at the Dispatcher', async () => {

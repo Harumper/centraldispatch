@@ -16,18 +16,19 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import WafStatusBadge from '../containers/WafStatusBadge';
 import WafActionButtons from '../containers/WafActionButtons';
 import WafConfigGrid from '../containers/WafConfigGrid';
-import WafExclusionsPanel from '../containers/WafExclusionsPanel';
 import WafEnableEmptyState from '../containers/WafEnableEmptyState';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import WafEventsLog from './WafEventsLog';
+import WafDomainsList from './WafDomainsList';
 import WafImageCard from './WafImageCard';
 import DetailLayout from '../../components/DetailLayout';
 import type { TraefikInstance } from '../../types';
 
-type TabKey = 'config' | 'exclusions' | 'events';
+// Brique 4: the WAF is set PER DOMAIN — this page is the Dispatcher's WAF container (state, image, its domains, events).
+type TabKey = 'config' | 'domains' | 'events';
 const TABS: Array<{ key: TabKey; icon: typeof AdjustmentsHorizontalIcon }> = [
   { key: 'config', icon: AdjustmentsHorizontalIcon },
-  { key: 'exclusions', icon: ShieldExclamationIcon },
+  { key: 'domains', icon: ShieldExclamationIcon },
   { key: 'events', icon: DocumentTextIcon },
 ];
 
@@ -45,7 +46,7 @@ export default function WafDetail() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { t } = useTranslation(['waf', 'common']);
-  const [dirty, setDirty] = useState(false);
+  const dirty = false; // brique 4: no editor here any more (the exclusions are edited per domain)
   const [searchParams] = useSearchParams();
   // `?tab=` deep-links from the canvas (Lot 3).
   const requestedTab = searchParams.get('tab');
@@ -58,7 +59,7 @@ export default function WafDetail() {
     enabled: !!instanceId,
   });
   const statusQuery = useWafStatus(instanceId ?? '', !!instance?.wafEnabled);
-  const { deploy, undeploy, redeploy, updateSettings, routingError } = useWafActions(instanceId ?? '');
+  const { deploy, undeploy, redeploy, routingError } = useWafActions(instanceId ?? '');
 
   const leaveTo = async (to: string) => {
     if (dirty && !(await confirm({
@@ -125,15 +126,13 @@ export default function WafDetail() {
         <>
           {/* Panels stay mounted: unsaved edits survive a tab switch. The page owns its cards (card=false). */}
           <div hidden={activeTab !== 'config'} className="bg-surface-secondary rounded-xl border border-border p-6">
-            <WafConfigGrid instance={instance} network={statusQuery.data?.network} updateSettings={updateSettings} />
+            <WafConfigGrid instance={instance} network={statusQuery.data?.network} />
             <div className="mt-6 pt-6 border-t border-border/50">
               <WafImageCard image={statusQuery.data?.image} isWafDeployed={isWafDeployed} update={redeploy} />
             </div>
           </div>
-          <div hidden={activeTab !== 'exclusions'} className="bg-surface-secondary rounded-xl border border-border">
-            {isWafDeployed
-              ? <WafExclusionsPanel instance={instance} onRefresh={onRefresh} onDirtyChange={setDirty} />
-              : <p className="p-6 text-sm text-content-secondary">{t('waf:detail.exclusionsNeedContainer')}</p>}
+          <div hidden={activeTab !== 'domains'} className="bg-surface-secondary rounded-xl border border-border">
+            <WafDomainsList instanceId={instance.id} />
           </div>
           <div hidden={activeTab !== 'events'}>
             {isWafDeployed

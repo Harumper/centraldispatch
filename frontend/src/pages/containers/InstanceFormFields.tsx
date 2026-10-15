@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
 import type { TraefikInstance, TraefikRole } from '../../types/models';
 import type { InstanceFormData } from './instanceFormTypes';
-import WafFormFields from './WafFormFields';
 import DockerProviderFields from './DockerProviderFields';
 import HostPortWarning from '../../components/HostPortWarning';
 import useHostPortConflicts from '../../hooks/useHostPortConflicts';
@@ -98,13 +97,10 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
       <DockerProviderFields formData={formData} setFormData={setFormData} />
 
       {/* WAF: only on the Master → internal dispatcher path */}
-      {internal ? (
-        <WafFormFields formData={formData} setFormData={setFormData} />
-      ) : (
-        <p className="flex items-start gap-2 text-xs text-content-muted border-t border-border pt-4" data-testid="waf-note">
-          <InformationCircleIcon className="h-4 w-4 shrink-0" /> {t('form.wafOnlyInternal')}
-        </p>
-      )}
+      {/* Brique 4: the WAF is set per domain (domain › WAF tab) — nothing to choose on the instance */}
+      <p className="flex items-start gap-2 text-xs text-content-muted border-t border-border pt-4" data-testid="waf-note">
+        <InformationCircleIcon className="h-4 w-4 shrink-0" /> {t(internal ? 'form.wafPerDomain' : 'form.wafOnlyInternal')}
+      </p>
     </div>
   );
 }

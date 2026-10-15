@@ -5,8 +5,9 @@ type JsonValue = Prisma.JsonValue;
 import fs from 'fs/promises';
 import path from 'path';
 import { CONFIG_BASE_PATH, HOST_CONFIG_PATH } from '../traefik/dockerClient.js';
-import { getParanoiaLevel, getAnomalyThresholds, getModSecRuleEngine, assertModsecSafe, safeComment, MODSEC_PATH_RE, MODSEC_RULE_ID_RE, MODSEC_TARGET_RE } from './wafModsecParams.js';
+import { getAnomalyThresholds, getModSecRuleEngine } from './wafModsecParams.js';
 import { ensureWafImage, wafImageTarget } from './wafImage.js';
+import { wafHostRules, type WafDomainSettings } from './wafHostRules.js';
 
 // Q1 extraction: same public surface as before, now served by the dedicated modules.
 export { getParanoiaLevel, getAnomalyThresholds, getModSecRuleEngine } from './wafModsecParams.js';
@@ -120,11 +121,10 @@ export function getContainerName(dispatcher: DispatcherLike): string {
 }
 
 /**
- * Generate exclusions config file for ModSecurity
+ * Generate the per-domain WAF rules file for ModSecurity (brique 4: a block per domain, by Host)
  * This file is loaded BEFORE the CRS rules
  */
-export async function generateExclusionsConfig(dispatcher: DispatcherLike): Promise<string> {
-  const exclusions: WafExclusionItem[] = (dispatcher.wafExclusions as WafExclusionItem[]) || [];
+export async function generateExclusionsConfig(dispatcher: DispatcherLike & { domains?: WafDomainSettings[] }): Promise<string> {
   const configDir = wafConfigDir(dispatcher.containerName);
   const configPath = path.join(configDir, 'exclusions.conf');
 
@@ -142,35 +142,8 @@ export async function generateExclusionsConfig(dispatcher: DispatcherLike): Prom
     '',
   ];
 
-  // Monotonic id so the same ruleId can be excluded on several paths/targets
-  // without colliding (1000000+ruleId collided when a rule appeared twice —
-  // e.g. 942100 on ARGS:code AND ARGS:state — breaking config load).
-  let exclusionId = 1000000;
-
-  for (const exclusion of exclusions) {
-    const { ruleIds, description } = exclusion;
-
-    if (!exclusion.path || !ruleIds || ruleIds.length === 0) continue;
-
-    // Every interpolated value is re-validated; see assertModsecSafe above.
-    const urlPath = assertModsecSafe(exclusion.path, MODSEC_PATH_RE, 'path');
-    const target = exclusion.target ? assertModsecSafe(exclusion.target, MODSEC_TARGET_RE, 'target') : undefined;
-    const safeIds = ruleIds.map(id => assertModsecSafe(id, MODSEC_RULE_ID_RE, 'ruleId'));
-
-    lines.push(`# ${safeComment(description, 'Custom exclusion')}${target ? ` (target ${target})` : ''}`);
-
-    // One path-scoped SecRule per rule ID. With a target → ruleRemoveTargetById
-    // (surgical: only that parameter), else ruleRemoveById (the whole rule).
-    for (const ruleId of safeIds) {
-      const ctl = target
-        ? `ctl:ruleRemoveTargetById=${ruleId};${target}`
-        : `ctl:ruleRemoveById=${ruleId}`;
-      lines.push(
-        `SecRule REQUEST_URI "@beginsWith ${urlPath}" "id:${exclusionId++},phase:1,pass,nolog,${ctl}"`
-      );
-    }
-    lines.push('');
-  }
+  // Brique 4: one block per WAF domain (engine, paranoia, thresholds, path-scoped exclusions), by Host — wafHostRules.
+  lines.push(...wafHostRules(dispatcher.domains ?? []));
 
   await fs.writeFile(configPath, lines.join('\n'));
 
@@ -190,10 +163,11 @@ export async function createContainer(
 ): Promise<Docker.Container> {
   const imageName = wafImageTarget().ref;
 
-  // WAF configuration
-  const paranoia = getParanoiaLevel(dispatcher.wafLevel);
-  const thresholds = getAnomalyThresholds(dispatcher.wafLevel);
-  const ruleEngine = getModSecRuleEngine(dispatcher.wafMode);
+  // Brique 4: the container-wide values only cover a Host no domain block matches (it should never reach the WAF —
+  // only WAF domains are routed through it): blocking, PL1, the CRS default thresholds. Each domain sets its own.
+  const paranoia = 1;
+  const thresholds = getAnomalyThresholds('MEDIUM');
+  const ruleEngine = getModSecRuleEngine('BLOCK');
   // The Master targets http://<waf>:<wafPort> (masterRoutingGenerator) — NGINX
   // must listen on the SAME port, so honor the DB field instead of hardcoding.
   const wafPort = dispatcher.wafPort || 8080;

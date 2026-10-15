@@ -164,7 +164,7 @@
       },
       "router-plain-example-test-root": {
         "rule": "Host(`plain.example.test`)",
-        "service": "service-dispatcher-traefik-edge",
+        "service": "service-dispatcher-traefik-edge-waf",
         "entryPoints": [
           "websecure"
         ],
@@ -183,7 +183,7 @@
       },
       "router-plain-example-test-wildcard": {
         "rule": "HostRegexp(`^[a-z0-9.-]+[.]plain[.]example[.]test$`)",
-        "service": "service-dispatcher-traefik-edge",
+        "service": "service-dispatcher-traefik-edge-waf",
         "entryPoints": [
           "websecure"
         ],
@@ -235,6 +235,16 @@
         }
       },
       "service-dispatcher-traefik-edge": {
+        "loadBalancer": {
+          "servers": [
+            {
+              "url": "http://traefik-edge:80"
+            }
+          ],
+          "passHostHeader": true
+        }
+      },
+      "service-dispatcher-traefik-edge-waf": {
         "loadBalancer": {
           "servers": [
             {

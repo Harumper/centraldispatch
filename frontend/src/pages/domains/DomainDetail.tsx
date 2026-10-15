@@ -16,6 +16,7 @@ import DnsTab from './DnsTab';
 import LocalCheckBadge from './LocalCheckBadge';
 import DynHostTab from './DynHostTab';
 import CertificateTab from './CertificateTab';
+import DomainWafTab from './DomainWafTab';
 import DomainSettingsTab from './DomainSettingsTab';
 import {
   GlobeAltIcon,
@@ -25,18 +26,20 @@ import {
   SignalIcon,
   ExclamationTriangleIcon,
   ArrowDownTrayIcon,
+  ShieldExclamationIcon,
 } from '@heroicons/react/24/outline';
 import ExportModal from '../../components/ExportModal';
 import DetailLayout from '../../components/DetailLayout';
 import type { Domain, TraefikInstance, Route } from '../../types/models';
 import { deletionMessage } from '../../lib/deletionImpact';
 
-type TabKey = 'general' | 'certificate' | 'dynhost' | 'dns' | 'routes' | 'advanced';
+type TabKey = 'general' | 'certificate' | 'waf' | 'dynhost' | 'dns' | 'routes' | 'advanced';
 
 // Tab labels are translated inside the component via useTranslation
 const TAB_KEYS: Array<{ key: TabKey; Icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'general', Icon: AdjustmentsHorizontalIcon },
   { key: 'certificate', Icon: ShieldCheckIcon },
+  { key: 'waf', Icon: ShieldExclamationIcon }, // Track 2 brique 4: the WAF per domain
   { key: 'dynhost', Icon: SignalIcon },
   { key: 'dns', Icon: GlobeAltIcon },
   { key: 'routes', Icon: DocumentTextIcon },
@@ -220,6 +223,7 @@ export default function DomainDetail() {
           onSyncWildcards={() => syncWildcardsMutation.mutate()} isSyncingWildcards={syncWildcardsMutation.isPending}
           onSaveCertConfig={saveFormData} />
       )}
+      {activeTab === 'waf' && <DomainWafTab domain={domain} />}
       {activeTab === 'dynhost' && (
         <DynHostTab domain={domain} publicIp={publicIp ?? null} />
       )}

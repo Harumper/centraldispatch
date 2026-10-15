@@ -2,14 +2,10 @@
 import { Router } from 'express';
 import prisma from '../../config/database.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
-import traefikService from '../../services/traefikService.js';
 import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
-import { validateBody } from '../../middleware/validateBody.js';
-import { UpdateWafSettingsSchema, UpdateWafExclusionsSchema } from '../../schemas/traefikEntryPoint.js';
 import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
 import { wafImageTarget } from '../../services/waf/wafImage.js';
-import { wafEnableRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 
 const router = Router();
 
@@ -82,6 +78,9 @@ router.post('/instances/:id/waf/deploy', operableInstance, requirePermission('tr
 router.post('/instances/:id/waf/undeploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
   try {
     const { id } = req.params;
+    // Brique 4: the container follows its domains — removing it while domains still want it would leave them unfiltered.
+    const wanting = await prisma.domain.findMany({ where: { traefikId: id, wafEnabled: true }, select: { name: true }, orderBy: { name: 'asc' } });
+    if (wanting.length) return res.status(409).json({ error: `These domains have their WAF on: ${wanting.map((d) => d.name).join(', ')} — turn it off on them (the container goes with the last one)`, code: 'WAF_DOMAINS_ON', domains: wanting.map((d) => d.name) });
     // undeploy() flips the Master back to direct routing BEFORE removing the
     // container (throws and leaves the WAF in place if the flip fails).
     const result = await wafService.undeploy(id);
@@ -115,78 +114,11 @@ router.get('/instances/:id/waf/logs', observableInstance, async (req, res) => {
   }
 });
 
-// Update WAF settings
-router.patch('/instances/:id/waf/settings', operableInstance, requirePermission('traefik:write'), validateBody(UpdateWafSettingsSchema), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { wafEnabled, wafMode, wafLevel } = req.body;
-
-    const instance = await prisma.traefikInstance.findUnique({
-      where: { id },
-      select: { role: true }
-    });
-
-    if (!instance) {
-      return res.status(404).json({ error: 'Instance not found' });
-    }
-
-    if (instance.role !== 'DISPATCHER') {
-      return res.status(400).json({ error: 'WAF settings can only be modified on DISPATCHER instances' });
-    }
-    const wafConflict = wafEnabled === true ? await wafEnableRefusal(id) : null; // Track 1 lot 2
-    if (wafConflict) return res.status(409).json(wafConflict);
-
-    const updated = await prisma.traefikInstance.update({
-      where: { id },
-      data: {
-        wafEnabled: wafEnabled !== undefined ? wafEnabled : undefined,
-        wafMode: wafMode || undefined,
-        wafLevel: wafLevel || undefined
-      },
-      select: {
-        id: true,
-        wafEnabled: true,
-        wafMode: true,
-        wafLevel: true,
-        wafContainerName: true
-      }
-    });
-
-    // If WAF is enabled and container exists, redeploy with new settings
-    // (deploy() also re-applies the Master routing, awaited).
-    if (updated.wafEnabled && updated.wafContainerName) {
-      await wafService.deploy(id);
-    } else {
-      // Toggling wafEnabled changes the Master routing condition even without a
-      // redeploy — re-apply the parent, AWAITED (a silent failure here would
-      // leave traffic routed through/around the WAF contrary to the setting).
-      const dispatcher = await prisma.traefikInstance.findUnique({
-        where: { id },
-        select: { parentId: true }
-      });
-      if (dispatcher?.parentId) {
-        const applyRes = await traefikService.autoApplyConfig(dispatcher.parentId);
-        if (!applyRes.applied) {
-          console.error('[WAF Settings] Master re-apply failed:', applyRes.error || applyRes.reason);
-        }
-      }
-    }
-
-    await logAudit({
-      action: AuditAction.UPDATE,
-      category: AuditCategory.TRAEFIK,
-      resourceType: 'WAF',
-      resourceId: id,
-      message: `WAF settings updated: enabled=${updated.wafEnabled}, mode=${updated.wafMode}, level=${updated.wafLevel}`,
-      userId: req.session?.user?.id
-    });
-
-    res.json(updated);
-  } catch (error) {
-    console.error('Error updating WAF settings:', error);
-    res.status(500).json({ error: 'Failed to update WAF settings' });
-  }
-});
+// Brique 4: the WAF is configured PER DOMAIN (PUT /domains/:id/waf) — the Dispatcher's flag is derived from its domains.
+// Refused, never silently ignored (Track 1): an old client must learn where the setting went.
+const perDomain = (_req: unknown, res: { status: (n: number) => { json: (b: unknown) => void } }) =>
+  res.status(409).json({ error: 'The WAF is configured per domain now: open the domain and set its WAF (on/off, mode, level, exclusions)', code: 'WAF_PER_DOMAIN' });
+router.patch('/instances/:id/waf/settings', operableInstance, requirePermission('traefik:write'), perDomain);
 
 // Redeploy = RECREATE the WAF container (settings, routes, or an image update onto the pinned digest)
 router.post('/instances/:id/waf/redeploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
@@ -245,43 +177,7 @@ router.get('/instances/:id/waf/exclusions', observableInstance, async (req, res)
   }
 });
 
-// Update WAF exclusions
-router.put('/instances/:id/waf/exclusions', operableInstance, requirePermission('traefik:write'), validateBody(UpdateWafExclusionsSchema), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { exclusions } = req.body;
-
-    const instance = await prisma.traefikInstance.findUnique({
-      where: { id },
-      select: { role: true, name: true }
-    });
-
-    if (!instance) {
-      return res.status(404).json({ error: 'Instance not found' });
-    }
-
-    if (instance.role !== 'DISPATCHER') {
-      return res.status(400).json({ error: 'WAF exclusions can only be set on DISPATCHER instances' });
-    }
-
-    const result = await wafService.updateExclusions(id, exclusions);
-
-    await logAudit({
-      action: AuditAction.UPDATE,
-      category: AuditCategory.TRAEFIK,
-      resourceType: 'WAF',
-      resourceId: id,
-      resourceName: instance.name,
-      message: `WAF exclusions updated: ${exclusions.length} rule(s)`,
-      userId: req.session?.user?.id
-    });
-
-    res.json(result);
-  } catch (error) {
-    console.error('Error updating WAF exclusions:', error);
-    res.status(500).json({ error: (error as Error).message || 'Failed to update WAF exclusions' });
-  }
-});
+router.put('/instances/:id/waf/exclusions', operableInstance, requirePermission('traefik:write'), perDomain); // brique 4: exclusions per domain
 
 // Get WAF exclusion presets
 router.get('/waf/exclusion-presets', async (req, res) => {

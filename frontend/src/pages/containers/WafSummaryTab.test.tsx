@@ -26,12 +26,11 @@ const renderTab = (instance: TraefikInstance) => render(
 describe('WafSummaryTab', () => {
   beforeEach(() => { api.getWafStatus.mockClear(); });
 
-  it('enabled: real status, read-only mode/level/network, Manage link, and NO edit control', async () => {
+  it('enabled: real status, network, the per-domain note (no Dispatcher mode/level), Manage link, and NO edit control', async () => {
     renderTab(base);
     expect(await screen.findByText('waf.statusRunning')).toBeInTheDocument();
-    expect(screen.getByLabelText('containers:waf.mode')).toBeDisabled();
-    expect(screen.getByLabelText('containers:waf.mode')).toHaveValue('DETECT');
-    expect(screen.getByLabelText('containers:waf.paranoiaLevel')).toHaveValue('HIGH');
+    expect(screen.getByTestId('waf-per-domain-note')).toBeInTheDocument(); // brique 4
+    expect(screen.queryByLabelText('containers:waf.mode')).toBeNull();
     expect(await screen.findByText('cd-ctrl-beta')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /containers:waf.manageOnPage/ })).toHaveAttribute('href', '/waf/i1');
     // Nothing that mutates: no save, no deploy/redeploy/remove, no exclusions editor.

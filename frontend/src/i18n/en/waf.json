@@ -32,7 +32,11 @@
     "undeployConfirmText": "Remove this WAF container? Traffic will go directly to the dispatcher without filtering.",
     "noDomains": "No domain assigned",
     "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF",
-    "openInstance": "Open the instance page"
+    "openInstance": "Open the instance page",
+    "perDomain": "Set per domain",
+    "perDomainHelp": "Mode, paranoia level and exclusions are set per domain (domain page › WAF tab). This container applies one block of rules per domain, by request host.",
+    "emptyTitle": "No protected domain",
+    "emptyText": "The WAF is enabled per domain: open a domain of this Dispatcher › WAF tab. The WAF container is created with the first protected domain and removed with the last."
   },
   "detail": {
     "openInstance": "Open instance page",
@@ -42,7 +46,8 @@
     "tabs": {
       "config": "Configuration",
       "exclusions": "Exclusions",
-      "events": "Events"
+      "events": "Events",
+      "domains": "Domains"
     },
     "exclusionsNeedContainer": "Deploy the WAF container first: rule exclusions apply to a running WAF.",
     "eventsNeedContainer": "No WAF container yet — events appear once it is deployed."
@@ -123,5 +128,12 @@
     "update": "Update",
     "updating": "Updating…",
     "override": "Private mirror (WAF_IMAGE): versions not vouched for by CentralDispatch."
+  },
+  "domains": {
+    "none": "No domain on this Dispatcher.",
+    "help": "Each domain sets its own WAF; click to open it.",
+    "off": "WAF off",
+    "exclusions_one": "{{count}} exclusion",
+    "exclusions_other": "{{count}} exclusions"
   }
 }

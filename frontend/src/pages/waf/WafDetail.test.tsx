@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * W1/W2: the dedicated /waf/:instanceId page. Header owns the status badge and
- * the actions (no duplicate), content is tabbed, mode/level are edited inline
- * (single edit surface), and unsaved exclusions guard navigation.
+ * the actions (no duplicate), content is tabbed. Brique 4: the WAF is set PER DOMAIN —
+ * this page is the Dispatcher's container (state, image, its domains with their own WAF,
+ * events); no mode / level / exclusions editor here any more.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -23,6 +24,11 @@ vi.mock('../../services/api', () => ({
     updateWafSettings: state.updateWafSettings,
     deployWaf: vi.fn(), undeployWaf: vi.fn(), redeployWaf: vi.fn(),
   },
+  domainApi: { getDomains: async () => ({ data: [
+    { id: 'd1', name: 'shop.example.test', traefikId: 'i1', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH', wafExclusions: [{ path: '/api', ruleIds: ['1'] }] },
+    { id: 'd2', name: 'blog.example.test', traefikId: 'i1', wafEnabled: false, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [] },
+    { id: 'd3', name: 'elsewhere.test', traefikId: 'other', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'LOW', wafExclusions: [] },
+  ] }) },
 }));
 vi.mock('./WafEventsLog', () => ({ default: () => <div data-testid="events-log" /> }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
@@ -73,43 +79,38 @@ describe('WafDetail', () => {
     expect(screen.getByRole('button', { name: /common:back/ })).toBeInTheDocument();
   });
 
-  it('header owns ONE status badge and the actions; three tabs; config shown first', async () => {
+  it('header owns ONE status badge and the actions; three tabs; config shown first — no Dispatcher-level mode/level any more', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'beta' })).toBeInTheDocument();
     expect(await screen.findAllByText('waf.statusRunning')).toHaveLength(1);
     expect(screen.getByText('waf:overview.actionUndeploy')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
-    expect(screen.getByLabelText('containers:waf.mode')).toBeVisible();
+    expect(screen.getByTestId('waf-per-domain-note')).toBeVisible();
+    expect(screen.queryByLabelText('containers:waf.mode')).toBeNull();
+    expect(screen.queryByLabelText('containers:waf.paranoiaLevel')).toBeNull();
     expect(screen.getByTestId('events-log')).not.toBeVisible();
+    expect(state.updateWafSettings).not.toHaveBeenCalled();
   });
 
-  it('mode/level edited inline → PATCH settings with both values; Save disabled until changed', async () => {
-    renderPage();
-    const mode = await screen.findByLabelText('containers:waf.mode');
-    const save = screen.getByText('common:save');
-    expect(save).toBeDisabled();
-    await userEvent.selectOptions(mode, 'DETECT');
-    await userEvent.selectOptions(screen.getByLabelText('containers:waf.paranoiaLevel'), 'HIGH');
-    expect(save).toBeEnabled();
-    await userEvent.click(save);
-    await waitFor(() => expect(state.updateWafSettings).toHaveBeenCalledWith('i1', { wafMode: 'DETECT', wafLevel: 'HIGH' }));
-    expect(screen.getByText(/containers:form.wafEditHint/)).toBeInTheDocument(); // live container → redeploy reminder
-  });
-
-  it('tabs switch panels; exclusions and events are there', async () => {
+  it('domains tab: THIS Dispatcher\'s domains, each with its own WAF (mode, level, exclusions), linking to its WAF tab', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
-    await userEvent.click(tab('exclusions'));
-    expect(await screen.findByText(/waf:exclusions\.title \(1\)/)).toBeVisible();
-    expect(screen.getByLabelText('containers:waf.mode')).not.toBeVisible();
+    await userEvent.click(tab('domains'));
+    const rows = await screen.findAllByTestId('waf-domain-row');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('shop.example.test'), expect.stringContaining('blog.example.test'),
+    ]); // elsewhere.test belongs to another Dispatcher
+    expect(rows[0]).toHaveTextContent('HIGH');
+    expect(rows[1]).toHaveTextContent('waf:domains.off');
+    expect(screen.getByRole('link', { name: 'shop.example.test' })).toHaveAttribute('href', '/domains/d1?tab=waf');
     await userEvent.click(tab('events'));
     expect(screen.getByTestId('events-log')).toBeVisible();
   });
 
-  it('WAF not enabled → enable CTA, no tabs, no actions', async () => {
+  it('no WAF domain on this Dispatcher → the per-domain guidance and its domains, no tabs, no actions', async () => {
     state.instance = { ...base, wafEnabled: false, wafContainerName: null };
     renderPage();
-    expect(await screen.findByText('waf.notEnabledTitle')).toBeInTheDocument();
+    expect(await screen.findByTestId('waf-empty')).toHaveTextContent('overview.emptyTitle');
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryByText('waf:overview.actionUndeploy')).toBeNull();
   });
@@ -121,22 +122,4 @@ describe('WafDetail', () => {
     expect(await screen.findByTestId('instance-page')).toBeInTheDocument();
   });
 
-  it('unsaved exclusion edit survives a tab switch and guards leaving: cancel stays, confirm leaves', async () => {
-    renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'beta' });
-    await userEvent.click(tab('exclusions'));
-    await userEvent.type(await screen.findByPlaceholderText(/waf:exclusions\.pathPlaceholder/), '/api/');
-    await userEvent.click(tab('config'));
-    await userEvent.click(tab('exclusions'));
-    expect(screen.getByDisplayValue('/api/')).toBeVisible();
-    await userEvent.click(screen.getByText('common:back'));
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('waf:detail.unsavedTitle');
-    await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByTestId('waf-list')).toBeNull();
-    await userEvent.click(screen.getByText('common:back'));
-    await userEvent.click(await screen.findByText('waf:detail.unsavedConfirm'));
-    expect(await screen.findByTestId('waf-list')).toBeInTheDocument();
-  });
 });

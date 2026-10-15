@@ -189,6 +189,8 @@
     "POST /api/services/:id/restore",
     "POST /api/services/health/all",
     "POST /api/services/migrate-orphans",
+    "GET /api/domains/:id/waf",
+    "PUT /api/domains/:id/waf",
     "GET /api/trust-anchors",
     "POST /api/trust-anchors",
     "DELETE /api/trust-anchors/:id",

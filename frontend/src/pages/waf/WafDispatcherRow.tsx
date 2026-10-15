@@ -1,21 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ServerStackIcon, ShieldCheckIcon, TrashIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { GlobeAltIcon, ServerStackIcon, ShieldCheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import type { UseQueryResult } from '@tanstack/react-query';
 import WafStatusBadge from '../containers/WafStatusBadge';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import { useWafActions } from '../../hooks/useWafActions';
-import { useConfirm } from '../../hooks/useConfirm';
 import type { WafStatusData } from '../../hooks/useWafStatus';
-import type { TraefikInstance, WafMode, WafLevel } from '../../types';
+import type { TraefikInstance } from '../../types';
 
 interface WafDispatcherRowProps {
   instance: TraefikInstance;
   statusQuery?: UseQueryResult<WafStatusData>;
 }
 
-const SELECT_CLS = 'w-full px-2 py-1 bg-surface-tertiary border border-border-secondary rounded text-xs text-content-primary disabled:opacity-50';
 const BTN_CLS = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50';
 
 /**
@@ -29,28 +27,16 @@ const BTN_CLS = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-m
  */
 export default function WafDispatcherRow({ instance, statusQuery }: WafDispatcherRowProps) {
   const { t } = useTranslation(['waf', 'containers']);
-  const confirm = useConfirm();
   const navigate = useNavigate();
   const openDetail = () => navigate(`/waf/${instance.id}`);
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  const { deploy, undeploy, redeploy, updateSettings, routingError } = useWafActions(instance.id);
+  const { deploy, redeploy, routingError } = useWafActions(instance.id);
 
+  // Brique 4: the WAF is set per domain (domain › WAF); the container follows them — no toggle nor setting here.
   const domains = instance.domains || [];
+  const wafDomains = domains.filter((d) => d.wafEnabled).length;
   const status = statusQuery?.data?.status;
-  // A container exists (running or not): disabling first requires an explicit
-  // undeploy — the toggle never silently removes/starves a live container.
-  const hasContainer = instance.wafEnabled && !!status && status !== 'NOT_DEPLOYED';
-  const anyPending = deploy.isPending || undeploy.isPending || redeploy.isPending || updateSettings.isPending;
-
-  const handleToggle = () => {
-    updateSettings.mutate({ wafEnabled: !instance.wafEnabled });
-  };
-
-  const handleUndeploy = async () => {
-    if (await confirm({ title: t('waf:overview.undeployConfirmTitle'), message: t('waf:overview.undeployConfirmText'), confirmLabel: t('waf:overview.actionUndeploy'), variant: 'warning' })) {
-      undeploy.mutate();
-    }
-  };
+  const anyPending = deploy.isPending || redeploy.isPending;
 
   const actionButton = () => {
     if (!instance.wafEnabled || !statusQuery || statusQuery.isLoading) return null;
@@ -70,13 +56,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
         </button>
       );
     }
-    // RUNNING
-    return (
-      <button onClick={handleUndeploy} disabled={anyPending} className={`${BTN_CLS} bg-danger-bg text-red-400 hover:bg-red-500/30`}>
-        <TrashIcon className={`h-3.5 w-3.5 ${undeploy.isPending ? 'animate-pulse' : ''}`} />
-        {t('waf:overview.actionUndeploy')}
-      </button>
-    );
+    return null; // RUNNING: nothing to do here — the container goes with its last WAF domain
   };
 
   return (
@@ -94,6 +74,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
                 <div key={d.id} className="flex items-center gap-1.5 pl-6 text-sm text-cyan-400 font-mono">
                   <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" />
                   <span className="truncate">{d.name}</span>
+                  {d.wafEnabled && <span className={`ml-1 rounded px-1.5 text-[0.65rem] font-sans ${d.wafMode === 'BLOCK' ? 'badge-danger' : 'badge-warning'}`}>{d.wafMode === 'BLOCK' ? t('waf:overview.modeBlock') : t('waf:overview.modeDetect')} · {d.wafLevel}</span>}
                 </div>
               ))}
             </div>
@@ -102,38 +83,11 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
           )}
         </div>
 
-        {/* Toggle — D2: records intent only, never deploys/removes a container */}
-        <div className="flex justify-center pt-0.5" onClick={stop} title={hasContainer ? t('waf:overview.toggleBlockedUndeployFirst') : undefined}>
-          <label className={`relative inline-flex items-center ${hasContainer || updateSettings.isPending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
-            <input type="checkbox" checked={instance.wafEnabled} disabled={hasContainer || updateSettings.isPending}
-              onChange={handleToggle} className="sr-only peer" />
-            <div className="w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600" />
-          </label>
+        {/* Brique 4: how many of its domains have their WAF on (each sets it in its own WAF tab) */}
+        <div className="flex justify-center pt-1" data-testid="waf-domain-count">
+          <span className={`rounded px-2 py-0.5 text-xs ${wafDomains ? 'badge-warning' : 'badge-neutral'}`}>{wafDomains}/{domains.length}</span>
         </div>
-
-        {/* Mode — inline edit (backend redeploys a live WAF on change) */}
-        <div className="pt-0.5" onClick={stop}>
-          {instance.wafEnabled ? (
-            <select value={instance.wafMode} disabled={anyPending} className={SELECT_CLS}
-              onChange={e => updateSettings.mutate({ wafMode: e.target.value as WafMode })}>
-              <option value="BLOCK">{t('waf:overview.modeBlock')}</option>
-              <option value="DETECT">{t('waf:overview.modeDetect')}</option>
-            </select>
-          ) : <span className="text-xs text-content-muted">—</span>}
-        </div>
-
-        {/* Level — inline edit */}
-        <div className="pt-0.5" onClick={stop}>
-          {instance.wafEnabled ? (
-            <select value={instance.wafLevel} disabled={anyPending} className={SELECT_CLS}
-              onChange={e => updateSettings.mutate({ wafLevel: e.target.value as WafLevel })}>
-              <option value="LOW">{t('containers:form.wafLevelLow')}</option>
-              <option value="MEDIUM">{t('containers:form.wafLevelMedium')}</option>
-              <option value="HIGH">{t('containers:form.wafLevelHigh')}</option>
-              <option value="PARANOID">{t('containers:form.wafLevelParanoid')}</option>
-            </select>
-          ) : <span className="text-xs text-content-muted">—</span>}
-        </div>
+        <div className="pt-1 col-span-2 text-xs text-content-muted">{t('waf:overview.perDomain')}</div>
 
         {/* Real runtime state */}
         <div className="pt-0.5">

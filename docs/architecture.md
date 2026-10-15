@@ -26,7 +26,7 @@
 **A Master alone is enough.** It terminates TLS, issues every certificate and can route
 domains straight to your services. **Dispatchers are optional**: add one when you want to
 isolate a group of domains (its own Traefik process and config, reached by the Master over
-the Docker network in plain HTTP) or to put a WAF in front of that group only.
+the Docker network in plain HTTP) or to put a WAF in front of some of its domains.
 
 ## Operational canvas and real time
 
@@ -78,7 +78,7 @@ Anything marked *roadmap* is not wired yet. Traefik's ACME engine (lego) support
 - **Shared Backends** -- Define servers once, attach to multiple services with different ports
 - **DynHost** -- Automatic dynamic DNS updates for home/dynamic IP setups
 - **Docker Native** -- Deploy and manage Traefik containers from the UI
-- **WAF** -- Optional ModSecurity/OWASP CRS container per dispatcher (behind a Master): it filters every domain of that dispatcher, exclusions by path prefix; image pinned by digest, updated from the WAF page
+- **WAF** -- Optional ModSecurity/OWASP CRS, per domain (behind a Master): each domain sets its own mode, paranoia level and path exclusions, applied by host in its dispatcher's single WAF container (created with the first protected domain); image pinned by digest, updated from the WAF page
 - **Notifications** -- Email, Discord, Signal alerts for service health, certificate expiry, updates
 - **Authentication** -- local accounts (email + password) and/or Keycloak SSO, plus a break-glass emergency account
 - **RBAC** -- Role-based access control (Admin, Operator, Viewer)

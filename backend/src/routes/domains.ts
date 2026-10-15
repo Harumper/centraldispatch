@@ -4,6 +4,7 @@ import domainsRouter from './domains/domains.js';
 import assignmentRouter from './domains/assignment.js';
 import wildcardsRouter from './domains/wildcards.js';
 import delegationRouter from './domains/delegation.js';
+import domainWafRouter from './domains/domainWaf.js';
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.use('/', assignmentRouter);
 router.use('/', delegationRouter);
 router.use('/', domainsRouter);
 router.use('/', wildcardsRouter);
+router.use('/', domainWafRouter); // brique 4: the WAF per domain
 
 export default router;

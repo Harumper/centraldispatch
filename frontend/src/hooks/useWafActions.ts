@@ -94,22 +94,6 @@ export function useWafActions(instanceId: string) {
     },
   });
 
-  const updateSettings = useMutation({
-    mutationFn: (data: { wafEnabled?: boolean; wafMode?: string; wafLevel?: string }) =>
-      traefikApi.updateWafSettings(instanceId, data),
-    // D2: settings record intent only — deploying stays an explicit action.
-    onSuccess: (_res, variables) => {
-      if (variables.wafEnabled === true) toast.success(t('containers:waf.enabledToast'));
-      else toast.success(t('containers:waf.settingsSaved'));
-      invalidate();
-    },
-    onError: (error: AxiosError<WafActionErrorBody>) => {
-      const body = error.response?.data;
-      if (body?.code === 'WAF_TERMINATION_CONFLICT') toast.error(t('containers:waf.terminationConflict', { domains: body.domains?.join(', ') }), { duration: 10_000 });
-      else toast.error(body?.error || t('containers:waf.settingsFailed'));
-      invalidate();
-    },
-  });
-
-  return { deploy, undeploy, redeploy, updateSettings, routingError };
+  // Brique 4: no Dispatcher-level settings any more — the WAF is set per domain (domain › WAF tab).
+  return { deploy, undeploy, redeploy, routingError };
 }

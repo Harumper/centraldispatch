@@ -175,6 +175,10 @@ export interface Domain {
   /** Lot C2: where TLS ACTUALLY ends now (`tlsTermination` is the wish) — a handover while they differ. */
   tlsTerminationActive?: TlsTermination;
   dispatcherCustody?: CertCustody;
+  /** Track 2 brique 4 — the WAF of this domain (applied by its Dispatcher's WAF container, by Host). */
+  wafEnabled?: boolean;
+  wafMode?: WafMode;
+  wafLevel?: WafLevel;
   wildcardSans: string[];
   dynHost?: DynHostConfig | null;
   records?: DnsRecord[];

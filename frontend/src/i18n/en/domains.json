@@ -19,7 +19,8 @@
     "dynhost": "DynHost",
     "dns": "DNS",
     "routes": "Routes",
-    "advanced": "Settings"
+    "advanced": "Settings",
+    "waf": "WAF"
   },
   "general": {
     "identity": "Identity",
@@ -472,6 +473,23 @@
       "noBackend": "No backend: only the edge part is shown.",
       "tcpNotExposed": "TCP route on an internal Dispatcher: not reachable from the Internet (no published port, the Master relays no TCP).",
       "tcpNoEntryPoint": "TCP route without a TCP_PASSTHROUGH entry point on the instance: no router is generated."
+    }
+  },
+  "waf": {
+    "title": "Web application firewall (WAF) of this domain",
+    "scope": "Scope: this domain and its sub-names. Its settings and exclusions apply to no other domain.",
+    "off": "off",
+    "needsInternalDispatcher": "The WAF sits between the Master and the Dispatcher: this domain must be served by a Dispatcher behind a Master.",
+    "terminates": "This domain ends its TLS on its Dispatcher: a WAF would only see ciphertext. Move its termination back to the Master (Certificate tab) before enabling the WAF.",
+    "newDefaults": "A newly enabled WAF starts in detection mode, level 1 (the OWASP CRS recommendation): watch the events, add the exclusions needed, then switch to blocking.",
+    "saved": "Domain WAF saved — the Dispatcher's WAF container is up to date",
+    "failed": "Saving the domain WAF failed",
+    "containerPage": "WAF container of {{name}} (image, versions, events)",
+    "errors": {
+      "WAF_TERMINATION_CONFLICT": "This Dispatcher ends the TLS of other domains ({{domains}}): a WAF would be bypassed. Move them back to the Master first.",
+      "WAF_DOMAIN_TERMINATES": "This domain ends its TLS on its Dispatcher: move its termination back to the Master first.",
+      "WAF_NEEDS_INTERNAL_DISPATCHER": "The WAF needs a domain served by a Dispatcher behind a Master.",
+      "WAF_NOT_APPLIED": "The WAF is deployed but the Master routing did not flip: traffic still bypasses it. Try again."
     }
   }
 }

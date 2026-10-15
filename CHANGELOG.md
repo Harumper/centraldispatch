@@ -16,6 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Multi-provider DNS credentials (OVH + Cloudflare): per-provider ACME injection and resolvers, hub delegation or per-domain direct issuance
 - Live operational canvas (states, container stats, Traefik flow metrics, draggable windows with leader lines), real-time topology events over SSE
 
+### Changed
+- **WAF per domain**: each domain has its own WAF (on/off, mode, paranoia level, path exclusions), applied by host in its dispatcher's single WAF container, which now follows the domains (created with the first protected one, removed with the last). Domains without WAF go straight to the dispatcher. A new domain WAF starts in detection mode at level 1; existing ones inherited their dispatcher's settings unchanged (migration). The dispatcher-level WAF settings API answers 409 `WAF_PER_DOMAIN`.
+
+### Added
+- **Backend TLS posture**: a posture badge and filter per service (the weakest path), a backend TLS probe (SSRF-guarded, scheduled for stale results, re-probe button), and real strict bridging — a server name decoupled from the host plus a trust anchor (private CA or pinned certificate), probe-checked before it is applied; a cert agent (Pro) sets it automatically against its certificate's name.
+
 ### Fixed
 - **WAF updates were impossible**: the image is now the upstream OWASP CRS image pinned by digest (no floating tag, no custom build); the WAF page shows the CRS / ModSecurity versions and its Update action recreates the container on the pinned image (pull first — a failed pull never removes the running WAF). The CI no longer runs a `docker restart` that changed nothing
 - **No silent neutralizations**: enabling a WAF on a dispatcher that terminates domains itself, reassigning a dispatcher-terminated domain to an ineligible instance, or a CENTRAL custody without a dispatcher termination are now refused (a data migration cleans up existing inconsistent rows)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { TraefikInstance, TraefikRole, WafMode, WafLevel } from '../../types/models';
+import type { TraefikInstance, TraefikRole } from '../../types/models';
 
 export interface InstanceFormData {
   name: string;
@@ -13,9 +13,6 @@ export interface InstanceFormData {
   dashboardPort: number | string;
   dockerEnabled: boolean;
   dockerExposedByDefault: boolean;
-  wafEnabled: boolean;
-  wafMode: WafMode;
-  wafLevel: WafLevel;
 }
 
 export const INITIAL_FORM_DATA: InstanceFormData = {
@@ -30,9 +27,6 @@ export const INITIAL_FORM_DATA: InstanceFormData = {
   dashboardPort: '',
   dockerEnabled: false,
   dockerExposedByDefault: false,
-  wafEnabled: false,
-  wafMode: 'BLOCK',
-  wafLevel: 'MEDIUM',
 };
 
 export function instanceToFormData(instance: TraefikInstance): InstanceFormData {
@@ -47,8 +41,5 @@ export function instanceToFormData(instance: TraefikInstance): InstanceFormData 
     dashboardPort: instance.dashboardPort || '',
     dockerEnabled: instance.dockerEnabled || false,
     dockerExposedByDefault: instance.dockerExposedByDefault || false,
-    wafEnabled: instance.wafEnabled || false,
-    wafMode: instance.wafMode || 'BLOCK',
-    wafLevel: instance.wafLevel || 'MEDIUM',
   };
 }

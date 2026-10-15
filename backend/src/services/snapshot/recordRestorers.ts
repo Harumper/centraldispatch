@@ -175,6 +175,10 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
       wwwRedirect: (raw.wwwRedirect as WwwRedirect) || 'NONE',
       forceHttps: (raw.forceHttps as boolean) ?? true,
       autoSync: (raw.autoSync as boolean) ?? false,
+      // Brique 4: the domain's WAF; a snapshot from before it has none → the defaults (off, detection, PL1)
+      wafEnabled: (raw.wafEnabled as boolean) ?? false,
+      ...(raw.wafMode ? { wafMode: raw.wafMode as WafMode } : {}), ...(raw.wafLevel ? { wafLevel: raw.wafLevel as WafLevel } : {}),
+      ...(Array.isArray(raw.wafExclusions) ? { wafExclusions: raw.wafExclusions as Prisma.InputJsonValue } : {}),
       dnsCredentialId,
       // L3 direct issuance credential, resolved by name like the DynHost one.
       acmeCredentialId: await resolveRef(ctx, 'ovhCredentials', (raw.acmeCredentialName as string | null) ?? null, (raw.acmeCredentialId as string | null) ?? null,

@@ -78,6 +78,9 @@ model TraefikInstance {
 
   // WAF Container (ModSecurity) - deploys a dedicated WAF container for this dispatcher
   // Only applicable for DISPATCHER role - WAF sits between Master and this Dispatcher
+  // Brique 4: DERIVED — true iff at least one of its domains has its WAF on (the container is wanted); kept because
+  // the termination / drift logic reads it. wafMode / wafLevel / wafExclusions here are the pre-brique-4 values,
+  // inherited by the domains at migration and no longer edited (the settings live on each domain).
   wafEnabled            Boolean   @default(false)
   wafContainerName      String?   // Auto-generated: waf-{instance-name}
   wafMode               WafMode   @default(BLOCK)
@@ -229,6 +232,14 @@ model Domain {
 
   traefikId       String?
   traefik         TraefikInstance? @relation(fields: [traefikId], references: [id])
+
+  // Track 2 brique 4 — the WAF is PER DOMAIN: its own on/off, mode, paranoia level and exclusions (path-scoped),
+  // applied by Host in the Dispatcher's WAF container (one container per Dispatcher, a block per domain). A NEW
+  // domain WAF starts in detection at PL1 (the CRS recommendation); existing ones inherited their Dispatcher's.
+  wafEnabled      Boolean         @default(false)
+  wafMode         WafMode         @default(DETECT)
+  wafLevel        WafLevel        @default(LOW)
+  wafExclusions   Json            @default("[]")
 
   positionX       Float           @default(0)
   positionY       Float           @default(0)
