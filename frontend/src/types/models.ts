@@ -452,6 +452,9 @@ export interface AppSettings {
   certCheckLastRunAt?: string | null;
   certCheckSchedule: string;
   certExpiryWarnDays: number;
+  /** Track 2 brique 2-bis: scheduled backend TLS probe + freshness of a probe result (days). */
+  backendProbeEnabled?: boolean;
+  backendProbeFreshDays?: number;
   // Maintenance
   auditLogRetentionDays: number;
   notifLogRetentionDays: number;

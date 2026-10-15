@@ -13,6 +13,7 @@ const SETTINGS = {
   autoBackupEnabled: true, autoBackupSchedule: '0 2 * * *', maxSnapshots: 10,
   localDnsCheckEnabled: true, localDnsCheckSchedule: '0 4 * * *',
   certCheckEnabled: true, certCheckSchedule: '0 5 * * *', certExpiryWarnDays: 14,
+  backendProbeEnabled: true, backendProbeFreshDays: 7,
   auditLogRetentionDays: 90, notifLogRetentionDays: 30, archivedServicePurgeDays: 30,
   emergencyAccessDurationMs: 4 * 3_600_000, globalHealthCheckIntervalSec: 60,
 };
@@ -34,6 +35,7 @@ describe('MaintenanceSection — save per tab', () => {
     const form = SETTINGS as FormState;
     expect(Object.keys(pickGroupFields(form, ['logs', 'emergency', 'health'])).sort()).toEqual(['archivedServicePurgeDays', 'auditLogRetentionDays', 'emergencyAccessDurationMs', 'globalHealthCheckIntervalSec', 'notifLogRetentionDays']);
     expect(pickGroupFields(form, ['localDns'])).toEqual({ localDnsCheckEnabled: true, localDnsCheckSchedule: '0 4 * * *' });
+    expect(pickGroupFields(form, ['backendProbe'])).toEqual({ backendProbeEnabled: true, backendProbeFreshDays: 7 }); // Track 2 brique 2-bis
     const all = Object.values(GROUP_FIELDS).flat();
     expect(new Set(all).size).toBe(all.length); // no field in two groups
     expect(all.sort()).toEqual(Object.keys(SETTINGS).sort()); // every field owned by exactly one group

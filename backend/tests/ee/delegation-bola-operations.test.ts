@@ -120,7 +120,7 @@ describeRealDb('delegation BOLA matrix — operations (real database)', dbUrl, (
       ['post', `/api/traefik/instances/${id.iA}/stop`], ['post', `/api/traefik/instances/${id.iA}/start`],
       ['post', `/api/traefik/instances/${id.iA}/deploy`], ['post', `/api/traefik/instances/${id.iA}/update`],
       ['post', `/api/traefik/instances/${id.iA}/waf/redeploy`], ['post', '/api/services/health/all'],
-      ['post', `/api/services/${id.sA}/backends/health`], ['post', '/api/container-updates/check'],
+      ['post', `/api/services/${id.sA}/backends/health`], ['post', `/api/services/${id.sA}/tls-probe`], ['post', '/api/container-updates/check'],
       ['post', '/api/traefik/instances'], ['delete', `/api/traefik/instances/${id.iA}`],
       ['post', '/api/domains'], ['delete', `/api/domains/${id.dA}`], ['put', `/api/services/${id.sA}`], ['post', '/api/services'],
     ];

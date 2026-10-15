@@ -1263,6 +1263,10 @@ model AppSettings {
   certExpiryWarnDays    Int       @default(14)
   /// Certificates top refonte lot 2: when the last sweep (scheduled or « run now ») FINISHED — shown in Surveillance.
   certCheckLastRunAt    DateTime?
+  // Track 2 brique 2-bis: scheduled backend TLS probe (bounded, stale results only) and how long a probe
+  // result stays fresh before the posture badge falls back to « deduced ».
+  backendProbeEnabled   Boolean   @default(true)
+  backendProbeFreshDays Int       @default(7)
 
   // -------------------------------------------------------------------
   // Backup / Snapshot

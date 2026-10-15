@@ -14,6 +14,7 @@ import {
 import { getSettings, onSettingsChange } from './appSettingsService.js';
 import { applyLocalDnsMonitorSchedule, stopLocalDnsMonitor, isLocalDnsMonitorRunning, runLocalDnsMonitor } from './scheduler/localDnsMonitor.js';
 import { applyCertSweepSchedule, stopCertSweep, isCertSweepRunning, runRecordedCertSweep } from './scheduler/certSweep.js';
+import { applyBackendProbeSchedule, stopBackendProbeSweep } from './scheduler/backendProbeSweep.js';
 import { applyCertRenewalSchedule, stopCertRenewal, startFilesModeAlert } from './scheduler/certRenewalTask.js';
 import { engineLocal } from './certManager/role.js';
 import { startCertFollower, stopCertFollower } from './certManager/certFollower.js';
@@ -78,6 +79,8 @@ async function applyDynamicSchedules(): Promise<void> {
   applyLocalDnsMonitorSchedule(s);
   // Canvas Lot 4: TLS certificate sweep
   applyCertSweepSchedule(s);
+  // Track 2 brique 2-bis: scheduled backend TLS probe (bounded, stale results only)
+  applyBackendProbeSchedule(s);
 }
 
 /**
@@ -194,6 +197,7 @@ export function stopScheduler(): void {
   stopCertFollower();
   stopHandovers();
   stopCertSweep();
+  stopBackendProbeSweep();
   console.log('Scheduler stopped');
 }
 

@@ -2,7 +2,8 @@
  * Track 2 brique 2 — the backend TLS probe, against REAL local servers (a throwaway CA + certificate minted
  * with openssl, nothing stored): valid chain for the expected name, invalid against the public roots, a
  * backend reached by IP without that IP in its certificate, plain HTTP only, a port nobody listens on, and
- * the SSRF guard. Then the junction side: facts persisted, a failed probe keeps them, debounce and force.
+ * the SSRF guard. Then the junction side: facts persisted, a failed probe keeps them, debounce and force;
+ * and the scheduled sweep (brique 2-bis): stale or never-probed only, bounded, an unreachable one rests.
  * The servers listen on the container's private address — the SSRF guard refuses loopback, by design.
  */
 import { describe, it, expect, jest, beforeAll, afterAll, beforeEach } from '@jest/globals';
@@ -25,6 +26,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 
 const { probeBackendTls, isPlainAnswer } = await import('../src/services/backendProbe/backendTlsProbe.js');
 const { probeServiceJunctions, probeUpdate, DEBOUNCE_MS } = await import('../src/services/backendProbe/junctionProbe.js');
+const { dueForSweep, runBackendProbeSweep, MAX_PER_SWEEP, RETRY_MS } = await import('../src/services/scheduler/backendProbeSweep.js');
 
 const ip = Object.values(networkInterfaces()).flat().find((a) => a && a.family === 'IPv4' && !a.internal)?.address;
 const dir = mkdtempSync(path.join(tmpdir(), 'tls-probe-'));
@@ -113,5 +115,32 @@ describe('junction probes — persisted facts, point-in-time, bounded', () => {
   it('bounded: at most 10 junctions per run', async () => {
     db.junctions = Array.from({ length: 14 }, (_, i) => ({ id: `j${i}`, port: 443, tlsProbeAttemptAt: null, backend: { host: 'app.test' } }));
     expect(await probeServiceJunctions('s1', {}, { probe: async () => fact, now: () => NOW })).toBe(10);
+  });
+});
+
+describe('scheduled sweep (brique 2-bis) — stale only, bounded, never hammering', () => {
+  const NOW = new Date('2026-10-15T12:00:00Z');
+  const ago = (ms: number) => new Date(NOW.getTime() - ms);
+  const DAY = 86_400_000;
+  const fact = { reachable: true, speaksTls: false, chainValid: null, answersClear: true, expectedName: 'h', issuer: null, notAfter: null, sans: [], verifyError: null, error: null };
+  beforeEach(() => { db.updates = []; });
+
+  it('due: never probed, or going stale within a day; not when fresh; not when attempted in the last RETRY_MS', () => {
+    expect(dueForSweep({ tlsProbedAt: null, tlsProbeAttemptAt: null }, 7, NOW)).toBe(true);
+    expect(dueForSweep({ tlsProbedAt: ago(6 * DAY + 1), tlsProbeAttemptAt: ago(6 * DAY + 1) }, 7, NOW)).toBe(true);
+    expect(dueForSweep({ tlsProbedAt: ago(2 * DAY), tlsProbeAttemptAt: ago(2 * DAY) }, 7, NOW)).toBe(false);
+    expect(dueForSweep({ tlsProbedAt: null, tlsProbeAttemptAt: ago(RETRY_MS / 2) }, 7, NOW)).toBe(false); // unreachable: resting
+    expect(dueForSweep({ tlsProbedAt: ago(30 * DAY), tlsProbeAttemptAt: ago(RETRY_MS + 1) }, 7, NOW)).toBe(true);
+    expect(dueForSweep({ tlsProbedAt: ago(2 * DAY), tlsProbeAttemptAt: ago(2 * DAY) }, 2, NOW)).toBe(true); // freshness is configurable
+  });
+  it('probes only the due junctions, at most MAX_PER_SWEEP per run', async () => {
+    db.junctions = [
+      ...Array.from({ length: 60 }, (_, i) => ({ id: `new${i}`, port: 80, tlsProbedAt: null, tlsProbeAttemptAt: null, backend: { host: 'h' } })),
+      { id: 'fresh', port: 80, tlsProbedAt: ago(DAY), tlsProbeAttemptAt: ago(DAY), backend: { host: 'h' } },
+    ];
+    const probe = jest.fn(async () => fact);
+    expect(await runBackendProbeSweep(7, { probe, now: () => NOW })).toBe(MAX_PER_SWEEP);
+    expect(probe).toHaveBeenCalledTimes(MAX_PER_SWEEP);
+    expect(db.updates.map((u) => u.id)).not.toContain('fresh');
   });
 });

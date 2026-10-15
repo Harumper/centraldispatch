@@ -9,6 +9,7 @@ import api from './httpClient';
 
 export default api;
 export { traefikApi } from './traefikApi';
+export { settingsApi } from './settingsApi';
 export { certManagerApi, masterTlsApi } from './certManagerApi';
 
 // API functions
@@ -78,6 +79,8 @@ export const serviceApi = {
   restoreService: (id: string) => api.post(`/services/${id}/restore`),
   checkHealth: (id: string) => api.post(`/services/${id}/health`),
   checkAllHealth: () => api.post('/services/health/all'),
+  /** Track 2 brique 2-bis: re-probe the TLS of every junction now (forced, bounded). */
+  probeTls: (id: string) => api.post(`/services/${id}/tls-probe`),
 };
 
 export const ovhApi = {
@@ -213,12 +216,6 @@ export const canvasApi = {
   updateInternetNode: (data: Record<string, unknown>) => api.put('/canvas/internet', data),
 };
 
-export const settingsApi = {
-  getSettings: () => api.get('/settings'),
-  updateSettings: (data: Record<string, unknown>) => api.put('/settings', data),
-  updateAcmeEmail: (email: string) => api.patch('/settings/acme-email', { email }),
-  getAcmeStatus: () => api.get('/settings/acme-status'),
-};
 
 export const notificationsApi = {
   listChannels: () => api.get('/notifications/channels'),

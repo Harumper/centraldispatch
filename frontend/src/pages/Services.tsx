@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { serviceApi, domainApi, traefikApi } from '../services/api';
+import { serviceApi, domainApi, traefikApi, settingsApi } from '../services/api';
 import { ArrowPathIcon, ServerIcon } from '@heroicons/react/24/outline';
-import type { Service, Domain, TraefikInstance } from '../types/models';
+import type { Service, Domain, TraefikInstance, AppSettings } from '../types/models';
 import { servicePosture, POSTURE_ORDER, type ServicePosture, type PostureHead } from '../lib/servicePosture';
 import { usePostureLabel } from './services/postureLook';
 import type { AxiosResponse, AxiosError } from 'axios';
@@ -45,13 +45,16 @@ export default function Services() {
     queryKey: ['traefik-instances'],
     queryFn: () => traefikApi.getInstances().then((res: AxiosResponse) => res.data),
   });
+  // Brique 2-bis: the configured freshness of a probe (global roles; scoped staff fall back to the default).
+  const { data: settings } = useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => settingsApi.getSettings().then((res: AxiosResponse) => res.data), retry: false });
   const postures = useMemo(() => {
     const m = new Map<string, ServicePosture>();
     if (!services || !domains || !instances) return m;
     const byId = new Map(domains.map((d) => [d.id, d]));
-    for (const s of services) m.set(s.id, servicePosture(s, byId, instances));
+    const now = new Date();
+    for (const s of services) m.set(s.id, servicePosture(s, byId, instances, now, settings?.backendProbeFreshDays));
     return m;
-  }, [services, domains, instances]);
+  }, [services, domains, instances, settings?.backendProbeFreshDays]);
 
   useEffect(() => {
     if (searchParams.get('add') === 'true') navigate('/services/new', { replace: true });

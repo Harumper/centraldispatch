@@ -92,6 +92,9 @@ const UpdateAppSettingsSchemaBase = z.object({
   certCheckEnabled: z.boolean().optional(),
   certCheckSchedule: Cron.optional(),
   certExpiryWarnDays: z.number().int().min(1).max(90).optional(),
+  // Track 2 brique 2-bis: scheduled backend TLS probe
+  backendProbeEnabled: z.boolean().optional(),
+  backendProbeFreshDays: z.number().int().min(1).max(90).optional(),
 
   // Maintenance
   auditLogRetentionDays: z.number().int().min(1).max(3650).optional(),

@@ -63,6 +63,7 @@ export const SCOPED_ALLOWLIST: ScopedEntry[] = [
   { method: 'PATCH', path: '/api/traefik/instances/:id/mark-dirty', why: 'own container (operableInstance)', cap: 'deploy' },
   { method: 'POST', path: '/api/services/:id/health', why: 'health-check of an exclusive service (operableService)', cap: 'deploy' },
   { method: 'POST', path: '/api/services/:id/backends/health', why: 'junction health of an exclusive service (scopedService)', cap: 'deploy' },
+  { method: 'POST', path: '/api/services/:id/tls-probe', why: 'backend TLS probe of an exclusive service — a read-only measure, same SSRF guard (scopedService)', cap: 'deploy' },
   // delete — in scope and exclusive only; the cascade spares anything shared (utils/scopeCascade.ts)
   { method: 'DELETE', path: '/api/domains/:id', why: 'domain in scope + exclusive subtree (scopedDomain)', cap: 'delete', perm: 'domains:delete' },
   { method: 'DELETE', path: '/api/routes/:id', why: 'route in scope (scopedRoute)', cap: 'delete', perm: 'routes:delete' },

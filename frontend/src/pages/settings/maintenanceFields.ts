@@ -18,6 +18,9 @@ export interface FormState {
   certCheckEnabled: boolean;
   certCheckSchedule: string;
   certExpiryWarnDays: number;
+  // Track 2 brique 2-bis: scheduled backend TLS probe
+  backendProbeEnabled: boolean;
+  backendProbeFreshDays: number;
   // Retention
   auditLogRetentionDays: number;
   notifLogRetentionDays: number;
@@ -37,6 +40,8 @@ export function emptyForm(s: AppSettings): FormState {
     certCheckEnabled: s.certCheckEnabled ?? true,
     certCheckSchedule: s.certCheckSchedule ?? '0 5 * * *',
     certExpiryWarnDays: s.certExpiryWarnDays ?? 14,
+    backendProbeEnabled: s.backendProbeEnabled ?? true,
+    backendProbeFreshDays: s.backendProbeFreshDays ?? 7,
     auditLogRetentionDays: s.auditLogRetentionDays,
     notifLogRetentionDays: s.notifLogRetentionDays,
     archivedServicePurgeDays: s.archivedServicePurgeDays,
@@ -45,7 +50,7 @@ export function emptyForm(s: AppSettings): FormState {
   };
 }
 
-export type MaintGroup = 'backups' | 'localDns' | 'certs' | 'logs' | 'emergency' | 'health';
+export type MaintGroup = 'backups' | 'localDns' | 'certs' | 'backendProbe' | 'logs' | 'emergency' | 'health';
 
 /**
  * Fields owned by each group. The Save button sends ONLY the fields of the groups
@@ -57,12 +62,13 @@ export const GROUP_FIELDS: Record<MaintGroup, ReadonlyArray<keyof FormState>> = 
   backups: ['autoBackupEnabled', 'autoBackupSchedule', 'maxSnapshots'],
   localDns: ['localDnsCheckEnabled', 'localDnsCheckSchedule'],
   certs: ['certCheckEnabled', 'certCheckSchedule', 'certExpiryWarnDays'],
+  backendProbe: ['backendProbeEnabled', 'backendProbeFreshDays'],
   logs: ['auditLogRetentionDays', 'notifLogRetentionDays', 'archivedServicePurgeDays'],
   // Settings split: the former 'other' group, routed to the Authentication and Monitoring tabs.
   emergency: ['emergencyAccessDurationMs'],
   health: ['globalHealthCheckIntervalSec'],
 };
-export const ALL_GROUPS: MaintGroup[] = ['backups', 'localDns', 'certs', 'logs', 'emergency', 'health'];
+export const ALL_GROUPS: MaintGroup[] = ['backups', 'localDns', 'certs', 'backendProbe', 'logs', 'emergency', 'health'];
 
 export function pickGroupFields(form: FormState, groups: MaintGroup[]): Partial<FormState> {
   const out: Partial<FormState> = {};

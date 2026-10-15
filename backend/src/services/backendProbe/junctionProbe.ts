@@ -39,13 +39,18 @@ export async function probeServiceJunctions(serviceId: string, { force = false }
   const due = junctions
     .filter((j) => force || !j.tlsProbeAttemptAt || now.getTime() - j.tlsProbeAttemptAt.getTime() >= DEBOUNCE_MS)
     .slice(0, MAX_PER_RUN);
-  for (let i = 0; i < due.length; i += CONCURRENCY) {
-    await Promise.all(due.slice(i, i + CONCURRENCY).map(async (j) => {
+  await probeJunctions(due, now, deps);
+  return due.length;
+}
+
+/** Probe and persist a set of junctions, CONCURRENCY at a time (shared by the save trigger and the sweep). */
+export async function probeJunctions(junctions: Array<{ id: string; port: number; backend: { host: string } }>, now: Date, deps: JunctionProbeDeps = defaultDeps): Promise<void> {
+  for (let i = 0; i < junctions.length; i += CONCURRENCY) {
+    await Promise.all(junctions.slice(i, i + CONCURRENCY).map(async (j) => {
       const r = await deps.probe({ host: j.backend.host, port: j.port });
       await prisma.serviceBackend.update({ where: { id: j.id }, data: probeUpdate(r, now) });
     }));
   }
-  return due.length;
 }
 
 /** After a save: fire and forget — the save never waits on (nor fails because of) a backend probe. */

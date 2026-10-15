@@ -396,6 +396,13 @@
         "result_other": "{{count}} domaines vérifiés, {{ok}} OK"
       }
     },
+    "backendProbe": {
+      "title": "Sonde TLS des backends",
+      "desc": "CD teste lui-même ce que chaque backend présente (parle-t-il TLS, chaîne valide pour le nom vérifié par Traefik, répond-il aussi en clair). C'est ce qui fait passer un badge de posture de « déduit de la config » à « sondé ».",
+      "scheduleHint": "Toutes les heures, au plus 50 jonctions, seulement celles jamais sondées ou bientôt périmées ; un backend injoignable n'est retenté qu'après 6 h. Toujours aussi à l'enregistrement d'un service et via « Re-sonder ».",
+      "freshDays": "Un résultat reste valable (jours)",
+      "freshDaysHint": "Au-delà, le badge retombe sur « déduit de la config » ; le balayage le rafraîchit un jour avant."
+    },
     "logs": {
       "title": "Rétention des journaux",
       "desc": "Durée de conservation des journaux et enregistrements archivés avant purge. Appliqué par le nettoyage quotidien (la rétention des notifications couvre aussi les journaux de mise à jour des conteneurs et d'erreurs).",

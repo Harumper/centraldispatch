@@ -22,6 +22,7 @@ vi.mock('../../services/api', () => ({
   serviceApi: { getServices: api.getServices, checkHealth: vi.fn(), checkAllHealth: vi.fn(), getArchived: vi.fn(async () => ({ data: [] })) },
   domainApi: { getDomains: api.getDomains },
   traefikApi: { getInstances: api.getInstances },
+  settingsApi: { getSettings: vi.fn(async () => ({ data: { backendProbeFreshDays: 7 } })) },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: unknown) => (typeof o === 'string' ? o : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('./ArchivedSection', () => ({ default: () => null })); // archived list: not the subject here (needs the confirm provider)

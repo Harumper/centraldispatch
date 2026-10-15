@@ -236,5 +236,23 @@
     "probeStale": "stale probe from {{date}}, deduced from the config",
     "lastAttemptFailed": "latest probe failed: {{error}}",
     "measuredTag": "probed"
+  },
+  "tlsProbe": {
+    "title": "Backend TLS probe",
+    "help": "What CD measured itself on each backend (not through the edge). Hourly for stale results, on save, or on demand.",
+    "reprobe": "Re-probe",
+    "running": "Probing…",
+    "done": "TLS probe done",
+    "failed": "TLS probe failed",
+    "never": "never probed",
+    "probedAt": "probed on {{date}}",
+    "speaks": "speaks TLS",
+    "chainValid": "chain valid for {{name}}",
+    "clear": "also answers in clear",
+    "cert": "Issuer: {{issuer}} · expires {{date}}",
+    "lastError": "Latest attempt: {{error}}",
+    "yes": "yes",
+    "no": "no",
+    "unknown": "?"
   }
 }

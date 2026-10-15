@@ -35,7 +35,7 @@ describe('Settings → Certificates sub-sections', () => {
     expect(screen.queryByTestId('cert-manager')).toBeNull();
   });
 
-  it.each([['engine', 'cert-manager'], ['monitoring', 'maintenance-certs']])('%s shows only its panel', (sub, id) => {
+  it.each([['engine', 'cert-manager'], ['monitoring', 'maintenance-certs+backendProbe']])('%s shows only its panel', (sub, id) => {
     render(<CertificatesSection subsection={sub} />);
     expect(screen.getByTestId(id)).toBeInTheDocument();
     expect(screen.queryByTestId('acme')).toBeNull();

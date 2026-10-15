@@ -165,7 +165,6 @@
     "POST /api/ovh/sync/:domainId",
     "POST /api/services/health/all",
     "POST /api/services/migrate-orphans",
-    "POST /api/services/:id/tls-probe",
     "POST /api/setup/admin",
     "POST /api/setup/claim",
     "POST /api/setup/complete",

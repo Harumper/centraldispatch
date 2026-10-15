@@ -60,7 +60,7 @@ describe('Settings composition — one short view per sub-section', () => {
     ['certificates/emission', ['acme']],
     ['certificates/engine', ['cert-manager']],
     ['certificates/master-tls', ['master-tls']],
-    ['certificates/monitoring', ['maintenance-certs']],
+    ['certificates/monitoring', ['maintenance-certs+backendProbe']], // + the backend TLS probe (Track 2 brique 2-bis)
     ['dns/server', ['dns-settings']],
     ['dns/local-zones', ['local-zones', 'maintenance-localDns']],
     ['data/import-export', ['import-export']],

@@ -41,7 +41,7 @@ export default function CertificatesSection({ subsection }: { subsection?: strin
         <MasterTlsPanel />
       </div>
     );
-    case 'monitoring': return <div data-testid="cert-monitoring"><MaintenanceSection groups={['certs']} /></div>;
+    case 'monitoring': return <div data-testid="cert-monitoring"><MaintenanceSection groups={['certs', 'backendProbe']} /></div>;
     case 'consumers': return features.delegation
       ? <div data-testid="cert-consumers"><Suspense fallback={null}><CertConsumersSection /></Suspense></div> : null;
     default: return null;

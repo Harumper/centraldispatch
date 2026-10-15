@@ -162,6 +162,23 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       </Section>
       )}
 
+      {show('backendProbe') && (
+      <Section title={t('settings:maintenance.backendProbe.title')} Icon={ShieldCheckIcon}
+        description={t('settings:maintenance.backendProbe.desc')}>
+        <Field label={t('settings:maintenance.enabled')} hint={t('settings:maintenance.backendProbe.scheduleHint')}>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.backendProbeEnabled} onChange={(e) => update('backendProbeEnabled', e.target.checked)}
+              className="rounded border-border-secondary" data-testid="backend-probe-enabled" />
+            <span className="text-sm text-content-primary">{form.backendProbeEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
+          </label>
+        </Field>
+        <Field label={t('settings:maintenance.backendProbe.freshDays')} hint={t('settings:maintenance.backendProbe.freshDaysHint')}>
+          <input type="number" min={1} max={90} value={form.backendProbeFreshDays} data-testid="backend-probe-fresh-days"
+            onChange={(e) => update('backendProbeFreshDays', parseInt(e.target.value) || 7)} className={inputClass} />
+        </Field>
+      </Section>
+      )}
+
       {show('logs') && (
       <Section title={t('settings:maintenance.logs.title')} Icon={ClockIcon}
         description={t('settings:maintenance.logs.desc')}>

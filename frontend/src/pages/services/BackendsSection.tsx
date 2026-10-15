@@ -17,6 +17,7 @@ import { defaultValues, emptyBackendRow, fromService, isHealthCheckEnabled, toUp
 import type { BackendRow } from '../../lib/serviceFormModel';
 import { junctionUrl } from '../../lib/backendDisplay';
 import { BTN_PRIMARY } from '../../lib/ui';
+import BackendTlsProbePanel from './BackendTlsProbePanel';
 
 interface BackendsSectionProps {
   service: Service;
@@ -193,6 +194,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
               </div>
             </div>
           )}
+          <BackendTlsProbePanel service={service} onRefresh={onRefresh} />
         </div>
       )}
     </div>

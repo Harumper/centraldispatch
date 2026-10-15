@@ -73,6 +73,11 @@ describe('servicePosture — brique 2: the probe MEASURES the https-verified hop
     expect(one({ ...be('app.example.net', 'https') } as ReturnType<typeof probed>).measuredAt).toBeUndefined();
     expect(one(probed('10.0.0.5', { tlsProbedAt: '2026-09-01T00:00:00.000Z' }))).toMatchObject({ state: 'unverifiable', staleProbeAt: '2026-09-01T00:00:00.000Z' });
   });
+  it('the freshness is configurable (backendProbeFreshDays): a 1-day-old probe is stale with 1 day, fresh with 7', () => {
+    const b = probed('10.0.0.5', { tlsProbedAt: '2026-10-14T00:00:00.000Z' });
+    expect(servicePosture(svc({ backends: [b] }), domains(dom()), [master, disp], NOW, 1).entries[0]).toMatchObject({ state: 'unverifiable', staleProbeAt: expect.any(String) });
+    expect(servicePosture(svc({ backends: [b] }), domains(dom()), [master, disp], NOW, 7).entries[0]).toMatchObject({ state: 'verified', measuredAt: expect.any(String) });
+  });
   it('a failed latest probe keeps the last measure (no drop to « unreachable »), and says so', () => {
     const e = one(probed('app.example.net', { tlsProbeAttemptAt: '2026-10-15T11:00:00.000Z', tlsProbeError: 'connect ECONNREFUSED' }));
     expect(e).toMatchObject({ state: 'verified', measuredAt: '2026-10-14T10:00:00.000Z', lastAttemptError: 'connect ECONNREFUSED' });

@@ -12,7 +12,7 @@
  */
 import { transitPath, type SegmentState, type TransitBackendJunction, type TransitDomain, type TransitInstance, type TransitService } from './transitPath';
 
-/** A probe older than this falls back to the deduction (decision pending: freshness). */
+/** Default freshness of a probe result (AppSettings.backendProbeFreshDays, configurable): older → deduced again. */
 export const PROBE_FRESH_DAYS = 7;
 
 /** The probe facts the posture reads (backend: ServiceBackend.tls*). */
@@ -56,10 +56,10 @@ export interface ServicePosture {
 const rank = (s: SegmentState) => POSTURE_ORDER.indexOf(s);
 
 /** Overlay the probe on a deduced last hop: only the https-verified case is changed by a measure. */
-export function measure(state: SegmentState, j: ProbedJunction | undefined, insecure: boolean, now: Date): Pick<PostureEntry, 'state' | 'measuredAt' | 'staleProbeAt' | 'lastAttemptError'> {
+export function measure(state: SegmentState, j: ProbedJunction | undefined, insecure: boolean, now: Date, freshDays = PROBE_FRESH_DAYS): Pick<PostureEntry, 'state' | 'measuredAt' | 'staleProbeAt' | 'lastAttemptError'> {
   if (!j?.tlsProbedAt) return { state, ...(j?.tlsProbeError ? { lastAttemptError: j.tlsProbeError } : {}) };
   const failedSince = j.tlsProbeError && j.tlsProbeAttemptAt && j.tlsProbeAttemptAt > j.tlsProbedAt ? { lastAttemptError: j.tlsProbeError } : {};
-  if (now.getTime() - new Date(j.tlsProbedAt).getTime() > PROBE_FRESH_DAYS * 86_400_000) return { state, staleProbeAt: j.tlsProbedAt, ...failedSince };
+  if (now.getTime() - new Date(j.tlsProbedAt).getTime() > freshDays * 86_400_000) return { state, staleProbeAt: j.tlsProbedAt, ...failedSince };
   const https = j.protocol.toLowerCase() === 'https';
   const measured = https && !insecure && (state === 'verified' || state === 'unverifiable')
     ? (j.tlsSpeaks && j.tlsChainValid ? 'verified' : 'unverifiable')
@@ -67,7 +67,7 @@ export function measure(state: SegmentState, j: ProbedJunction | undefined, inse
   return { state: measured, measuredAt: j.tlsProbedAt, ...failedSince };
 }
 
-export function servicePosture(service: ProbedService, domains: ReadonlyMap<string, TransitDomain>, instances: readonly TransitInstance[], now: Date = new Date()): ServicePosture {
+export function servicePosture(service: ProbedService, domains: ReadonlyMap<string, TransitDomain>, instances: readonly TransitInstance[], now: Date = new Date(), freshDays = PROBE_FRESH_DAYS): ServicePosture {
   const routes = service.routes ?? [];
   if (routes.length === 0) return { head: 'noRoute', entries: [], wafBypassed: false };
   const entries: PostureEntry[] = [];
@@ -82,7 +82,7 @@ export function servicePosture(service: ProbedService, domains: ReadonlyMap<stri
       const base = { domainId, domainName: domain.name, target: end?.name ?? service.name, routeType: p.routeType, reason: p.unsupported, wafBypassed: p.wafBypassed };
       if (p.unsupported || !last) { entries.push({ ...base, state: null }); continue; }
       const j = p.routeType === 'HTTP' ? service.backends?.find((b) => b.backendId === end?.id && end?.name.endsWith(`:${b.port}`)) : undefined;
-      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now) });
+      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now, freshDays) });
     }
   }
   const judged = entries.filter((e): e is PostureEntry & { state: SegmentState } => e.state !== null);

@@ -236,5 +236,23 @@
     "probeStale": "sonde périmée du {{date}}, déduit de la config",
     "lastAttemptFailed": "dernière sonde en échec : {{error}}",
     "measuredTag": "sondé"
+  },
+  "tlsProbe": {
+    "title": "Sonde TLS des backends",
+    "help": "Ce que CD a mesuré lui-même sur chaque backend (sans passer par le bord). Toutes les heures pour les résultats périmés, à l'enregistrement, ou à la demande.",
+    "reprobe": "Re-sonder",
+    "running": "Sonde en cours…",
+    "done": "Sonde TLS terminée",
+    "failed": "Échec de la sonde TLS",
+    "never": "jamais sondé",
+    "probedAt": "sondé le {{date}}",
+    "speaks": "parle TLS",
+    "chainValid": "chaîne valide pour {{name}}",
+    "clear": "répond aussi en clair",
+    "cert": "Émetteur : {{issuer}} · expire le {{date}}",
+    "lastError": "Dernière tentative : {{error}}",
+    "yes": "oui",
+    "no": "non",
+    "unknown": "?"
   }
 }
