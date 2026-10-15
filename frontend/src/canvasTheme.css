@@ -1,0 +1,179 @@
+/* Canvas elevation lot — the canvas scene and its categorical (role) colours, apart from index.css (300-line
+   rule). Imported right after tailwindcss: new tokens only, and the light rules outrank the plain .react-flow__node
+   ones by specificity, so the import position changes no cascade. */
+
+@theme {
+  /* Canvas elevation lot — the scene apart from the node surfaces, and the categorical (role) colours: text,
+     accent (-400 icons / figures), badge tint, badge outline, node border. */
+  --color-canvas: var(--canvas-bg);
+  --color-canvas-dots: var(--canvas-dots);
+  --color-cat-purple: var(--cat-purple-fg);
+  --color-cat-purple-accent: var(--cat-purple-accent);
+  --color-cat-purple-badge: var(--cat-purple-badge);
+  --color-cat-purple-ring: var(--cat-purple-ring);
+  --color-cat-purple-border: var(--cat-purple-border);
+  --color-cat-blue: var(--cat-blue-fg);
+  --color-cat-blue-accent: var(--cat-blue-accent);
+  --color-cat-blue-badge: var(--cat-blue-badge);
+  --color-cat-blue-ring: var(--cat-blue-ring);
+  --color-cat-blue-border: var(--cat-blue-border);
+  --color-cat-orange: var(--cat-orange-fg);
+  --color-cat-orange-accent: var(--cat-orange-accent);
+  --color-cat-orange-badge: var(--cat-orange-badge);
+  --color-cat-orange-ring: var(--cat-orange-ring);
+  --color-cat-orange-border: var(--cat-orange-border);
+  --color-cat-emerald: var(--cat-emerald-fg);
+  --color-cat-emerald-accent: var(--cat-emerald-accent);
+  --color-cat-emerald-badge: var(--cat-emerald-badge);
+  --color-cat-emerald-ring: var(--cat-emerald-ring);
+  --color-cat-emerald-border: var(--cat-emerald-border);
+  --color-cat-green: var(--cat-green-fg);
+  --color-cat-green-accent: var(--cat-green-accent);
+  --color-cat-green-badge: var(--cat-green-badge);
+  --color-cat-green-ring: var(--cat-green-ring);
+  --color-cat-green-border: var(--cat-green-border);
+  --color-cat-red: var(--cat-red-fg);
+  --color-cat-red-accent: var(--cat-red-accent);
+  --color-cat-red-badge: var(--cat-red-badge);
+  --color-cat-red-ring: var(--cat-red-ring);
+  --color-cat-red-border: var(--cat-red-border);
+  --color-cat-amber: var(--cat-amber-fg);
+  --color-cat-amber-accent: var(--cat-amber-accent);
+  --color-cat-amber-badge: var(--cat-amber-badge);
+  --color-cat-amber-ring: var(--cat-amber-ring);
+  --color-cat-amber-border: var(--cat-amber-border);
+  --color-cat-yellow: var(--cat-yellow-fg);
+  --color-cat-yellow-accent: var(--cat-yellow-accent);
+  --color-cat-yellow-badge: var(--cat-yellow-badge);
+  --color-cat-yellow-ring: var(--cat-yellow-ring);
+  --color-cat-yellow-border: var(--cat-yellow-border);
+  --color-cat-cyan: var(--cat-cyan-fg);
+  --color-cat-cyan-accent: var(--cat-cyan-accent);
+  --color-cat-cyan-badge: var(--cat-cyan-badge);
+  --color-cat-cyan-ring: var(--cat-cyan-ring);
+  --color-cat-cyan-border: var(--cat-cyan-border);
+}
+
+.theme-dark,
+.theme-dim {
+  /* Canvas elevation lot — dark: EXACTLY today's look (the scene = bg-primary, the dots = border-primary; the
+     categorical classes they replace; the badge outline transparent — an inset shadow: no size change). */
+  --canvas-bg: var(--bg-primary);
+  --canvas-dots: var(--border-primary);
+  --cat-purple-fg: var(--color-purple-300);
+  --cat-purple-accent: var(--color-purple-400);
+  --cat-purple-badge: color-mix(in oklab, var(--color-purple-500) 20%, transparent);
+  --cat-purple-ring: transparent;
+  --cat-purple-border: var(--color-purple-500);
+  --cat-blue-fg: var(--color-blue-300);
+  --cat-blue-accent: var(--color-blue-400);
+  --cat-blue-badge: color-mix(in oklab, var(--color-blue-500) 20%, transparent);
+  --cat-blue-ring: transparent;
+  --cat-blue-border: var(--color-blue-500);
+  --cat-orange-fg: var(--color-orange-300);
+  --cat-orange-accent: var(--color-orange-400);
+  --cat-orange-badge: color-mix(in oklab, var(--color-orange-500) 20%, transparent);
+  --cat-orange-ring: transparent;
+  --cat-orange-border: var(--color-orange-500);
+  --cat-emerald-fg: var(--color-emerald-300);
+  --cat-emerald-accent: var(--color-emerald-400);
+  --cat-emerald-badge: color-mix(in oklab, var(--color-emerald-500) 20%, transparent);
+  --cat-emerald-ring: transparent;
+  --cat-emerald-border: var(--color-emerald-500);
+  --cat-green-fg: var(--color-green-300);
+  --cat-green-accent: var(--color-green-400);
+  --cat-green-badge: color-mix(in oklab, var(--color-green-500) 20%, transparent);
+  --cat-green-ring: transparent;
+  --cat-green-border: var(--color-green-500);
+  --cat-red-fg: var(--color-red-300);
+  --cat-red-accent: var(--color-red-400);
+  --cat-red-badge: color-mix(in oklab, var(--color-red-500) 20%, transparent);
+  --cat-red-ring: transparent;
+  --cat-red-border: var(--color-red-500);
+  --cat-amber-fg: var(--color-amber-300);
+  --cat-amber-accent: var(--color-amber-400);
+  --cat-amber-badge: color-mix(in oklab, var(--color-amber-500) 20%, transparent);
+  --cat-amber-ring: transparent;
+  --cat-amber-border: var(--color-amber-500);
+  --cat-yellow-fg: var(--color-yellow-300);
+  --cat-yellow-accent: var(--color-yellow-400);
+  --cat-yellow-badge: color-mix(in oklab, var(--color-yellow-500) 20%, transparent);
+  --cat-yellow-ring: transparent;
+  --cat-yellow-border: var(--color-yellow-500);
+  --cat-cyan-fg: var(--color-cyan-300);
+  --cat-cyan-accent: var(--color-cyan-400);
+  --cat-cyan-badge: color-mix(in oklab, var(--color-cyan-500) 20%, transparent);
+  --cat-cyan-ring: transparent;
+  --cat-cyan-border: var(--color-cyan-500);
+}
+
+.theme-light {
+  /* Canvas elevation lot — a light grey scene (white cards stand out), visible dots; role colours stay in the
+     fill and the border, the text goes dark (badge text >= 14:1, node border >= 4:1 against the scene). */
+  --canvas-bg: #e9edf2;
+  --canvas-dots: #91919a;
+  --cat-purple-fg: var(--text-primary);
+  --cat-purple-accent: var(--color-purple-800);
+  --cat-purple-badge: var(--color-purple-100);
+  --cat-purple-ring: var(--color-purple-700);
+  --cat-purple-border: var(--color-purple-700);
+  --cat-blue-fg: var(--text-primary);
+  --cat-blue-accent: var(--color-blue-800);
+  --cat-blue-badge: var(--color-blue-100);
+  --cat-blue-ring: var(--color-blue-700);
+  --cat-blue-border: var(--color-blue-700);
+  --cat-orange-fg: var(--text-primary);
+  --cat-orange-accent: var(--color-orange-800);
+  --cat-orange-badge: var(--color-orange-100);
+  --cat-orange-ring: var(--color-orange-700);
+  --cat-orange-border: var(--color-orange-700);
+  --cat-emerald-fg: var(--text-primary);
+  --cat-emerald-accent: var(--color-emerald-800);
+  --cat-emerald-badge: var(--color-emerald-100);
+  --cat-emerald-ring: var(--color-emerald-700);
+  --cat-emerald-border: var(--color-emerald-700);
+  --cat-green-fg: var(--text-primary);
+  --cat-green-accent: var(--color-green-800);
+  --cat-green-badge: var(--color-green-100);
+  --cat-green-ring: var(--color-green-700);
+  --cat-green-border: var(--color-green-700);
+  --cat-red-fg: var(--text-primary);
+  --cat-red-accent: var(--color-red-800);
+  --cat-red-badge: var(--color-red-100);
+  --cat-red-ring: var(--color-red-700);
+  --cat-red-border: var(--color-red-700);
+  --cat-amber-fg: var(--text-primary);
+  --cat-amber-accent: var(--color-amber-800);
+  --cat-amber-badge: var(--color-amber-100);
+  --cat-amber-ring: var(--color-amber-700);
+  --cat-amber-border: var(--color-amber-700);
+  --cat-yellow-fg: var(--text-primary);
+  --cat-yellow-accent: var(--color-yellow-800);
+  --cat-yellow-badge: var(--color-yellow-100);
+  --cat-yellow-ring: var(--color-yellow-700);
+  --cat-yellow-border: var(--color-yellow-700);
+  --cat-cyan-fg: var(--text-primary);
+  --cat-cyan-accent: var(--color-cyan-800);
+  --cat-cyan-badge: var(--color-cyan-100);
+  --cat-cyan-ring: var(--color-cyan-700);
+  --cat-cyan-border: var(--color-cyan-700);
+}
+
+/* Canvas elevation lot — a role / category badge: its tint, its text, a crisp outline in the light theme. */
+@utility badge-cat-purple { background-color: var(--color-cat-purple-badge); color: var(--color-cat-purple); box-shadow: inset 0 0 0 1px var(--color-cat-purple-ring); }
+@utility badge-cat-blue { background-color: var(--color-cat-blue-badge); color: var(--color-cat-blue); box-shadow: inset 0 0 0 1px var(--color-cat-blue-ring); }
+@utility badge-cat-orange { background-color: var(--color-cat-orange-badge); color: var(--color-cat-orange); box-shadow: inset 0 0 0 1px var(--color-cat-orange-ring); }
+@utility badge-cat-emerald { background-color: var(--color-cat-emerald-badge); color: var(--color-cat-emerald); box-shadow: inset 0 0 0 1px var(--color-cat-emerald-ring); }
+@utility badge-cat-green { background-color: var(--color-cat-green-badge); color: var(--color-cat-green); box-shadow: inset 0 0 0 1px var(--color-cat-green-ring); }
+@utility badge-cat-red { background-color: var(--color-cat-red-badge); color: var(--color-cat-red); box-shadow: inset 0 0 0 1px var(--color-cat-red-ring); }
+@utility badge-cat-amber { background-color: var(--color-cat-amber-badge); color: var(--color-cat-amber); box-shadow: inset 0 0 0 1px var(--color-cat-amber-ring); }
+@utility badge-cat-yellow { background-color: var(--color-cat-yellow-badge); color: var(--color-cat-yellow); box-shadow: inset 0 0 0 1px var(--color-cat-yellow-ring); }
+@utility badge-cat-cyan { background-color: var(--color-cat-cyan-badge); color: var(--color-cat-cyan); box-shadow: inset 0 0 0 1px var(--color-cat-cyan-ring); }
+
+/* Canvas elevation lot — LIGHT theme only (dark keeps shadow-lg and its surfaces, untouched): every node lifts off
+   the scene, the selected one more; neutral cards (domain, CA, silhouette) are opaque white with a real border. */
+.theme-light .react-flow__node { box-shadow: 0 0.0625rem 0.125rem rgb(15 23 42 / 0.10), 0 0.25rem 0.75rem rgb(15 23 42 / 0.12); }
+.theme-light .react-flow__node.selected { box-shadow: 0 0 0 0.125rem var(--color-primary-600), 0 0.625rem 1.5rem rgb(15 23 42 / 0.20); }
+.theme-light .react-flow__node-domainNode > div,
+.theme-light .react-flow__node-caNode > div,
+.theme-light .react-flow__node-silhouetteNode > div { background-color: var(--bg-secondary); border-color: var(--color-slate-500); }

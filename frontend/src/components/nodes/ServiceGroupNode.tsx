@@ -46,7 +46,7 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
     <div
       className={clsx(
         'rounded-lg border-2 transition-all bg-surface-secondary/90',
-        offlineCount > 0 ? 'border-orange-500' : 'border-orange-400',
+        offlineCount > 0 ? 'border-cat-orange-border' : 'border-orange-400',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary',
         'w-[240px]'
       )}
@@ -61,24 +61,24 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
       <div className="px-4 py-3">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center">
-            <CubeIcon className="h-5 w-5 text-orange-400 mr-2" />
+            <CubeIcon className="h-5 w-5 text-cat-orange-accent mr-2" />
             <span className="font-semibold text-content-primary text-sm">
               {data.name || 'Services'}
             </span>
           </div>
-          <span className="text-2xl font-bold text-orange-400">{totalServices}</span>
+          <span className="text-2xl font-bold text-cat-orange-accent">{totalServices}</span>
         </div>
 
         {/* Status summary */}
         <div className="flex items-center gap-3 mb-2">
           <div className="flex items-center text-xs">
-            <CheckCircleIcon className="h-3 w-3 text-green-400 mr-1" />
-            <span className="text-green-400">{onlineCount}</span>
+            <CheckCircleIcon className="h-3 w-3 text-cat-green-accent mr-1" />
+            <span className="text-cat-green-accent">{onlineCount}</span>
           </div>
           {offlineCount > 0 && (
             <div className="flex items-center text-xs">
-              <XCircleIcon className="h-3 w-3 text-red-400 mr-1" />
-              <span className="text-red-400">{offlineCount}</span>
+              <XCircleIcon className="h-3 w-3 text-cat-red-accent mr-1" />
+              <span className="text-cat-red-accent">{offlineCount}</span>
             </div>
           )}
         </div>
@@ -111,9 +111,9 @@ function ServiceGroupNode({ data, selected }: NodeProps<ServiceGroupNodeData>) {
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   {service.status === 'ONLINE' ? (
-                    <SignalIcon className="h-3 w-3 text-green-400 flex-shrink-0" />
+                    <SignalIcon className="h-3 w-3 text-cat-green-accent flex-shrink-0" />
                   ) : (
-                    <SignalIcon className="h-3 w-3 text-red-400 flex-shrink-0" />
+                    <SignalIcon className="h-3 w-3 text-cat-red-accent flex-shrink-0" />
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="text-content-primary truncate font-medium">

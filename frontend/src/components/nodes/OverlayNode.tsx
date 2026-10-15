@@ -18,8 +18,8 @@ export interface OverlayNodeData {
   lock?: string | null;
 }
 
-const TONE = { edge: 'border-amber-500 bg-amber-500/10', replica: 'border-purple-400 border-dashed bg-purple-500/10', standby: 'border-gray-400 border-dotted bg-gray-500/10', agent: 'border-emerald-500 bg-emerald-500/10' } as const;
-const BADGE = { ok: 'bg-success-bg text-success', warn: 'bg-yellow-500/20 text-yellow-300', bad: 'bg-danger-bg text-danger', info: 'bg-surface-tertiary text-content-secondary' } as const;
+const TONE = { edge: 'border-cat-amber-border bg-amber-500/10', replica: 'border-purple-400 border-dashed bg-purple-500/10', standby: 'border-gray-400 border-dotted bg-gray-500/10', agent: 'border-cat-emerald-border bg-emerald-500/10' } as const;
+const BADGE = { ok: 'bg-success-bg text-success', warn: 'badge-cat-yellow', bad: 'bg-danger-bg text-danger', info: 'bg-surface-tertiary text-content-secondary' } as const;
 
 function OverlayNode({ data }: NodeProps<OverlayNodeData>) {
   return (

@@ -31,8 +31,8 @@ const statusColors: Record<TraefikStatus, string> = {
 };
 
 const roleColors: Record<TraefikRole, string> = {
-  MASTER: 'border-purple-500 bg-purple-500/10',
-  DISPATCHER: 'border-blue-500 bg-blue-500/10',
+  MASTER: 'border-cat-purple-border bg-purple-500/10',
+  DISPATCHER: 'border-cat-blue-border bg-blue-500/10',
 };
 
 function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
@@ -89,8 +89,8 @@ function TraefikNode({ data, selected }: NodeProps<TraefikNodeData>) {
           className={clsx(
             'text-xs px-2 py-0.5 rounded',
             data.role === 'MASTER'
-              ? 'bg-purple-500/20 text-purple-300'
-              : 'bg-blue-500/20 text-blue-300'
+              ? 'badge-cat-purple'
+              : 'badge-cat-blue'
           )}
         >
           {data.role}

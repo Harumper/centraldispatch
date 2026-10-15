@@ -40,7 +40,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
   return (
     <div
       className={clsx(
-        'rounded-lg border-2 border-green-500 bg-green-500/10 transition-all w-[240px]',
+        'rounded-lg border-2 border-cat-green-border bg-green-500/10 transition-all w-[240px]',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary'
       )}
     >
@@ -53,7 +53,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center min-w-0 flex-1">
-            <GlobeAltIcon className="h-5 w-5 text-green-400 mr-2 flex-shrink-0" />
+            <GlobeAltIcon className="h-5 w-5 text-cat-green-accent mr-2 flex-shrink-0" />
             <span className="font-semibold text-content-primary text-sm truncate">{data.name}</span>
           </div>
         </div>
@@ -63,7 +63,7 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
           <DomainCertLock domain={data} />{/* T4: the single lock — certificate state, opens the TLS transit */}
           <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
           {data.localZone && (
-            <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t('canvas:node.localDns')}</span>
+            <span className="text-xs px-2 py-0.5 rounded badge-cat-purple">{t('canvas:node.localDns')}</span>
           )}
           <LocalCheckNodeBadge localZone={data.localZone} status={data.localCheckStatus} checkedAt={data.localCheckedAt} />
           <CertStateBadge status={data.certCheckStatus} notAfter={data.certNotAfter} error={data.certError} />
@@ -75,17 +75,17 @@ function DomainBlockNode({ data, selected }: NodeProps<DomainBlockData>) {
         {/* Service count */}
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-green-400">{data.serviceCount}</span>
+            <span className="text-2xl font-bold text-cat-green-accent">{data.serviceCount}</span>
             <span className="text-xs text-content-secondary">services</span>
           </div>
           <div className="flex items-center gap-3 text-xs">
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-green-400" />
-              <span className="text-green-400">{data.onlineCount}</span>
+              <span className="text-cat-green-accent">{data.onlineCount}</span>
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-red-400" />
-              <span className="text-red-400">{data.offlineCount}</span>
+              <span className="text-cat-red-accent">{data.offlineCount}</span>
             </span>
           </div>
         </div>

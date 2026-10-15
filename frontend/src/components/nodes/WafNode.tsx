@@ -17,10 +17,10 @@ interface WafNodeData {
 }
 
 const levelColors: Record<WafLevel, string> = {
-  LOW: 'text-green-400',
-  MEDIUM: 'text-amber-400',
-  HIGH: 'text-orange-400',
-  PARANOID: 'text-red-400',
+  LOW: 'text-cat-green-accent',
+  MEDIUM: 'text-cat-amber-accent',
+  HIGH: 'text-cat-orange-accent',
+  PARANOID: 'text-cat-red-accent',
 };
 
 function WafNode({ data, selected }: NodeProps<WafNodeData>) {
@@ -37,7 +37,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
     <div
       className={clsx(
         'px-4 py-3 rounded-lg border-2 w-[240px] transition-all',
-        degraded ? 'border-red-500 bg-red-500/10' : notDeployed ? 'border-gray-500 border-dashed bg-gray-500/10' : 'border-amber-500 bg-amber-500/10',
+        degraded ? 'border-cat-red-border bg-red-500/10' : notDeployed ? 'border-gray-500 border-dashed bg-gray-500/10' : 'border-cat-amber-border bg-amber-500/10',
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary'
       )}
     >
@@ -50,7 +50,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center">
-          <ShieldCheckIcon className="h-5 w-5 text-amber-400 mr-2" />
+          <ShieldCheckIcon className="h-5 w-5 text-cat-amber-accent mr-2" />
           <span className="font-semibold text-content-primary">WAF</span>
         </div>
         <div className={clsx('w-3 h-3 rounded-full', dot)} title={WAF_RUNTIME_LABEL[runtime]} data-testid="waf-dot" />
@@ -71,7 +71,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
             'text-xs px-2 py-0.5 rounded',
             data.mode === 'BLOCK'
               ? 'bg-danger-bg text-danger'
-              : 'bg-yellow-500/20 text-yellow-300'
+              : 'badge-cat-yellow'
           )}
         >
           {data.mode}

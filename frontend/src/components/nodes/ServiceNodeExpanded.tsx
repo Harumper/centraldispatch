@@ -24,7 +24,7 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
       {isExpanded && loadBalancer && backends && backends.length > 0 && (
         <div className="border-t border-purple-500/30 bg-purple-500/5 rounded-b-lg">
           <div className="px-3 py-2">
-            <div className="text-xs text-purple-400 uppercase tracking-wide mb-2 flex items-center gap-1">
+            <div className="text-xs text-cat-purple-accent uppercase tracking-wide mb-2 flex items-center gap-1">
               <ScaleIcon className="h-3 w-3" />
               Backends ({backends.length})
             </div>
@@ -46,7 +46,7 @@ export default function ServiceNodeExpanded({ isExpanded, loadBalancer, backends
                     </span>
                   </div>
                   {lbStrategy === 'WEIGHTED' && (
-                    <span className="text-purple-400 ml-2 flex-shrink-0">w:{backend.weight}</span>
+                    <span className="text-cat-purple-accent ml-2 flex-shrink-0">w:{backend.weight}</span>
                   )}
                 </div>
               ))}

@@ -23,13 +23,13 @@ describe('WafNode runtime', () => {
     let r = wrap(<WafNode {...props('wafNode', data)} />);
     expect(screen.getByTestId('waf-runtime')).toHaveTextContent('Running');
     expect(screen.getByTestId('waf-dot')).toHaveClass('bg-green-500');
-    expect(r.container.firstElementChild).toHaveClass('border-amber-500');
+    expect(r.container.firstElementChild).toHaveClass('border-cat-amber-border');
     r.unmount();
     waf.current = { data: { status: 'STOPPED' } };
     r = wrap(<WafNode {...props('wafNode', data)} />);
     expect(screen.getByTestId('waf-runtime')).toHaveTextContent('Stopped');
     expect(screen.getByTestId('waf-dot')).toHaveClass('bg-red-500');
-    expect(r.container.firstElementChild).toHaveClass('border-red-500');
+    expect(r.container.firstElementChild).toHaveClass('border-cat-red-border');
     r.unmount();
     waf.current = { data: { status: 'NOT_DEPLOYED' } };
     r = wrap(<WafNode {...props('wafNode', data)} />);
@@ -83,7 +83,7 @@ describe('DomainBlockNode certificate state (Lot 4)', () => {
 describe('DomainNode state', () => {
   it('no red border for the dead SYNC_FAILED state; S4 + certMode + no-route badges rendered', () => {
     const r = wrap(<DomainNode {...props('domainNode', { name: 'nas.example.test', syncStatus: 'SYNC_FAILED', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', localZone: true, localCheckStatus: 'OK', traefikId: 'i1', routes: [], _count: { routes: 0 } })} />);
-    expect(r.container.firstElementChild).not.toHaveClass('border-red-500');
+    expect(r.container.firstElementChild).not.toHaveClass('border-cat-red-border');
     expect(r.container.firstElementChild).toHaveClass('border-border'); // theme L1: the border token (dark = gray-700)
     expect(screen.getByText('SSL · wildcard')).toBeInTheDocument();
     expect(screen.getByTestId('local-check')).toHaveTextContent('domains:localCheck.OK');
@@ -95,14 +95,14 @@ describe('ServiceNode unreachable backend (B3)', () => {
   const svc = (backends: unknown[]) => ({ name: 'app', status: 'ONLINE', loadBalancer: true, lbStrategy: 'ROUND_ROBIN', backends, routes: [] });
   it('ONLINE service with an unreachable backend → red border, red dot, "1 backend unreachable" naming the error', () => {
     const r = wrap(<ServiceNode {...props('serviceNode', svc([{ id: 'b1', port: 80, protocol: 'http', weight: 1, backend: { host: '10.0.0.9', name: 'nas', reachable: false, lastError: 'DNS lookup failed' } }, { id: 'b2', port: 80, protocol: 'http', weight: 1, backend: { host: '10.0.0.5', name: 'ok', reachable: true } }]))} />);
-    expect(r.container.firstElementChild).toHaveClass('border-red-500');
+    expect(r.container.firstElementChild).toHaveClass('border-cat-red-border');
     expect(screen.getByTestId('service-dot')).toHaveClass('bg-red-500');
     expect(screen.getByTestId('backend-unreachable')).toHaveTextContent('1 backend unreachable');
     expect(screen.getByTestId('backend-unreachable')).toHaveAttribute('title', '10.0.0.9: DNS lookup failed');
   });
   it('all backends reachable (or never checked) → service keeps its ONLINE look', () => {
     const r = wrap(<ServiceNode {...props('serviceNode', svc([{ id: 'b1', port: 80, protocol: 'http', weight: 1, backend: { host: '10.0.0.5', name: 'ok' } }]))} />);
-    expect(r.container.firstElementChild).toHaveClass('border-green-500');
+    expect(r.container.firstElementChild).toHaveClass('border-cat-green-border');
     expect(screen.queryByTestId('backend-unreachable')).toBeNull();
   });
 });

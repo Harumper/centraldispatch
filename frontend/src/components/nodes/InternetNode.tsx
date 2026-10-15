@@ -36,8 +36,8 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       className={clsx(
         'px-5 py-4 rounded-xl border-2 w-[240px] transition-all relative overflow-hidden',
         isOnline
-          ? 'border-emerald-500 bg-gradient-to-br from-emerald-900/30 to-emerald-950/50'
-          : 'border-red-500 bg-gradient-to-br from-red-900/30 to-red-950/50',
+          ? 'border-cat-emerald-border bg-gradient-to-br from-emerald-900/30 to-emerald-950/50'
+          : 'border-cat-red-border bg-gradient-to-br from-red-900/30 to-red-950/50',
         selected && 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-surface-primary'
       )}
     >
@@ -72,11 +72,11 @@ function InternetNode({ selected }: NodeProps<InternetNodeData>) {
       <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
         <div className="flex items-center gap-2">
           {isOnline ? (
-            <SignalIcon className="h-4 w-4 text-emerald-400" />
+            <SignalIcon className="h-4 w-4 text-cat-emerald-accent" />
           ) : (
-            <SignalSlashIcon className="h-4 w-4 text-red-400" />
+            <SignalSlashIcon className="h-4 w-4 text-cat-red-accent" />
           )}
-          <span className={clsx('text-sm font-medium', isOnline ? style.text : 'text-red-400')}>
+          <span className={clsx('text-sm font-medium', isOnline ? style.text : 'text-cat-red-accent')}>
             {isOnline ? 'Connected' : 'Offline'}
           </span>
         </div>

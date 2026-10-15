@@ -58,10 +58,10 @@ const statusColors: Record<ServiceStatus, string> = {
 };
 
 const statusBorders: Record<ServiceStatus, string> = {
-  ONLINE: 'border-green-500 bg-green-500/10',
-  OFFLINE: 'border-red-500 bg-red-500/10',
+  ONLINE: 'border-cat-green-border bg-green-500/10',
+  OFFLINE: 'border-cat-red-border bg-red-500/10',
   UNKNOWN: 'border-gray-500 bg-gray-500/10',
-  MAINTENANCE: 'border-yellow-500 bg-yellow-500/10',
+  MAINTENANCE: 'border-cat-yellow-border bg-yellow-500/10',
 };
 
 function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
@@ -85,8 +85,8 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
   const getCertIcon = (): React.ReactNode => {
     if (!hasSecureRoutes) return null;
     if (certificateTypes.includes('LETSENCRYPT'))
-      return <ShieldCheckIcon className="h-3.5 w-3.5 text-green-400" title="Let's Encrypt" />;
-    return <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title="TLS" />;
+      return <ShieldCheckIcon className="h-3.5 w-3.5 text-cat-green-accent" title="Let's Encrypt" />;
+    return <LockClosedIcon className="h-3.5 w-3.5 text-cat-green-accent" title="TLS" />;
   };
 
   const getFullSubdomain = (route: ServiceNodeRoute): string => {
@@ -100,7 +100,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
     <div
       className={clsx(
         'rounded-lg border-2 w-[240px] transition-all',
-        hasDown ? 'border-red-500 bg-red-500/10' : (statusBorders[data.status] || 'border-gray-500 bg-gray-500/10'),
+        hasDown ? 'border-cat-red-border bg-red-500/10' : (statusBorders[data.status] || 'border-gray-500 bg-gray-500/10'),
         selected && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-surface-primary'
       )}
     >
@@ -115,7 +115,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
-            <ServerIcon className="h-5 w-5 text-orange-400" />
+            <ServerIcon className="h-5 w-5 text-cat-orange-accent" />
             <span className="font-semibold text-content-primary text-sm">{data.name}</span>
             {getCertIcon()}
           </div>
@@ -160,8 +160,8 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
           {data.loadBalancer ? (
             <>
               <div className="flex items-center gap-1.5">
-                <ScaleIcon className="h-3.5 w-3.5 text-purple-400" />
-                <span className="text-purple-300 font-medium">{t('canvas:node.loadBalancer')}</span>
+                <ScaleIcon className="h-3.5 w-3.5 text-cat-purple-accent" />
+                <span className="text-cat-purple font-medium">{t('canvas:node.loadBalancer')}</span>
               </div>
               <div className="flex items-center gap-2 text-content-muted">
                 <span className="capitalize">{data.lbStrategy?.toLowerCase().replace('_', ' ') || 'round robin'}</span>
@@ -169,15 +169,15 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
                 <span>{t('canvas:node.backendsCount', { count: data.backends?.length || 0 })}</span>
               </div>
               {data.lbStickySessions && (
-                <div className="text-purple-400/70 text-[10px]">{t('canvas:node.stickySessions')}</div>
+                <div className="text-cat-purple-accent/70 text-[10px]">{t('canvas:node.stickySessions')}</div>
               )}
             </>
           ) : (
             <div className="flex items-center">
               {data.status === 'ONLINE' ? (
-                <SignalIcon className="h-3 w-3 mr-1 text-green-400" />
+                <SignalIcon className="h-3 w-3 mr-1 text-cat-green-accent" />
               ) : (
-                <SignalSlashIcon className="h-3 w-3 mr-1 text-red-400" />
+                <SignalSlashIcon className="h-3 w-3 mr-1 text-cat-red-accent" />
               )}
               <span className="font-mono">{data.backends?.[0]?.protocol || 'http'}://{data.host}:{data.port}</span>
             </div>
@@ -193,7 +193,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
                   e.stopPropagation();
                   setIsExpanded(true);
                 }}
-                className="flex items-center gap-1 px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 rounded text-purple-300 text-xs transition-colors"
+                className="flex items-center gap-1 px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 rounded text-cat-purple text-xs transition-colors"
               >
                 <ScaleIcon className="h-3 w-3" />
                 {backends.length} backend{backends.length > 1 ? 's' : ''}
@@ -205,7 +205,7 @@ function ServiceNode({ data, selected }: NodeProps<ServiceNodeData>) {
                   e.stopPropagation();
                   setIsExpanded(true);
                 }}
-                className="flex items-center gap-1 px-2 py-1 bg-orange-500/20 hover:bg-orange-500/30 rounded text-orange-300 text-xs transition-colors"
+                className="flex items-center gap-1 px-2 py-1 bg-orange-500/20 hover:bg-orange-500/30 rounded text-cat-orange text-xs transition-colors"
               >
                 <GlobeAltIcon className="h-3 w-3" />
                 {routes.length} route{routes.length > 1 ? 's' : ''}

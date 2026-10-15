@@ -168,10 +168,10 @@ export default function Canvas() {
         snapToGrid
         snapGrid={[20, 20]}
         fitView
-        className="bg-surface-primary"
+        className="bg-canvas"
         defaultEdgeOptions={{ type: 'smoothstep' }}
       >
-        <Background color="var(--color-border)" gap={20} size={1} variant={BackgroundVariant.Dots} />{/* theme L1: the dots follow the theme (dark: #374151, unchanged) */}
+        <Background color="var(--color-canvas-dots)" gap={20} size={1} variant={BackgroundVariant.Dots} />{/* the dots follow the theme (dark: #374151, unchanged; light: a visible mid grey) */}
         <Controls className="bg-surface-secondary border-border" />
 
         <CanvasToolbar

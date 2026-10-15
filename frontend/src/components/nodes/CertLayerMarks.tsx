@@ -18,7 +18,7 @@ export default function CertLayerMarks({ domain }: { domain: DomainCertFields & 
   if (!mark) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 mb-3" data-testid="cert-layer-marks">
-      <span className={clsx('inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded', mark.central ? 'bg-primary-500/20 text-link-hover' : 'bg-purple-500/20 text-purple-300')}
+      <span className={clsx('inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded', mark.central ? 'bg-primary-500/20 text-link-hover' : 'badge-cat-purple')}
         data-testid="cert-key-holder" data-holder={mark.holder} title={t(`certLayer.keyTitle.${mark.holder}`)}>
         <KeyIcon className="h-3 w-3" />{t(`certLayer.key.${mark.holder}`)}
       </span>

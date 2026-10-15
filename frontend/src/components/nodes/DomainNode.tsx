@@ -77,7 +77,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
       <div className="px-4 py-3">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center">
-            <GlobeAltIcon className="h-5 w-5 text-green-400 mr-2" />
+            <GlobeAltIcon className="h-5 w-5 text-cat-green-accent mr-2" />
             <span className="font-semibold text-content-primary text-sm">{data.name}</span>
           </div>
         </div>
@@ -87,7 +87,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
           <DomainCertLock domain={data} />{/* T4: the single lock — certificate state, opens the TLS transit */}
           <SslBadge certificateType={data.certificateType} certMode={data.certMode} />
           {data.localZone && (
-            <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
+            <span className="text-xs px-2 py-0.5 rounded badge-cat-purple">
               {t('canvas:node.localDns')}
             </span>
           )}
@@ -118,7 +118,7 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
 
         {/* Not assigned warning */}
         {!data.traefikId && (
-          <div className="mt-2 text-xs text-yellow-400 italic">
+          <div className="mt-2 text-xs text-cat-yellow-accent italic">
             {t('canvas:node.notAssigned')}
           </div>
         )}
@@ -135,15 +135,15 @@ function DomainNode({ data, selected }: NodeProps<DomainNodeData>) {
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   {route.enabled !== false ? (
-                    <SignalIcon className="h-3 w-3 text-green-400 flex-shrink-0" />
+                    <SignalIcon className="h-3 w-3 text-cat-green-accent flex-shrink-0" />
                   ) : (
-                    <SignalSlashIcon className="h-3 w-3 text-red-400 flex-shrink-0" />
+                    <SignalSlashIcon className="h-3 w-3 text-cat-red-accent flex-shrink-0" />
                   )}
                   <span className="text-content-primary truncate">
                     {route.subdomain === '@' ? '/' : route.subdomain}
                   </span>
                   {route.websocket && (
-                    <span className="text-purple-400 text-[10px]">WS</span>
+                    <span className="text-cat-purple-accent text-[10px]">WS</span>
                   )}
                 </div>
                 <div className="flex items-center gap-1 ml-2">

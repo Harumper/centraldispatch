@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./canvasTheme.css";
 
 /* ============================
    Custom theme — Tailwind v4
@@ -182,7 +183,7 @@
 }
 
 .react-flow__background {
-  background: var(--bg-primary);
+  background: var(--canvas-bg); /* dark / dim: var(--bg-primary), unchanged */
 }
 
 /* Custom scrollbar */

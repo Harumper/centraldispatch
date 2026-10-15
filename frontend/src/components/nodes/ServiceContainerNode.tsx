@@ -26,8 +26,8 @@ function ServiceContainerNode({ data, selected }: NodeProps<ServiceContainerData
 
       {/* Header */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-orange-500/20">
-        <CubeIcon className="h-4 w-4 text-orange-400" />
-        <span className="text-sm font-medium text-orange-300">{data.domainName}</span>
+        <CubeIcon className="h-4 w-4 text-cat-orange-accent" />
+        <span className="text-sm font-medium text-cat-orange">{data.domainName}</span>
         <span className="text-xs text-content-muted ml-auto">{data.serviceCount} services</span>
       </div>
 
