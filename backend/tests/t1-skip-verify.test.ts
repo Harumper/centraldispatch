@@ -10,6 +10,7 @@ import request from 'supertest';
 type Row = Record<string, any>;
 const state = { service: {} as Row, junctions: [] as Row[] };
 const serviceCreate = jest.fn(async (a: { data: Row }) => ({ id: 's-new', ...a.data, backends: [] }));
+const createMany = jest.fn(async (_a: { data: Row[] }) => ({ count: 1 }));
 const serviceUpdate = jest.fn(async (a: { data: Row }) => ({ ...state.service, ...a.data, backends: state.junctions }));
 const db = {
   service: {
@@ -21,7 +22,7 @@ const db = {
     update: async (a: { where: { id: string }; data: Row }) => { const j = state.junctions.find((x) => x.id === a.where.id)!; Object.assign(j, a.data); return j; },
     delete: async (a: { where: { id: string } }) => { state.junctions = state.junctions.filter((x) => x.id !== a.where.id); return {}; },
     count: async () => state.junctions.length,
-    deleteMany: async () => ({}), createMany: async () => ({}),
+    deleteMany: async () => ({}), createMany,
   },
   route: { findMany: async () => [] },
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
@@ -43,7 +44,7 @@ app.use('/services', (await import('../src/routes/services/backends.js')).defaul
 
 const BACKEND = '33333333-3333-4333-8333-333333333333';
 beforeEach(() => {
-  serviceCreate.mockClear(); serviceUpdate.mockClear();
+  serviceCreate.mockClear(); serviceUpdate.mockClear(); createMany.mockClear();
   state.service = { id: 's1', name: 'alpha', insecureSkipVerify: true };
   state.junctions = [{ id: 'j1', protocol: 'http', port: 80 }, { id: 'j2', protocol: 'https', port: 443 }];
 });
@@ -98,5 +99,16 @@ describe('skipVerifyDecision', () => {
     expect(skipVerifyDecision({ requested: false, stored: true, protocols: ['https'] })).toEqual({ ok: true, value: false });
     expect(skipVerifyDecision({ requested: undefined, stored: true, protocols: ['http', 'h2c'] })).toEqual({ ok: true, value: false });
     expect(skipVerifyDecision({ requested: true, stored: false, protocols: ['http'] }).ok).toBe(false);
+  });
+});
+
+describe('brique 3 — the strict verification survives a junction replacement', () => {
+  it('saving the backends keeps the service\'s serverName + anchor on its https rows (a silent fallback = a broken route)', async () => {
+    state.junctions = [{ id: 'j2', protocol: 'https', port: 443, verifyServerName: 'nas.internal', verifyAnchorId: 'anc' }];
+    await request(app).put('/services/s1').send({ backends: [{ backendId: BACKEND, port: 8443, protocol: 'https' }, { backendId: BACKEND, port: 80, protocol: 'http' }] }).expect(200);
+    expect(createMany.mock.calls[0][0].data).toEqual([
+      { serviceId: 's1', backendId: 'b1', port: 8443, protocol: 'https', weight: 1, verifyServerName: 'nas.internal', verifyAnchorId: 'anc' },
+      { serviceId: 's1', backendId: 'b1', port: 80, protocol: 'http', weight: 1 },
+    ]);
   });
 });

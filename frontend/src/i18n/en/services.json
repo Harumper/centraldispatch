@@ -235,7 +235,11 @@
     "deducedShort": "deduced from the config",
     "probeStale": "stale probe from {{date}}, deduced from the config",
     "lastAttemptFailed": "latest probe failed: {{error}}",
-    "measuredTag": "probed"
+    "measuredTag": "probed",
+    "via": {
+      "privateCa": "private CA",
+      "pinned": "pinned"
+    }
   },
   "tlsProbe": {
     "title": "Backend TLS probe",
@@ -254,5 +258,31 @@
     "yes": "yes",
     "no": "no",
     "unknown": "?"
+  },
+  "strict": {
+    "title": "Strict verification (strict bridging)",
+    "help": "Traefik verifies the backend's certificate against this name (even when reached by IP) and, if needed, against a trust anchor. Before saving, CD probes exactly this verification.",
+    "needsAnchor": "The probe saw a chain not valid against the public roots: this backend most likely needs a private CA or a pinned certificate.",
+    "serverName": "Name to verify (empty = the backend host)",
+    "fromProbe": "Names seen by the probe:",
+    "anchor": "Trust anchor",
+    "publicRoots": "Public roots (no anchor)",
+    "kind": {
+      "CA": "private CA",
+      "PIN": "pinned certificate"
+    },
+    "addAnchor": "Add a private CA or a certificate to pin",
+    "anchorName": "Anchor name",
+    "anchorDefaultName": "Unnamed anchor",
+    "pemHint": "The certificate only (PEM) — never the private key, it would be refused. A pinned certificate must be re-pinned on every renewal.",
+    "failsTitle": "The backend does not pass this verification: Traefik would refuse it (broken route).",
+    "applyAnyway": "Apply anyway",
+    "clear": "Back to the public roots",
+    "save": "Check and apply",
+    "checking": "Checking…",
+    "saved": "Strict verification applied",
+    "failed": "Strict verification failed",
+    "unchecked": "CD could not reach {{targets}} to check: applied unchecked.",
+    "skipOn": "« Skip verification » is on for this service: turn it off for a strict verification."
   }
 }

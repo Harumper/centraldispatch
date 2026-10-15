@@ -30,7 +30,10 @@ export type SegmentNote =
   | 'internalNetwork' // Master → WAF → Dispatcher, plain HTTP inside the Docker network
   | 'viaTunnel' // https over the VPN tunnel (encrypted twice)
   | 'backendTerminates' // TCP passthrough: the backend ends TLS with its own certificate
-  | 'rawTcp'; // TCP without TLS: whatever the application does itself is not visible here
+  | 'rawTcp' // TCP without TLS: whatever the application does itself is not visible here
+  | 'privateCa' // brique 3: verified against a private CA (trust anchor)
+  | 'pinned' // brique 3: verified against one pinned certificate
+  | 'serverName'; // brique 3: verified against a server name decoupled from the host
 
 export type NodeKind = 'internet' | 'master' | 'waf' | 'dispatcher' | 'backend';
 export type CertOwner = 'CD' | 'TRAEFIK_ACME' | 'DISPATCHER' | 'UNKNOWN';
@@ -78,7 +81,11 @@ export interface TransitInstance {
   /** Known → a TCP route needs a TCP_PASSTHROUGH one; absent → not judged. */
   entryPoints?: Array<{ routingMode: string }> | null;
 }
-export interface TransitBackendJunction { backendId: string; port: number; protocol: string; backend?: { id: string; name: string; host: string; meshNodeId?: string | null } }
+export interface TransitBackendJunction {
+  backendId: string; port: number; protocol: string; backend?: { id: string; name: string; host: string; meshNodeId?: string | null };
+  /** Brique 3: real strict bridging — the name verified and the trust anchor (absent: public roots, name = host). */
+  verifyServerName?: string | null; verifyAnchor?: { kind: 'CA' | 'PIN' } | null;
+}
 export interface TransitService {
   id: string; name: string; insecureSkipVerify?: boolean; backends?: TransitBackendJunction[];
   routes?: Array<{ domainId: string; type?: string; tlsEnabled?: boolean; serviceUrl?: string | null }>;
@@ -156,7 +163,10 @@ function backendSegment(j: TransitBackendJunction, service: TransitService): Tra
   if (j.protocol.toLowerCase() !== 'https') return vpn ? seg('tunnel') : seg('clear');
   const notes: SegmentNote[] = vpn ? ['viaTunnel'] : [];
   if (service.insecureSkipVerify) return seg('unverified', ...notes);
-  return seg(j.backend && noPublicName(j.backend.host) ? 'unverifiable' : 'verified', ...notes);
+  // Brique 3: a trust anchor verifies whatever the name (private CA or pinned certificate); a server name replaces the host
+  if (j.verifyAnchor) return seg('verified', ...notes, j.verifyAnchor.kind === 'PIN' ? 'pinned' : 'privateCa');
+  const name = j.verifyServerName || j.backend?.host;
+  return seg(name && noPublicName(name) ? 'unverifiable' : 'verified', ...notes, ...(j.verifyServerName ? ['serverName' as const] : []));
 }
 
 function httpPaths(domain: TransitDomain, service: TransitService, owner: TransitInstance, master: TransitInstance | null, info: CertInfo): TransitPath[] {

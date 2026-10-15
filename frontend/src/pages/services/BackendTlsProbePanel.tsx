@@ -12,6 +12,7 @@ import { serviceApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { junctionUrl } from '../../lib/backendDisplay';
 import type { Service, ServiceBackend } from '../../types/models';
+import StrictVerifyForm from './StrictVerifyForm';
 
 const yesNo = (v: boolean | null | undefined) => (v === true ? 'yes' : v === false ? 'no' : 'unknown');
 const FACT_CLS: Record<string, string> = { yes: 'badge-success', no: 'badge-warning', unknown: 'badge-neutral' };
@@ -76,6 +77,7 @@ export default function BackendTlsProbePanel({ service, onRefresh }: { service: 
         </button>
       </div>
       <ul className="space-y-2">{junctions.map((j) => <JunctionFacts key={j.id} j={j} />)}</ul>
+      <StrictVerifyForm service={service} onRefresh={onRefresh} />
     </div>
   );
 }

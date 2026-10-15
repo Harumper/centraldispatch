@@ -43,6 +43,8 @@ export interface PostureEntry {
   staleProbeAt?: string;
   /** The latest attempt reached nothing (the state keeps the last measure, or the deduction). */
   lastAttemptError?: string;
+  /** Brique 3: what the verification trusts beyond the public roots — a private CA or a pinned certificate. */
+  via?: 'privateCa' | 'pinned';
 }
 
 export interface ServicePosture {
@@ -82,7 +84,8 @@ export function servicePosture(service: ProbedService, domains: ReadonlyMap<stri
       const base = { domainId, domainName: domain.name, target: end?.name ?? service.name, routeType: p.routeType, reason: p.unsupported, wafBypassed: p.wafBypassed };
       if (p.unsupported || !last) { entries.push({ ...base, state: null }); continue; }
       const j = p.routeType === 'HTTP' ? service.backends?.find((b) => b.backendId === end?.id && end?.name.endsWith(`:${b.port}`)) : undefined;
-      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now, freshDays) });
+      const via = last.notes.includes('pinned') ? 'pinned' as const : last.notes.includes('privateCa') ? 'privateCa' as const : undefined;
+      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now, freshDays), ...(via ? { via } : {}) });
     }
   }
   const judged = entries.filter((e): e is PostureEntry & { state: SegmentState } => e.state !== null);

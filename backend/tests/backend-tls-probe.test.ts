@@ -99,7 +99,7 @@ describe('junction probes — persisted facts, point-in-time, bounded', () => {
 
   it('a reached backend → every fact written with its date', async () => {
     await probeServiceJunctions('s1', {}, { probe: async () => fact, now: () => NOW });
-    expect(db.updates).toEqual([{ id: 'j1', tlsProbedAt: NOW, tlsProbeAttemptAt: NOW, tlsSpeaks: true, tlsChainValid: true, tlsAnswersClear: false, tlsProbeName: 'app.test', tlsIssuer: 'CA', tlsNotAfter: new Date('2027-01-01T00:00:00Z'), tlsVerifyError: null, tlsProbeError: null }]);
+    expect(db.updates).toEqual([{ id: 'j1', tlsProbedAt: NOW, tlsProbeAttemptAt: NOW, tlsSpeaks: true, tlsChainValid: true, tlsAnswersClear: false, tlsProbeName: 'app.test', tlsIssuer: 'CA', tlsNotAfter: new Date('2027-01-01T00:00:00Z'), tlsVerifyError: null, tlsProbeError: null, tlsSans: [] }]); // brique 3: the SANs feed the serverName suggestions
   });
   it('a failed probe records only the attempt and its error — the last facts stay (an outage is not a posture)', () => {
     const u = probeUpdate({ ...fact, reachable: false, speaksTls: false, chainValid: null, error: 'connect ECONNREFUSED' }, NOW);
@@ -110,7 +110,7 @@ describe('junction probes — persisted facts, point-in-time, bounded', () => {
     const probe = jest.fn(async () => fact);
     expect(await probeServiceJunctions('s1', {}, { probe, now: () => NOW })).toBe(0);
     expect(await probeServiceJunctions('s1', { force: true }, { probe, now: () => NOW })).toBe(1);
-    expect(probe).toHaveBeenCalledWith({ host: 'app.test', port: 443 });
+    expect(probe).toHaveBeenCalledWith({ host: 'app.test', port: 443, expectedName: undefined, ca: undefined }); // no strict verification: host + public roots
   });
   it('bounded: at most 10 junctions per run', async () => {
     db.junctions = Array.from({ length: 14 }, (_, i) => ({ id: `j${i}`, port: 443, tlsProbeAttemptAt: null, backend: { host: 'app.test' } }));
@@ -142,5 +142,15 @@ describe('scheduled sweep (brique 2-bis) — stale only, bounded, never hammerin
     expect(await runBackendProbeSweep(7, { probe, now: () => NOW })).toBe(MAX_PER_SWEEP);
     expect(probe).toHaveBeenCalledTimes(MAX_PER_SWEEP);
     expect(db.updates.map((u) => u.id)).not.toContain('fresh');
+  });
+});
+
+describe('brique 3 — the probe verifies what Traefik verifies', () => {
+  it('a junction with a strict server name + anchor is probed with THAT name and THAT anchor', async () => {
+    db.updates = []; db.junctions = [{ id: 'j1', port: 8443, tlsProbeAttemptAt: null, verifyServerName: 'nas.internal', verifyAnchor: { pem: 'PEM' }, backend: { host: '10.0.0.5' } }];
+    const probe = jest.fn(async () => ({ reachable: true, speaksTls: true, chainValid: true, answersClear: false, expectedName: 'nas.internal', issuer: 'CA', notAfter: null, sans: ['nas.internal'], verifyError: null, error: null }));
+    await probeServiceJunctions('s1', {}, { probe, now: () => new Date('2026-10-15T12:00:00Z') });
+    expect(probe).toHaveBeenCalledWith({ host: '10.0.0.5', port: 8443, expectedName: 'nas.internal', ca: 'PEM' });
+    expect(db.updates[0]).toMatchObject({ tlsChainValid: true, tlsProbeName: 'nas.internal', tlsSans: ['nas.internal'] });
   });
 });

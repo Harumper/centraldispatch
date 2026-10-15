@@ -62,7 +62,7 @@ class TraefikService {
                 include: {
                   service: {
                     include: {
-                      backends: { include: { backend: true } }
+                      backends: { include: { backend: true, verifyAnchor: { select: { pem: true } } } } // brique 3: inline trust anchor
                     }
                   }
                 }

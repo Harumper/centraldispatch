@@ -22,9 +22,8 @@ export default function PostureBadge({ posture }: { posture: ServicePosture }) {
       : e.staleProbeAt ? t('services:posture.probeStale', { date: day(e.staleProbeAt) }) : t('services:posture.deducedShort');
     return ` (${how})${e.lastAttemptError ? ` — ${t('services:posture.lastAttemptFailed', { error: e.lastAttemptError })}` : ''}`;
   };
-  const lines = posture.entries.map((e) => t('services:posture.detail', {
-    domain: e.domainName, target: e.target, state: e.state ? label(e.state) : t('services:posture.noModel'),
-  }) + origin(e));
+  const stateOf = (e: ServicePosture['entries'][number]) => (e.state ? label(e.state) + (e.state === 'verified' && e.via ? ` (${t(`services:posture.via.${e.via}`)})` : '') : t('services:posture.noModel'));
+  const lines = posture.entries.map((e) => t('services:posture.detail', { domain: e.domainName, target: e.target, state: stateOf(e) }) + origin(e));
   const title = [...lines, t('services:posture.deduced')].join('\n');
   const measured = !!posture.weakest?.measuredAt;
   const weakest = posture.weakest;
@@ -34,6 +33,7 @@ export default function PostureBadge({ posture }: { posture: ServicePosture }) {
       <button type="button" onClick={open} disabled={!weakest} title={title} data-testid="posture-badge" data-posture={posture.head} data-measured={measured || undefined}
         className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${cls} ${weakest ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}>
         <span aria-hidden="true">{glyph}</span>{label(posture.head)}
+        {posture.head === 'verified' && weakest?.via && <span className="opacity-70">· {t(`services:posture.via.${weakest.via}`)}</span>}
         {measured && <span className="opacity-70">· {t('services:posture.measuredTag')}</span>}
         {posture.entries.length > 1 && <span className="opacity-70">· {posture.entries.length}</span>}
       </button>

@@ -136,7 +136,7 @@ export interface DynamicConfigMutable {
     routers: Record<string, TraefikRouterConfig>;
     services: Record<string, TraefikServiceConfig>;
     middlewares: Record<string, TraefikMiddlewareConfig>;
-    serversTransports?: Record<string, { insecureSkipVerify?: boolean }>;
+    serversTransports?: Record<string, { insecureSkipVerify?: boolean; serverName?: string; rootCAs?: string[] }>;
   };
   tcp: {
     routers: Record<string, TraefikTcpRouterConfig>;
@@ -248,7 +248,7 @@ export function generateDynamicConfig(instance: InstanceForDynamicConfig, contex
     s => s.loadBalancer.serversTransport === INSECURE_TRANSPORT_NAME
   );
   if (usesInsecureTransport) {
-    config.http.serversTransports = {
+    config.http.serversTransports = { ...config.http.serversTransports, // brique 3: the strict transports stay
       [INSECURE_TRANSPORT_NAME]: { insecureSkipVerify: true },
     };
   }

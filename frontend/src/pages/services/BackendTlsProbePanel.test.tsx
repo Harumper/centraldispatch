@@ -7,7 +7,7 @@ import BackendTlsProbePanel from './BackendTlsProbePanel';
 import type { Service } from '../../types/models';
 
 const api = vi.hoisted(() => ({ probeTls: vi.fn(async () => ({ data: { probed: 2, junctions: [] } })) }));
-vi.mock('../../services/api', () => ({ serviceApi: api }));
+vi.mock('../../services/api', () => ({ serviceApi: api, trustAnchorApi: { list: async () => [] } }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, string>) => (o?.name !== undefined ? `${k}:${o.name}` : k) }) }));
 

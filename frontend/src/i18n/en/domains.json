@@ -460,7 +460,10 @@
       "internalNetwork": "internal Docker network",
       "viaTunnel": "through the VPN tunnel",
       "backendTerminates": "the backend ends TLS with its own certificate",
-      "rawTcp": "raw TCP: any application-level encryption is not visible here"
+      "rawTcp": "raw TCP: any application-level encryption is not visible here",
+      "privateCa": "verified against a private CA",
+      "pinned": "verified against a pinned certificate",
+      "serverName": "verified against a name decoupled from the host"
     },
     "wafBypassed": "This Dispatcher's WAF is bypassed: in passthrough the stream goes straight to its :443.",
     "unsupported": {

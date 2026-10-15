@@ -10,6 +10,7 @@ import api from './httpClient';
 export default api;
 export { traefikApi } from './traefikApi';
 export { settingsApi } from './settingsApi';
+export { trustAnchorApi } from './trustAnchorApi';
 export { certManagerApi, masterTlsApi } from './certManagerApi';
 
 // API functions
@@ -81,6 +82,7 @@ export const serviceApi = {
   checkAllHealth: () => api.post('/services/health/all'),
   /** Track 2 brique 2-bis: re-probe the TLS of every junction now (forced, bounded). */
   probeTls: (id: string) => api.post(`/services/${id}/tls-probe`),
+  setTlsVerification: (id: string, data: { serverName: string | null; anchorId: string | null; confirm?: boolean }) => api.put(`/services/${id}/tls-verification`, data),
 };
 
 export const ovhApi = {

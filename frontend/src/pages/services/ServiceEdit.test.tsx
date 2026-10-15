@@ -28,6 +28,7 @@ vi.mock('../../services/api', () => ({
   routeApi: { createRoute: api.createRoute, updateRoute: api.updateRoute, deleteRoute: vi.fn(), toggleRoute: vi.fn() },
   domainApi: { getDomains: async () => ({ data: [DOM] }) },
   backendApi: { list: async () => ({ data: [BE] }), get: async () => ({ data: BE }) },
+  trustAnchorApi: { list: async () => [] }, // brique 3: the strict verification form in the Backends tab
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }) }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));

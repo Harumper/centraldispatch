@@ -19,6 +19,7 @@ vi.mock('../../services/api', () => ({
   backendApi: { list: async () => ({ data: [] }), get: async () => ({ data: {} }) },
   domainApi: { getDomains: async () => ({ data: [] }) },
   routeApi: { getRoutes: async () => ({ data: [] }) },
+  trustAnchorApi: { list: async () => [] }, // brique 3: the strict verification form in the Backends tab
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }),

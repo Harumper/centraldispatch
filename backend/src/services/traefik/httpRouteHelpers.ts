@@ -5,6 +5,7 @@
  */
 
 import type { TraefikRouterConfig, TraefikServiceConfig, TraefikMiddlewareConfig } from './dynamicConfigGenerator.js';
+import { verifyTransport, type VerifyService } from './backendVerify.js';
 
 /** Route with full relations from Prisma (including optional linked service) */
 interface RouteWithService {
@@ -167,6 +168,9 @@ export function buildServiceConfig(route: RouteWithService): TraefikServiceConfi
     if ((linkedService as { insecureSkipVerify?: boolean }).insecureSkipVerify) {
       serviceConfig.loadBalancer.serversTransport = 'insecure-skip-verify';
     }
+    // Track 2 brique 3: real strict bridging — its own transport (serverName + trust anchor), registered by the caller
+    const strict = verifyTransport(linkedService as unknown as VerifyService);
+    if (strict) serviceConfig.loadBalancer.serversTransport = strict.name;
 
     // Sticky sessions configuration
     if (linkedService.lbStickySessions) {

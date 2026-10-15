@@ -29,6 +29,7 @@ import containerUpdateRoutes from './routes/containerUpdates.js';
 import usersRoutes from './routes/users.js';
 import errorRoutes from './routes/errors.js';
 import snapshotsRoutes from './routes/snapshots.js';
+import trustAnchorRoutes from './routes/trustAnchors.js';
 import metricsRoute from './routes/metrics.js';
 import prometheusSdRoute from './routes/prometheusSd.js';
 import acmeChallengeRoute from './routes/acmeChallenge.js';
@@ -79,6 +80,7 @@ export const PROTECTED_MOUNTS: Mount[] = [
   { prefix: '/api/users', router: usersRoutes },
   { prefix: '/api/errors', router: errorRoutes },
   { prefix: '/api/snapshots', router: snapshotsRoutes },
+  { prefix: '/api/trust-anchors', router: trustAnchorRoutes }, // Track 2 brique 3
 ];
 
 /**

@@ -16,6 +16,7 @@ import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js
 import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
 import { DNS_RESOLVER, resolverForDomain } from './acmeModes.js';
 import { CATCH_ALL_PRIORITY } from './errorPagesConfig.js';
+import { verifyTransport, type VerifyService } from './backendVerify.js';
 
 /** Lot C4: a content router always outranks the error-page catch-all (a stored -1000 tied with it). */
 const contentPriority = (p: number | null | undefined): number => Math.max(p || 0, CATCH_ALL_PRIORITY + 1);
@@ -245,6 +246,9 @@ function generateHttpRoute(
 
   // Build and attach service config
   config.http.services[serviceName] = buildServiceConfig(route);
+  // Track 2 brique 3: the service's strict transport (serverName + inline trust anchor), once per service
+  const strict = route.service ? verifyTransport(route.service as unknown as VerifyService) : null;
+  if (strict) config.http.serversTransports = { ...config.http.serversTransports, [strict.name]: strict.def };
 
   // http → https redirect. Only master routing emitted one, so on a standalone
   // dispatcher (or a master's own domain) http://<host> answered 404. Same rule

@@ -32,7 +32,7 @@ router.get('/', async (req, res) => {
       where: withScope(where, scopeWhere.service(scope)),
       include: {
         backends: {
-          include: { backend: backendInclude() }, // T5: + whether a cert agent runs there (Pro, agents on)
+          include: { backend: backendInclude(), verifyAnchor: { select: { id: true, name: true, kind: true } } }, // T5: + cert agent (Pro) ; brique 3: the trust anchor (no PEM)
           orderBy: { weight: 'desc' }
         },
         routes: {
@@ -78,7 +78,7 @@ router.get('/:id', async (req, res) => {
       where: withScope({ id: req.params.id }, scopeWhere.service(scope)), // out of scope = not found (no oracle)
       include: {
         backends: {
-          include: { backend: true },
+          include: { backend: true, verifyAnchor: { select: { id: true, name: true, kind: true } } }, // brique 3
           orderBy: { weight: 'desc' }
         },
         routes: {

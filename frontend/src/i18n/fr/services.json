@@ -235,7 +235,11 @@
     "deducedShort": "déduit de la config",
     "probeStale": "sonde périmée du {{date}}, déduit de la config",
     "lastAttemptFailed": "dernière sonde en échec : {{error}}",
-    "measuredTag": "sondé"
+    "measuredTag": "sondé",
+    "via": {
+      "privateCa": "CA privée",
+      "pinned": "épinglé"
+    }
   },
   "tlsProbe": {
     "title": "Sonde TLS des backends",
@@ -254,5 +258,31 @@
     "yes": "oui",
     "no": "non",
     "unknown": "?"
+  },
+  "strict": {
+    "title": "Vérification stricte (bridging strict)",
+    "help": "Traefik vérifie le certificat du backend contre ce nom (même joint par IP) et, si besoin, contre une ancre de confiance. Avant d'enregistrer, CD sonde exactement cette vérification.",
+    "needsAnchor": "La sonde a vu une chaîne non valide contre les racines publiques : ce backend demande probablement une CA privée ou un certificat épinglé.",
+    "serverName": "Nom à vérifier (vide = l'hôte du backend)",
+    "fromProbe": "Noms vus par la sonde :",
+    "anchor": "Ancre de confiance",
+    "publicRoots": "Racines publiques (aucune ancre)",
+    "kind": {
+      "CA": "CA privée",
+      "PIN": "certificat épinglé"
+    },
+    "addAnchor": "Ajouter une CA privée ou un certificat à épingler",
+    "anchorName": "Nom de l'ancre",
+    "anchorDefaultName": "Ancre sans nom",
+    "pemHint": "Le certificat seulement (PEM) — jamais la clé privée, elle serait refusée. Un certificat épinglé est à ré-épingler à chaque renouvellement.",
+    "failsTitle": "Le backend ne passe pas cette vérification : Traefik le refuserait (route cassée).",
+    "applyAnyway": "Appliquer quand même",
+    "clear": "Revenir aux racines publiques",
+    "save": "Vérifier et appliquer",
+    "checking": "Vérification…",
+    "saved": "Vérification stricte appliquée",
+    "failed": "Échec de la vérification stricte",
+    "unchecked": "CD n'a pas pu joindre {{targets}} pour vérifier : appliqué sans contrôle.",
+    "skipOn": "« Ignorer la vérification » est activé sur ce service : désactivez-le pour une vérification stricte."
   }
 }

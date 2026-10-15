@@ -15,6 +15,7 @@ import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedBackendAttach } from '../../middleware/scopeBodyGuards.js';
 import { normalizeSkipVerify } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 import { probeServiceJunctions, probeServiceInBackground } from '../../services/backendProbe/junctionProbe.js';
+import { serviceStrictVerification } from '../../services/backendProbe/strictVerify.js';
 
 const UpdateJunctionSchema = z.object({
   port: z.number().int().min(1).max(65535).optional(),
@@ -38,6 +39,8 @@ router.post('/:id/backends', scopedService, requirePermission('services:write'),
     const [normalized] = await normalizeBackends([req.body]);
     if (!normalized) return res.status(400).json({ error: 'Invalid backend payload' });
 
+    // Brique 3: a new https junction joins the service's strict verification (one transport per service)
+    const strict = normalized.protocol.toLowerCase() === 'https' ? await serviceStrictVerification(id) : null;
     try {
       const junction = await prisma.serviceBackend.create({
         data: {
@@ -46,6 +49,7 @@ router.post('/:id/backends', scopedService, requirePermission('services:write'),
           port: normalized.port,
           protocol: normalized.protocol,
           weight: normalized.weight,
+          ...(strict ?? {}),
         },
         include: { backend: true }
       });
@@ -81,9 +85,11 @@ router.put('/:id/backends/:junctionId', scopedService, requirePermission('servic
       return res.status(404).json({ error: 'Backend junction not found for this service' });
     }
 
+    // Brique 3: turned https → joins the service's strict verification; turned non-https → it no longer applies (cleared)
+    const strict = protocol === undefined ? {} : protocol.toLowerCase() === 'https' ? (await serviceStrictVerification(id)) ?? {} : { verifyServerName: null, verifyAnchorId: null };
     const junction = await prisma.serviceBackend.update({
       where: { id: junctionId },
-      data: { port, protocol, weight },
+      data: { port, protocol, weight, ...strict },
       include: { backend: true }
     });
     await normalizeSkipVerify(id); // Track 1 lot 2-bis: the last https junction may have gone

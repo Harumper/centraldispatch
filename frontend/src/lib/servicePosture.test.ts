@@ -82,6 +82,10 @@ describe('servicePosture — brique 2: the probe MEASURES the https-verified hop
     const e = one(probed('app.example.net', { tlsProbeAttemptAt: '2026-10-15T11:00:00.000Z', tlsProbeError: 'connect ECONNREFUSED' }));
     expect(e).toMatchObject({ state: 'verified', measuredAt: '2026-10-14T10:00:00.000Z', lastAttemptError: 'connect ECONNREFUSED' });
   });
+  it('brique 3: a private-CA / pinned verification is carried as « via » (the badge says it)', () => {
+    expect(one({ ...probed('10.0.0.5'), verifyAnchor: { kind: 'CA' } } as ReturnType<typeof probed>)).toMatchObject({ state: 'verified', via: 'privateCa', measuredAt: expect.any(String) });
+    expect(one({ ...probed('10.0.0.5', { tlsChainValid: false }), verifyAnchor: { kind: 'PIN' } } as ReturnType<typeof probed>)).toMatchObject({ state: 'unverifiable', via: 'pinned' }); // measured: the pin no longer matches
+  });
   it('a measure never upgrades what Traefik does not verify: skip-verify stays unverified, http stays clear', () => {
     expect(one(probed('app.example.net'), { insecureSkipVerify: true }).state).toBe('unverified');
     expect(one({ ...probed('app.example.net'), protocol: 'http' }).state).toBe('clear');

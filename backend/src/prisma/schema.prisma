@@ -473,6 +473,28 @@ model Backend {
 }
 
 // Junction Service × Backend — port and protocol are specific to each usage
+/// Track 2 brique 3 — what a backend's TLS is VERIFIED against (never used to issue anything): a private CA, or a
+/// pinned leaf certificate (Traefik trusts the exact certificate placed in rootCAs). Public material only — a
+/// certificate, never a key. Written inline into the serversTransport (no mount, hot-reloaded).
+model TrustAnchor {
+  id          String          @id @default(uuid())
+  name        String
+  kind        TrustAnchorKind @default(CA)
+  pem         String
+  fingerprint String          @unique                     // SHA-256 of the DER
+  subject     String?
+  notAfter    DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  junctions   ServiceBackend[]
+}
+
+enum TrustAnchorKind {
+  CA    // a private CA: every certificate it issues for the server name is trusted
+  PIN   // one exact certificate: trusted as is (re-pin on rotation)
+}
+
 model ServiceBackend {
   id              String        @id @default(uuid())
   serviceId       String
@@ -503,6 +525,15 @@ model ServiceBackend {
   tlsNotAfter       DateTime?
   tlsVerifyError    String?
   tlsProbeError     String?
+  tlsSans           String[]      @default([])           // Track 2 brique 3: the names the probed certificate covers (serverName suggestion)
+
+  // Track 2 brique 3 — real strict bridging: verify THIS backend against `verifyServerName` (decoupled from the host:
+  // an IP backend can verify the real certificate name) and, optionally, a trust anchor (a private CA, or a pinned
+  // leaf). Traefik's serversTransport is per service, so every https junction of a service carries the same values
+  // (set together by PUT /services/:id/tls-verification). Null = verification against the public roots, name = host.
+  verifyServerName  String?
+  verifyAnchorId    String?
+  verifyAnchor      TrustAnchor?  @relation(fields: [verifyAnchorId], references: [id], onDelete: Restrict)
 
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -510,6 +541,7 @@ model ServiceBackend {
   @@unique([serviceId, backendId, port])
   @@index([serviceId])
   @@index([backendId])
+  @@index([verifyAnchorId])
   @@index([healthy])
 }
 

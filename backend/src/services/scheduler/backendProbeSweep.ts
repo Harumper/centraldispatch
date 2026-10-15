@@ -16,7 +16,7 @@ export const MAX_PER_SWEEP = 50;
 export const RETRY_MS = 6 * 3_600_000;
 const DAY_MS = 86_400_000;
 
-interface SweepJunction { id: string; port: number; tlsProbedAt: Date | null; tlsProbeAttemptAt: Date | null; backend: { host: string } }
+interface SweepJunction { id: string; port: number; tlsProbedAt: Date | null; tlsProbeAttemptAt: Date | null; backend: { host: string }; verifyServerName?: string | null; verifyAnchor?: { pem: string } | null }
 
 /** Due: never probed, or the result goes stale within a day — and not attempted in the last RETRY_MS. */
 export function dueForSweep(j: Pick<SweepJunction, 'tlsProbedAt' | 'tlsProbeAttemptAt'>, freshDays: number, now: Date): boolean {
@@ -30,7 +30,7 @@ export async function runBackendProbeSweep(freshDays: number, deps: JunctionProb
   const now = deps.now();
   const junctions = await prisma.serviceBackend.findMany({
     where: { service: { archivedAt: null } },
-    select: { id: true, port: true, tlsProbedAt: true, tlsProbeAttemptAt: true, backend: { select: { host: true } } },
+    select: { id: true, port: true, tlsProbedAt: true, tlsProbeAttemptAt: true, verifyServerName: true, verifyAnchor: { select: { pem: true } }, backend: { select: { host: true } } },
     orderBy: [{ tlsProbedAt: { sort: 'asc', nulls: 'first' } }],
   }) as SweepJunction[];
   const due = junctions.filter((j) => dueForSweep(j, freshDays, now)).slice(0, MAX_PER_SWEEP);

@@ -159,6 +159,9 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
     const skipVerify = skipVerifyDecision({ requested: updates.insecureSkipVerify, stored: previous.insecureSkipVerify, protocols }); // Track 1 lot 2-bis
     if (!skipVerify.ok) { await cleanupOrphanEphemeralBackends(); return res.status(400).json({ error: skipVerify.error }); }
 
+    // Brique 3: the service's strict verification survives the junction replacement (else a save would silently
+    // fall back to public-roots verification — a broken route for an IP / private-CA backend); new https rows get it too.
+    const strict = previous.backends.find((j) => j.protocol.toLowerCase() === 'https' && (j.verifyServerName || j.verifyAnchorId));
     // Handle backends update if provided — atomic delete + create
     if (normalizedBackends) {
       await prisma.$transaction(async (tx) => {
@@ -170,7 +173,8 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
               backendId: b.backendId,
               port: b.port,
               protocol: b.protocol,
-              weight: b.weight
+              weight: b.weight,
+              ...(strict && b.protocol.toLowerCase() === 'https' ? { verifyServerName: strict.verifyServerName, verifyAnchorId: strict.verifyAnchorId } : {}),
             }))
           });
         }

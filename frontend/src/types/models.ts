@@ -298,7 +298,14 @@ export interface ServiceBackend {
   tlsNotAfter?: string | null;
   tlsVerifyError?: string | null;
   tlsProbeError?: string | null;
+  tlsSans?: string[];
+  /** Track 2 brique 3 — real strict bridging: the name verified (decoupled from the host) and the trust anchor. */
+  verifyServerName?: string | null;
+  verifyAnchorId?: string | null;
+  verifyAnchor?: { id: string; name: string; kind: 'CA' | 'PIN' } | null;
 }
+
+export interface TrustAnchor { id: string; name: string; kind: 'CA' | 'PIN'; fingerprint: string; subject?: string | null; notAfter?: string | null; _count?: { junctions: number } }
 
 export interface Route {
   id: string;

@@ -83,6 +83,13 @@ describe('transitPath — the last hop (edge → backend)', () => {
     expect(last(service({ backends: [backend('10.0.0.5', 'https')] }))).toEqual({ state: 'unverifiable', notes: [] });
     expect(last(service({ backends: [backend('fd00::5', 'https')] })).state).toBe('unverifiable');
   });
+  it('brique 3: strict bridging — an anchor verifies an IP backend (private CA / pinned); a server name replaces the host', () => {
+    expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyAnchor: { kind: 'CA' } }] }))).toEqual({ state: 'verified', notes: ['privateCa'] });
+    expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyAnchor: { kind: 'PIN' } }] }))).toEqual({ state: 'verified', notes: ['pinned'] });
+    expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyServerName: 'app.example.net' }] }))).toEqual({ state: 'verified', notes: ['serverName'] });
+    expect(last(service({ backends: [{ ...backend('app.example.net', 'https'), verifyServerName: 'nas.lan' }] })).state).toBe('unverifiable'); // the NAME verified decides
+    expect(last(service({ insecureSkipVerify: true, backends: [{ ...backend('10.0.0.5', 'https'), verifyAnchor: { kind: 'CA' } }] })).state).toBe('unverified'); // skip assumed wins
+  });
   it('Track 1 lot 4: a host no public chain can name is 🔒❓, never 🔒✔ — single label, Docker name, private suffix', () => {
     for (const host of ['nas', 'proxmox', 'app-backend', 'nas.lan', 'printer.local', 'pve.home.arpa', 'db.internal', 'svc.corp', 'nas.lan.']) {
       expect(last(service({ backends: [backend(host, 'https')] })).state).toBe('unverifiable');

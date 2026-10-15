@@ -460,7 +460,10 @@
       "internalNetwork": "réseau Docker interne",
       "viaTunnel": "par le tunnel VPN",
       "backendTerminates": "le backend termine avec son propre certificat",
-      "rawTcp": "TCP brut : le chiffrement applicatif éventuel n'est pas visible ici"
+      "rawTcp": "TCP brut : le chiffrement applicatif éventuel n'est pas visible ici",
+      "privateCa": "vérifié contre une CA privée",
+      "pinned": "vérifié contre un certificat épinglé",
+      "serverName": "vérifié contre un nom découplé de l'hôte"
     },
     "wafBypassed": "Le WAF de ce Dispatcher est contourné : en passthrough, le flux va directement à son :443.",
     "unsupported": {
