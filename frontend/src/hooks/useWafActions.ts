@@ -94,6 +94,6 @@ export function useWafActions(instanceId: string) {
     },
   });
 
-  // Brique 4: no Dispatcher-level settings any more — the WAF is set per domain (domain › WAF tab).
+  // Brique 4: no Dispatcher-level settings any more — the WAF is set per domain (WAF page › Domains tab).
   return { deploy, undeploy, redeploy, routingError };
 }

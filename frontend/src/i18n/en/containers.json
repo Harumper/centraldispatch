@@ -52,7 +52,7 @@
     "wafOnlyInternal": "The WAF protects the domains of a dispatcher placed behind a Master: it is available on internal dispatchers only.",
     "portClash": "Port already published on this host by another instance: {{list}}. Pick free ports.",
     "roleTerminationConflict": "This change would break the TLS termination of {{domains}} on this Dispatcher (a Dispatcher terminating TLS must stay behind a Master, without WAF). Move their termination back to the Master first (domain › Certificate › Termination).",
-    "wafPerDomain": "The WAF is set per domain (domain page › WAF tab): this Dispatcher's WAF container is created with its first protected domain."
+    "wafPerDomain": "The WAF is set per domain, on this Dispatcher's WAF page (Domains tab): its WAF container is created with its first protected domain."
   },
   "details": "Instance Details",
   "deploy": "Deploy",

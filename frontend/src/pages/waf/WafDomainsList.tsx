@@ -1,18 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Track 2 brique 4 — the domains of a Dispatcher and their own WAF (on/off, mode, level, exclusions): the WAF is set
- * per domain (domain › WAF tab); this list is the Dispatcher-side overview of what its WAF container filters.
+ * Brique 4-bis — the WAF is MANAGED HERE, on the Dispatcher's WAF page, domain by domain (the data stays per domain,
+ * brique 4): a row per domain of this Dispatcher with its WAF on/off, mode, level and exclusions (WafDomainRow).
+ * `?domain=<id>` (the domain view's « Manage on the WAF page ») opens and highlights that row.
  */
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { domainApi } from '../../services/api';
-import type { Domain } from '../../types';
+import WafDomainRow, { type WafDomain } from './WafDomainRow';
 
-type WafDomain = Domain & { wafExclusions?: unknown[] };
+/** `eligible`: the WAF sits on the Master → Dispatcher hop — a Dispatcher behind a Master (same guard as the server). */
+interface Props { instanceId: string; eligible: boolean; onDirtyChange?: (dirty: boolean) => void }
 
-export default function WafDomainsList({ instanceId }: { instanceId: string }) {
-  const { t } = useTranslation(['waf', 'containers']);
+export default function WafDomainsList({ instanceId, eligible, onDirtyChange }: Props) {
+  const { t } = useTranslation(['waf', 'domains']);
+  const [dirtyRows, setDirtyRows] = useState<Set<string>>(new Set());
+  useEffect(() => { onDirtyChange?.(dirtyRows.size > 0); }, [dirtyRows, onDirtyChange]);
+  const markDirty = (id: string, dirty: boolean) => setDirtyRows((prev) => {
+    if (prev.has(id) === dirty) return prev;
+    const next = new Set(prev); if (dirty) next.add(id); else next.delete(id);
+    return next;
+  });
+  const [params] = useSearchParams();
+  const focus = params.get('domain');
   const domains = useQuery<WafDomain[]>({ queryKey: ['domains'], queryFn: () => domainApi.getDomains().then((r) => r.data) });
   const mine = (domains.data ?? []).filter((d) => d.traefikId === instanceId);
   if (domains.isLoading) return null;
@@ -20,19 +32,11 @@ export default function WafDomainsList({ instanceId }: { instanceId: string }) {
   return (
     <div className="p-6 space-y-3" data-testid="waf-domains">
       <p className="text-xs text-content-muted">{t('waf:domains.help')}</p>
+      {eligible
+        ? <p className="text-xs text-content-muted">{t('domains:waf.newDefaults')}</p>
+        : <p className="text-xs text-content-secondary" data-testid="waf-domains-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
       <ul className="divide-y divide-border">
-        {mine.map((d) => (
-          <li key={d.id} className="py-2 flex flex-wrap items-center justify-between gap-2" data-testid="waf-domain-row">
-            <Link to={`/domains/${d.id}?tab=waf`} className="text-sm text-content-primary hover:text-link-hover">{d.name}</Link>
-            {d.wafEnabled ? (
-              <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className={`rounded px-2 py-0.5 ${d.wafMode === 'BLOCK' ? 'badge-danger' : 'badge-warning'}`}>{d.wafMode === 'BLOCK' ? t('containers:form.wafModeBlock') : t('containers:form.wafModeDetect')}</span>
-                <span className="rounded px-2 py-0.5 badge-neutral">{d.wafLevel}</span>
-                <span className="text-content-muted">{t('waf:domains.exclusions', { count: (d.wafExclusions ?? []).length })}</span>
-              </span>
-            ) : <span className="text-xs text-content-muted">{t('waf:domains.off')}</span>}
-          </li>
-        ))}
+        {mine.map((d) => <WafDomainRow key={d.id} domain={d} instanceId={instanceId} eligible={eligible} focused={d.id === focus} onDirtyChange={markDirty} />)}
       </ul>
     </div>
   );

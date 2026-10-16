@@ -34,9 +34,9 @@
     "noDispatchers": "Aucun dispatcher — créez une instance DISPATCHER pour activer un WAF",
     "openInstance": "Ouvrir la page de l'instance",
     "perDomain": "Réglé par domaine",
-    "perDomainHelp": "Le mode, le niveau de paranoïa et les exclusions se règlent par domaine (fiche du domaine › onglet WAF). Ce conteneur applique un bloc de règles par domaine, selon l'hôte de la requête.",
+    "perDomainHelp": "Le mode, le niveau de paranoïa et les exclusions se règlent par domaine, dans l'onglet Domaines de cette page. Ce conteneur applique un bloc de règles par domaine, selon l'hôte de la requête.",
     "emptyTitle": "Aucun domaine protégé",
-    "emptyText": "Le WAF s'active par domaine : ouvrez un domaine de ce Dispatcher › onglet WAF. Le conteneur WAF est créé avec le premier domaine protégé et retiré avec le dernier."
+    "emptyText": "Le WAF s'active par domaine, dans le tableau ci-dessous. Le conteneur WAF est créé avec le premier domaine protégé et retiré avec le dernier."
   },
   "detail": {
     "openInstance": "Ouvrir la fiche de l'instance",
@@ -131,9 +131,11 @@
   },
   "domains": {
     "none": "Aucun domaine sur ce Dispatcher.",
-    "help": "Chaque domaine règle son propre WAF ; cliquez pour l'ouvrir.",
+    "help": "Le WAF se règle ici, domaine par domaine : activation, mode, niveau et exclusions (chacune limitée à ce domaine).",
     "off": "WAF désactivé",
     "exclusions_one": "{{count}} règle exclue",
-    "exclusions_other": "{{count}} règles exclues"
+    "exclusions_other": "{{count}} règles exclues",
+    "toggle": "WAF de {{name}}",
+    "exclusionsLabel": "Exclusions"
   }
 }

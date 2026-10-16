@@ -10,7 +10,7 @@ interface WafConfigGridProps {
 
 /**
  * The Dispatcher's WAF container: network and backend. Brique 4: mode and paranoia level are set PER DOMAIN
- * (domain › WAF tab) — said here, never shown from the pre-brique-4 Dispatcher values.
+ * (WAF page › Domains tab) — said here, never shown from the pre-brique-4 Dispatcher values.
  */
 export default function WafConfigGrid({ instance, network }: WafConfigGridProps) {
   const { t } = useTranslation(['containers', 'waf']);

@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Brique 4-bis — the WAF is edited PER DOMAIN FROM THE WAF PAGE: each control of a row calls the brique 4 route
+ * PUT /domains/:id/waf for THAT domain only; the guards disable with the reason; a delegated client (exclusions
+ * redacted by scopeRedact) gets no guessed count.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import WafDomainsList from './WafDomainsList';
+
+const api = vi.hoisted(() => ({
+  domains: [] as unknown[],
+  getWaf: vi.fn(async () => ({ data: { wafExclusions: [{ path: '/api', ruleIds: ['942100'] }] } })),
+  setWaf: vi.fn(async () => ({ data: { ok: true } })),
+}));
+vi.mock('../../services/api', () => ({
+  domainApi: { getDomains: async () => ({ data: api.domains }), getWaf: api.getWaf, setWaf: api.setWaf },
+  traefikApi: { getWafExclusionPresets: async () => ({ data: [] }) },
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.domains ? `${k}:${o.domains}` : o?.count !== undefined ? `${k}:${o.count}` : k) }) }));
+
+const SHOP = { id: 'd1', name: 'shop.example.test', traefikId: 'i1', wafEnabled: true, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [{ path: '/api', ruleIds: ['942100'] }], tlsTermination: 'MASTER' };
+const BLOG = { id: 'd2', name: 'blog.example.test', traefikId: 'i1', wafEnabled: false, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [], tlsTermination: 'MASTER' };
+const renderList = (eligible = true, entry = '/waf/i1') => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[entry]}><WafDomainsList instanceId="i1" eligible={eligible} /></MemoryRouter>
+  </QueryClientProvider>);
+const row = async (name: string) => (await screen.findAllByTestId('waf-domain-row')).find((r) => r.textContent?.includes(name))!;
+
+describe('WAF page — per-domain editing', () => {
+  beforeEach(() => { vi.clearAllMocks(); api.domains = [SHOP, BLOG]; });
+
+  it('mode / level of ONE domain saved through its own route; the other domain untouched', async () => {
+    renderList();
+    const shop = within(await row('shop'));
+    fireEvent.change(shop.getByTestId('waf-domain-mode'), { target: { value: 'BLOCK' } });
+    fireEvent.change(shop.getByTestId('waf-domain-level'), { target: { value: 'MEDIUM' } });
+    fireEvent.click(shop.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledTimes(1));
+    expect(api.setWaf).toHaveBeenCalledWith('d1', { wafMode: 'BLOCK', wafLevel: 'MEDIUM' });
+  });
+
+  it('the toggle switches THIS domain on; a server refusal is said, naming the domains', async () => {
+    api.setWaf.mockRejectedValueOnce({ response: { data: { code: 'WAF_TERMINATION_CONFLICT', domains: ['other.example.test'] } } });
+    renderList();
+    fireEvent.click(within(await row('blog')).getByTestId('waf-domain-toggle'));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledWith('d2', { wafEnabled: true }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('domains:waf.errors.WAF_TERMINATION_CONFLICT:other.example.test', expect.anything()));
+  });
+
+  it('exclusions: the brique 4 editor, opened per domain, loads and saves that domain\'s list', async () => {
+    renderList();
+    const shop = within(await row('shop'));
+    expect(shop.getByTestId('waf-domain-exclusions-toggle')).toHaveTextContent('waf:domains.exclusions:1');
+    fireEvent.click(shop.getByTestId('waf-domain-exclusions-toggle'));
+    expect(await shop.findByText(/942100/)).toBeInTheDocument();
+    await waitFor(() => expect(api.getWaf).toHaveBeenCalledWith('d1'));
+    expect(api.getWaf).not.toHaveBeenCalledWith('d2');
+  });
+
+  it('guards: not an internal Dispatcher → every toggle disabled with the reason; TLS ended at the Dispatcher → that row disabled with the reason', async () => {
+    const { unmount } = renderList(false);
+    expect(await screen.findByTestId('waf-domains-ineligible')).toBeInTheDocument();
+    for (const t of screen.getAllByTestId('waf-domain-toggle')) expect(t).toBeDisabled();
+    unmount();
+    api.domains = [SHOP, { ...BLOG, tlsTerminationActive: 'DISPATCHER' }];
+    renderList();
+    const blog = within(await row('blog'));
+    expect(blog.getByTestId('waf-domain-toggle')).toBeDisabled();
+    expect(blog.getByTestId('waf-domain-terminates')).toBeInTheDocument();
+    expect(within(await row('shop')).getByTestId('waf-domain-toggle')).not.toBeDisabled();
+  });
+
+  it('delegation: exclusions redacted from the list → no count shown (never a guessed « 0 »)', async () => {
+    api.domains = [{ ...SHOP, wafExclusions: undefined }];
+    renderList();
+    expect(within(await row('shop')).getByTestId('waf-domain-exclusions-toggle')).toHaveTextContent(/^waf:domains.exclusionsLabel$/);
+  });
+});

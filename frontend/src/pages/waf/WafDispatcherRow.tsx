@@ -32,7 +32,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const { deploy, redeploy, routingError } = useWafActions(instance.id);
 
-  // Brique 4: the WAF is set per domain (domain › WAF); the container follows them — no toggle nor setting here.
+  // Brique 4: the WAF is set per domain (WAF page › Domains tab); the container follows them — no toggle nor setting here.
   const domains = instance.domains || [];
   const wafDomains = domains.filter((d) => d.wafEnabled).length;
   const status = statusQuery?.data?.status;
@@ -83,7 +83,7 @@ export default function WafDispatcherRow({ instance, statusQuery }: WafDispatche
           )}
         </div>
 
-        {/* Brique 4: how many of its domains have their WAF on (each sets it in its own WAF tab) */}
+        {/* Brique 4: how many of its domains have their WAF on (set in the Domains tab of the WAF page) */}
         <div className="flex justify-center pt-1" data-testid="waf-domain-count">
           <span className={`rounded px-2 py-0.5 text-xs ${wafDomains ? 'badge-warning' : 'badge-neutral'}`}>{wafDomains}/{domains.length}</span>
         </div>

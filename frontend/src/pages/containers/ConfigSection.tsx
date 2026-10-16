@@ -108,7 +108,7 @@ export default function ConfigSection({
             </div>
           )}
           {formData.role === 'MASTER' && <HostPortWarning conflicts={hostConflicts} />}
-          {/* Brique 4: the WAF is set per domain (domain › WAF tab) */}
+          {/* Brique 4: the WAF is set per domain (WAF page › Domains tab) */}
           {formData.role === 'DISPATCHER' && <p className="text-xs text-content-muted" data-testid="waf-note">{t('containers:form.wafPerDomain')}</p>}
           <InfoField label={t('containers:config.container')} value={instance.containerName} mono />
           <div className="flex justify-end gap-3 pt-2">

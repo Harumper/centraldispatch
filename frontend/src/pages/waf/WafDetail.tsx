@@ -24,7 +24,8 @@ import WafImageCard from './WafImageCard';
 import DetailLayout from '../../components/DetailLayout';
 import type { TraefikInstance } from '../../types';
 
-// Brique 4: the WAF is set PER DOMAIN — this page is the Dispatcher's WAF container (state, image, its domains, events).
+// Brique 4-bis: the WAF is MANAGED HERE, per domain (Domains tab: on/off, mode, level, exclusions), next to the
+// Dispatcher's WAF container (state, image, events). The domain view only consults and links back here.
 type TabKey = 'config' | 'domains' | 'events';
 const TABS: Array<{ key: TabKey; icon: typeof AdjustmentsHorizontalIcon }> = [
   { key: 'config', icon: AdjustmentsHorizontalIcon },
@@ -35,8 +36,8 @@ const TABS: Array<{ key: TabKey; icon: typeof AdjustmentsHorizontalIcon }> = [
 /**
  * /waf/:instanceId — dedicated WAF page. W2: the page header owns the status
  * badge and the Deploy / Redeploy / Remove actions (one useWafActions), and the
- * content is tabbed: Configuration (grid with INLINE mode/level editing — the
- * single edit surface for them), Exclusions, Events. Tab panels stay mounted
+ * content is tabbed: Configuration (network, backend, engine image), Domains (the
+ * per-domain WAF, edited here), Events. Tab panels stay mounted
  * (hidden) so unsaved edits survive a tab switch; leaving the page with unsaved
  * exclusions asks first, and a browser unload warns.
  */
@@ -46,10 +47,10 @@ export default function WafDetail() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { t } = useTranslation(['waf', 'common']);
-  const dirty = false; // brique 4: no editor here any more (the exclusions are edited per domain)
+  const [dirty, setDirty] = useState(false); // unsaved exclusions in a domain row
   const [searchParams] = useSearchParams();
-  // `?tab=` deep-links from the canvas (Lot 3).
-  const requestedTab = searchParams.get('tab');
+  // `?tab=` deep-links from the canvas (Lot 3); `?domain=` (the domain view) opens the Domains tab on its row.
+  const requestedTab = searchParams.get('domain') ? 'domains' : searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TabKey>(TABS.some(t => t.key === requestedTab) ? requestedTab as TabKey : 'config');
   useUnsavedChanges(dirty);
 
@@ -87,6 +88,7 @@ export default function WafDetail() {
   if (!instance) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
   const isWafDeployed = !!instance.wafContainerName;
+  const eligible = instance.role === 'DISPATCHER' && !!instance.parentId; // same guard as the server (setDomainWaf)
 
   return (
     <DetailLayout
@@ -121,7 +123,7 @@ export default function WafDetail() {
       } : undefined}
     >
       {!instance.wafEnabled ? (
-        <WafEnableEmptyState instanceId={instance.id} onEnabled={onRefresh} />
+        <WafEnableEmptyState instanceId={instance.id} eligible={eligible} onEnabled={onRefresh} />
       ) : (
         <>
           {/* Panels stay mounted: unsaved edits survive a tab switch. The page owns its cards (card=false). */}
@@ -132,7 +134,7 @@ export default function WafDetail() {
             </div>
           </div>
           <div hidden={activeTab !== 'domains'} className="bg-surface-secondary rounded-xl border border-border">
-            <WafDomainsList instanceId={instance.id} />
+            <WafDomainsList instanceId={instance.id} eligible={eligible} onDirtyChange={setDirty} />
           </div>
           <div hidden={activeTab !== 'events'}>
             {isWafDeployed

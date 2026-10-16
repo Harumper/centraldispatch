@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * W1/W2: the dedicated /waf/:instanceId page. Header owns the status badge and
- * the actions (no duplicate), content is tabbed. Brique 4: the WAF is set PER DOMAIN —
- * this page is the Dispatcher's container (state, image, its domains with their own WAF,
- * events); no mode / level / exclusions editor here any more.
+ * the actions (no duplicate), content is tabbed. Brique 4-bis: the WAF is managed HERE, per
+ * domain (Domains tab: a row per domain with its on/off, mode, level, exclusions); no
+ * Dispatcher-level mode / level (the instance route stays 409).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -24,7 +24,7 @@ vi.mock('../../services/api', () => ({
     updateWafSettings: state.updateWafSettings,
     deployWaf: vi.fn(), undeployWaf: vi.fn(), redeployWaf: vi.fn(),
   },
-  domainApi: { getDomains: async () => ({ data: [
+  domainApi: { getWaf: async () => ({ data: { wafExclusions: [{ path: '/api', ruleIds: ['1'] }] } }), setWaf: vi.fn(), getDomains: async () => ({ data: [
     { id: 'd1', name: 'shop.example.test', traefikId: 'i1', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH', wafExclusions: [{ path: '/api', ruleIds: ['1'] }] },
     { id: 'd2', name: 'blog.example.test', traefikId: 'i1', wafEnabled: false, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [] },
     { id: 'd3', name: 'elsewhere.test', traefikId: 'other', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'LOW', wafExclusions: [] },
@@ -79,20 +79,21 @@ describe('WafDetail', () => {
     expect(screen.getByRole('button', { name: /common:back/ })).toBeInTheDocument();
   });
 
-  it('header owns ONE status badge and the actions; three tabs; config shown first — no Dispatcher-level mode/level any more', async () => {
+  it('header owns ONE status badge and the actions; three tabs; config shown first — no Dispatcher-level mode/level (they live in the domain rows)', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'beta' })).toBeInTheDocument();
     expect(await screen.findAllByText('waf.statusRunning')).toHaveLength(1);
     expect(screen.getByText('waf:overview.actionUndeploy')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.getByTestId('waf-per-domain-note')).toBeVisible();
-    expect(screen.queryByLabelText('containers:waf.mode')).toBeNull();
-    expect(screen.queryByLabelText('containers:waf.paranoiaLevel')).toBeNull();
+    const config = screen.getByTestId('waf-per-domain-note').closest('div.p-6') as HTMLElement;
+    expect(config.querySelector('select')).toBeNull(); // the config tab sets nothing on the Dispatcher
+    for (const s of screen.getAllByLabelText('containers:waf.mode')) expect(s.closest('[data-testid="waf-domain-row"]')).not.toBeNull();
     expect(screen.getByTestId('events-log')).not.toBeVisible();
     expect(state.updateWafSettings).not.toHaveBeenCalled();
   });
 
-  it('domains tab: THIS Dispatcher\'s domains, each with its own WAF (mode, level, exclusions), linking to its WAF tab', async () => {
+  it('domains tab: THIS Dispatcher\'s domains, each EDITABLE here (on/off, mode, level, exclusions)', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     await userEvent.click(tab('domains'));
@@ -100,17 +101,31 @@ describe('WafDetail', () => {
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining('shop.example.test'), expect.stringContaining('blog.example.test'),
     ]); // elsewhere.test belongs to another Dispatcher
-    expect(rows[0]).toHaveTextContent('HIGH');
+    expect(rows[0].querySelector<HTMLSelectElement>('[data-testid="waf-domain-level"]')!.value).toBe('HIGH');
+    expect(rows[0].querySelector<HTMLSelectElement>('[data-testid="waf-domain-mode"]')!.value).toBe('BLOCK');
+    expect(rows[0]).toHaveTextContent('waf:domains.exclusions');
     expect(rows[1]).toHaveTextContent('waf:domains.off');
-    expect(screen.getByRole('link', { name: 'shop.example.test' })).toHaveAttribute('href', '/domains/d1?tab=waf');
+    expect(rows[1].querySelector('[data-testid="waf-domain-toggle"]')).not.toBeDisabled();
     await userEvent.click(tab('events'));
     expect(screen.getByTestId('events-log')).toBeVisible();
   });
 
-  it('no WAF domain on this Dispatcher → the per-domain guidance and its domains, no tabs, no actions', async () => {
+  it('`?domain=` (the domain view\'s button) opens the Domains tab on that row, highlighted, its exclusions open', async () => {
+    renderPage('/waf/i1?tab=domains&domain=d1');
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
+    expect(tab('domains')).toHaveAttribute('aria-selected', 'true');
+    const rows = await screen.findAllByTestId('waf-domain-row');
+    expect(rows[0]).toHaveAttribute('id', 'waf-domain-d1');
+    expect(rows[0]).toHaveAttribute('data-focused', 'true');
+    expect(rows[1]).not.toHaveAttribute('data-focused');
+    expect(rows[0].querySelector('[data-testid="waf-domain-exclusions"]')).not.toBeNull();
+  });
+
+  it('no WAF domain on this Dispatcher → the per-domain guidance and the editable domains table (to switch the first one on), no tabs, no actions', async () => {
     state.instance = { ...base, wafEnabled: false, wafContainerName: null };
     renderPage();
     expect(await screen.findByTestId('waf-empty')).toHaveTextContent('overview.emptyTitle');
+    expect((await screen.findAllByTestId('waf-domain-toggle')).length).toBe(2);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryByText('waf:overview.actionUndeploy')).toBeNull();
   });

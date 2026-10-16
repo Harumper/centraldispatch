@@ -56,7 +56,7 @@ function WafNode({ data, selected }: NodeProps<WafNodeData>) {
         {data.containerName}
       </div>
 
-      {/* Brique 4: mode and level are set PER DOMAIN (domain › WAF tab) — the container serves a block per domain */}
+      {/* Brique 4: mode and level are set PER DOMAIN (WAF page › Domains tab) — the container serves a block per domain */}
       <div className="text-xs badge-cat-amber rounded px-2 py-0.5 inline-block" data-testid="waf-per-domain">{t('waf.perDomain')}</div>
 
       {/* Dispatcher info */}

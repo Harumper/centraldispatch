@@ -1,109 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Track 2 brique 4 — the WAF of THIS domain: on/off, mode, paranoia level and its own path exclusions, applied on the
- * domain's Host (and sub-names) by its Dispatcher's WAF container. The container follows the domains (created with the
- * first WAF domain, removed after the last); image, versions and events stay on the Dispatcher's WAF page.
+ * Brique 4-bis — the WAF of THIS domain, READ ONLY: on/off, mode, level and its number of exclusions (same source as
+ * the generator: GET /domains/:id/waf). The WAF is managed on its Dispatcher's WAF page — the button opens it on this
+ * domain's row. One management page per subject; the domain view only consults.
  */
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { domainApi } from '../../services/api';
-import { getApiErrorMessage } from '../../lib/apiError';
-import WafExclusionsPanel from '../containers/WafExclusionsPanel';
 import type { Domain, WafExclusion, WafLevel, WafMode } from '../../types';
 
-interface DomainWaf { wafEnabled: boolean; wafMode: WafMode; wafLevel: WafLevel; wafExclusions: WafExclusion[]; traefik: { id: string; name: string; role: string; parentId: string | null; wafContainerName: string | null } | null }
-const LEVELS: WafLevel[] = ['LOW', 'MEDIUM', 'HIGH', 'PARANOID'];
+interface DomainWaf { wafEnabled: boolean; wafMode: WafMode; wafLevel: WafLevel; wafExclusions?: WafExclusion[]; traefik: { id: string; name: string; role: string; parentId: string | null } | null }
 const LEVEL_KEY: Record<WafLevel, string> = { LOW: 'wafLevelLow', MEDIUM: 'wafLevelMedium', HIGH: 'wafLevelHigh', PARANOID: 'wafLevelParanoid' };
-const SELECT = 'w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm disabled:opacity-50';
-const KNOWN = ['WAF_TERMINATION_CONFLICT', 'WAF_DOMAIN_TERMINATES', 'WAF_NEEDS_INTERNAL_DISPATCHER', 'WAF_NOT_APPLIED'];
 
 export default function DomainWafTab({ domain }: { domain: Domain }) {
-  const { t } = useTranslation(['domains', 'containers', 'common']);
-  const queryClient = useQueryClient();
+  const { t } = useTranslation(['domains', 'waf', 'containers', 'common']);
   const waf = useQuery<DomainWaf>({ queryKey: ['domain-waf', domain.id], queryFn: () => domainApi.getWaf(domain.id).then((r) => r.data) });
-  const [mode, setMode] = useState<WafMode>('DETECT');
-  const [level, setLevel] = useState<WafLevel>('LOW');
-  useEffect(() => { if (waf.data) { setMode(waf.data.wafMode); setLevel(waf.data.wafLevel); } }, [waf.data]);
-
-  const refresh = () => { for (const k of [['domain-waf', domain.id], ['domain', domain.id], ['traefik-instances'], ['domains']]) queryClient.invalidateQueries({ queryKey: k }); };
-  const save = useMutation({
-    mutationFn: (data: Partial<Pick<DomainWaf, 'wafEnabled' | 'wafMode' | 'wafLevel'>>) => domainApi.setWaf(domain.id, data),
-    onSuccess: () => { toast.success(t('domains:waf.saved')); refresh(); },
-    onError: (e: unknown) => {
-      const body = (e as { response?: { data?: { code?: string; domains?: string[] } } }).response?.data;
-      if (body?.code && KNOWN.includes(body.code)) toast.error(t(`domains:waf.errors.${body.code}`, { domains: body.domains?.join(', ') ?? '' }), { duration: 10_000 });
-      else toast.error(getApiErrorMessage(e, t('domains:waf.failed')));
-      refresh();
-    },
-  });
-
   if (waf.isLoading || !waf.data) return <p className="text-sm text-content-muted">{t('common:loading')}</p>;
   const d = waf.data;
   const eligible = d.traefik?.role === 'DISPATCHER' && !!d.traefik.parentId;
-  const terminates = domain.tlsTermination === 'DISPATCHER' || domain.tlsTerminationActive === 'DISPATCHER';
-  const changed = mode !== d.wafMode || level !== d.wafLevel;
 
   return (
-    <div className="space-y-6" data-testid="domain-waf">
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h4 className="text-sm font-semibold text-content-primary">{t('domains:waf.title')}</h4>
-            <p className="text-xs text-content-muted">{t('domains:waf.scope')}</p>
-          </div>
-          <label className="flex items-center gap-2 text-sm text-content-primary">
-            <input type="checkbox" checked={d.wafEnabled} disabled={!eligible || (terminates && !d.wafEnabled) || save.isPending} data-testid="domain-waf-toggle"
-              onChange={(e) => save.mutate({ wafEnabled: e.target.checked })} className="rounded border-border-secondary" />
-            {d.wafEnabled ? t('containers:waf.statusRunning') : t('domains:waf.off')}
-          </label>
+    <div className="space-y-4" data-testid="domain-waf">
+      <div>
+        <h4 className="text-sm font-semibold text-content-primary">{t('domains:waf.title')}</h4>
+        <p className="text-xs text-content-muted">{t('domains:waf.scope')}</p>
+      </div>
+      <p className="flex flex-wrap items-center gap-1.5 text-sm" data-testid="domain-waf-summary">
+        {d.wafEnabled ? (<>
+          <span className="rounded px-2 py-0.5 text-xs badge-success">{t('domains:waf.on')}</span>
+          <span className={`rounded px-2 py-0.5 text-xs ${d.wafMode === 'BLOCK' ? 'badge-danger' : 'badge-warning'}`}>{d.wafMode === 'BLOCK' ? t('containers:form.wafModeBlock') : t('containers:form.wafModeDetect')}</span>
+          <span className="rounded px-2 py-0.5 text-xs badge-neutral">{t(`containers:form.${LEVEL_KEY[d.wafLevel]}`)}</span>
+          {/* Hidden from a delegated client (scopeRedact): no count then, never a guessed « 0 ». */}
+          {d.wafExclusions && <span className="text-xs text-content-muted">{t('waf:domains.exclusions', { count: d.wafExclusions.length })}</span>}
+        </>) : <span className="rounded px-2 py-0.5 text-xs badge-neutral">{t('waf:domains.off')}</span>}
+      </p>
+      {eligible && d.traefik ? (
+        <div className="space-y-2">
+          <p className="text-xs text-content-muted">{t('domains:waf.managedOnWafPage', { name: d.traefik.name })}</p>
+          <Link to={`/waf/${d.traefik.id}?tab=domains&domain=${domain.id}`} data-testid="domain-waf-manage"
+            className="inline-flex items-center gap-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm transition-colors">
+            {t('domains:waf.manage')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
+          </Link>
         </div>
-        {!eligible && <p className="text-xs text-content-secondary" data-testid="domain-waf-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
-        {eligible && terminates && <p className="text-xs text-warning" data-testid="domain-waf-terminates">{t('domains:waf.terminates')}</p>}
-        {eligible && !d.wafEnabled && <p className="text-xs text-content-muted">{t('domains:waf.newDefaults')}</p>}
-      </section>
-
-      {d.wafEnabled && (
-        <section className="space-y-3">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1">
-              <span className="block text-xs text-content-muted">{t('containers:waf.mode')}</span>
-              <select className={SELECT} value={mode} onChange={(e) => setMode(e.target.value as WafMode)} data-testid="domain-waf-mode">
-                <option value="DETECT">{t('containers:form.wafModeDetect')}</option>
-                <option value="BLOCK">{t('containers:form.wafModeBlock')}</option>
-              </select>
-              <span className="block text-xs text-content-muted">{mode === 'BLOCK' ? t('containers:waf.blockHint') : t('containers:waf.detectHint')}</span>
-            </label>
-            <label className="space-y-1">
-              <span className="block text-xs text-content-muted">{t('containers:waf.paranoiaLevel')}</span>
-              <select className={SELECT} value={level} onChange={(e) => setLevel(e.target.value as WafLevel)} data-testid="domain-waf-level">
-                {LEVELS.map((l) => <option key={l} value={l}>{t(`containers:form.${LEVEL_KEY[l]}`)}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="flex justify-end">
-            <button type="button" disabled={!changed || save.isPending} onClick={() => save.mutate({ wafMode: mode, wafLevel: level })}
-              className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm disabled:opacity-50" data-testid="domain-waf-save">
-              {save.isPending ? t('common:saving') : t('common:save')}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {d.wafEnabled && (
-        <section className="rounded-xl border border-border">
-          <WafExclusionsPanel initial={d.wafExclusions ?? []} enabled={d.wafEnabled} save={(wafExclusions) => domainApi.setWaf(domain.id, { wafExclusions })} onRefresh={refresh} />
-        </section>
-      )}
-
-      {d.traefik && eligible && (
-        <Link to={`/waf/${d.traefik.id}`} className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">
-          {t('domains:waf.containerPage', { name: d.traefik.name })} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
-        </Link>
-      )}
+      ) : <p className="text-xs text-content-secondary" data-testid="domain-waf-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
     </div>
   );
 }

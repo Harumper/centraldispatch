@@ -97,7 +97,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
       <DockerProviderFields formData={formData} setFormData={setFormData} />
 
       {/* WAF: only on the Master → internal dispatcher path */}
-      {/* Brique 4: the WAF is set per domain (domain › WAF tab) — nothing to choose on the instance */}
+      {/* Brique 4: the WAF is set per domain (WAF page › Domains tab) — nothing to choose on the instance */}
       <p className="flex items-start gap-2 text-xs text-content-muted border-t border-border pt-4" data-testid="waf-note">
         <InformationCircleIcon className="h-4 w-4 shrink-0" /> {t(internal ? 'form.wafPerDomain' : 'form.wafOnlyInternal')}
       </p>
