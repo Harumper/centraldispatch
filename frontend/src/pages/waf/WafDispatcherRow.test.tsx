@@ -50,33 +50,52 @@ describe('WafDispatcherRow (U1)', () => {
     expect(screen.getByRole('link', { name: 'waf:overview.openInstance' })).toHaveAttribute('href', '/containers/i1');
     expect(screen.getByTestId('waf-row-i1')).toHaveClass('cursor-pointer');
     const user = userEvent.setup();
-    await user.click(within(line('beta.example.test').getByTestId('waf-domain-level')).getByRole('radio', { name: 'LOW' }));
+    await user.selectOptions(line('beta.example.test').getByTestId('waf-domain-level'), 'LOW');
     expect(at()).toBe('/waf');
-    await user.click(within(line('beta.example.test').getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' })); // back to saved: clean
+    await user.selectOptions(line('beta.example.test').getByTestId('waf-domain-level'), 'HIGH'); // back to saved: clean
     await user.click(screen.getByTestId('waf-domain-count'));
     expect(at()).toBe('/waf/i1');
   });
 
-  it('quick controls on each domain line (no Dispatcher-level setting): a click selects, ONE Save → one PUT for THAT domain', async () => {
+  it('quick controls on each domain line, as the pre-brique-4 overview dropdowns: a choice selects, ONE Save → one PUT for THAT domain', async () => {
     renderRow(base, running);
     expect(screen.getByTestId('waf-domain-count')).toHaveTextContent('1/2');
-    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
     const beta = line('beta.example.test');
     expect(beta.getByTestId('waf-domain-toggle')).toBeChecked();
-    expect(within(beta.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeBlock' })).toHaveAttribute('aria-checked', 'true');
-    expect(within(beta.getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' })).toHaveAttribute('aria-checked', 'true');
-    expect(line('blog.example.test').getByTestId('waf-domain-toggle')).not.toBeChecked();
-    expect(within(line('blog.example.test').getByTestId('waf-domain-level')).getByRole('radio', { name: 'LOW' })).toBeDisabled(); // off: nothing to set
+    const mode = beta.getByTestId('waf-domain-mode') as HTMLSelectElement;
+    const level = beta.getByTestId('waf-domain-level') as HTMLSelectElement;
+    // Fidelity to 5335116^ (WafDispatcherRow): same class, option order and labels.
+    for (const sel of [mode, level]) expect(sel.className).toBe('w-full px-2 py-1 bg-surface-tertiary border border-border-secondary rounded text-xs text-content-primary disabled:opacity-50');
+    expect([...mode.options].map((o) => [o.value, o.text])).toEqual([['BLOCK', 'waf:overview.modeBlock'], ['DETECT', 'waf:overview.modeDetect']]);
+    expect([...level.options].map((o) => [o.value, o.text])).toEqual([['LOW', 'containers:form.wafLevelLow'], ['MEDIUM', 'containers:form.wafLevelMedium'], ['HIGH', 'containers:form.wafLevelHigh'], ['PARANOID', 'containers:form.wafLevelParanoid']]);
+    expect([mode.value, level.value]).toEqual(['BLOCK', 'HIGH']);
+    expect(mode).toHaveAccessibleName('containers:waf.mode');
+    expect(screen.queryAllByRole('radio')).toHaveLength(0); // no segmented buttons on the overview
+    const blog = line('blog.example.test');
+    expect(blog.getByTestId('waf-domain-toggle')).not.toBeChecked();
+    expect(blog.queryByTestId('waf-domain-level')).toBeNull(); // off → « — », as before
+    expect(blog.getByTestId('waf-domain-mode-off')).toHaveTextContent('—');
     const user = userEvent.setup();
-    for (const l of ['LOW', 'MEDIUM', 'PARANOID', 'MEDIUM']) await user.click(within(beta.getByTestId('waf-domain-level')).getByRole('radio', { name: l }));
-    await user.click(within(beta.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeDetect' }));
-    expect(api.setWaf).not.toHaveBeenCalled(); // selecting never applies
-    expect(line('blog.example.test').queryByTestId('waf-domain-save')).toBeNull();
+    for (const l of ['LOW', 'MEDIUM', 'PARANOID', 'MEDIUM']) await user.selectOptions(level, l);
+    await user.selectOptions(mode, 'DETECT');
+    expect(api.setWaf).not.toHaveBeenCalled(); // choosing never applies
+    expect(blog.queryByTestId('waf-domain-save')).toBeNull();
     await user.click(beta.getByTestId('waf-domain-save'));
     await waitFor(() => expect(api.setWaf).toHaveBeenCalledTimes(1));
     expect(api.setWaf).toHaveBeenCalledWith('d1', { wafMode: 'DETECT', wafLevel: 'MEDIUM' });
     expect(screen.queryByText(/exclusions/)).toBeNull(); // exclusions stay in the drill-in (no count here, never a « 0 »)
     expect(api.updateWafSettings).not.toHaveBeenCalled();
+  });
+
+  it('a domain switched on in the draft gets its dropdowns, on + level in the SAME save', async () => {
+    renderRow(base, running);
+    const user = userEvent.setup();
+    const blog = line('blog.example.test');
+    await user.click(blog.getByTestId('waf-domain-toggle'));
+    await user.selectOptions(blog.getByTestId('waf-domain-level'), 'HIGH');
+    await user.click(blog.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledWith('d2', { wafEnabled: true, wafLevel: 'HIGH' }));
+    expect(api.setWaf).toHaveBeenCalledTimes(1);
   });
 
   it('guards mirrored: not behind a Master → the reason, every toggle disabled; a domain ending its TLS at the Dispatcher → that line disabled with the reason', () => {

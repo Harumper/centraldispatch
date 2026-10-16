@@ -133,7 +133,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
               <span className="flex items-center gap-1.5 min-w-[12rem] flex-1 pt-1 text-sm text-content-primary font-mono">
                 <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{d.name}</span>
               </span>
-              <WafDomainQuickControls domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />
+              <WafDomainQuickControls variant="select" domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />
             </li>
           ))}
         </ul></div>
