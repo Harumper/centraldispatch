@@ -20,7 +20,7 @@
     "activation": "Activation",
     "activationScope": "The WAF is PER DOMAIN: each domain served by a dispatcher behind the Master has its own WAF — on/off, mode, paranoia level and path exclusions — applied on that domain's host. One WAF container per dispatcher serves all its protected domains (a block of rules per domain); the domains without WAF go straight to the dispatcher.",
     "activationStep1Strong": "Enable the WAF on a domain",
-    "activationStep1Hint": "the dispatcher's WAF page → Domains tab; it starts in detection mode, level 1 (the OWASP CRS recommendation). The domain page shows its status and links to that page",
+    "activationStep1Hint": "right on the WAF overview (the domain's line: on/off, mode, level, then « Save » — a single hot reload), or in the Domains tab of the dispatcher's WAF page, which adds the exclusions; it starts in detection mode, level 1 (the OWASP CRS recommendation). The domain page shows its status and links to that page",
     "activationStep2Strong": "Nothing to deploy",
     "activationStep2Hint": "the dispatcher's WAF container is created with its first protected domain and removed with the last one",
     "activationD2": "The container follows the domains: enabling a domain's WAF creates (or re-generates) its dispatcher's WAF container and routes that domain through it; disabling the last one removes it. A domain ending its TLS on its dispatcher cannot have a WAF (it would see ciphertext).",

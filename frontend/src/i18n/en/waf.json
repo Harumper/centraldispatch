@@ -19,7 +19,8 @@
       "level": "Level",
       "status": "Status",
       "routes": "Routes",
-      "actions": "Actions"
+      "actions": "Actions",
+      "domainControls": "domains: WAF, mode, level"
     },
     "modeBlock": "Block",
     "modeDetect": "Detect",
@@ -137,5 +138,9 @@
     "exclusions_other": "{{count}} exclusions",
     "toggle": "WAF of {{name}}",
     "exclusionsLabel": "Exclusions"
+  },
+  "quick": {
+    "on": "WAF on",
+    "unsavedText": "Some WAF settings of this Dispatcher are not saved. Discard them and open the detail?"
   }
 }

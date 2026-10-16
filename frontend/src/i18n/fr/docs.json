@@ -20,7 +20,7 @@
     "activation": "Activation",
     "activationScope": "Le WAF est PAR DOMAINE : chaque domaine servi par un dispatcher derrière le Master a son propre WAF — activé ou non, mode, niveau de paranoïa et exclusions par chemin — appliqué sur l'hôte de ce domaine. Un conteneur WAF par dispatcher sert tous ses domaines protégés (un bloc de règles par domaine) ; les domaines sans WAF vont directement au dispatcher.",
     "activationStep1Strong": "Activer le WAF sur un domaine",
-    "activationStep1Hint": "page WAF du dispatcher → onglet Domaines ; il démarre en mode détection, niveau 1 (recommandation OWASP CRS). La fiche du domaine affiche son statut et renvoie à cette page",
+    "activationStep1Hint": "directement sur la vue d'ensemble WAF (ligne du domaine : activation, mode, niveau, puis « Enregistrer » — un seul rechargement à chaud), ou dans l'onglet Domaines de la page WAF du dispatcher, qui ajoute les exclusions ; il démarre en mode détection, niveau 1 (recommandation OWASP CRS). La fiche du domaine affiche son statut et renvoie à cette page",
     "activationStep2Strong": "Rien à déployer",
     "activationStep2Hint": "le conteneur WAF du dispatcher est créé avec son premier domaine protégé et retiré avec le dernier",
     "activationD2": "Le conteneur suit les domaines : activer le WAF d'un domaine crée (ou régénère) le conteneur WAF de son dispatcher et fait passer ce domaine par lui ; désactiver le dernier le retire. Un domaine qui termine son TLS sur son dispatcher ne peut pas avoir de WAF (il ne verrait que du chiffré).",

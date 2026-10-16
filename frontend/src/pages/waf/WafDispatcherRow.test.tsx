@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** U1: the dispatcher ROW opens /waf/:id like every other list; inline controls never navigate; the instance page keeps an explicit icon link. */
+/**
+ * U1: the dispatcher ROW opens /waf/:id like every other list; inline controls never navigate; the instance page keeps an explicit icon link.
+ * Quick controls: each domain line sets ITS WAF (on/off, mode, level — segmented, a click selects) and « Save » sends ONE
+ * PUT /domains/:id/waf (one hot reload); the server guards are mirrored; leaving with unsaved edits asks first.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -11,12 +15,15 @@ import type { TraefikInstance } from '../../types/models';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { WafStatusData } from '../../hooks/useWafStatus';
 
-const api = vi.hoisted(() => ({ updateWafSettings: vi.fn(async () => ({ data: {} })), undeployWaf: vi.fn(async () => ({ data: {} })) }));
-vi.mock('../../services/api', () => ({ traefikApi: new Proxy({}, { get: (_t, prop: string) => (api as Record<string, unknown>)[prop] ?? vi.fn(async () => ({ data: {} })) }) }));
+const api = vi.hoisted(() => ({ updateWafSettings: vi.fn(async () => ({ data: {} })), undeployWaf: vi.fn(async () => ({ data: {} })), setWaf: vi.fn(async () => ({ data: { ok: true, reconcile: { action: 'reloaded' } } })) }));
+vi.mock('../../services/api', () => ({
+  traefikApi: new Proxy({}, { get: (_t, prop: string) => (api as Record<string, unknown>)[prop] ?? vi.fn(async () => ({ data: {} })) }),
+  domainApi: { setWaf: api.setWaf },
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, d?: string) => (typeof d === 'string' ? d : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
-const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', wafEnabled: true, domains: [{ id: 'd1', name: 'beta.example.test', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH' }, { id: 'd2', name: 'blog.example.test', wafEnabled: false }] } as unknown as TraefikInstance;
+const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', parentId: 'm1', wafEnabled: true, domains: [{ id: 'd1', name: 'beta.example.test', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH', wafExclusions: [{ path: '/a', ruleIds: ['1'] }] }, { id: 'd2', name: 'blog.example.test', wafEnabled: false, wafMode: 'DETECT', wafLevel: 'LOW' }] } as unknown as TraefikInstance;
 const running = { data: { status: 'RUNNING', routesTotal: 2 }, isLoading: false, isError: false } as unknown as UseQueryResult<WafStatusData>;
 
 function Location() { const l = useLocation(); return <div data-testid="loc">{l.pathname}</div>; }
@@ -34,26 +41,67 @@ const renderRow = (instance = base, statusQuery?: UseQueryResult<WafStatusData>)
 const at = () => screen.getByTestId('loc').textContent;
 
 describe('WafDispatcherRow (U1)', () => {
-  beforeEach(() => { api.updateWafSettings.mockClear(); api.undeployWaf.mockClear(); });
+  beforeEach(() => { api.updateWafSettings.mockClear(); api.undeployWaf.mockClear(); api.setWaf.mockClear(); });
+  const line = (name: string) => within(screen.getByText(name).closest('[data-testid="waf-overview-domain"]') as HTMLElement);
 
-  it('clicking the row (a domain sub-row) opens /waf/:id; the name link goes there too; the icon links to the instance page', async () => {
+  it('clicking the row opens /waf/:id; the name link goes there too; the icon links to the instance page; a domain line\'s controls never navigate', async () => {
     renderRow();
     expect(screen.getByRole('link', { name: /beta$/ })).toHaveAttribute('href', '/waf/i1');
     expect(screen.getByRole('link', { name: 'waf:overview.openInstance' })).toHaveAttribute('href', '/containers/i1');
     expect(screen.getByTestId('waf-row-i1')).toHaveClass('cursor-pointer');
-    await userEvent.setup().click(screen.getByText('beta.example.test'));
+    const user = userEvent.setup();
+    await user.click(within(line('beta.example.test').getByTestId('waf-domain-level')).getByRole('radio', { name: 'LOW' }));
+    expect(at()).toBe('/waf');
+    await user.click(within(line('beta.example.test').getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' })); // back to saved: clean
+    await user.click(screen.getByTestId('waf-domain-count'));
     expect(at()).toBe('/waf/i1');
   });
 
-  it('brique 4: no Dispatcher toggle nor mode/level selects — the WAF count of its domains, each domain with its own mode · level', () => {
+  it('quick controls on each domain line (no Dispatcher-level setting): a click selects, ONE Save → one PUT for THAT domain', async () => {
     renderRow(base, running);
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
     expect(screen.getByTestId('waf-domain-count')).toHaveTextContent('1/2');
-    expect(screen.getByText('beta.example.test').parentElement).toHaveTextContent('waf:overview.modeBlock · HIGH');
-    expect(screen.getByText('blog.example.test').parentElement).not.toHaveTextContent('waf:overview.mode');
-    expect(screen.queryByRole('button', { name: /actionUndeploy/ })).toBeNull(); // the container goes with its last WAF domain
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
+    const beta = line('beta.example.test');
+    expect(beta.getByTestId('waf-domain-toggle')).toBeChecked();
+    expect(within(beta.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeBlock' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(beta.getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' })).toHaveAttribute('aria-checked', 'true');
+    expect(line('blog.example.test').getByTestId('waf-domain-toggle')).not.toBeChecked();
+    expect(within(line('blog.example.test').getByTestId('waf-domain-level')).getByRole('radio', { name: 'LOW' })).toBeDisabled(); // off: nothing to set
+    const user = userEvent.setup();
+    for (const l of ['LOW', 'MEDIUM', 'PARANOID', 'MEDIUM']) await user.click(within(beta.getByTestId('waf-domain-level')).getByRole('radio', { name: l }));
+    await user.click(within(beta.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeDetect' }));
+    expect(api.setWaf).not.toHaveBeenCalled(); // selecting never applies
+    expect(line('blog.example.test').queryByTestId('waf-domain-save')).toBeNull();
+    await user.click(beta.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledTimes(1));
+    expect(api.setWaf).toHaveBeenCalledWith('d1', { wafMode: 'DETECT', wafLevel: 'MEDIUM' });
+    expect(screen.queryByText(/exclusions/)).toBeNull(); // exclusions stay in the drill-in (no count here, never a « 0 »)
     expect(api.updateWafSettings).not.toHaveBeenCalled();
+  });
+
+  it('guards mirrored: not behind a Master → the reason, every toggle disabled; a domain ending its TLS at the Dispatcher → that line disabled with the reason', () => {
+    const { unmount } = renderRow({ ...base, parentId: null } as unknown as TraefikInstance, running);
+    expect(screen.getByTestId('waf-overview-ineligible')).toHaveTextContent('domains:waf.needsInternalDispatcher');
+    for (const c of screen.getAllByTestId('waf-domain-toggle')) expect(c).toBeDisabled();
+    unmount();
+    renderRow({ ...base, domains: [base.domains![0], { ...base.domains![1], tlsTerminationActive: 'DISPATCHER' }] } as unknown as TraefikInstance, running);
+    expect(line('blog.example.test').getByTestId('waf-domain-toggle')).toBeDisabled();
+    expect(line('blog.example.test').getByTestId('waf-domain-terminates')).toBeInTheDocument();
+    expect(line('beta.example.test').getByTestId('waf-domain-toggle')).not.toBeDisabled();
+  });
+
+  it('unsaved edits: opening the detail asks first — cancel stays, confirm goes', async () => {
+    renderRow(base, running);
+    const user = userEvent.setup();
+    await user.click(line('blog.example.test').getByTestId('waf-domain-toggle'));
+    await user.click(screen.getByTestId('waf-domain-count'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('waf:quick.unsavedText');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cancel/i }));
+    expect(at()).toBe('/waf');
+    await user.click(screen.getByTestId('waf-domain-count'));
+    await user.click(await screen.findByRole('button', { name: 'waf:detail.unsavedConfirm' }));
+    await waitFor(() => expect(at()).toBe('/waf/i1'));
+    expect(api.setWaf).not.toHaveBeenCalled();
   });
 
   it('the instance icon still goes to /containers without opening the row', async () => {

@@ -19,9 +19,10 @@
       "level": "Niveau",
       "status": "État",
       "routes": "Routes",
-      "actions": "Actions"
+      "actions": "Actions",
+      "domainControls": "domaines : WAF, mode, niveau"
     },
-    "modeBlock": "Block",
+    "modeBlock": "Blocage",
     "modeDetect": "Détection",
     "inactive": "Inactif",
     "toggleBlockedUndeployFirst": "Retirez d'abord le conteneur WAF (Undeploy) avant de désactiver",
@@ -137,5 +138,9 @@
     "exclusions_other": "{{count}} règles exclues",
     "toggle": "WAF de {{name}}",
     "exclusionsLabel": "Exclusions"
+  },
+  "quick": {
+    "on": "WAF activé",
+    "unsavedText": "Des réglages WAF de ce Dispatcher ne sont pas enregistrés. Les abandonner et ouvrir le détail ?"
   }
 }

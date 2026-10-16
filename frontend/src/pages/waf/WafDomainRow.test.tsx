@@ -37,18 +37,23 @@ describe('WAF page — per-domain editing', () => {
   it('mode / level of ONE domain saved through its own route; the other domain untouched', async () => {
     renderList();
     const shop = within(await row('shop'));
-    fireEvent.change(shop.getByTestId('waf-domain-mode'), { target: { value: 'BLOCK' } });
-    fireEvent.change(shop.getByTestId('waf-domain-level'), { target: { value: 'MEDIUM' } });
+    fireEvent.click(within(shop.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeBlock' }));
+    for (const l of ['MEDIUM', 'HIGH', 'MEDIUM']) fireEvent.click(within(shop.getByTestId('waf-domain-level')).getByRole('radio', { name: l })); // clicks only select
+    expect(api.setWaf).not.toHaveBeenCalled();
     fireEvent.click(shop.getByTestId('waf-domain-save'));
-    await waitFor(() => expect(api.setWaf).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledTimes(1)); // ONE save → one PUT → one hot reload
     expect(api.setWaf).toHaveBeenCalledWith('d1', { wafMode: 'BLOCK', wafLevel: 'MEDIUM' });
   });
 
   it('the toggle switches THIS domain on; a server refusal is said, naming the domains', async () => {
     api.setWaf.mockRejectedValueOnce({ response: { data: { code: 'WAF_TERMINATION_CONFLICT', domains: ['other.example.test'] } } });
     renderList();
-    fireEvent.click(within(await row('blog')).getByTestId('waf-domain-toggle'));
-    await waitFor(() => expect(api.setWaf).toHaveBeenCalledWith('d2', { wafEnabled: true }));
+    const blog = within(await row('blog'));
+    fireEvent.click(blog.getByTestId('waf-domain-toggle'));
+    fireEvent.click(within(blog.getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' })); // on + level in the SAME save
+    expect(api.setWaf).not.toHaveBeenCalled();
+    fireEvent.click(blog.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledWith('d2', { wafEnabled: true, wafLevel: 'HIGH' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('domains:waf.errors.WAF_TERMINATION_CONFLICT:other.example.test', expect.anything()));
   });
 
@@ -85,11 +90,11 @@ describe('WAF page — per-domain editing', () => {
     api.setWaf.mockResolvedValueOnce({ data: { ok: true, reconcile: { action: 'recreated-for-hot-reload' } } } as never);
     renderList();
     const shop = within(await row('shop'));
-    fireEvent.change(shop.getByTestId('waf-domain-mode'), { target: { value: 'BLOCK' } });
+    fireEvent.click(within(shop.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeBlock' }));
     fireEvent.click(shop.getByTestId('waf-domain-save'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('domains:waf.recreatedForHotReload', expect.anything()));
     api.setWaf.mockRejectedValueOnce({ response: { data: { code: 'WAF_CONFIG_INVALID', error: 'nginx: [emerg] Rules error' } } });
-    fireEvent.change(shop.getByTestId('waf-domain-level'), { target: { value: 'HIGH' } });
+    fireEvent.click(within(shop.getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' }));
     fireEvent.click(shop.getByTestId('waf-domain-save'));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('domains:waf.errors.WAF_CONFIG_INVALID:nginx: [emerg] Rules error', expect.anything()));
   });

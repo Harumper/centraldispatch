@@ -101,8 +101,8 @@ describe('WafDetail', () => {
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining('shop.example.test'), expect.stringContaining('blog.example.test'),
     ]); // elsewhere.test belongs to another Dispatcher
-    expect(rows[0].querySelector<HTMLSelectElement>('[data-testid="waf-domain-level"]')!.value).toBe('HIGH');
-    expect(rows[0].querySelector<HTMLSelectElement>('[data-testid="waf-domain-mode"]')!.value).toBe('BLOCK');
+    expect(rows[0].querySelector('[data-testid="waf-domain-level"] [aria-checked="true"]')).toHaveAttribute('data-value', 'HIGH');
+    expect(rows[0].querySelector('[data-testid="waf-domain-mode"] [aria-checked="true"]')).toHaveAttribute('data-value', 'BLOCK');
     expect(rows[0]).toHaveTextContent('waf:domains.exclusions');
     expect(rows[1]).toHaveTextContent('waf:domains.off');
     expect(rows[1].querySelector('[data-testid="waf-domain-toggle"]')).not.toBeDisabled();

@@ -41,12 +41,13 @@ describe('WafOverview layout contract', () => {
     const banner = screen.getByTestId('waf-counters');
     expect(banner.querySelectorAll('.rounded-full')).toHaveLength(4);
     // The header renders before the instances query answers: wait for the table.
-    await screen.findByText('overview.columns.dispatcher');
-    for (const col of ['waf', 'mode', 'level', 'status', 'routes', 'actions']) expect(screen.getByText(`overview.columns.${col}`)).toBeInTheDocument();
+    await screen.findByText('overview.columns.dispatcher · overview.columns.domainControls');
+    for (const col of ['waf', 'status', 'routes', 'actions']) expect(screen.getByText(`overview.columns.${col}`)).toBeInTheDocument();
+    for (const col of ['mode', 'level']) expect(screen.queryByText(`overview.columns.${col}`)).toBeNull(); // mode / level live on each domain line now
     const instanceLinks = await screen.findAllByRole('link', { name: 'waf:overview.openInstance' });
     expect(instanceLinks.map(l => l.getAttribute('href'))).toEqual(['/containers/a', '/containers/b']); // dispatchers only, sorted by name
     expect(screen.getByRole('link', { name: /allo/ })).toHaveAttribute('href', '/waf/a'); // U1: name → WAF detail like the row
     expect(screen.queryByText('master')).toBeNull();
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0); // brique 4: no per-Dispatcher toggle — the WAF is set per domain
+    for (const c of screen.queryAllByRole('checkbox')) expect(c.closest('[data-testid="waf-overview-domain"]')).not.toBeNull(); // no per-Dispatcher toggle — only per domain line
   });
 });

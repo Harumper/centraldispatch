@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { useWafSummary } from '../../hooks/useWafSummary';
-import WafDispatcherRow from './WafDispatcherRow';
+import WafDispatcherRow, { WAF_ROW_GRID } from './WafDispatcherRow';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { DataViewHeader, ListPage } from '../../components/DataView';
 
 /**
@@ -17,6 +19,14 @@ export default function WafOverview() {
   // C2: instances, per-dispatcher runtime state and the counters come from the
   // hook shared with the dashboard tile (one classification, one cache).
   const { dispatchers, statuses, counts, isLoading } = useWafSummary();
+  // Quick controls: unsaved edits on any domain line → the browser warns before leaving.
+  const [dirty, setDirty] = useState<Set<string>>(new Set());
+  const onDirtyChange = useCallback((id: string, d: boolean) => setDirty((prev) => {
+    if (prev.has(id) === d) return prev;
+    const next = new Set(prev); if (d) next.add(id); else next.delete(id);
+    return next;
+  }), []);
+  useUnsavedChanges(dirty.size > 0);
 
   return (
     <ListPage>
@@ -48,17 +58,15 @@ export default function WafOverview() {
         </div>
       ) : (
         <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
-          <div className="grid grid-cols-[minmax(0,2fr)_80px_110px_130px_150px_60px_130px] gap-3 px-5 py-3 border-b border-border bg-surface-tertiary/50 text-xs font-medium text-content-muted uppercase tracking-wide">
-            <span>{t('overview.columns.dispatcher')}</span>
+          <div className={`${WAF_ROW_GRID} px-5 py-3 border-b border-border bg-surface-tertiary/50 text-xs font-medium text-content-muted uppercase tracking-wide`}>
+            <span>{t('overview.columns.dispatcher')} · {t('overview.columns.domainControls')}</span>
             <span className="text-center">{t('overview.columns.waf')}</span>
-            <span>{t('overview.columns.mode')}</span>
-            <span>{t('overview.columns.level')}</span>
             <span>{t('overview.columns.status')}</span>
             <span className="text-center">{t('overview.columns.routes')}</span>
             <span className="text-right">{t('overview.columns.actions')}</span>
           </div>
           {dispatchers.map(d => (
-            <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} />
+            <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} onDirtyChange={onDirtyChange} />
           ))}
         </div>
       )}
