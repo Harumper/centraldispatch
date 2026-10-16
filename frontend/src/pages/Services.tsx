@@ -8,6 +8,7 @@ import { serviceApi, domainApi, traefikApi, settingsApi } from '../services/api'
 import { ArrowPathIcon, ServerIcon } from '@heroicons/react/24/outline';
 import type { Service, Domain, TraefikInstance, AppSettings } from '../types/models';
 import { servicePosture, POSTURE_ORDER, type ServicePosture, type PostureHead } from '../lib/servicePosture';
+import { recoSummary } from '../lib/postureRecommend';
 import { usePostureLabel } from './services/postureLook';
 import type { AxiosResponse, AxiosError } from 'axios';
 import { DataView } from '../components/DataView';
@@ -26,7 +27,7 @@ export default function Services() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [domainFilter, setDomainFilter] = useState('');
-  const [postureFilter, setPostureFilter] = useState<PostureHead | ''>('');
+  const [postureFilter, setPostureFilter] = useState<PostureHead | 'reco:upgrade' | 'reco:alert' | ''>('');
   const postureLabel = usePostureLabel();
   const [archivedExpanded, setArchivedExpanded] = useState(false);
 
@@ -55,6 +56,12 @@ export default function Services() {
     for (const s of services) m.set(s.id, servicePosture(s, byId, instances, now, settings?.backendProbeFreshDays));
     return m;
   }, [services, domains, instances, settings?.backendProbeFreshDays]);
+  // Brique 5: the recommender's summary per service — axis B, so only for services with an HTTP path (a transport applies).
+  const recos = useMemo(() => {
+    const m = new Map<string, 'alert' | 'upgrade' | null>();
+    for (const s of services ?? []) if (postures.get(s.id)?.entries.some((e) => e.routeType === 'HTTP')) m.set(s.id, recoSummary(s, { freshDays: settings?.backendProbeFreshDays }));
+    return m;
+  }, [services, postures, settings?.backendProbeFreshDays]);
 
   useEffect(() => {
     if (searchParams.get('add') === 'true') navigate('/services/new', { replace: true });
@@ -74,10 +81,11 @@ export default function Services() {
         const domainIds = s.routes?.map((r) => r.domainId) || [];
         if (!domainIds.includes(domainFilter)) return false;
       }
-      if (postureFilter && postures.get(s.id)?.head !== postureFilter) return false; // the badge you see = the head
+      if (postureFilter.startsWith('reco:')) { if (recos.get(s.id) !== postureFilter.slice(5)) return false; } // brique 5: the global recap
+      else if (postureFilter && postures.get(s.id)?.head !== postureFilter) return false; // the badge you see = the head
       return true;
     });
-  }, [services, search, statusFilter, domainFilter, postureFilter, postures]);
+  }, [services, search, statusFilter, domainFilter, postureFilter, postures, recos]);
 
   const healthCheckMutation = useMutation({
     mutationFn: (id: string) => serviceApi.checkHealth(id),
@@ -135,8 +143,8 @@ export default function Services() {
         data={filtered}
         isLoading={isLoading}
         keyExtractor={(s) => s.id}
-        renderListItem={(s) => <ServiceListItem service={s} posture={postures.get(s.id)} onHealthCheck={(id) => healthCheckMutation.mutate(id)} isHealthChecking={healthCheckMutation.isPending} />}
-        renderGridItem={(s) => <ServiceGridItem service={s} posture={postures.get(s.id)} />}
+        renderListItem={(s) => <ServiceListItem service={s} posture={postures.get(s.id)} reco={recos.get(s.id)} onHealthCheck={(id) => healthCheckMutation.mutate(id)} isHealthChecking={healthCheckMutation.isPending} />}
+        renderGridItem={(s) => <ServiceGridItem service={s} posture={postures.get(s.id)} reco={recos.get(s.id)} />}
         searchPlaceholder={t('services:searchPlaceholder', 'Search services...')}
         searchValue={search}
         onSearch={setSearch}
@@ -154,9 +162,13 @@ export default function Services() {
                 {domains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             )}
-            <select value={postureFilter} onChange={(e) => setPostureFilter(e.target.value as PostureHead | '')} className={sc} aria-label={t('services:posture.filterAll')} data-testid="posture-filter">
+            <select value={postureFilter} onChange={(e) => setPostureFilter(e.target.value as typeof postureFilter)} className={sc} aria-label={t('services:posture.filterAll')} data-testid="posture-filter">
               <option value="">{t('services:posture.filterAll')}</option>
               {[...POSTURE_ORDER, 'noRoute' as const, 'unknown' as const].map((h) => <option key={h} value={h}>{postureLabel(h)}</option>)}
+              <optgroup label={t('services:reco.title')}>
+                <option value="reco:upgrade">{t('services:reco.chip.upgrade')}</option>
+                <option value="reco:alert">{t('services:reco.chip.alert')}</option>
+              </optgroup>
             </select>
           </>
         }

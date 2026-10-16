@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -69,6 +69,7 @@ export default function ServiceDetail() {
   // `?tab=backends` deep-links from the canvas (Lot 3) to the tab that shows the problem.
   const requestedTab = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TabKey>(TAB_KEYS.includes(requestedTab as TabKey) ? requestedTab as TabKey : 'general');
+  useEffect(() => { if (TAB_KEYS.includes(requestedTab as TabKey)) setActiveTab(requestedTab as TabKey); }, [requestedTab]); // brique 5: in-page links (?tab=general)
 
   const { data: service, isLoading } = useQuery<Service>({
     queryKey: ['service', id],

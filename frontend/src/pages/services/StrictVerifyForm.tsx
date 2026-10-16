@@ -16,13 +16,16 @@ import type { Service } from '../../types/models';
 const input = 'w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 interface Failure { target: string; reason: string }
 
-export default function StrictVerifyForm({ service, onRefresh }: { service: Service; onRefresh: () => void }) {
+/** Brique 5: a recommendation pre-fills the form (name, anchor; « an anchor is needed » opens its editor) — nothing is applied before Save. */
+export interface StrictPrefill { serverName: string | null; anchorId: string | null; needsAnchor?: boolean }
+
+export default function StrictVerifyForm({ service, onRefresh, prefill }: { service: Service; onRefresh: () => void; prefill?: StrictPrefill }) {
   const { t } = useTranslation('services');
   const queryClient = useQueryClient();
   const https = (service.backends ?? []).filter((j) => j.protocol.toLowerCase() === 'https');
   const current = https.find((j) => j.verifyServerName || j.verifyAnchorId);
-  const [serverName, setServerName] = useState(current?.verifyServerName ?? '');
-  const [anchorId, setAnchorId] = useState(current?.verifyAnchorId ?? '');
+  const [serverName, setServerName] = useState(prefill?.serverName ?? current?.verifyServerName ?? '');
+  const [anchorId, setAnchorId] = useState(prefill ? (prefill.anchorId ?? '') : (current?.verifyAnchorId ?? ''));
   const [newAnchor, setNewAnchor] = useState({ name: '', kind: 'CA' as 'CA' | 'PIN', pem: '' });
   const [failures, setFailures] = useState<Failure[] | null>(null);
   const anchors = useQuery({ queryKey: ['trust-anchors'], queryFn: trustAnchorApi.list, enabled: https.length > 0 });
@@ -55,7 +58,7 @@ export default function StrictVerifyForm({ service, onRefresh }: { service: Serv
   if (https.length === 0) return null;
   if (service.insecureSkipVerify) return <p className="text-xs text-content-muted" data-testid="strict-skip-on">{t('strict.skipOn')}</p>;
   return (
-    <div className="space-y-3 rounded-lg border border-border p-3" data-testid="strict-verify">
+    <div id={`strict-verify-${service.id}`} className="space-y-3 rounded-lg border border-border p-3" data-testid="strict-verify" data-prefilled={prefill ? 'true' : undefined}>
       <div>
         <h4 className="text-sm font-semibold text-content-primary">{t('strict.title')}</h4>
         <p className="text-xs text-content-muted">{t('strict.help')}</p>
@@ -79,7 +82,7 @@ export default function StrictVerifyForm({ service, onRefresh }: { service: Serv
           {(anchors.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name} — {t(`strict.kind.${a.kind}`)}</option>)}
         </select>
       </label>
-      <details className="text-xs">
+      <details className="text-xs" open={prefill?.needsAnchor || undefined}>
         <summary className="cursor-pointer text-link">{t('strict.addAnchor')}</summary>
         <div className="mt-2 space-y-2">
           <div className="flex flex-wrap gap-2">

@@ -286,5 +286,48 @@
     "unchecked": "CD could not reach {{targets}} to check: applied unchecked.",
     "skipOn": "« Skip verification » is on for this service: turn it off for a strict verification.",
     "byAgent": "Set automatically by the cert agent: verified against {{name}} (public roots). Saving a setting here replaces it and the agent will leave it alone."
+  },
+  "reco": {
+    "title": "Posture recommendations",
+    "help": "Derived from what the probe MEASURED on the backend: only upward, or a flag. Nothing is applied from here — the strict verification re-probes the exact name and anchor before writing.",
+    "tag": {
+      "upgrade": "↑ verified reachable",
+      "claimOverstated": "⚠ claims verified",
+      "noTls": "no TLS",
+      "tlsAvailable": "TLS available",
+      "chainInvalid": "invalid chain",
+      "mixedClear": "also answers in clear",
+      "certExpiring": "cert. expiring",
+      "certExpired": "cert. expired",
+      "agentManaged": "managed by the agent",
+      "reprobe": "re-probe"
+    },
+    "upgrade": {
+      "sameName_public": "the probe validates the chain (public roots): this link can become verified.",
+      "sameName_anchor": "the probe validates the chain with the anchor already chosen: this link can become verified.",
+      "withName_public": "the chain is valid for « {{name}} » (a name the probe saw): verified reachable by verifying that name (public roots).",
+      "withName_anchor": "chain not recognised by the public roots: verified reachable with an anchor (private CA or pinned certificate), verifying « {{name}} »."
+    },
+    "needsAnchor": "An anchor is needed: choose your private CA, or paste the certificate to pin.",
+    "skipOffOnly": "The only change needed: untick « Skip certificate verification » (General tab) — the probe already validated the chain.",
+    "twoSteps": "Two steps: untick « Skip certificate verification » (General tab), then apply this name / anchor here. In between, Traefik refuses the route: do it in one go.",
+    "openGeneral": "General tab",
+    "fix": "Fix…",
+    "claimOverstated": "the configuration claims « verified », but the probe does not validate the chain for « {{name}} » ({{error}}): Traefik therefore refuses this link. Fix the name or the anchor, or remove the claim.",
+    "noTls": "the backend does not speak TLS (clear only): enable TLS on the backend to allow bridging; otherwise offloading stays the honest posture.",
+    "noTlsHttps": "the junction is https but the backend does not speak TLS: the route cannot work — fix the backend or the junction.",
+    "tlsAvailable": "the backend speaks TLS on this port: switch the junction to https (Backends tab) to bridge.",
+    "chainInvalid": "the chain fails verification ({{error}}) and the probe does not say enough to recommend a safe fix.",
+    "mixedClear": "the backend also answers in clear on this port: check TLS and close the clear port (downgrade risk).",
+    "certExpiring_one": "the backend certificate expires on {{date}} (in {{count}} day): a « verified » will break then unless it is renewed.",
+    "certExpiring_other": "the backend certificate expires on {{date}} (in {{count}} days): a « verified » will break then unless it is renewed.",
+    "certExpired": "the backend certificate expired on {{date}}: renew it on the backend.",
+    "agentManaged": "this link's verification is set by the certificate agent: no duplicate recommendation.",
+    "reprobeStale": "measured on {{date}}, too old for a reliable recommendation: re-probe first.",
+    "reprobeNever": "never probed: re-probe first.",
+    "chip": {
+      "upgrade": "↑ verified reachable",
+      "alert": "⚠ verified not confirmed"
+    }
   }
 }

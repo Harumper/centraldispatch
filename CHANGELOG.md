@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **License: relicensed from MIT to AGPL-3.0-or-later** (sole author). Contributions now go through the CLA (`CLA.md`, accepted by opening a PR).
 
 ### Added
+- **Posture recommender** (axis B, core): from the MEASURED backend probe, each service proposes the safest reachable posture (verified on the public roots, or with a private CA / pinned certificate, on the name the probe saw) or flags what was seen — a « verified » claim the probe does not confirm, no TLS, a port also answering in clear, a backend certificate expiring or expired. Only upward or a flag, never a downgrade, never applied automatically: « Fix… » pre-fills the strict verification form, whose route re-probes before writing (409 unless confirmed); a stale measure asks for a re-probe first; a backend managed by the agent gets no duplicate. A chip next to the posture badge and a « Recommendations » entry in the Services posture filter.
 - Publication files: `NOTICE` (AI-assistance disclosure), `CLA.md`, `THIRD_PARTY.md` (dependency licenses), `CODE_OF_CONDUCT.md`, `.github` issue/PR templates, SPDX headers on every source file, `license` field in both `package.json`
 - README: first-run walkthrough, honest provider status, operational canvas and real-time sections
 - Multi-provider DNS credentials (OVH + Cloudflare): per-provider ACME injection and resolvers, hub delegation or per-domain direct issuance

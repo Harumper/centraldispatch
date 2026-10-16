@@ -4,15 +4,17 @@
  * (speaks TLS, chain valid for the name Traefik verifies, also answers in clear, issuer / expiry, when) and a
  * « Re-probe » action (forced, bounded, same SSRF guard). Facts only — the posture badge reads them.
  */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
-import { serviceApi } from '../../services/api';
+import { serviceApi, settingsApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { junctionUrl } from '../../lib/backendDisplay';
-import type { Service, ServiceBackend } from '../../types/models';
-import StrictVerifyForm from './StrictVerifyForm';
+import type { AppSettings, Service, ServiceBackend } from '../../types/models';
+import StrictVerifyForm, { type StrictPrefill } from './StrictVerifyForm';
+import PostureRecommendations from './PostureRecommendations';
 
 const yesNo = (v: boolean | null | undefined) => (v === true ? 'yes' : v === false ? 'no' : 'unknown');
 const FACT_CLS: Record<string, string> = { yes: 'badge-success', no: 'badge-warning', unknown: 'badge-neutral' };
@@ -51,6 +53,9 @@ function JunctionFacts({ j }: { j: ServiceBackend }) {
 export default function BackendTlsProbePanel({ service, onRefresh }: { service: Service; onRefresh: () => void }) {
   const { t } = useTranslation('services');
   const queryClient = useQueryClient();
+  // Brique 5: a recommendation pre-fills the strict form (remounted on it) — the guarded route still decides.
+  const [prefill, setPrefill] = useState<{ n: number; value: StrictPrefill } | null>(null);
+  const { data: settings } = useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => settingsApi.getSettings().then((r) => r.data), retry: false });
   const probe = useMutation({
     mutationFn: () => serviceApi.probeTls(service.id),
     onSuccess: () => {
@@ -76,8 +81,13 @@ export default function BackendTlsProbePanel({ service, onRefresh }: { service: 
           {probe.isPending ? t('tlsProbe.running') : t('tlsProbe.reprobe')}
         </button>
       </div>
+      <PostureRecommendations service={service} freshDays={settings?.backendProbeFreshDays} onReprobe={() => probe.mutate()}
+        onFix={(value, needsAnchor) => {
+          setPrefill((p) => ({ n: (p?.n ?? 0) + 1, value: { ...value, needsAnchor } }));
+          setTimeout(() => document.getElementById(`strict-verify-${service.id}`)?.scrollIntoView?.({ block: 'center' }), 0);
+        }} />
       <ul className="space-y-2">{junctions.map((j) => <JunctionFacts key={j.id} j={j} />)}</ul>
-      <StrictVerifyForm service={service} onRefresh={onRefresh} />
+      <StrictVerifyForm key={prefill?.n ?? 0} service={service} onRefresh={onRefresh} prefill={prefill?.value} />
     </div>
   );
 }

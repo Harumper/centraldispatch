@@ -79,6 +79,25 @@ describe('Services — TLS posture', () => {
     expect(screen.getByText('lonely-app')).toBeInTheDocument();
     expect(screen.queryByText('plain-app')).toBeNull();
   });
+  it('brique 5: a recommendation chip next to the badge (honesty alert / verified reachable) and the « Recommendations » filter', async () => {
+    const probed = { tlsProbedAt: new Date().toISOString(), tlsSpeaks: true, tlsSans: ['e.example.net'] };
+    api.getServices.mockResolvedValue({ data: [
+      { id: 's-alert', name: 'alert-app', status: 'ONLINE', tags: [], routes: [route], backends: [{ ...be('10.0.0.9', 'https'), ...probed, tlsChainValid: false, tlsVerifyError: 'ERR_TLS_CERT_ALTNAME_INVALID' }] },
+      { id: 's-up', name: 'up-app', status: 'ONLINE', tags: [], insecureSkipVerify: true, routes: [route], backends: [{ ...be('f.example.net', 'https'), ...probed, tlsChainValid: true }] },
+      { id: 's-fine', name: 'fine-app', status: 'ONLINE', tags: [], routes: [route], backends: [{ ...be('g.example.net', 'https'), ...probed, tlsChainValid: true }] },
+    ] });
+    renderPage();
+    fireEvent.click(await groupButton('example.net'));
+    const chip = (name: string) => within(screen.getByText(name).closest('div[class*="rounded-xl"]') as HTMLElement).queryByTestId('posture-reco-chip');
+    expect(chip('alert-app')).toHaveAttribute('data-reco', 'alert');
+    expect(chip('up-app')).toHaveAttribute('data-reco', 'upgrade');
+    expect(chip('fine-app')).toBeNull();
+    fireEvent.change(screen.getByTestId('posture-filter'), { target: { value: 'reco:upgrade' } });
+    expect(screen.getByText('up-app')).toBeInTheDocument();
+    for (const n of ['alert-app', 'fine-app']) expect(screen.queryByText(n)).toBeNull();
+    fireEvent.click(chip('up-app')!);
+    expect(await screen.findByTestId('where')).toHaveTextContent('/services/s-up?tab=backends');
+  });
   it('the badge drills down to the Transit view of the weakest path\'s domain (not the service page)', async () => {
     renderPage();
     await openGroups();

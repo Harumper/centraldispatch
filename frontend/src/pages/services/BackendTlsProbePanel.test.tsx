@@ -3,11 +3,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import BackendTlsProbePanel from './BackendTlsProbePanel';
 import type { Service } from '../../types/models';
 
 const api = vi.hoisted(() => ({ probeTls: vi.fn(async () => ({ data: { probed: 2, junctions: [] } })) }));
-vi.mock('../../services/api', () => ({ serviceApi: api, trustAnchorApi: { list: async () => [] } }));
+vi.mock('../../services/api', () => ({ serviceApi: api, trustAnchorApi: { list: async () => [] }, settingsApi: { getSettings: async () => ({ data: {} }) } }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, string>) => (o?.name !== undefined ? `${k}:${o.name}` : k) }) }));
 
@@ -19,7 +20,7 @@ const service = {
     { id: 'j2', backendId: 'b1', backend: be, port: 80, protocol: 'http', weight: 1, healthy: true, tlsProbedAt: null, tlsProbeError: 'connect ECONNREFUSED' },
   ],
 } as unknown as Service;
-const renderIt = (onRefresh = vi.fn()) => render(<QueryClientProvider client={new QueryClient()}><BackendTlsProbePanel service={service} onRefresh={onRefresh} /></QueryClientProvider>);
+const renderIt = (onRefresh = vi.fn()) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><BackendTlsProbePanel service={service} onRefresh={onRefresh} /></MemoryRouter></QueryClientProvider>);
 
 describe('BackendTlsProbePanel', () => {
   it('shows what CD measured per junction — speaks TLS, chain not valid for the name, the reason; a never-probed one says so', () => {

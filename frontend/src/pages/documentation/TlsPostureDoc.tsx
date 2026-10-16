@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from './DocHelpers';
 import { SEGMENT_STATES, STATE_LOOK } from '../domains/transit/transitStyles';
 
-const POINTS = ['probe', 'cadence', 'strict', 'anchor', 'check', 'agent'] as const;
+const POINTS = ['probe', 'cadence', 'strict', 'anchor', 'check', 'agent', 'recommender'] as const;
 
 export default function TlsPostureDoc() {
   const { t } = useTranslation(['docs', 'domains']);

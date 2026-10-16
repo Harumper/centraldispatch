@@ -6,6 +6,7 @@ import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Service, ServiceStatus } from '../../types/models';
 import type { ServicePosture } from '../../lib/servicePosture';
 import PostureBadge from './PostureBadge';
+import PostureRecoChip from './PostureRecoChip';
 
 const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'badge-success', OFFLINE: 'badge-danger',
@@ -16,9 +17,9 @@ const envColors: Record<string, string> = {
   development: 'bg-blue-500/20 text-blue-300', testing: 'bg-purple-500/20 text-purple-300',
 };
 
-interface Props { service: Service; posture?: ServicePosture; onHealthCheck?: (id: string) => void; isHealthChecking?: boolean }
+interface Props { service: Service; posture?: ServicePosture; reco?: 'alert' | 'upgrade' | null; onHealthCheck?: (id: string) => void; isHealthChecking?: boolean }
 
-export default function ServiceListItem({ service: s, posture, onHealthCheck, isHealthChecking }: Props) {
+export default function ServiceListItem({ service: s, posture, reco, onHealthCheck, isHealthChecking }: Props) {
   const navigate = useNavigate();
   const url = primaryBackendUrl(s);
   const routeCount = (s as Service & { _count?: { routes?: number } })._count?.routes || s.routes?.length || 0;
@@ -43,7 +44,7 @@ export default function ServiceListItem({ service: s, posture, onHealthCheck, is
       borderColor={isOnline ? 'border-success-border' : 'border-border'}
       title={s.name}
       badges={badges}
-      titleExtra={posture && <PostureBadge posture={posture} />}
+      titleExtra={posture && <span className="inline-flex flex-wrap items-center gap-1"><PostureBadge posture={posture} /><PostureRecoChip serviceId={s.id} summary={reco} /></span>}
       meta={meta}
       tags={s.tags}
       detailTo={`/services/${s.id}`}

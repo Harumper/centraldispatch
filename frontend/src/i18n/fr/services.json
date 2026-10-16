@@ -286,5 +286,48 @@
     "unchecked": "CD n'a pas pu joindre {{targets}} pour vérifier : appliqué sans contrôle.",
     "skipOn": "« Ignorer la vérification » est activé sur ce service : désactivez-le pour une vérification stricte.",
     "byAgent": "Posé automatiquement par l'agent de certificat : vérifié contre {{name}} (racines publiques). Enregistrer un réglage ici le remplace et l'agent n'y touchera plus."
+  },
+  "reco": {
+    "title": "Recommandations de posture",
+    "help": "Déduites de ce que la sonde a MESURÉ sur le backend : uniquement vers le haut, ou un signalement. Rien n'est appliqué d'ici — la vérification stricte re-sonde le nom et l'ancre exacts avant d'écrire.",
+    "tag": {
+      "upgrade": "↑ vérifié possible",
+      "claimOverstated": "⚠ prétend vérifié",
+      "noTls": "pas de TLS",
+      "tlsAvailable": "TLS disponible",
+      "chainInvalid": "chaîne invalide",
+      "mixedClear": "répond aussi en clair",
+      "certExpiring": "cert. bientôt expiré",
+      "certExpired": "cert. expiré",
+      "agentManaged": "géré par l'agent",
+      "reprobe": "à re-sonder"
+    },
+    "upgrade": {
+      "sameName_public": "la sonde valide la chaîne (racines publiques) : ce lien peut passer en vérifié.",
+      "sameName_anchor": "la sonde valide la chaîne avec l'ancre déjà choisie : ce lien peut passer en vérifié.",
+      "withName_public": "la chaîne est valide pour « {{name}} » (nom vu par la sonde) : vérifié possible en vérifiant ce nom (racines publiques).",
+      "withName_anchor": "chaîne non reconnue par les racines publiques : vérifié possible avec une ancre (CA privée ou certificat épinglé), en vérifiant « {{name}} »."
+    },
+    "needsAnchor": "Une ancre est nécessaire : choisissez votre CA privée, ou collez le certificat à épingler.",
+    "skipOffOnly": "Seul changement nécessaire : décocher « Ignorer la vérification du certificat » (onglet Général) — la sonde a déjà validé la chaîne.",
+    "twoSteps": "Deux étapes : décocher « Ignorer la vérification du certificat » (onglet Général), puis appliquer ce nom / cette ancre ici. Entre les deux, Traefik refusera la route : faites-le d'un trait.",
+    "openGeneral": "Onglet Général",
+    "fix": "Corriger…",
+    "claimOverstated": "la configuration prétend « vérifié », mais la sonde ne valide pas la chaîne pour « {{name}} » ({{error}}) : Traefik refuse donc ce lien. Corrigez le nom ou l'ancre, ou retirez la revendication.",
+    "noTls": "le backend ne parle pas TLS (clair uniquement) : activez TLS côté backend pour permettre le bridging ; sinon, l'offloading reste la posture honnête.",
+    "noTlsHttps": "la jonction est en https mais le backend ne parle pas TLS : la route ne peut pas fonctionner — corrigez le backend ou la jonction.",
+    "tlsAvailable": "le backend parle TLS sur ce port : passez la jonction en https (onglet Backends) pour faire du bridging.",
+    "chainInvalid": "la chaîne ne passe pas la vérification ({{error}}) et la sonde n'en dit pas assez pour recommander une correction sûre.",
+    "mixedClear": "le backend répond aussi en clair sur ce port : vérifiez TLS et fermez le port clair (risque de rétrogradation).",
+    "certExpiring_one": "le certificat du backend expire le {{date}} (dans {{count}} jour) : un « vérifié » cassera à cette date s'il n'est pas renouvelé.",
+    "certExpiring_other": "le certificat du backend expire le {{date}} (dans {{count}} jours) : un « vérifié » cassera à cette date s'il n'est pas renouvelé.",
+    "certExpired": "le certificat du backend a expiré le {{date}} : renouvelez-le côté backend.",
+    "agentManaged": "la vérification de ce lien est posée par l'agent de certificats : aucune recommandation en double.",
+    "reprobeStale": "mesure du {{date}}, trop ancienne pour une recommandation fiable : re-sondez d'abord.",
+    "reprobeNever": "jamais sondé : re-sondez d'abord.",
+    "chip": {
+      "upgrade": "↑ vérifié possible",
+      "alert": "⚠ vérifié non confirmé"
+    }
   }
 }
