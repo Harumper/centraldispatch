@@ -13,7 +13,8 @@ const api = vi.hoisted(() => ({ inventory: vi.fn(), getStatus: vi.fn(async (): P
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
 vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
 
-const renderIt = (url = '/certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
+// Maison TLS: the inventory is the « Certificates » view of the TLS / SSL page (« By domain » is the default).
+const renderIt = (url = '/certificates?view=certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
 const rows = async () => screen.findAllByTestId('cert-inventory-row');
 
 describe('Certificates (lot UI-1)', () => {
@@ -61,7 +62,7 @@ describe('Certificates (lot UI-1)', () => {
     api.inventory.mockResolvedValue([aCert()]);
     const history: string[] = [];
     function Probe() { const l = useLocation(); history.push(l.pathname); return <div data-testid="detail">{l.pathname}</div>; }
-    const mount = () => render(<MemoryRouter initialEntries={['/certificates']}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    const mount = () => render(<MemoryRouter initialEntries={['/certificates?view=certificates']}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <Routes><Route path="/certificates" element={<Certificates />} /><Route path="/certificates/:id" element={<Probe />} /></Routes></QueryClientProvider></MemoryRouter>);
     const a = mount();
     const [row] = await rows();

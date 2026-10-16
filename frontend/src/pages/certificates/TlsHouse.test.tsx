@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Maison TLS (skeleton) — the TLS / SSL page is domain-first: level 1 lists each domain's TLS story, level 2
+ * aggregates it in four READ-ONLY blocks whose « manage » links lead to the existing surfaces; the inventory is
+ * still there (its own view). Purely an aggregation: no write API is ever called.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import Certificates from './Certificates';
+import TlsDomainDetail from './TlsDomainDetail';
+
+const writes = vi.hoisted(() => ({ setWaf: vi.fn(), renew: vi.fn(), setTlsVerification: vi.fn(), updateDomain: vi.fn() }));
+const data = vi.hoisted(() => ({
+  domains: [
+    { id: 'd1', name: 'shop.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certCheckStatus: 'OK', certNotAfter: '2030-01-01T00:00:00Z', certIssuer: "Let's Encrypt", tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH' },
+    { id: 'd2', name: 'blog.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certCheckStatus: 'EXPIRING', tlsTermination: 'DISPATCHER', tlsTerminationActive: 'DISPATCHER', wafEnabled: false },
+  ],
+  services: [{ id: 's1', name: 'web', status: 'ONLINE', routes: [{ id: 'r1', domainId: 'd1', type: 'HTTP', enabled: true, tlsEnabled: true }], backends: [{ id: 'j1', backendId: 'b1', port: 8443, protocol: 'https', weight: 1, backend: { id: 'b1', name: 'app', host: 'app.example.net' } }] }],
+  instances: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }, { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm' }],
+  certs: [{ id: 'c1', names: ['*.example.net'], cran: { kind: 'MASTER', domain: null, wish: null, active: 'MASTER', handover: false }, state: 'VALID', notAfter: '2030-01-01T00:00:00Z', daysLeft: 1000, owner: { kind: 'CD' }, custody: 'CENTRAL', challenge: 'DNS01' }],
+}));
+vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }), renew: writes.renew } }));
+vi.mock('../../services/api', () => ({
+  domainApi: { getDomains: async () => ({ data: data.domains }), getWaf: async (id: string) => ({ data: { ...data.domains.find((d) => d.id === id), wafExclusions: [], traefik: { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm' } } }), setWaf: writes.setWaf, updateDomain: writes.updateDomain },
+  serviceApi: { getServices: async () => ({ data: data.services }), setTlsVerification: writes.setTlsVerification },
+  traefikApi: { getInstances: async () => ({ data: data.instances }) },
+  settingsApi: { getSettings: async () => ({ data: { backendProbeFreshDays: 7 } }) },
+  certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }) },
+}));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+
+function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
+const renderAt = (url: string) => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/certificates" element={<Certificates />} />
+        <Route path="/certificates/domain/:id" element={<TlsDomainDetail />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>
+  </QueryClientProvider>);
+beforeEach(() => vi.clearAllMocks());
+const noWrite = () => { for (const f of Object.values(writes)) expect(f).not.toHaveBeenCalled(); };
+
+describe('TLS / SSL — level 1 (domain-first)', () => {
+  it('by default: one row per domain with its certificate, termination (axis A), WAF and backend posture (axis B)', async () => {
+    renderAt('/certificates');
+    const rows = await screen.findAllByTestId('tls-domain-row');
+    expect(rows).toHaveLength(2);
+    const shop = within(rows.find((r) => r.textContent?.includes('shop'))!);
+    expect(shop.getByTestId('tls-cert')).toHaveAttribute('data-tone', 'ok');
+    expect(shop.getByTestId('tls-termination')).toHaveAttribute('data-active', 'MASTER');
+    expect(shop.getByTestId('tls-waf')).toHaveAttribute('data-on', 'true');
+    expect(shop.getByTestId('tls-backend')).toHaveAttribute('data-posture', 'verified');
+    const blog = within(rows.find((r) => r.textContent?.includes('blog'))!);
+    expect([blog.getByTestId('tls-cert').dataset.tone, blog.getByTestId('tls-termination').dataset.active, blog.getByTestId('tls-waf').dataset.on, blog.getByTestId('tls-backend').dataset.posture]).toEqual(['warn', 'DISPATCHER', 'false', 'noRoute']);
+    noWrite();
+  });
+
+  it('filters by domain facts; a row opens the domain\'s TLS view; the inventory is still its own view', async () => {
+    renderAt('/certificates');
+    await screen.findAllByTestId('tls-domain-row');
+    fireEvent.change(screen.getByTestId('tls-filter-waf'), { target: { value: 'true' } });
+    expect(screen.getAllByTestId('tls-domain-row').map((r) => r.textContent)).toEqual([expect.stringContaining('shop')]);
+    fireEvent.click(screen.getByTestId('tls-view-certificates'));
+    expect(await screen.findAllByTestId('cert-inventory-row')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('tls-view-domains'));
+    fireEvent.click((await screen.findAllByTestId('tls-domain-row'))[0].querySelector('td:nth-child(2)')!);
+    expect(await screen.findByTestId('tls-block-cert')).toBeInTheDocument();
+  });
+});
+
+describe('TLS / SSL — level 2 (a domain, read only)', () => {
+  it('the four blocks, each « manage » link to the surface that manages it today — nothing written from here', async () => {
+    renderAt('/certificates/domain/d1');
+    for (const b of ['cert', 'termination', 'waf', 'backend']) expect(await screen.findByTestId(`tls-block-${b}`)).toBeInTheDocument();
+    expect(screen.getByTestId('tls-manage-cert')).toHaveAttribute('href', '/domains/d1?tab=certificate');
+    expect(screen.getByTestId('tls-manage-termination')).toHaveAttribute('href', '/domains/d1?tab=certificate');
+    expect(within(screen.getByTestId('tls-managed-certs')).getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
+    expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
+    const svc = within(screen.getByTestId('tls-service'));
+    expect(svc.getByRole('link', { name: 'web' })).toHaveAttribute('href', '/services/s1?tab=backends');
+    expect(svc.getByTestId('posture-badge')).toHaveAttribute('data-posture', 'verified');
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
+    noWrite();
+  });
+
+  it('an unknown domain → not found, with the way back', async () => {
+    renderAt('/certificates/domain/nope');
+    expect(await screen.findByText('common:errors.notFound')).toBeInTheDocument();
+  });
+});

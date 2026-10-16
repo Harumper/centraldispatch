@@ -32,7 +32,7 @@ export default function CertificateDetail() {
 
   const navigate = useNavigate();
   // The shared detail shell (gutter from the sidebar, bounded width, wrap-safe header) — like every detail page.
-  const back = { label: t('title'), onClick: () => navigate('/certificates') };
+  const back = { label: t('house.view.certificates'), onClick: () => navigate('/certificates?view=certificates') }; // maison TLS: back to the inventory view
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!cert) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('detail.notFound') }} />;
   return (

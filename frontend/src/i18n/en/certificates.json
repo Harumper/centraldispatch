@@ -1,6 +1,6 @@
 {
-  "title": "Certificates",
-  "subtitle": "Every certificate CentralDispatch knows: who issues it, where its key lives, where TLS ends, and its state.",
+  "title": "TLS / SSL",
+  "subtitle": "Each domain's TLS posture — served certificate, termination, WAF, backends — and the certificate inventory.",
   "loadFailed": "Could not load the certificate inventory",
   "empty": "No certificate matches these filters.",
   "filters": {
@@ -213,5 +213,49 @@
     "failing_one": "{{count}} failing",
     "failing_other": "{{count}} failing",
     "filtered": "filtered list"
+  },
+  "house": {
+    "views": "TLS / SSL views",
+    "view": {
+      "domains": "By domain",
+      "certificates": "Certificates"
+    },
+    "search": "Search a domain…",
+    "col": {
+      "domain": "Domain",
+      "cert": "Served certificate",
+      "termination": "Termination (axis A)",
+      "waf": "WAF",
+      "backend": "Backends (axis B)"
+    },
+    "anyCert": "Any certificate",
+    "anyTermination": "Any termination",
+    "anyWaf": "WAF: all",
+    "wafOn": "WAF on",
+    "anyBackend": "Any backend posture",
+    "termination": {
+      "MASTER": "Master",
+      "DISPATCHER": "Dispatcher"
+    },
+    "unchecked": "unchecked",
+    "daysLeft_one": "{{count}} day",
+    "daysLeft_other": "{{count}} days",
+    "recos_one": "{{count}} rec.",
+    "recos_other": "{{count}} recs.",
+    "back": "TLS / SSL",
+    "detailSubtitle": "The domain's whole TLS story, read only — each block links to where it is managed.",
+    "block": {
+      "cert": "Certificates",
+      "termination": "Axis A — termination",
+      "backend": "Axis B — backend posture"
+    },
+    "manageDomainCert": "Manage (domain's Certificate tab)",
+    "manageTermination": "Manage the termination",
+    "served": "Served:",
+    "issuer": "issuer {{issuer}}",
+    "noManaged": "No CentralDispatch inventory certificate covers this domain (it may be issued by Traefik ACME).",
+    "handover": "Handover running: TLS still ends on {{from}}, the target is {{to}}.",
+    "noServices": "No service routed on this domain.",
+    "backendHelp": "The service link opens its Backends tab: probe, strict verification and recommendations."
   }
 }

@@ -1,6 +1,6 @@
 {
-  "title": "Certificats",
-  "subtitle": "Tous les certificats connus de CentralDispatch : qui émet, où vit la clé, où le TLS se termine, et leur état.",
+  "title": "TLS / SSL",
+  "subtitle": "La posture TLS de chaque domaine — certificat servi, terminaison, WAF, backends — et l'inventaire des certificats.",
   "loadFailed": "Impossible de charger l'inventaire des certificats",
   "empty": "Aucun certificat ne correspond à ces filtres.",
   "filters": {
@@ -213,5 +213,49 @@
     "failing_one": "{{count}} en échec",
     "failing_other": "{{count}} en échec",
     "filtered": "liste filtrée"
+  },
+  "house": {
+    "views": "Vues TLS / SSL",
+    "view": {
+      "domains": "Par domaine",
+      "certificates": "Certificats"
+    },
+    "search": "Rechercher un domaine…",
+    "col": {
+      "domain": "Domaine",
+      "cert": "Certificat servi",
+      "termination": "Terminaison (axe A)",
+      "waf": "WAF",
+      "backend": "Backends (axe B)"
+    },
+    "anyCert": "Tout certificat",
+    "anyTermination": "Toute terminaison",
+    "anyWaf": "WAF : tous",
+    "wafOn": "WAF activé",
+    "anyBackend": "Toute posture backend",
+    "termination": {
+      "MASTER": "Master",
+      "DISPATCHER": "Dispatcher"
+    },
+    "unchecked": "non vérifié",
+    "daysLeft_one": "{{count}} jour",
+    "daysLeft_other": "{{count}} jours",
+    "recos_one": "{{count}} reco.",
+    "recos_other": "{{count}} recos.",
+    "back": "TLS / SSL",
+    "detailSubtitle": "Toute l'histoire TLS du domaine, en consultation — chaque bloc renvoie là où il se gère.",
+    "block": {
+      "cert": "Certificats",
+      "termination": "Axe A — terminaison",
+      "backend": "Axe B — posture des backends"
+    },
+    "manageDomainCert": "Gérer (onglet Certificat du domaine)",
+    "manageTermination": "Gérer la terminaison",
+    "served": "Servi :",
+    "issuer": "émetteur {{issuer}}",
+    "noManaged": "Aucun certificat de l'inventaire CentralDispatch ne couvre ce domaine (il peut être émis par Traefik ACME).",
+    "handover": "Bascule en cours : le TLS termine encore sur {{from}}, la cible est {{to}}.",
+    "noServices": "Aucun service routé sur ce domaine.",
+    "backendHelp": "Le lien du service ouvre son onglet Backends : sonde, vérification stricte et recommandations."
   }
 }

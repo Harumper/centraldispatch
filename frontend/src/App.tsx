@@ -22,6 +22,7 @@ import DomainDetail from './pages/domains/DomainDetail';
 import DomainNew from './pages/domains/DomainNew';
 import Certificates from './pages/certificates/Certificates';
 import CertificateDetail from './pages/certificates/CertificateDetail';
+import TlsDomainDetail from './pages/certificates/TlsDomainDetail';
 import InstanceDetail from './pages/containers/InstanceDetail';
 import ContainerNew from './pages/containers/ContainerNew';
 import WafOverview from './pages/waf/WafOverview';
@@ -101,6 +102,7 @@ function App() {
         <Route path="domains/new" element={<DomainNew />} />
         <Route path="domains/:id" element={<DomainDetail />} />
         <Route path="certificates" element={<Certificates />} />
+        <Route path="certificates/domain/:id" element={<TlsDomainDetail />} />
         <Route path="certificates/:id" element={<CertificateDetail />} />
         <Route path="waf" element={<WafOverview />} />
         <Route path="waf/:instanceId" element={<WafDetail />} />
