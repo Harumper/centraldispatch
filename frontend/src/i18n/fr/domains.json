@@ -488,10 +488,13 @@
       "WAF_TERMINATION_CONFLICT": "Ce Dispatcher termine le TLS d'autres domaines ({{domains}}) : un WAF serait contourné. Repassez-les au Master d'abord.",
       "WAF_DOMAIN_TERMINATES": "Ce domaine termine son TLS sur son Dispatcher : repassez sa terminaison au Master d'abord.",
       "WAF_NEEDS_INTERNAL_DISPATCHER": "Le WAF exige un domaine servi par un Dispatcher derrière un Master.",
-      "WAF_NOT_APPLIED": "Le WAF est déployé mais le routage du Master n'a pas basculé : le trafic le contourne encore. Réessayez."
+      "WAF_NOT_APPLIED": "Le WAF est déployé mais le routage du Master n'a pas basculé : le trafic le contourne encore. Réessayez.",
+      "WAF_CONFIG_INVALID": "La nouvelle configuration WAF est refusée par le pré-test (nginx -t) : rien n'a été appliqué, les règles précédentes restent en place. Détail : {{detail}}",
+      "WAF_RELOAD_FAILED": "Le rechargement du WAF a échoué : le changement est annulé, les règles précédentes restent en place. Détail : {{detail}}"
     },
     "on": "WAF activé",
     "manage": "Gérer sur la page WAF",
-    "managedOnWafPage": "Le WAF se gère sur la page WAF du Dispatcher {{name}} (activation, mode, niveau, exclusions)."
+    "managedOnWafPage": "Le WAF se gère sur la page WAF du Dispatcher {{name}} (activation, mode, niveau, exclusions).",
+    "recreatedForHotReload": "Conteneur WAF recréé une fois pour activer le rechargement à chaud ; les prochains changements seront appliqués sans coupure."
   }
 }

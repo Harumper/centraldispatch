@@ -39,13 +39,15 @@ interface WafExclusionsPanelProps {
   onRefresh: () => void;
   /** C6: lets a container (drawer) confirm before discarding unsaved edits. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Brique 4-ter: words for a refusal (pre-test / reload failure) — else the API message. */
+  describeError?: (error: unknown) => string;
 }
 
 /**
  * CRS rule-exclusions editor (presets + custom, save → the WAF re-generated) — brique 4: per domain, in the
  * domain's WAF section; each exclusion applies to that domain's Host and the given path prefix only.
  */
-export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, onDirtyChange }: WafExclusionsPanelProps) {
+export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, onDirtyChange, describeError }: WafExclusionsPanelProps) {
   const { t } = useTranslation(['waf', 'common']);
   const [exclusions, setExclusions] = useState<WafExclusion[]>([]);
   const [presets, setPresets] = useState<WafExclusionPreset[]>([]);
@@ -76,7 +78,7 @@ export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, 
       onRefresh();
     },
     onError: (error: AxiosError<{ error?: string }>) =>
-      toast.error(error.response?.data?.error || t('waf:exclusions.saveFailed')),
+      toast.error(describeError?.(error) ?? (error.response?.data?.error || t('waf:exclusions.saveFailed'))),
   });
 
   const addExclusion = (): void => {

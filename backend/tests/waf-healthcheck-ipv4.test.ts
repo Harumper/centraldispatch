@@ -35,5 +35,7 @@ describe('WAF container health check', () => {
     // Port consistency: the probe hits the same port nginx is told to listen on.
     expect((created[0].Env as string[])).toContain('PORT=8090');
     expect(created[0].ExposedPorts).toEqual({ '8090/tcp': {} });
+    // Brique 4-ter: the rules DIRECTORY (host path) bound read-only on the CRS plugins hook — not a file bind (atomic swaps).
+    expect((created[0].HostConfig as { Binds: string[] }).Binds).toEqual(['/data/waf/traefik-beta/plugins:/opt/owasp-crs/plugins:ro']);
   });
 });

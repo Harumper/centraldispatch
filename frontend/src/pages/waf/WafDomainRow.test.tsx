@@ -19,9 +19,9 @@ vi.mock('../../services/api', () => ({
   domainApi: { getDomains: async () => ({ data: api.domains }), getWaf: api.getWaf, setWaf: api.setWaf },
   traefikApi: { getWafExclusionPresets: async () => ({ data: [] }) },
 }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.domains ? `${k}:${o.domains}` : o?.count !== undefined ? `${k}:${o.count}` : k) }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.detail ? `${k}:${o.detail}` : o?.domains ? `${k}:${o.domains}` : o?.count !== undefined ? `${k}:${o.count}` : k) }) }));
 
 const SHOP = { id: 'd1', name: 'shop.example.test', traefikId: 'i1', wafEnabled: true, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [{ path: '/api', ruleIds: ['942100'] }], tlsTermination: 'MASTER' };
 const BLOG = { id: 'd2', name: 'blog.example.test', traefikId: 'i1', wafEnabled: false, wafMode: 'DETECT', wafLevel: 'LOW', wafExclusions: [], tlsTermination: 'MASTER' };
@@ -79,5 +79,18 @@ describe('WAF page — per-domain editing', () => {
     api.domains = [{ ...SHOP, wafExclusions: undefined }];
     renderList();
     expect(within(await row('shop')).getByTestId('waf-domain-exclusions-toggle')).toHaveTextContent(/^waf:domains.exclusionsLabel$/);
+  });
+
+  it('brique 4-ter: a legacy container recreated once for hot reload → said; a candidate refused by the pre-test → said with nginx\'s reason', async () => {
+    api.setWaf.mockResolvedValueOnce({ data: { ok: true, reconcile: { action: 'recreated-for-hot-reload' } } } as never);
+    renderList();
+    const shop = within(await row('shop'));
+    fireEvent.change(shop.getByTestId('waf-domain-mode'), { target: { value: 'BLOCK' } });
+    fireEvent.click(shop.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('domains:waf.recreatedForHotReload', expect.anything()));
+    api.setWaf.mockRejectedValueOnce({ response: { data: { code: 'WAF_CONFIG_INVALID', error: 'nginx: [emerg] Rules error' } } });
+    fireEvent.change(shop.getByTestId('waf-domain-level'), { target: { value: 'HIGH' } });
+    fireEvent.click(shop.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('domains:waf.errors.WAF_CONFIG_INVALID:nginx: [emerg] Rules error', expect.anything()));
   });
 });

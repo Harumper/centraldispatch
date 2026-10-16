@@ -70,7 +70,7 @@
     "alertFalsePositives": "Attention aux faux positifs :",
     "alertFalsePositivesDesc": "Commencez en mode DETECT avec un niveau FAIBLE ou MOYEN, observez les événements ModSecurity, ajoutez des exclusions si nécessaire, puis passez en BLOCK.",
     "engineTitle": "Moteur et règles",
-    "engineDesc": "le WAF exécute l'image officielle OWASP CRS épinglée par digest. La page WAF affiche les versions de CRS et de ModSecurity et la date de l'image ; quand une version de CentralDispatch déplace l'épingle, « Mettre à jour » recrée le conteneur dessus (l'image est tirée d'abord — un échec ne retire jamais le WAF en service)."
+    "engineDesc": "le WAF exécute l'image officielle OWASP CRS épinglée par digest. La page WAF affiche les versions de CRS et de ModSecurity et la date de l'image ; quand une version de CentralDispatch déplace l'épingle, « Mettre à jour » recrée le conteneur dessus (l'image est tirée d'abord — un échec ne retire jamais le WAF en service). Un changement de réglage d'un domaine (activation, mode, niveau, exclusions) est appliqué à chaud : la nouvelle configuration est d'abord testée dans un conteneur jetable (refusée = rien n'est appliqué), puis rechargée en place, sans recréer le conteneur ni couper de connexion ; un rechargement qui échoue laisse les règles précédentes en service et annule le changement."
   },
   "loadBalancer": {
     "title": "Load Balancer",

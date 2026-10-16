@@ -16,6 +16,7 @@ jest.unstable_mockModule('fs/promises', () => ({
   default: {
     mkdir: async () => undefined,
     writeFile: async (p: string, content: string) => { written.push({ path: p, content }); },
+    rename: async () => undefined, // brique 4-ter: written to a temp file, then renamed into place
   },
 }));
 jest.unstable_mockModule('dockerode', () => ({ default: jest.fn(() => ({})) }));

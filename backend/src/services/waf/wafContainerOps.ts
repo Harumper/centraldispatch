@@ -69,7 +69,7 @@ export interface WafRedeployResult {
  * AWAITED on purpose — the deploy/undeploy result must reflect whether the route
  * flip actually happened, otherwise "deployed" can silently mean "bypassed".
  */
-async function applyMasterRouting(parentId: string | null): Promise<{ applied: boolean; error?: string }> {
+export async function applyMasterRouting(parentId: string | null): Promise<{ applied: boolean; error?: string }> {
   if (!parentId) return { applied: true }; // no parent → nothing to flip
   const res = await traefikService.autoApplyConfig(parentId);
   return { applied: res.applied, error: res.error || res.reason };

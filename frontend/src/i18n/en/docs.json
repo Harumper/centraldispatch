@@ -70,7 +70,7 @@
     "alertFalsePositives": "Beware of false positives:",
     "alertFalsePositivesDesc": "Start in DETECT mode with a LOW or MEDIUM level, watch the ModSecurity events, add exclusions where needed, then switch to BLOCK.",
     "engineTitle": "Engine & ruleset",
-    "engineDesc": "the WAF runs the official OWASP CRS image pinned by digest. The WAF page shows the CRS and ModSecurity versions and the image date; when a CentralDispatch release moves the pin, « Update » recreates the container on it (the image is pulled first — a failed pull never removes the running WAF)."
+    "engineDesc": "the WAF runs the official OWASP CRS image pinned by digest. The WAF page shows the CRS and ModSecurity versions and the image date; when a CentralDispatch release moves the pin, « Update » recreates the container on it (the image is pulled first — a failed pull never removes the running WAF). A domain setting change (on/off, mode, level, exclusions) is applied hot: the new configuration is first tested in a throwaway container (refused = nothing applied), then reloaded in place, without recreating the container nor dropping a connection; a failed reload keeps the previous rules serving and reverts the change."
   },
   "loadBalancer": {
     "title": "Load Balancer",

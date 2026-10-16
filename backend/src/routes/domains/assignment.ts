@@ -10,7 +10,7 @@ import { scopedDomain } from '../../middleware/scopeGuards.js';
 import { scopedDomainAssign } from '../../middleware/scopeBodyGuards.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 import { wafEnableRefusal } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
-import { reconcileDispatcherWaf } from '../../services/waf/domainWaf.js';
+import { logWafOutcome, reconcileDispatcherWaf } from '../../services/waf/domainWaf.js';
 
 const router = Router();
 
@@ -108,7 +108,7 @@ router.patch('/:id/assign', scopedDomain, requirePermission('domains:write'), va
 
     // Brique 4: the WAF containers follow — the old Dispatcher may lose its last WAF domain, the new one gain its first
     if (previousDomain.wafEnabled && traefikId !== previousDomain.traefikId) {
-      for (const inst of [previousDomain.traefikId, traefikId]) if (inst) await reconcileDispatcherWaf(inst);
+      for (const [inst, change] of [[previousDomain.traefikId, 'off'], [traefikId, 'on']] as const) if (inst) logWafOutcome(inst, await reconcileDispatcherWaf(inst, change));
     }
 
     await logAudit({

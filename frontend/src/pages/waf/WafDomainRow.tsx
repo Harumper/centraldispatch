@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { domainApi } from '../../services/api';
-import { useDomainWafRefresh, useDomainWafSave } from '../../hooks/useDomainWafSave';
+import { describeWafError, notifyWafReconcile, useDomainWafRefresh, useDomainWafSave } from '../../hooks/useDomainWafSave';
 import WafExclusionsPanel from '../containers/WafExclusionsPanel';
 import type { Domain, WafExclusion, WafLevel, WafMode } from '../../types';
 
@@ -73,7 +73,8 @@ export default function WafDomainRow({ domain, instanceId, eligible, focused, on
       {on && opened && (
         <div hidden={!open} className="rounded-xl border border-border" data-testid="waf-domain-exclusions">
           {waf.data
-            ? <WafExclusionsPanel initial={waf.data.wafExclusions ?? []} enabled={on} save={(wafExclusions) => domainApi.setWaf(domain.id, { wafExclusions })} onRefresh={refresh} onDirtyChange={(dirty) => onDirtyChange?.(domain.id, dirty)} />
+            ? <WafExclusionsPanel initial={waf.data.wafExclusions ?? []} enabled={on} save={(wafExclusions) => domainApi.setWaf(domain.id, { wafExclusions }).then((r) => { notifyWafReconcile(r, t); return r; })}
+              describeError={(e) => describeWafError(e, t)} onRefresh={refresh} onDirtyChange={(dirty) => onDirtyChange?.(domain.id, dirty)} />
             : <p className="p-4 text-sm text-content-muted">{t('common:loading')}</p>}
         </div>
       )}

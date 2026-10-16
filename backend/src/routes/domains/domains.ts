@@ -12,7 +12,7 @@ import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 import { custodyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
-import { reconcileDispatcherWaf } from '../../services/waf/domainWaf.js';
+import { logWafOutcome, reconcileDispatcherWaf } from '../../services/waf/domainWaf.js';
 import { masterSideConflict } from '../../services/traefik/dispatcherTls/http01Guard.js';
 import { terminationChangeRefusal } from '../../middleware/terminationGuard.js';
 import { createDomainWithSetup, LOCAL_SUFFIX_WARNING, type CreateDomainInput } from '../../services/domainCreation.js';
@@ -242,7 +242,7 @@ router.delete('/:id', scopedDomain, requirePermission('domains:delete'), async (
       ...(cascade ? [prisma.service.deleteMany({ where: { id: { in: cascade.serviceIds }, routes: { none: {} } } })] : [])
     ]);
     if (cascade) await purgeDetachedBackends(cascade.backendIds);
-    if (domain.wafEnabled && traefikIdToUpdate) await reconcileDispatcherWaf(traefikIdToUpdate); // brique 4: maybe its Dispatcher's last WAF domain
+    if (domain.wafEnabled && traefikIdToUpdate) logWafOutcome(traefikIdToUpdate, await reconcileDispatcherWaf(traefikIdToUpdate, 'off')); // brique 4: maybe its Dispatcher's last WAF domain
 
     await logAudit({
       action: AuditAction.DELETE,
