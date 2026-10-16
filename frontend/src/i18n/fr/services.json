@@ -284,8 +284,12 @@
     "saved": "Vérification stricte appliquée",
     "failed": "Échec de la vérification stricte",
     "unchecked": "CD n'a pas pu joindre {{targets}} pour vérifier : appliqué sans contrôle.",
-    "skipOn": "« Ignorer la vérification » est activé sur ce service : désactivez-le pour une vérification stricte.",
-    "byAgent": "Posé automatiquement par l'agent de certificat : vérifié contre {{name}} (racines publiques). Enregistrer un réglage ici le remplace et l'agent n'y touchera plus."
+    "byAgent": "Posé automatiquement par l'agent de certificat : vérifié contre {{name}} (racines publiques). Enregistrer un réglage ici le remplace et l'agent n'y touchera plus.",
+    "atomicNotice": "La vérification du certificat est actuellement ignorée pour ce service. Enregistrer la coupe dans la même opération, seulement si la sonde confirme ce nom et cette ancre sur chaque backend — sinon rien ne change.",
+    "skipTurnedOff": "Vérification activée : « ignorer la vérification » est coupé, nom et ancre posés en une seule opération",
+    "failsNoOverride": "La sonde ne valide pas cette vérification : « ignorer la vérification » reste actif (le couper casserait la route). Corrigez le nom ou l'ancre.",
+    "unreachableNoFlip": "CD ne joint pas {{targets}} pour confirmer : « ignorer la vérification » reste actif. Réessayez quand le backend est joignable.",
+    "saveAtomic": "Vérifier et couper « ignorer »"
   },
   "reco": {
     "title": "Recommandations de posture",
@@ -310,7 +314,6 @@
     },
     "needsAnchor": "Une ancre est nécessaire : choisissez votre CA privée, ou collez le certificat à épingler.",
     "skipOffOnly": "Seul changement nécessaire : décocher « Ignorer la vérification du certificat » (onglet Général) — la sonde a déjà validé la chaîne.",
-    "twoSteps": "Deux étapes : décocher « Ignorer la vérification du certificat » (onglet Général), puis appliquer ce nom / cette ancre ici. Entre les deux, Traefik refusera la route : faites-le d'un trait.",
     "openGeneral": "Onglet Général",
     "fix": "Corriger…",
     "claimOverstated": "la configuration prétend « vérifié », mais la sonde ne valide pas la chaîne pour « {{name}} » ({{error}}) : Traefik refuse donc ce lien. Corrigez le nom ou l'ancre, ou retirez la revendication.",
@@ -328,6 +331,8 @@
     "chip": {
       "upgrade": "↑ vérifié possible",
       "alert": "⚠ vérifié non confirmé"
-    }
+    },
+    "atomic": "Une seule opération : appliquer ce nom / cette ancre coupe « ignorer la vérification » en même temps, seulement si la sonde confirme — sinon rien ne change.",
+    "apply": "Appliquer…"
   }
 }

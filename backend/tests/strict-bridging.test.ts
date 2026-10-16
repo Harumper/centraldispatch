@@ -13,9 +13,10 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 type Row = Record<string, any>;
-const db = { service: null as Row | null, anchors: new Map<string, Row>(), updateMany: [] as Row[], created: [] as Row[] };
+const db = { service: null as Row | null, anchors: new Map<string, Row>(), updateMany: [] as Row[], created: [] as Row[], serviceUpdates: [] as Row[], transactions: 0 };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
-  service: { findUnique: async () => db.service },
+  service: { findUnique: async () => db.service, update: async (a: Row) => { db.serviceUpdates.push(a); return {}; } },
+  $transaction: async (ops: Promise<unknown>[]) => { db.transactions++; return Promise.all(ops); },
   trustAnchor: {
     findUnique: async (a: { where: { id?: string; fingerprint?: string } }) => (a.where.id ? db.anchors.get(a.where.id) ?? null : [...db.anchors.values()].find((x) => x.fingerprint === a.where.fingerprint) ?? null),
     create: async (a: { data: Row }) => { const r = { id: `a${db.anchors.size + 1}`, ...a.data }; db.anchors.set(r.id, r); db.created.push(r); return r; },
@@ -127,3 +128,60 @@ describe('strict verification — probe-checked before it is written', () => {
     expect(await applyStrictVerification('s1', { serverName: null, anchorId: 'nope' })).toMatchObject({ ok: false, status: 400, body: { code: 'UNKNOWN_ANCHOR' } });
   });
 });
+
+describe('brique 5-bis — skipVerifyOff: atomic, and STRICTER (the probe must confirm; no override)', () => {
+  const ok = { reachable: true, speaksTls: true, chainValid: true, answersClear: false, expectedName: 'x', issuer: null, notAfter: null, sans: [], verifyError: null, error: null };
+  beforeEach(() => {
+    db.updateMany = []; db.serviceUpdates = []; db.transactions = 0;
+    db.service = { insecureSkipVerify: true, backends: [{ id: 'j1', port: 8443, protocol: 'https', backend: { host: '10.0.0.5' } }, { id: 'j2', port: 9443, protocol: 'https', backend: { host: '10.0.0.6' } }] };
+    db.anchors.set('anc', { id: 'anc', pem: 'PEM' });
+  });
+  const written = () => [db.serviceUpdates.length, db.updateMany.length, db.transactions];
+
+  it('the probe confirms every junction → skip-verify off AND name + anchor set in ONE transaction', async () => {
+    const probe = jest.fn(async () => ok);
+    expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: 'anc', skipVerifyOff: true }, probe)).toEqual({ ok: true, applied: 2, unchecked: [], skipVerifyTurnedOff: true });
+    expect(probe).toHaveBeenCalledWith({ host: '10.0.0.5', port: 8443, expectedName: 'nas.internal', ca: 'PEM' });
+    expect(probe).toHaveBeenCalledWith({ host: '10.0.0.6', port: 9443, expectedName: 'nas.internal', ca: 'PEM' });
+    expect(written()).toEqual([1, 1, 1]);
+    expect(db.serviceUpdates[0]).toEqual({ where: { id: 's1' }, data: { insecureSkipVerify: false } });
+    expect(db.updateMany[0].data).toEqual({ verifyServerName: 'nas.internal', verifyAnchorId: 'anc', verifyByAgent: false });
+  });
+
+  it('the probe fails on ONE junction → 409 STRICT_VERIFY_FAILS, no override even confirmed: nothing written, skip-verify stays on', async () => {
+    const probe = async (t: { host: string }) => (t.host === '10.0.0.6' ? { ...ok, chainValid: false, verifyError: 'DEPTH_ZERO_SELF_SIGNED_CERT' } : ok);
+    for (const confirm of [undefined, true]) {
+      expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: null, skipVerifyOff: true, confirm }, probe)).toMatchObject({
+        ok: false, status: 409, body: { code: 'STRICT_VERIFY_FAILS', noOverride: true, failures: [{ target: '10.0.0.6:9443', reason: 'DEPTH_ZERO_SELF_SIGNED_CERT' }] },
+      });
+    }
+    expect(written()).toEqual([0, 0, 0]);
+  });
+
+  it('a junction unreachable → 409 SKIP_VERIFY_OFF_UNREACHABLE (never flipped on an unknown), nothing written, even confirmed', async () => {
+    const probe = async (t: { host: string }) => (t.host === '10.0.0.5' ? { ...ok, reachable: false, speaksTls: false, chainValid: null, error: 'ECONNREFUSED' } : ok);
+    expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: null, skipVerifyOff: true, confirm: true }, probe)).toMatchObject({
+      ok: false, status: 409, body: { code: 'SKIP_VERIFY_OFF_UNREACHABLE', unreachable: ['10.0.0.5:8443'] },
+    });
+    expect(written()).toEqual([0, 0, 0]);
+  });
+
+  it('no name nor anchor → the host on the public roots, PROBED too (never an unprobed flip)', async () => {
+    const probe = jest.fn(async () => ok);
+    expect((await applyStrictVerification('s1', { serverName: null, anchorId: null, skipVerifyOff: true }, probe)).ok).toBe(true);
+    expect(probe).toHaveBeenCalledWith({ host: '10.0.0.5', port: 8443, expectedName: '10.0.0.5', ca: undefined });
+    expect(written()).toEqual([1, 1, 1]);
+  });
+
+  it('without the flag, skip-verify on is still refused (SKIP_VERIFY_ON); with skip-verify already off the flag changes nothing — the default branch, unchanged', async () => {
+    expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: null }, async () => ok)).toMatchObject({ ok: false, status: 409, body: { code: 'SKIP_VERIFY_ON' } });
+    db.service!.insecureSkipVerify = false;
+    const unreachable = async () => ({ ...ok, reachable: false, speaksTls: false, chainValid: null });
+    expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: null, skipVerifyOff: true }, unreachable)).toEqual({ ok: true, applied: 2, unchecked: ['10.0.0.5:8443', '10.0.0.6:9443'] }); // unchecked, applied
+    const failing = async () => ({ ...ok, chainValid: false, verifyError: 'X' });
+    expect(await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: null, skipVerifyOff: true }, failing)).toMatchObject({ ok: false, body: { code: 'STRICT_VERIFY_FAILS' } });
+    expect((await applyStrictVerification('s1', { serverName: 'nas.internal', anchorId: null, skipVerifyOff: true, confirm: true }, failing)).ok).toBe(true); // override kept there
+    expect([db.serviceUpdates.length, db.transactions]).toEqual([0, 0]); // skip-verify never touched by the default branch
+  });
+});
+

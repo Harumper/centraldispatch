@@ -2,8 +2,9 @@
 /**
  * Track 2 brique 5 — the posture recommendations of a service (axis B), from the MEASURED probe facts
  * (lib/postureRecommend): only upward, or a flag. Nothing is ever applied from here: « Fix… » pre-fills the brique 3
- * form, whose guarded route re-probes the exact name + anchor before writing (409 unless confirmed); the
- * verification-skip prerequisite is set in the General tab. Stale measure → « re-probe first ».
+ * form, whose guarded route re-probes the exact name + anchor before writing (409 unless confirmed); from a
+ * skipped verification it is ONE atomic, probe-confirmed write (brique 5-bis), and « just untick » stays in the
+ * General tab. Stale measure → « re-probe first ».
  */
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,8 @@ const TONE: Record<JunctionReco['kind'], string> = {
   upgrade: 'badge-info', claimOverstated: 'badge-danger', noTls: 'badge-warning', tlsAvailable: 'badge-info', chainInvalid: 'badge-warning',
   mixedClear: 'badge-warning', certExpiring: 'badge-warning', certExpired: 'badge-danger', agentManaged: 'badge-neutral', reprobe: 'badge-neutral',
 };
+/** The upgrade needs a name or an anchor (not just untick skip-verify): the strict form, atomically. */
+const needsChange = (r: JunctionReco & { kind: 'upgrade' }) => !!(r.prefill.serverName || r.prefill.anchorId || r.needsAnchor);
 const BTN = 'px-3 py-1 rounded-lg text-xs bg-primary-600 hover:bg-primary-700 text-white';
 
 interface Props { service: Service; freshDays?: number; onFix: (prefill: ApplyPrefill, needsAnchor: boolean) => void; onReprobe: () => void }
@@ -49,10 +52,13 @@ export default function PostureRecommendations({ service, freshDays, onFix, onRe
             <span className={`rounded px-2 py-0.5 ${TONE[r.kind]}`}>{t(`reco.tag.${r.kind}`)}</span>
             <span className="flex-1 min-w-[12rem] text-content-secondary"><span className="font-mono text-content-primary">{r.target}</span> — {text(r, t)}
               {r.kind === 'upgrade' && r.needsAnchor && <> {t('reco.needsAnchor')}</>}
-              {r.kind === 'upgrade' && r.prerequisite && <> {t(r.prefill.serverName || r.needsAnchor || r.prefill.anchorId ? 'reco.twoSteps' : 'reco.skipOffOnly')}</>}
+              {r.kind === 'upgrade' && r.prerequisite && <> {t(needsChange(r) ? 'reco.atomic' : 'reco.skipOffOnly')}</>}
             </span>
-            {r.kind === 'upgrade' && r.prerequisite && (
+            {r.kind === 'upgrade' && r.prerequisite && !needsChange(r) && (
               <button type="button" className={BTN} onClick={() => navigate(`/services/${service.id}?tab=general`)} data-testid="posture-reco-general">{t('reco.openGeneral')}</button>
+            )}
+            {r.kind === 'upgrade' && needsChange(r) && ( // brique 5-bis: one atomic, probe-confirmed step (skipVerifyOff) — pre-filled, applied on Save
+              <button type="button" className={BTN} data-testid="posture-reco-apply" onClick={() => onFix(r.prefill, r.needsAnchor)}>{t('reco.apply')}</button>
             )}
             {r.kind === 'claimOverstated' && r.fix && (
               <button type="button" className={BTN} data-testid="posture-reco-fix"

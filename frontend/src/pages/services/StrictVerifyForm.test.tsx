@@ -52,11 +52,57 @@ describe('StrictVerifyForm', () => {
     expect(screen.getByTestId('strict-server-name')).toHaveValue('nas.example.net');
   });
 
-  it('skip-verify on → no form, the reason; no https backend → nothing', () => {
-    const { unmount } = renderIt(service({ insecureSkipVerify: true }));
-    expect(screen.getByTestId('strict-skip-on')).toBeInTheDocument();
-    unmount();
+  it('no https backend → nothing', () => {
     renderIt(service({ backends: [{ id: 'j2', backendId: 'b1', port: 80, protocol: 'http', weight: 1, healthy: true }] as never }));
     expect(screen.queryByTestId('strict-verify')).toBeNull();
+  });
+});
+
+describe('brique 5-bis — from a skipped verification: ONE atomic, probe-confirmed save', () => {
+  beforeEach(() => { api.setTlsVerification.mockReset(); });
+  const fill = async () => {
+    fireEvent.change(screen.getByTestId('strict-server-name'), { target: { value: 'nas.internal' } });
+    await screen.findByText(/Lab CA/);
+    fireEvent.change(screen.getByTestId('strict-anchor'), { target: { value: 'anc' } });
+  };
+
+  it('skip-verify on → the form says it, Save sends skipVerifyOff (one write), success says skip-verify is off', async () => {
+    api.setTlsVerification.mockResolvedValueOnce({ data: { applied: 1, unchecked: [], skipVerifyTurnedOff: true } });
+    const toast = (await import('react-hot-toast')).default as unknown as { success: ReturnType<typeof vi.fn> };
+    renderIt(service({ insecureSkipVerify: true }));
+    expect(screen.getByTestId('strict-atomic')).toHaveTextContent('strict.atomicNotice');
+    expect(screen.getByTestId('strict-save')).toHaveTextContent('strict.saveAtomic');
+    await fill();
+    fireEvent.click(screen.getByTestId('strict-save'));
+    await waitFor(() => expect(api.setTlsVerification).toHaveBeenCalledWith('s1', { serverName: 'nas.internal', anchorId: 'anc', confirm: undefined, skipVerifyOff: true }));
+    expect(api.setTlsVerification).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('strict.skipTurnedOff'));
+  });
+
+  it('refused by the probe → the failures, and NO « apply anyway » (no override)', async () => {
+    api.setTlsVerification.mockRejectedValueOnce({ response: { data: { code: 'STRICT_VERIFY_FAILS', noOverride: true, failures: [{ target: '10.0.0.5:8443', reason: 'DEPTH_ZERO_SELF_SIGNED_CERT' }] } } });
+    renderIt(service({ insecureSkipVerify: true }));
+    await fill();
+    fireEvent.click(screen.getByTestId('strict-save'));
+    expect(await screen.findByTestId('strict-failures')).toHaveTextContent('strict.failsNoOverride');
+    expect(screen.queryByTestId('strict-confirm')).toBeNull();
+  });
+
+  it('unreachable → said (skip-verify stays on), no override either', async () => {
+    api.setTlsVerification.mockRejectedValueOnce({ response: { data: { code: 'SKIP_VERIFY_OFF_UNREACHABLE', unreachable: ['10.0.0.5:8443'] } } });
+    renderIt(service({ insecureSkipVerify: true }));
+    await fill();
+    fireEvent.click(screen.getByTestId('strict-save'));
+    expect(await screen.findByTestId('strict-unreachable')).toBeInTheDocument();
+    expect(screen.queryByTestId('strict-confirm')).toBeNull();
+  });
+
+  it('skip-verify off → the default save, no skipVerifyOff sent (unchanged)', async () => {
+    api.setTlsVerification.mockResolvedValueOnce({ data: { applied: 1, unchecked: [] } });
+    renderIt();
+    expect(screen.queryByTestId('strict-atomic')).toBeNull();
+    await fill();
+    fireEvent.click(screen.getByTestId('strict-save'));
+    await waitFor(() => expect(api.setTlsVerification).toHaveBeenCalledWith('s1', { serverName: 'nas.internal', anchorId: 'anc', confirm: undefined }));
   });
 });

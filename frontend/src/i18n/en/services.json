@@ -284,8 +284,12 @@
     "saved": "Strict verification applied",
     "failed": "Strict verification failed",
     "unchecked": "CD could not reach {{targets}} to check: applied unchecked.",
-    "skipOn": "« Skip verification » is on for this service: turn it off for a strict verification.",
-    "byAgent": "Set automatically by the cert agent: verified against {{name}} (public roots). Saving a setting here replaces it and the agent will leave it alone."
+    "byAgent": "Set automatically by the cert agent: verified against {{name}} (public roots). Saving a setting here replaces it and the agent will leave it alone.",
+    "atomicNotice": "Certificate verification is currently skipped for this service. Saving turns that off in the same operation, only if the probe confirms this name and anchor on every backend — otherwise nothing changes.",
+    "skipTurnedOff": "Verification on: « skip verification » turned off, name and anchor set in one operation",
+    "failsNoOverride": "The probe does not validate this verification: « skip verification » stays on (turning it off would break the route). Fix the name or the anchor.",
+    "unreachableNoFlip": "CD cannot reach {{targets}} to confirm: « skip verification » stays on. Retry when the backend is reachable.",
+    "saveAtomic": "Verify and turn « skip » off"
   },
   "reco": {
     "title": "Posture recommendations",
@@ -310,7 +314,6 @@
     },
     "needsAnchor": "An anchor is needed: choose your private CA, or paste the certificate to pin.",
     "skipOffOnly": "The only change needed: untick « Skip certificate verification » (General tab) — the probe already validated the chain.",
-    "twoSteps": "Two steps: untick « Skip certificate verification » (General tab), then apply this name / anchor here. In between, Traefik refuses the route: do it in one go.",
     "openGeneral": "General tab",
     "fix": "Fix…",
     "claimOverstated": "the configuration claims « verified », but the probe does not validate the chain for « {{name}} » ({{error}}): Traefik therefore refuses this link. Fix the name or the anchor, or remove the claim.",
@@ -328,6 +331,8 @@
     "chip": {
       "upgrade": "↑ verified reachable",
       "alert": "⚠ verified not confirmed"
-    }
+    },
+    "atomic": "One operation: applying this name / anchor turns « skip verification » off at the same time, only if the probe confirms — otherwise nothing changes.",
+    "apply": "Apply…"
   }
 }

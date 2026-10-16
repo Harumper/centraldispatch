@@ -4,6 +4,8 @@
  * verifies its real certificate name) and an optional trust anchor (private CA, or a pinned certificate). The probe
  * pre-fills: the names its certificate covers (suggestions) and whether the public roots fail (→ an anchor is
  * needed). The server checks the exact verification before writing it; a failure must be confirmed explicitly.
+ * Brique 5-bis: verification currently SKIPPED → the save also turns skip-verify off, in the same write
+ * (`skipVerifyOff`), only if the probe CONFIRMS — a failure or an unreachable backend is refused with no override.
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +17,7 @@ import type { Service } from '../../types/models';
 
 const input = 'w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 interface Failure { target: string; reason: string }
+type Refusal = { failures: Failure[]; noOverride: boolean } | { unreachable: string[] };
 
 /** Brique 5: a recommendation pre-fills the form (name, anchor; « an anchor is needed » opens its editor) — nothing is applied before Save. */
 export interface StrictPrefill { serverName: string | null; anchorId: string | null; needsAnchor?: boolean }
@@ -27,7 +30,8 @@ export default function StrictVerifyForm({ service, onRefresh, prefill }: { serv
   const [serverName, setServerName] = useState(prefill?.serverName ?? current?.verifyServerName ?? '');
   const [anchorId, setAnchorId] = useState(prefill ? (prefill.anchorId ?? '') : (current?.verifyAnchorId ?? ''));
   const [newAnchor, setNewAnchor] = useState({ name: '', kind: 'CA' as 'CA' | 'PIN', pem: '' });
-  const [failures, setFailures] = useState<Failure[] | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const atomic = !!service.insecureSkipVerify; // brique 5-bis: one probe-confirmed write turns skip-verify off too
   const anchors = useQuery({ queryKey: ['trust-anchors'], queryFn: trustAnchorApi.list, enabled: https.length > 0 });
 
   const suggestions = [...new Set(https.flatMap((j) => j.tlsSans ?? []))].filter((n) => n && n !== serverName);
@@ -38,31 +42,32 @@ export default function StrictVerifyForm({ service, onRefresh, prefill }: { serv
       if (clear) return serviceApi.setTlsVerification(service.id, { serverName: null, anchorId: null });
       let anchor = anchorId || null;
       if (newAnchor.pem.trim()) anchor = (await trustAnchorApi.create({ name: newAnchor.name.trim() || t('strict.anchorDefaultName'), kind: newAnchor.kind, pem: newAnchor.pem })).id;
-      return serviceApi.setTlsVerification(service.id, { serverName: serverName.trim() || null, anchorId: anchor, confirm });
+      return serviceApi.setTlsVerification(service.id, { serverName: serverName.trim() || null, anchorId: anchor, confirm, ...(atomic ? { skipVerifyOff: true } : {}) });
     },
-    onSuccess: (res: { data?: { unchecked?: string[] } }) => {
-      setFailures(null);
+    onSuccess: (res: { data?: { unchecked?: string[]; skipVerifyTurnedOff?: boolean } }) => {
+      setRefusal(null);
       setNewAnchor({ name: '', kind: 'CA', pem: '' });
-      toast.success(t('strict.saved'));
+      toast.success(t(res?.data?.skipVerifyTurnedOff ? 'strict.skipTurnedOff' : 'strict.saved'));
       if (res?.data?.unchecked?.length) toast(t('strict.unchecked', { targets: res.data.unchecked.join(', ') }), { icon: '⚠️', duration: 10_000 });
       for (const key of [['service', service.id], ['services'], ['trust-anchors']]) queryClient.invalidateQueries({ queryKey: key });
       onRefresh();
     },
     onError: (e: unknown) => {
-      const body = (e as { response?: { data?: { code?: string; failures?: Failure[] } } }).response?.data;
-      if (body?.code === 'STRICT_VERIFY_FAILS') setFailures(body.failures ?? []);
+      const body = (e as { response?: { data?: { code?: string; failures?: Failure[]; noOverride?: boolean; unreachable?: string[] } } }).response?.data;
+      if (body?.code === 'STRICT_VERIFY_FAILS') setRefusal({ failures: body.failures ?? [], noOverride: !!body.noOverride });
+      else if (body?.code === 'SKIP_VERIFY_OFF_UNREACHABLE') setRefusal({ unreachable: body.unreachable ?? [] });
       else toast.error(getApiErrorMessage(e, t('strict.failed')));
     },
   });
 
   if (https.length === 0) return null;
-  if (service.insecureSkipVerify) return <p className="text-xs text-content-muted" data-testid="strict-skip-on">{t('strict.skipOn')}</p>;
   return (
     <div id={`strict-verify-${service.id}`} className="space-y-3 rounded-lg border border-border p-3" data-testid="strict-verify" data-prefilled={prefill ? 'true' : undefined}>
       <div>
         <h4 className="text-sm font-semibold text-content-primary">{t('strict.title')}</h4>
         <p className="text-xs text-content-muted">{t('strict.help')}</p>
       </div>
+      {atomic && <p className="text-xs badge-warning rounded px-2 py-1" data-testid="strict-atomic">{t('strict.atomicNotice')}</p>}
       {current?.verifyByAgent && <p className="text-xs badge-info rounded px-2 py-1" data-testid="strict-by-agent">{t('strict.byAgent', { name: current.verifyServerName ?? '' })}</p>}
       {publicRootsFail && <p className="text-xs text-warning" data-testid="strict-needs-anchor">{t('strict.needsAnchor')}</p>}
       <label className="block space-y-1">
@@ -95,18 +100,21 @@ export default function StrictVerifyForm({ service, onRefresh, prefill }: { serv
           <p className="text-content-muted">{t('strict.pemHint')}</p>
         </div>
       </details>
-      {failures && (
+      {refusal && 'failures' in refusal && (
         <div className="rounded-lg border border-danger-border bg-danger-bg p-3 space-y-2" data-testid="strict-failures">
-          <p className="text-sm text-danger">{t('strict.failsTitle')}</p>
-          <ul className="text-xs text-danger list-disc pl-5">{failures.map((f) => <li key={f.target}>{f.target} : {f.reason}</li>)}</ul>
-          <button type="button" onClick={() => save.mutate({ confirm: true })} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-lg text-white text-xs" data-testid="strict-confirm">{t('strict.applyAnyway')}</button>
+          <p className="text-sm text-danger">{t(refusal.noOverride ? 'strict.failsNoOverride' : 'strict.failsTitle')}</p>
+          <ul className="text-xs text-danger list-disc pl-5">{refusal.failures.map((f) => <li key={f.target}>{f.target} : {f.reason}</li>)}</ul>
+          {!refusal.noOverride && <button type="button" onClick={() => save.mutate({ confirm: true })} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-lg text-white text-xs" data-testid="strict-confirm">{t('strict.applyAnyway')}</button>}
         </div>
       )}
+      {refusal && 'unreachable' in refusal && (
+        <p className="rounded-lg border border-warning-border bg-warning-bg p-3 text-xs text-warning" data-testid="strict-unreachable">{t('strict.unreachableNoFlip', { targets: refusal.unreachable.join(', ') })}</p>
+      )}
       <div className="flex flex-wrap justify-end gap-2">
-        {current && <button type="button" onClick={() => save.mutate({ clear: true })} disabled={save.isPending} className="px-3 py-1.5 text-sm text-content-secondary hover:text-content-primary">{t('strict.clear')}</button>}
+        {current && !atomic && <button type="button" onClick={() => save.mutate({ clear: true })} disabled={save.isPending} className="px-3 py-1.5 text-sm text-content-secondary hover:text-content-primary">{t('strict.clear')}</button>}
         <button type="button" onClick={() => save.mutate({})} disabled={save.isPending || (!serverName.trim() && !anchorId && !newAnchor.pem.trim())}
           className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 rounded-lg text-white text-sm disabled:opacity-50" data-testid="strict-save">
-          {save.isPending ? t('strict.checking') : t('strict.save')}
+          {save.isPending ? t('strict.checking') : t(atomic ? 'strict.saveAtomic' : 'strict.save')}
         </button>
       </div>
     </div>

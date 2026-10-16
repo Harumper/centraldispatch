@@ -77,6 +77,20 @@ describe('PostureRecommendations', () => {
     expect(api.setTlsVerification).not.toHaveBeenCalled();
   });
 
+  it('brique 5-bis: verification skipped + a name / anchor needed → « Apply… » pre-fills; Save is ONE atomic call (skipVerifyOff) — no two-step window', async () => {
+    renderPanel(svc({ insecureSkipVerify: true }));
+    const item = screen.getByTestId('posture-reco-item');
+    expect(item).toHaveAttribute('data-kind', 'upgrade');
+    expect(item).toHaveTextContent('reco.atomic');
+    expect(within(item).queryByTestId('posture-reco-general')).toBeNull();
+    fireEvent.click(within(item).getByTestId('posture-reco-apply'));
+    await waitFor(() => expect((screen.getByTestId('strict-server-name') as HTMLInputElement).value).toBe('nas.example.net'));
+    expect(api.setTlsVerification).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('strict-save'));
+    await waitFor(() => expect(api.setTlsVerification).toHaveBeenCalledWith('s1', { serverName: 'nas.example.net', anchorId: null, confirm: undefined, skipVerifyOff: true }));
+    expect(api.setTlsVerification).toHaveBeenCalledTimes(1);
+  });
+
   it('stale measure → re-probe first (the brique 2-bis action); verified and fresh → no recommendation at all', async () => {
     const { unmount } = renderPanel(svc({}, { tlsProbedAt: '2020-01-01T00:00:00.000Z' }));
     expect(screen.getByTestId('posture-reco-item')).toHaveAttribute('data-kind', 'reprobe');

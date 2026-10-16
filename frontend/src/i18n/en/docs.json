@@ -318,7 +318,7 @@
     "anchorStrong": "Trust anchor",
     "anchor": "a private CA, or a pinned certificate (re-pin it on renewal); the certificate only, a private key is refused. It is written inline into the service's transport: no mount, hot-reloaded, and a bad anchor only affects its own service.",
     "checkStrong": "Checked first",
-    "check": "before saving, CD probes exactly that verification; if the backend answers but fails it, the save is refused unless you confirm (Traefik would refuse it: a broken route).",
+    "check": "before saving, CD probes exactly that verification; if the backend answers but fails it, the save is refused unless you confirm (Traefik would refuse it: a broken route). From a skipped verification, setting the name or anchor turns « skip verification » off in the same operation — only if the probe confirms on every backend; a failure or an unreachable backend is refused with no override, and nothing changes.",
     "agentStrong": "Cert agent (Pro)",
     "agent": "once an agent has installed its certificate on a backend linked to a service, the service is set automatically to verify that certificate's name (public roots), after the same check — never over a manual setting, and removed when the agent no longer covers it.",
     "recommenderStrong": "Recommendations",
