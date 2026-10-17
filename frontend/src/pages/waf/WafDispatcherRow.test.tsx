@@ -87,6 +87,26 @@ describe('WafDispatcherRow (U1)', () => {
     expect(api.updateWafSettings).not.toHaveBeenCalled();
   });
 
+  it('each domain line sits IN the columns (same grid template as the header and the Dispatcher row): name · toggle · mode · level · — · — · Save', async () => {
+    renderRow(base, running);
+    const grid = 'grid-cols-[minmax(0,2fr)_5rem_6.875rem_8.125rem_9.375rem_3.75rem_8.125rem]';
+    const dispatcherGrid = screen.getByTestId('waf-domain-count').parentElement!;
+    expect(dispatcherGrid.className).toContain(grid);
+    const li = screen.getByText('beta.example.test').closest('[data-testid="waf-overview-domain"]') as HTMLElement;
+    expect(li.className).toContain(grid);
+    expect(li.className).not.toContain('flex-wrap');
+    const cols = [...li.children].map((c) => (c as HTMLElement).dataset.col);
+    expect(cols).toEqual(['dispatcher', 'waf', 'mode', 'level', 'status', 'routes', 'actions']); // one cell per header, in order
+    const cell = (c: string) => li.querySelector(`[data-col="${c}"]`) as HTMLElement;
+    expect(within(cell('waf')).getByTestId('waf-domain-toggle')).toBeInTheDocument();
+    expect(within(cell('mode')).getByTestId('waf-domain-mode')).toBeInTheDocument();
+    expect(within(cell('level')).getByTestId('waf-domain-level')).toBeInTheDocument();
+    expect(within(cell('actions')).queryByTestId('waf-domain-save')).toBeNull(); // clean line: nothing to save
+    await userEvent.setup().selectOptions(within(cell('level')).getByTestId('waf-domain-level'), 'LOW');
+    expect(within(cell('actions')).getByTestId('waf-domain-save')).toBeInTheDocument(); // Save under ACTIONS
+    expect(screen.getByTestId('waf-per-domain')).toHaveTextContent('waf:overview.perDomain'); // the Dispatcher row's MODE · LEVEL cells say where they are set
+  });
+
   it('a domain switched on in the draft gets its dropdowns, on + level in the SAME save', async () => {
     renderRow(base, running);
     const user = userEvent.setup();

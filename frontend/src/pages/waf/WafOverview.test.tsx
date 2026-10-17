@@ -41,9 +41,10 @@ describe('WafOverview layout contract', () => {
     const banner = screen.getByTestId('waf-counters');
     expect(banner.querySelectorAll('.rounded-full')).toHaveLength(4);
     // The header renders before the instances query answers: wait for the table.
-    await screen.findByText('overview.columns.dispatcher · overview.columns.domainControls');
-    for (const col of ['waf', 'status', 'routes', 'actions']) expect(screen.getByText(`overview.columns.${col}`)).toBeInTheDocument();
-    for (const col of ['mode', 'level']) expect(screen.queryByText(`overview.columns.${col}`)).toBeNull(); // mode / level live on each domain line now
+    const header = (await screen.findByText('overview.columns.dispatcher')).parentElement!;
+    // The pre-brique-4 columns, in their order, on the shared template (header = rows = domain lines).
+    expect([...header.children].map((c) => c.textContent)).toEqual(['dispatcher', 'waf', 'mode', 'level', 'status', 'routes', 'actions'].map((c) => `overview.columns.${c}`));
+    expect(header.className).toContain('grid-cols-[minmax(0,2fr)_5rem_6.875rem_8.125rem_9.375rem_3.75rem_8.125rem]');
     const instanceLinks = await screen.findAllByRole('link', { name: 'waf:overview.openInstance' });
     expect(instanceLinks.map(l => l.getAttribute('href'))).toEqual(['/containers/a', '/containers/b']); // dispatchers only, sorted by name
     expect(screen.getByRole('link', { name: /allo/ })).toHaveAttribute('href', '/waf/a'); // U1: name → WAF detail like the row

@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { GlobeAltIcon, ServerStackIcon, ShieldCheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { ServerStackIcon, ShieldCheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import type { UseQueryResult } from '@tanstack/react-query';
 import WafStatusBadge from '../containers/WafStatusBadge';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import { useWafActions } from '../../hooks/useWafActions';
 import { useConfirm } from '../../hooks/useConfirm';
-import WafDomainQuickControls from './WafDomainQuickControls';
+import WafDomainCells from './WafDomainCells';
 import type { WafStatusData } from '../../hooks/useWafStatus';
 import type { TraefikInstance } from '../../types';
 
@@ -18,8 +18,12 @@ interface WafDispatcherRowProps {
   /** Unsaved quick-control edits in this Dispatcher's domain lines (the page warns before leaving). */
   onDirtyChange?: (instanceId: string, dirty: boolean) => void;
 }
-/** Shared with the overview header: dispatcher · WAF domains · status · routes · actions (mode / level live on each domain line). */
-export const WAF_ROW_GRID = 'grid grid-cols-[minmax(0,2fr)_5rem_10rem_4rem_8rem] gap-3';
+/**
+ * Shared by the overview header, the Dispatcher row and each domain line (WafDomainCells), so every control falls under
+ * its header: DISPATCHER · WAF · MODE · LEVEL · STATUS · ROUTES · ACTIONS — the pre-brique-4 template
+ * (minmax(0,2fr) 80 110 130 150 60 130 px) in rem.
+ */
+export const WAF_ROW_GRID = 'grid grid-cols-[minmax(0,2fr)_5rem_6.875rem_8.125rem_9.375rem_3.75rem_8.125rem] gap-3';
 
 const BTN_CLS = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50';
 
@@ -98,6 +102,8 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
         <div className="flex justify-center pt-1" data-testid="waf-domain-count">
           <span className={`rounded px-2 py-0.5 text-xs ${wafDomains ? 'badge-warning' : 'badge-neutral'}`}>{wafDomains}/{domains.length}</span>
         </div>
+        {/* MODE · LEVEL: set on each domain line, right under these columns */}
+        <div className="col-span-2 pt-1 text-xs text-content-muted" data-testid="waf-per-domain">{t('waf:overview.perDomain')}</div>
 
         {/* Real runtime state */}
         <div className="pt-0.5">
@@ -128,14 +134,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
       {/* One line per domain: the quick controls (clicks never open the detail) */}
       {domains.length > 0 && (
         <div className="px-5 pb-4" onClick={stop}><ul className="space-y-2">
-          {domains.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 pl-6" data-testid="waf-overview-domain">
-              <span className="flex items-center gap-1.5 min-w-[12rem] flex-1 pt-1 text-sm text-content-primary font-mono">
-                <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{d.name}</span>
-              </span>
-              <WafDomainQuickControls variant="select" domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />
-            </li>
-          ))}
+          {domains.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
         </ul></div>
       )}
 

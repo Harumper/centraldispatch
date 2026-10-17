@@ -19,8 +19,7 @@
       "level": "Level",
       "status": "Status",
       "routes": "Routes",
-      "actions": "Actions",
-      "domainControls": "domains: WAF, mode, level"
+      "actions": "Actions"
     },
     "modeBlock": "Block",
     "modeDetect": "Detect",

@@ -57,10 +57,13 @@ export default function WafOverview() {
           <p className="text-content-secondary">{t('overview.noDispatchers')}</p>
         </div>
       ) : (
-        <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
+        // The 7 columns need ~50rem: narrower, the table scrolls in its own frame (never the page).
+        <div className="bg-surface-secondary rounded-xl border border-border overflow-x-auto"><div className="min-w-[50rem]">
           <div className={`${WAF_ROW_GRID} px-5 py-3 border-b border-border bg-surface-tertiary/50 text-xs font-medium text-content-muted uppercase tracking-wide`}>
-            <span>{t('overview.columns.dispatcher')} · {t('overview.columns.domainControls')}</span>
+            <span>{t('overview.columns.dispatcher')}</span>
             <span className="text-center">{t('overview.columns.waf')}</span>
+            <span>{t('overview.columns.mode')}</span>
+            <span>{t('overview.columns.level')}</span>
             <span>{t('overview.columns.status')}</span>
             <span className="text-center">{t('overview.columns.routes')}</span>
             <span className="text-right">{t('overview.columns.actions')}</span>
@@ -68,7 +71,7 @@ export default function WafOverview() {
           {dispatchers.map(d => (
             <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} onDirtyChange={onDirtyChange} />
           ))}
-        </div>
+        </div></div>
       )}
     </ListPage>
   );
