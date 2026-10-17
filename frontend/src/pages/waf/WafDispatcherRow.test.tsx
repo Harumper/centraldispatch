@@ -107,6 +107,26 @@ describe('WafDispatcherRow (U1)', () => {
     expect(screen.getByTestId('waf-per-domain')).toHaveTextContent('waf:overview.perDomain'); // the Dispatcher row's MODE · LEVEL cells say where they are set
   });
 
+  it('colours and widgets as 5335116^: the amber SWITCH (no visible checkbox), cyan mono domain names, the row border / hover, the dropdown class', async () => {
+    renderRow(base, running);
+    const blog = line('blog.example.test');
+    const input = blog.getByTestId('waf-domain-toggle');
+    expect(input).toHaveClass('sr-only', 'peer');
+    expect(input).toHaveAttribute('role', 'switch');
+    expect(input).toHaveAccessibleName('waf:domains.toggle');
+    expect(blog.getByTestId('waf-domain-switch').className).toBe("w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600");
+    expect(screen.getByText('blog.example.test').parentElement).toHaveClass('pl-6', 'text-sm', 'text-cyan-400', 'font-mono');
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('border-b', 'border-border/50', 'last:border-b-0', 'hover:bg-surface-tertiary/40', 'transition-colors', 'cursor-pointer');
+    expect(screen.getByTestId('waf-per-domain')).toHaveClass('text-xs', 'text-content-muted');
+    const user = userEvent.setup();
+    await user.click(input); // the switch only marks the line dirty
+    expect(input).toBeChecked();
+    expect(api.setWaf).not.toHaveBeenCalled();
+    await user.click(blog.getByTestId('waf-domain-save'));
+    await waitFor(() => expect(api.setWaf).toHaveBeenCalledWith('d2', { wafEnabled: true }));
+    expect(api.setWaf).toHaveBeenCalledTimes(1);
+  });
+
   it('a domain switched on in the draft gets its dropdowns, on + level in the SAME save', async () => {
     renderRow(base, running);
     const user = userEvent.setup();

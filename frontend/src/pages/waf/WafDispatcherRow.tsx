@@ -87,7 +87,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
 
   return (
     <div className="border-b border-border/50 last:border-b-0 hover:bg-surface-tertiary/40 transition-colors cursor-pointer" onClick={() => void openDetail()} data-testid={`waf-row-${instance.id}`}>
-      <div className={`${WAF_ROW_GRID} items-start px-5 pt-4 ${domains.length ? 'pb-2' : 'pb-4'}`}>
+      <div className={`${WAF_ROW_GRID} items-start px-5 pt-4 ${domains.length ? 'pb-1.5' : 'pb-4'}`}>
         {/* The name is a real link (keyboard access) to the same WAF detail */}
         <div className="min-w-0">
           <Link to={`/waf/${instance.id}`} onClick={(e) => { stop(e); e.preventDefault(); void openDetail(); }} className="flex items-center gap-2 text-content-primary font-medium hover:text-link transition-colors">
@@ -133,7 +133,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
 
       {/* One line per domain: the quick controls (clicks never open the detail) */}
       {domains.length > 0 && (
-        <div className="px-5 pb-4" onClick={stop}><ul className="space-y-2">
+        <div className="px-5 pb-4" onClick={stop}><ul className="space-y-1">
           {domains.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
         </ul></div>
       )}

@@ -13,6 +13,8 @@ import type { Domain, WafLevel, WafMode } from '../../types';
 
 /** The pre-brique-4 overview dropdown (5335116^ WafDispatcherRow SELECT_CLS), verbatim. */
 const SELECT_CLS = 'w-full px-2 py-1 bg-surface-tertiary border border-border-secondary rounded text-xs text-content-primary disabled:opacity-50';
+/** The pre-brique-4 overview switch track (5335116^ WafDispatcherRow), the 2 px knob offsets as 0.125rem. */
+const SWITCH_CLS = "w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600";
 const OFF = <span className="text-xs text-content-muted">—</span>;
 
 interface Props { domain: Domain; instanceId: string; eligible: boolean; grid: string; onDirtyChange?: (dirty: boolean) => void }
@@ -22,12 +24,16 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
   const d = useWafDomainDraft(domain, instanceId, eligible, onDirtyChange);
   return (
     <li className={`${grid} items-start`} data-testid="waf-overview-domain" data-dirty={d.dirty || undefined}>
-      <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-content-primary font-mono" data-col="dispatcher">
+      <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-cyan-400 font-mono" data-col="dispatcher">
         <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{domain.name}</span>
       </span>
-      <span className="flex justify-center pt-1" data-col="waf">
-        <input type="checkbox" checked={d.draft.on} disabled={d.lockedOff || d.pending} data-testid="waf-domain-toggle"
-          aria-label={t('waf:domains.toggle', { name: domain.name })} onChange={(e) => d.set({ on: e.target.checked })} className="rounded border-border-secondary" />
+      <span className="flex justify-center pt-0.5" data-col="waf">
+        {/* The pre-brique-4 overview switch (5335116^), amber when on — offsets in rem */}
+        <label className={`relative inline-flex items-center ${d.lockedOff || d.pending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
+          <input type="checkbox" checked={d.draft.on} disabled={d.lockedOff || d.pending} data-testid="waf-domain-toggle" role="switch" aria-checked={d.draft.on}
+            aria-label={t('waf:domains.toggle', { name: domain.name })} onChange={(e) => d.set({ on: e.target.checked })} className="sr-only peer" />
+          <div className={SWITCH_CLS} data-testid="waf-domain-switch" />
+        </label>
       </span>
       <span className="pt-0.5" data-col="mode">
         {!d.draft.on ? <span data-testid="waf-domain-mode-off">{OFF}</span> : (
