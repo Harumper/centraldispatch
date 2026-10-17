@@ -98,12 +98,14 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
           {domains.length > 0 && !eligible && <p className="pl-6 mt-1 text-xs text-content-secondary" data-testid="waf-overview-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
         </div>
 
-        {/* How many of its domains have their WAF on */}
-        <div className="flex justify-center pt-1" data-testid="waf-domain-count">
-          <span className={`rounded px-2 py-0.5 text-xs ${wafDomains ? 'badge-warning' : 'badge-neutral'}`}>{wafDomains}/{domains.length}</span>
+        {/* WAF coverage, only when PARTIAL (all → the status says « Running », none → « Inactive »); MODE · LEVEL live on the domain lines */}
+        <div className="flex justify-center pt-1" data-col="waf">
+          {wafDomains > 0 && wafDomains < domains.length && (
+            <span className="rounded px-2 py-0.5 text-xs badge-warning" data-testid="waf-domain-count" title={t('waf:overview.partialCoverage', { on: wafDomains, total: domains.length })}>{wafDomains}/{domains.length}</span>
+          )}
         </div>
-        {/* MODE · LEVEL: set on each domain line, right under these columns */}
-        <div className="col-span-2 pt-1 text-xs text-content-muted" data-testid="waf-per-domain">{t('waf:overview.perDomain')}</div>
+        <div data-col="mode" />
+        <div data-col="level" />
 
         {/* Real runtime state */}
         <div className="pt-0.5">

@@ -33,10 +33,10 @@
     "noDomains": "No domain assigned",
     "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF",
     "openInstance": "Open the instance page",
-    "perDomain": "Set per domain",
     "perDomainHelp": "Mode, paranoia level and exclusions are set per domain, in this page's Domains tab. This container applies one block of rules per domain, by request host.",
     "emptyTitle": "No protected domain",
-    "emptyText": "The WAF is enabled per domain, in the table below. The WAF container is created with the first protected domain and removed with the last."
+    "emptyText": "The WAF is enabled per domain, in the table below. The WAF container is created with the first protected domain and removed with the last.",
+    "partialCoverage": "WAF on for {{on}} of {{total}} domains"
   },
   "detail": {
     "openInstance": "Open instance page",
