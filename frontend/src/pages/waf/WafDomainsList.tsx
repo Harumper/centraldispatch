@@ -9,7 +9,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { domainApi } from '../../services/api';
-import WafDomainRow, { type WafDomain } from './WafDomainRow';
+import WafDomainRow, { WAF_DETAIL_GRID, type WafDomain } from './WafDomainRow';
 
 /** `eligible`: the WAF sits on the Master → Dispatcher hop — a Dispatcher behind a Master (same guard as the server). */
 interface Props { instanceId: string; eligible: boolean; onDirtyChange?: (dirty: boolean) => void }
@@ -30,14 +30,30 @@ export default function WafDomainsList({ instanceId, eligible, onDirtyChange }: 
   if (domains.isLoading) return null;
   if (mine.length === 0) return <p className="p-6 text-sm text-content-secondary">{t('waf:domains.none')}</p>;
   return (
-    <div className="p-6 space-y-3" data-testid="waf-domains">
-      <p className="text-xs text-content-muted">{t('waf:domains.help')}</p>
-      {eligible
-        ? <p className="text-xs text-content-muted">{t('domains:waf.newDefaults')}</p>
-        : <p className="text-xs text-content-secondary" data-testid="waf-domains-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
-      <ul className="divide-y divide-border">
-        {mine.map((d) => <WafDomainRow key={d.id} domain={d} instanceId={instanceId} eligible={eligible} focused={d.id === focus} onDirtyChange={markDirty} />)}
-      </ul>
+    <div className="p-5 space-y-3" data-testid="waf-domains">
+      {/* One compact note (the how-to folded under « Learn more »), the table right under it */}
+      {eligible ? (
+        <div className="text-xs text-content-muted" data-testid="waf-domains-help">
+          <span>{t('waf:domains.help')}</span>{' '}
+          <details className="inline [&[open]]:block">
+            <summary className="inline cursor-pointer text-link hover:text-link-hover">{t('waf:domains.learnMore')}</summary>
+            <span className="block mt-1">{t('domains:waf.newDefaults')} {t('waf:domains.lifecycle')}</span>
+          </details>
+        </div>
+      ) : <p className="text-xs text-content-secondary" data-testid="waf-domains-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
+      <div className="overflow-x-auto"><div className="min-w-[44rem]">
+        <div className={`${WAF_DETAIL_GRID} pb-2 border-b border-border text-xs font-medium text-content-muted uppercase tracking-wide`} data-testid="waf-domains-header">
+          <span>{t('waf:overview.columns.domain')}</span>
+          <span className="text-center">{t('waf:overview.columns.waf')}</span>
+          <span>{t('waf:overview.columns.mode')}</span>
+          <span>{t('waf:overview.columns.level')}</span>
+          <span>{t('waf:overview.columns.exclusions')}</span>
+          <span className="text-right">{t('waf:overview.columns.actions')}</span>
+        </div>
+        <ul className="divide-y divide-border/50">
+          {mine.map((d) => <WafDomainRow key={d.id} domain={d} instanceId={instanceId} eligible={eligible} focused={d.id === focus} onDirtyChange={markDirty} />)}
+        </ul>
+      </div></div>
     </div>
   );
 }

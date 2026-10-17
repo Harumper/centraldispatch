@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Brique 4-bis — one domain of the Dispatcher, edited ON THE WAF PAGE: the quick controls (WafDomainQuickControls,
- * shared with the overview: on/off, mode, level — one Save, one hot reload) and its own path exclusions
- * (WafExclusionsPanel, loaded from GET /domains/:id/waf only when opened). Every write is the per-domain route.
+ * Brique 4-bis — one domain of the Dispatcher in its WAF page's Domains tab: the SAME line as the overview
+ * (WafDomainCells: amber switch, mode / level dropdowns, one Save = one PUT = one hot reload), plus its own path
+ * exclusions under EXCLUSIONS (WafExclusionsPanel, loaded from GET /domains/:id/waf only when opened, spanning the
+ * line). `?domain=` opens and highlights it.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,11 +12,13 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { domainApi } from '../../services/api';
 import { describeWafError, notifyWafReconcile, useDomainWafRefresh } from '../../hooks/useDomainWafSave';
-import WafDomainQuickControls from './WafDomainQuickControls';
+import WafDomainCells from './WafDomainCells';
 import WafExclusionsPanel from '../containers/WafExclusionsPanel';
 import type { Domain, WafExclusion } from '../../types';
 
 export type WafDomain = Domain & { wafExclusions?: unknown[] };
+/** DOMAIN · WAF · MODE · LEVEL · EXCLUSIONS · ACTIONS — the overview's widths for the shared cells, in rem. */
+export const WAF_DETAIL_GRID = 'grid grid-cols-[minmax(0,2fr)_5rem_6.875rem_8.125rem_minmax(0,1fr)_8.125rem] gap-3';
 
 interface Props { domain: WafDomain; instanceId: string; eligible: boolean; focused: boolean; onDirtyChange?: (id: string, dirty: boolean) => void }
 
@@ -35,28 +38,31 @@ export default function WafDomainRow({ domain, instanceId, eligible, focused, on
   // Hidden from a delegated client (scopeRedact): no count then, never a guessed « 0 ».
   const known = domain.wafExclusions ?? waf.data?.wafExclusions;
 
+  const exclusionsCell = (
+    <span className="pt-0.5 min-w-0" data-col="exclusions">
+      {on ? (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="waf-domain-exclusions-toggle"
+          className="inline-flex items-center gap-1 text-xs text-link hover:text-link-hover">
+          {open ? <ChevronDownIcon className="h-3.5 w-3.5" /> : <ChevronRightIcon className="h-3.5 w-3.5" />}
+          {known ? t('waf:domains.exclusions', { count: known.length }) : t('waf:domains.exclusionsLabel')}
+        </button>
+      ) : <span className="text-xs text-content-muted">—</span>}
+    </span>
+  );
+  const exclusionsPanel = on && opened && (
+    <div hidden={!open} className="col-span-full rounded-xl border border-border" data-testid="waf-domain-exclusions">
+      {waf.data
+        ? <WafExclusionsPanel initial={waf.data.wafExclusions ?? []} enabled={on} save={(wafExclusions) => domainApi.setWaf(domain.id, { wafExclusions }).then((r) => { notifyWafReconcile(r, t); return r; })}
+          describeError={(e) => describeWafError(e, t)} onRefresh={refresh} onDirtyChange={(exclusions) => setDirty((d) => (d.exclusions === exclusions ? d : { ...d, exclusions }))} />
+        : <p className="p-4 text-sm text-content-muted">{t('common:loading')}</p>}
+    </div>
+  );
+
   return (
-    <li ref={rowRef} id={`waf-domain-${domain.id}`} data-testid="waf-domain-row" data-focused={focused || undefined}
-      className={`py-3 space-y-2 ${focused ? 'rounded-lg ring-2 ring-primary-500/60 px-3' : ''}`}>
-      <div className="flex flex-wrap items-start gap-3">
-        <Link to={`/domains/${domain.id}`} className="text-sm text-content-primary hover:text-link-hover min-w-[12rem] flex-1 pt-1">{domain.name}</Link>
-        <WafDomainQuickControls domain={domain} instanceId={instanceId} eligible={eligible} onDirtyChange={onQuickDirty} />
-        {on && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="waf-domain-exclusions-toggle"
-            className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover pt-0.5">
-            {open ? <ChevronDownIcon className="h-4 w-4" /> : <ChevronRightIcon className="h-4 w-4" />}
-            {known ? t('waf:domains.exclusions', { count: known.length }) : t('waf:domains.exclusionsLabel')}
-          </button>
-        )}
-      </div>
-      {on && opened && (
-        <div hidden={!open} className="rounded-xl border border-border" data-testid="waf-domain-exclusions">
-          {waf.data
-            ? <WafExclusionsPanel initial={waf.data.wafExclusions ?? []} enabled={on} save={(wafExclusions) => domainApi.setWaf(domain.id, { wafExclusions }).then((r) => { notifyWafReconcile(r, t); return r; })}
-              describeError={(e) => describeWafError(e, t)} onRefresh={refresh} onDirtyChange={(exclusions) => setDirty((d) => (d.exclusions === exclusions ? d : { ...d, exclusions }))} />
-            : <p className="p-4 text-sm text-content-muted">{t('common:loading')}</p>}
-        </div>
-      )}
-    </li>
+    <WafDomainCells grid={WAF_DETAIL_GRID} domain={domain} instanceId={instanceId} eligible={eligible} onDirtyChange={onQuickDirty}
+      testId="waf-domain-row" id={`waf-domain-${domain.id}`} liRef={rowRef} focused={focused}
+      className={`py-2.5 ${focused ? 'rounded-lg ring-2 ring-primary-500/60 px-3' : ''}`}
+      name={<Link to={`/domains/${domain.id}`} className="hover:text-link-hover">{domain.name}</Link>}
+      middle={exclusionsCell} below={exclusionsPanel} />
   );
 }

@@ -37,8 +37,8 @@ describe('WAF page — per-domain editing', () => {
   it('mode / level of ONE domain saved through its own route; the other domain untouched', async () => {
     renderList();
     const shop = within(await row('shop'));
-    fireEvent.click(within(shop.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeBlock' }));
-    for (const l of ['MEDIUM', 'HIGH', 'MEDIUM']) fireEvent.click(within(shop.getByTestId('waf-domain-level')).getByRole('radio', { name: l })); // clicks only select
+    fireEvent.change(shop.getByTestId('waf-domain-mode'), { target: { value: 'BLOCK' } });
+    for (const l of ['MEDIUM', 'HIGH', 'MEDIUM']) fireEvent.change(shop.getByTestId('waf-domain-level'), { target: { value: l } }); // choices only select
     expect(api.setWaf).not.toHaveBeenCalled();
     fireEvent.click(shop.getByTestId('waf-domain-save'));
     await waitFor(() => expect(api.setWaf).toHaveBeenCalledTimes(1)); // ONE save → one PUT → one hot reload
@@ -50,7 +50,7 @@ describe('WAF page — per-domain editing', () => {
     renderList();
     const blog = within(await row('blog'));
     fireEvent.click(blog.getByTestId('waf-domain-toggle'));
-    fireEvent.click(within(blog.getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' })); // on + level in the SAME save
+    fireEvent.change(blog.getByTestId('waf-domain-level'), { target: { value: 'HIGH' } }); // on + level in the SAME save
     expect(api.setWaf).not.toHaveBeenCalled();
     fireEvent.click(blog.getByTestId('waf-domain-save'));
     await waitFor(() => expect(api.setWaf).toHaveBeenCalledWith('d2', { wafEnabled: true, wafLevel: 'HIGH' }));
@@ -90,12 +90,30 @@ describe('WAF page — per-domain editing', () => {
     api.setWaf.mockResolvedValueOnce({ data: { ok: true, reconcile: { action: 'recreated-for-hot-reload' } } } as never);
     renderList();
     const shop = within(await row('shop'));
-    fireEvent.click(within(shop.getByTestId('waf-domain-mode')).getByRole('radio', { name: 'waf:overview.modeBlock' }));
+    fireEvent.change(shop.getByTestId('waf-domain-mode'), { target: { value: 'BLOCK' } });
     fireEvent.click(shop.getByTestId('waf-domain-save'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('domains:waf.recreatedForHotReload', expect.anything()));
     api.setWaf.mockRejectedValueOnce({ response: { data: { code: 'WAF_CONFIG_INVALID', error: 'nginx: [emerg] Rules error' } } });
-    fireEvent.click(within(shop.getByTestId('waf-domain-level')).getByRole('radio', { name: 'HIGH' }));
+    fireEvent.change(shop.getByTestId('waf-domain-level'), { target: { value: 'HIGH' } });
     fireEvent.click(shop.getByTestId('waf-domain-save'));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('domains:waf.errors.WAF_CONFIG_INVALID:nginx: [emerg] Rules error', expect.anything()));
   });
+
+  it('polish: the SAME widgets as the overview (amber switch, dropdowns — no segmented buttons, no « WAF off » checkbox), in a column table; one compact note', async () => {
+    renderList();
+    const header = await screen.findByTestId('waf-domains-header');
+    expect([...header.children].map((c) => c.textContent)).toEqual(['domain', 'waf', 'mode', 'level', 'exclusions', 'actions'].map((c) => `waf:overview.columns.${c}`));
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    const shop = within(await row('shop'));
+    expect(shop.getByTestId('waf-domain-toggle')).toHaveAttribute('role', 'switch');
+    expect(shop.getByTestId('waf-domain-switch').className).toContain('peer-checked:bg-amber-600');
+    expect((shop.getByTestId('waf-domain-mode') as HTMLElement).tagName).toBe('SELECT');
+    expect((shop.getByTestId('waf-domain-level') as HTMLElement).tagName).toBe('SELECT');
+    expect(within(await row('blog')).queryByText('waf:domains.off')).toBeNull();
+    const help = screen.getByTestId('waf-domains-help');
+    expect(help).toHaveTextContent('waf:domains.help');
+    expect(help.querySelector('details')).not.toHaveAttribute('open'); // the how-to folded, not three paragraphs
+    expect(within(help).getByText('waf:domains.learnMore')).toBeInTheDocument();
+  });
 });
+

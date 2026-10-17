@@ -37,7 +37,7 @@ export default function WafEventsLog({ instanceId }: WafEventsLogProps) {
   const events = parseWafEvents(raw).slice(-MAX_EVENTS).reverse(); // newest first
 
   return (
-    <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden mt-6">
+    <div className="bg-surface-secondary rounded-xl border border-border overflow-hidden">
       <div className="p-4 border-b border-border/50 flex items-center justify-between">
         <h3 className="text-sm font-medium text-content-secondary flex items-center gap-2">
           <ShieldExclamationIcon className="h-4 w-4 text-amber-400" />

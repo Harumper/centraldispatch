@@ -16,11 +16,14 @@ interface WafEnableEmptyStateProps {
 export default function WafEnableEmptyState({ instanceId, eligible }: WafEnableEmptyStateProps) {
   const { t } = useTranslation('waf');
   return (
-    <div className="py-10" data-testid="waf-empty">
-      <div className="text-center">
-        <ShieldCheckIcon className="h-16 w-16 text-content-muted mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-content-primary mb-2">{t('overview.emptyTitle')}</h3>
-        <p className="text-content-secondary max-w-md mx-auto">{t('overview.emptyText')}</p>
+    <div data-testid="waf-empty">
+      {/* Compact: a small shield and one line, the domains table right under it (no full-height empty block) */}
+      <div className="flex items-start gap-3 px-5 pt-5">
+        <ShieldCheckIcon className="h-6 w-6 flex-shrink-0 text-content-muted" />
+        <div>
+          <h3 className="text-sm font-semibold text-content-primary">{t('overview.emptyTitle')}</h3>
+          <p className="text-xs text-content-secondary">{t('overview.emptyText')}</p>
+        </div>
       </div>
       <WafDomainsList instanceId={instanceId} eligible={eligible} />
     </div>

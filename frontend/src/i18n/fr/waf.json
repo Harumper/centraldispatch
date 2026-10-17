@@ -19,7 +19,9 @@
       "level": "Niveau",
       "status": "État",
       "routes": "Routes",
-      "actions": "Actions"
+      "actions": "Actions",
+      "domain": "Domaine",
+      "exclusions": "Exclusions"
     },
     "modeBlock": "Blocage",
     "modeDetect": "Détection",
@@ -35,7 +37,7 @@
     "openInstance": "Ouvrir la page de l'instance",
     "perDomainHelp": "Le mode, le niveau de paranoïa et les exclusions se règlent par domaine, dans l'onglet Domaines de cette page. Ce conteneur applique un bloc de règles par domaine, selon l'hôte de la requête.",
     "emptyTitle": "Aucun domaine protégé",
-    "emptyText": "Le WAF s'active par domaine, dans le tableau ci-dessous. Le conteneur WAF est créé avec le premier domaine protégé et retiré avec le dernier.",
+    "emptyText": "Activez le WAF sur un domaine ci-dessous pour protéger ce Dispatcher.",
     "partialCoverage": "WAF activé sur {{on}} domaine(s) sur {{total}}"
   },
   "detail": {
@@ -136,7 +138,9 @@
     "exclusions_one": "{{count}} règle exclue",
     "exclusions_other": "{{count}} règles exclues",
     "toggle": "WAF de {{name}}",
-    "exclusionsLabel": "Exclusions"
+    "exclusionsLabel": "Exclusions",
+    "learnMore": "En savoir plus",
+    "lifecycle": "Le conteneur WAF est créé avec le premier domaine protégé et retiré avec le dernier."
   },
   "quick": {
     "on": "WAF activé",

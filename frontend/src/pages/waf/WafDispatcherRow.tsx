@@ -35,7 +35,7 @@ const BTN_CLS = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-m
  * U1: like every other list, the ROW opens the entity (/waf/:id); the inline
  * controls (toggle, selects, action buttons, banner) stop propagation so using
  * them never navigates. The instance page stays reachable via an explicit icon.
- * Quick controls: each domain line carries the SAME controls as the Domains tab (WafDomainQuickControls: on/off,
+ * Quick controls: each domain line carries the SAME controls as the Domains tab (WafDomainCells: on/off,
  * mode, level — one Save = one hot reload); exclusions stay in the drill-in. Opening the detail with unsaved
  * edits asks first.
  */
@@ -136,7 +136,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
       {/* One line per domain: the quick controls (clicks never open the detail) */}
       {domains.length > 0 && (
         <div className="px-5 pb-4" onClick={stop}><ul className="space-y-1">
-          {domains.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
+          {domains.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} middle={<><span data-col="status" /><span data-col="routes" /></>} domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
         </ul></div>
       )}
 

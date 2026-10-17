@@ -6,6 +6,7 @@
  * and Save / Cancel under ACTIONS. Same draft as the Domains tab (useWafDomainDraft): choose, then ONE Save = one PUT
  * = one hot reload. A guard reason spans the whole line below.
  */
+import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlobeAltIcon } from '@heroicons/react/24/outline';
 import { useWafDomainDraft, LEVELS, LEVEL_KEY } from '../../hooks/useWafDomainDraft';
@@ -17,15 +18,20 @@ const SELECT_CLS = 'w-full px-2 py-1 bg-surface-tertiary border border-border-se
 const SWITCH_CLS = "w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600";
 const OFF = <span className="text-xs text-content-muted">—</span>;
 
-interface Props { domain: Domain; instanceId: string; eligible: boolean; grid: string; onDirtyChange?: (dirty: boolean) => void }
+interface Props {
+  domain: Domain; instanceId: string; eligible: boolean; grid: string; onDirtyChange?: (dirty: boolean) => void;
+  /** The name cell's content (default: the domain name); the cells between LEVEL and ACTIONS; full-width content under the line. */
+  name?: ReactNode; middle?: ReactNode; below?: ReactNode;
+  testId?: string; id?: string; className?: string; liRef?: Ref<HTMLLIElement>; focused?: boolean;
+}
 
-export default function WafDomainCells({ domain, instanceId, eligible, grid, onDirtyChange }: Props) {
+export default function WafDomainCells({ domain, instanceId, eligible, grid, onDirtyChange, name, middle, below, testId = 'waf-overview-domain', id, className = '', liRef, focused }: Props) {
   const { t } = useTranslation(['waf', 'domains', 'containers', 'common']);
   const d = useWafDomainDraft(domain, instanceId, eligible, onDirtyChange);
   return (
-    <li className={`${grid} items-start`} data-testid="waf-overview-domain" data-dirty={d.dirty || undefined}>
+    <li ref={liRef} id={id} className={`${grid} items-start ${className}`} data-testid={testId} data-dirty={d.dirty || undefined} data-focused={focused || undefined}>
       <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-cyan-400 font-mono" data-col="dispatcher">
-        <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{domain.name}</span>
+        <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{name ?? domain.name}</span>
       </span>
       <span className="flex justify-center pt-0.5" data-col="waf">
         {/* The pre-brique-4 overview switch (5335116^), amber when on — offsets in rem */}
@@ -52,8 +58,7 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
           </select>
         )}
       </span>
-      <span data-col="status" />
-      <span data-col="routes" />
+      {middle}
       <span className="flex justify-end items-start gap-1.5" data-col="actions">
         {d.dirty && (<>
           <button type="button" disabled={d.pending} onClick={d.reset} data-testid="waf-domain-cancel" className="px-2 py-1 text-xs text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
@@ -62,6 +67,7 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
         </>)}
       </span>
       {d.showTerminates && <p className="col-span-full pl-6 text-xs text-warning" data-testid="waf-domain-terminates">{t('domains:waf.terminates')}</p>}
+      {below}
     </li>
   );
 }
