@@ -263,6 +263,8 @@
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
       "inventory": "Certificats de l'inventaire qui le couvrent",
       "acmeLogs": "Journaux ACME"
-    }
+    },
+    "renewalFailing": "renouvellement en échec",
+    "noDomains": "Aucun domaine pour l'instant — créez-en un depuis la page Domaines."
   }
 }

@@ -91,7 +91,7 @@ export default function CertInventory() {
       <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
 
       {isLoading && <p className="text-content-muted text-sm">{t('common:loading')}</p>}
-      {isError && <p className="text-red-400 text-sm">{t('loadFailed')}</p>}
+      {isError && <p className="text-danger text-sm">{t('loadFailed')}</p>}
       {certs && certs.length === 0 && <p className="text-content-muted text-sm" data-testid="cert-inventory-empty">{t('empty')}</p>}
       {certs && certs.length > 0 && shown?.length === 0 && <p className="text-content-muted text-sm" data-testid="cert-search-empty">{t('searchEmpty')}</p>}
       {shown && shown.length > 0 && (

@@ -51,7 +51,7 @@ export default function WildcardSansSection({
                 {isSyncingWildcards ? t('domains:wildcards.syncing') : t('domains:wildcards.synchronize')}
               </button>
             ) : (
-              <span className="text-xs text-green-400">OK</span>
+              <span className="text-xs text-success">OK</span>
             )}
           </div>
 
@@ -79,7 +79,7 @@ export default function WildcardSansSection({
                   </ul>
                 </div>
               ) : wildcardAnalysis.routesAnalyzed > 0 ? (
-                <p className="text-xs text-green-400">
+                <p className="text-xs text-success">
                   {t('domains:wildcards.allConfigured', { count: wildcardAnalysis.routesAnalyzed })}
                 </p>
               ) : (
@@ -117,7 +117,7 @@ export default function WildcardSansSection({
                 const newSans = formData.wildcardSans.filter((_, i) => i !== index);
                 setFormData({ ...formData, wildcardSans: newSans });
               }}
-              className="px-3 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30"
+              className="px-3 py-2 badge-danger rounded-lg hover:opacity-80"
             >
               &#10005;
             </button>
@@ -131,7 +131,7 @@ export default function WildcardSansSection({
               wildcardSans: [...(formData.wildcardSans || []), `*.api.${formData.name || 'example.com'}`],
             });
           }}
-          className="w-full px-4 py-2 bg-surface-tertiary border border-dashed border-gray-500 rounded-lg text-content-secondary hover:border-primary-500 hover:text-link"
+          className="w-full px-4 py-2 bg-surface-tertiary border border-dashed border-border-secondary rounded-lg text-content-secondary hover:border-primary-500 hover:text-link"
         >
           {t('domains:wildcards.addManually')}
         </button>

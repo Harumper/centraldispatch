@@ -21,7 +21,7 @@ interface Props {
 }
 
 const MODES: Array<{ value: CertMode; Icon: typeof GlobeAltIcon; color: string }> = [
-  { value: 'DNS_WILDCARD', Icon: GlobeAltIcon, color: 'text-green-400' },
+  { value: 'DNS_WILDCARD', Icon: GlobeAltIcon, color: 'text-success' },
   { value: 'HTTP_PER_HOST', Icon: ServerStackIcon, color: 'text-blue-400' },
 ];
 
@@ -50,8 +50,8 @@ export default function CertModeSelector({ value, onChange, locked = false, warn
       </div>
       {locked && <p role="note" className="text-xs text-warning">{t('domains:certMode.locked')}</p>}
       {warnings.map(w => (
-        <div key={w} role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs">
-          <ExclamationTriangleIcon className="h-4 w-4 flex-shrink-0 text-amber-400" />
+        <div key={w} role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-warning-bg border border-warning-border text-warning text-xs">
+          <ExclamationTriangleIcon className="h-4 w-4 flex-shrink-0 text-warning" />
           <span>{t(`domains:certMode.warnings.${w}`, { count: certCount ?? 0 })}</span>
         </div>
       ))}

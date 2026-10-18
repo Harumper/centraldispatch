@@ -14,6 +14,7 @@ export function CertPill({ v }: { v: DomainTls }) {
   return (
     <span className={`${pill} ${TONE[v.cert.tone]}`} title={t(`canvas:certLock.${v.cert.tone}`)} data-testid="tls-cert" data-tone={v.cert.tone}>
       {v.cert.status ?? t('certificates:house.unchecked')}{days !== null && v.cert.tone !== 'none' ? ` · ${t('certificates:house.daysLeft', { count: days })}` : ''}
+      {v.cert.renewalFailing && <span data-testid="tls-cert-renewal-failing"> · {t('certificates:house.renewalFailing')}</span>}
     </span>
   );
 }

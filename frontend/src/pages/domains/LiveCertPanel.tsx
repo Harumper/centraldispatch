@@ -35,14 +35,14 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
 
   if (!data || !data.ok) {
     return (
-      <div className="bg-red-500/10 border border-danger-border rounded-lg p-4 space-y-3">
+      <div className="bg-danger-bg border border-danger-border rounded-lg p-4 space-y-3">
         <div className="flex items-start gap-2">
-          <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <ExclamationTriangleIcon className="h-5 w-5 text-danger flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm text-red-200 font-medium">{t('domains:liveCert.notReachable')}</p>
+            <p className="text-sm text-danger font-medium">{t('domains:liveCert.notReachable')}</p>
             <p className="text-xs text-content-secondary mt-1">
               {t('domains:liveCert.notReachableIntro')}{' '}
-              <code className="text-red-200">{data?.hostname || '(unknown)'}</code>.
+              <code className="text-danger">{data?.hostname || '(unknown)'}</code>.
               {' '}{t('domains:liveCert.notReachableCauses')}
             </p>
             {data?.error && (
@@ -62,9 +62,9 @@ export default function LiveCertPanel({ data, isLoading, onRefresh }: LiveCertPa
   const days = data.daysRemaining ?? 0;
   const tone = days > 14 ? 'green' : days > 0 ? 'amber' : 'red';
   const styles = {
-    green: 'bg-green-500/10 border-success-border text-green-200',
-    amber: 'bg-amber-500/10 border-warning-border text-amber-200',
-    red: 'bg-red-500/10 border-danger-border text-red-200',
+    green: 'bg-success-bg border-success-border text-success',
+    amber: 'bg-warning-bg border-warning-border text-warning',
+    red: 'bg-danger-bg border-danger-border text-danger',
   }[tone];
 
   return (

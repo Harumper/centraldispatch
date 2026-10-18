@@ -16,7 +16,7 @@ export interface TlsServiceView { service: Service; posture: ServicePosture; rec
 export interface DomainTls {
   domain: Domain;
   /** The served certificate (the domain's own check) and the inventory certificates covering it (CD-managed). */
-  cert: { tone: CertLockTone; status: Domain['certCheckStatus']; notAfter: string | null; managed: ManagedCertificate[] };
+  cert: { tone: CertLockTone; status: Domain['certCheckStatus']; notAfter: string | null; managed: ManagedCertificate[]; renewalFailing?: boolean };
   /** Axis A: where the public TLS ends (the wish, and the active point while a handover runs). */
   termination: { wish: TlsTermination; active: TlsTermination; handover: boolean };
   waf: { on: boolean; mode: WafMode | null; level: WafLevel | null };
@@ -42,11 +42,14 @@ export function domainTlsViews(
     const mine = postures.filter((p) => p.posture.entries.some((e) => e.domainId === domain.id));
     const heads = mine.flatMap((p) => p.posture.entries.filter((e) => e.domainId === domain.id && e.state).map((e) => e.state as PostureHead));
     const head = heads.length ? heads.reduce((w, h) => (rank(h) < rank(w) ? h : w)) : null;
+    const managed = certs.filter((c) => coversDomain(c, domain.name));
+    // C4: a covering certificate failing its renewal (or expired) in the inventory → the lock's « bad » tone (certLockTone's own rule)
+    const renewalFailing = managed.some((c) => c.state === 'FAILING' || c.state === 'EXPIRED');
     const wish = domain.tlsTermination ?? 'MASTER';
     const active = domain.tlsTerminationActive ?? wish;
     return {
       domain,
-      cert: { tone: certLockTone(domain.certificateType, domain.certCheckStatus), status: domain.certCheckStatus ?? null, notAfter: domain.certNotAfter ?? null, managed: certs.filter((c) => coversDomain(c, domain.name)) },
+      cert: { tone: certLockTone(domain.certificateType, domain.certCheckStatus, renewalFailing), status: domain.certCheckStatus ?? null, notAfter: domain.certNotAfter ?? null, managed, renewalFailing },
       termination: { wish, active, handover: wish !== active },
       waf: { on: !!domain.wafEnabled, mode: domain.wafEnabled ? domain.wafMode ?? null : null, level: domain.wafEnabled ? domain.wafLevel ?? null : null },
       backend: {

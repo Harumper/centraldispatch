@@ -49,7 +49,7 @@ export default function AcmeLogsPanel({ lines, error, isLoading, onRefresh }: Ac
             </button>
           </div>
           {error && (
-            <div className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded p-2">
+            <div className="text-xs text-warning bg-warning-bg border border-warning-border rounded p-2">
               {error}
             </div>
           )}

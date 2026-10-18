@@ -5,7 +5,7 @@
  * is still there (its own view). No write is ever called without a user action, none for the WAF nor axis B.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Certificates from './Certificates';
@@ -73,6 +73,25 @@ describe('TLS / SSL — level 1 (domain-first)', () => {
     fireEvent.click(screen.getByTestId('tls-view-domains'));
     fireEvent.click((await screen.findAllByTestId('tls-domain-row'))[0].querySelector('td:nth-child(2)')!);
     expect(await screen.findByTestId('tls-block-cert')).toBeInTheDocument();
+  });
+});
+
+describe('TLS / SSL — level 1, C4', () => {
+  it('a covering certificate failing its renewal → the domain\'s certificate « bad », said on its row; no domain at all → a compact line', async () => {
+    const saved = data.certs[0].state;
+    data.certs[0].state = 'FAILING';
+    try {
+      const { unmount } = renderAt('/certificates');
+      const shop = within((await screen.findAllByTestId('tls-domain-row')).find((r) => r.textContent?.includes('shop'))!);
+      await waitFor(() => expect(shop.getByTestId('tls-cert')).toHaveAttribute('data-tone', 'bad'));
+      expect(shop.getByTestId('tls-cert-renewal-failing')).toHaveTextContent('house.renewalFailing');
+      unmount();
+    } finally { data.certs[0].state = saved; }
+    const domains = data.domains.splice(0);
+    try {
+      renderAt('/certificates');
+      expect(await screen.findByTestId('tls-domains-empty')).toHaveTextContent('house.noDomains');
+    } finally { data.domains.push(...domains); }
   });
 });
 

@@ -263,6 +263,8 @@
       "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",
       "inventory": "Inventory certificates covering it",
       "acmeLogs": "ACME logs"
-    }
+    },
+    "renewalFailing": "renewal failing",
+    "noDomains": "No domain yet — create one from the Domains page."
   }
 }

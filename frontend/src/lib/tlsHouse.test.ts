@@ -36,6 +36,13 @@ describe('domainTlsViews', () => {
     expect(b.backend.services.map((s) => s.service.id)).toEqual(['s2']);
     expect(domainTlsViews([{ ...domains[0], id: 'z' }] as never, services as never, instances as never)[0].backend).toEqual({ head: null, services: [] });
   });
+  it('C4: a covering inventory certificate failing its renewal (or expired) → the « bad » tone, said', () => {
+    const failing = { ...(cert(['*.example.net']) as object), state: 'FAILING' } as never;
+    const [x] = domainTlsViews([domains[0]] as never, [], instances as never, [failing]);
+    expect([x.cert.tone, x.cert.renewalFailing]).toEqual(['bad', true]);
+    const [y] = domainTlsViews([domains[0]] as never, [], instances as never, [{ ...(cert(['*.example.net']) as object), state: 'VALID' } as never]);
+    expect([y.cert.tone, y.cert.renewalFailing]).toEqual(['ok', false]);
+  });
   it('wildcard coverage is one label deep; a certificate tied to the domain counts', () => {
     expect(coversDomain(cert(['*.example.net']), 'x.example.net')).toBe(true);
     expect(coversDomain(cert(['*.example.net']), 'x.y.example.net')).toBe(false);

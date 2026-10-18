@@ -11,10 +11,10 @@ export default function FailingBanner({ status, onShow }: { status: CertManagerS
   const failing = h?.failing ?? [];
   if (!failing.length) return null;
   return (
-    <div className="p-4 rounded-lg bg-red-500/10 border border-danger-border flex flex-wrap items-start gap-3" role="status" data-testid="failing-banner">
-      <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0" />
+    <div className="p-4 rounded-lg bg-danger-bg border border-danger-border flex flex-wrap items-start gap-3" role="status" data-testid="failing-banner">
+      <ExclamationTriangleIcon className="h-5 w-5 text-danger flex-shrink-0" />
       <div className="flex-1 min-w-0 space-y-1 text-sm">
-        <p className="text-red-200 font-medium">{t('failing.count', { count: failing.length })}</p>
+        <p className="text-danger font-medium">{t('failing.count', { count: failing.length })}</p>
         {failing[0]?.lastError && <p className="text-xs text-danger [overflow-wrap:anywhere]">{failing[0].names} — {failing[0].lastError}</p>}
         {failing[0]?.nextAttemptAt && <p className="text-xs text-content-muted">{t('detail.nextAttempt', { at: formatDateTime(failing[0].nextAttemptAt) })}</p>}
       </div>

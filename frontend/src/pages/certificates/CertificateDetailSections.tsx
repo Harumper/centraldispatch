@@ -9,9 +9,9 @@ export function FailurePanel({ cert }: { cert: CertificateDetail }) {
   const { t } = useTranslation('certificates');
   if (!cert.lastError && cert.renewFailures === 0) return null;
   return (
-    <div className="p-4 rounded-lg bg-red-500/10 border border-danger-border space-y-1" data-testid="cert-failure">
+    <div className="p-4 rounded-lg bg-danger-bg border border-danger-border space-y-1" data-testid="cert-failure">
       <p className="flex items-center gap-2 text-danger font-medium"><ExclamationTriangleIcon className="h-5 w-5" />{t('detail.failing', { count: cert.renewFailures })}</p>
-      {cert.lastError && <p className="text-sm text-red-200 [overflow-wrap:anywhere]">{cert.lastError}</p>}
+      {cert.lastError && <p className="text-sm text-danger [overflow-wrap:anywhere]">{cert.lastError}</p>}
       {cert.nextAttemptAt && <p className="text-xs text-content-muted">{t('detail.nextAttempt', { at: formatDateTime(cert.nextAttemptAt) })}</p>}
     </div>
   );
@@ -24,7 +24,7 @@ export function HistoryTable({ cert }: { cert: CertificateDetail }) {
     <ul className="space-y-1 text-sm" data-testid="cert-history">
       {cert.history.map((h) => (
         <li key={h.createdAt} className="flex flex-wrap gap-2">
-          <span className={h.ok ? 'text-green-400' : 'text-red-400'}>{h.ok ? t('detail.ok') : t('detail.failed')}</span>
+          <span className={h.ok ? 'text-success' : 'text-danger'}>{h.ok ? t('detail.ok') : t('detail.failed')}</span>
           <span className="text-content-muted">{formatDateTime(h.createdAt)}</span>
           {h.error && <span className="text-danger [overflow-wrap:anywhere]">{h.error}</span>}
         </li>
@@ -34,7 +34,7 @@ export function HistoryTable({ cert }: { cert: CertificateDetail }) {
 }
 
 function QuotaRow({ label, q }: { label: string; q: Quota }) {
-  return <li className="flex justify-between gap-4"><span className="text-content-secondary">{label}</span><span className={q.left === 0 ? 'text-red-400' : 'text-content-primary'}>{q.left} / {q.limit}</span></li>;
+  return <li className="flex justify-between gap-4"><span className="text-content-secondary">{label}</span><span className={q.left === 0 ? 'text-danger' : 'text-content-primary'}>{q.left} / {q.limit}</span></li>;
 }
 
 export function RateLimits({ cert }: { cert: CertificateDetail }) {

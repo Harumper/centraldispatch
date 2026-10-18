@@ -65,6 +65,7 @@ export default function TlsDomains() {
       </div>
       {isLoading && <p className="text-content-muted text-sm">{t('common:loading')}</p>}
       {isError && <p className="text-danger text-sm">{t('loadFailed')}</p>}
+      {!isLoading && !isError && views.length === 0 && <p className="text-content-muted text-sm" data-testid="tls-domains-empty">{t('house.noDomains')}</p>}
       {!isLoading && views.length > 0 && shown.length === 0 && <p className="text-content-muted text-sm">{t('searchEmpty')}</p>}
       {shown.length > 0 && (
         <div className="max-w-full overflow-x-auto bg-surface-secondary rounded-xl border border-border">
