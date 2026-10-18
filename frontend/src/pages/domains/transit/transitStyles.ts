@@ -1,17 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/** Vue transit TLS, lot T2 — how each segment state LOOKS (glyph + colours); the meaning lives in transitPath. */
+/** Vue transit TLS — how each segment state LOOKS (glyph, pill colours, the edge's stroke); the meaning lives in transitPath. */
 import type { SegmentState } from '../../../lib/transitPath';
 
 export const SEGMENT_STATES: readonly SegmentState[] = ['verified', 'unverified', 'unverifiable', 'clear', 'passthrough', 'tunnel'];
 
+/** Theme tokens (readable dark AND light); the tunnel's blue stays as it was (the hues decision is pending). */
 export const STATE_LOOK: Record<SegmentState, { glyph: string; cls: string }> = {
-  verified: { glyph: '🔒✔', cls: 'bg-green-500/15 text-success border-green-500/40' },
-  unverified: { glyph: '🔒⚠', cls: 'bg-amber-500/15 text-warning border-amber-500/50' },
-  unverifiable: { glyph: '🔒❓', cls: 'bg-orange-500/15 text-cat-orange border-orange-500/50' },
-  clear: { glyph: '🔓', cls: 'bg-red-500/15 text-danger border-red-500/40' },
-  passthrough: { glyph: '⇢', cls: 'bg-cyan-500/15 text-info border-cyan-500/40' },
+  verified: { glyph: '🔒✔', cls: 'bg-success-bg text-success border-success-border' },
+  unverified: { glyph: '🔒⚠', cls: 'bg-warning-bg text-warning border-warning-border' },
+  unverifiable: { glyph: '🔒❓', cls: 'bg-cat-orange-badge text-cat-orange border-cat-orange-border' },
+  clear: { glyph: '🔓', cls: 'bg-danger-bg text-danger border-danger-border' },
+  passthrough: { glyph: '⇢', cls: 'bg-info-bg text-info border-info-border' },
   tunnel: { glyph: '🛡', cls: 'bg-blue-500/15 text-cat-blue border-blue-500/40' },
 };
 
+/** The edge's colour IS the state (encrypted / verified or not); clear is also dashed (not by colour alone). */
+export const STATE_STROKE: Record<SegmentState, { stroke: string; dash?: string }> = {
+  verified: { stroke: 'var(--color-success)' },
+  unverified: { stroke: 'var(--color-warning)' },
+  unverifiable: { stroke: 'var(--color-cat-orange)' },
+  clear: { stroke: 'var(--color-danger)', dash: '6 4' },
+  passthrough: { stroke: 'var(--color-info)' },
+  tunnel: { stroke: 'var(--color-cat-blue)' },
+};
+
 /** A segment of the axis B hole: ringed so it shows at a glance. */
-export const GAP_CLS = 'ring-2 ring-offset-1 ring-offset-surface-secondary ring-amber-400';
+export const GAP_CLS = 'ring-2 ring-offset-1 ring-offset-surface-secondary ring-warning';

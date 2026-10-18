@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Vue transit TLS, lot T2 — the linear view renders what transitPath computes: one line per path, the six
- * states, the axis B hole ringed and counted, the edge certificate's real state, the handover, the edge cases.
+ * Vue transit TLS — the connected flow renders what transitPath computes (folded by transitGraph): the shared prefix
+ * once, the six states on the edges, the axis B hole ringed and counted, the edge certificate's real state, the
+ * handover, the edge cases. jsdom draws no full React Flow: TransitFlow is replaced by its REAL hop cards and pills.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ReactFlowProvider, type NodeProps } from 'reactflow';
 import TransitTlsSection from './TransitTlsSection';
+import TransitHopNode, { type HopData } from './TransitHopNode';
+import TransitSegmentPill from './TransitSegmentPill';
+import type { TransitGraph } from '../../../lib/transitGraph';
 import type { Domain } from '../../../types/models';
 
 const data = vi.hoisted(() => ({
@@ -19,6 +24,12 @@ vi.mock('../../../services/api', () => ({
   traefikApi: { getInstances: async () => ({ data: data.instances }) },
   certManagerApi: { getStatus: async () => data.status, inventory: async () => data.inventory },
 }));
+vi.mock('./TransitFlow', () => ({ default: ({ graph, showAgent }: { graph: TransitGraph; showAgent: boolean }) => (
+  <ReactFlowProvider><div data-testid="transit-flow">
+    {graph.nodes.map((n) => <TransitHopNode key={n.id} {...({ id: n.id, data: { node: n.node, showAgent } } as unknown as NodeProps<HopData>)} />)}
+    {graph.edges.map((e) => <TransitSegmentPill key={e.id} edge={e} />)}
+  </div></ReactFlowProvider>
+) }));
 vi.mock('../../../hooks/useFeatures', () => ({ useFeatures: () => data.features }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o?.count !== undefined ? `${k}:${o.count}` : k) }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
@@ -31,20 +42,21 @@ const renderIt = (d: Domain = domain()) => render(<QueryClientProvider client={n
 
 describe('TransitTlsSection', () => {
   beforeEach(() => { data.instances = [master, disp]; data.inventory = []; data.features = { ready: true, agent: false }; });
+  const flow = async () => screen.findByTestId('transit-flow');
 
-  it('one line per path; Master terminates: Internet ─🔒✔─ Master ─🔓─ WAF ─🔓─ Dispatcher ─🔓─ backend, the clear hops after termination ringed and counted', async () => {
-    data.services = [svc('a')];
+  it('ONE connected flow, the shared prefix drawn once: Internet ─🔒✔─ Master ─🔓─ WAF ─🔓─ Dispatcher ─🔓─ backends; the clear hops after termination ringed and counted', async () => {
+    data.services = [svc('a'), svc('b', { backends: [junction('10.0.0.6', 'http')] })];
     renderIt();
-    const row = (await screen.findAllByTestId('transit-row'))[0];
-    expect(within(row).getAllByTestId(/^transit-node-/).map((n) => n.dataset.testid)).toEqual(['transit-node-internet', 'transit-node-master', 'transit-node-waf', 'transit-node-dispatcher', 'transit-node-backend']);
-    expect(within(row).getByTestId('transit-node-master')).toHaveTextContent('transit.terminates · transit.owner.CD · transit.mode.DNS_WILDCARD · transit.custody.CENTRAL');
-    expect(within(row).getByTestId('transit-node-dispatcher')).toHaveTextContent('transit.crossed');
-    expect(within(row).getAllByTestId('transit-seg-clear').every((s) => s.dataset.gap === 'true')).toBe(true);
-    expect(within(row).getByTestId('transit-seg-verified').dataset.gap).toBeUndefined();
-    expect(screen.getByTestId('transit-gap-summary')).toHaveTextContent('transit.gaps:3');
+    const f = await flow();
+    expect(within(f).getAllByTestId(/^transit-node-/).map((n) => n.dataset.testid)).toEqual(['transit-node-internet', 'transit-node-master', 'transit-node-waf', 'transit-node-dispatcher', 'transit-node-backend', 'transit-node-backend']);
+    expect(within(f).getByTestId('transit-node-master')).toHaveTextContent('transit.terminates' + 'transit.owner.CD' + 'transit.mode.DNS_WILDCARD' + 'transit.custody.CENTRAL');
+    expect(within(f).getByTestId('transit-node-dispatcher')).toHaveTextContent('transit.crossed');
+    expect(within(f).getAllByTestId('transit-seg-verified')).toHaveLength(1); // Internet → Master, once for both services
+    expect(within(f).getAllByTestId('transit-seg-clear').every((x) => x.dataset.gap === 'true')).toBe(true);
+    expect(screen.getByTestId('transit-gap-summary')).toHaveTextContent('transit.gaps:6');
   });
 
-  it('the six states are each rendered where they occur; 🔒⚠ and 🔒❓ are ringed; a VPN backend reads « remote (VPN) »', async () => {
+  it('the six states are each drawn where they occur; 🔒⚠ and 🔒❓ are ringed; a VPN backend reads « remote (VPN) »; the WAF bypass said once', async () => {
     data.services = [
       svc('v', { backends: [junction('nas.example.net', 'https')] }),
       svc('u', { insecureSkipVerify: true, backends: [junction('nas.example.net', 'https')] }),
@@ -52,12 +64,12 @@ describe('TransitTlsSection', () => {
       svc('t', { backends: [junction('100.64.0.2', 'http', 'n1')] }),
     ];
     renderIt(domain({ tlsTerminationActive: 'DISPATCHER', tlsTermination: 'DISPATCHER' }));
-    await screen.findAllByTestId('transit-row');
-    for (const s of ['verified', 'unverified', 'unverifiable', 'passthrough', 'tunnel']) expect(screen.getAllByTestId(`transit-seg-${s}`).length).toBeGreaterThan(0);
+    await flow();
+    for (const st of ['verified', 'unverified', 'unverifiable', 'passthrough', 'tunnel']) expect(screen.getAllByTestId(`transit-seg-${st}`).length).toBeGreaterThan(0);
     expect(screen.getByTestId('transit-seg-unverified').dataset.gap).toBe('true');
     expect(screen.getByTestId('transit-seg-unverifiable').dataset.gap).toBe('true');
     expect(screen.getAllByTestId('transit-node-backend').some((n) => n.textContent?.includes('transit.location.vpn'))).toBe(true);
-    expect(screen.getAllByTestId('transit-waf-bypassed').length).toBe(4); // passthrough bypasses this Dispatcher's WAF
+    expect(screen.getAllByTestId('transit-waf-bypassed')).toHaveLength(1); // one banner naming the services
     expect(screen.getByTestId('transit-legend')).toHaveTextContent('transit.limit');
   });
 
@@ -71,12 +83,12 @@ describe('TransitTlsSection', () => {
     expect(within(edge).getByTestId('cert-state-badge')).toBeInTheDocument();
   });
 
-  it('edge cases: no backend (edge part, flagged), UDP (listed, not drawn), TCP on an internal Dispatcher (said), no instance (reason)', async () => {
+  it('edge cases: no backend (edge part drawn, listed), UDP and TCP on an internal Dispatcher (listed, not drawn), no instance (reason)', async () => {
     data.services = [svc('n', { backends: [] }), svc('udp', { routes: [{ domainId: 'dom', type: 'UDP' }] }), svc('tcp', { routes: [{ domainId: 'dom', type: 'TCP', tlsEnabled: true, serviceUrl: 'db:5432' }] })];
     const a = renderIt();
-    const rows = await screen.findAllByTestId('transit-row');
-    expect(rows.map((r) => within(r).queryByTestId('transit-unsupported')?.textContent)).toEqual(['transit.unsupported.noBackend', 'transit.unsupported.UDP', 'transit.unsupported.tcpNotExposed']);
-    expect(within(rows[0]).getAllByTestId(/^transit-node-/)).toHaveLength(4); // the edge part is still drawn
+    const listed = await screen.findAllByTestId('transit-listed-path');
+    expect(listed.map((r) => within(r).getByTestId('transit-unsupported').textContent)).toEqual(['transit.unsupported.noBackend', 'transit.unsupported.UDP', 'transit.unsupported.tcpNotExposed']);
+    expect(within(await flow()).getAllByTestId(/^transit-node-/)).toHaveLength(4); // the edge part is still drawn
     a.unmount();
     renderIt(domain({ traefikId: null }));
     expect(await screen.findByTestId('transit-reason')).toHaveTextContent('transit.reason.noInstance');
@@ -85,7 +97,7 @@ describe('TransitTlsSection', () => {
   it('the cert agent is mentioned only when the edition carries it (Pro) — never in the core', async () => {
     data.services = [svc('a')];
     renderIt();
-    await screen.findAllByTestId('transit-row');
+    await flow();
     expect(screen.queryByTestId('transit-agent')).toBeNull();
   });
 
@@ -94,12 +106,12 @@ describe('TransitTlsSection', () => {
     data.services = [svc('a', { backends: [withAgent, junction('10.0.0.5', 'http')] })];
     data.features = { ready: true, agent: true };
     const a = renderIt();
-    const rows = await screen.findAllByTestId('transit-row');
-    expect(rows.map((r) => !!r.querySelector('[data-testid="transit-agent"]'))).toEqual([true, false]);
+    const backends = within(await flow()).getAllByTestId('transit-node-backend');
+    expect(backends.map((r) => !!r.querySelector('[data-testid="transit-agent"]'))).toEqual([true, false]);
     a.unmount();
     data.features = { ready: true, agent: false };
     renderIt();
-    await screen.findAllByTestId('transit-row');
+    await flow();
     expect(screen.queryByTestId('transit-agent')).toBeNull();
   });
 });

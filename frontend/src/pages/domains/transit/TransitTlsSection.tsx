@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Vue transit TLS, lot T2 — in the TLS home's Transit tab of a domain (maison TLS; was the domain's Certificate tab): one line per path (service × backend) from the
- * Internet to the backend, each segment typed (lib/transitPath — the view holds no rule of its own). It
- * shows the RESULT of the generated config today (V-maintenant); the axis B hole is ringed so it can be
- * prioritised. Reads the existing queries only — nothing is probed, nothing is written.
+ * Vue transit TLS — in the TLS home's Transit tab of a domain: ONE connected flow from the Internet to the backends
+ * (TransitFlow, React Flow read only), the shared prefix drawn once then a fan-out, each segment an edge coloured by
+ * its state with its padlock (lib/transitPath computes every state — the view holds no rule of its own; lib/
+ * transitGraph only folds the paths into a tree). It shows the RESULT of the generated config today; the axis B hole
+ * is ringed. Reads the existing queries only — nothing is probed, nothing is written.
  */
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -11,10 +12,11 @@ import { useTranslation } from 'react-i18next';
 import { ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import { serviceApi, traefikApi, certManagerApi } from '../../../services/api';
 import { axisBGaps, transitPath } from '../../../lib/transitPath';
+import { transitGraph } from '../../../lib/transitGraph';
 import type { Domain, Service, TraefikInstance } from '../../../types/models';
 import { StateBadge } from '../../certificates/certBadges';
 import { useFeatures } from '../../../hooks/useFeatures';
-import TransitRow from './TransitRow';
+import TransitFlow from './TransitFlow';
 import TransitLegend from './TransitLegend';
 
 export default function TransitTlsSection({ domain }: { domain: Domain }) {
@@ -34,6 +36,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
     : undefined;
   const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null, agentBackendIds });
   const gapCount = result?.paths.reduce((n, p) => n + axisBGaps(p).length, 0) ?? 0;
+  const graph = result ? transitGraph(result) : null;
   const edgeCert = inventory.data?.find((c) => c.cran.domain?.id === domain.id && c.owner.kind === 'CD') ?? inventory.data?.find((c) => c.cran.domain?.id === domain.id);
 
   return (
@@ -63,7 +66,18 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
           </div>
           {result.reason && <p className="text-sm text-content-muted" data-testid="transit-reason">{t(`transit.reason.${result.reason}`)}</p>}
           {!result.reason && result.paths.length === 0 && <p className="text-sm text-content-muted" data-testid="transit-empty">{t('transit.empty')}</p>}
-          {result.paths.length > 0 && <ul className="space-y-3">{result.paths.map((p, i) => <TransitRow key={`${p.serviceId}-${i}`} path={p} />)}</ul>}
+          {graph && graph.nodes.length > 0 && <TransitFlow graph={graph} showAgent={!!features.agent} />}
+          {graph && graph.wafBypassed.length > 0 && <p className="text-xs text-warning" data-testid="transit-waf-bypassed">{t('transit.wafBypassedFor', { services: graph.wafBypassed.join(', ') })}</p>}
+          {graph && graph.listed.length > 0 && (
+            <ul className="space-y-1 text-xs" data-testid="transit-listed">
+              {graph.listed.map((p, i) => (
+                <li key={`${p.serviceId}-${i}`} className="flex flex-wrap gap-1.5" data-testid="transit-listed-path">
+                  <span className="text-content-primary">{p.serviceName}</span><span className="text-content-muted">· {p.routeType}</span>
+                  <span className={p.unsupported === 'noBackend' ? 'text-warning' : 'text-content-muted'} data-testid="transit-unsupported">{t(`transit.unsupported.${p.unsupported}`)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <TransitLegend />
         </>
       )}
