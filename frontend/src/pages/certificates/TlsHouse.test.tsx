@@ -30,6 +30,7 @@ vi.mock('../../services/api', () => ({
   traefikApi: { getInstances: async () => ({ data: data.instances }) },
   settingsApi: { getSettings: async () => ({ data: { backendProbeFreshDays: 7 } }), getAcmeStatus: async () => ({ data: {} }) },
   certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }) },
+  certificateApi: { getLiveCertificate: async () => ({ data: { ok: true } }), getAcmeLogs: async () => ({ data: { lines: [] } }) },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
@@ -79,7 +80,6 @@ describe('TLS / SSL — level 2 (a domain, read only)', () => {
   it('the four blocks, each « manage » link to the surface that manages it today — nothing written from here', async () => {
     renderAt('/certificates/domain/d1');
     for (const b of ['cert', 'termination', 'waf', 'backend']) expect(await screen.findByTestId(`tls-block-${b}`)).toBeInTheDocument();
-    expect(screen.getByTestId('tls-manage-cert')).toHaveAttribute('href', '/domains/d1?tab=certificate');
     expect(within(screen.getByTestId('tls-managed-certs')).getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
     expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
     const svc = within(screen.getByTestId('tls-service'));

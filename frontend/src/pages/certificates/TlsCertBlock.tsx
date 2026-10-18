@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Maison TLS C2 — a domain's certificates, ACTIONABLE through the existing routes: the served certificate re-checked
+ * live (LiveCertPanel, GET /certificates/domain/:id/live — the domain tab's panel), each inventory certificate that
+ * covers it with « Renew » (RenewButton: the RENEW job, POST /cert-manager/jobs — the inventory's action, its guards
+ * and blocked reasons) and its detail, the ACME logs folded (GET …/acme-logs). No issuance of a free name set from
+ * here: that route was removed on purpose (the socle issues the missing sets itself).
+ */
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { certificateApi } from '../../services/api';
+import { certManagerApi } from '../../services/certManagerApi';
+import LiveCertPanel, { type LiveCertInfo } from '../domains/LiveCertPanel';
+import AcmeLogsPanel from '../domains/AcmeLogsPanel';
+import { ExpiryBadge, StateBadge } from './certBadges';
+import RenewButton from './RenewButton';
+import type { DomainTls } from '../../lib/tlsHouse';
+
+type AcmeLogs = { lines: Array<{ type: string; message: string }>; error?: string };
+
+export default function TlsCertBlock({ v }: { v: DomainTls }) {
+  const { t } = useTranslation('certificates');
+  const d = v.domain;
+  const le = d.certificateType === 'LETSENCRYPT';
+  // Same query keys as the domain's Certificate tab: one cache, one refresh.
+  const live = useQuery<LiveCertInfo>({ queryKey: ['domain-live-cert', d.id], queryFn: () => certificateApi.getLiveCertificate(d.id).then((r: { data: LiveCertInfo }) => r.data), enabled: le, staleTime: 60_000, retry: false });
+  const logs = useQuery<AcmeLogs>({ queryKey: ['domain-acme-logs', d.id], queryFn: () => certificateApi.getAcmeLogs(d.id).then((r: { data: AcmeLogs }) => r.data), enabled: false, retry: false });
+  const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, enabled: v.cert.managed.length > 0, retry: false });
+
+  if (!le) return <p className="text-xs text-content-secondary" data-testid="tls-no-tls">{t('house.cert.none')}</p>;
+  return (
+    <div className="space-y-3" data-testid="tls-cert-block">
+      <LiveCertPanel data={live.data} isLoading={live.isLoading} onRefresh={() => live.refetch()} />
+      <div className="space-y-1.5">
+        <h4 className="text-xs font-semibold text-content-muted uppercase tracking-wide">{t('house.cert.inventory')}</h4>
+        {v.cert.managed.length > 0 ? (
+          <ul className="divide-y divide-border/50" data-testid="tls-managed-certs">
+            {v.cert.managed.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm" data-testid="tls-managed-cert">
+                <Link to={`/certificates/${c.id}`} className="text-link hover:text-link-hover [overflow-wrap:anywhere] flex-1 min-w-[10rem]">{c.names.join(', ')}</Link>
+                <ExpiryBadge cert={c} /><StateBadge state={c.state} />
+                <RenewButton cert={c} status={status.data} compact />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-xs text-content-muted">{t('house.noManaged')}</p>}
+      </div>
+      <details className="text-xs" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !logs.data) void logs.refetch(); }}>
+        <summary className="cursor-pointer text-link hover:text-link-hover">{t('house.cert.acmeLogs')}</summary>
+        <div className="mt-2">
+          <AcmeLogsPanel lines={logs.data?.lines ?? []} error={logs.data?.error} isLoading={logs.isFetching} onRefresh={() => logs.refetch()} />
+        </div>
+      </details>
+    </div>
+  );
+}

@@ -9,8 +9,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import type { DomainTls } from '../../lib/tlsHouse';
-import { ExpiryBadge, StateBadge } from './certBadges';
-import { CertPill } from './tlsLook';
+import TlsCertBlock from './TlsCertBlock';
 import TlsAxisA from './TlsAxisA';
 import DomainWafTab from '../domains/DomainWafTab';
 import PostureBadge from '../services/PostureBadge';
@@ -31,24 +30,10 @@ function Block({ id, title, manage, children }: { id: string; title: string; man
 export default function TlsDomainBlocks({ v }: { v: DomainTls }) {
   const { t } = useTranslation(['certificates', 'domains']);
   const d = v.domain;
-  const toCertTab = `/domains/${d.id}?tab=certificate`;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Block id="cert" title={t('house.block.cert')} manage={{ to: toCertTab, label: t('house.manageDomainCert') }}>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-          <span>{t('house.served')}</span><CertPill v={v} />
-          {d.certIssuer && <span>{t('house.issuer', { issuer: d.certIssuer })}</span>}
-        </div>
-        {v.cert.managed.length > 0 ? (
-          <ul className="space-y-1.5" data-testid="tls-managed-certs">
-            {v.cert.managed.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <Link to={`/certificates/${c.id}`} className="text-link hover:text-link-hover [overflow-wrap:anywhere]">{c.names.join(', ')}</Link>
-                <ExpiryBadge cert={c} /><StateBadge state={c.state} />
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-xs text-content-muted">{t('house.noManaged')}</p>}
+      <Block id="cert" title={t('house.block.cert')}>
+        <TlsCertBlock v={v} />
       </Block>
 
       <Block id="termination" title={t('house.block.termination')}>

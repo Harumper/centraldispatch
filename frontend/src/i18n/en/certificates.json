@@ -249,9 +249,6 @@
       "termination": "Axis A — certificate and termination",
       "backend": "Axis B — backend posture"
     },
-    "manageDomainCert": "Manage (domain's Certificate tab)",
-    "served": "Served:",
-    "issuer": "issuer {{issuer}}",
     "noManaged": "No CentralDispatch inventory certificate covers this domain (it may be issued by Traefik ACME).",
     "handover": "Handover running: TLS still ends on {{from}}, the target is {{to}}.",
     "noServices": "No service routed on this domain.",
@@ -260,6 +257,11 @@
       "which": "Which certificate",
       "where": "Where TLS ends",
       "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master."
+    },
+    "cert": {
+      "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",
+      "inventory": "Inventory certificates covering it",
+      "acmeLogs": "ACME logs"
     }
   }
 }
