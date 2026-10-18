@@ -218,7 +218,8 @@
     "views": "Vues TLS / SSL",
     "view": {
       "domains": "Par domaine",
-      "certificates": "Certificats"
+      "certificates": "Certificats",
+      "settings": "Réglages"
     },
     "search": "Rechercher un domaine…",
     "col": {

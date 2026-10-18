@@ -38,10 +38,11 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByTestId('cran-handover')).toBeNull();
   });
 
-  it('settings refonte lot 3: « Configure » leads to Settings → Certificates', async () => {
+  it('maison TLS C3: the certificates\' configuration is the page\'s own « Settings » view (no detour to Settings any more)', async () => {
     api.inventory.mockResolvedValue([]);
     renderIt();
-    expect(screen.getByTestId('cert-configure-link')).toHaveAttribute('href', '/settings/certificates');
+    expect(screen.queryByTestId('cert-configure-link')).toBeNull();
+    expect(screen.getByTestId('tls-view-settings')).toBeInTheDocument();
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
   });
   it('shell of the list pages: icon tile + title; the name search filters client-side (no new API call); the table is bounded in its own scroller', async () => {
@@ -106,12 +107,12 @@ describe('Certificates (lot UI-1)', () => {
     await userEvent.selectOptions(screen.getByLabelText('State'), 'EXPIRING');
     await waitFor(() => expect(screen.getByTestId('cert-counters')).toHaveTextContent('filtered list'));
   });
-  it('lot 3 — no global action left on the page: information + search + filters, « Configure » kept', async () => {
+  it('lot 3 — no global action left on the page: information + search + filters (the configuration: the « Settings » view)', async () => {
     api.inventory.mockResolvedValue([]);
     renderIt();
     await screen.findByTestId('cert-inventory-empty');
     expect(screen.queryByRole('group', { name: 'Actions' })).toBeNull();
-    expect(screen.getByTestId('cert-configure-link')).toBeInTheDocument();
+    expect(screen.getByTestId('tls-view-settings')).toBeInTheDocument();
     expect(screen.getByTestId('cert-search')).toBeInTheDocument();
     for (const l of ['State', 'Expiry', 'TLS termination', 'Owner', 'Sort']) expect(screen.getByLabelText(l)).toBeInTheDocument(); // no filter removed
   });

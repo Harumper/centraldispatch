@@ -38,7 +38,6 @@ const LINKS: { from: string; link: string; to: string; section: string; sub?: st
   { from: './setup/StepDone.tsx', link: '/settings?tab=data', to: '/settings/data/import-export', section: 'data', sub: 'import-export' },
   { from: '../ee/vpn/RemoteBackendWizard.tsx', link: '/settings?tab=vpn', to: '/settings/vpn', section: 'vpn', ee: true },
   { from: './canvas/CertManagerPopover.tsx', link: '/settings?tab=certificates', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' },
-  { from: './certificates/Certificates.tsx', link: '"/settings/certificates"', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' },
   { from: './containers/InstanceAcmeCard.tsx', link: '"/settings/certificates/emission"', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' }, // T4
   { from: './domains/wizard/StepChallenge.tsx', link: '"/settings"', to: '/settings/system/overview', section: 'system', sub: 'overview' },
   { from: '../components/Layout.tsx', link: "'/settings'", to: '/settings/system/overview', section: 'system', sub: 'overview' },
