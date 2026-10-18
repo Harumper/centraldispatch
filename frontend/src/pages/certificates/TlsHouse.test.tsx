@@ -95,19 +95,32 @@ describe('TLS / SSL — level 1, C4', () => {
   });
 });
 
-describe('TLS / SSL — level 2 (a domain, read only)', () => {
-  it('the four blocks, each « manage » link to the surface that manages it today — nothing written from here', async () => {
+describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
+  it('a tabbed detail page like the domain / container ones: Certificates (default) · Termination · WAF · Backends — each tab its unchanged block; nothing written', async () => {
     renderAt('/certificates/domain/d1');
-    for (const b of ['cert', 'termination', 'waf', 'backend']) expect(await screen.findByTestId(`tls-block-${b}`)).toBeInTheDocument();
+    expect(await screen.findByTestId('tls-block-cert')).toBeInTheDocument(); // default tab
+    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['house.tab.certificates', 'house.tab.termination', 'house.tab.waf', 'house.tab.backends']);
+    expect(screen.getByTestId('tls-open-domain')).toHaveAttribute('href', '/domains/d1');
     expect(within(screen.getByTestId('tls-managed-certs')).getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
+    const open = (k: string) => fireEvent.click(screen.getByRole('tab', { name: new RegExp(`house.tab.${k}`) }));
+    open('termination');
+    expect(within(screen.getByTestId('tls-block-termination')).getByTestId('tls-axis-a')).toBeInTheDocument(); // axis A editable (C1)
+    expect(screen.queryByTestId('tls-block-cert')).toBeNull(); // one panel at a time
+    open('waf');
     expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
+    for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-waf')).queryAllByRole(role)).toHaveLength(0);
+    open('backends');
     const svc = within(screen.getByTestId('tls-service'));
     expect(svc.getByRole('link', { name: 'web' })).toHaveAttribute('href', '/services/s1?tab=backends');
     expect(svc.getByTestId('posture-badge')).toHaveAttribute('data-posture', 'verified');
-    // C1: axis A is editable here; the WAF and axis B blocks only show (no control, no write)
-    for (const b of ['waf', 'backend']) for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId(`tls-block-${b}`)).queryAllByRole(role)).toHaveLength(0);
-    expect(within(screen.getByTestId('tls-block-termination')).getByTestId('tls-axis-a')).toBeInTheDocument();
+    for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-backend')).queryAllByRole(role)).toHaveLength(0);
     noWrite(); // nothing written without a user action
+  });
+
+  it('?tab= deep-links to a tab (e.g. Termination)', async () => {
+    renderAt('/certificates/domain/d1?tab=termination');
+    expect(await screen.findByTestId('tls-axis-a')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /house.tab.termination/ })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('an unknown domain → not found, with the way back', async () => {

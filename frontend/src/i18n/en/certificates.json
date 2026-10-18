@@ -245,11 +245,6 @@
     "recos_other": "{{count}} recs.",
     "back": "TLS / SSL",
     "detailSubtitle": "The domain's whole TLS story, read only — each block links to where it is managed.",
-    "block": {
-      "cert": "Certificates",
-      "termination": "Axis A — certificate and termination",
-      "backend": "Axis B — backend posture"
-    },
     "noManaged": "No CentralDispatch inventory certificate covers this domain (it may be issued by Traefik ACME).",
     "handover": "Handover running: TLS still ends on {{from}}, the target is {{to}}.",
     "noServices": "No service routed on this domain.",
@@ -266,6 +261,13 @@
       "autoIssuance": "No certificate served yet: issuance is automatic, missing certificates are issued within about 15 min. Nothing to do here; re-check afterwards."
     },
     "renewalFailing": "renewal failing",
-    "noDomains": "No domain yet — create one from the Domains page."
+    "noDomains": "No domain yet — create one from the Domains page.",
+    "tab": {
+      "certificates": "Certificates",
+      "termination": "Termination",
+      "waf": "WAF",
+      "backends": "Backends"
+    },
+    "openDomain": "Open the domain"
   }
 }

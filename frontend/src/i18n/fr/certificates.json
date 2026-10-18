@@ -245,11 +245,6 @@
     "recos_other": "{{count}} recos.",
     "back": "TLS / SSL",
     "detailSubtitle": "Toute l'histoire TLS du domaine, en consultation — chaque bloc renvoie là où il se gère.",
-    "block": {
-      "cert": "Certificats",
-      "termination": "Axe A — certificat et terminaison",
-      "backend": "Axe B — posture des backends"
-    },
     "noManaged": "Aucun certificat de l'inventaire CentralDispatch ne couvre ce domaine (il peut être émis par Traefik ACME).",
     "handover": "Bascule en cours : le TLS termine encore sur {{from}}, la cible est {{to}}.",
     "noServices": "Aucun service routé sur ce domaine.",
@@ -266,6 +261,13 @@
       "autoIssuance": "Aucun certificat servi pour l'instant : l'émission est automatique, les certificats manquants sont émis en environ 15 min. Rien à faire ici ; revérifiez ensuite."
     },
     "renewalFailing": "renouvellement en échec",
-    "noDomains": "Aucun domaine pour l'instant — créez-en un depuis la page Domaines."
+    "noDomains": "Aucun domaine pour l'instant — créez-en un depuis la page Domaines.",
+    "tab": {
+      "certificates": "Certificats",
+      "termination": "Terminaison",
+      "waf": "WAF",
+      "backends": "Backends"
+    },
+    "openDomain": "Ouvrir le domaine"
   }
 }
