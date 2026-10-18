@@ -246,16 +246,20 @@
     "detailSubtitle": "The domain's whole TLS story, read only — each block links to where it is managed.",
     "block": {
       "cert": "Certificates",
-      "termination": "Axis A — termination",
+      "termination": "Axis A — certificate and termination",
       "backend": "Axis B — backend posture"
     },
     "manageDomainCert": "Manage (domain's Certificate tab)",
-    "manageTermination": "Manage the termination",
     "served": "Served:",
     "issuer": "issuer {{issuer}}",
     "noManaged": "No CentralDispatch inventory certificate covers this domain (it may be issued by Traefik ACME).",
     "handover": "Handover running: TLS still ends on {{from}}, the target is {{to}}.",
     "noServices": "No service routed on this domain.",
-    "backendHelp": "The service link opens its Backends tab: probe, strict verification and recommendations."
+    "backendHelp": "The service link opens its Backends tab: probe, strict verification and recommendations.",
+    "axisA": {
+      "which": "Which certificate",
+      "where": "Where TLS ends",
+      "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master."
+    }
   }
 }

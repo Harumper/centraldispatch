@@ -246,16 +246,20 @@
     "detailSubtitle": "Toute l'histoire TLS du domaine, en consultation — chaque bloc renvoie là où il se gère.",
     "block": {
       "cert": "Certificats",
-      "termination": "Axe A — terminaison",
+      "termination": "Axe A — certificat et terminaison",
       "backend": "Axe B — posture des backends"
     },
     "manageDomainCert": "Gérer (onglet Certificat du domaine)",
-    "manageTermination": "Gérer la terminaison",
     "served": "Servi :",
     "issuer": "émetteur {{issuer}}",
     "noManaged": "Aucun certificat de l'inventaire CentralDispatch ne couvre ce domaine (il peut être émis par Traefik ACME).",
     "handover": "Bascule en cours : le TLS termine encore sur {{from}}, la cible est {{to}}.",
     "noServices": "Aucun service routé sur ce domaine.",
-    "backendHelp": "Le lien du service ouvre son onglet Backends : sonde, vérification stricte et recommandations."
+    "backendHelp": "Le lien du service ouvre son onglet Backends : sonde, vérification stricte et recommandations.",
+    "axisA": {
+      "which": "Quel certificat",
+      "where": "Où le TLS termine",
+      "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master."
+    }
   }
 }

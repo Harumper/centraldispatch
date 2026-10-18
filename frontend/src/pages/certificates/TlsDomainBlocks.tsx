@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Maison TLS, level 2 — the four READ-ONLY blocks of a domain's TLS story, each with a « manage » link to the
- * surface that manages it today (nothing is edited here): its certificates, axis A (termination), the WAF
- * (DomainWafTab, reused as is), axis B (its services and their posture — briques 1/5).
+ * Maison TLS, level 2 — the four blocks of a domain's TLS story. The TLS home OWNS (edits, through the existing
+ * routes) its certificates and axis A — which certificate, where TLS ends (TlsAxisA); it only SHOWS, with a link to
+ * the page that manages them, the WAF (DomainWafTab, reused as is) and axis B (its services' posture, briques 1/5).
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import type { DomainTls } from '../../lib/tlsHouse';
 import { ExpiryBadge, StateBadge } from './certBadges';
-import { CertPill, TerminationPill } from './tlsLook';
+import { CertPill } from './tlsLook';
+import TlsAxisA from './TlsAxisA';
 import DomainWafTab from '../domains/DomainWafTab';
 import PostureBadge from '../services/PostureBadge';
 import PostureRecoChip from '../services/PostureRecoChip';
@@ -50,11 +51,8 @@ export default function TlsDomainBlocks({ v }: { v: DomainTls }) {
         ) : <p className="text-xs text-content-muted">{t('house.noManaged')}</p>}
       </Block>
 
-      <Block id="termination" title={t('house.block.termination')} manage={{ to: toCertTab, label: t('house.manageTermination') }}>
-        <div className="flex flex-wrap items-center gap-2 text-sm"><TerminationPill v={v} /></div>
-        <p className="text-xs text-content-secondary">{t(`domains:termination.${v.termination.active}Desc`)}</p>
-        {v.termination.handover && <p className="text-xs text-warning">{t('house.handover', { from: t(`house.termination.${v.termination.active}`), to: t(`house.termination.${v.termination.wish}`) })}</p>}
-        {v.termination.active === 'DISPATCHER' && d.dispatcherCustody && <p className="text-xs text-content-muted">{t('domains:termination.custody')} : {t(`domains:termination.${d.dispatcherCustody}`)}</p>}
+      <Block id="termination" title={t('house.block.termination')}>
+        <TlsAxisA v={v} />
       </Block>
 
       <section className="bg-surface-secondary rounded-xl border border-border p-5 min-w-0" data-testid="tls-block-waf">

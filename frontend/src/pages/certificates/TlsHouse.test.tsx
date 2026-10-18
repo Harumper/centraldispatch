@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Maison TLS (skeleton) — the TLS / SSL page is domain-first: level 1 lists each domain's TLS story, level 2
- * aggregates it in four READ-ONLY blocks whose « manage » links lead to the existing surfaces; the inventory is
- * still there (its own view). Purely an aggregation: no write API is ever called.
+ * aggregates it in four blocks (certificates and axis A owned here, WAF and axis B shown with a link); the inventory
+ * is still there (its own view). No write is ever called without a user action, none for the WAF nor axis B.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -23,10 +23,12 @@ const data = vi.hoisted(() => ({
 }));
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }), renew: writes.renew } }));
 vi.mock('../../services/api', () => ({
-  domainApi: { getDomains: async () => ({ data: data.domains }), getWaf: async (id: string) => ({ data: { ...data.domains.find((d) => d.id === id), wafExclusions: [], traefik: { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm' } } }), setWaf: writes.setWaf, updateDomain: writes.updateDomain },
+  routeApi: { getRoutes: async () => ({ data: [] }) },
+  ovhApi: { getCredentials: async () => ({ data: [] }) },
+  domainApi: { analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }), syncWildcards: vi.fn(), checkDelegation: vi.fn(), getDomains: async () => ({ data: data.domains }), getWaf: async (id: string) => ({ data: { ...data.domains.find((d) => d.id === id), wafExclusions: [], traefik: { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm' } } }), setWaf: writes.setWaf, updateDomain: writes.updateDomain },
   serviceApi: { getServices: async () => ({ data: data.services }), setTlsVerification: writes.setTlsVerification },
   traefikApi: { getInstances: async () => ({ data: data.instances }) },
-  settingsApi: { getSettings: async () => ({ data: { backendProbeFreshDays: 7 } }) },
+  settingsApi: { getSettings: async () => ({ data: { backendProbeFreshDays: 7 } }), getAcmeStatus: async () => ({ data: {} }) },
   certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }) },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
@@ -78,15 +80,15 @@ describe('TLS / SSL — level 2 (a domain, read only)', () => {
     renderAt('/certificates/domain/d1');
     for (const b of ['cert', 'termination', 'waf', 'backend']) expect(await screen.findByTestId(`tls-block-${b}`)).toBeInTheDocument();
     expect(screen.getByTestId('tls-manage-cert')).toHaveAttribute('href', '/domains/d1?tab=certificate');
-    expect(screen.getByTestId('tls-manage-termination')).toHaveAttribute('href', '/domains/d1?tab=certificate');
     expect(within(screen.getByTestId('tls-managed-certs')).getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
     expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
     const svc = within(screen.getByTestId('tls-service'));
     expect(svc.getByRole('link', { name: 'web' })).toHaveAttribute('href', '/services/s1?tab=backends');
     expect(svc.getByTestId('posture-badge')).toHaveAttribute('data-posture', 'verified');
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
-    noWrite();
+    // C1: axis A is editable here; the WAF and axis B blocks only show (no control, no write)
+    for (const b of ['waf', 'backend']) for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId(`tls-block-${b}`)).queryAllByRole(role)).toHaveLength(0);
+    expect(within(screen.getByTestId('tls-block-termination')).getByTestId('tls-axis-a')).toBeInTheDocument();
+    noWrite(); // nothing written without a user action
   });
 
   it('an unknown domain → not found, with the way back', async () => {

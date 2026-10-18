@@ -17,7 +17,8 @@ import { useAuthStore } from '../../stores/authStore';
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
 const sectionTitle = 'text-sm font-semibold text-neutral uppercase tracking-wider';
 
-export default function TerminationSection({ domain }: { domain: Domain }) {
+/** `embedded`: inside another card (the TLS home's axis A block) — no own title nor separator. */
+export default function TerminationSection({ domain, embedded = false }: { domain: Domain; embedded?: boolean }) {
   const { t } = useTranslation(['domains']);
   const queryClient = useQueryClient();
   const isAdmin = useAuthStore((s) => s.isAdmin()); // lot C3 (decision 1): termination and custody are admin decisions
@@ -35,6 +36,7 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
       toast.success(t('domains:termination.saved'));
       if (res.data.terminationWarning) toast(res.data.terminationWarning, { icon: '⚠️', duration: 10_000 });
       queryClient.invalidateQueries({ queryKey: ['domain', domain.id] });
+      queryClient.invalidateQueries({ queryKey: ['domains'] }); // the TLS home and the lists read the list
     },
     onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:termination.saveFailed'))),
   });
@@ -43,12 +45,12 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
   const dirty = termination !== (domain.tlsTermination ?? 'MASTER') || (termination === 'DISPATCHER' && custody !== (domain.dispatcherCustody ?? 'ISOLATED'));
 
   return (
-    <section className="border-b border-border pb-6" data-testid="termination-section">
-      <h4 className={sectionTitle}>{t('domains:termination.title')}</h4>
+    <section className={embedded ? '' : 'border-b border-border pb-6'} data-testid="termination-section">
+      {!embedded && <h4 className={sectionTitle}>{t('domains:termination.title')}</h4>}
       {instance.wafEnabled ? (
-        <p className="mt-3 text-sm text-content-secondary" data-testid="termination-waf">{t('domains:termination.wafBlocked')}</p>
+        <p className={`${embedded ? '' : 'mt-3 '}text-sm text-content-secondary`} data-testid="termination-waf">{t('domains:termination.wafBlocked')}</p>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className={`${embedded ? '' : 'mt-4 '}space-y-4`}>
           <div>
             <label className="block text-sm text-content-secondary mb-1" htmlFor="tls-termination">{t('domains:termination.label')}</label>
             <select id="tls-termination" value={termination} disabled={!isAdmin} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
@@ -67,7 +69,7 @@ export default function TerminationSection({ domain }: { domain: Domain }) {
               <p className="text-xs text-content-muted mt-1">{t(`domains:termination.${custody}Desc`)}</p>
             </div>
           )}
-          {dirty && <p className="text-xs text-yellow-300">{t('domains:termination.recreateHint', { name: instance.name })}</p>}
+          {dirty && <p className="text-xs text-warning">{t('domains:termination.recreateHint', { name: instance.name })}</p>}
           {!isAdmin && <p className="text-xs text-content-secondary" data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
           {isAdmin && <div className="flex justify-end">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}
