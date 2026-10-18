@@ -262,7 +262,8 @@
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
       "inventory": "Certificats de l'inventaire qui le couvrent",
-      "acmeLogs": "Journaux ACME"
+      "acmeLogs": "Journaux ACME",
+      "autoIssuance": "Aucun certificat servi pour l'instant : l'émission est automatique, les certificats manquants sont émis en environ 15 min. Rien à faire ici ; revérifiez ensuite."
     },
     "renewalFailing": "renouvellement en échec",
     "noDomains": "Aucun domaine pour l'instant — créez-en un depuis la page Domaines."

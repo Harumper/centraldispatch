@@ -4,7 +4,8 @@
  * live (LiveCertPanel, GET /certificates/domain/:id/live — the domain tab's panel), each inventory certificate that
  * covers it with « Renew » (RenewButton: the RENEW job, POST /cert-manager/jobs — the inventory's action, its guards
  * and blocked reasons) and its detail, the ACME logs folded (GET …/acme-logs). No issuance of a free name set from
- * here: that route was removed on purpose (the socle issues the missing sets itself).
+ * here: that route was removed on purpose (the socle issues the missing sets itself) — a domain with no certificate
+ * served says the issuance is automatic.
  */
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -29,8 +30,12 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
   const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, enabled: v.cert.managed.length > 0, retry: false });
 
   if (!le) return <p className="text-xs text-content-secondary" data-testid="tls-no-tls">{t('house.cert.none')}</p>;
+  // D3: no certificate served yet (Traefik's default one, or never checked and none in the inventory) — issuance is
+  // automatic (the socle issues the missing sets itself, about every 15 min): said, never a void, never an « issue » button.
+  const notServed = d.certCheckStatus === 'DEFAULT_CERT' || (!d.certCheckStatus && v.cert.managed.length === 0);
   return (
     <div className="space-y-3" data-testid="tls-cert-block">
+      {notServed && <p className="rounded-lg border border-info-border bg-info-bg px-3 py-2 text-xs text-info" data-testid="tls-auto-issuance">{t('house.cert.autoIssuance')}</p>}
       <LiveCertPanel data={live.data} isLoading={live.isLoading} onRefresh={() => live.refetch()} />
       <div className="space-y-1.5">
         <h4 className="text-xs font-semibold text-content-muted uppercase tracking-wide">{t('house.cert.inventory')}</h4>

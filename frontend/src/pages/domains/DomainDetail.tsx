@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { domainApi, traefikApi, dynhostApi, routeApi } from '../../services/api';
-import type { AxiosError } from 'axios';
 import { useConfirm } from '../../hooks/useConfirm';
 import { getApiErrorMessage } from '../../lib/apiError';
 import GeneralTab from './GeneralTab';
@@ -46,11 +45,6 @@ const TAB_KEYS: Array<{ key: TabKey; Icon: React.ComponentType<{ className?: str
   { key: 'advanced', Icon: ExclamationTriangleIcon },
 ];
 
-interface WildcardAnalysis {
-  missingWildcards?: { wildcard: string; subdomains: string[] }[];
-  routesAnalyzed: number;
-  currentWildcards?: string[];
-}
 
 export default function DomainDetail() {
   const { t } = useTranslation(['domains', 'common']);
@@ -64,8 +58,6 @@ export default function DomainDetail() {
   const [activeTab, setActiveTab] = useState<TabKey>(TAB_KEYS.some(k => k.key === requestedTab) ? requestedTab as TabKey : 'general');
   const [formData, setFormData] = useState<DomainFormData>(DOMAIN_FORM_INITIAL);
   const [domainRoutes, setDomainRoutes] = useState<Route[]>([]);
-  const [wildcardAnalysis, setWildcardAnalysis] = useState<WildcardAnalysis | null>(null);
-  const [isAnalyzingWildcards, setIsAnalyzingWildcards] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
   const { data: domain, isLoading } = useQuery<Domain>({
@@ -104,13 +96,6 @@ export default function DomainDetail() {
         .then((res) => setDomainRoutes(res.data))
         .catch(() => setDomainRoutes([]));
 
-      if (domain.certificateType === 'LETSENCRYPT') {
-        setIsAnalyzingWildcards(true);
-        domainApi.analyzeWildcards(domain.id)
-          .then((res) => setWildcardAnalysis(res.data))
-          .catch(() => setWildcardAnalysis(null))
-          .finally(() => setIsAnalyzingWildcards(false));
-      }
     }
   }, [domain]);
 
@@ -133,23 +118,6 @@ export default function DomainDetail() {
       navigate('/domains');
     },
     onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:detail.deleteFailed'))),
-  });
-
-  const syncWildcardsMutation = useMutation({
-    mutationFn: () => domainApi.syncWildcards(id!),
-    onSuccess: (res) => {
-      const data = res.data as WildcardAnalysis & { added?: string[] };
-      if (data.added?.length) {
-        toast.success(t('domains:detail.wildcardsAdded', { list: data.added.join(', ') }));
-        setFormData(prev => ({ ...prev, wildcardSans: data.currentWildcards || prev.wildcardSans }));
-        domainApi.analyzeWildcards(id!)
-          .then((res) => setWildcardAnalysis(res.data))
-          .catch(() => {});
-      } else {
-        toast.success(t('domains:detail.wildcardsUpToDate'));
-      }
-    },
-    onError: (error: AxiosError<{ error?: string }>) => toast.error(error.response?.data?.error || t('domains:detail.syncFailed')),
   });
 
   const handleSubmit = (e: FormEvent) => {
@@ -218,10 +186,7 @@ export default function DomainDetail() {
           onSubmit={handleSubmit} onCancel={() => navigate('/domains')} />
       )}
       {activeTab === 'certificate' && (
-        <CertificateTab domain={domain} routes={domainRoutes} formData={formData} setFormData={setFormData}
-          wildcardAnalysis={wildcardAnalysis} isAnalyzingWildcards={isAnalyzingWildcards}
-          onSyncWildcards={() => syncWildcardsMutation.mutate()} isSyncingWildcards={syncWildcardsMutation.isPending}
-          onSaveCertConfig={saveFormData} />
+        <CertificateTab domain={domain} />
       )}
       {activeTab === 'waf' && <DomainWafTab domain={domain} />}
       {activeTab === 'dynhost' && (

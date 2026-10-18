@@ -5,8 +5,9 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Settings from './Settings';
+import CertificatesSection from './settings/CertificatesSection';
 
 const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <div data-testid={id} /> }) }));
 vi.mock('./settings/GeneralTab', () => stub('general'));
@@ -29,6 +30,7 @@ const features = vi.hoisted(() => ({ ready: true, vpn: false, delegation: false,
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
 vi.mock('../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> })); // lot UI-4a: the Pro screens stubbed by name
 
+function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname + l.search}</div>; }
 const renderAt = (url: string) => render(
   <MemoryRouter initialEntries={[url]}>
     <Routes>
@@ -57,10 +59,6 @@ describe('Settings composition — one short view per sub-section', () => {
     ['system/overview', ['general']],
     ['system/updates', ['container-updates']],
     ['system/traefik-image', ['traefik-image']],
-    ['certificates/emission', ['acme']],
-    ['certificates/engine', ['cert-manager']],
-    ['certificates/master-tls', ['master-tls']],
-    ['certificates/monitoring', ['maintenance-certs+backendProbe']], // + the backend TLS probe (Track 2 brique 2-bis)
     ['dns/server', ['dns-settings']],
     ['dns/local-zones', ['local-zones', 'maintenance-localDns']],
     ['data/import-export', ['import-export']],
@@ -69,6 +67,29 @@ describe('Settings composition — one short view per sub-section', () => {
   ])('/settings/%s shows only its panels', (path, ids) => {
     renderAt(`/settings/${path}`);
     only(...ids);
+  });
+
+  // Maison TLS: Certificates' views are shown by the TLS home (TlsSettings renders this same CertificatesSection).
+  it.each([
+    ['emission', ['acme']],
+    ['engine', ['cert-manager']],
+    ['master-tls', ['master-tls']],
+    ['monitoring', ['maintenance-certs+backendProbe']], // + the backend TLS probe (Track 2 brique 2-bis)
+  ])('Certificates › %s (CertificatesSection) shows only its panels', (sub, ids) => {
+    render(<CertificatesSection subsection={sub} />);
+    only(...ids);
+  });
+
+  it('maison TLS: /settings/certificates/<sub> leads to the TLS home\'s Settings view, its sub-section kept', () => {
+    render(
+      <MemoryRouter initialEntries={['/settings/certificates/engine']}>
+        <Routes>
+          <Route path="/settings/:section/:subsection" element={<Settings />} />
+          <Route path="/certificates" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('where')).toHaveTextContent('/certificates?view=settings&sub=engine');
   });
 
   it('DNS server keeps the Technitium UI link', () => {
@@ -87,7 +108,7 @@ describe('Settings composition — one short view per sub-section', () => {
 
   it('gating per sub-section: Consumers (delegation) and HA (masterHa) only with their Pro module', async () => {
     features.delegation = true; features.masterHa = true;
-    const a = renderAt('/settings/certificates/consumers');
+    const a = render(<CertificatesSection subsection="consumers" />);
     expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
     a.unmount();
     renderAt('/settings/system/ha');

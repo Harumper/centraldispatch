@@ -262,7 +262,8 @@
     "cert": {
       "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",
       "inventory": "Inventory certificates covering it",
-      "acmeLogs": "ACME logs"
+      "acmeLogs": "ACME logs",
+      "autoIssuance": "No certificate served yet: issuance is automatic, missing certificates are issued within about 15 min. Nothing to do here; re-check afterwards."
     },
     "renewalFailing": "renewal failing",
     "noDomains": "No domain yet — create one from the Domains page."

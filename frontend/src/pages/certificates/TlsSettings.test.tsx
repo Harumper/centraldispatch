@@ -37,6 +37,11 @@ describe('TLS settings in the TLS home', () => {
     expect(section).toHaveBeenLastCalledWith('master-tls');
   });
 
+  it('a Pro sub-section asked without its module (Settings → Certificates › Consumers, redirected) → its first view', () => {
+    renderAt('/certificates?view=settings&sub=consumers');
+    expect(section).toHaveBeenLastCalledWith('emission');
+  });
+
   it('a client or a scoped account: no « Settings » view (asked for it → the domain view)', () => {
     for (const [role, scoped] of [['CLIENT', false], ['OPERATOR', true]] as const) {
       asRole(role, scoped);

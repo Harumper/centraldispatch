@@ -50,7 +50,9 @@
     "letsencryptDesc": "Certificat automatique, reconnu publiquement. À combiner avec le split-DNS pour les installations réservées au LAN (voir Documentation → DNS local).",
     "noneDesc": "Pas de certificat TLS",
     "saveConfig": "Enregistrer la configuration du certificat",
-    "noTls": "Pas de TLS — le trafic ne sera pas chiffré."
+    "noTls": "Pas de TLS — le trafic ne sera pas chiffré.",
+    "managedInTls": "La gestion TLS de ce domaine se fait dans TLS / SSL : quel certificat, où le TLS termine, renouvellement, journaux ACME.",
+    "manageInTls": "Gérer dans TLS / SSL"
   },
   "dynhost": {
     "publicIp": "IP publique",

@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS_SECTION: SettingsSectionKey = 'system';
 export const ACCOUNT_PATH = '/account';
 
 export const settingsPath = (key: SettingsSectionKey) => `/settings/${key}`;
+/** Maison TLS — Settings → Certificates moved into the TLS home's « Settings » view (one management surface). */
+export const tlsSettingsPath = (sub?: string | null) => `/certificates?view=settings${sub ? `&sub=${sub}` : ''}`;
 export const subsectionPath = (key: SettingsSectionKey, sub: string) => `/settings/${key}/${sub}`;
 export const isSettingsSection = (key: string | null | undefined): key is SettingsSectionKey =>
   SETTINGS_SECTIONS.some((s) => s.key === key);

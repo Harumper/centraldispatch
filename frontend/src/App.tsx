@@ -20,9 +20,6 @@ import BackendDetail from './pages/backends/BackendDetail';
 import BackendNew from './pages/backends/BackendNew';
 import DomainDetail from './pages/domains/DomainDetail';
 import DomainNew from './pages/domains/DomainNew';
-import Certificates from './pages/certificates/Certificates';
-import CertificateDetail from './pages/certificates/CertificateDetail';
-import TlsDomainDetail from './pages/certificates/TlsDomainDetail';
 import InstanceDetail from './pages/containers/InstanceDetail';
 import ContainerNew from './pages/containers/ContainerNew';
 import WafOverview from './pages/waf/WafOverview';
@@ -39,6 +36,7 @@ import UserNew from './pages/users/UserNew';
 import UserDetail from './pages/users/UserDetail';
 import { eeLazy } from './eeModules';
 import { SETTINGS_ROUTES } from './settingsRoutes';
+import { TLS_ROUTES } from './tlsRoutes';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -101,9 +99,7 @@ function App() {
         <Route path="domains" element={<Domains />} />
         <Route path="domains/new" element={<DomainNew />} />
         <Route path="domains/:id" element={<DomainDetail />} />
-        <Route path="certificates" element={<Certificates />} />
-        <Route path="certificates/domain/:id" element={<TlsDomainDetail />} />
-        <Route path="certificates/:id" element={<CertificateDetail />} />
+        {TLS_ROUTES.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
         <Route path="waf" element={<WafOverview />} />
         <Route path="waf/:instanceId" element={<WafDetail />} />
         <Route path="containers" element={<Containers />} />

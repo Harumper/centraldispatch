@@ -11,7 +11,7 @@ import SettingsSectionContent from './settings/SettingsSectionContent';
 import { useFeatures } from '../hooks/useFeatures';
 import {
   isSettingsSection, legacyAnchorSubsection, legacySettingsTarget, sectionLabelKey, sectionOf, settingsPath, settingsTarget,
-  subsectionLabelKey, subsectionPath, visibleSubsections,
+  subsectionLabelKey, subsectionPath, tlsSettingsPath, visibleSubsections,
 } from '../lib/settingsSections';
 
 export default function Settings() {
@@ -21,6 +21,8 @@ export default function Settings() {
   const features = useFeatures();
   if (section === undefined) return <Navigate to={legacySettingsTarget(search)} replace />;
   if (!isSettingsSection(section)) return <Navigate to={settingsTarget(section)} replace />; // lot 2: /settings/account → /account
+  // Maison TLS: Certificates is managed in the TLS home — its sub-section (or a lot 3 #cert-<key> anchor) kept.
+  if (section === 'certificates') return <Navigate to={tlsSettingsPath(subsection ?? legacyAnchorSubsection(section, hash))} replace />;
 
   const all = sectionOf(section).subsections ?? [];
   if (all.length === 0 && subsection !== undefined) return <Navigate to={settingsPath(section)} replace />;

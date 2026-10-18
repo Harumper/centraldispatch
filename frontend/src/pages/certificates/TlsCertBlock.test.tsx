@@ -68,4 +68,17 @@ describe('the certificates block', () => {
     expect(screen.getByTestId('tls-no-tls')).toBeInTheDocument();
     expect(api.live).not.toHaveBeenCalled();
   });
+
+  it('D3: no certificate served (Traefik default, or never checked and none in the inventory) → « automatic issuance ~15 min », no issue button', async () => {
+    const { unmount } = renderIt(view({ certCheckStatus: 'DEFAULT_CERT' }, []));
+    expect(screen.getByTestId('tls-auto-issuance')).toHaveTextContent('house.cert.autoIssuance');
+    expect(screen.queryByRole('button', { name: /issue|émettre/i })).toBeNull();
+    unmount();
+    const b = renderIt(view({ certCheckStatus: null }, []));
+    expect(screen.getByTestId('tls-auto-issuance')).toBeInTheDocument();
+    b.unmount();
+    renderIt(view({ certCheckStatus: 'OK' }));
+    expect(screen.queryByTestId('tls-auto-issuance')).toBeNull(); // a served certificate: no note
+  });
 });
+

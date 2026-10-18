@@ -22,6 +22,7 @@ vi.mock('../onboarding/TourController', () => ({ default: () => null }));
 // Every module on: every section and sub-section is reachable.
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: true, delegation: true, masterHa: true, agent: true }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+vi.mock('../pages/certificates/Certificates', () => ({ default: () => <div data-testid="tls-home" /> })); // maison TLS: where Certificates now leads
 vi.mock('../pages/settings/SettingsSectionContent', () => ({ default: ({ section, subsection }: { section: string; subsection?: string }) => <div data-testid="view">{`${section}/${subsection ?? '-'}`}</div> }));
 
 let warnings: () => string[] = () => [];
@@ -41,7 +42,7 @@ describe('settings — walked through the real sidebar and routes', () => {
   it('every section, then every one of its sub-sections, renders on click', async () => {
     const user = userEvent.setup();
     mountSettingsRoutes('/settings', () => <Layout />);
-    for (const s of SETTINGS_SECTIONS) {
+    for (const s of SETTINGS_SECTIONS.filter((x) => x.key !== 'certificates')) {
       await user.click(screen.getByTestId(`settings-nav-${s.key}`));
       const subs = s.subsections ?? [];
       expect(view()).toBe(`${s.key}/${subs[0]?.key ?? '-'}`);
@@ -50,5 +51,9 @@ describe('settings — walked through the real sidebar and routes', () => {
         expect([where(), view()]).toEqual([`/settings/${s.key}/${sub.key}`, `${s.key}/${sub.key}`]);
       }
     }
+    // Maison TLS: Certificates is managed in the TLS home — its entry leads there (its « Settings » view)
+    await user.click(screen.getByTestId('settings-nav-certificates'));
+    expect(where()).toBe('/certificates?view=settings');
+    expect(screen.getByTestId('tls-home')).toBeInTheDocument();
   });
 });

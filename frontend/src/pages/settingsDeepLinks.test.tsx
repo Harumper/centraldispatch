@@ -4,15 +4,22 @@
  * read from the REAL source (so a changed link fails here), then followed through the real routes.
  * Lot 1: `?tab=<x>` → `/settings/<x>`. Lot 2: the account tab → `/account`. Lot 4: General / Containers →
  * System, « Advanced » → Certificates' Master TLS source. Sub-sections: a long section opens its first short
- * view `/settings/<x>/<sub>`; lot 3's `#cert-<key>` anchors → their sub-section.
+ * view `/settings/<x>/<sub>`; lot 3's `#cert-<key>` anchors → their sub-section. Maison TLS: Certificates is managed
+ * in the TLS home — every Certificates link lands on its « Settings » view (`/certificates?view=settings&sub=<key>`).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import { PASSWORD_CHANGE_PATH } from '../services/apiInterceptors';
 import { mountSettingsRoutes, watchRouterWarnings } from '../test/settingsRouter';
-import { SETTINGS_SECTIONS, settingsPath, subsectionPath } from '../lib/settingsSections';
+import { SETTINGS_SECTIONS, settingsPath, subsectionPath, tlsSettingsPath } from '../lib/settingsSections';
 
 vi.mock('./settings/SettingsSectionContent', () => ({ default: ({ section, subsection }: { section: string; subsection?: string }) => <div data-testid={`content-${section}`}>{subsection ?? '-'}</div> }));
+// The TLS home (where Certificates now lands): a probe of the « Settings » sub-view asked.
+vi.mock('./certificates/Certificates', async () => {
+  const { useSearchParams } = await import('react-router-dom');
+  function TlsHomeProbe() { const [p] = useSearchParams(); return <div data-testid="content-certificates">{p.get('view') === 'settings' ? p.get('sub') ?? '-' : 'not-settings'}</div>; }
+  return { default: TlsHomeProbe };
+});
 vi.mock('./account/AccountPage', () => ({ default: () => <div data-testid="content-account-page" /> }));
 vi.mock('./OvhCredentials', () => ({ default: () => <div data-testid="page-list" /> }));
 vi.mock('./ovhCredentials/OvhCredentialNew', () => ({ default: () => <div data-testid="page-new" /> }));
@@ -28,17 +35,20 @@ const SOURCES = import.meta.glob(['./**/*.tsx', '../ee/**/*.tsx', '../components
 const follow = (url: string) => mountSettingsRoutes(url);
 let warnings: () => string[] = () => [];
 const landsOn = (path: string, section: string, sub = '-') => {
-  expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${path}$`));
+  expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${path.replace(/[?]/g, '\\?')}$`));
   expect(screen.getByTestId(`content-${section}`)).toHaveTextContent(sub);
 };
+
+/** Certificates' views: now the TLS home's « Settings » view. */
+const tls = (sub: string) => tlsSettingsPath(sub);
 
 const LINKS: { from: string; link: string; to: string; section: string; sub?: string; ee?: boolean }[] = [
   { from: './canvas/InternetPopover.tsx', link: '/settings?tab=monitoring', to: '/settings/monitoring', section: 'monitoring' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=dns', to: '/settings/dns/server', section: 'dns', sub: 'server' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=data', to: '/settings/data/import-export', section: 'data', sub: 'import-export' },
   { from: '../ee/vpn/RemoteBackendWizard.tsx', link: '/settings?tab=vpn', to: '/settings/vpn', section: 'vpn', ee: true },
-  { from: './canvas/CertManagerPopover.tsx', link: '/settings?tab=certificates', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' },
-  { from: './containers/InstanceAcmeCard.tsx', link: '"/settings/certificates/emission"', to: '/settings/certificates/emission', section: 'certificates', sub: 'emission' }, // T4
+  { from: './canvas/CertManagerPopover.tsx', link: '/settings?tab=certificates', to: tlsSettingsPath(null), section: 'certificates', sub: '-' }, // the Settings view opens on its first sub-view
+  { from: './containers/InstanceAcmeCard.tsx', link: '"/settings/certificates/emission"', to: tls('emission'), section: 'certificates', sub: 'emission' }, // T4
   { from: './domains/wizard/StepChallenge.tsx', link: '"/settings"', to: '/settings/system/overview', section: 'system', sub: 'overview' },
   { from: '../components/Layout.tsx', link: "'/settings'", to: '/settings/system/overview', section: 'system', sub: 'overview' },
   { from: './Users.tsx', link: '"/settings/auth"', to: '/settings/auth', section: 'auth' },
@@ -61,7 +71,7 @@ describe('settings deep links', () => {
       const targets = subs.length ? subs.map((x) => [subsectionPath(s.key, x.key), x.key]) : [[settingsPath(s.key), '-']];
       for (const [path, sub] of targets) {
         const r = follow(path);
-        landsOn(path, s.key, sub);
+        landsOn(s.key === 'certificates' ? tls(sub) : path, s.key, sub); // Certificates → the TLS home's Settings view
         r.unmount();
       }
     }
@@ -99,8 +109,8 @@ describe('settings deep links', () => {
     ['/settings/general', '/settings/system/overview', 'system', 'overview'],
     ['/settings?tab=containers', '/settings/system/updates', 'system', 'updates'],
     ['/settings/containers', '/settings/system/updates', 'system', 'updates'],
-    ['/settings?tab=advanced', '/settings/certificates/master-tls', 'certificates', 'master-tls'],
-    ['/settings/advanced', '/settings/certificates/master-tls', 'certificates', 'master-tls'],
+    ['/settings?tab=advanced', tls('master-tls'), 'certificates', 'master-tls'],
+    ['/settings/advanced', tls('master-tls'), 'certificates', 'master-tls'],
     ['/settings?tab=auth', '/settings/auth', 'auth', '-'],
   ])('lot 4 — the former %s lands on %s', (from, to, section, sub) => {
     follow(from);
@@ -109,10 +119,18 @@ describe('settings deep links', () => {
 
   it.each([
     ['#cert-emission', 'emission'], ['#cert-engine', 'engine'], ['#cert-masterTls', 'master-tls'], ['#cert-monitoring', 'monitoring'], ['#cert-consumers', 'consumers'],
-  ])('lot 3 anchor /settings/certificates%s → /settings/certificates/%s', (hash, sub) => {
+  ])('lot 3 anchor /settings/certificates%s → the TLS home\'s Settings view, sub-section %s', (hash, sub) => {
     features.delegation = true;
     follow(`/settings/certificates${hash}`);
-    landsOn(`/settings/certificates/${sub}`, 'certificates', sub);
+    landsOn(tls(sub), 'certificates', sub);
+  });
+
+  it('maison TLS — /settings/certificates (and any sub-section) leads to the TLS home; the DNS credentials pages stay', () => {
+    const a = follow('/settings/certificates');
+    landsOn(tlsSettingsPath(null), 'certificates', '-');
+    a.unmount();
+    follow('/settings/certificates/dns-credentials');
+    expect(screen.getByTestId('page-list')).toBeInTheDocument();
   });
 
   it('a gated sub-section (Pro module off) falls back to the section\'s first view once the features are known — never on a guess', () => {
@@ -121,9 +139,12 @@ describe('settings deep links', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/system/ha');
     expect(screen.queryByTestId('content-system')).toBeNull();
     a.unmount();
+    const b = follow('/settings/certificates/consumers');
+    landsOn(tls('consumers'), 'certificates', 'consumers'); // the TLS Settings view falls back to its first sub-view itself (TlsSettings.test)
+    b.unmount();
     features.ready = true;
-    follow('/settings/certificates/consumers');
-    landsOn('/settings/certificates/emission', 'certificates', 'emission');
+    follow('/settings/dns/nope');
+    landsOn('/settings/dns/server', 'dns', 'server');
   });
 
   it.each([

@@ -50,7 +50,9 @@
     "letsencryptDesc": "Automatic certificate, publicly trusted. Pair with split-DNS for LAN-only setups (see Documentation → Local DNS).",
     "noneDesc": "No TLS certificate",
     "saveConfig": "Save Certificate Config",
-    "noTls": "No TLS — traffic will be unencrypted."
+    "noTls": "No TLS — traffic will be unencrypted.",
+    "managedInTls": "This domain's TLS is managed in TLS / SSL: which certificate, where TLS ends, renewal, ACME logs.",
+    "manageInTls": "Manage in TLS / SSL"
   },
   "dynhost": {
     "publicIp": "Public IP",
