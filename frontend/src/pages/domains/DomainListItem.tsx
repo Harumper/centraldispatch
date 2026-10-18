@@ -6,8 +6,11 @@ import DataViewListItem from '../../components/DataView/DataViewListItem';
 import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
 import { localCheckBadgeSpec } from '../../lib/localCheck';
 import type { DomainWithCounts } from './types';
+import { certLockTone, type CertLockTone } from '../../lib/certLock';
 
 interface Props { domain: DomainWithCounts }
+
+const LOCK_BADGE: Record<CertLockTone, string> = { ok: 'badge-success', warn: 'badge-warning', bad: 'badge-danger', unknown: 'badge-neutral', none: 'badge-neutral' };
 
 export default function DomainListItem({ domain: d }: Props) {
   const { t } = useTranslation(['domains', 'common']);
@@ -20,7 +23,7 @@ export default function DomainListItem({ domain: d }: Props) {
   const localCheck = localCheckBadgeSpec(d, t);
   const badges = [
     ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'badge-danger', icon: ExclamationTriangleIcon }] : []),
-    ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: 'badge-success', icon: ShieldCheckIcon }] : []),
+    ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: LOCK_BADGE[certLockTone(d.certificateType, d.certCheckStatus)], icon: ShieldCheckIcon }] : []), // maison TLS: the lock's tone
     ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'badge-info', icon: SignalIcon }] : []),
     ...(d.localZone ? [{ label: t('domains:detail.localDnsBadge'), className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
     ...(localCheck ? [localCheck] : []),

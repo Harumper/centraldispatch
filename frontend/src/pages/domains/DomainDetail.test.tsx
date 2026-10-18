@@ -97,3 +97,13 @@ describe('maison TLS C1 — the General save never writes the certificate fields
   });
 });
 
+describe('maison TLS C3 — the header certificate badge leads to the TLS home', () => {
+  it('a token badge (badge-info) linking to /certificates/domain/:id', async () => {
+    renderPage();
+    const b = await screen.findByTestId('domain-cert-badge');
+    expect(b).toHaveAttribute('href', '/certificates/domain/d1');
+    expect(b.className).toContain('badge-info');
+    expect(b.className).not.toMatch(/blue-/);
+  });
+});
+

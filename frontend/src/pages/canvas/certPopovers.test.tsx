@@ -30,6 +30,11 @@ describe('cd-certs info window (part B)', () => {
     expect(screen.getByTestId('cm-targets')).toHaveTextContent('2 certificates served');
     expect(screen.getByTestId('cm-drift')).toHaveTextContent('image differs');
   });
+  it('maison TLS C3: the link opens the engine, in the TLS home\'s settings', async () => {
+    wrap(<CertManagerPopover windowId="cert-manager" onClose={() => {}} />);
+    expect(await screen.findByTestId('cm-open-engine')).toHaveAttribute('href', '/certificates?view=settings&sub=engine');
+  });
+
   it('a cert-manager that does not respond still opens: « Not responding », no container', async () => {
     api.status.mockResolvedValue({ alive: false, state: { active: false, beatAt: new Date().toISOString(), startedAt: '', driftReason: null, summary: { ...summary, servedByMaster: {} } }, certificates: [], jobs: [], container: null });
     wrap(<CertManagerPopover windowId="cert-manager" onClose={() => {}} />);

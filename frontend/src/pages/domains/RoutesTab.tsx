@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { certificateApi } from '../../services/api';
 import type { Domain, Route } from '../../types';
+import { tlsDomainPath } from '../../lib/tlsLinks';
 
 interface RoutesTabProps {
   domain: Domain;
@@ -111,7 +112,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                     {(() => {
                       const b = certBadge(live, !!route.tlsEnabled && route.enabled, t);
                       return b ? (
-                        <span className={`text-xs px-1.5 py-0.5 rounded ${b.tone}`} title={b.title}>{b.label}</span>
+                        <Link to={tlsDomainPath(domain.id)} data-testid="route-cert-badge" className={`text-xs px-1.5 py-0.5 rounded ${b.tone} hover:opacity-80`} title={b.title}>{b.label}</Link>
                       ) : null;
                     })()}
                     {!route.enabled && (

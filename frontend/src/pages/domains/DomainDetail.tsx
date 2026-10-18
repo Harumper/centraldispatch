@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, FormEvent } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -31,6 +31,7 @@ import ExportModal from '../../components/ExportModal';
 import DetailLayout from '../../components/DetailLayout';
 import type { Domain, TraefikInstance, Route } from '../../types/models';
 import { deletionMessage } from '../../lib/deletionImpact';
+import { tlsDomainPath } from '../../lib/tlsLinks';
 
 type TabKey = 'general' | 'certificate' | 'waf' | 'dynhost' | 'dns' | 'routes' | 'advanced';
 
@@ -167,7 +168,7 @@ export default function DomainDetail() {
       title={domain.name}
       subtitle={assignedInstance && <>{t('domains:detail.assignedTo')} <span className="text-content-secondary">{assignedInstance}</span></>}
       badges={<>
-        <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">{domain.certificateType}</span>
+        <Link to={tlsDomainPath(domain.id)} data-testid="domain-cert-badge" title={t('domains:certificate.manageInTls')} className="text-xs px-2 py-0.5 rounded badge-info hover:opacity-80">{domain.certificateType}</Link>
         {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t('domains:detail.localDnsBadge')}</span>}
         <LocalCheckBadge localZone={domain.localZone} localCheckStatus={domain.localCheckStatus} localCheckedAt={domain.localCheckedAt} onClick={() => setActiveTab('dns')} />
       </>}

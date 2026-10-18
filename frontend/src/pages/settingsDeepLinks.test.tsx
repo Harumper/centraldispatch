@@ -47,7 +47,6 @@ const LINKS: { from: string; link: string; to: string; section: string; sub?: st
   { from: './setup/StepDone.tsx', link: '/settings?tab=dns', to: '/settings/dns/server', section: 'dns', sub: 'server' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=data', to: '/settings/data/import-export', section: 'data', sub: 'import-export' },
   { from: '../ee/vpn/RemoteBackendWizard.tsx', link: '/settings?tab=vpn', to: '/settings/vpn', section: 'vpn', ee: true },
-  { from: './canvas/CertManagerPopover.tsx', link: '/settings?tab=certificates', to: tlsSettingsPath(null), section: 'certificates', sub: '-' }, // the Settings view opens on its first sub-view
   { from: './containers/InstanceAcmeCard.tsx', link: '"/settings/certificates/emission"', to: tls('emission'), section: 'certificates', sub: 'emission' }, // T4
   { from: './domains/wizard/StepChallenge.tsx', link: '"/settings"', to: '/settings/system/overview', section: 'system', sub: 'overview' },
   { from: '../components/Layout.tsx', link: "'/settings'", to: '/settings/system/overview', section: 'system', sub: 'overview' },
@@ -123,6 +122,11 @@ describe('settings deep links', () => {
     features.delegation = true;
     follow(`/settings/certificates${hash}`);
     landsOn(tls(sub), 'certificates', sub);
+  });
+
+  it('maison TLS — the legacy ?tab=certificates still lands on the TLS home\'s Settings view', () => {
+    follow('/settings?tab=certificates');
+    landsOn(tlsSettingsPath(null), 'certificates', '-');
   });
 
   it('maison TLS — /settings/certificates (and any sub-section) leads to the TLS home; the DNS credentials pages stay', () => {

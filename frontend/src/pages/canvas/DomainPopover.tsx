@@ -11,6 +11,7 @@ import CanvasWindow from './CanvasWindow';
 import FlowMetricsBody from './FlowMetricsBody';
 import type { DomainPopoverData } from './canvasSelection';
 import { certDaysLeft, isCertAlert, sslBadgeText } from '../../lib/nodeState';
+import { tlsDomainPath } from '../../lib/tlsLinks';
 
 interface Props { selection: DomainPopoverData; windowId: string; onClose: () => void }
 
@@ -19,7 +20,7 @@ const LABEL = 'text-content-secondary';
 const VALUE = 'font-semibold text-sm text-content-primary';
 
 export default function DomainPopover({ selection: d, windowId, onClose }: Props) {
-  const { t } = useTranslation(['canvas']);
+  const { t } = useTranslation(['canvas', 'domains']);
   const days = certDaysLeft(d.certNotAfter);
   const certAlert = isCertAlert(d.certCheckStatus);
   const ssl = sslBadgeText(d.certificateType, d.certMode);
@@ -50,6 +51,7 @@ export default function DomainPopover({ selection: d, windowId, onClose }: Props
       </div>
       <div className="border-t border-border p-3" data-testid="panel-links">
         <Link to={d.destination} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-surface-tertiary text-content-secondary hover:text-content-primary transition-colors"><ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />{t('canvas:actions.openPage')}</Link>
+        <Link to={tlsDomainPath(d.id)} data-testid="popover-manage-tls" className="ml-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-surface-tertiary text-content-secondary hover:text-content-primary transition-colors"><ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />{t('domains:certificate.manageInTls')}</Link>
       </div>
     </CanvasWindow>
   );

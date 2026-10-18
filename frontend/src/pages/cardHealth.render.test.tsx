@@ -74,8 +74,13 @@ describe('domain cards (grid + list)', () => {
     expect(green.className).toContain('!border-l-green-500');
     expect(dot(green)).toContain('bg-green-400');
     expect(green.getAttribute('title')).toBeNull();
-    // Existing badges untouched: TLS (grid) / LE (list) still rendered green.
-    expect(badge(green, 'TLS') || badge(green, 'LE')).toContain('badge-success');
+    // Maison TLS: the TLS (grid) / LE (list) badge takes the certificate lock's tone (certLockTone, the TLS home's truth):
+    // never checked → neutral, served OK → green, expiring → amber, default certificate → red.
+    expect(badge(green, 'TLS') || badge(green, 'LE')).toContain('badge-neutral');
+    for (const [status, cls] of [['OK', 'badge-success'], ['EXPIRING', 'badge-warning'], ['DEFAULT_CERT', 'badge-danger']] as const) {
+      const c = card(make(domain({ certCheckStatus: status } as never)));
+      expect(badge(c, 'TLS') || badge(c, 'LE')).toContain(cls);
+    }
   });
 });
 

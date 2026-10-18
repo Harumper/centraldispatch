@@ -32,6 +32,7 @@ describe('DomainPopover', () => {
     expect(api.getMetrics).toHaveBeenCalledWith('m1', flow.filter);
     expect(pop).toHaveTextContent('90 %');
     expect(screen.getByRole('link', { name: 'canvas:actions.openPage' })).toHaveAttribute('href', '/domains/d1?tab=certificate');
+    expect(screen.getByTestId('popover-manage-tls')).toHaveAttribute('href', '/certificates/domain/d1'); // maison TLS C3
   });
   it('without a flow descriptor: info still shown, "no metrics" message, no request', async () => {
     wrap(<DomainPopover selection={{ ...domain, flow: null, localZone: false, routeCount: 0 }} windowId="w1" onClose={vi.fn()} />);

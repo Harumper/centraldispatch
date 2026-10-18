@@ -6,10 +6,13 @@ import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import { domainCardHealth, healthClasses, HEALTH_REASON_LABELS } from '../../lib/cardHealth';
 import { localCheckBadgeSpec } from '../../lib/localCheck';
 import type { DomainWithCounts } from './types';
+import { certLockTone, type CertLockTone } from '../../lib/certLock';
 
 interface DomainGridItemProps {
   domain: DomainWithCounts;
 }
+
+const LOCK_BADGE: Record<CertLockTone, string> = { ok: 'badge-success', warn: 'badge-warning', bad: 'badge-danger', unknown: 'badge-neutral', none: 'badge-neutral' };
 
 export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
   const { t } = useTranslation(['domains', 'common']);
@@ -25,7 +28,7 @@ export default function DomainGridItem({ domain: d }: DomainGridItemProps) {
       ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'badge-danger', icon: ExclamationTriangleIcon }]
       : []),
     ...(d.certificateType && d.certificateType !== 'NONE'
-      ? [{ label: 'TLS', className: 'badge-success', icon: ShieldCheckIcon }]
+      ? [{ label: 'TLS', className: LOCK_BADGE[certLockTone(d.certificateType, d.certCheckStatus)], icon: ShieldCheckIcon }] // maison TLS: the lock's tone
       : []),
     ...(d.dynHost?.enabled
       ? [{ label: 'DH', className: 'badge-info', icon: SignalIcon }]
