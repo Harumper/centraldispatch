@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout contract of the domain detail page after its migration onto DetailLayout (reference page: rendering unchanged). */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import DomainDetail from './DomainDetail';
 
+const update = vi.hoisted(() => vi.fn(async () => ({ data: {} })));
 vi.mock('../../services/api', () => ({
   domainApi: {
+    updateDomain: update,
     getDomain: async () => ({ data: { id: 'd1', name: 'example.fr', certificateType: 'LETSENCRYPT', traefikId: 'i1', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, description: '', localZone: true, localCheckStatus: 'TXT_MISSING', localCheckedAt: '2026-09-26T04:00:00Z', records: [{ id: 'x' }], dynHost: { id: 'dh', enabled: true } } }),
     analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }),
   },
@@ -81,3 +83,17 @@ describe('DomainDetail layout contract', () => {
     expect(dialog).toHaveTextContent('domains:detail.zoneKeptNote');
   });
 });
+
+describe('maison TLS C1 — the General save never writes the certificate fields', () => {
+  it('« Update » sends the form WITHOUT certificateType / certMode / wildcardSans / acmeCredentialId (managed in the TLS home)', async () => {
+    renderPage();
+    const submit = await screen.findByRole('button', { name: 'common:update' });
+    submit.click();
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const [id, body] = update.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(id).toBe('d1');
+    for (const k of ['certificateType', 'certMode', 'wildcardSans', 'acmeCredentialId']) expect(body).not.toHaveProperty(k);
+    expect(body).toMatchObject({ name: 'example.fr', wwwRedirect: 'NONE', forceHttps: true, traefikId: 'i1' });
+  });
+});
+

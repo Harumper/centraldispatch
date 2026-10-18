@@ -8,7 +8,7 @@ import { domainApi, traefikApi, dynhostApi, routeApi } from '../../services/api'
 import { useConfirm } from '../../hooks/useConfirm';
 import { getApiErrorMessage } from '../../lib/apiError';
 import GeneralTab from './GeneralTab';
-import { DOMAIN_FORM_INITIAL, pickDomainFormFields } from './domainFormDefaults';
+import { DOMAIN_FORM_INITIAL, pickDomainEditFields } from './domainFormDefaults';
 import type { DomainFormData } from './GeneralTab';
 import RoutesTab from './RoutesTab';
 import DnsTab from './DnsTab';
@@ -126,9 +126,9 @@ export default function DomainDetail() {
   };
 
   const saveFormData = () => {
-    // Allowlisted fields only (strict backend schema).
+    // Allowlisted fields only (strict backend schema) — without the certificate ones: the TLS home manages them.
     updateMutation.mutate({
-      ...pickDomainFormFields(formData),
+      ...pickDomainEditFields(formData),
       traefikId: formData.traefikId || null,
     });
   };
