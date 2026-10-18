@@ -52,7 +52,8 @@
     "saveConfig": "Save Certificate Config",
     "noTls": "No TLS — traffic will be unencrypted.",
     "managedInTls": "This domain's TLS is managed in TLS / SSL: which certificate, where TLS ends, renewal, ACME logs.",
-    "manageInTls": "Manage in TLS / SSL"
+    "manageInTls": "Manage in TLS / SSL",
+    "transitInTls": "See its services' TLS transit (in TLS / SSL)"
   },
   "dynhost": {
     "publicIp": "Public IP",

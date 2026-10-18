@@ -14,10 +14,10 @@ describe('nodeDestination', () => {
     expect(nodeDestination(node('domainNode', { id: 'd1', routes: [] }))).toBe('/domains/d1?tab=routes');
     expect(nodeDestination(node('domainNode', { id: 'd1', routes: [{}], localZone: true, localCheckStatus: 'OK' }))).toBe('/domains/d1');
   });
-  it('domain: certificate alert (default cert / expiring / staging) → Certificate tab, after DNS and routes; ERROR/OK do not redirect', () => {
-    expect(nodeDestination(node('domainNode', { id: 'd1', routes: [{}], certCheckStatus: 'DEFAULT_CERT' }))).toBe('/domains/d1?tab=certificate');
-    expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 2, certCheckStatus: 'EXPIRING' }))).toBe('/domains/d1?tab=certificate');
-    expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 2, certCheckStatus: 'STAGING' }))).toBe('/domains/d1?tab=certificate');
+  it('domain: certificate alert (default cert / expiring / staging) → the domain\'s TLS view (maison TLS), after DNS and routes; ERROR/OK do not redirect', () => {
+    expect(nodeDestination(node('domainNode', { id: 'd1', routes: [{}], certCheckStatus: 'DEFAULT_CERT' }))).toBe('/certificates/domain/d1');
+    expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 2, certCheckStatus: 'EXPIRING' }))).toBe('/certificates/domain/d1');
+    expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 2, certCheckStatus: 'STAGING' }))).toBe('/certificates/domain/d1');
     expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 0, certCheckStatus: 'DEFAULT_CERT' }))).toBe('/domains/d1?tab=routes'); // no route is the root cause
     expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 2, certCheckStatus: 'ERROR' }))).toBe('/domains/d1');
     expect(nodeDestination(node('domainBlockNode', { id: 'd1', routeCount: 2, certCheckStatus: 'OK' }))).toBe('/domains/d1');

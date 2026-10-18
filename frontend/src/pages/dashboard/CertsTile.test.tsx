@@ -37,7 +37,7 @@ describe('CertsTile', () => {
     const tile = await screen.findByRole('region', { name: 'dashboard:certs.title' });
     expect(Array.from(tile.querySelectorAll('.text-2xl')).map(c => c.textContent)).toEqual(['1', '1', '2', '0']);
     expect(screen.getByText('dashboard:certs.unchecked:{"count":1}')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'nocert.fr' })).toHaveAttribute('href', '/domains/d3?tab=certificate');
+    expect(screen.getByRole('link', { name: 'nocert.fr' })).toHaveAttribute('href', '/certificates/domain/d3');
     expect(screen.getByText('dashboard:certs.DEFAULT_CERT')).toBeInTheDocument();
     expect(screen.getByText('dashboard:certs.STAGING')).toBeInTheDocument();
     expect(screen.getByText(/dashboard:certs\.EXPIRING:\{"days":[45]\}/)).toBeInTheDocument();

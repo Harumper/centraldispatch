@@ -12,6 +12,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useCertLayer } from '../../pages/canvas/certLayer';
 import { certLockTone, type CertLockTone } from '../../lib/certLock';
 import type { CertCheckStatus } from '../../types/models';
+import { tlsTransitPath } from '../../lib/tlsLinks';
 
 const TONE: Record<CertLockTone, string> = {
   ok: 'bg-success-bg text-success', warn: 'bg-warning-bg text-warning', bad: 'bg-danger-bg text-danger',
@@ -31,7 +32,7 @@ export default function DomainCertLock({ domain }: { domain: { id: string; certi
   return (
     <button type="button" className={clsx(cls, 'nodrag hover:ring-1 hover:ring-current focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400')}
       title={`${label} — ${t('certLock.open')}`} aria-label={`${label} — ${t('certLock.open')}`} data-testid="domain-cert-lock" data-tone={tone}
-      onClick={(e) => { e.stopPropagation(); navigate(`/domains/${domain.id}?tab=certificate#transit-tls`); }}>
+      onClick={(e) => { e.stopPropagation(); navigate(tlsTransitPath(domain.id)); }}>
       <Icon className="h-3.5 w-3.5" />
     </button>
   );

@@ -70,7 +70,7 @@ describe('CertificateDetail (lot UI-1)', () => {
 
   it('an administrator gets the way to change cran / custody; anyone else reads it only', async () => {
     const first = renderIt();
-    expect(await screen.findByTestId('cran-edit-link')).toHaveAttribute('href', '/domains/d1?tab=certificate');
+    expect(await screen.findByTestId('cran-edit-link')).toHaveAttribute('href', '/certificates/domain/d1');
     first.unmount();
     as('OPERATOR');
     renderIt();

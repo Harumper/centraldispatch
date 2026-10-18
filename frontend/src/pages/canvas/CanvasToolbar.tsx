@@ -6,6 +6,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { Panel } from 'reactflow';
 import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, KeyIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import type { Domain } from '../../types/models';
+import { tlsTransitPath } from '../../lib/tlsLinks';
 
 interface PendingChangesData {
   count: number;
@@ -68,7 +69,7 @@ export default function CanvasToolbar({
         </div>
         {/* T3: the domain view opens its TLS transit (the domain's Certificate tab) — not for a client (no domain page) */}
         {selectedDomain !== 'global' && !isClient && (
-          <Link to={`/domains/${selectedDomain}?tab=certificate#transit-tls`} data-testid="canvas-transit-link"
+          <Link to={tlsTransitPath(selectedDomain)} data-testid="canvas-transit-link"
             className="flex items-center gap-1 px-3 py-2 rounded-lg border border-border bg-surface-secondary text-xs text-content-secondary hover:bg-surface-tertiary hover:text-content-primary transition-colors">
             <LockClosedIcon className="h-4 w-4" />{t('canvas:viewTransit')}
           </Link>

@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ServicePosture } from '../../lib/servicePosture';
 import { postureLook, usePostureLabel } from './postureLook';
+import { tlsTransitPath } from '../../lib/tlsLinks';
 
 export default function PostureBadge({ posture }: { posture: ServicePosture }) {
   const { t } = useTranslation(['services', 'domains']);
@@ -27,7 +28,7 @@ export default function PostureBadge({ posture }: { posture: ServicePosture }) {
   const title = [...lines, t('services:posture.deduced')].join('\n');
   const measured = !!posture.weakest?.measuredAt;
   const weakest = posture.weakest;
-  const open = (ev: React.MouseEvent) => { ev.stopPropagation(); if (weakest) navigate(`/domains/${weakest.domainId}?tab=certificate#transit-tls`); };
+  const open = (ev: React.MouseEvent) => { ev.stopPropagation(); if (weakest) navigate(tlsTransitPath(weakest.domainId)); };
   return (
     <span className="inline-flex items-center gap-1">
       <button type="button" onClick={open} disabled={!weakest} title={title} data-testid="posture-badge" data-posture={posture.head} data-measured={measured || undefined}

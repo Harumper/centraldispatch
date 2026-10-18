@@ -266,7 +266,8 @@
       "certificates": "Certificates",
       "termination": "Termination",
       "waf": "WAF",
-      "backends": "Backends"
+      "backends": "Backends",
+      "transit": "Transit"
     },
     "openDomain": "Open the domain"
   }

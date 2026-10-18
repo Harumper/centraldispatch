@@ -32,6 +32,7 @@ vi.mock('../../services/api', () => ({
   certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }) },
   certificateApi: { getLiveCertificate: async () => ({ data: { ok: true } }), getAcmeLogs: async () => ({ data: { lines: [] } }) },
 }));
+vi.mock('../domains/transit/TransitTlsSection', () => ({ default: ({ domain }: { domain: { id: string } }) => <section id="transit-tls" data-testid="transit-tls">{domain.id}</section> })); // its own tests (T2)
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
@@ -96,10 +97,10 @@ describe('TLS / SSL — level 1, C4', () => {
 });
 
 describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
-  it('a tabbed detail page like the domain / container ones: Certificates (default) · Termination · WAF · Backends — each tab its unchanged block; nothing written', async () => {
+  it('a tabbed detail page like the domain / container ones: Certificates (default) · Termination · Transit · WAF · Backends — each tab its unchanged block; nothing written', async () => {
     renderAt('/certificates/domain/d1');
     expect(await screen.findByTestId('tls-block-cert')).toBeInTheDocument(); // default tab
-    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['house.tab.certificates', 'house.tab.termination', 'house.tab.waf', 'house.tab.backends']);
+    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['house.tab.certificates', 'house.tab.termination', 'house.tab.transit', 'house.tab.waf', 'house.tab.backends']);
     expect(screen.getByTestId('tls-open-domain')).toHaveAttribute('href', '/domains/d1');
     expect(within(screen.getByTestId('tls-managed-certs')).getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
     const open = (k: string) => fireEvent.click(screen.getByRole('tab', { name: new RegExp(`house.tab.${k}`) }));
@@ -115,6 +116,15 @@ describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
     expect(svc.getByTestId('posture-badge')).toHaveAttribute('data-posture', 'verified');
     for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-backend')).queryAllByRole(role)).toHaveLength(0);
     noWrite(); // nothing written without a user action
+  });
+
+  it('the transit lives here: ?tab=transit#transit-tls (canvas lock, posture badge) and a bare #transit-tls open the Transit tab', async () => {
+    for (const url of ['/certificates/domain/d1?tab=transit#transit-tls', '/certificates/domain/d1#transit-tls']) {
+      const { unmount } = renderAt(url);
+      expect(await screen.findByTestId('transit-tls')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: /house.tab.transit/ })).toHaveAttribute('aria-selected', 'true');
+      unmount();
+    }
   });
 
   it('?tab= deep-links to a tab (e.g. Termination)', async () => {

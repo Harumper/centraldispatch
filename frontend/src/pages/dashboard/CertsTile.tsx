@@ -16,6 +16,7 @@ import type { AxiosResponse } from 'axios';
 import { domainApi, certManagerApi } from '../../services/api';
 import type { Domain, CertCheckStatus } from '../../types/models';
 import { certDaysLeft } from '../../lib/nodeState';
+import { tlsDomainPath } from '../../lib/tlsLinks';
 
 const ISSUES: ReadonlySet<CertCheckStatus> = new Set<CertCheckStatus>(['DEFAULT_CERT', 'STAGING', 'ERROR']);
 
@@ -68,7 +69,7 @@ export default function CertsTile() {
           {alerts.map(d => (
             <li key={d.id} className="flex items-center justify-between gap-3 text-sm">
               <span className="min-w-0">
-                <Link to={`/domains/${d.id}?tab=certificate`} className="text-content-primary hover:text-link-hover" title={t('dashboard:certs.openCertificate')}>{d.name}</Link>
+                <Link to={tlsDomainPath(d.id)} className="text-content-primary hover:text-link-hover" title={t('dashboard:certs.openCertificate')}>{d.name}</Link>
                 {d.certError && (d.certCheckStatus === 'ERROR' || d.certCheckStatus === 'UNREACHABLE') && (
                   <span className="block text-xs text-content-muted truncate" title={d.certError}>{d.certError}</span>
                 )}

@@ -7,6 +7,7 @@
  */
 import { unreachableBackends, isCertAlert, type WafRuntime, isWafDegraded } from './nodeState';
 import type { LocalCheckStatus, CertCheckStatus } from '../types/models';
+import { tlsDomainPath } from './tlsLinks';
 
 export interface NavContext {
   wafRuntime?: (dispatcherId: string) => WafRuntime | undefined;
@@ -24,7 +25,7 @@ function domainDestination(d: Record<string, unknown>): string {
   const count = d._count as { routes?: number } | undefined;
   const routeCount = (d.routeCount as number | undefined) ?? count?.routes ?? (d.routes as unknown[] | undefined)?.length;
   if (routeCount === 0) return `${base}?tab=routes`;
-  if (isCertAlert(d.certCheckStatus as CertCheckStatus | null | undefined)) return `${base}?tab=certificate`;
+  if (isCertAlert(d.certCheckStatus as CertCheckStatus | null | undefined)) return tlsDomainPath(d.id as string); // maison TLS: the certificate is managed there
   return base;
 }
 

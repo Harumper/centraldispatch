@@ -52,7 +52,8 @@
     "saveConfig": "Enregistrer la configuration du certificat",
     "noTls": "Pas de TLS — le trafic ne sera pas chiffré.",
     "managedInTls": "La gestion TLS de ce domaine se fait dans TLS / SSL : quel certificat, où le TLS termine, renouvellement, journaux ACME.",
-    "manageInTls": "Gérer dans TLS / SSL"
+    "manageInTls": "Gérer dans TLS / SSL",
+    "transitInTls": "Voir le transit TLS de ses services (dans TLS / SSL)"
   },
   "dynhost": {
     "publicIp": "IP publique",

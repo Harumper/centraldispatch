@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Vue transit TLS, lot T2 — in the domain's Certificate tab: one line per path (service × backend) from the
+ * Vue transit TLS, lot T2 — in the TLS home's Transit tab of a domain (maison TLS; was the domain's Certificate tab): one line per path (service × backend) from the
  * Internet to the backend, each segment typed (lib/transitPath — the view holds no rule of its own). It
  * shows the RESULT of the generated config today (V-maintenant); the axis B hole is ringed so it can be
  * prioritised. Reads the existing queries only — nothing is probed, nothing is written.
@@ -26,7 +26,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const inventory = useQuery({ queryKey: ['cert-inventory', {}], queryFn: () => certManagerApi.inventory() });
 
   const loading = services.isLoading || instances.isLoading;
-  // T3: opened from the canvas (`…?tab=certificate#transit-tls`) → brought into view once its content is there
+  // T3: opened from the canvas / a posture badge (`…?tab=transit#transit-tls`) → brought into view once its content is there
   useEffect(() => { if (!loading && window.location.hash === '#transit-tls') document.getElementById('transit-tls')?.scrollIntoView?.({ block: 'start' }); }, [loading]);
   // T5 (Pro): the backends a cert agent runs on — sent by the API only while the agents are on
   const agentBackendIds = features.agent

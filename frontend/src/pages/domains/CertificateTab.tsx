@@ -2,21 +2,26 @@
 /**
  * Maison TLS — the domain's Certificate tab CONSULTS only: its TLS is managed in the TLS home (TLS / SSL › this
  * domain: which certificate, where TLS ends, renew, re-check, ACME logs) — the button leads there. Kept here, read
- * only: the certificate configuration at a glance, the served certificate (live, re-checkable) and the TLS transit
- * of its services (#transit-tls, the canvas lock's and the posture badge's target).
+ * only: the certificate configuration at a glance and the served certificate (live, re-checkable). The TLS transit
+ * moved to the TLS home (its Transit tab): an old `…?tab=certificate#transit-tls` link is sent there.
  */
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { certificateApi } from '../../services/api';
-import TransitTlsSection from './transit/TransitTlsSection';
+import { tlsDomainPath, tlsTransitPath } from '../../lib/tlsLinks';
 import LiveCertPanel, { type LiveCertInfo } from './LiveCertPanel';
 import type { Domain } from '../../types';
 
 export default function CertificateTab({ domain }: { domain: Domain }) {
   const { t } = useTranslation(['domains', 'certificates', 'common']);
   const le = domain.certificateType === 'LETSENCRYPT';
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  // A bookmarked / old `#transit-tls` link: the transit lives in the TLS home now — the anchor follows it there
+  useEffect(() => { if (hash === '#transit-tls') navigate(tlsTransitPath(domain.id), { replace: true }); }, [hash, domain.id, navigate]);
   const live = useQuery<LiveCertInfo>({
     queryKey: ['domain-live-cert', domain.id],
     queryFn: () => certificateApi.getLiveCertificate(domain.id).then((r: { data: LiveCertInfo }) => r.data),
@@ -37,7 +42,7 @@ export default function CertificateTab({ domain }: { domain: Domain }) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-content-secondary flex-1 min-w-[16rem]">{t('domains:certificate.managedInTls')}</p>
-          <Link to={`/certificates/domain/${domain.id}`} data-testid="manage-in-tls"
+          <Link to={tlsDomainPath(domain.id)} data-testid="manage-in-tls"
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm transition-colors">
             {t('domains:certificate.manageInTls')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
           </Link>
@@ -55,8 +60,9 @@ export default function CertificateTab({ domain }: { domain: Domain }) {
           : <p className="text-sm text-content-secondary">{t('domains:certificate.noTls')}</p>}
       </section>
 
-      {/* Vue transit TLS (T2, its own title and #transit-tls anchor): every service's path, each segment typed */}
-      <TransitTlsSection domain={domain} />
+      <Link to={tlsTransitPath(domain.id)} data-testid="transit-in-tls" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">
+        {t('domains:certificate.transitInTls')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
+      </Link>
     </div>
   );
 }
