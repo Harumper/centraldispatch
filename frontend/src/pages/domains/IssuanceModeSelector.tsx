@@ -24,12 +24,14 @@ interface Props {
   value: string;
   onChange: (acmeCredentialId: string) => void;
   idPrefix?: string;
+  /** The TLS home's form: two one-line cards side by side (the full descriptions folded under « Learn more »). */
+  compact?: boolean;
 }
 
 const radio = 'mt-1 text-primary-500 bg-surface-tertiary border-border-secondary';
 const card = (active: boolean) => `flex items-start gap-3 p-3 rounded-lg border cursor-pointer ${active ? 'border-primary-500 bg-primary-500/10' : 'border-border-secondary bg-surface-tertiary/50 hover:border-primary-500/50'}`;
 
-export default function IssuanceModeSelector({ domainName, certMode, locked = false, value, onChange, idPrefix = 'issuance' }: Props) {
+export default function IssuanceModeSelector({ domainName, certMode, locked = false, value, onChange, idPrefix = 'issuance', compact = false }: Props) {
   const { t } = useTranslation(['domains']);
   const { data: credentials } = useQuery<OvhCredential[]>({ queryKey: ['ovh-credentials'], queryFn: () => ovhApi.getCredentials().then((r) => r.data) });
   const [check, setCheck] = useState<DirectZoneCheck | null>(null);
@@ -44,14 +46,16 @@ export default function IssuanceModeSelector({ domainName, certMode, locked = fa
   return (
     <fieldset className="space-y-2" data-testid="issuance-selector">
       <legend className="text-sm text-content-secondary mb-1">{t('domains:issuance.label')}</legend>
-      <label className={card(!direct)}>
-        <input type="radio" name={`${idPrefix}-mode`} className={radio} checked={!direct} onChange={() => { onChange(''); setCheck(null); }} />
-        <span><span className="block text-content-primary font-medium">{t('domains:issuance.hub.name')}</span><span className="block text-xs text-content-muted">{t('domains:issuance.hub.desc')}</span></span>
-      </label>
-      <label className={card(direct)}>
-        <input type="radio" name={`${idPrefix}-mode`} className={radio} checked={direct} onChange={() => onChange(credentials?.[0]?.id ?? ' ')} data-testid="issuance-direct" />
-        <span><span className="block text-content-primary font-medium">{t('domains:issuance.direct.name')}</span><span className="block text-xs text-content-muted">{t('domains:issuance.direct.desc')}</span></span>
-      </label>
+      <div className={compact ? 'grid gap-2 md:grid-cols-2' : 'space-y-2'}>
+        <label className={card(!direct)} title={compact ? t('domains:issuance.hub.desc') : undefined}>
+          <input type="radio" name={`${idPrefix}-mode`} className={radio} checked={!direct} onChange={() => { onChange(''); setCheck(null); }} />
+          <span className="min-w-0"><span className="block text-content-primary font-medium">{t('domains:issuance.hub.name')}</span><span className={`block text-xs text-content-muted ${compact ? 'truncate' : ''}`}>{t('domains:issuance.hub.desc')}</span></span>
+        </label>
+        <label className={card(direct)} title={compact ? t('domains:issuance.direct.desc') : undefined}>
+          <input type="radio" name={`${idPrefix}-mode`} className={radio} checked={direct} onChange={() => onChange(credentials?.[0]?.id ?? ' ')} data-testid="issuance-direct" />
+          <span className="min-w-0"><span className="block text-content-primary font-medium">{t('domains:issuance.direct.name')}</span><span className={`block text-xs text-content-muted ${compact ? 'truncate' : ''}`}>{t('domains:issuance.direct.desc')}</span></span>
+        </label>
+      </div>
       {direct && (
         <div className="pl-7 space-y-2">
           <label className="block text-xs text-content-secondary" htmlFor={`${idPrefix}-credential`}>{t('domains:issuance.credential')}</label>
@@ -72,7 +76,13 @@ export default function IssuanceModeSelector({ domainName, certMode, locked = fa
           {verify.isError && <p role="alert" className="text-xs text-danger">{t('domains:issuance.zoneFailed')}</p>}
         </div>
       )}
-      <p className="text-[11px] text-content-muted">{t('domains:issuance.notions')}</p>
+      {compact ? (
+        <details className="text-xs text-content-secondary" data-testid={`${idPrefix}-more`}>
+          <summary className="cursor-pointer text-link hover:text-link-hover">{t('domains:certMode.learnMore')}</summary>
+          <dl className="mt-1 space-y-1">{(['hub', 'direct'] as const).map((k) => <div key={k}><dt className="font-medium text-content-primary">{t(`domains:issuance.${k}.name`)}</dt><dd>{t(`domains:issuance.${k}.desc`)}</dd></div>)}</dl>
+          <p className="mt-1 text-content-muted">{t('domains:issuance.notions')}</p>
+        </details>
+      ) : <p className="text-[0.6875rem] text-content-muted">{t('domains:issuance.notions')}</p>}
     </fieldset>
   );
 }

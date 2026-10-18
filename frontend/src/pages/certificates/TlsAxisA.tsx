@@ -1,38 +1,91 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Maison TLS C1 — axis A of a domain, EDITABLE here: which certificate (TlsCertConfig) and where the public TLS ends
- * (TerminationSection, reused as is: admin-only, refused under a WAF, `validateTermination` on PUT /domains/:id).
- * A domain that cannot end its TLS elsewhere than the Master (not served by a Dispatcher behind a Master) says so.
+ * Maison TLS — the Termination tab of a domain: ONE form in three sections — Emission (type, ACME mode, hub / direct
+ * issuance, as compact cards), Wildcards (DNS-01 only; « Synchronise » stays immediate), Termination (where TLS ends +
+ * custody on a label / control grid, admin-only, refused under a WAF, the « recreate » warning kept) — and a sticky
+ * action bar: ONE save, ONE PUT /domains/:id (useAxisAForm). The same selectors as before, in their compact variant.
  */
+import type { FormEvent, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { traefikApi } from '../../services/api';
+import { settingsApi } from '../../services/api';
+import { useAcmeStatus } from '../../hooks/useAcmeStatus';
+import { certModeWarnings, isCertModeLocked, perHostCertCount } from '../../lib/certMode';
+import { isLocalDomainName } from '../domains/wizard/localDomain';
+import CertModeSelector from '../domains/CertModeSelector';
+import IssuanceModeSelector from '../domains/IssuanceModeSelector';
+import WildcardSansSection from '../domains/WildcardSansSection';
 import TerminationSection from '../domains/TerminationSection';
-import TlsCertConfig from './TlsCertConfig';
+import { useAxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
 import type { DomainTls } from '../../lib/tlsHouse';
-import type { TraefikInstance } from '../../types';
+import type { AppSettings, CertificateType } from '../../types';
+
+const SELECT = 'w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
+
+function Section({ id, title, help, extra, children }: { id: string; title: string; help: string; extra?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="space-y-3 pb-6 border-b border-border/50 last-of-type:border-b-0" data-testid={`axis-a-${id}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="text-sm font-semibold text-content-primary">{title}</h4>{extra}
+      </div>
+      <p className="-mt-2 text-xs text-content-muted">{help}</p>
+      {children}
+    </section>
+  );
+}
 
 export default function TlsAxisA({ v }: { v: DomainTls }) {
-  const { t } = useTranslation(['certificates', 'domains']);
+  const { t } = useTranslation(['certificates', 'domains', 'common']);
   const d = v.domain;
-  const { data: instances } = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
-  const instance = instances?.find((i) => i.id === d.traefikId);
-  const canMove = d.certificateType === 'LETSENCRYPT' && instance?.role === 'DISPATCHER' && !!instance.parentId;
+  const f = useAxisAForm(d);
+  const { data: appSettings } = useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => settingsApi.getSettings().then((r) => r.data), retry: false });
+  const { data: acmeStatus } = useAcmeStatus();
+  const locked = isCertModeLocked({ localName: isLocalDomainName(d.name, appSettings?.dnsLocalSuffixes), localZone: d.localZone });
+  const mode = locked ? 'DNS_WILDCARD' : f.formData.certMode;
+  const le = f.formData.certificateType === 'LETSENCRYPT';
+  const submit = (e: FormEvent) => { e.preventDefault(); if (f.dirty) f.save.mutate(); };
+
   return (
-    <div className="space-y-4" data-testid="tls-axis-a">
-      <div className="space-y-2">
-        <h4 className="text-xs font-semibold text-content-muted uppercase tracking-wide">{t('house.axisA.which')}</h4>
-        <TlsCertConfig domain={d} />
-      </div>
-      <div className="space-y-2 pt-3 border-t border-border/50">
-        <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-xs font-semibold text-content-muted uppercase tracking-wide">{t('house.axisA.where')}</h4>
-          <TerminationPill v={v} />
+    <form onSubmit={submit} className="space-y-6" data-testid="tls-axis-a">
+      <Section id="emission" title={t('certificates:house.axisA.emission')} help={t('certificates:house.axisA.emissionHelp')}>
+        <label className="block max-w-sm space-y-1">
+          <span className="block text-xs text-content-secondary">{t('domains:certificate.certificateType')}</span>
+          <select value={f.formData.certificateType} onChange={(e) => f.setFormData({ ...f.formData, certificateType: e.target.value as CertificateType })} className={SELECT} data-testid="tls-cert-type">
+            <option value="LETSENCRYPT">Let&apos;s Encrypt</option>
+            <option value="NONE">{t('common:none')}</option>
+          </select>
+        </label>
+        {le && <CertModeSelector compact value={mode} locked={locked} certCount={perHostCertCount(f.routes)} idPrefix="tls-cert-mode"
+          warnings={certModeWarnings({ certMode: mode, routes: f.routes, dns01Configured: acmeStatus?.dns01Configured })}
+          onChange={(certMode) => f.setFormData({ ...f.formData, certMode })} />}
+        {le && <IssuanceModeSelector compact domainName={d.name} certMode={mode} locked={locked} value={f.formData.acmeCredentialId} idPrefix="tls-issuance"
+          onChange={(acmeCredentialId) => f.setFormData({ ...f.formData, acmeCredentialId })} />}
+      </Section>
+
+      {le && mode === 'DNS_WILDCARD' && (
+        <Section id="wildcards" title={t('certificates:house.axisA.wildcards')} help={t('certificates:house.axisA.wildcardsHelp')}>
+          <WildcardSansSection formData={f.formData} setFormData={f.setFormData} editingDomain={d}
+            wildcardAnalysis={f.analysis} isAnalyzingWildcards={f.analyzing} onSyncWildcards={() => f.sync.mutate()} isSyncingWildcards={f.sync.isPending} />
+        </Section>
+      )}
+
+      <Section id="termination" title={t('certificates:house.axisA.where')} help={t('certificates:house.axisA.terminationHelp')} extra={<TerminationPill v={v} />}>
+        {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
+        {f.canMove
+          ? <TerminationSection domain={d} embedded value={f.term} onChange={f.setTerm} />
+          : <p className="text-xs text-content-secondary" data-testid="tls-termination-fixed">{t('certificates:house.axisA.masterOnly')}</p>}
+      </Section>
+
+      {f.dirty && (
+        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-3 rounded-b-xl border-t border-border bg-surface-secondary/95 px-6 py-3 backdrop-blur" data-testid="axis-a-bar">
+          <span className="mr-auto text-sm text-content-secondary">{t('certificates:house.axisA.unsaved')}</span>
+          <button type="button" onClick={f.reset} disabled={f.save.isPending} className="px-3 py-1.5 text-sm text-content-secondary hover:text-content-primary" data-testid="tls-axis-cancel">{t('common:cancel')}</button>
+          <button type="submit" disabled={f.save.isPending} className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm disabled:opacity-50" data-testid="tls-axis-save">
+            {f.save.isPending ? t('common:saving') : t('common:save')}
+          </button>
         </div>
-        {v.termination.handover && <p className="text-xs text-warning">{t('house.handover', { from: t(`house.termination.${v.termination.active}`), to: t(`house.termination.${v.termination.wish}`) })}</p>}
-        {canMove ? <TerminationSection domain={d} embedded /> : <p className="text-xs text-content-secondary" data-testid="tls-termination-fixed">{t('house.axisA.masterOnly')}</p>}
-      </div>
-    </div>
+      )}
+    </form>
   );
 }

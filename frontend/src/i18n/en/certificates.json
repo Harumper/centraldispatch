@@ -250,9 +250,14 @@
     "noServices": "No service routed on this domain.",
     "backendHelp": "The service link opens its Backends tab: probe, strict verification and recommendations.",
     "axisA": {
-      "which": "Which certificate",
       "where": "Where TLS ends",
-      "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master."
+      "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master.",
+      "emission": "Emission",
+      "emissionHelp": "The certificate this domain serves and how it is issued.",
+      "wildcards": "Wildcards",
+      "wildcardsHelp": "The wildcard names added to the DNS-01 certificate; « Synchronise » derives them from the routes right away.",
+      "terminationHelp": "Where the public TLS ends for this domain.",
+      "unsaved": "Unsaved changes"
     },
     "cert": {
       "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",

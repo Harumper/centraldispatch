@@ -237,7 +237,8 @@
       "rateLimit": "{{count}} certificates will be requested (one per sub-domain). Mind the Let's Encrypt rate limits (50 per registered domain per week); the staging server exists to test.",
       "wildcardOnly": "All the routes of this domain are wildcards: in per-host mode only the root domain gets a certificate. Wildcard routes are not covered by HTTP-01.",
       "dnsWithoutHub": "DNS-01 needs a hub credential and a delegation zone. Configure them in Settings → Certificates, or switch this domain to HTTP-01."
-    }
+    },
+    "learnMore": "Learn more"
   },
   "issuance": {
     "label": "Certificate issuance",

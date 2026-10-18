@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A4 (moved with the editing into the TLS home): the per-domain cert mode — default DNS-01, locked for internal
- * domains, warnings at the right thresholds, wildcard SANs only in DNS mode — now in TlsCertConfig.
+ * domains, warnings at the right thresholds, wildcard SANs only in DNS mode — in the Termination tab's form (TlsAxisA).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import TlsCertConfig from './TlsCertConfig';
+import TlsAxisA from './TlsAxisA';
+import type { DomainTls } from '../../lib/tlsHouse';
 import type { Domain } from '../../types/models';
 
 const api = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ vi.mock('../../services/api', () => ({
   routeApi: { getRoutes: async () => ({ data: api.routes }) },
   domainApi: { analyzeWildcards: async () => ({ data: { routesAnalyzed: 0 } }), syncWildcards: vi.fn(), updateDomain: vi.fn(), checkDelegation: vi.fn() },
   ovhApi: { getCredentials: async () => ({ data: [] }) },
+  traefikApi: { getInstances: async () => ({ data: [] }) },
 }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o && 'count' in o ? `${k}:${o.count}` : k) }) }));
@@ -26,10 +28,11 @@ vi.mock('../domains/WildcardSansSection', () => ({ default: () => <div data-test
 
 const domain = (over: Partial<Domain> = {}) => ({ id: 'd1', name: 'shop.example.fr', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], localZone: false, ...over }) as unknown as Domain;
 const route = (subdomain: string) => ({ id: subdomain, subdomain, enabled: true });
-const renderIt = (d: Domain) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><TlsCertConfig domain={d} /></MemoryRouter></QueryClientProvider>);
+const view = (d: Domain) => ({ domain: d, termination: { wish: 'MASTER', active: 'MASTER', handover: false }, cert: {}, waf: {}, backend: {} }) as unknown as DomainTls;
+const renderIt = (d: Domain) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><TlsAxisA v={view(d)} /></MemoryRouter></QueryClientProvider>);
 const radio = (mode: string) => screen.getByRole('radio', { name: `domains:certMode.${mode}.name` }) as HTMLInputElement;
 
-describe('TlsCertConfig — cert mode (lot A4)', () => {
+describe('Termination tab — cert mode (lot A4)', () => {
   beforeEach(() => { api.status = { configured: true, dns01Configured: true }; api.routes = []; });
 
   it('DNS-01 by default, both options enabled on a public domain; wildcard SANs only in DNS mode', async () => {

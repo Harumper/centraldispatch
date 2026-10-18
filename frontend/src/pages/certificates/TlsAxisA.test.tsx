@@ -38,11 +38,13 @@ beforeEach(() => {
 });
 
 describe('axis A in the TLS home', () => {
-  it('which certificate: the domain tab\'s selectors; Save sends ONLY the 4 certificate fields to PUT /domains/:id', async () => {
+  it('three sections (Emission · Wildcards · Termination); the sticky bar appears on a change; a certificate change sends ONLY the 4 certificate fields', async () => {
     renderIt();
-    expect(screen.queryByTestId('tls-cert-save')).toBeNull(); // nothing changed yet
+    for (const s of ['emission', 'wildcards', 'termination']) expect(await screen.findByTestId(`axis-a-${s}`)).toBeInTheDocument();
+    expect(screen.queryByTestId('axis-a-bar')).toBeNull(); // nothing changed yet
     fireEvent.click(await screen.findByLabelText('domains:certMode.HTTP_PER_HOST.name'));
-    fireEvent.click(await screen.findByTestId('tls-cert-save'));
+    expect(screen.getByTestId('axis-a-bar')).toHaveTextContent('house.axisA.unsaved');
+    fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
     const [id, body] = api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(id).toBe('d1');
@@ -50,12 +52,14 @@ describe('axis A in the TLS home', () => {
     expect(body).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', acmeCredentialId: null });
   });
 
-  it('where TLS ends: TerminationSection reused — Master → Dispatcher saved through PUT /domains/:id; a server refusal (validateTermination) is said as is', async () => {
+  it('where TLS ends: TerminationSection CONTROLLED (no own button), the « recreate » warning kept; Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
     api.updateDomain.mockRejectedValueOnce({ response: { data: { error: 'A WAF sits on this Dispatcher: its domains end their TLS on the Master' } } });
     renderIt();
     const select = await screen.findByLabelText('domains:termination.label') as HTMLSelectElement;
+    expect(screen.queryByRole('button', { name: 'domains:termination.save' })).toBeNull();
     fireEvent.change(select, { target: { value: 'DISPATCHER' } });
-    fireEvent.click(screen.getByRole('button', { name: 'domains:termination.save' }));
+    expect(screen.getByTestId('termination-recreate')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('A WAF sits on this Dispatcher: its domains end their TLS on the Master'));
   });
@@ -73,4 +77,31 @@ describe('axis A in the TLS home', () => {
     expect(await screen.findByTestId('termination-admin-only')).toBeInTheDocument();
     expect(screen.getByLabelText('domains:termination.label')).toBeDisabled();
   });
+
+  it('ONE PUT for both: a certificate change AND a termination change → a single call carrying both', async () => {
+    renderIt();
+    fireEvent.click(await screen.findByLabelText('domains:certMode.HTTP_PER_HOST.name'));
+    fireEvent.change(screen.getByLabelText('domains:termination.label'), { target: { value: 'DISPATCHER' } });
+    fireEvent.click(screen.getByTestId('tls-axis-save'));
+    await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
+    expect((api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ certMode: 'HTTP_PER_HOST', tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' });
+  });
+
+  it('a non-admin\'s save carries the certificate ONLY (the termination fields excluded); « Cancel » restores the draft', async () => {
+    useAuthStore.setState({ user: { id: 'u2', username: 'op', role: 'OPERATOR', permissions: ['domains:write'] } as never });
+    renderIt();
+    fireEvent.click(await screen.findByLabelText('domains:certMode.HTTP_PER_HOST.name'));
+    fireEvent.click(screen.getByTestId('tls-axis-save'));
+    await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
+    const body = (api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(body).not.toHaveProperty('tlsTermination');
+    expect(body).not.toHaveProperty('dispatcherCustody');
+    vi.clearAllMocks();
+    fireEvent.click(screen.getByLabelText('domains:certMode.DNS_WILDCARD.name'));
+    fireEvent.click(screen.getByLabelText('domains:certMode.HTTP_PER_HOST.name'));
+    fireEvent.click(screen.getByTestId('tls-axis-cancel'));
+    expect(screen.queryByTestId('axis-a-bar')).toBeNull();
+    expect(api.updateDomain).not.toHaveBeenCalled();
+  });
 });
+

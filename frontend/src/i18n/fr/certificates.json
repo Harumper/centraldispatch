@@ -250,9 +250,14 @@
     "noServices": "Aucun service routé sur ce domaine.",
     "backendHelp": "Le lien du service ouvre son onglet Backends : sonde, vérification stricte et recommandations.",
     "axisA": {
-      "which": "Quel certificat",
       "where": "Où le TLS termine",
-      "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master."
+      "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master.",
+      "emission": "Émission",
+      "emissionHelp": "Le certificat que sert ce domaine et la façon dont il est émis.",
+      "wildcards": "Jokers",
+      "wildcardsHelp": "Les noms en joker ajoutés au certificat DNS-01 ; « Synchroniser » les déduit des routes immédiatement.",
+      "terminationHelp": "Où le TLS public se termine pour ce domaine.",
+      "unsaved": "Modifications non enregistrées"
     },
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
