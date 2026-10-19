@@ -478,7 +478,15 @@
       "tcpNotExposed": "TCP route on an internal Dispatcher: not reachable from the Internet (no published port, the Master relays no TCP).",
       "tcpNoEntryPoint": "TCP route without a TCP_PASSTHROUGH entry point on the instance: no router is generated."
     },
-    "wafBypassedFor": "The stream goes past the Dispatcher's WAF (passthrough) for: {{services}}"
+    "wafBypassedFor": "The stream goes past the Dispatcher's WAF (passthrough) for: {{services}}",
+    "short": {
+      "verified": "verified",
+      "unverified": "not verified",
+      "unverifiable": "unverifiable",
+      "clear": "clear",
+      "passthrough": "passthrough",
+      "tunnel": "tunnel"
+    }
   },
   "waf": {
     "title": "Web application firewall (WAF) of this domain",

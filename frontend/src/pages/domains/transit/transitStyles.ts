@@ -24,5 +24,15 @@ export const STATE_STROKE: Record<SegmentState, { stroke: string; dash?: string 
   tunnel: { stroke: 'var(--color-cat-blue)' },
 };
 
+/** The pill ON the edge: a solid surface (never see-through over a crossing line), the state's border and text (tokens). */
+export const PILL_LOOK: Record<SegmentState, string> = {
+  verified: 'border-success text-success',
+  unverified: 'border-warning text-warning',
+  unverifiable: 'border-cat-orange text-cat-orange',
+  clear: 'border-danger text-danger',
+  passthrough: 'border-info text-info',
+  tunnel: 'border-blue-500/60 text-cat-blue',
+};
+
 /** A segment of the axis B hole: ringed so it shows at a glance. */
 export const GAP_CLS = 'ring-2 ring-offset-1 ring-offset-surface-secondary ring-warning';

@@ -23,13 +23,17 @@ describe('transit parts', () => {
     expect(c.getByTestId('transit-agent')).toBeInTheDocument();
   });
 
-  it('pill: the state glyph + label, ringed for an axis B gap, 🛡 through the VPN, notes + services as a tooltip; token colours', () => {
+  it('pill: ONE short word + the glyph (no long label on the edge), solid surface + the state\'s border; the full wording, notes and services in the tooltip', () => {
     render(<TransitSegmentPill edge={{ state: 'clear', notes: ['viaTunnel'], gap: true, services: ['svc-a', 'svc-b'] }} />);
     const p = screen.getByTestId('transit-seg-clear');
-    expect(p).toHaveTextContent('🔓transit.states.clear');
+    expect(p).toHaveTextContent('🔓transit.short.clear');
+    expect(p).not.toHaveTextContent('transit.states.clear');
+    expect(p.className).toContain('bg-surface-secondary');
+    expect(p.className).toContain('border-danger');
     expect(p.dataset.gap).toBe('true');
     expect(p.className).toContain('ring-warning');
-    expect(p.getAttribute('title')).toBe('transit.notes.viaTunnel · svc-a, svc-b');
+    expect(p.getAttribute('title')).toBe('transit.states.clear · transit.notes.viaTunnel · svc-a, svc-b');
+    expect(p).toHaveAccessibleName('transit.states.clear');
     expect(screen.getByLabelText('transit.notes.viaTunnel')).toBeInTheDocument();
     for (const s of ['verified', 'unverified', 'clear', 'passthrough', 'unverifiable'] as const) expect(STATE_LOOK[s].cls).not.toMatch(/(green|amber|red|cyan|orange)-\d{3}/);
   });

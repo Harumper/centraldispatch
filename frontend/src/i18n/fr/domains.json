@@ -478,7 +478,15 @@
       "tcpNotExposed": "Route TCP sur un Dispatcher interne : non joignable depuis Internet (aucun port publié, le Master ne relaie pas le TCP).",
       "tcpNoEntryPoint": "Route TCP sans point d'entrée TCP_PASSTHROUGH sur l'instance : aucun routeur n'est généré."
     },
-    "wafBypassedFor": "Le flux passe à côté du WAF du Dispatcher (passthrough) pour : {{services}}"
+    "wafBypassedFor": "Le flux passe à côté du WAF du Dispatcher (passthrough) pour : {{services}}",
+    "short": {
+      "verified": "vérifié",
+      "unverified": "non vérifié",
+      "unverifiable": "invérifiable",
+      "clear": "en clair",
+      "passthrough": "passthrough",
+      "tunnel": "tunnel"
+    }
   },
   "waf": {
     "title": "Pare-feu applicatif (WAF) de ce domaine",

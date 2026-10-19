@@ -3,6 +3,7 @@
  * A hop of the transit graph (Internet, Master, WAF, Dispatcher, backend) — a CALM card, the emphasis is on the
  * edges: its kind, its name, « TLS ended here » with what it serves (owner / mode / custody, stacked) or
  * « crossed », and for a backend where it lives (local / VPN) and its cert agent (Pro). Read only: hidden handles.
+ * Fixed size (transitLayout's NODE_W_REM × NODE_H_REM) so the layout cannot overlap; the handles sit mid-height.
  */
 import { Handle, Position, type NodeProps } from 'reactflow';
 import { useTranslation } from 'react-i18next';
@@ -15,10 +16,10 @@ export default function TransitHopNode({ data }: NodeProps<HopData>) {
   const { t } = useTranslation('domains');
   const n = data.node;
   return (
-    <div className="w-[12rem] rounded-lg border border-border bg-surface-secondary px-3 py-2 text-sm shadow-sm" data-testid={`transit-node-${n.kind}`}>
+    <div className="w-[14rem] h-[9.5rem] overflow-hidden rounded-lg border border-border bg-surface-secondary px-3 py-2 text-sm shadow-sm" data-testid={`transit-node-${n.kind}`}>
       {n.kind !== 'internet' && <Handle type="target" position={Position.Left} isConnectable={false} className={HANDLE} />}
       <p className="text-[0.65rem] uppercase tracking-wide text-content-muted">{t(`transit.nodes.${n.kind}`)}</p>
-      <p className="text-content-primary [overflow-wrap:anywhere] leading-snug">{n.name}</p>
+      <p className="text-content-primary [overflow-wrap:anywhere] leading-snug line-clamp-2" title={n.name}>{n.name}</p>
       {n.kind !== 'internet' && (n.terminates ? (
         <div className="mt-1 text-xs text-success" data-testid="transit-terminates">
           <p className="font-medium">{t('transit.terminates')}</p>
