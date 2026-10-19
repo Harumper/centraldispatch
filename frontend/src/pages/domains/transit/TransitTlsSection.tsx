@@ -14,7 +14,8 @@ import { serviceApi, traefikApi, certManagerApi } from '../../../services/api';
 import { axisBGaps, transitPath } from '../../../lib/transitPath';
 import { transitGraph } from '../../../lib/transitGraph';
 import type { Domain, Service, TraefikInstance } from '../../../types/models';
-import { StateBadge } from '../../certificates/certBadges';
+import { CertStateCell } from '../../certificates/certBadges';
+import { useCertRedundancy } from '../../certificates/useCertRedundancy';
 import { useFeatures } from '../../../hooks/useFeatures';
 import TransitFlow from './TransitFlow';
 import TransitLegend from './TransitLegend';
@@ -22,6 +23,7 @@ import TransitLegend from './TransitLegend';
 export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const { t } = useTranslation('domains');
   const features = useFeatures();
+  const redundancy = useCertRedundancy();
   const services = useQuery<Service[]>({ queryKey: ['services'], queryFn: () => serviceApi.getServices().then((r) => r.data) });
   const instances = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
   const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus });
@@ -54,7 +56,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
             </span>
             {edgeCert && (
               <span className="inline-flex flex-wrap items-center gap-1 text-xs text-content-secondary" data-testid="transit-edge-cert">
-                {t('transit.edgeCert')} <StateBadge state={edgeCert.state} />
+                {t('transit.edgeCert')} <CertStateCell cert={edgeCert} redundant={redundancy.byId.get(edgeCert.id)} />
                 {edgeCert.staging && <span className="rounded px-2 py-1 bg-yellow-500/20 text-yellow-300">{t('transit.staging')}</span>}
               </span>
             )}

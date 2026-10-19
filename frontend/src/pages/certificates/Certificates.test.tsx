@@ -11,14 +11,15 @@ import { aCert } from './certTestData';
 
 const api = vi.hoisted(() => ({ inventory: vi.fn(), getStatus: vi.fn(async (): Promise<unknown> => ({ alive: true, state: { active: true, summary: { failing: [] } }, certificates: [], jobs: [] })) }));
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
-vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
+const doms = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus }, domainApi: { getDomains: async () => ({ data: doms.list }) } }));
 
 // Maison TLS: the inventory is the « Certificates » view of the TLS / SSL page (« By domain » is the default).
 const renderIt = (url = '/certificates?view=certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
 const rows = async () => screen.findAllByTestId('cert-inventory-row');
 
 describe('Certificates (lot UI-1)', () => {
-  beforeEach(() => api.inventory.mockReset());
+  beforeEach(() => { api.inventory.mockReset(); doms.list = []; });
 
   it('one row per certificate: state, expiry, key location without a click, cran, owner — an agent reads « Backend (agent) »', async () => {
     api.inventory.mockResolvedValue([
@@ -129,7 +130,7 @@ describe('Certificates (lot UI-1)', () => {
     api.inventory.mockResolvedValue([aCert()]);
     renderIt();
     await rows();
-    expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'expiry' });
+    expect(api.inventory).toHaveBeenCalledWith({ sort: 'expiry' });
     api.inventory.mockResolvedValue([]);
     await userEvent.selectOptions(screen.getByLabelText('State'), 'FAILING');
     await userEvent.selectOptions(screen.getByLabelText('Expiry'), '7');
@@ -138,6 +139,24 @@ describe('Certificates (lot UI-1)', () => {
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'name');
     await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'AGENT' }));
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
+  });
+
+  it('a redundant covered row: calm label in the list, out of the banner and of the « failing » count; a real failure beside it stays', async () => {
+    const failingOf = (names: string) => ({ names, notAfter: '', renewFailures: 3, lastError: 'DNS problem', nextAttemptAt: null });
+    api.getStatus.mockResolvedValue({ alive: true, state: { active: true, summary: { failing: [failingOf('shop.example.net'), failingOf('other.test')], servedByMaster: { m: ['x-ABCDEF012345.crt'] } } }, certificates: [], jobs: [] });
+    api.inventory.mockResolvedValue([
+      aCert({ id: 'wild', names: ['*.example.net'], nameKey: '*.example.net', fingerprint: 'ABCDEF0123456789', cran: { kind: 'MASTER', wish: 'MASTER', active: 'MASTER', handover: false, domain: null } }),
+      aCert({ id: 'bare', names: ['shop.example.net'], nameKey: 'shop.example.net', state: 'FAILING', lastError: 'DNS problem' }),
+      aCert({ id: 'real', names: ['other.test'], nameKey: 'other.test', state: 'FAILING', lastError: 'DNS problem' }),
+    ]);
+    renderIt();
+    await waitFor(() => expect(screen.getByTestId('cert-counters')).toHaveTextContent('1 failing'));
+    const byHref = (id: string) => (screen.getAllByTestId('cert-inventory-row')).find((r) => within(r).getByRole('link').getAttribute('href') === `/certificates/${id}`)!;
+    expect(within(byHref('bare')).getByTestId('cert-state-badge')).toHaveTextContent(/covered by \*\.example\.net/);
+    expect(within(byHref('real')).getByTestId('cert-state-badge')).toHaveTextContent('Failing');
+    const banner = screen.getByTestId('failing-banner');
+    expect(banner).toHaveTextContent('1 renewal failing');
+    expect(banner).not.toHaveTextContent('shop.example.net');
   });
 
   it('lot UI-2a: renewals failing are in a banner that filters on them; ?state=FAILING opens on them', async () => {
@@ -150,7 +169,8 @@ describe('Certificates (lot UI-1)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show the failing certificates' }));
     await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'expiry', state: ['FAILING'] }));
     first.unmount();
+    api.inventory.mockClear(); // the redundancy hook's own (sort: name) query aside, the list opens filtered
     renderIt('/certificates?state=FAILING');
-    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'expiry', state: ['FAILING'] }));
+    await waitFor(() => expect(api.inventory).toHaveBeenCalledWith({ sort: 'expiry', state: ['FAILING'] }));
   });
 });

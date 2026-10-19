@@ -275,5 +275,13 @@
       "transit": "Transit"
     },
     "openDomain": "Open the domain"
+  },
+  "redundant": {
+    "label": "redundant · covered by {{cover}}",
+    "proof": {
+      "exact": "Covered by {{cover}}; that is the certificate the Master serves (the served file's fingerprint).",
+      "domainCheck": "Covered by {{cover}}; the served certificate checked healthy (the domain's check)."
+    },
+    "raw": "raw state: {{state}} ({{error}}) — the row still exists; its renewal attempts go on in the engine"
   }
 }

@@ -12,7 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
-import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
+import { ExpiryBadge, CertStateCell, CranBadge, KeyLocation } from './certBadges';
+import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
 import FailingBanner from './FailingBanner';
 import { certCounters } from '../../lib/certCounters';
@@ -46,7 +47,10 @@ export default function CertInventory() {
   }, [certs, search]);
 
   // Lot 3: the status line — counted on the client (no API call added).
-  const counters = certCounters(certs, status?.state?.summary?.failing.length ?? 0, filters);
+  // A redundant covered row is not counted as failing (lib/certRedundancy) — same truth as its badge.
+  const redundancy = useCertRedundancy();
+  const failingCount = (status?.state?.summary?.failing ?? []).filter((f) => !redundancy.nameKeys.has(f.names)).length;
+  const counters = certCounters(certs, failingCount, filters);
 
   // The page shell (ListPage + header + views) is Certificates.tsx; this is the « Certificates » view.
   return (
@@ -88,7 +92,7 @@ export default function CertInventory() {
         </div>
       </div>
       {/* the « renewal failing » banner, kept as it was, just above the table */}
-      <FailingBanner status={status} onShow={() => set('state', ['FAILING'])} />
+      <FailingBanner status={status} exclude={redundancy.nameKeys} onShow={() => set('state', ['FAILING'])} />
 
       {isLoading && <p className="text-content-muted text-sm">{t('common:loading')}</p>}
       {isError && <p className="text-danger text-sm">{t('loadFailed')}</p>}
@@ -110,7 +114,7 @@ export default function CertInventory() {
                   className="border-b border-border/50 last:border-b-0 align-top cursor-pointer hover:bg-surface-tertiary/50 transition-colors focus-within:bg-surface-tertiary/50 focus-within:outline focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-primary-500">
                   <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-link hover:text-link-hover focus:outline-none">{c.names.join(', ')}</Link></td>
                   <td className="py-3 px-4 whitespace-nowrap"><ExpiryBadge cert={c} /></td>
-                  <td className="py-3 px-4"><StateBadge state={c.state} /></td>
+                  <td className="py-3 px-4"><CertStateCell cert={c} redundant={redundancy.byId.get(c.id)} /></td>
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
                   <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>

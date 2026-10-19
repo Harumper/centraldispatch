@@ -14,7 +14,8 @@ import { certificateApi } from '../../services/api';
 import { certManagerApi } from '../../services/certManagerApi';
 import LiveCertPanel, { type LiveCertInfo } from '../domains/LiveCertPanel';
 import AcmeLogsPanel from '../domains/AcmeLogsPanel';
-import { ExpiryBadge, StateBadge } from './certBadges';
+import { ExpiryBadge, CertStateCell } from './certBadges';
+import { useCertRedundancy } from './useCertRedundancy';
 import RenewButton from './RenewButton';
 import type { DomainTls } from '../../lib/tlsHouse';
 
@@ -27,6 +28,7 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
   // Same query keys as the domain's Certificate tab: one cache, one refresh.
   const live = useQuery<LiveCertInfo>({ queryKey: ['domain-live-cert', d.id], queryFn: () => certificateApi.getLiveCertificate(d.id).then((r: { data: LiveCertInfo }) => r.data), enabled: le, staleTime: 60_000, retry: false });
   const logs = useQuery<AcmeLogs>({ queryKey: ['domain-acme-logs', d.id], queryFn: () => certificateApi.getAcmeLogs(d.id).then((r: { data: AcmeLogs }) => r.data), enabled: false, retry: false });
+  const redundancy = useCertRedundancy();
   const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, enabled: v.cert.managed.length > 0, retry: false });
 
   if (!le) return <p className="text-xs text-content-secondary" data-testid="tls-no-tls">{t('house.cert.none')}</p>;
@@ -44,7 +46,7 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
             {v.cert.managed.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm" data-testid="tls-managed-cert">
                 <Link to={`/certificates/${c.id}`} className="text-link hover:text-link-hover [overflow-wrap:anywhere] flex-1 min-w-[10rem]">{c.names.join(', ')}</Link>
-                <ExpiryBadge cert={c} /><StateBadge state={c.state} />
+                <ExpiryBadge cert={c} /><CertStateCell cert={c} redundant={redundancy.byId.get(c.id)} />
                 <RenewButton cert={c} status={status.data} compact />
               </li>
             ))}

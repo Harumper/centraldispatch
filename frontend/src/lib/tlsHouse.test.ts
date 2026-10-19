@@ -43,6 +43,15 @@ describe('domainTlsViews', () => {
     const [y] = domainTlsViews([domains[0]] as never, [], instances as never, [{ ...(cert(['*.example.net']) as object), state: 'VALID' } as never]);
     expect([y.cert.tone, y.cert.renewalFailing]).toEqual(['ok', false]);
   });
+  it('a redundant covered row (bare name failing, a served healthy wildcard covering it) no longer makes the domain « failing »', () => {
+    const base = { names: [], nameKey: '', directory: 'dir', owner: { kind: 'CD', consumerId: null } };
+    const bare = { ...base, id: 'bare', names: ['a.example.net'], state: 'FAILING', fingerprint: '11', cran: { domain: { id: 'a', name: 'a.example.net' } } };
+    const wild = { ...base, id: 'wild', names: ['*.example.net'], state: 'VALID', fingerprint: 'ABCDEF0123456789', cran: { domain: null } };
+    const [x] = domainTlsViews([domains[0]] as never, [], instances as never, [bare, wild] as never, { servedFiles: ['a-ABCDEF012345.crt'] });
+    expect(x.cert.renewalFailing).toBe(false);
+    const [y] = domainTlsViews([domains[0]] as never, [], instances as never, [bare, { ...wild, state: 'EXPIRED' }] as never, { servedFiles: ['a-ABCDEF012345.crt'] });
+    expect(y.cert.renewalFailing).toBe(true); // the cover is itself expired: a real failure, never masked
+  });
   it('wildcard coverage is one label deep; a certificate tied to the domain counts', () => {
     expect(coversDomain(cert(['*.example.net']), 'x.example.net')).toBe(true);
     expect(coversDomain(cert(['*.example.net']), 'x.y.example.net')).toBe(false);

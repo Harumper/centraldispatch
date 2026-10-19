@@ -10,6 +10,7 @@ import clsx from 'clsx';
 import { KeyIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import { CertStateBadge } from '../../components/nodes/nodeBadges';
 import type { ManagedCertificate, CertState } from '../../services/certManagerApi';
+import type { Redundant } from '../../lib/certRedundancy';
 import { formatDateTime } from '../../utils/formatDate';
 import { ownerLabel } from './ownerLabel';
 
@@ -31,6 +32,23 @@ export function ExpiryBadge({ cert }: { cert: ManagedCertificate }) {
 export function StateBadge({ state }: { state: CertState }) {
   const { t } = useTranslation('certificates');
   return <span className={clsx('text-xs px-2 py-1 rounded whitespace-nowrap', STATE_CLS[state])} data-testid="cert-state-badge">{t(`state.${state}`)}</span>;
+}
+
+/**
+ * THE state of a row wherever it shows: a FAILING row that is redundant and covered (lib/certRedundancy) reads
+ * « redundant · covered by <wildcard> » in a calm tone, its tooltip saying the proof (exact fingerprint, or the domain's
+ * live check) and its raw state; anything else is its real state (StateBadge).
+ */
+export function CertStateCell({ cert, redundant }: { cert: ManagedCertificate; redundant?: Redundant | null }) {
+  const { t } = useTranslation('certificates');
+  if (!redundant) return <StateBadge state={cert.state} />;
+  const cover = redundant.covering.names.find((n) => n.startsWith('*.')) ?? redundant.covering.names.join(', ');
+  const title = [t(`redundant.proof.${redundant.proof}`, { cover }), t('redundant.raw', { state: t(`state.${cert.state}`), error: cert.lastError ?? '—' })].join(' — ');
+  return (
+    <span className="text-xs px-2 py-1 rounded whitespace-nowrap badge-neutral" title={title} data-testid="cert-state-badge" data-redundant={redundant.proof}>
+      {t('redundant.label', { cover })}
+    </span>
+  );
 }
 
 export function CranBadge({ cert }: { cert: ManagedCertificate }) {

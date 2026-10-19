@@ -11,6 +11,7 @@ import { certLockTone, type CertLockTone } from './certLock';
 import { servicePosture, POSTURE_ORDER, type PostureHead, type ServicePosture } from './servicePosture';
 import type { TransitDomain, TransitInstance } from './transitPath';
 import { recoSummary } from './postureRecommend';
+import { nameCovered, redundantRows } from './certRedundancy';
 
 export interface TlsServiceView { service: Service; posture: ServicePosture; reco: 'alert' | 'upgrade' | null }
 export interface DomainTls {
@@ -28,15 +29,16 @@ const rank = (s: PostureHead) => POSTURE_ORDER.indexOf(s as never);
 
 /** An inventory certificate covers the domain: tied to it (cran), or one of its names is the domain or a wildcard of it. */
 export function coversDomain(c: ManagedCertificate, name: string): boolean {
-  if (c.cran.domain?.name === name) return true;
-  return c.names.some((n) => n === name || (n.startsWith('*.') && name.endsWith(n.slice(1)) && !name.slice(0, -n.length + 1).includes('.')));
+  return c.cran.domain?.name === name || nameCovered(c.names, name);
 }
 
 export function domainTlsViews(
   domains: readonly Domain[], services: readonly Service[], instances: readonly TraefikInstance[], certs: readonly ManagedCertificate[] = [],
-  { now = new Date(), freshDays }: { now?: Date; freshDays?: number } = {},
+  { now = new Date(), freshDays, servedFiles = null }: { now?: Date; freshDays?: number; servedFiles?: readonly string[] | null } = {},
 ): DomainTls[] {
   const byId = new Map(domains.map((d) => [d.id, d as unknown as TransitDomain]));
+  // A redundant covered row (lib/certRedundancy) does not make its domain « failing »: the served certificate is healthy.
+  const redundant = redundantRows({ all: certs, servedFiles, domainCheck: (id) => domains.find((d) => d.id === id)?.certCheckStatus });
   const postures = services.map((s) => ({ service: s, posture: servicePosture(s as never, byId, instances as unknown as TransitInstance[], now, freshDays) }));
   return domains.map((domain) => {
     const mine = postures.filter((p) => p.posture.entries.some((e) => e.domainId === domain.id));
@@ -44,7 +46,7 @@ export function domainTlsViews(
     const head = heads.length ? heads.reduce((w, h) => (rank(h) < rank(w) ? h : w)) : null;
     const managed = certs.filter((c) => coversDomain(c, domain.name));
     // C4: a covering certificate failing its renewal (or expired) in the inventory → the lock's « bad » tone (certLockTone's own rule)
-    const renewalFailing = managed.some((c) => c.state === 'FAILING' || c.state === 'EXPIRED');
+    const renewalFailing = managed.some((c) => (c.state === 'FAILING' || c.state === 'EXPIRED') && !redundant.has(c.id));
     const wish = domain.tlsTermination ?? 'MASTER';
     const active = domain.tlsTerminationActive ?? wish;
     return {

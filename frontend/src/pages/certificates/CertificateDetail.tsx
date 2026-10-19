@@ -14,7 +14,8 @@ import DetailLayout from '../../components/DetailLayout';
 import { certManagerApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import LiveCertPanel from '../domains/LiveCertPanel';
-import { ExpiryBadge, StateBadge, CranBadge, KeyLocation } from './certBadges';
+import { ExpiryBadge, CertStateCell, CranBadge, KeyLocation } from './certBadges';
+import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
 import { FailurePanel, HistoryTable, RateLimits } from './CertificateDetailSections';
 import RenewButton from './RenewButton';
@@ -28,6 +29,7 @@ export default function CertificateDetail() {
   const { t } = useTranslation(['certificates', 'common']);
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const { data: cert, isLoading } = useQuery({ queryKey: ['cert-detail', id], queryFn: () => certManagerApi.certificate(id), refetchInterval: 15_000 });
+  const redundancy = useCertRedundancy();
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus });
   const live = useQuery({ queryKey: ['cert-live', id], queryFn: () => certManagerApi.live(id), enabled: false }); // on demand: a live handshake
 
@@ -39,7 +41,7 @@ export default function CertificateDetail() {
   return (
     <DetailLayout back={back} title={cert.names.join(', ')} maxWidth="5xl" card={false}
       icon={<div className="p-3 rounded-xl bg-surface-tertiary border border-border"><LockClosedIcon className="h-7 w-7 text-link" /></div>}
-      badges={<><StateBadge state={cert.state} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></>}>
+      badges={<><CertStateCell cert={cert} redundant={redundancy.byId.get(cert.id)} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></>}>
     <div className="space-y-6 min-w-0">
       <FailurePanel cert={cert} />
       <section className={card}>

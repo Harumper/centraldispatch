@@ -5,10 +5,11 @@ import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { CertManagerStatus } from '../../services/certManagerApi';
 import { formatDateTime } from '../../utils/formatDate';
 
-export default function FailingBanner({ status, onShow }: { status: CertManagerStatus | undefined; onShow: () => void }) {
+/** `exclude`: the nameKeys of redundant covered rows (lib/certRedundancy) — their failing renewal is no alarm. */
+export default function FailingBanner({ status, onShow, exclude }: { status: CertManagerStatus | undefined; onShow: () => void; exclude?: ReadonlySet<string> }) {
   const { t } = useTranslation('certificates');
   const h = status?.state?.summary;
-  const failing = h?.failing ?? [];
+  const failing = (h?.failing ?? []).filter((f) => !exclude?.has(f.names));
   if (!failing.length) return null;
   return (
     <div className="p-4 rounded-lg bg-danger-bg border border-danger-border flex flex-wrap items-start gap-3" role="status" data-testid="failing-banner">

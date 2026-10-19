@@ -275,5 +275,13 @@
       "transit": "Transit"
     },
     "openDomain": "Ouvrir le domaine"
+  },
+  "redundant": {
+    "label": "redondant · couvert par {{cover}}",
+    "proof": {
+      "exact": "Couvert par {{cover}} ; c'est ce certificat que le Master sert (empreinte du fichier servi).",
+      "domainCheck": "Couvert par {{cover}} ; certificat servi vérifié sain (vérification du domaine)."
+    },
+    "raw": "état brut : {{state}} ({{error}}) — la ligne existe toujours ; ses tentatives de renouvellement continuent côté moteur"
   }
 }

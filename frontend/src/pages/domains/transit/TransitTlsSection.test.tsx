@@ -23,6 +23,7 @@ vi.mock('../../../services/api', () => ({
   serviceApi: { getServices: async () => ({ data: data.services }) },
   traefikApi: { getInstances: async () => ({ data: data.instances }) },
   certManagerApi: { getStatus: async () => data.status, inventory: async () => data.inventory },
+  domainApi: { getDomains: async () => ({ data: [] }) },
 }));
 vi.mock('./TransitFlow', () => ({ default: ({ graph, showAgent }: { graph: TransitGraph; showAgent: boolean }) => (
   <ReactFlowProvider><div data-testid="transit-flow">

@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
   renew: vi.fn(async () => ({ id: 'job-1', kind: 'RENEW', status: 'PENDING' })),
   status: { alive: true, state: { active: true }, certificates: [], jobs: [] },
 }));
-vi.mock('../../services/api', () => ({ certManagerApi: { certificate: api.certificate, live: api.live, getJob: api.getJob, renew: api.renew, getStatus: async () => api.status } }));
+vi.mock('../../services/api', () => ({ certManagerApi: { certificate: api.certificate, live: api.live, getJob: api.getJob, renew: api.renew, getStatus: async () => api.status, inventory: async () => [] }, domainApi: { getDomains: async () => ({ data: [] }) } }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const renderIt = () => render(
