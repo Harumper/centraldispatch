@@ -23,8 +23,8 @@ const { default: ScopeSection } = await import('./ScopeSection');
 
 const INSTANCES = [
   { id: 'm1', name: 'master-prod', role: 'MASTER', containerName: 'traefik-master' },
-  { id: 'd1', name: 'disp-a', role: 'DISPATCHER', containerName: 'traefik-disp-a' },
-  { id: 'd2', name: 'disp-b', role: 'DISPATCHER', containerName: 'traefik-disp-b' },
+  { id: 'd1', name: 'disp-a', role: 'DISPATCHER', containerName: 'traefik-disp-a', parentId: 'm1' },
+  { id: 'd2', name: 'disp-b', role: 'DISPATCHER', containerName: 'traefik-disp-b', parentId: 'm1' },
 ];
 /** Rendered, and resolved only once its queries (instances AND grants) have settled. */
 const renderIt = async (role: 'CLIENT' | 'VIEWER' | 'OPERATOR' = 'CLIENT', userId = 'c1') => {
@@ -84,5 +84,31 @@ describe('ScopeSection — VIEWER / OPERATOR perimeter', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save the perimeter' }));
     expect(api.setGrants).toHaveBeenCalledWith('v1', []);
     expect(toast.success).toHaveBeenCalledWith("Perimeter saved — the account's sessions were revoked.");
+  });
+  it('lot G — a grid of one card per container (checked = primary border, container name under it), grouped under its Master, N / M; All / None write the same state (« none » = full access)', async () => {
+    api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
+    await renderIt('OPERATOR', 'o1');
+    const a = await screen.findByRole('checkbox', { name: /disp-a/ });
+    const card = a.closest('label')!;
+    expect(card).toHaveClass('border-primary-500');
+    expect(card.closest('ul')!.className).toContain('[grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))]');
+    expect(screen.getByRole('checkbox', { name: /disp-b/ }).closest('label')).not.toHaveClass('border-primary-500');
+    expect(screen.getAllByTestId('scope-group')[0]).toHaveTextContent('master-prod');
+    expect(screen.getByTestId('scope-counter')).toHaveTextContent('1 / 2 selected');
+    await userEvent.click(screen.getByTestId('scope-all'));
+    expect(screen.getByTestId('scope-counter')).toHaveTextContent('2 / 2 selected');
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Scoped to 2 containers');
+    await userEvent.click(screen.getByTestId('scope-none'));
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
+    expect(screen.getByTestId('scope-none')).toHaveAttribute('title', '« None » = full access');
+    api.setGrants.mockResolvedValue({ grants: [], changed: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Save the perimeter' }));
+    expect(api.setGrants).toHaveBeenCalledWith('o1', []); // the same save, the same API
+  });
+  it('lot G — theme tokens only (no raw green / amber / purple)', async () => {
+    api.grants.mockResolvedValue([]);
+    await renderIt('VIEWER', 'v1');
+    await screen.findByTestId('scope-state');
+    expect(screen.getByTestId('scope-section').innerHTML).not.toMatch(/bg-green-500|bg-amber-500|text-purple-300/);
   });
 });

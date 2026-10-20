@@ -38,7 +38,11 @@
     "savedRevoked": "Assignment saved — the client's sessions were revoked.",
     "unchanged": "No change.",
     "cannotGrantMaster": "A Master can never be granted to a client.",
-    "saveFailed": "Saving the assignment failed."
+    "saveFailed": "Saving the assignment failed.",
+    "selectedCount": "{{n}} / {{total}} selected",
+    "selectAll": "All",
+    "selectNone": "None",
+    "noMaster": "No Master"
   },
   "scope": {
     "title": "Perimeter (containers)",
@@ -51,7 +55,8 @@
     "save": "Save the perimeter",
     "savedRevoked": "Perimeter saved — the account's sessions were revoked.",
     "cannotGrantMaster": "A Master can never be part of a perimeter.",
-    "saveFailed": "Saving the perimeter failed."
+    "saveFailed": "Saving the perimeter failed.",
+    "noneMeansFull": "« None » = full access"
   },
   "consumers": {
     "title": "Certificate consumers",

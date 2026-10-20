@@ -38,7 +38,11 @@
     "savedRevoked": "Affectation enregistrée — les sessions du client ont été révoquées.",
     "unchanged": "Aucun changement.",
     "cannotGrantMaster": "Un Master ne peut jamais être délégué à un client.",
-    "saveFailed": "L'enregistrement de l'affectation a échoué."
+    "saveFailed": "L'enregistrement de l'affectation a échoué.",
+    "selectedCount": "{{n}} / {{total}} sélectionné(s)",
+    "selectAll": "Tout",
+    "selectNone": "Aucun",
+    "noMaster": "Sans Master"
   },
   "scope": {
     "title": "Périmètre (conteneurs)",
@@ -51,7 +55,8 @@
     "save": "Enregistrer le périmètre",
     "savedRevoked": "Périmètre enregistré — les sessions du compte ont été révoquées.",
     "cannotGrantMaster": "Un Master ne peut jamais faire partie d'un périmètre.",
-    "saveFailed": "L'enregistrement du périmètre a échoué."
+    "saveFailed": "L'enregistrement du périmètre a échoué.",
+    "noneMeansFull": "« Aucun » = accès complet"
   },
   "consumers": {
     "title": "Consommateurs de certificats",
