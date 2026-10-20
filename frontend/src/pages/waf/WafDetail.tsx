@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowTopRightOnSquareIcon, ShieldCheckIcon,
@@ -16,7 +16,6 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import WafStatusBadge from '../containers/WafStatusBadge';
 import WafActionButtons from '../containers/WafActionButtons';
 import WafConfigGrid from '../containers/WafConfigGrid';
-import WafEnableEmptyState from '../containers/WafEnableEmptyState';
 import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import WafEventsLog from './WafEventsLog';
 import WafDomainsList from './WafDomainsList';
@@ -44,14 +43,13 @@ const TABS: Array<{ key: TabKey; icon: typeof AdjustmentsHorizontalIcon }> = [
 export default function WafDetail() {
   const { instanceId } = useParams<{ instanceId: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const confirm = useConfirm();
   const { t } = useTranslation(['waf', 'common']);
   const [dirty, setDirty] = useState(false); // unsaved exclusions in a domain row
   const [searchParams] = useSearchParams();
   // `?tab=` deep-links from the canvas (Lot 3); `?domain=` (the domain view) opens the Domains tab on its row.
   const requestedTab = searchParams.get('domain') ? 'domains' : searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<TabKey>(TABS.some(t => t.key === requestedTab) ? requestedTab as TabKey : 'config');
+  const [chosenTab, setActiveTab] = useState<TabKey | null>(TABS.some(t => t.key === requestedTab) ? requestedTab as TabKey : null);
   useUnsavedChanges(dirty);
 
   const { data: instance, isLoading } = useQuery<TraefikInstance>({
@@ -60,7 +58,9 @@ export default function WafDetail() {
     enabled: !!instanceId,
   });
   const statusQuery = useWafStatus(instanceId ?? '', !!instance?.wafEnabled);
-  const { deploy, undeploy, redeploy, routingError } = useWafActions(instanceId ?? '');
+  const { deploy, redeploy, routingError } = useWafActions(instanceId ?? '');
+  // Lot D: an inactive WAF keeps its tabs — it opens on Domains, where a domain's WAF is turned on
+  const activeTab: TabKey = chosenTab ?? (instance && !instance.wafEnabled ? 'domains' : 'config');
 
   const leaveTo = async (to: string) => {
     if (dirty && !(await confirm({
@@ -70,17 +70,6 @@ export default function WafDetail() {
       variant: 'warning',
     }))) return;
     navigate(to);
-  };
-
-  const onRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['traefik-instance', instanceId] });
-    queryClient.invalidateQueries({ queryKey: ['traefik-instances'] });
-  };
-
-  const handleRemoveWaf = async () => {
-    if (await confirm({ title: t('waf:overview.undeployConfirmTitle'), message: t('waf:overview.undeployConfirmText'), confirmLabel: t('waf:overview.actionUndeploy'), variant: 'warning' })) {
-      undeploy.mutate();
-    }
   };
 
   const back = { label: t('common:back'), onClick: () => leaveTo('/waf') };
@@ -99,51 +88,45 @@ export default function WafDetail() {
       title={instance.name}
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded badge-info">{instance.role}</span>
-        {instance.wafEnabled && (
-          <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={statusQuery.data?.status} />
-        )}
+        {instance.wafEnabled
+          ? <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={statusQuery.data?.status} />
+          : <span className="text-xs px-2 py-0.5 rounded badge-neutral" data-testid="waf-inactive-badge">{t('waf:overview.inactive')}</span>}
         {isWafDeployed && <span className="text-xs text-content-muted font-mono">{instance.wafContainerName}</span>}
         <button onClick={() => leaveTo(`/containers/${instance.id}`)}
           className="inline-flex items-center gap-1 text-xs text-link hover:text-link-hover transition-colors">
           {t('waf:detail.openInstance')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
         </button>
       </>}
+      // Lot D: only the deployment actions depend on the state (the « Remove » button is gone: always refused while a domain has its WAF on)
       actions={instance.wafEnabled && (
-        <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status}
-          deploy={deploy} redeploy={redeploy} undeploy={undeploy} onRemove={handleRemoveWaf} />
+        <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status} deploy={deploy} redeploy={redeploy} />
       )}
       belowHeader={routingError && (
         <div className="mb-6">
           <WafRoutingErrorBanner message={routingError} onRetry={() => redeploy.mutate()} retryPending={redeploy.isPending} />
         </div>
       )}
-      tabs={instance.wafEnabled ? {
+      tabs={{
         items: TABS.map(({ key, icon }) => ({ key, icon, label: t(`waf:detail.tabs.${key}`) })),
         active: activeTab,
         onChange: (key) => setActiveTab(key as TabKey),
-      } : undefined}
+      }}
     >
-      {!instance.wafEnabled ? (
-        <WafEnableEmptyState instanceId={instance.id} eligible={eligible} onEnabled={onRefresh} />
-      ) : (
-        <>
-          {/* Panels stay mounted: unsaved edits survive a tab switch. The page owns its cards (card=false). */}
-          <div hidden={activeTab !== 'config'} className="bg-surface-secondary rounded-xl border border-border p-6">
-            <WafConfigGrid instance={instance} network={statusQuery.data?.network} />
-            <div className="mt-6 pt-6 border-t border-border/50">
-              <WafImageCard image={statusQuery.data?.image} isWafDeployed={isWafDeployed} update={redeploy} />
-            </div>
-          </div>
-          <div hidden={activeTab !== 'domains'} className="bg-surface-secondary rounded-xl border border-border">
-            <WafDomainsList instanceId={instance.id} eligible={eligible} onDirtyChange={setDirty} />
-          </div>
-          <div hidden={activeTab !== 'events'} className={activeTab === 'events' && isWafDeployed ? 'flex-1 min-h-0 flex flex-col' : undefined}>
-            {isWafDeployed
-              ? <WafEventsLog instanceId={instance.id} fill />
-              : <p className="p-6 text-sm text-content-secondary bg-surface-secondary rounded-xl border border-border">{t('waf:detail.eventsNeedContainer')}</p>}
-          </div>
-        </>
-      )}
+      {/* Panels stay mounted: unsaved edits survive a tab switch. The page owns its cards (card=false). */}
+      <div hidden={activeTab !== 'config'} className="bg-surface-secondary rounded-xl border border-border p-6">
+        <WafConfigGrid instance={instance} network={statusQuery.data?.network} />
+        <div className="mt-6 pt-6 border-t border-border/50">
+          <WafImageCard image={statusQuery.data?.image} isWafDeployed={isWafDeployed} update={redeploy} />
+        </div>
+      </div>
+      <div hidden={activeTab !== 'domains'} className="bg-surface-secondary rounded-xl border border-border">
+        <WafDomainsList instanceId={instance.id} eligible={eligible} onDirtyChange={setDirty} />
+      </div>
+      <div hidden={activeTab !== 'events'} className={activeTab === 'events' && isWafDeployed ? 'flex-1 min-h-0 flex flex-col' : undefined}>
+        {isWafDeployed
+          ? <WafEventsLog instanceId={instance.id} fill />
+          : <p className="p-6 text-sm text-content-secondary bg-surface-secondary rounded-xl border border-border">{t('waf:detail.eventsNeedContainer')}</p>}
+      </div>
     </DetailLayout>
   );
 }

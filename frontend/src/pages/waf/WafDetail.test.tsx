@@ -83,7 +83,7 @@ describe('WafDetail', () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'beta' })).toBeInTheDocument();
     expect(await screen.findAllByText('waf.statusRunning')).toHaveLength(1);
-    expect(screen.getByText('waf:overview.actionUndeploy')).toBeInTheDocument();
+    expect(screen.queryByText('waf:overview.actionUndeploy')).toBeNull(); // lot D: the dead « Remove » (always 409) is gone
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.getByTestId('waf-per-domain-note')).toBeVisible();
     const config = screen.getByTestId('waf-per-domain-note').closest('div.p-6') as HTMLElement;
@@ -121,12 +121,15 @@ describe('WafDetail', () => {
     expect(rows[0].querySelector('[data-testid="waf-domain-exclusions"]')).not.toBeNull();
   });
 
-  it('no WAF domain on this Dispatcher → the per-domain guidance and the editable domains table (to switch the first one on), no tabs, no actions', async () => {
+  it('lot D — no WAF domain on this Dispatcher: the SAME page (three tabs kept, opened on Domains to switch the first one on), a neutral « Inactive » badge, no deployment action', async () => {
     state.instance = { ...base, wafEnabled: false, wafContainerName: null };
     renderPage();
-    expect(await screen.findByTestId('waf-empty')).toHaveTextContent('overview.emptyTitle');
+    expect(await screen.findByTestId('waf-inactive-badge')).toHaveClass('badge-neutral');
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(tab('domains')).toHaveAttribute('aria-selected', 'true');
     expect((await screen.findAllByTestId('waf-domain-toggle')).length).toBe(2);
-    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByTestId('waf-empty')).toBeNull(); // the page is no longer emptied
+    expect(screen.queryByText('containers:waf.deployWaf')).toBeNull();
     expect(screen.queryByText('waf:overview.actionUndeploy')).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { traefikApi } from '../../services/api';
 import {
@@ -50,7 +50,10 @@ interface WafExclusionsPanelProps {
 export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, onDirtyChange, describeError }: WafExclusionsPanelProps) {
   const { t } = useTranslation(['waf', 'common']);
   const [exclusions, setExclusions] = useState<WafExclusion[]>([]);
-  const [presets, setPresets] = useState<WafExclusionPreset[]>([]);
+  // Lot D: ONE shared fetch for every panel of the page (the exclusions are now open on every WAF domain line)
+  const presetsQuery = useQuery<WafExclusionPreset[]>({ queryKey: ['waf-exclusion-presets'], queryFn: () => traefikApi.getWafExclusionPresets().then((r) => r.data || []), enabled, staleTime: Infinity, retry: false });
+  const presets = presetsQuery.data ?? [];
+  useEffect(() => { if (presetsQuery.isError) toast.error(t('waf:exclusions.loadFailed'), { id: 'waf-exclusion-presets' }); }, [presetsQuery.isError, t]);
   const [newExclusion, setNewExclusion] = useState<NewExclusionForm>({ path: '', ruleIds: '', target: '', description: '' });
   const [loaded, setLoaded] = useState(false);
   // Snapshot of the last loaded/saved state — edits diverging from it are "unsaved".
@@ -61,10 +64,7 @@ export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, 
     setLoaded(true);
     setExclusions(initial);
     setSavedSnapshot(JSON.stringify(initial));
-    traefikApi.getWafExclusionPresets().then((presetsRes) => setPresets(presetsRes.data || [])).catch(() => {
-      toast.error(t('waf:exclusions.loadFailed'));
-    });
-  }, [enabled, loaded, initial, t]);
+  }, [enabled, loaded, initial]);
 
   const isDirty = JSON.stringify(exclusions) !== savedSnapshot
     || !!(newExclusion.path || newExclusion.ruleIds || newExclusion.target || newExclusion.description);

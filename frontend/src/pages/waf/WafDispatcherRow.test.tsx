@@ -118,7 +118,8 @@ describe('WafDispatcherRow (U1)', () => {
     expect(input).toHaveAccessibleName('waf:domains.toggle');
     expect(blog.getByTestId('waf-domain-switch').className).toBe("w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600");
     expect(screen.getByText('blog.example.test').parentElement).toHaveClass('pl-6', 'text-sm', 'text-cyan-400', 'font-mono');
-    expect(screen.getByTestId('waf-row-i1')).toHaveClass('border-b', 'border-border/50', 'last:border-b-0', 'hover:bg-surface-tertiary/40', 'transition-colors', 'cursor-pointer');
+    // lot D: the list rows' card (DataViewListItem's shell), the accent border from the real state (running → success)
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('bg-surface-secondary', 'rounded-xl', 'border', 'hover:border-border-secondary', 'transition-colors', 'cursor-pointer', 'border-success-border');
     const user = userEvent.setup();
     await user.click(input); // the switch only marks the line dirty
     expect(input).toBeChecked();

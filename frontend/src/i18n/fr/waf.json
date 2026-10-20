@@ -29,15 +29,10 @@
     "toggleBlockedUndeployFirst": "Retirez d'abord le conteneur WAF (Undeploy) avant de désactiver",
     "actionDeploy": "Déployer",
     "actionDeploying": "Déploiement…",
-    "actionUndeploy": "Retirer",
-    "undeployConfirmTitle": "Retirer le conteneur WAF",
-    "undeployConfirmText": "Retirer ce conteneur WAF ? Le trafic ira directement au dispatcher, sans filtrage.",
     "noDomains": "Aucun domaine assigné",
     "noDispatchers": "Aucun dispatcher — créez une instance DISPATCHER pour activer un WAF",
     "openInstance": "Ouvrir la page de l'instance",
     "perDomainHelp": "Le mode, le niveau de paranoïa et les exclusions se règlent par domaine, dans l'onglet Domaines de cette page. Ce conteneur applique un bloc de règles par domaine, selon l'hôte de la requête.",
-    "emptyTitle": "Aucun domaine protégé",
-    "emptyText": "Activez le WAF sur un domaine ci-dessous pour protéger ce Dispatcher.",
     "partialCoverage": "WAF activé sur {{on}} domaine(s) sur {{total}}"
   },
   "detail": {

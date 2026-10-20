@@ -32,14 +32,15 @@ export default function WafOverview() {
     <ListPage>
       {/* Shared list header (same as the 7 DataView pages); the WAF counters keep their banner below it. */}
       <DataViewHeader title={t('overview.title')} subtitle={t('overview.subtitle')} icon={ShieldCheckIcon} />
-      <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-warning-border rounded-xl p-4 mb-6 flex flex-wrap gap-3 text-xs" data-testid="waf-counters">
+      {/* Lot D: theme tokens only (the status dots read in every theme) */}
+      <div className="bg-surface-secondary border border-border rounded-xl p-4 mb-6 flex flex-wrap gap-3 text-xs" data-testid="waf-counters">
         {([
-          ['running', 'bg-green-400'],
-          ['degraded', 'bg-orange-400'],
-          ['toDeploy', 'bg-amber-400'],
-          ['inactive', 'bg-gray-500'],
+          ['running', 'bg-success'],
+          ['degraded', 'bg-danger'],
+          ['toDeploy', 'bg-warning'],
+          ['inactive', 'bg-neutral'],
         ] as const).map(([key, dot]) => (
-          <div key={key} className="flex items-center gap-1.5 bg-surface-secondary/60 px-3 py-1.5 rounded-lg">
+          <div key={key} className="flex items-center gap-1.5 bg-surface-tertiary/60 px-3 py-1.5 rounded-lg" data-testid={`waf-counter-${key}`}>
             <span className={`w-2 h-2 rounded-full ${dot}`} />
             <span className="text-content-secondary">
               {counts[key]} {t(`overview.summary.${key}`, { count: counts[key] })}
@@ -57,9 +58,9 @@ export default function WafOverview() {
           <p className="text-content-secondary">{t('overview.noDispatchers')}</p>
         </div>
       ) : (
-        // The 7 columns need ~50rem: narrower, the table scrolls in its own frame (never the page).
-        <div className="bg-surface-secondary rounded-xl border border-border overflow-x-auto"><div className="min-w-[50rem]">
-          <div className={`${WAF_ROW_GRID} px-5 py-3 border-b border-border bg-surface-tertiary/50 text-xs font-medium text-content-muted uppercase tracking-wide`}>
+        // The 7 columns need ~50rem: narrower, the list scrolls in its own frame (never the page). Lot D: one card per Dispatcher.
+        <div className="overflow-x-auto"><div className="min-w-[50rem] space-y-3">
+          <div className={`${WAF_ROW_GRID} px-5 text-xs font-medium text-content-muted uppercase tracking-wide`} data-testid="waf-overview-header">
             <span>{t('overview.columns.dispatcher')}</span>
             <span className="text-center">{t('overview.columns.waf')}</span>
             <span>{t('overview.columns.mode')}</span>

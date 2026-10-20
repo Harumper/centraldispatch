@@ -42,7 +42,7 @@ export default function WafDomainsList({ instanceId, eligible, onDirtyChange }: 
         </div>
       ) : <p className="text-xs text-content-secondary" data-testid="waf-domains-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
       <div className="overflow-x-auto"><div className="min-w-[44rem]">
-        <div className={`${WAF_DETAIL_GRID} pb-2 border-b border-border text-xs font-medium text-content-muted uppercase tracking-wide`} data-testid="waf-domains-header">
+        <div className={`${WAF_DETAIL_GRID} px-3 pb-2 text-xs font-medium text-content-muted uppercase tracking-wide`} data-testid="waf-domains-header">
           <span>{t('waf:overview.columns.domain')}</span>
           <span className="text-center">{t('waf:overview.columns.waf')}</span>
           <span>{t('waf:overview.columns.mode')}</span>
@@ -50,7 +50,7 @@ export default function WafDomainsList({ instanceId, eligible, onDirtyChange }: 
           <span>{t('waf:overview.columns.exclusions')}</span>
           <span className="text-right">{t('waf:overview.columns.actions')}</span>
         </div>
-        <ul className="divide-y divide-border/50">
+        <ul className="space-y-2">
           {mine.map((d) => <WafDomainRow key={d.id} domain={d} instanceId={instanceId} eligible={eligible} focused={d.id === focus} onDirtyChange={markDirty} />)}
         </ul>
       </div></div>

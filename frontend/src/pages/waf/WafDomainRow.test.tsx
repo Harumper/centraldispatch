@@ -14,10 +14,11 @@ const api = vi.hoisted(() => ({
   domains: [] as unknown[],
   getWaf: vi.fn(async () => ({ data: { wafExclusions: [{ path: '/api', ruleIds: ['942100'] }] } })),
   setWaf: vi.fn(async () => ({ data: { ok: true } })),
+  presets: vi.fn(async () => ({ data: [{ id: 'p1', name: 'OAuth', description: 'x', exclusion: { path: '/oauth/', ruleIds: ['930120'] } }] })),
 }));
 vi.mock('../../services/api', () => ({
   domainApi: { getDomains: async () => ({ data: api.domains }), getWaf: api.getWaf, setWaf: api.setWaf },
-  traefikApi: { getWafExclusionPresets: async () => ({ data: [] }) },
+  traefikApi: { getWafExclusionPresets: api.presets },
 }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
@@ -57,11 +58,12 @@ describe('WAF page — per-domain editing', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('domains:waf.errors.WAF_TERMINATION_CONFLICT:other.example.test', expect.anything()));
   });
 
-  it('exclusions: the brique 4 editor, opened per domain, loads and saves that domain\'s list', async () => {
+  it('lot D — exclusions OPEN by default, no collapse: each WAF domain shows its editor (its own list), the column says the count', async () => {
     renderList();
     const shop = within(await row('shop'));
-    expect(shop.getByTestId('waf-domain-exclusions-toggle')).toHaveTextContent('waf:domains.exclusions:1');
-    fireEvent.click(shop.getByTestId('waf-domain-exclusions-toggle'));
+    expect(shop.getByTestId('waf-domain-exclusions-count')).toHaveTextContent('waf:domains.exclusions:1');
+    expect(shop.queryByTestId('waf-domain-exclusions-toggle')).toBeNull();
+    expect(shop.getByTestId('waf-domain-exclusions')).toBeVisible();
     expect(await shop.findByText(/942100/)).toBeInTheDocument();
     await waitFor(() => expect(api.getWaf).toHaveBeenCalledWith('d1'));
     expect(api.getWaf).not.toHaveBeenCalledWith('d2');
@@ -83,7 +85,9 @@ describe('WAF page — per-domain editing', () => {
   it('delegation: exclusions redacted from the list → no count shown (never a guessed « 0 »)', async () => {
     api.domains = [{ ...SHOP, wafExclusions: undefined }];
     renderList();
-    expect(within(await row('shop')).getByTestId('waf-domain-exclusions-toggle')).toHaveTextContent(/^waf:domains.exclusionsLabel$/);
+    const cell = within(await row('shop')).getByTestId('waf-domain-exclusions-count');
+    // the label until the domain's own list answers, then ITS count — never a guessed « 0 »
+    await waitFor(() => expect(cell).toHaveTextContent(/^waf:domains\.exclusions(Label|:[1-9]\d*)$/));
   });
 
   it('brique 4-ter: a legacy container recreated once for hot reload → said; a candidate refused by the pre-test → said with nginx\'s reason', async () => {
@@ -114,6 +118,14 @@ describe('WAF page — per-domain editing', () => {
     expect(help).toHaveTextContent('waf:domains.help');
     expect(help.querySelector('details')).not.toHaveAttribute('open'); // the how-to folded, not three paragraphs
     expect(within(help).getByText('waf:domains.learnMore')).toBeInTheDocument();
+  });
+
+  it('lot D — every WAF domain open at once: the presets are fetched ONCE for the page (shared cache), not once per panel', async () => {
+    api.domains = [SHOP, { ...SHOP, id: 'd3', name: 'api.example.test' }, { ...SHOP, id: 'd4', name: 'docs.example.test' }];
+    renderList();
+    expect(await screen.findAllByTestId('waf-domain-exclusions')).toHaveLength(3);
+    await waitFor(() => expect(screen.getAllByText('OAuth').length).toBe(3)); // each panel shows them
+    expect(api.presets).toHaveBeenCalledTimes(1);
   });
 });
 
