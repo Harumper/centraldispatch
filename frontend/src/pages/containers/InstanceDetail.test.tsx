@@ -30,6 +30,8 @@ vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
   Trans: ({ children }: { children?: React.ReactNode }) => children,
 }));
+// The live log viewer streams from the API (EventSource): a stub stands in — this pins the page's layout around it.
+vi.mock('./LogsSection', () => ({ default: () => <div data-testid="logs-viewer" /> }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn(), loading: vi.fn(() => 't') } }));
 
 const base = { id: 'i1', name: 'beta', role: 'DISPATCHER', status: 'RUNNING', parentId: 'm1', containerName: 'traefik-beta', httpPort: 80, httpsPort: 443, domains: [], wafEnabled: false, autoUpdate: false, entryPoints: [] };
@@ -131,5 +133,29 @@ describe('InstanceDetail layout contract', () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     expect(screen.getByTestId('danger-zone-action')).toBeDisabled();
+  });
+
+  it('lot F — Logs and Config preview fill the window; the configuration form keeps its natural height', async () => {
+    const a = renderPage('/containers/i1?tab=logs');
+    await screen.findByTestId('logs-viewer');
+    expect(a.container.firstElementChild).toHaveClass('h-full', 'flex', 'flex-col');
+    expect(screen.getByTestId('logs-viewer').parentElement).toHaveClass('flex-1', 'min-h-[24rem]'); // the card takes the rest, rem floor
+    a.unmount();
+    const p = renderPage('/containers/i1?tab=preview');
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
+    expect(p.container.firstElementChild).toHaveClass('h-full');
+    p.unmount();
+    const b = renderPage('/containers/i1?tab=config');
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
+    expect(b.container.firstElementChild).not.toHaveClass('h-full');
+  });
+
+  it('lot F — « Links »: the domains it serves (each to its page) and, for a Dispatcher, its WAF page', async () => {
+    state.instance = { ...base, domains: [{ id: 'd1', name: 'a.example.net' }, { id: 'd2', name: 'b.example.net' }] };
+    renderPage();
+    const nav = await screen.findByTestId('detail-links');
+    expect(within(nav).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['a.example.net', '/domains/d1'], ['b.example.net', '/domains/d2'], ['containers:links.waf', '/waf/i1'],
+    ]);
   });
 });

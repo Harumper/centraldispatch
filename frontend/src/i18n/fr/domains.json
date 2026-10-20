@@ -508,5 +508,10 @@
     "manage": "Gérer sur la page WAF",
     "managedOnWafPage": "Le WAF se gère sur la page WAF du Dispatcher {{name}} (activation, mode, niveau, exclusions).",
     "recreatedForHotReload": "Conteneur WAF recréé une fois pour activer le rechargement à chaud ; les prochains changements seront appliqués sans coupure."
+  },
+  "links": {
+    "tls": "TLS / SSL",
+    "transit": "Transit TLS",
+    "waf": "WAF"
   }
 }

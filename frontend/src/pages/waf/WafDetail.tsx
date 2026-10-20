@@ -94,6 +94,7 @@ export default function WafDetail() {
     <DetailLayout
       back={back}
       card={false}
+      fill={instance.wafEnabled && isWafDeployed && activeTab === 'events'} // the events viewer fills the window
       icon={<div className="p-3 rounded-xl bg-warning-bg"><ShieldCheckIcon className="h-7 w-7 text-warning" /></div>}
       title={instance.name}
       badges={<>
@@ -136,9 +137,9 @@ export default function WafDetail() {
           <div hidden={activeTab !== 'domains'} className="bg-surface-secondary rounded-xl border border-border">
             <WafDomainsList instanceId={instance.id} eligible={eligible} onDirtyChange={setDirty} />
           </div>
-          <div hidden={activeTab !== 'events'}>
+          <div hidden={activeTab !== 'events'} className={activeTab === 'events' && isWafDeployed ? 'flex-1 min-h-0 flex flex-col' : undefined}>
             {isWafDeployed
-              ? <WafEventsLog instanceId={instance.id} />
+              ? <WafEventsLog instanceId={instance.id} fill />
               : <p className="p-6 text-sm text-content-secondary bg-surface-secondary rounded-xl border border-border">{t('waf:detail.eventsNeedContainer')}</p>}
           </div>
         </>

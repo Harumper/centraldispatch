@@ -144,7 +144,8 @@ export default function LogsSection({ instance }: LogsSectionProps) {
   }, [getLogsText, instance.containerName, t]);
 
   return (
-    <div className="flex flex-col h-[600px] -m-8 rounded-xl overflow-hidden">
+    // Fills the detail card (DetailLayout `fill`), floor in rem — no fixed height any more
+    <div className="flex flex-col flex-1 min-h-[24rem] -m-8 rounded-xl overflow-hidden" data-testid="logs-viewer">
       <LogsSectionToolbar
         tailLines={tailLines} setTailLines={setTailLines} filter={filter} setFilter={setFilter}
         searchQuery={searchQuery} setSearchQuery={setSearchQuery} stats={stats}

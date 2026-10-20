@@ -29,7 +29,7 @@ import { useAuthStore } from '../../stores/authStore';
 import {
   ServerStackIcon,
   DocumentTextIcon, AdjustmentsHorizontalIcon,
-  ShieldCheckIcon, CommandLineIcon, CodeBracketIcon,
+  ShieldCheckIcon, CommandLineIcon, CodeBracketIcon, GlobeAltIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
@@ -181,6 +181,11 @@ export default function InstanceDetail() {
   const masterInstances = instances?.filter(i => i.role === 'MASTER' && i.id !== id) || [];
   const hasDomains = (instance?.domains?.length || 0) > 0;
   const running = instance.status === 'RUNNING';
+  // « More / Links »: the domains it serves (none was reachable from here) and, for a Dispatcher, its WAF page
+  const links = [
+    ...(instance.domains ?? []).map((d) => ({ label: d.name, to: `/domains/${d.id}`, icon: GlobeAltIcon, testId: 'instance-link-domain' })),
+    ...(instance.role === 'DISPATCHER' ? [{ label: t('containers:links.waf'), to: `/waf/${instance.id}`, icon: ShieldCheckIcon, testId: 'instance-link-waf' }] : []),
+  ];
 
   const tabItems = [
     { key: 'config', icon: AdjustmentsHorizontalIcon, label: t('containers:tabs.configuration') },
@@ -207,6 +212,7 @@ export default function InstanceDetail() {
         <span className={`text-xs px-2 py-0.5 rounded ${instance.role === 'MASTER' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>{instance.role}</span>
         <span className={`text-xs px-2 py-0.5 rounded ${running ? 'badge-success' : 'badge-neutral'}`}>{instance.status}</span>
       </>}
+      links={links}
       actions={<InstanceActionButtons instance={instance} running={running}
         pending={{ stop: stopMutation.isPending, start: startMutation.isPending, deploy: deployMutation.isPending, autoUpdate: autoUpdateMutation.isPending }}
         onStop={() => stopMutation.mutate(id!)} onStart={() => startMutation.mutate(id!)} onDeploy={() => deployMutation.mutate(id!)}
@@ -221,6 +227,7 @@ export default function InstanceDetail() {
       dangerZone={<DangerZone heading={t('containers:deleteInstance')}
         description={hasDomains ? t('containers:danger.detachDomainsFirst') : t('containers:danger.deleteDescription')}
         action={{ label: t('containers:deleteInstance'), onClick: handleDelete, disabled: hasDomains, pending: deleteMutation.isPending }} />}
+      fill={activeTab === 'logs' || activeTab === 'preview'} // viewers fill the window; the forms keep their natural height
       tabs={{ items: tabItems, active: activeTab, onChange: (key) => { setActiveTab(key as TabKey); if (key === 'preview') loadPreview(); } }}
     >
       {activeTab === 'config' && (

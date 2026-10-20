@@ -34,7 +34,7 @@ export default function ConfigPreviewModal({
           </button>
         </div>
       )}
-      <div className={inline ? '' : 'p-6'}>
+      <div className={inline ? 'flex-1 min-h-0 overflow-y-auto' : 'p-6'} data-testid={inline ? 'config-preview-viewer' : undefined}>
         {configLoading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />

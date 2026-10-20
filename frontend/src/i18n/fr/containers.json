@@ -343,5 +343,8 @@
     "copied": "Journaux copiés",
     "downloaded": "Journaux téléchargés",
     "streamError": "Erreur de flux : {{message}}"
+  },
+  "links": {
+    "waf": "WAF"
   }
 }

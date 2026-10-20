@@ -25,12 +25,14 @@ import {
   SignalIcon,
   ArrowDownTrayIcon,
   ShieldExclamationIcon,
+  LockClosedIcon,
+  ArrowsRightLeftIcon,
 } from '@heroicons/react/24/outline';
 import ExportModal from '../../components/ExportModal';
 import DetailLayout from '../../components/DetailLayout';
 import type { Domain, TraefikInstance, Route } from '../../types/models';
 import { deletionMessage } from '../../lib/deletionImpact';
-import { tlsDomainPath } from '../../lib/tlsLinks';
+import { tlsDomainPath, tlsTransitPath } from '../../lib/tlsLinks';
 
 type TabKey = 'general' | 'certificate' | 'waf' | 'dynhost' | 'dns' | 'routes';
 
@@ -157,14 +159,25 @@ export default function DomainDetail() {
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!domain) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
 
-  const assignedInstance = domain.traefikId && instances ? (instances.find(i => i.id === domain.traefikId)?.name || t('domains:detail.unknownInstance')) : null;
+  const instance = domain.traefikId ? instances?.find(i => i.id === domain.traefikId) : undefined;
+  const assignedInstance = domain.traefikId && instances ? (instance?.name || t('domains:detail.unknownInstance')) : null;
+  const wafEligible = instance?.role === 'DISPATCHER' && !!instance.parentId; // same guard as the WAF tab and the server
+  // « More / Links »: where this domain's other facets are managed (the tabs keep their read-only summaries)
+  const links = [
+    { label: t('domains:links.tls'), to: tlsDomainPath(domain.id), icon: LockClosedIcon, testId: 'domain-link-tls' },
+    { label: t('domains:links.transit'), to: tlsTransitPath(domain.id), icon: ArrowsRightLeftIcon, testId: 'domain-link-transit' },
+    ...(wafEligible && instance ? [{ label: t('domains:links.waf'), to: `/waf/${instance.id}?tab=domains&domain=${domain.id}`, icon: ShieldExclamationIcon, testId: 'domain-link-waf' }] : []),
+  ];
 
   return (
     <DetailLayout
       back={back}
       icon={<div className="p-3 rounded-xl bg-info-bg"><GlobeAltIcon className="h-7 w-7 text-cyan-400" /></div>}
       title={domain.name}
-      subtitle={assignedInstance && <>{t('domains:detail.assignedTo')} <span className="text-content-secondary">{assignedInstance}</span></>}
+      subtitle={assignedInstance && <>{t('domains:detail.assignedTo')} {instance
+        ? <Link to={`/containers/${instance.id}`} className="text-link hover:text-link-hover" data-testid="domain-assigned-link">{assignedInstance}</Link>
+        : <span className="text-content-secondary">{assignedInstance}</span>}</>}
+      links={links}
       badges={<>
         <Link to={tlsDomainPath(domain.id)} data-testid="domain-cert-badge" title={t('domains:certificate.manageInTls')} className="text-xs px-2 py-0.5 rounded badge-info hover:opacity-80">{domain.certificateType}</Link>
         {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t('domains:detail.localDnsBadge')}</span>}

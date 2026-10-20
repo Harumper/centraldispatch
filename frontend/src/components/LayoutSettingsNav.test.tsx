@@ -123,4 +123,16 @@ describe('Layout — contextual settings sidebar', () => {
     await user.click(screen.getByRole('button', { name: 'closeMenu' }));
     expect(burger).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('lot F — the shell is bounded to the window (h-dvh, never px): <main> is the scroller, a column, the page sits in a box filling what the narrow-screen bar leaves', () => {
+    const { container } = renderAt('/domains');
+    expect(container.firstElementChild).toHaveClass('h-dvh');
+    expect(container.firstElementChild).not.toHaveClass('min-h-screen');
+    const main = document.getElementById('main-content')!;
+    expect(main).toHaveClass('overflow-auto', 'flex', 'flex-col');
+    const box = screen.getByTestId('page-box');
+    expect(box).toHaveClass('flex-1', 'min-h-0');
+    expect(box.parentElement).toBe(main);
+    expect(within(box).getByTestId('where')).toHaveTextContent('/domains');
+  });
 });

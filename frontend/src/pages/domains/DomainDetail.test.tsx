@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Layout contract of the domain detail page after its migration onto DetailLayout (reference page: rendering unchanged). */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -103,6 +103,14 @@ describe('maison TLS C3 — the header certificate badge leads to the TLS home',
     expect(b).toHaveAttribute('href', '/certificates/domain/d1');
     expect(b.className).toContain('badge-info');
     expect(b.className).not.toMatch(/blue-/);
+  });
+
+  it('lot F — « Assigned to » links to its container; « Links » gather TLS and Transit (WAF only behind an internal Dispatcher — not here, a Master)', async () => {
+    renderPage();
+    expect(await screen.findByTestId('domain-assigned-link')).toHaveAttribute('href', '/containers/i1');
+    const nav = screen.getByTestId('detail-links');
+    expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/certificates/domain/d1', '/certificates/domain/d1?tab=transit#transit-tls']);
+    expect(screen.queryByTestId('domain-link-waf')).toBeNull();
   });
 });
 

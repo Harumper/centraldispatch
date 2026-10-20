@@ -343,5 +343,8 @@
     "copied": "Logs copied",
     "downloaded": "Logs downloaded",
     "streamError": "Stream error: {{message}}"
+  },
+  "links": {
+    "waf": "WAF"
   }
 }

@@ -137,4 +137,15 @@ describe('WafDetail', () => {
     expect(await screen.findByTestId('instance-page')).toBeInTheDocument();
   });
 
+
+  it('lot F — the events viewer fills the window (DetailLayout fill); the forms (config, domains) keep their natural height', async () => {
+    const a = renderPage('/waf/i1?tab=events');
+    await screen.findByTestId('events-log');
+    expect(a.container.firstElementChild).toHaveClass('h-full', 'flex', 'flex-col');
+    expect(screen.getByTestId('events-log').parentElement).toHaveClass('flex-1', 'min-h-0');
+    a.unmount();
+    const b = renderPage('/waf/i1');
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
+    expect(b.container.firstElementChild).not.toHaveClass('h-full');
+  });
 });

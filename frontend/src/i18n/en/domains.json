@@ -508,5 +508,10 @@
     "manage": "Manage on the WAF page",
     "managedOnWafPage": "The WAF is managed on the WAF page of the Dispatcher {{name}} (on/off, mode, level, exclusions).",
     "recreatedForHotReload": "WAF container recreated once to enable hot reload; the next changes will be applied without interruption."
+  },
+  "links": {
+    "tls": "TLS / SSL",
+    "transit": "TLS transit",
+    "waf": "WAF"
   }
 }

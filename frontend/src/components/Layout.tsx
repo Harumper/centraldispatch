@@ -74,7 +74,8 @@ export default function Layout() {
   useEffect(() => { if (!isSettingsPath(pathname)) rememberReturnPath(pathname + search); }, [pathname, search]);
 
   return (
-    <div className="min-h-screen bg-surface-primary flex">
+    // h-dvh: the shell is bounded to the window, so <main> is THE scroller and a page can fill its height (DetailLayout `fill`)
+    <div className="h-dvh bg-surface-primary flex">
       {/* Skip to content — visible only when focused via keyboard */}
       <a
         href="#main-content"
@@ -149,9 +150,9 @@ export default function Layout() {
 
       {/* Main content — ErrorBoundary keyed on pathname so navigating
           to a different page resets the boundary automatically. */}
-      <main id="main-content" className="flex-1 min-w-0 overflow-auto" tabIndex={-1}>
+      <main id="main-content" className="flex-1 min-w-0 overflow-auto flex flex-col" tabIndex={-1}>
         {/* Narrow screens: the hamburger opening the sidebar drawer */}
-        <div className="md:hidden sticky top-0 z-20 h-14 flex items-center gap-3 px-4 bg-surface-secondary border-b border-border">
+        <div className="md:hidden sticky top-0 z-20 h-14 shrink-0 flex items-center gap-3 px-4 bg-surface-secondary border-b border-border">
           <button type="button" onClick={() => setNavOpen(true)} className="p-1 rounded-lg text-content-secondary hover:bg-surface-tertiary"
             aria-label={t('openMenu')} aria-controls="main-sidebar" aria-expanded={navOpen} data-testid="nav-hamburger">
             <Bars3Icon className="h-6 w-6" />
@@ -160,8 +161,11 @@ export default function Layout() {
         </div>
         <ErrorBoundary key={pathname}>
           {/* Delegation: a client's other pages would only collect 403s (cosmetic — the server enforces scope). */}
-          {isClient && !isClientPath(pathname) ? <Navigate to={CLIENT_HOME} replace />
-            : isScoped && !isScopedPath(pathname) ? <Navigate to={SCOPED_HOME} replace /> : <Outlet />}
+          {/* The page's box: the height left under the narrow-screen bar — a block, so pages lay out as before; longer ones overflow it and <main> scrolls */}
+          <div className="flex-1 min-h-0" data-testid="page-box">
+            {isClient && !isClientPath(pathname) ? <Navigate to={CLIENT_HOME} replace />
+              : isScoped && !isScopedPath(pathname) ? <Navigate to={SCOPED_HOME} replace /> : <Outlet />}
+          </div>
           {/* Guided tour: inert until started (wizard, dashboard offer or Settings replay). */}
           <TourController />
         </ErrorBoundary>
