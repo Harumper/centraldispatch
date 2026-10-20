@@ -18,7 +18,7 @@ interface Props {
   /** Certificates HTTP-01 would request (shown in the rate-limit warning). */
   certCount?: number;
   idPrefix?: string;
-  /** The TLS home's form: one-line cards (the full descriptions folded under « Learn more »). */
+  /** The TLS home's form: lighter cards (border 1, padding 3) — the descriptions stay whole. */
   compact?: boolean;
 }
 
@@ -37,7 +37,7 @@ export default function CertModeSelector({ value, onChange, locked = false, warn
           const disabled = locked && mode === 'HTTP_PER_HOST';
           const checked = value === mode;
           return (
-            <label key={mode} title={compact ? t(`domains:certMode.${mode}.desc`) : undefined} className={`${compact ? 'p-3 border' : 'p-4 border-2'} rounded-lg transition-colors ${disabled ? 'opacity-50 cursor-not-allowed border-border-secondary' : 'cursor-pointer'} ${checked ? 'border-primary-500 bg-primary-500/10' : 'border-border-secondary hover:border-primary-500/50'}`}>
+            <label key={mode} className={`${compact ? 'p-3 border' : 'p-4 border-2'} rounded-lg transition-colors ${disabled ? 'opacity-50 cursor-not-allowed border-border-secondary' : 'cursor-pointer'} ${checked ? 'border-primary-500 bg-primary-500/10' : 'border-border-secondary hover:border-primary-500/50'}`}>
               <input type="radio" name={`${idPrefix}`} id={`${idPrefix}-${mode}`} value={mode} checked={checked} disabled={disabled}
                 onChange={() => onChange(mode)} className="sr-only" aria-label={t(`domains:certMode.${mode}.name`)} />
               <div className="flex items-center mb-1">
@@ -45,17 +45,11 @@ export default function CertModeSelector({ value, onChange, locked = false, warn
                 <span className="text-content-primary font-medium">{t(`domains:certMode.${mode}.name`)}</span>
                 {mode === 'DNS_WILDCARD' && <span className="ml-2 text-xs px-2 py-0.5 rounded badge-success">{t('domains:certMode.recommended')}</span>}
               </div>
-              <p className={`text-xs text-content-secondary ${compact ? 'truncate' : ''}`}>{t(`domains:certMode.${mode}.desc`)}</p>
+              <p className="text-xs text-content-secondary">{t(`domains:certMode.${mode}.desc`)}</p>
             </label>
           );
         })}
       </div>
-      {compact && (
-        <details className="text-xs text-content-secondary" data-testid={`${idPrefix}-more`}>
-          <summary className="cursor-pointer text-link hover:text-link-hover">{t('domains:certMode.learnMore')}</summary>
-          <dl className="mt-1 space-y-1">{MODES.map(({ value: mode }) => <div key={mode}><dt className="font-medium text-content-primary">{t(`domains:certMode.${mode}.name`)}</dt><dd>{t(`domains:certMode.${mode}.desc`)}</dd></div>)}</dl>
-        </details>
-      )}
       {locked && <p role="note" className="text-xs text-warning">{t('domains:certMode.locked')}</p>}
       {warnings.map(w => (
         <div key={w} role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-warning-bg border border-warning-border text-warning text-xs">

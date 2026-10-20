@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import TerminationSection from './TerminationSection';
 import { useAuthStore } from '../../stores/authStore';
 import type { Domain } from '../../types/models';
@@ -17,7 +18,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const domain = { id: 'd1', name: 'lab.example.fr', traefikId: 'lab', certificateType: 'LETSENCRYPT', tlsTermination: 'MASTER', dispatcherCustody: 'ISOLATED' } as unknown as Domain;
-const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TerminationSection domain={domain} /></QueryClientProvider>);
+const renderIt = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TerminationSection domain={domain} /></QueryClientProvider></MemoryRouter>);
 
 describe('TerminationSection', () => {
   beforeEach(() => { api.update.mockClear(); useAuthStore.setState({ user: { role: 'ADMIN' } as never }); });

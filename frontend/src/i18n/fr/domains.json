@@ -259,7 +259,8 @@
     "zoneOk": "La zone {{zone}} est dans le compte {{provider}} : les certificats peuvent être émis directement.",
     "zoneMissing": "Absente du compte : {{warning}}",
     "zoneFailed": "Échec de la vérification de zone",
-    "notions": "Trois credentials distincts : le hub (Paramètres) émet les domaines délégués, un credential d'émission émet ce domaine directement, le credential DynHost ne met à jour que l'enregistrement A."
+    "notions": "Trois credentials distincts : le hub (Paramètres) émet les domaines délégués, un credential d'émission émet ce domaine directement, le credential DynHost ne met à jour que l'enregistrement A.",
+    "verifyNeedsCredential": "Choisissez d'abord un credential d'émission."
   },
   "acmeLogs": {
     "title": "Activité ACME récente",
@@ -368,7 +369,7 @@
     "requiredBefore": "Requis avant d'enregistrer un DynHost OVH_API."
   },
   "wildcards": {
-    "label": "SANs wildcard (sous-domaines multi-niveaux)",
+    "label": "Wildcards multi-niveaux (sous-sous-domaines)",
     "autoDetection": "Détection automatique",
     "analyzing": "Analyse…",
     "analyzingRoutes": "Analyse des routes…",
@@ -378,8 +379,10 @@
     "allConfigured": "Tous les wildcards requis sont configurés ({{count}} routes analysées)",
     "noSubSub": "Aucune route avec sous-sous-domaine détectée",
     "addRoutesHint": "Ajoutez des routes avec des sous-sous-domaines pour activer la détection",
-    "addManually": "+ Ajouter un SAN wildcard manuellement",
-    "hint": "Pour les sous-sous-domaines (ex. dev.api.example.com), ajoutez *.api.example.com"
+    "addManually": "+ Ajouter un wildcard",
+    "hint": "Pour les sous-sous-domaines (ex. dev.api.example.com), ajoutez *.api.example.com",
+    "upToDate": "À jour",
+    "remove": "Retirer {{name}}"
   },
   "termination": {
     "title": "Terminaison TLS",
@@ -398,7 +401,9 @@
     "save": "Enregistrer la terminaison",
     "saved": "Terminaison TLS enregistrée",
     "saveFailed": "Impossible d'enregistrer la terminaison TLS",
-    "adminOnly": "Réservé à un administrateur : la garde centrale fait sortir une clé de CentralDispatch et la terminaison change la topologie de confiance."
+    "adminOnly": "Réservé à un administrateur : la garde centrale fait sortir une clé de CentralDispatch et la terminaison change la topologie de confiance.",
+    "adminLocked": "Réservé à un administrateur — vous voyez ce réglage sans pouvoir le changer.",
+    "openDispatcher": "Ouvrir le Dispatcher {{name}}"
   },
   "transit": {
     "title": "Transit TLS",
@@ -492,7 +497,7 @@
     "scope": "Portée : ce domaine et ses sous-noms. Ses réglages et exclusions ne s'appliquent à aucun autre domaine.",
     "off": "désactivé",
     "needsInternalDispatcher": "Le WAF se place entre le Master et le Dispatcher : ce domaine doit être servi par un Dispatcher derrière un Master.",
-    "terminates": "Ce domaine termine son TLS sur son Dispatcher : un WAF n'y verrait que du chiffré. Repassez sa terminaison au Master (onglet Certificat) avant d'activer le WAF.",
+    "terminates": "Ce domaine termine son TLS sur son Dispatcher : un WAF n'y verrait que du chiffré. Repassez sa terminaison au Master (TLS / SSL → onglet Terminaison) avant d'activer le WAF.",
     "newDefaults": "Un WAF nouvellement activé démarre en mode détection, niveau 1 (recommandation OWASP CRS) : observez les événements, ajoutez les exclusions nécessaires, puis passez en blocage.",
     "saved": "WAF du domaine enregistré — le conteneur WAF du Dispatcher est à jour",
     "failed": "Échec de l'enregistrement du WAF du domaine",

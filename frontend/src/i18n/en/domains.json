@@ -259,7 +259,8 @@
     "zoneOk": "Zone {{zone}} is in the {{provider}} account — certificates can be issued directly.",
     "zoneMissing": "Not in the account: {{warning}}",
     "zoneFailed": "Zone check failed",
-    "notions": "Three distinct credentials: the hub (Settings) issues delegated domains, an emission credential issues this domain directly, the DynHost credential only updates the A record."
+    "notions": "Three distinct credentials: the hub (Settings) issues delegated domains, an emission credential issues this domain directly, the DynHost credential only updates the A record.",
+    "verifyNeedsCredential": "Pick an issuance credential first."
   },
   "acmeLogs": {
     "title": "Recent ACME activity",
@@ -368,7 +369,7 @@
     "requiredBefore": "Required before saving an OVH_API DynHost."
   },
   "wildcards": {
-    "label": "Wildcard SANs (multi-level subdomains)",
+    "label": "Multi-level wildcards (sub-subdomains)",
     "autoDetection": "Auto-detection",
     "analyzing": "Analyzing...",
     "analyzingRoutes": "Analyzing routes...",
@@ -378,8 +379,10 @@
     "allConfigured": "All required wildcards are configured ({{count}} routes analyzed)",
     "noSubSub": "No routes with sub-subdomain detected",
     "addRoutesHint": "Add routes with sub-subdomains to enable detection",
-    "addManually": "+ Add wildcard SAN manually",
-    "hint": "For sub-subdomains (e.g. dev.api.example.com), add *.api.example.com"
+    "addManually": "+ Add a wildcard",
+    "hint": "For sub-subdomains (e.g. dev.api.example.com), add *.api.example.com",
+    "upToDate": "Up to date",
+    "remove": "Remove {{name}}"
   },
   "termination": {
     "title": "TLS termination",
@@ -398,7 +401,9 @@
     "save": "Save termination",
     "saved": "TLS termination saved",
     "saveFailed": "Could not save the TLS termination",
-    "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology."
+    "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology.",
+    "adminLocked": "Administrators only — you see this setting but cannot change it.",
+    "openDispatcher": "Open the Dispatcher {{name}}"
   },
   "transit": {
     "title": "TLS transit",
@@ -492,7 +497,7 @@
     "scope": "Scope: this domain and its sub-names. Its settings and exclusions apply to no other domain.",
     "off": "off",
     "needsInternalDispatcher": "The WAF sits between the Master and the Dispatcher: this domain must be served by a Dispatcher behind a Master.",
-    "terminates": "This domain ends its TLS on its Dispatcher: a WAF would only see ciphertext. Move its termination back to the Master (Certificate tab) before enabling the WAF.",
+    "terminates": "This domain ends its TLS on its Dispatcher: a WAF would only see ciphertext. Move its termination back to the Master (TLS / SSL → Termination tab) before enabling the WAF.",
     "newDefaults": "A newly enabled WAF starts in detection mode, level 1 (the OWASP CRS recommendation): watch the events, add the exclusions needed, then switch to blocking.",
     "saved": "Domain WAF saved — the Dispatcher's WAF container is up to date",
     "failed": "Saving the domain WAF failed",

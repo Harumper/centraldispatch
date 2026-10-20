@@ -5,7 +5,7 @@
  * custody on a label / control grid, admin-only, refused under a WAF, the « recreate » warning kept) — and a sticky
  * action bar: ONE save, ONE PUT /domains/:id (useAxisAForm). The same selectors as before, in their compact variant.
  */
-import type { FormEvent, ReactNode } from 'react';
+import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { settingsApi } from '../../services/api';
@@ -35,10 +35,13 @@ function Section({ id, title, help, extra, children }: { id: string; title: stri
   );
 }
 
-export default function TlsAxisA({ v }: { v: DomainTls }) {
+/** `onDirtyChange`: the page's « unsaved changes » guard (TlsDomainDetail) — the draft outlives a tab switch, not a leave. */
+export default function TlsAxisA({ v, onDirtyChange }: { v: DomainTls; onDirtyChange?: (dirty: boolean) => void }) {
   const { t } = useTranslation(['certificates', 'domains', 'common']);
   const d = v.domain;
   const f = useAxisAForm(d);
+  useEffect(() => { onDirtyChange?.(f.dirty); }, [f.dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const { data: appSettings } = useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => settingsApi.getSettings().then((r) => r.data), retry: false });
   const { data: acmeStatus } = useAcmeStatus();
   const locked = isCertModeLocked({ localName: isLocalDomainName(d.name, appSettings?.dnsLocalSuffixes), localZone: d.localZone });
@@ -59,14 +62,15 @@ export default function TlsAxisA({ v }: { v: DomainTls }) {
         {le && <CertModeSelector compact value={mode} locked={locked} certCount={perHostCertCount(f.routes)} idPrefix="tls-cert-mode"
           warnings={certModeWarnings({ certMode: mode, routes: f.routes, dns01Configured: acmeStatus?.dns01Configured })}
           onChange={(certMode) => f.setFormData({ ...f.formData, certMode })} />}
-        {le && <IssuanceModeSelector compact domainName={d.name} certMode={mode} locked={locked} value={f.formData.acmeCredentialId} idPrefix="tls-issuance"
+        {le && <IssuanceModeSelector compact immediateHint={t('certificates:house.axisA.immediate')} domainName={d.name} certMode={mode} locked={locked} value={f.formData.acmeCredentialId} idPrefix="tls-issuance"
           onChange={(acmeCredentialId) => f.setFormData({ ...f.formData, acmeCredentialId })} />}
       </Section>
 
       {le && mode === 'DNS_WILDCARD' && (
         <Section id="wildcards" title={t('certificates:house.axisA.wildcards')} help={t('certificates:house.axisA.wildcardsHelp')}>
           <WildcardSansSection formData={f.formData} setFormData={f.setFormData} editingDomain={d}
-            wildcardAnalysis={f.analysis} isAnalyzingWildcards={f.analyzing} onSyncWildcards={() => f.sync.mutate()} isSyncingWildcards={f.sync.isPending} />
+            wildcardAnalysis={f.analysis} isAnalyzingWildcards={f.analyzing} onSyncWildcards={() => f.sync.mutate()} isSyncingWildcards={f.sync.isPending}
+            immediateHint={t('certificates:house.axisA.immediate')} />
         </Section>
       )}
 

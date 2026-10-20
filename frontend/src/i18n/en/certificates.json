@@ -244,7 +244,6 @@
     "recos_one": "{{count}} rec.",
     "recos_other": "{{count}} recs.",
     "back": "TLS / SSL",
-    "detailSubtitle": "The domain's whole TLS story, read only — each block links to where it is managed.",
     "noManaged": "No CentralDispatch inventory certificate covers this domain (it may be issued by Traefik ACME).",
     "handover": "Handover running: TLS still ends on {{from}}, the target is {{to}}.",
     "noServices": "No service routed on this domain.",
@@ -252,12 +251,13 @@
     "axisA": {
       "where": "Where TLS ends",
       "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master.",
-      "emission": "Emission",
+      "emission": "Certificate",
       "emissionHelp": "The certificate this domain serves and how it is issued.",
       "wildcards": "Wildcards",
-      "wildcardsHelp": "The wildcard names added to the DNS-01 certificate; « Synchronise » derives them from the routes right away.",
+      "wildcardsHelp": "The wildcard names added to the DNS-01 certificate, saved with the rest of the form.",
       "terminationHelp": "Where the public TLS ends for this domain.",
-      "unsaved": "Unsaved changes"
+      "unsaved": "Unsaved changes",
+      "immediate": "Immediate action: applies right away, without waiting for « Save »."
     },
     "cert": {
       "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",
@@ -274,7 +274,10 @@
       "backends": "Backends",
       "transit": "Transit"
     },
-    "openDomain": "Open the domain"
+    "openDomain": "Open the domain",
+    "unsavedTitle": "Unsaved changes",
+    "unsavedText": "The Termination tab has unsaved changes. Leaving the page discards them.",
+    "unsavedConfirm": "Leave without saving"
   },
   "redundant": {
     "label": "redundant · covered by {{cover}}",

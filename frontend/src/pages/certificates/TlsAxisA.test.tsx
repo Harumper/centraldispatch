@@ -103,5 +103,41 @@ describe('axis A in the TLS home', () => {
     expect(screen.queryByTestId('axis-a-bar')).toBeNull();
     expect(api.updateDomain).not.toHaveBeenCalled();
   });
+
+  it('lot C — a non-admin reads WHY the control is disabled right beside it (described-by), not only at the bottom', async () => {
+    useAuthStore.setState({ user: { id: 'u2', username: 'op', role: 'OPERATOR', permissions: ['domains:write'] } as never });
+    renderIt();
+    const select = await screen.findByLabelText('domains:termination.label');
+    expect(select).toHaveAttribute('aria-describedby', 'termination-admin-locked');
+    expect(screen.getByTestId('termination-admin-locked')).toHaveTextContent('domains:termination.adminLocked');
+    expect(select.nextElementSibling).toBe(screen.getByTestId('termination-admin-locked')); // right after the control
+  });
+
+  it('lot C — « recreate the Dispatcher » links to it; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
+    api.analyzeWildcards.mockResolvedValueOnce({ data: { routesAnalyzed: 3, missingWildcards: [] } });
+    renderIt(domain({ wildcardSans: ['*.api.shop.example.net'] }));
+    fireEvent.change(await screen.findByLabelText('domains:termination.label'), { target: { value: 'DISPATCHER' } });
+    expect(screen.getByTestId('termination-recreate-link')).toHaveAttribute('href', '/containers/disp');
+    expect(await screen.findByTestId('wildcards-immediate')).toHaveTextContent('house.axisA.immediate');
+    expect(screen.getByTestId('wildcards-detection')).toHaveTextContent('domains:wildcards.upToDate');
+    expect(screen.getByTestId('wildcards-detection')).not.toHaveTextContent(/\bOK\b/);
+    expect(screen.getByRole('button', { name: 'domains:wildcards.remove' })).toBeInTheDocument();
+  });
+
+  it('lot C — direct issuance: « Verify the zone » is a secondary button (not the save\'s look), said immediate, and says why it waits', async () => {
+    renderIt(domain({ acmeCredentialId: ' ' }));
+    const verify = await screen.findByTestId('tls-issuance-verify');
+    expect(verify).not.toHaveClass('bg-primary-600');
+    expect(verify).toBeDisabled();
+    expect(verify).toHaveAttribute('title', 'domains:issuance.verifyNeedsCredential');
+    expect(screen.getByTestId('tls-issuance-immediate')).toHaveTextContent('house.axisA.immediate');
+  });
+
+  it('lot C — the mode cards show their whole description (never truncated)', async () => {
+    renderIt();
+    const card = (await screen.findByLabelText('domains:certMode.HTTP_PER_HOST.name')).closest('label')!;
+    expect(card.querySelector('.truncate')).toBeNull();
+    expect(card).toHaveTextContent('domains:certMode.HTTP_PER_HOST.desc');
+  });
 });
 

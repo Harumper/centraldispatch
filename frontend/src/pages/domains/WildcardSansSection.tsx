@@ -16,6 +16,8 @@ interface WildcardSansSectionProps {
   isAnalyzingWildcards: boolean;
   onSyncWildcards: (domainId: string) => void;
   isSyncingWildcards: boolean;
+  /** « Synchronise » writes at once — said when the section sits in a form saved at once (the TLS home). */
+  immediateHint?: string;
 }
 
 export default function WildcardSansSection({
@@ -26,6 +28,7 @@ export default function WildcardSansSection({
   isAnalyzingWildcards,
   onSyncWildcards,
   isSyncingWildcards,
+  immediateHint,
 }: WildcardSansSectionProps) {
   const { t } = useTranslation(['domains']);
   return (
@@ -36,7 +39,7 @@ export default function WildcardSansSection({
 
       {/* Auto-detection panel - only when editing existing domain */}
       {editingDomain && (
-        <div className="mb-3 p-3 bg-surface-tertiary/50 rounded-lg border border-border-secondary">
+        <div className="mb-3 p-3 bg-surface-tertiary/50 rounded-lg border border-dashed border-border-secondary" data-testid="wildcards-detection">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-neutral font-medium">{t('domains:wildcards.autoDetection')}</span>
             {isAnalyzingWildcards ? (
@@ -46,14 +49,16 @@ export default function WildcardSansSection({
                 type="button"
                 onClick={() => onSyncWildcards(editingDomain.id)}
                 disabled={isSyncingWildcards}
-                className="px-3 py-1 text-xs bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors disabled:opacity-50"
+                className="px-3 py-1 text-xs border border-border-secondary bg-surface-secondary text-content-primary hover:border-primary-500 rounded-lg transition-colors disabled:opacity-50"
+                data-testid="wildcards-sync"
               >
                 {isSyncingWildcards ? t('domains:wildcards.syncing') : t('domains:wildcards.synchronize')}
               </button>
             ) : (
-              <span className="text-xs text-success">OK</span>
+              <span className="text-xs text-success">{t('domains:wildcards.upToDate')}</span>
             )}
           </div>
+          {immediateHint && <p className="-mt-1 mb-2 text-xs text-content-muted" data-testid="wildcards-immediate">{immediateHint}</p>}
 
           {isAnalyzingWildcards ? (
             <div className="flex items-center gap-2 text-content-secondary text-sm">
@@ -64,11 +69,11 @@ export default function WildcardSansSection({
             <div className="space-y-2">
               {wildcardAnalysis.missingWildcards && wildcardAnalysis.missingWildcards.length > 0 ? (
                 <div className="text-sm">
-                  <span className="text-yellow-400">{t('domains:wildcards.missing')}</span>
+                  <span className="text-warning">{t('domains:wildcards.missing')}</span>
                   <ul className="mt-1 space-y-1">
                     {wildcardAnalysis.missingWildcards.map((wc, i) => (
                       <li key={i} className="flex items-center gap-2 text-xs">
-                        <span className="text-yellow-300 font-mono">{wc.wildcard}</span>
+                        <span className="text-warning font-mono">{wc.wildcard}</span>
                         <span className="text-content-muted">&larr;</span>
                         <span className="text-content-secondary">
                           {wc.subdomains.slice(0, 3).join(', ')}
@@ -118,6 +123,7 @@ export default function WildcardSansSection({
                 setFormData({ ...formData, wildcardSans: newSans });
               }}
               className="px-3 py-2 badge-danger rounded-lg hover:opacity-80"
+              aria-label={t('domains:wildcards.remove', { name: san || '…' })}
             >
               &#10005;
             </button>

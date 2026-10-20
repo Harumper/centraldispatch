@@ -244,7 +244,6 @@
     "recos_one": "{{count}} reco.",
     "recos_other": "{{count}} recos.",
     "back": "TLS / SSL",
-    "detailSubtitle": "Toute l'histoire TLS du domaine, en consultation — chaque bloc renvoie là où il se gère.",
     "noManaged": "Aucun certificat de l'inventaire CentralDispatch ne couvre ce domaine (il peut être émis par Traefik ACME).",
     "handover": "Bascule en cours : le TLS termine encore sur {{from}}, la cible est {{to}}.",
     "noServices": "Aucun service routé sur ce domaine.",
@@ -252,12 +251,13 @@
     "axisA": {
       "where": "Où le TLS termine",
       "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master.",
-      "emission": "Émission",
+      "emission": "Certificat",
       "emissionHelp": "Le certificat que sert ce domaine et la façon dont il est émis.",
-      "wildcards": "Jokers",
-      "wildcardsHelp": "Les noms en joker ajoutés au certificat DNS-01 ; « Synchroniser » les déduit des routes immédiatement.",
+      "wildcards": "Wildcards",
+      "wildcardsHelp": "Les noms wildcard ajoutés au certificat DNS-01, enregistrés avec le reste du formulaire.",
       "terminationHelp": "Où le TLS public se termine pour ce domaine.",
-      "unsaved": "Modifications non enregistrées"
+      "unsaved": "Modifications non enregistrées",
+      "immediate": "Action immédiate : s'applique tout de suite, sans attendre « Enregistrer »."
     },
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
@@ -274,7 +274,10 @@
       "backends": "Backends",
       "transit": "Transit"
     },
-    "openDomain": "Ouvrir le domaine"
+    "openDomain": "Ouvrir le domaine",
+    "unsavedTitle": "Modifications non enregistrées",
+    "unsavedText": "L'onglet Terminaison a des modifications non enregistrées. Quitter la page les abandonne.",
+    "unsavedConfirm": "Quitter sans enregistrer"
   },
   "redundant": {
     "label": "redondant · couvert par {{cover}}",

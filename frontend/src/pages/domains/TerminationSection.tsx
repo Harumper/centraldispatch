@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { domainApi, traefikApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
@@ -65,23 +66,25 @@ export default function TerminationSection({ domain, embedded = false, value, on
         <div className={controlled ? 'grid gap-x-4 gap-y-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-start' : `${embedded ? '' : 'mt-4 '}space-y-4`}>
           <div className={controlled ? 'contents' : ''}>
             <label className={controlled ? 'text-sm text-content-secondary sm:pt-2.5' : 'block text-sm text-content-secondary mb-1'} htmlFor="tls-termination">{t('domains:termination.label')}</label>
-            <select id="tls-termination" value={termination} disabled={!isAdmin} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
+            <select id="tls-termination" value={termination} disabled={!isAdmin} aria-describedby={isAdmin ? undefined : 'termination-admin-locked'} onChange={(e) => setTermination(e.target.value as TlsTermination)} className={inputClass}>
               <option value="MASTER">{t('domains:termination.MASTER')}</option>
               <option value="DISPATCHER">{t('domains:termination.DISPATCHER', { name: instance.name })}</option>
             </select>
+            {!isAdmin && <p id="termination-admin-locked" className={`text-xs text-warning mt-1 ${controlled ? 'sm:col-start-2 sm:-mt-2' : ''}`} data-testid="termination-admin-locked">{t('domains:termination.adminLocked')}</p>}
             <p className={`text-xs text-content-muted mt-1 ${controlled ? 'sm:col-start-2 sm:-mt-2' : ''}`}>{t(`domains:termination.${termination}Desc`)}</p>
           </div>
           {termination === 'DISPATCHER' && (
             <div className={controlled ? 'contents' : ''}>
               <label className={controlled ? 'text-sm text-content-secondary sm:pt-2.5' : 'block text-sm text-content-secondary mb-1'} htmlFor="dispatcher-custody">{t('domains:termination.custody')}</label>
-              <select id="dispatcher-custody" value={custody} disabled={!isAdmin} onChange={(e) => setCustody(e.target.value as CertCustody)} className={inputClass}>
+              <select id="dispatcher-custody" value={custody} disabled={!isAdmin} aria-describedby={isAdmin ? undefined : 'termination-admin-locked'} onChange={(e) => setCustody(e.target.value as CertCustody)} className={inputClass}>
                 <option value="ISOLATED">{t('domains:termination.ISOLATED')}</option>
                 <option value="CENTRAL">{t('domains:termination.CENTRAL')}</option>
               </select>
               <p className={`text-xs text-content-muted mt-1 ${controlled ? 'sm:col-start-2 sm:-mt-2' : ''}`}>{t(`domains:termination.${custody}Desc`)}</p>
             </div>
           )}
-          {dirty && <p className={`text-xs text-warning ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-recreate">{t('domains:termination.recreateHint', { name: instance.name })}</p>}
+          {dirty && <p className={`text-xs text-warning ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-recreate">{t('domains:termination.recreateHint', { name: instance.name })}{' '}
+            <Link to={`/containers/${instance.id}`} className="text-link hover:text-link-hover underline" data-testid="termination-recreate-link">{t('domains:termination.openDispatcher', { name: instance.name })}</Link></p>}
           {!isAdmin && <p className={`text-xs text-content-secondary ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
           {isAdmin && !controlled && <div className="flex justify-end">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}

@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Certificates from './Certificates';
 import TlsDomainDetail from './TlsDomainDetail';
+import { ConfirmProvider } from '../../components/ConfirmModal';
 
 const writes = vi.hoisted(() => ({ setWaf: vi.fn(), renew: vi.fn(), setTlsVerification: vi.fn(), updateDomain: vi.fn() }));
 const data = vi.hoisted(() => ({
@@ -38,13 +39,13 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
 const renderAt = (url: string) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <MemoryRouter initialEntries={[url]}>
+    <ConfirmProvider><MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/certificates" element={<Certificates />} />
         <Route path="/certificates/domain/:id" element={<TlsDomainDetail />} />
         <Route path="*" element={<Where />} />
       </Routes>
-    </MemoryRouter>
+    </MemoryRouter></ConfirmProvider>
   </QueryClientProvider>);
 beforeEach(() => vi.clearAllMocks());
 const noWrite = () => { for (const f of Object.values(writes)) expect(f).not.toHaveBeenCalled(); };
@@ -106,7 +107,7 @@ describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
     const open = (k: string) => fireEvent.click(screen.getByRole('tab', { name: new RegExp(`house.tab.${k}`) }));
     open('termination');
     expect(within(screen.getByTestId('tls-block-termination')).getByTestId('tls-axis-a')).toBeInTheDocument(); // axis A editable (C1)
-    expect(screen.queryByTestId('tls-block-cert')).toBeNull(); // one panel at a time
+    expect(screen.getByTestId('tls-block-cert')).not.toBeVisible(); // one panel at a time — lot C: the others hidden, never unmounted
     open('waf');
     expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
     for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-waf')).queryAllByRole(role)).toHaveLength(0);
@@ -116,6 +117,31 @@ describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
     expect(svc.getByTestId('posture-badge')).toHaveAttribute('data-posture', 'verified');
     for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-backend')).queryAllByRole(role)).toHaveLength(0);
     noWrite(); // nothing written without a user action
+  });
+
+  it('lot C — a card per panel (no single p-8 card); the Termination draft survives a tab switch; leaving with it asks first (cancel stays, confirm leaves)', async () => {
+    const { container } = renderAt('/certificates/domain/d1?tab=termination');
+    const select = await screen.findByTestId('tls-cert-type');
+    expect(container.querySelector('.p-8')).toBeNull();
+    expect(screen.getByTestId('tls-block-termination')).toHaveClass('rounded-xl', 'border', 'p-6');
+    expect(screen.queryByText('house.detailSubtitle')).toBeNull(); // the « read only » subtitle is gone
+    fireEvent.change(select, { target: { value: 'NONE' } });
+    expect(screen.getByTestId('axis-a-bar')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /house.tab.certificates/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /house.tab.termination/ }));
+    expect(screen.getByTestId('tls-cert-type')).toHaveValue('NONE'); // the draft is still there
+    fireEvent.click(screen.getByRole('button', { name: /house.back/ }));
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('house.unsavedTitle');
+    fireEvent.click(within(dialog).getAllByRole('button')[0]); // cancel
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByTestId('tls-cert-type')).toBeInTheDocument(); // still here
+    fireEvent.click(screen.getByTestId('tls-open-domain')); // a link out asks too
+    dialog = await screen.findByRole('dialog');
+    const buttons = within(dialog).getAllByRole('button');
+    fireEvent.click(buttons[buttons.length - 1]); // leave without saving
+    expect(await screen.findByTestId('where')).toHaveTextContent('/domains/d1');
+    noWrite();
   });
 
   it('the transit lives here: ?tab=transit#transit-tls (canvas lock, posture badge) and a bare #transit-tls open the Transit tab', async () => {
