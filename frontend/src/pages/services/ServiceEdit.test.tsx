@@ -116,7 +116,7 @@ describe('General tab', () => {
 describe('Backends tab', () => {
   it('is the single place editing the Traefik health check: path drives the flag, 10s/3s fallbacks', async () => {
     renderWith(<BackendsSection service={service} onRefresh={() => {}} />);
-    expect(screen.queryByText('services:backends.healthCheckTitle')).toBeNull(); // disabled → no summary
+    expect(screen.getByTestId('health-section')).toHaveTextContent('services:backends.healthCheckOff'); // lot E: its titled section says it is off
     await edit();
     expect(screen.getByText('services:backends.healthMethodHint')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).toBeNull();                              // no lbHealthCheck checkbox

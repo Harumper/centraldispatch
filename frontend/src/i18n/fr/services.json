@@ -78,7 +78,17 @@
     "healthTimeout": "Délai",
     "path": "Chemin",
     "interval": "Intervalle",
-    "timeout": "Délai"
+    "timeout": "Délai",
+    "healthUnknown": "Santé non vérifiée",
+    "checkedAt": "vérifié le {{date}}",
+    "unknownBackend": "Backend inconnu",
+    "vpn": "VPN",
+    "lan": "LAN",
+    "backend": "Backend",
+    "port": "Port",
+    "protocol": "Protocole",
+    "removeRow": "Retirer ce backend",
+    "healthCheckOff": "Désactivé : aucun chemin de santé défini."
   },
   "routes": {
     "title": "Routes",
@@ -258,7 +268,8 @@
     "lastError": "Dernière tentative : {{error}}",
     "yes": "oui",
     "no": "non",
-    "unknown": "?"
+    "unknown": "?",
+    "factsInRows": "Ce que la sonde a mesuré s'affiche sur chaque backend, ci-dessus."
   },
   "strict": {
     "title": "Vérification stricte (bridging strict)",

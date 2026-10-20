@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import BackendTlsProbePanel from './BackendTlsProbePanel';
+import JunctionProbeFacts from './JunctionProbeFacts';
 import type { Service } from '../../types/models';
 
 const api = vi.hoisted(() => ({ probeTls: vi.fn(async () => ({ data: { probed: 2, junctions: [] } })) }));
@@ -23,8 +24,8 @@ const service = {
 const renderIt = (onRefresh = vi.fn()) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><BackendTlsProbePanel service={service} onRefresh={onRefresh} /></MemoryRouter></QueryClientProvider>);
 
 describe('BackendTlsProbePanel', () => {
-  it('shows what CD measured per junction — speaks TLS, chain not valid for the name, the reason; a never-probed one says so', () => {
-    renderIt();
+  it('shows what CD measured per junction — speaks TLS, chain not valid for the name, the reason; a never-probed one says so (lot E: in each junction\'s row)', () => {
+    render(<>{service.backends!.map((j) => <JunctionProbeFacts key={j.id} j={j} />)}</>);
     const [probed, never] = screen.getAllByTestId('tls-probe-junction');
     expect(within(probed).getByText('tlsProbe.speaks : tlsProbe.yes')).toHaveClass('badge-success');
     expect(within(probed).getByText(/tlsProbe.chainValid:nas.example.net/)).toHaveClass('badge-warning');
@@ -38,5 +39,10 @@ describe('BackendTlsProbePanel', () => {
     fireEvent.click(screen.getByTestId('tls-reprobe'));
     await waitFor(() => expect(onRefresh).toHaveBeenCalled());
     expect(api.probeTls).toHaveBeenCalledWith('s1');
+  });
+  it('lot E — the panel no longer repeats the junctions (their facts are in the rows): its own titled section, then the others', () => {
+    renderIt();
+    expect(screen.queryByTestId('tls-probe-junction')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'tlsProbe.title' })).toBeInTheDocument();
   });
 });

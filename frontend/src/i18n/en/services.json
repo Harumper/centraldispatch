@@ -78,7 +78,17 @@
     "healthTimeout": "Timeout",
     "path": "Path",
     "interval": "Interval",
-    "timeout": "Timeout"
+    "timeout": "Timeout",
+    "healthUnknown": "Health not checked",
+    "checkedAt": "checked {{date}}",
+    "unknownBackend": "Unknown backend",
+    "vpn": "VPN",
+    "lan": "LAN",
+    "backend": "Backend",
+    "port": "Port",
+    "protocol": "Protocol",
+    "removeRow": "Remove this backend",
+    "healthCheckOff": "Off: no health path set."
   },
   "routes": {
     "title": "Routes",
@@ -258,7 +268,8 @@
     "lastError": "Latest attempt: {{error}}",
     "yes": "yes",
     "no": "no",
-    "unknown": "?"
+    "unknown": "?",
+    "factsInRows": "What the probe measured shows on each backend, above."
   },
   "strict": {
     "title": "Strict verification (strict bridging)",

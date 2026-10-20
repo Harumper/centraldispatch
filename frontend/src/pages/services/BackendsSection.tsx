@@ -9,15 +9,17 @@ import {
   PlusIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
-import type { Service, ServiceBackend } from '../../types/models';
+import { LOAD_BALANCER_STRATEGY_LABELS, type Service } from '../../types/models';
 import type { AxiosError } from 'axios';
 import BackendInput from '../../components/BackendInput';
 import { useServiceForm } from '../../hooks/useServiceForm';
 import { defaultValues, emptyBackendRow, fromService, isHealthCheckEnabled, toUpdatePayload } from '../../lib/serviceFormModel';
 import type { BackendRow } from '../../lib/serviceFormModel';
-import { junctionUrl } from '../../lib/backendDisplay';
 import { BTN_PRIMARY } from '../../lib/ui';
 import BackendTlsProbePanel from './BackendTlsProbePanel';
+import BackendJunctionRow from './BackendJunctionRow';
+import TabSection from './TabSection';
+import { useJunctionPostures } from './useJunctionPostures';
 
 interface BackendsSectionProps {
   service: Service;
@@ -25,11 +27,15 @@ interface BackendsSectionProps {
 }
 
 const inputClass = 'w-full px-4 py-2.5 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500';
+/** Backend · Port · Protocol · Weight · remove — rem, never px. */
+const EDIT_GRID = 'grid grid-cols-[minmax(0,1fr)_6.25rem_7.5rem_3.75rem_2.5rem] gap-2';
 const rowInput = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
 /**
  * Backends tab: the junction rows AND the Traefik health check that probes
  * them (the only place it is edited; enabled iff the path is non-empty).
+ * Lot E: titled sections (backends · health check · TLS probe · recommendations · strict verification) and ONE row per
+ * junction (BackendJunctionRow: name link, protocol chip, LAN / VPN, posture, health in words, probe facts).
  */
 export default function BackendsSection({ service, onRefresh }: BackendsSectionProps) {
   const { t } = useTranslation(['services', 'common']);
@@ -76,30 +82,32 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
   };
 
   const backendCount = service.backends?.length || 0;
+  const postures = useJunctionPostures(service);
+  const weighted = service.lbStrategy === 'WEIGHTED';
+  const title = (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {t('services:backends.title')}
+      <span className="text-xs font-normal px-2 py-0.5 rounded badge-neutral" data-testid="backends-count">{backendCount}</span>
+      {service.lbStrategy && <span className="text-xs font-normal px-2 py-0.5 rounded badge-neutral" data-testid="backends-strategy">{t('services:backends.strategy')} · {LOAD_BALANCER_STRATEGY_LABELS[service.lbStrategy]}</span>}
+    </span>
+  );
+  const editButton = !isEditing && (
+    <button onClick={startEdit} aria-label={t('common:edit')} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors">
+      <PencilIcon className="h-4 w-4" />
+    </button>
+  );
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('services:backends.title')}</h2>
-          <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{backendCount}</span>
-          {service.lbStrategy && (
-            <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
-              {service.lbStrategy.toLowerCase().replace('_', ' ')}
-            </span>
-          )}
-        </div>
-        {!isEditing && (
-          <button onClick={startEdit} aria-label={t('common:edit')} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg transition-colors">
-            <PencilIcon className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-
+    <div className="space-y-8">
       {isEditing ? (
+        <TabSection title={title}>
         <div className="space-y-3">
+          <div className={`${EDIT_GRID} text-xs font-medium text-content-muted`} data-testid="backends-edit-header">
+            <span>{t('services:backends.backend')}</span><span>{t('services:backends.port')}</span><span>{t('services:backends.protocol')}</span>
+            <span>{weighted ? t('services:backends.weight') : ''}</span><span />
+          </div>
           {form.backends.map((d, i) => (
-            <div key={i} className="grid grid-cols-[1fr_100px_120px_60px_40px] gap-2 items-center">
+            <div key={i} className={`${EDIT_GRID} items-center`}>
               <BackendInput
                 value={{ backendId: d.backendId, host: d.host, ephemeral: d.ephemeral }}
                 onChange={(v) => updateRow(i, v)}
@@ -107,7 +115,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
               <input
                 type="number" min={1} max={65535} value={d.port}
                 onChange={(e) => updateRow(i, { port: parseInt(e.target.value) || 0 })}
-                placeholder="Port"
+                placeholder={t('services:backends.port')}
                 className={rowInput}
               />
               <select value={d.protocol} onChange={(e) => updateRow(i, { protocol: e.target.value })} className={rowInput}>
@@ -125,8 +133,8 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
                   className={rowInput}
                 />
               ) : <div />}
-              <button onClick={() => setService({ backends: form.backends.filter((_, j) => j !== i) })}
-                className="p-2 text-red-400 hover:text-danger hover:bg-red-500/10 rounded-lg">
+              <button onClick={() => setService({ backends: form.backends.filter((_, j) => j !== i) })} aria-label={t('services:backends.removeRow')}
+                className="p-2 text-danger hover:bg-danger-bg rounded-lg">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
@@ -168,35 +176,24 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             </button>
           </div>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {service.backends?.map((j: ServiceBackend, i: number) => (
-            <div key={j.id || i} className="p-4 bg-surface-tertiary rounded-lg flex items-center gap-3">
-              <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${j.healthy !== false ? 'bg-green-400' : 'bg-red-400'}`} />
-              <span className="text-sm text-content-secondary">{j.backend?.name || '?'}</span>
-              <span className="text-base font-mono text-content-primary flex-1">{junctionUrl(j)}</span>
-              {service.lbStrategy === 'WEIGHTED' && j.weight && (
-                <span className="text-sm text-content-muted">{t('services:backends.weight')}: {j.weight}</span>
-              )}
+        </TabSection>
+      ) : (<>
+        <TabSection title={title} action={editButton} testId="backends-section">
+          {service.backends?.length
+            ? <ul className="space-y-3">{service.backends.map((j) => <BackendJunctionRow key={j.id} j={j} weighted={weighted} posture={postures.get(j.id)} />)}</ul>
+            : <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>}
+        </TabSection>
+        <TabSection title={t('services:backends.healthCheckTitle')} help={t('services:backends.healthCheckHelp')} testId="health-section">
+          {isHealthCheckEnabled(service.lbHealthPath || '') ? (
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+              <span className="text-content-secondary">{t('services:backends.path')}: <span className="text-content-primary font-mono">{service.lbHealthPath}</span></span>
+              <span className="text-content-secondary">{t('services:backends.interval')}: <span className="text-content-primary">{service.lbHealthInterval || '10s'}</span></span>
+              <span className="text-content-secondary">{t('services:backends.timeout')}: <span className="text-content-primary">{service.lbHealthTimeout || '3s'}</span></span>
             </div>
-          ))}
-          {(!service.backends || service.backends.length === 0) && (
-            <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>
-          )}
-
-          {isHealthCheckEnabled(service.lbHealthPath || '') && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <h3 className="text-xs font-semibold text-content-muted uppercase tracking-wider mb-2">{t('services:backends.healthCheckTitle')}</h3>
-              <div className="flex items-center gap-4 text-sm">
-                <span className="text-content-secondary">{t('services:backends.path')}: <span className="text-content-primary font-mono">{service.lbHealthPath}</span></span>
-                <span className="text-content-secondary">{t('services:backends.interval')}: <span className="text-content-primary">{service.lbHealthInterval || '10s'}</span></span>
-                <span className="text-content-secondary">{t('services:backends.timeout')}: <span className="text-content-primary">{service.lbHealthTimeout || '3s'}</span></span>
-              </div>
-            </div>
-          )}
-          <BackendTlsProbePanel service={service} onRefresh={onRefresh} />
-        </div>
-      )}
+          ) : <p className="text-sm text-content-muted">{t('services:backends.healthCheckOff')}</p>}
+        </TabSection>
+        <BackendTlsProbePanel service={service} onRefresh={onRefresh} />
+      </>      )}
     </div>
   );
 }
