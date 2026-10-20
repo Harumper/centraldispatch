@@ -16,14 +16,13 @@ import LocalCheckBadge from './LocalCheckBadge';
 import DynHostTab from './DynHostTab';
 import CertificateTab from './CertificateTab';
 import DomainWafTab from './DomainWafTab';
-import DomainSettingsTab from './DomainSettingsTab';
+import DangerZone from '../../components/DangerZone';
 import {
   GlobeAltIcon,
   AdjustmentsHorizontalIcon,
   DocumentTextIcon,
   ShieldCheckIcon,
   SignalIcon,
-  ExclamationTriangleIcon,
   ArrowDownTrayIcon,
   ShieldExclamationIcon,
 } from '@heroicons/react/24/outline';
@@ -33,7 +32,7 @@ import type { Domain, TraefikInstance, Route } from '../../types/models';
 import { deletionMessage } from '../../lib/deletionImpact';
 import { tlsDomainPath } from '../../lib/tlsLinks';
 
-type TabKey = 'general' | 'certificate' | 'waf' | 'dynhost' | 'dns' | 'routes' | 'advanced';
+type TabKey = 'general' | 'certificate' | 'waf' | 'dynhost' | 'dns' | 'routes';
 
 // Tab labels are translated inside the component via useTranslation
 const TAB_KEYS: Array<{ key: TabKey; Icon: React.ComponentType<{ className?: string }> }> = [
@@ -43,7 +42,6 @@ const TAB_KEYS: Array<{ key: TabKey; Icon: React.ComponentType<{ className?: str
   { key: 'dynhost', Icon: SignalIcon },
   { key: 'dns', Icon: GlobeAltIcon },
   { key: 'routes', Icon: DocumentTextIcon },
-  { key: 'advanced', Icon: ExclamationTriangleIcon },
 ];
 
 
@@ -179,6 +177,8 @@ export default function DomainDetail() {
         </button>
       }
       belowHeader={<ExportModal isOpen={exportOpen} onClose={() => setExportOpen(false)} lockedDomain={{ id: domain.id, name: domain.name }} hideFilters />}
+      dangerZone={<DangerZone heading={t('domains:settings.deleteDomain')} description={t('domains:settings.deleteDescription')}
+        action={{ label: t('domains:settings.deleteDomain'), onClick: handleDelete, pending: deleteMutation.isPending }} />}
       tabs={{ items: TAB_KEYS.map(({ key, Icon }) => ({ key, label: t(`domains:tabs.${key}`), icon: Icon })), active: activeTab, onChange: (k) => setActiveTab(k as TabKey) }}
     >
       {activeTab === 'general' && (
@@ -195,9 +195,6 @@ export default function DomainDetail() {
       )}
       {activeTab === 'dns' && <DnsTab domain={domain} />}
       {activeTab === 'routes' && <RoutesTab domain={domain} domainRoutes={domainRoutes} />}
-      {activeTab === 'advanced' && (
-        <DomainSettingsTab onDelete={handleDelete} />
-      )}
     </DetailLayout>
   );
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Backend detail — ONE delete, in « Advanced », for every backend (local or remote); hard block while
+ * Backend detail — ONE delete, in the bottom danger zone (lot A: no « Advanced » tab), for every backend (local or remote); hard block while
  * a service is attached (the services listed, each opening its page); a remote backend's uninstall
  * commands appear only AFTER the delete succeeded. The VPN tab exists only for a remote backend.
  */
@@ -34,10 +34,11 @@ const renderPage = () => render(
     </Routes></MemoryRouter></ConfirmProvider>
   </QueryClientProvider>,
 );
-const openAdvanced = async () => { await screen.findByTestId('backend-location'); await userEvent.click(screen.getByRole('tab', { name: /Advanced/ })); };
+/** Lot A: the danger zone is at the bottom of the page, whatever the tab — nothing to open. */
+const openAdvanced = async () => { await screen.findByTestId('backend-location'); expect(screen.queryByRole('tab', { name: /Advanced/ })).toBeNull(); };
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); state.vpn = true; });
 
-describe('BackendDetail — one delete, in Advanced', () => {
+describe('BackendDetail — one delete, in the bottom danger zone', () => {
   it('remote backend with services attached: delete BLOCKED, the services listed by name, each opening its page', async () => {
     state.backend = { ...remote, services: attached };
     renderPage(); await openAdvanced();

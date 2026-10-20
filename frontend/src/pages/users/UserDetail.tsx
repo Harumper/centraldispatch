@@ -7,11 +7,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   ShieldCheckIcon, CheckCircleIcon,
-  XCircleIcon, TrashIcon,
+  XCircleIcon,
 } from '@heroicons/react/24/outline';
 import { usersApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import DetailLayout from '../../components/DetailLayout';
+import DangerZone from '../../components/DangerZone';
 import { useAuthStore } from '../../stores/authStore';
 import { formatDate } from '../../utils/formatDate';
 import { ROLE_BADGES, STATUS_BADGES } from './userBadges';
@@ -117,6 +118,8 @@ export default function UserDetail() {
     <DetailLayout
       back={back}
       maxWidth="3xl"
+      dangerZone={!isSelf && <DangerZone heading={t('users:deleteUser')} description={t('users:detail.deleteWarning')}
+        action={{ label: t('users:deleteUser'), onClick: handleDelete, pending: deleteMutation.isPending }} />}
       card={false}
       icon={
         <div className="w-14 h-14 rounded-full bg-surface-tertiary flex items-center justify-center border border-border" data-testid="user-avatar">
@@ -179,21 +182,8 @@ export default function UserDetail() {
         <Suspense fallback={null}><ScopeSection userId={user.id} role={user.role} /></Suspense>
       )}
 
-      {/* Danger zone */}
       <UserSecurityPanel user={user} isSelf={isSelf} />
 
-      {!isSelf && (
-        <div className="mt-6 bg-surface-secondary rounded-xl border border-danger-border p-6">
-          <h3 className="text-sm font-semibold text-red-400 uppercase mb-3">{t('common:dangerZone')}</h3>
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-content-secondary">{t('users:detail.deleteWarning')}</p>
-            <button onClick={handleDelete} disabled={deleteMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50">
-              <TrashIcon className="h-4 w-4" /> {t('users:deleteUser')}
-            </button>
-          </div>
-        </div>
-      )}
     </DetailLayout>
   );
 }

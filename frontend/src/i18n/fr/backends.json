@@ -60,7 +60,6 @@
     "general": "Général",
     "usage": "Utilisation",
     "health": "Santé",
-    "advanced": "Avancé",
     "vpn": "VPN",
     "agent": "Agent de certificats"
   },
@@ -95,7 +94,6 @@
     "uncheckedHint": "Pas encore vérifié — le balayage automatique passe toutes les 5 minutes, ou cliquez sur Vérifier maintenant."
   },
   "advanced": {
-    "dangerZone": "Zone dangereuse",
     "deleteTitle": "Supprimer ce backend",
     "deleteDescription": "Une fois supprimé, ce backend ne peut pas être récupéré. Son URL pourra être recréée plus tard.",
     "usedBy_one": "Encore utilisé par ce service — détachez-le d'abord :",

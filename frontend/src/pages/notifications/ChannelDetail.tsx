@@ -12,26 +12,24 @@ import ChannelEventsTab from './ChannelEventsTab';
 import ChannelLogsTab from './ChannelLogsTab';
 import { useConfirm } from '../../hooks/useConfirm';
 import DetailLayout from '../../components/DetailLayout';
+import DangerZone from '../../components/DangerZone';
 import {
   AdjustmentsHorizontalIcon,
   CogIcon,
   BellIcon,
   DocumentTextIcon,
-  ExclamationTriangleIcon,
   BeakerIcon,
-  TrashIcon,
 } from '@heroicons/react/24/outline';
 import type { NotificationChannel } from '../../types/models';
 import type { NotificationEventOption } from '../../lib/notificationEvents';
 
-type TabKey = 'general' | 'config' | 'events' | 'logs' | 'advanced';
+type TabKey = 'general' | 'config' | 'events' | 'logs';
 
 const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   general: AdjustmentsHorizontalIcon,
   config: CogIcon,
   events: BellIcon,
   logs: DocumentTextIcon,
-  advanced: ExclamationTriangleIcon,
 };
 
 export default function ChannelDetail() {
@@ -122,8 +120,10 @@ export default function ChannelDetail() {
           <BeakerIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-pulse' : ''}`} /> {t('notifications:testNotification')}
         </button>
       }
+      dangerZone={<DangerZone heading={t('notifications:advanced.deleteChannel')} description={t('notifications:advanced.deleteWarning')}
+        action={{ label: t('common:delete'), onClick: handleDelete, pending: deleteMutation.isPending }} />}
       tabs={{
-        items: (['general', 'config', 'events', 'logs', 'advanced'] as TabKey[]).map((key) => ({
+        items: (['general', 'config', 'events', 'logs'] as TabKey[]).map((key) => ({
           key, icon: TAB_ICONS[key], label: t(`notifications:tabs.${key === 'config' ? 'configuration' : key}`),
         })),
         active: activeTab,
@@ -134,26 +134,6 @@ export default function ChannelDetail() {
       {activeTab === 'config' && <ChannelConfigTab channel={channel} onRefresh={refreshQueries} />}
       {activeTab === 'events' && <ChannelEventsTab channel={channel} events={events || []} onRefresh={refreshQueries} />}
       {activeTab === 'logs' && <ChannelLogsTab channelId={channel.id} />}
-      {activeTab === 'advanced' && (
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-            <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
-          </div>
-          <div className="border border-red-500/20 rounded-lg p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-content-secondary">{t('notifications:advanced.deleteChannel')}</p>
-                <p className="text-xs text-content-muted mt-0.5">{t('notifications:advanced.deleteWarning')}</p>
-              </div>
-              <button onClick={handleDelete} disabled={deleteMutation.isPending}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors">
-                <TrashIcon className="h-4 w-4" /> {t('common:delete')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </DetailLayout>
   );
 }

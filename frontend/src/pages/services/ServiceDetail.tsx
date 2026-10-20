@@ -11,6 +11,7 @@ import GeneralSection from './GeneralSection';
 import BackendsSection from './BackendsSection';
 import ServiceRoutes from './ServiceRoutes';
 import DetailLayout from '../../components/DetailLayout';
+import DangerZone from '../../components/DangerZone';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
 
@@ -19,11 +20,9 @@ const ServiceAgents = eeLazy<{ serviceId: string }>('agent', 'ServiceAgents');
 import {
   ArrowPathIcon,
   ServerIcon,
-  TrashIcon,
   AdjustmentsHorizontalIcon,
   ServerStackIcon,
   DocumentTextIcon,
-  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import type { Service, ServiceStatus } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
@@ -42,14 +41,13 @@ const envColors: Record<string, string> = {
   testing: 'bg-purple-500/20 text-purple-300',
 };
 
-type TabKey = 'general' | 'backends' | 'routes' | 'advanced';
-const TAB_KEYS: TabKey[] = ['general', 'backends', 'routes', 'advanced'];
+type TabKey = 'general' | 'backends' | 'routes';
+const TAB_KEYS: TabKey[] = ['general', 'backends', 'routes'];
 
 const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   general: AdjustmentsHorizontalIcon,
   backends: ServerStackIcon,
   routes: DocumentTextIcon,
-  advanced: ExclamationTriangleIcon,
 };
 
 import { primaryBackendUrl } from '../../lib/backendDisplay';
@@ -136,8 +134,10 @@ export default function ServiceDetail() {
           <ArrowPathIcon className={`h-4 w-4 ${healthMut.isPending ? 'animate-spin' : ''}`} /> {t('services:healthCheck')}
         </button>
       }
+      dangerZone={<DangerZone heading={t('services:advanced.archiveService')} description={t('services:advanced.restoreWithin30Days')}
+        action={{ label: t('services:archive'), onClick: handleArchive }} />}
       tabs={{
-        items: (['general', 'backends', 'routes', 'advanced'] as TabKey[]).map((key) => ({ key, label: t(`services:tabs.${key}`), icon: TAB_ICONS[key] })),
+        items: TAB_KEYS.map((key) => ({ key, label: t(`services:tabs.${key}`), icon: TAB_ICONS[key] })),
         active: activeTab,
         onChange: (key) => setActiveTab(key as TabKey),
       }}
@@ -146,26 +146,6 @@ export default function ServiceDetail() {
       {activeTab === 'general' && <GeneralSection service={service} onRefresh={refreshQueries} />}
       {activeTab === 'backends' && <BackendsSection service={service} onRefresh={refreshQueries} />}
       {activeTab === 'routes' && <ServiceRoutes service={service} onRefresh={refreshQueries} />}
-      {activeTab === 'advanced' && (
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-            <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
-          </div>
-          <div className="border border-red-500/20 rounded-lg p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-content-secondary">{t('services:advanced.archiveService')}</p>
-                <p className="text-xs text-content-muted mt-0.5">{t('services:advanced.restoreWithin30Days')}</p>
-              </div>
-              <button onClick={handleArchive}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
-                <TrashIcon className="h-4 w-4" /> {t('services:archive')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </DetailLayout>
   );
 }

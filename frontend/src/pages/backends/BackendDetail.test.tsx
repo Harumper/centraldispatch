@@ -37,7 +37,7 @@ vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, v
 describe('BackendDetail layout contract', () => {
   beforeEach(() => { state.backend = { ...base }; state.check.mockClear(); });
 
-  it('bounded container, standard icon square (green), host subtitle, reachable + usage badges, Check now, four PILL tabs, card, back "Back"', async () => {
+  it('bounded container, standard icon square (green), host subtitle, reachable + usage badges, Check now, three PILL tabs (lot A: Advanced gone), card, back "Back"', async () => {
     const { container } = renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'nas' })).toBeInTheDocument();
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
@@ -48,8 +48,8 @@ describe('BackendDetail layout contract', () => {
     expect(screen.getByText('backends:detail.servicesCount')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /backends:button.checkNow/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(4);
-    expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50');
+    expect(tabs).toHaveLength(3);
+    expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50 overflow-x-auto shrink-0');
     expect(tabs[0].className).toContain('bg-primary-600 text-white');
     expect(tabs[0].className).toContain('px-5 py-2.5 rounded-lg');
     expect(tabs[0].className).not.toContain('border-b-2'); // underlined style is gone

@@ -13,8 +13,7 @@
     "general": "Général",
     "configuration": "Configuration",
     "events": "Événements",
-    "logs": "Logs",
-    "advanced": "Avancé"
+    "logs": "Logs"
   },
   "general": {
     "channelInfo": "Informations du canal",

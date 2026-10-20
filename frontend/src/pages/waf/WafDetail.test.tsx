@@ -71,7 +71,7 @@ describe('WafDetail', () => {
     const { container } = renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-7xl mx-auto');
-    expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50');
+    expect(screen.getByRole('tablist').className).toBe('flex gap-2 mb-8 pb-4 border-b border-border/50 overflow-x-auto shrink-0');
     expect(screen.getAllByRole('tab')[0].className).toContain('px-5 py-2.5 rounded-lg');
     expect(screen.getByText('DISPATCHER')).toHaveClass('text-xs', 'px-2');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).toBeNull();

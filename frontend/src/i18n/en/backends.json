@@ -60,7 +60,6 @@
     "general": "General",
     "usage": "Usage",
     "health": "Health",
-    "advanced": "Advanced",
     "vpn": "VPN",
     "agent": "Certificate agent"
   },
@@ -95,7 +94,6 @@
     "uncheckedHint": "Not checked yet — the automatic sweep runs every 5 minutes, or click Check now."
   },
   "advanced": {
-    "dangerZone": "Danger zone",
     "deleteTitle": "Delete this backend",
     "deleteDescription": "Once deleted, this backend cannot be recovered. Its URL can be re-added later.",
     "usedBy_one": "Still used by this service — detach it first:",

@@ -19,7 +19,6 @@
     "dynhost": "DynHost",
     "dns": "DNS",
     "routes": "Routes",
-    "advanced": "Settings",
     "waf": "WAF"
   },
   "general": {

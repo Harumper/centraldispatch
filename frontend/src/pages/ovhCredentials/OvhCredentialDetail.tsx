@@ -8,23 +8,22 @@ import toast from 'react-hot-toast';
 import { ovhApi, settingsApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import DetailLayout from '../../components/DetailLayout';
+import DangerZone from '../../components/DangerZone';
 import OvhGeneralTab from './OvhGeneralTab';
 import type { CredentialDetail } from './OvhGeneralTab';
 import {
   CloudIcon, CheckCircleIcon, XCircleIcon,
-  AdjustmentsHorizontalIcon, GlobeAltIcon, ExclamationTriangleIcon,
-  TrashIcon, KeyIcon, ArrowPathIcon,
+  AdjustmentsHorizontalIcon, GlobeAltIcon, KeyIcon, ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { deletionMessage } from '../../lib/deletionImpact';
 
-type TabKey = 'general' | 'secrets' | 'domains' | 'advanced';
+type TabKey = 'general' | 'secrets' | 'domains';
 
 const TAB_ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   general: AdjustmentsHorizontalIcon,
   secrets: KeyIcon,
   domains: GlobeAltIcon,
-  advanced: ExclamationTriangleIcon,
 };
 
 export default function OvhCredentialDetail() {
@@ -138,8 +137,15 @@ export default function OvhCredentialDetail() {
           {t('ovh:testConnection')}
         </button>
       }
+      dangerZone={<DangerZone heading={t('ovh:advanced.deleteCredential')}
+        description={<>
+          {isHub && <p className="text-danger" role="alert">{t('ovh:advanced.hubBlocked')}</p>}
+          {domainCount > 0 && <p className="text-warning">{t('ovh:advanced.unlinkDomainsFirst', { count: domainCount })}</p>}
+          {!isHub && domainCount === 0 && <p>{t('ovh:advanced.cannotUndo')}</p>}
+        </>}
+        action={{ label: t('common:delete'), onClick: handleDelete, disabled: isHub || domainCount > 0 }} />}
       tabs={{
-        items: (['general', 'secrets', 'domains', 'advanced'] as TabKey[]).map((key) => ({ key, icon: TAB_ICONS[key], label: t(`ovh:tabs.${key}`) })),
+        items: (['general', 'secrets', 'domains'] as TabKey[]).map((key) => ({ key, icon: TAB_ICONS[key], label: t(`ovh:tabs.${key}`) })),
         active: activeTab,
         onChange: (key) => setActiveTab(key as TabKey),
       }}
@@ -155,9 +161,6 @@ export default function OvhCredentialDetail() {
       )}
       {activeTab === 'domains' && (
         <DomainsTab domains={credential.domains} navigate={navigate} />
-      )}
-      {activeTab === 'advanced' && (
-        <AdvancedTab domainCount={domainCount} isHub={isHub} onDelete={handleDelete} />
       )}
     </DetailLayout>
   );
@@ -232,35 +235,6 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
         <button onClick={onSave} className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors">
           {t('ovh:secrets.saveSecrets')}
         </button>
-      </div>
-    </div>
-  );
-}
-
-interface AdvancedTabProps { domainCount: number; isHub: boolean; onDelete: () => void }
-
-function AdvancedTab({ domainCount, isHub, onDelete }: AdvancedTabProps) {
-  const blocked = isHub || domainCount > 0;
-  const { t } = useTranslation(['ovh', 'common']);
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-4">
-        <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
-        <h3 className="text-red-400 font-medium">{t('common:dangerZone')}</h3>
-      </div>
-      <div className="border border-red-500/20 rounded-lg p-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-content-secondary">{t('ovh:advanced.deleteCredential')}</p>
-            {isHub && <p className="text-xs text-red-400 mt-0.5" role="alert">{t('ovh:advanced.hubBlocked')}</p>}
-            {domainCount > 0 && <p className="text-xs text-yellow-400 mt-0.5">{t('ovh:advanced.unlinkDomainsFirst', { count: domainCount })}</p>}
-            {!blocked && <p className="text-xs text-content-muted mt-0.5">{t('ovh:advanced.cannotUndo')}</p>}
-          </div>
-          <button onClick={onDelete} disabled={blocked}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-content-primary rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            <TrashIcon className="h-4 w-4" /> {t('common:delete')}
-          </button>
-        </div>
       </div>
     </div>
   );

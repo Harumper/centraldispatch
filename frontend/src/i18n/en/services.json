@@ -32,8 +32,7 @@
   "tabs": {
     "general": "General",
     "backends": "Backends",
-    "routes": "Routes",
-    "advanced": "Advanced"
+    "routes": "Routes"
   },
   "general": {
     "serviceInfo": "Service Information",

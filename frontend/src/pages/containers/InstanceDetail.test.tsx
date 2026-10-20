@@ -8,7 +8,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ConfirmProvider } from '../../components/ConfirmModal';
 import InstanceDetail from './InstanceDetail';
 
-const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, perms: [] as string[], drift: undefined as unknown, getConfigPreview: vi.fn(async () => ({ data: { staticConfig: 'a', dynamicConfig: 'b' } })), recreate: vi.fn(async () => ({ data: { jobId: 'job-1', message: 'ok' } })), updateInstance: vi.fn(async () => ({ data: { jobId: 'job-u', message: 'ok' } })) }));
+const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, perms: [] as string[], drift: undefined as unknown, getConfigPreview: vi.fn(async () => ({ data: { staticConfig: 'a', dynamicConfig: 'b' } })), recreate: vi.fn(async () => ({ data: { jobId: 'job-1', message: 'ok' } })), deleteInstance: vi.fn(), updateInstance: vi.fn(async () => ({ data: { jobId: 'job-u', message: 'ok' } })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstance: async () => ({ data: state.instance }),
@@ -17,6 +17,7 @@ vi.mock('../../services/api', () => ({
     getConfigPreview: state.getConfigPreview,
     getWafStatus: async () => ({ data: { status: 'RUNNING', network: null } }),
     recreate: state.recreate,
+    deleteInstance: state.deleteInstance,
   },
   containerUpdatesApi: { getStatus: async () => ({ data: { pendingInstances: [] } }), updateInstance: state.updateInstance },
   settingsApi: { getAcmeStatus: async () => ({ data: { configured: false } }) },
@@ -54,7 +55,7 @@ describe('InstanceDetail layout contract', () => {
     expect(badge('DISPATCHER')).toHaveClass('bg-blue-500/20');
     expect(badge('RUNNING')).toHaveClass('badge-success');
     for (const name of ['containers:stop', 'containers:deploy', 'containers:update', 'containers:actions.autoUpdateOff']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advanced']);
+    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview']); // lot A: deletion in the bottom danger zone
     expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
   });
@@ -67,7 +68,7 @@ describe('InstanceDetail layout contract', () => {
     expect(container.querySelector('.p-3.rounded-xl.bg-surface-tertiary')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'containers:start' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'containers:stop' })).toBeNull();
-    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advancedYaml', 'containers:tabs.advanced']);
+    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advancedYaml']);
   });
 
   it('Lot 3: `?tab=entrypoints` opens that tab (canvas deep link)', async () => {
@@ -109,5 +110,26 @@ describe('InstanceDetail layout contract', () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     await waitFor(() => expect(screen.queryByTestId('static-drift')).toBeNull());
+  });
+
+  it('lot A — delete from the bottom danger zone (no tab): leaves for the list ONLY once the API confirmed; a refusal keeps the page', async () => {
+    state.deleteInstance.mockRejectedValueOnce({ response: { status: 409, data: { error: 'still used' } } });
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
+    const zone = screen.getByTestId('danger-zone');
+    const confirmIt = async () => { await userEvent.click(within(zone).getByTestId('danger-zone-action')); const d = await screen.findByRole('dialog'); const b = d.querySelectorAll('button'); await userEvent.click(b[b.length - 1]); };
+    await confirmIt();
+    await waitFor(() => expect(state.deleteInstance).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('list')).toBeNull(); // refused: still on the page
+    state.deleteInstance.mockResolvedValueOnce({ data: {} });
+    await confirmIt();
+    expect(await screen.findByTestId('list')).toBeInTheDocument();
+  });
+
+  it('lot A — a Dispatcher still serving domains: the delete is disabled in the danger zone', async () => {
+    state.instance = { ...base, domains: [{ id: 'd1', name: 'a.example.net' }] };
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'beta' });
+    expect(screen.getByTestId('danger-zone-action')).toBeDisabled();
   });
 });

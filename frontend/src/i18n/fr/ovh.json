@@ -10,8 +10,7 @@
   "tabs": {
     "general": "Général",
     "secrets": "Secrets",
-    "domains": "Domaines",
-    "advanced": "Avancé"
+    "domains": "Domaines"
   },
   "general": {
     "information": "Informations de l'identifiant",

@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 export interface DetailTab {
   key: string;
   label: string;
   icon?: React.ComponentType<{ className?: string }>;
+}
+
+/** A related page (« More / Links » zone): where this entity's other facets are managed. */
+export interface DetailLink {
+  label: string;
+  to: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  testId?: string;
 }
 
 export interface DetailLayoutProps {
@@ -21,7 +31,13 @@ export interface DetailLayoutProps {
   actions?: ReactNode;
   /** Banners, modals — rendered between the header and the tab bar. */
   belowHeader?: ReactNode;
+  /** « More / Links » zone under the header — the related pages (distinct from the header's actions). */
+  links?: DetailLink[];
   tabs?: { items: DetailTab[]; active: string; onChange: (key: string) => void };
+  /** Full height: the content fills the window down to its bottom (viewer panels — logs, previews); forms keep their natural height. */
+  fill?: boolean;
+  /** Bottom of the page, under the tabbed content, whatever the tab — the ONE place deletion lives (a <DangerZone>). */
+  dangerZone?: ReactNode;
   /** true (default): children inside the content card; false: the page owns its cards. */
   card?: boolean;
   /** Content-aware width (C1): 7xl for detail pages with tables/YAML/logs (default), 5xl for form-centric details, 3xl for narrow forms. */
@@ -41,7 +57,8 @@ export const PAGE_PADDING = 'p-4 sm:p-8';
  * (icon square, title, subtitle, badges, actions), tab bar, content card.
  * Tabs carry role=tablist / aria-selected (only WafDetail had them before).
  */
-export default function DetailLayout({ back, icon, title, subtitle, badges, actions, belowHeader, tabs, card = true, maxWidth = '7xl', loading, notFound, children }: DetailLayoutProps) {
+export default function DetailLayout({ back, icon, title, subtitle, badges, actions, belowHeader, links, tabs, fill, dangerZone, card = true, maxWidth = '7xl', loading, notFound, children }: DetailLayoutProps) {
+  const { t } = useTranslation('common');
   if (loading) {
     return (
       <div className={`${PAGE_PADDING} flex justify-center py-24`}>
@@ -61,7 +78,8 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
   }
 
   return (
-    <div className={`${PAGE_PADDING} ${MAX_WIDTH[maxWidth]} mx-auto`}>
+    // fill: the page takes the height the shell gives it (Layout's content box) and hands it down — tabs keep theirs, the card takes the rest
+    <div className={`${PAGE_PADDING} ${MAX_WIDTH[maxWidth]} mx-auto${fill ? ' h-full flex flex-col' : ''}`} data-fill={fill || undefined}>
       <button onClick={back.onClick} className="flex items-center gap-2 text-content-secondary hover:text-content-primary mb-6 transition-colors">
         <ArrowLeftIcon className="h-4 w-4" /> {back.label}
       </button>
@@ -80,13 +98,25 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
         {actions}
       </div>
 
+      {links && links.length > 0 && (
+        <nav aria-label={t('relatedLinks')} className="flex flex-wrap items-center gap-2 -mt-4 mb-6" data-testid="detail-links">
+          <span className="text-xs text-content-muted">{t('relatedLinks')}</span>
+          {links.map(({ label, to, icon: Icon, testId }) => (
+            <Link key={to} to={to} data-testid={testId}
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border border-border bg-surface-secondary text-link hover:text-link-hover hover:border-border-secondary transition-colors">
+              {Icon && <Icon className="h-3.5 w-3.5" />}{label}
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {belowHeader}
 
       {tabs && (
-        <div className="flex gap-2 mb-8 pb-4 border-b border-border/50" role="tablist">
+        <div className="flex gap-2 mb-8 pb-4 border-b border-border/50 overflow-x-auto shrink-0" role="tablist">
           {tabs.items.map(({ key, label, icon: Icon }) => (
             <button key={key} role="tab" aria-selected={tabs.active === key} onClick={() => tabs.onChange(key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 tabs.active === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
               }`}>
               {Icon && <Icon className="h-4 w-4" />}
@@ -96,7 +126,11 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
         </div>
       )}
 
-      {card ? <div className="bg-surface-secondary rounded-xl border border-border p-8">{children}</div> : children}
+      {card
+        ? <div className={`bg-surface-secondary rounded-xl border border-border p-8${fill ? ' flex-1 min-h-[24rem] flex flex-col' : ''}`}>{children}</div>
+        : children}
+
+      {dangerZone && <div className="mt-8 shrink-0">{dangerZone}</div>}
     </div>
   );
 }

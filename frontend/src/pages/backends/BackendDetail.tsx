@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   ServerStackIcon,
-  AdjustmentsHorizontalIcon, LinkIcon, SignalIcon, ExclamationTriangleIcon,
+  AdjustmentsHorizontalIcon, LinkIcon, SignalIcon,
   ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
@@ -16,7 +16,7 @@ import type { Backend } from '../../types/models';
 import BackendGeneralTab from './GeneralTab';
 import BackendUsageTab from './UsageTab';
 import BackendHealthTab from './HealthTab';
-import BackendAdvancedTab from './AdvancedTab';
+import BackendDangerZone from './BackendDangerZone';
 import CommandsDialog from '../../components/CommandsDialog';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
@@ -28,7 +28,7 @@ const RemoteBackendPanel = eeLazy<{ backendId: string }>('vpn', 'RemoteBackendPa
 // Certificate agent tab (lot 6, Pro module, only when the server reports the feature).
 const AgentPanel = eeLazy<{ backendId: string }>('agent', 'AgentPanel');
 
-type TabKey = 'general' | 'usage' | 'health' | 'advanced' | 'vpn' | 'agent';
+type TabKey = 'general' | 'usage' | 'health' | 'vpn' | 'agent';
 
 export default function BackendDetail() {
   const { t } = useTranslation(['backends', 'common']);
@@ -42,7 +42,6 @@ export default function BackendDetail() {
     { key: 'general', label: t('backends:tabs.general'), Icon: AdjustmentsHorizontalIcon },
     { key: 'usage', label: t('backends:tabs.usage'), Icon: LinkIcon },
     { key: 'health', label: t('backends:tabs.health'), Icon: SignalIcon },
-    { key: 'advanced', label: t('backends:tabs.advanced'), Icon: ExclamationTriangleIcon },
   ];
 
   const { data: backend, isLoading } = useQuery<Backend>({
@@ -129,6 +128,7 @@ export default function BackendDetail() {
           {t('backends:button.checkNow')}
         </button>
       }
+      dangerZone={<BackendDangerZone backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
       tabs={{
         items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : []), ...(agentFeature ? [{ key: 'agent' as const, label: t('backends:tabs.agent'), Icon: ShieldCheckIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
         active: activeTab,
@@ -140,7 +140,6 @@ export default function BackendDetail() {
       )}
       {activeTab === 'usage' && <BackendUsageTab backend={backend} />}
       {activeTab === 'health' && <BackendHealthTab backend={backend} onCheck={() => checkMutation.mutate()} isChecking={checkMutation.isPending} />}
-      {activeTab === 'advanced' && <BackendAdvancedTab backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
       {activeTab === 'vpn' && remote && (
         <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
           <RemoteBackendPanel backendId={backend.id} />

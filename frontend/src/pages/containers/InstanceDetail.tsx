@@ -23,20 +23,20 @@ import InstanceAdvancedConfig from './InstanceAdvancedConfig';
 import UpdateProgressModal from '../../components/updateProgressModal';
 import StaticDriftBanner from './StaticDriftBanner';
 import InstanceActionButtons from './InstanceActionButtons';
-import InstanceDangerZone from './InstanceDangerZone';
+import DangerZone from '../../components/DangerZone';
 import DetailLayout from '../../components/DetailLayout';
 import { useAuthStore } from '../../stores/authStore';
 import {
   ServerStackIcon,
   DocumentTextIcon, AdjustmentsHorizontalIcon,
-  ShieldCheckIcon, CommandLineIcon, ExclamationTriangleIcon, CodeBracketIcon,
+  ShieldCheckIcon, CommandLineIcon, CodeBracketIcon,
 } from '@heroicons/react/24/outline';
 import type { TraefikInstance } from '../../types/models';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { deletionMessage } from '../../lib/deletionImpact';
 
-type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'advanced' | 'customyaml';
-const TAB_KEYS: TabKey[] = ['config', 'entrypoints', 'waf', 'logs', 'preview', 'advanced', 'customyaml'];
+type TabKey = 'config' | 'entrypoints' | 'waf' | 'logs' | 'preview' | 'customyaml';
+const TAB_KEYS: TabKey[] = ['config', 'entrypoints', 'waf', 'logs', 'preview', 'customyaml'];
 
 export default function InstanceDetail() {
   const { t } = useTranslation(['containers', 'common']);
@@ -144,8 +144,7 @@ export default function InstanceDetail() {
       ],
     });
     if (await confirm({ title: t('containers:detail.deleteTitle'), message, confirmLabel: t('common:delete'), variant: 'danger' })) {
-      deleteMutation.mutate(id!);
-      navigate('/containers');
+      deleteMutation.mutate(id!, { onSuccess: () => navigate('/containers') }); // leave only once it is gone
     }
   };
 
@@ -193,7 +192,6 @@ export default function InstanceDetail() {
     { key: 'preview', icon: DocumentTextIcon, label: t('containers:tabs.configPreview') },
     // FEAT-CUSTOMCFG-UI: Master-only raw YAML editor, gated by traefik:admin.
     ...(instance.role === 'MASTER' && hasPermission('traefik:admin') ? [{ key: 'customyaml', icon: CodeBracketIcon, label: t('containers:tabs.advancedYaml') }] : []),
-    { key: 'advanced', icon: ExclamationTriangleIcon, label: t('containers:tabs.advanced') },
   ];
 
   return (
@@ -220,6 +218,9 @@ export default function InstanceDetail() {
             onClose={() => { setUpdateJobInfo(null); queryClient.invalidateQueries({ queryKey: ['traefik-instance-version', id] }); }} />
         )}
       </>}
+      dangerZone={<DangerZone heading={t('containers:deleteInstance')}
+        description={hasDomains ? t('containers:danger.detachDomainsFirst') : t('containers:danger.deleteDescription')}
+        action={{ label: t('containers:deleteInstance'), onClick: handleDelete, disabled: hasDomains, pending: deleteMutation.isPending }} />}
       tabs={{ items: tabItems, active: activeTab, onChange: (key) => { setActiveTab(key as TabKey); if (key === 'preview') loadPreview(); } }}
     >
       {activeTab === 'config' && (
@@ -249,9 +250,6 @@ export default function InstanceDetail() {
       )}
       {activeTab === 'customyaml' && instance.role === 'MASTER' && hasPermission('traefik:admin') && (
         <InstanceAdvancedConfig instanceId={instance.id} initialValue={instance.customConfig ?? ''} />
-      )}
-      {activeTab === 'advanced' && (
-        <InstanceDangerZone hasDomains={hasDomains} onDelete={handleDelete} />
       )}
     </DetailLayout>
   );

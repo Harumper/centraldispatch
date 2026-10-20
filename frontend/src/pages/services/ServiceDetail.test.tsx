@@ -53,7 +53,7 @@ describe('ServiceDetail layout contract', () => {
     expect(badge('ONLINE')).toHaveClass('badge-success');
     expect(badge('production')).toHaveClass('badge-danger');
     expect(screen.getByRole('button', { name: /services:healthCheck/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['services:tabs.general', 'services:tabs.backends', 'services:tabs.routes', 'services:tabs.advanced']);
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['services:tabs.general', 'services:tabs.backends', 'services:tabs.routes']); // lot A: archive in the bottom danger zone
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     const backBtn = screen.getByRole('button', { name: /common:back/ });
     expect(backBtn.textContent!.trim()).toBe('common:back'); // "Back" alone, no "Services" suffix
@@ -69,12 +69,11 @@ describe('ServiceDetail layout contract', () => {
     expect(screen.getByRole('tab', { name: 'services:tabs.general' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('archive from the Advanced tab: confirm → DELETE → back to the list; health check calls the API', async () => {
+  it('archive from the bottom danger zone (no « Advanced » tab): confirm → DELETE → back to the list; health check calls the API', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'nas' });
     await userEvent.click(screen.getByRole('button', { name: /services:healthCheck/ }));
     await waitFor(() => expect(state.checkHealth).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('tab', { name: 'services:tabs.advanced' }));
     await userEvent.click(screen.getByRole('button', { name: /services:archive$/ }));
     const dialog = await screen.findByRole('dialog');
     const dialogButtons = dialog.querySelectorAll('button');

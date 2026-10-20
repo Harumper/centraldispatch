@@ -44,7 +44,7 @@ describe('OvhCredentialDetail layout contract', () => {
     expect(screen.getAllByText('common:status.active').find(e => e.className.includes('text-green-400'))).toBeTruthy();
     expect(screen.getByRole('button', { name: /ovh:testConnection/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['ovh:tabs.general', 'ovh:tabs.secrets', 'ovh:tabs.domains', 'ovh:tabs.advanced']);
+    expect(tabs.map(t => t.textContent)).toEqual(['ovh:tabs.general', 'ovh:tabs.secrets', 'ovh:tabs.domains']); // lot A: the danger zone at the bottom, no « Advanced » tab
     expect(tabs[0].className).toContain('bg-primary-600 text-white');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     expect(screen.getByRole('button', { name: /common:back/ }).textContent!.trim()).toBe('common:back');
@@ -72,13 +72,12 @@ describe('OvhCredentialDetail layout contract', () => {
     expect(await screen.findByTestId('list')).toBeInTheDocument();
   });
 
-  it('U2: the ACME hub credential cannot be deleted — blocking notice and disabled button in Advanced', async () => {
+  it('U2: the ACME hub credential cannot be deleted — blocking notice and disabled button in the danger zone', async () => {
     api.settings.acmeCredentialId = 'k1';
     const previous = api.credential;
     api.credential = { ...api.credential, domains: [] };
     renderPage();
     await screen.findByRole('heading', { level: 1 });
-    await userEvent.click(screen.getByRole('tab', { name: /ovh:tabs.advanced/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ovh:advanced.hubBlocked');
     expect(screen.getByRole('button', { name: /common:delete/ })).toBeDisabled();
     api.settings.acmeCredentialId = null;
@@ -88,7 +87,6 @@ describe('OvhCredentialDetail layout contract', () => {
   it('U2: linked domains → unlink-first notice and disabled button; none → enabled', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1 });
-    await userEvent.click(screen.getByRole('tab', { name: /ovh:tabs.advanced/ }));
     expect(await screen.findByText('ovh:advanced.unlinkDomainsFirst')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /common:delete/ })).toBeDisabled();
   });
