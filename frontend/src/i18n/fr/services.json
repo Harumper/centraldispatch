@@ -239,7 +239,8 @@
       "privateCa": "CA privée",
       "pinned": "épinglé",
       "agent": "par l'agent"
-    }
+    },
+    "clearInternal": "en clair (interne)"
   },
   "tlsProbe": {
     "title": "Sonde TLS des backends",

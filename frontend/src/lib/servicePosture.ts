@@ -10,7 +10,7 @@
  * for the name Traefik verifies → verified, not valid (or no TLS) → unverifiable (Traefik refuses: fails
  * closed). A failed probe never moves the badge (last result + its date; the outage is operational).
  */
-import { transitPath, type SegmentState, type TransitBackendJunction, type TransitDomain, type TransitInstance, type TransitService } from './transitPath';
+import { noPublicName, transitPath, type SegmentNote, type SegmentState, type TransitBackendJunction, type TransitDomain, type TransitInstance, type TransitService } from './transitPath';
 
 /** Default freshness of a probe result (AppSettings.backendProbeFreshDays, configurable): older → deduced again. */
 export const PROBE_FRESH_DAYS = 7;
@@ -45,6 +45,14 @@ export interface PostureEntry {
   lastAttemptError?: string;
   /** Brique 3: what the verification trusts beyond the public roots — a private CA or a pinned certificate. */
   via?: 'privateCa' | 'pinned' | 'agent';
+  /** Lot B: the last hop's notes and where its end sits — what the badge needs to say a clear hop honestly. */
+  notes?: SegmentNote[];
+  location?: 'lan' | 'vpn';
+  /**
+   * Lot B (display only): a CLEAR last hop that stays inside — HTTP to a private host on the local network, after the
+   * termination — is « internal »; anything else clear (raw TCP from the Internet, a public name) is « exposed ».
+   */
+  clear?: 'internal' | 'exposed';
 }
 
 export interface ServicePosture {
@@ -56,6 +64,16 @@ export interface ServicePosture {
 }
 
 const rank = (s: SegmentState) => POSTURE_ORDER.indexOf(s);
+/** host of `host:port` (the backend node's name), IPv6 brackets kept. */
+const hostOf = (target: string) => target.replace(/:\d+$/, '');
+/** Lot B: the honest kind of a clear hop — internal only when provably so, exposed otherwise (never a real exposure softened). */
+export function clearKind(state: SegmentState, routeType: PostureEntry['routeType'], notes: readonly SegmentNote[], location: 'lan' | 'vpn' | undefined, target: string): PostureEntry['clear'] {
+  if (state !== 'clear') return undefined;
+  if (notes.includes('rawTcp') || routeType !== 'HTTP') return 'exposed';
+  return location === 'lan' && noPublicName(hostOf(target)) ? 'internal' : 'exposed';
+}
+/** Weaker first; between two equally weak, an EXPOSED clear hop wins over an internal one (the head never hides it). */
+const weaker = (a: SegmentState, ae: PostureEntry, b: SegmentState, be: PostureEntry) => rank(a) < rank(b) || (rank(a) === rank(b) && ae.clear === 'exposed' && be.clear === 'internal');
 
 /** Overlay the probe on a deduced last hop: only the https-verified case is changed by a measure. */
 export function measure(state: SegmentState, j: ProbedJunction | undefined, insecure: boolean, now: Date, freshDays = PROBE_FRESH_DAYS): Pick<PostureEntry, 'state' | 'measuredAt' | 'staleProbeAt' | 'lastAttemptError'> {
@@ -85,10 +103,12 @@ export function servicePosture(service: ProbedService, domains: ReadonlyMap<stri
       if (p.unsupported || !last) { entries.push({ ...base, state: null }); continue; }
       const j = p.routeType === 'HTTP' ? service.backends?.find((b) => b.backendId === end?.id && end?.name.endsWith(`:${b.port}`)) : undefined;
       const via = last.notes.includes('pinned') ? 'pinned' as const : last.notes.includes('privateCa') ? 'privateCa' as const : last.notes.includes('byAgent') ? 'agent' as const : undefined;
-      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now, freshDays), ...(via ? { via } : {}) });
+      const location = end?.endpoint?.location;
+      const clear = clearKind(last.state, p.routeType, last.notes, location, base.target);
+      entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now, freshDays), ...(via ? { via } : {}), notes: last.notes, ...(location ? { location } : {}), ...(clear ? { clear } : {}) });
     }
   }
   const judged = entries.filter((e): e is PostureEntry & { state: SegmentState } => e.state !== null);
-  const weakest = judged.reduce<(PostureEntry & { state: SegmentState }) | undefined>((w, e) => (!w || rank(e.state) < rank(w.state) ? e : w), undefined);
+  const weakest = judged.reduce<(PostureEntry & { state: SegmentState }) | undefined>((w, e) => (!w || weaker(e.state, e, w.state, w) ? e : w), undefined);
   return { head: weakest?.state ?? 'unknown', weakest, entries, wafBypassed: entries.some((e) => e.wafBypassed) };
 }

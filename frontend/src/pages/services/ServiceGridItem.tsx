@@ -26,7 +26,7 @@ export default function ServiceGridItem({ service: s, posture, reco }: { service
     { label: s.status, className: statusColors[s.status] },
     ...(s.environment ? [{ label: s.environment, className: 'bg-surface-tertiary text-content-secondary' }] : []),
     // Track 2 brique 1: the weakest TLS posture (the list row has the detailed, clickable badge)
-    ...(posture ? [{ label: `${postureLook(posture.head).glyph} ${postureLabel(posture.head)}`, className: `border ${postureLook(posture.head).cls}` }] : []),
+    ...(posture ? [{ label: `${postureLook(posture.head, posture.weakest).glyph} ${postureLabel(posture.head, posture.weakest)}`, className: `border ${postureLook(posture.head, posture.weakest).cls}` }] : []),
     ...(reco ? [{ label: t(`reco.chip.${reco}`), className: reco === 'alert' ? 'badge-danger' : 'badge-info' }] : []), // brique 5
   ];
 

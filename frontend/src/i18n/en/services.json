@@ -239,7 +239,8 @@
       "privateCa": "private CA",
       "pinned": "pinned",
       "agent": "by the agent"
-    }
+    },
+    "clearInternal": "clear text (internal)"
   },
   "tlsProbe": {
     "title": "Backend TLS probe",

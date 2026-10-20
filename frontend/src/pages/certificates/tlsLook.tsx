@@ -37,6 +37,6 @@ export function WafPill({ v }: { v: DomainTls }) {
 export function BackendPill({ v }: { v: DomainTls }) {
   const label = usePostureLabel();
   const head = v.backend.head ?? 'noRoute';
-  const { glyph, cls } = postureLook(head);
-  return <span className={`${pill} border ${cls}`} data-testid="tls-backend" data-posture={head}><span aria-hidden="true">{glyph}</span>{label(head)}</span>;
+  const { glyph, cls } = postureLook(head, v.backend);
+  return <span className={`${pill} border ${cls}`} data-testid="tls-backend" data-posture={head} data-clear={v.backend.clear}><span aria-hidden="true">{glyph}</span>{label(head, v.backend)}</span>;
 }

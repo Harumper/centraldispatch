@@ -94,3 +94,22 @@ describe('servicePosture — brique 2: the probe MEASURES the https-verified hop
     expect(one({ ...probed('app.example.net'), protocol: 'http' }).state).toBe('clear');
   });
 });
+
+describe('lot B — the honest kind of a clear hop (display only, the states unchanged)', () => {
+  it('HTTP to a private host on the LAN → « internal »; to a public name → « exposed »; raw TCP from the Internet → « exposed »; VPN stays a tunnel', () => {
+    const at = (s: TransitService, ds = domains(dom())) => servicePosture(s, ds, [master, disp]).weakest;
+    expect(at(svc({ backends: [be('10.0.0.5')] }))).toMatchObject({ state: 'clear', clear: 'internal', location: 'lan' });
+    expect(at(svc({ backends: [be('nas')] }))).toMatchObject({ state: 'clear', clear: 'internal' }); // a Docker container name
+    expect(at(svc({ backends: [be('app.example.net')] }))).toMatchObject({ state: 'clear', clear: 'exposed' }); // a public name: not provably inside
+    const tcp = at(svc({ routes: [{ domainId: 'dom', type: 'TCP', tlsEnabled: false, serviceUrl: '10.0.0.9:5432' }] }), domains(dom({ traefikId: 'm' })));
+    expect(tcp).toMatchObject({ state: 'clear', clear: 'exposed', routeType: 'TCP' });
+    expect(tcp?.notes).toContain('rawTcp');
+    expect(at(svc({ backends: [be('10.8.0.2', 'http', 'mesh-1')] }))).toMatchObject({ state: 'tunnel' });
+    expect(at(svc({ backends: [be('10.8.0.2', 'http', 'mesh-1')] }))?.clear).toBeUndefined();
+  });
+  it('the head never hides an exposure: an exposed clear hop wins over an internal one of the same weakness', () => {
+    const p = servicePosture(svc({ backends: [be('10.0.0.5'), be('app.example.net')] }), domains(dom()), [master, disp]);
+    expect(p.entries.map((e) => e.clear)).toEqual(['internal', 'exposed']);
+    expect(p.weakest).toMatchObject({ target: 'app.example.net:8443', clear: 'exposed' });
+  });
+});

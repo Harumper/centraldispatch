@@ -22,7 +22,7 @@ export interface DomainTls {
   termination: { wish: TlsTermination; active: TlsTermination; handover: boolean };
   waf: { on: boolean; mode: WafMode | null; level: WafLevel | null };
   /** Axis B: the weakest backend posture over this domain's paths, and its services. */
-  backend: { head: PostureHead | null; services: TlsServiceView[] };
+  backend: { head: PostureHead | null; services: TlsServiceView[]; /** Lot B: the head's clear kind (an internal clear hop reads neutral, alone on a pill). */ clear?: 'internal' | 'exposed' };
 }
 
 const rank = (s: PostureHead) => POSTURE_ORDER.indexOf(s as never);
@@ -42,8 +42,10 @@ export function domainTlsViews(
   const postures = services.map((s) => ({ service: s, posture: servicePosture(s as never, byId, instances as unknown as TransitInstance[], now, freshDays) }));
   return domains.map((domain) => {
     const mine = postures.filter((p) => p.posture.entries.some((e) => e.domainId === domain.id));
-    const heads = mine.flatMap((p) => p.posture.entries.filter((e) => e.domainId === domain.id && e.state).map((e) => e.state as PostureHead));
-    const head = heads.length ? heads.reduce((w, h) => (rank(h) < rank(w) ? h : w)) : null;
+    const judged = mine.flatMap((p) => p.posture.entries.filter((e) => e.domainId === domain.id && e.state));
+    // the weakest; between two clear hops, an exposed one wins over an internal one (never hidden)
+    const worst = judged.length ? judged.reduce((w, e) => (rank(e.state as PostureHead) < rank(w.state as PostureHead) || (e.state === w.state && e.clear === 'exposed' && w.clear === 'internal') ? e : w)) : null;
+    const head = (worst?.state as PostureHead | undefined) ?? null;
     const managed = certs.filter((c) => coversDomain(c, domain.name));
     // C4: a covering certificate failing its renewal (or expired) in the inventory → the lock's « bad » tone (certLockTone's own rule)
     const renewalFailing = managed.some((c) => (c.state === 'FAILING' || c.state === 'EXPIRED') && !redundant.has(c.id));
@@ -55,7 +57,7 @@ export function domainTlsViews(
       termination: { wish, active, handover: wish !== active },
       waf: { on: !!domain.wafEnabled, mode: domain.wafEnabled ? domain.wafMode ?? null : null, level: domain.wafEnabled ? domain.wafLevel ?? null : null },
       backend: {
-        head,
+        head, ...(worst?.clear ? { clear: worst.clear } : {}),
         services: mine.map(({ service, posture }) => ({
           service, posture,
           reco: posture.entries.some((e) => e.routeType === 'HTTP') ? recoSummary(service as never, { now, freshDays }) : null,
