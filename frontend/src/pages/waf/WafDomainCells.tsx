@@ -22,17 +22,21 @@ interface Props {
   domain: Domain; instanceId: string; eligible: boolean; grid: string; onDirtyChange?: (dirty: boolean) => void;
   /** The name cell's content (default: the domain name); the cells between LEVEL and ACTIONS; full-width content under the line. */
   name?: ReactNode; middle?: ReactNode; below?: ReactNode;
+  /** Form B — the single-domain bar: `lead` replaces the whole name cell (the Dispatcher), `actions` come before Save / Cancel. */
+  lead?: ReactNode; actions?: ReactNode;
   testId?: string; id?: string; className?: string; liRef?: Ref<HTMLLIElement>; focused?: boolean;
 }
 
-export default function WafDomainCells({ domain, instanceId, eligible, grid, onDirtyChange, name, middle, below, testId = 'waf-overview-domain', id, className = '', liRef, focused }: Props) {
+export default function WafDomainCells({ domain, instanceId, eligible, grid, onDirtyChange, name, middle, below, lead, actions, testId = 'waf-overview-domain', id, className = '', liRef, focused }: Props) {
   const { t } = useTranslation(['waf', 'domains', 'containers', 'common']);
   const d = useWafDomainDraft(domain, instanceId, eligible, onDirtyChange);
   return (
     <li ref={liRef} id={id} className={`${grid} items-start ${className}`} data-testid={testId} data-dirty={d.dirty || undefined} data-focused={focused || undefined}>
-      <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-cyan-400 font-mono" data-col="dispatcher">
-        <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{name ?? domain.name}</span>
-      </span>
+      {lead ?? (
+        <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-cyan-400 font-mono" data-col="dispatcher">
+          <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{name ?? domain.name}</span>
+        </span>
+      )}
       <span className="flex justify-center pt-0.5" data-col="waf">
         {/* The pre-brique-4 overview switch (5335116^), amber when on — offsets in rem */}
         <label className={`relative inline-flex items-center ${d.lockedOff || d.pending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
@@ -60,6 +64,7 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
       </span>
       {middle}
       <span className="flex justify-end items-start gap-1.5" data-col="actions">
+        {actions}
         {d.dirty && (<>
           <button type="button" disabled={d.pending} onClick={d.reset} data-testid="waf-domain-cancel" className="px-2 py-1 text-xs text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
           <button type="button" disabled={d.pending} onClick={d.apply} data-testid="waf-domain-save"

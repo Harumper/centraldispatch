@@ -42,8 +42,8 @@ const at = () => screen.getByTestId('loc').textContent;
 
 describe('WafDispatcherRow (U1)', () => {
   beforeEach(() => { api.updateWafSettings.mockClear(); api.undeployWaf.mockClear(); api.setWaf.mockClear(); });
-  /** An empty cell of the Dispatcher row itself (its MODE column) — a plain click on the row. */
-  const rowCell = () => screen.getByTestId('waf-row-i1').querySelector('[data-col="mode"]') as HTMLElement;
+  /** A plain cell of the Dispatcher's group header (its ROUTES column) — a plain click on the row. */
+  const rowCell = () => screen.getByTestId('waf-group-header').querySelector('[data-col="routes"]') as HTMLElement;
   const line = (name: string) => within(screen.getByText(name).closest('[data-testid="waf-overview-domain"]') as HTMLElement);
 
   it('clicking the row opens /waf/:id; the name link goes there too; the icon links to the instance page; a domain line\'s controls never navigate', async () => {
@@ -157,15 +157,46 @@ describe('WafDispatcherRow (U1)', () => {
     expect(api.setWaf).toHaveBeenCalledTimes(1);
   });
 
-  it('guards mirrored: not behind a Master → the reason, every toggle disabled; a domain ending its TLS at the Dispatcher → that line disabled with the reason', () => {
-    const { unmount } = renderRow({ ...base, parentId: null } as unknown as TraefikInstance, running);
-    expect(screen.getByTestId('waf-overview-ineligible')).toHaveTextContent('domains:waf.needsInternalDispatcher');
-    for (const c of screen.getAllByTestId('waf-domain-toggle')) expect(c).toBeDisabled();
-    unmount();
+  it('form B — guards said AHEAD: a domain ending its TLS at the Dispatcher is a non-editable line with its reason and a link to its Termination', () => {
     renderRow({ ...base, domains: [base.domains![0], { ...base.domains![1], tlsTerminationActive: 'DISPATCHER' }] } as unknown as TraefikInstance, running);
-    expect(line('blog.example.test').getByTestId('waf-domain-toggle')).toBeDisabled();
-    expect(line('blog.example.test').getByTestId('waf-domain-terminates')).toBeInTheDocument();
-    expect(line('beta.example.test').getByTestId('waf-domain-toggle')).not.toBeDisabled();
+    const blocked = screen.getByTestId('waf-blocked-line');
+    expect(blocked).toHaveAttribute('data-block', 'terminates');
+    expect(blocked).toHaveTextContent('blog.example.test');
+    expect(blocked).toHaveTextContent('overview.blocked.terminates');
+    expect(within(blocked).queryByRole('switch')).toBeNull(); // never editable here
+    expect(within(blocked).getByTestId('waf-blocked-fix')).toHaveAttribute('href', '/certificates/domain/d2?tab=termination');
+  });
+
+  it('form B — the « first domain » conflict said AHEAD (no 409 surprise): no WAF yet and a domain terminating at the Dispatcher → the others blocked, naming it', () => {
+    const inst = { ...base, wafEnabled: false, domains: [{ ...base.domains![0], wafEnabled: false }, { ...base.domains![1], tlsTermination: 'DISPATCHER' }] } as unknown as TraefikInstance;
+    renderRow(inst);
+    const lines = screen.getAllByTestId('waf-blocked-line');
+    expect(lines.map((l) => l.dataset.block)).toEqual(['conflict', 'terminates']);
+    expect(lines[0]).toHaveTextContent('beta.example.test');
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    expect(api.setWaf).not.toHaveBeenCalled();
+  });
+
+  it('form B — ONE eligible domain → ONE bar: the Dispatcher, that domain\'s WAF · MODE · LEVEL, the container\'s state · routes · actions, in the header\'s columns', () => {
+    renderRow({ ...base, domains: [base.domains![0]] } as unknown as TraefikInstance, running);
+    expect(screen.getByTestId('waf-row-i1')).toHaveAttribute('data-shape', 'bar');
+    expect(screen.queryByTestId('waf-group-header')).toBeNull();
+    const bar = screen.getByTestId('waf-single-bar');
+    expect([...bar.children].map((c) => (c as HTMLElement).dataset.col)).toEqual(['dispatcher', 'waf', 'mode', 'level', 'status', 'routes', 'actions']);
+    expect(within(bar).getByRole('link', { name: /beta$/ })).toHaveAttribute('href', '/waf/i1');
+    expect(within(bar).getByTestId('waf-single-domain')).toHaveTextContent('beta.example.test');
+    expect(within(bar).getByTestId('waf-domain-mode')).toHaveValue('BLOCK');
+    expect(within(bar).getByText('waf.statusRunning')).toBeInTheDocument();
+    expect(within(bar).getByRole('link', { name: 'waf:overview.openInstance' })).toBeInTheDocument();
+  });
+
+  it('form B — several domains → a group header WITHOUT the children\'s columns (no empty WAF · MODE · LEVEL cells)', () => {
+    renderRow(base, running);
+    expect(screen.getByTestId('waf-row-i1')).toHaveAttribute('data-shape', 'group');
+    const header = screen.getByTestId('waf-group-header');
+    for (const c of ['waf', 'mode', 'level']) expect(header.querySelector(`:scope > [data-col="${c}"]`)).toBeNull();
+    expect(header.firstElementChild).toHaveClass('col-span-4');
+    expect(screen.getAllByTestId('waf-overview-domain')).toHaveLength(2);
   });
 
   it('unsaved edits: opening the detail asks first — cancel stays, confirm goes', async () => {

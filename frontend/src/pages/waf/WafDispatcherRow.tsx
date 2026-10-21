@@ -10,6 +10,8 @@ import { useWafActions } from '../../hooks/useWafActions';
 import { useConfirm } from '../../hooks/useConfirm';
 import WafDomainCells from './WafDomainCells';
 import DataViewIcon, { type StatusDotColor } from '../../components/DataView/DataViewIcon';
+import WafBlockedLine from './WafBlockedLine';
+import { classifyDispatcherDomains } from '../../lib/wafEligibility';
 import type { WafStatusData } from '../../hooks/useWafStatus';
 import type { TraefikInstance } from '../../types';
 
@@ -48,6 +50,11 @@ function rowLook(on: boolean, status: WafStatusData['status'] | undefined): { bo
  * Quick controls: each domain line carries the SAME controls as the Domains tab (WafDomainCells: on/off,
  * mode, level — one Save = one hot reload); exclusions stay in the drill-in. Opening the detail with unsaved
  * edits asks first.
+ * Form B — the Dispatcher stays the unit (its container's real state and actions). ONE eligible domain → ONE bar
+ * (the Dispatcher with that domain's WAF · MODE · LEVEL); several → a group header WITHOUT the children's columns,
+ * a line per eligible domain under it; the blocked ones (TLS ended at the Dispatcher, or the « first domain »
+ * conflict, said ahead) as non-editable lines with their reason and a link to their Termination. Only internal
+ * Dispatchers come here — the others' domains are in WafImpossibleSection.
  */
 export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange }: WafDispatcherRowProps) {
   const { t } = useTranslation(['waf', 'containers', 'domains']);
@@ -62,7 +69,6 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
     return next;
   }), []);
   useEffect(() => { onDirtyChange?.(instance.id, dirtyDomains.size > 0); }, [dirtyDomains, instance.id, onDirtyChange]);
-  const eligible = instance.role === 'DISPATCHER' && !!instance.parentId; // same guard as the server (setDomainWaf)
 
   // Brique 4: the WAF is set per domain (WAF page › Domains tab); the container follows them — no toggle nor setting here.
   const domains = instance.domains || [];
@@ -70,6 +76,8 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
   const status = statusQuery?.data?.status;
   const anyPending = deploy.isPending || redeploy.isPending;
   const look = rowLook(!!instance.wafEnabled, status);
+  const { eligible: editable, blocked } = classifyDispatcherDomains(instance, domains);
+  const single = editable.length === 1 ? editable[0] : null;
   const openDetail = async () => {
     if (dirtyDomains.size > 0 && !(await confirm({ title: t('waf:detail.unsavedTitle'), message: t('waf:quick.unsavedText'), confirmLabel: t('waf:detail.unsavedConfirm'), variant: 'warning' }))) return;
     navigate(`/waf/${instance.id}`);
@@ -96,61 +104,64 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
     return null; // RUNNING: nothing to do here — the container goes with its last WAF domain
   };
 
+  const nameLink = (
+    <Link to={`/waf/${instance.id}`} onClick={(e) => { stop(e); e.preventDefault(); void openDetail(); }} className="flex items-center gap-3 text-content-primary font-semibold hover:text-link transition-colors">
+      <DataViewIcon icon={ShieldCheckIcon} color={instance.wafEnabled ? 'text-warning' : undefined} bg={instance.wafEnabled ? 'bg-warning-bg' : undefined} statusDot={look.dot} />
+      <span className="truncate">{instance.name}</span>
+    </Link>
+  );
+  const statusCell = (
+    <div data-col="status">
+      {instance.wafEnabled && statusQuery
+        ? <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={status} />
+        : <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-bg text-content-secondary">{t('waf:overview.inactive')}</span>}
+    </div>
+  );
+  const routesCell = <div className="text-sm text-content-secondary text-center" data-col="routes">{statusQuery?.data?.routesTotal ?? '—'}</div>;
+  // Action per real state + explicit link to the INSTANCE page (the row itself opens the WAF detail)
+  const containerActions = (<>
+    {actionButton()}
+    <Link to={`/containers/${instance.id}`} title={t('waf:overview.openInstance')} aria-label={t('waf:overview.openInstance')}
+      className="p-1.5 text-content-secondary hover:text-content-primary rounded-lg hover:bg-surface-tertiary transition-colors">
+      <ServerStackIcon className="h-4 w-4" />
+    </Link>
+  </>);
+  const blockedLines = blocked.length > 0 && <ul className="space-y-1.5" data-testid="waf-blocked">{blocked.map(({ domain, block }) => <WafBlockedLine key={domain.id} domain={domain} block={block} />)}</ul>;
+
   return (
     // Lot D: the card of every list row (DataViewListItem's shell: rounded, bordered, p-5, hover) — the inline editing stays inside
-    <div className={`bg-surface-secondary rounded-xl border transition-colors cursor-pointer hover:border-border-secondary ${look.border}`} onClick={() => void openDetail()} data-testid={`waf-row-${instance.id}`}>
-      <div className={`${WAF_ROW_GRID} items-center px-5 pt-5 ${domains.length ? 'pb-2' : 'pb-5'}`}>
-        {/* The name is a real link (keyboard access) to the same WAF detail */}
-        <div className="min-w-0">
-          <Link to={`/waf/${instance.id}`} onClick={(e) => { stop(e); e.preventDefault(); void openDetail(); }} className="flex items-center gap-3 text-content-primary font-semibold hover:text-link transition-colors">
-            <DataViewIcon icon={ShieldCheckIcon} color={instance.wafEnabled ? 'text-warning' : undefined} bg={instance.wafEnabled ? 'bg-warning-bg' : undefined} statusDot={look.dot} />
-            <span className="truncate">{instance.name}</span>
-          </Link>
-          {domains.length === 0 && <p className="pl-6 mt-1 text-xs text-content-muted">{t('waf:overview.noDomains')}</p>}
-          {domains.length > 0 && !eligible && <p className="pl-6 mt-1 text-xs text-content-secondary" data-testid="waf-overview-ineligible">{t('domains:waf.needsInternalDispatcher')}</p>}
+    <div className={`bg-surface-secondary rounded-xl border transition-colors cursor-pointer hover:border-border-secondary ${look.border}`} onClick={() => void openDetail()} data-testid={`waf-row-${instance.id}`} data-shape={single ? 'bar' : 'group'}>
+      {single ? (
+        // ONE eligible domain: ONE bar — the Dispatcher, that domain's controls, the container's state and actions
+        <div className="px-5 py-5 space-y-3" onClick={stop}>
+          <ul><WafDomainCells grid={WAF_ROW_GRID} domain={single} instanceId={instance.id} eligible onDirtyChange={(dirty) => markDirty(single.id, dirty)} testId="waf-single-bar" className="items-center"
+            lead={<div className="min-w-0" data-col="dispatcher">{nameLink}<p className="mt-1 pl-14 text-xs font-mono text-content-secondary truncate" data-testid="waf-single-domain">{single.name}</p></div>}
+            middle={<>{statusCell}{routesCell}</>} actions={containerActions} /></ul>
+          {blockedLines}
         </div>
-
-        {/* WAF coverage, only when PARTIAL (all → the status says « Running », none → « Inactive »); MODE · LEVEL live on the domain lines */}
-        <div className="flex justify-center" data-col="waf">
-          {wafDomains > 0 && wafDomains < domains.length && (
-            <span className="rounded px-2 py-0.5 text-xs badge-warning" data-testid="waf-domain-count" title={t('waf:overview.partialCoverage', { on: wafDomains, total: domains.length })}>{wafDomains}/{domains.length}</span>
-          )}
+      ) : (<>
+        {/* Group header: the container only — no empty WAF · MODE · LEVEL cells (those are the children's columns) */}
+        <div className={`${WAF_ROW_GRID} items-center px-5 pt-5 ${domains.length ? 'pb-2' : 'pb-5'}`} data-testid="waf-group-header">
+          <div className="col-span-4 min-w-0 flex flex-wrap items-center gap-3">
+            {nameLink}
+            {wafDomains > 0 && wafDomains < domains.length && (
+              <span className="rounded px-2 py-0.5 text-xs badge-warning" data-testid="waf-domain-count" title={t('waf:overview.partialCoverage', { on: wafDomains, total: domains.length })}>{wafDomains}/{domains.length}</span>
+            )}
+            {domains.length === 0 && <span className="text-xs text-content-muted">{t('waf:overview.noDomains')}</span>}
+          </div>
+          {statusCell}
+          {routesCell}
+          <div className="flex justify-end items-center gap-1.5" onClick={stop}>{containerActions}</div>
         </div>
-        <div data-col="mode" />
-        <div data-col="level" />
-
-        {/* Real runtime state */}
-        <div>
-          {instance.wafEnabled && statusQuery ? (
-            <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={status} />
-          ) : (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-bg text-content-secondary">
-              {t('waf:overview.inactive')}
-            </span>
-          )}
-        </div>
-
-        {/* Routes */}
-        <div className="text-sm text-content-secondary text-center">
-          {statusQuery?.data?.routesTotal ?? '—'}
-        </div>
-
-        {/* Action per real state + explicit link to the INSTANCE page (the row itself opens the WAF detail) */}
-        <div className="flex justify-end items-center gap-1.5" onClick={stop}>
-          {actionButton()}
-          <Link to={`/containers/${instance.id}`} title={t('waf:overview.openInstance')} aria-label={t('waf:overview.openInstance')}
-            className="p-1.5 text-content-secondary hover:text-content-primary rounded-lg hover:bg-surface-tertiary transition-colors">
-            <ServerStackIcon className="h-4 w-4" />
-          </Link>
-        </div>
-      </div>
-
-      {/* One line per domain: the quick controls (clicks never open the detail) */}
-      {domains.length > 0 && (
-        <div className="px-5 pb-5 pt-2 border-t border-border/50" onClick={stop}><ul className="space-y-1">
-          {domains.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} middle={<><span data-col="status" /><span data-col="routes" /></>} domain={d} instanceId={instance.id} eligible={eligible} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
-        </ul></div>
-      )}
+        {domains.length > 0 && (
+          <div className="px-5 pb-5 pt-2 border-t border-border/50 space-y-2" onClick={stop}>
+            {editable.length > 0 && <ul className="space-y-1">
+              {editable.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} middle={<><span data-col="status" /><span data-col="routes" /></>} domain={d} instanceId={instance.id} eligible onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
+            </ul>}
+            {blockedLines}
+          </div>
+        )}
+      </>)}
 
       {/* Persistent degraded-security banner (502 MASTER_ROUTING_NOT_APPLIED) */}
       {routingError && (

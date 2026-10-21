@@ -6,6 +6,8 @@ import { useWafSummary } from '../../hooks/useWafSummary';
 import WafDispatcherRow, { WAF_ROW_GRID } from './WafDispatcherRow';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { DataViewHeader, ListPage } from '../../components/DataView';
+import WafImpossibleSection from './WafImpossibleSection';
+import { isInternalDispatcher } from '../../lib/wafEligibility';
 
 /**
  * /waf — centralized WAF overview: every dispatcher with its domains and REAL
@@ -18,7 +20,9 @@ export default function WafOverview() {
   const { t } = useTranslation('waf');
   // C2: instances, per-dispatcher runtime state and the counters come from the
   // hook shared with the dashboard tile (one classification, one cache).
-  const { dispatchers, statuses, counts, isLoading } = useWafSummary();
+  const { instances, dispatchers, statuses, counts, isLoading } = useWafSummary();
+  // Form B: a row per INTERNAL Dispatcher (the WAF's hop); a Dispatcher without a Master has none — its domains are in « WAF impossible »
+  const units = dispatchers.filter(isInternalDispatcher);
   // Quick controls: unsaved edits on any domain line → the browser warns before leaving.
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const onDirtyChange = useCallback((id: string, d: boolean) => setDirty((prev) => {
@@ -52,7 +56,7 @@ export default function WafOverview() {
       {/* Dispatcher table */}
       {isLoading ? (
         <div className="flex justify-center py-16"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" /></div>
-      ) : dispatchers.length === 0 ? (
+      ) : units.length === 0 ? (
         <div className="text-center py-16 bg-surface-secondary rounded-xl border border-border">
           <ShieldCheckIcon className="h-14 w-14 text-content-muted mx-auto mb-3" />
           <p className="text-content-secondary">{t('overview.noDispatchers')}</p>
@@ -69,11 +73,12 @@ export default function WafOverview() {
             <span className="text-center">{t('overview.columns.routes')}</span>
             <span className="text-right">{t('overview.columns.actions')}</span>
           </div>
-          {dispatchers.map(d => (
+          {units.map(d => (
             <WafDispatcherRow key={d.id} instance={d} statusQuery={statuses.get(d.id)} onDirtyChange={onDirtyChange} />
           ))}
         </div></div>
       )}
+      {!isLoading && <WafImpossibleSection instances={instances ?? []} />}
     </ListPage>
   );
 }

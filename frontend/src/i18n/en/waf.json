@@ -33,7 +33,20 @@
     "noDispatchers": "No dispatchers — create a DISPATCHER instance to enable a WAF",
     "openInstance": "Open the instance page",
     "perDomainHelp": "Mode, paranoia level and exclusions are set per domain, in this page's Domains tab. This container applies one block of rules per domain, by request host.",
-    "partialCoverage": "WAF on for {{on}} of {{total}} domains"
+    "partialCoverage": "WAF on for {{on}} of {{total}} domains",
+    "blocked": {
+      "terminates": "Ends its TLS on the Dispatcher: the WAF would only see ciphertext.",
+      "conflict": "This Dispatcher already terminates the TLS of {{domains}}: a first WAF domain would be refused — move their termination back to the Master.",
+      "fix": "Termination (TLS / SSL)"
+    },
+    "impossible": {
+      "title": "WAF impossible ({{count}})",
+      "help": "The WAF sits between the Master and an internal Dispatcher: these domains have no such path — not a setting.",
+      "servedByMaster": "Served directly by the Master {{name}}",
+      "standaloneDispatcher": "Served by the Dispatcher {{name}}, with no Master in front",
+      "unassigned": "No instance serves it",
+      "open": "TLS page"
+    }
   },
   "detail": {
     "openInstance": "Open instance page",

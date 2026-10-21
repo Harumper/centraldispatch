@@ -8,15 +8,23 @@ import { ConfirmProvider } from '../../components/ConfirmModal';
 import WafOverview from './WafOverview';
 
 const instances = [
-  { id: 'a', name: 'allo', role: 'DISPATCHER', wafEnabled: true, wafContainerName: 'waf-allo', wafMode: 'BLOCK', wafLevel: 'MEDIUM', domains: [{ id: 'd1', name: 'allo.fr' }] },
-  { id: 'b', name: 'beta', role: 'DISPATCHER', wafEnabled: false, wafContainerName: null, wafMode: 'BLOCK', wafLevel: 'LOW', domains: [] },
+  { id: 'a', name: 'allo', role: 'DISPATCHER', parentId: 'm', wafEnabled: true, wafContainerName: 'waf-allo', wafMode: 'BLOCK', wafLevel: 'MEDIUM', domains: [{ id: 'd1', name: 'allo.fr' }] },
+  { id: 'b', name: 'beta', role: 'DISPATCHER', parentId: 'm', wafEnabled: false, wafContainerName: null, wafMode: 'BLOCK', wafLevel: 'LOW', domains: [] },
   { id: 'm', name: 'master', role: 'MASTER', wafEnabled: false, domains: [] },
+  { id: 's', name: 'solo', role: 'DISPATCHER', parentId: null, wafEnabled: false, domains: [{ id: 'd9', name: 'solo.example.test' }] },
+];
+const domains = [
+  { id: 'd1', name: 'allo.fr', traefikId: 'a' },
+  { id: 'd8', name: 'site.example.test', traefikId: 'm' },
+  { id: 'd9', name: 'solo.example.test', traefikId: 's' },
+  { id: 'd7', name: 'orphan.example.test', traefikId: null },
 ];
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstances: async () => ({ data: instances }),
     getWafStatus: async () => ({ data: { enabled: true, status: 'RUNNING', network: 'cd-ctrl-allo', routesTotal: 2 } }),
   },
+  domainApi: { getDomains: async () => ({ data: domains }) },
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, d?: string | Record<string, unknown>) => (typeof d === 'string' ? d : k) }),
@@ -50,5 +58,20 @@ describe('WafOverview layout contract', () => {
     expect(screen.getByRole('link', { name: /allo/ })).toHaveAttribute('href', '/waf/a'); // U1: name → WAF detail like the row
     expect(screen.queryByText('master')).toBeNull();
     for (const c of screen.queryAllByRole('checkbox')) expect(c.closest('[data-testid="waf-overview-domain"]')).not.toBeNull(); // no per-Dispatcher toggle — only per domain line
+  });
+  it('form B — a row per INTERNAL Dispatcher only; the domains with no Master → Dispatcher hop in a FOLDED « WAF impossible (N) » section, each with its reason and its TLS page', async () => {
+    renderPage();
+    await screen.findByTestId('waf-row-a');
+    expect(screen.queryByTestId('waf-row-s')).toBeNull(); // a Dispatcher without a Master is not a WAF unit
+    const section = await screen.findByTestId('waf-impossible');
+    expect(section.tagName).toBe('DETAILS');
+    expect(section).not.toHaveAttribute('open'); // folded
+    expect(section).toHaveTextContent('overview.impossible.title');
+    const lines = screen.getAllByTestId('waf-impossible-line');
+    expect(lines.map((l) => [l.textContent?.split('overview')[0], l.dataset.reason])).toEqual([
+      ['orphan.example.test', 'unassigned'], ['site.example.test', 'servedByMaster'], ['solo.example.test', 'standaloneDispatcher'],
+    ]);
+    expect(lines[1].querySelector('a')).toHaveAttribute('href', '/certificates/domain/d8');
+    expect(screen.getByTestId('waf-counters')).toBeInTheDocument(); // the containers' counter is kept
   });
 });
