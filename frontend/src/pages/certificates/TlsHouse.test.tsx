@@ -73,8 +73,23 @@ describe('TLS / SSL — level 1 (domain-first)', () => {
     fireEvent.click(screen.getByTestId('tls-view-certificates'));
     expect(await screen.findAllByTestId('cert-inventory-row')).toHaveLength(1);
     fireEvent.click(screen.getByTestId('tls-view-domains'));
-    fireEvent.click((await screen.findAllByTestId('tls-domain-row'))[0].querySelector('td:nth-child(2)')!);
+    fireEvent.click((await screen.findAllByTestId('tls-domain-row'))[0].firstElementChild!); // the card itself (no table any more)
     expect(await screen.findByTestId('tls-block-cert')).toBeInTheDocument();
+  });
+});
+
+describe('TLS / SSL — level 1, cards (convergence with Domains)', () => {
+  it('one CARD per domain (the shared list row, no table): the name links to its TLS view, the four badges, the stripe from the facts', async () => {
+    const { container } = renderAt('/certificates');
+    const rows = await screen.findAllByTestId('tls-domain-row');
+    expect(container.querySelector('table')).toBeNull();
+    const shop = rows.find((r) => r.textContent?.includes('shop'))!;
+    expect(within(shop).getByRole('link', { name: 'shop.example.net' })).toHaveAttribute('href', '/certificates/domain/d1');
+    for (const id of ['tls-cert', 'tls-termination', 'tls-waf', 'tls-backend']) expect(within(shop).getByTestId(id)).toBeInTheDocument();
+    expect(shop.firstElementChild).toHaveClass('rounded-xl', 'border-l-4');
+    expect(shop).toHaveAttribute('data-level', 'green');
+    expect(rows.find((r) => r.textContent?.includes('blog'))).toHaveAttribute('data-level', 'yellow'); // its certificate warns
+    for (const f of ['tls-search', 'tls-filter-cert', 'tls-filter-termination', 'tls-filter-waf', 'tls-filter-backend']) expect(screen.getByTestId(f)).toBeInTheDocument();
   });
 });
 

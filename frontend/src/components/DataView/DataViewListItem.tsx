@@ -3,6 +3,7 @@
  * Shared wrapper for every list-view row. Guarantees identical padding,
  * border radius, icon size, gap, font sizes across all pages.
  */
+import { Link } from 'react-router-dom';
 import DataViewIcon, { type StatusDotColor } from './DataViewIcon';
 import DataViewActions from './DataViewActions';
 
@@ -37,6 +38,8 @@ interface DataViewListItemProps {
 
   /** Title line */
   title: string;
+  /** Optional: the title is a real link there (keyboard access) — the card's click still opens it too. */
+  titleTo?: string;
   badges?: Badge[];
   /** Interactive element after the badges (e.g. the services' TLS posture badge). */
   titleExtra?: React.ReactNode;
@@ -55,7 +58,7 @@ interface DataViewListItemProps {
 
 export default function DataViewListItem({
   onClick, icon, iconColor, iconBg, statusDot, borderColor, tooltip,
-  title, badges, titleExtra, meta, tags,
+  title, titleTo, badges, titleExtra, meta, tags,
   detailTo, primaryAction, menuActions,
 }: DataViewListItemProps) {
   return (
@@ -69,7 +72,9 @@ export default function DataViewListItem({
       <div className="flex-1 min-w-0">
         {/* Title + badges */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-content-primary truncate">{title}</span>
+          {titleTo
+            ? <Link to={titleTo} onClick={(e) => e.stopPropagation()} className="font-semibold text-content-primary hover:text-link truncate">{title}</Link>
+            : <span className="font-semibold text-content-primary truncate">{title}</span>}
           {badges?.map((b) => (
             <span key={b.label} className={`text-xs px-2 py-0.5 rounded ${b.className} ${b.icon ? 'inline-flex items-center gap-1' : ''}`}>
               {b.icon && <b.icon className="h-3 w-3" />}

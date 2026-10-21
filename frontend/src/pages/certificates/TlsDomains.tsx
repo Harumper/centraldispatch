@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Maison TLS, level 1 — every domain with its TLS story at a glance: the served certificate (+ expiry), where the
- * public TLS ends (axis A), its WAF, its weakest backend posture (axis B). Filterable; a row opens the domain's
- * TLS view (level 2). Read only — each part keeps its own management page.
+ * public TLS ends (axis A), its WAF, its weakest backend posture (axis B). Filterable (search + 4 filters); a card —
+ * the shared list row of Domains — opens the domain's TLS view (level 2). Read only — each part keeps its own page.
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useTlsHouse } from './useTlsHouse';
-import { CertPill, TerminationPill, WafPill, BackendPill } from './tlsLook';
+import TlsDomainCard from './TlsDomainCard';
 import { POSTURE_ORDER } from '../../lib/servicePosture';
 import { usePostureLabel } from '../services/postureLook';
 
@@ -18,7 +17,6 @@ const TONES = ['bad', 'warn', 'unknown', 'ok', 'none'] as const;
 
 export default function TlsDomains() {
   const { t } = useTranslation(['certificates', 'canvas', 'common', 'waf', 'services']);
-  const navigate = useNavigate();
   const postureLabel = usePostureLabel();
   const { views, isLoading, isError } = useTlsHouse();
   const [f, setF] = useState({ search: '', tone: '', termination: '', waf: '', backend: '' });
@@ -31,10 +29,6 @@ export default function TlsDomains() {
     if (f.backend && (v.backend.head ?? 'noRoute') !== f.backend) return false;
     return true;
   }), [views, f]);
-  const open = (e: React.MouseEvent, id: string) => {
-    if ((e.target as HTMLElement).closest('a, button')) return;
-    navigate(`/certificates/domain/${id}`);
-  };
 
   return (
     <div className="space-y-4 min-w-0" data-testid="tls-domains">
@@ -67,32 +61,8 @@ export default function TlsDomains() {
       {isError && <p className="text-danger text-sm">{t('loadFailed')}</p>}
       {!isLoading && !isError && views.length === 0 && <p className="text-content-muted text-sm" data-testid="tls-domains-empty">{t('house.noDomains')}</p>}
       {!isLoading && views.length > 0 && shown.length === 0 && <p className="text-content-muted text-sm">{t('searchEmpty')}</p>}
-      {shown.length > 0 && (
-        <div className="max-w-full overflow-x-auto bg-surface-secondary rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-content-muted border-b border-border">
-                {(['domain', 'cert', 'termination', 'waf', 'backend'] as const).map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`house.col.${c}`)}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((v) => (
-                <tr key={v.domain.id} onClick={(e) => open(e, v.domain.id)} data-testid="tls-domain-row"
-                  className="border-b border-border/50 last:border-b-0 cursor-pointer hover:bg-surface-tertiary/50 transition-colors">
-                  <td className="py-3 px-4 min-w-[12rem] [overflow-wrap:anywhere]"><Link to={`/certificates/domain/${v.domain.id}`} className="text-link hover:text-link-hover">{v.domain.name}</Link></td>
-                  <td className="py-3 px-4 whitespace-nowrap"><CertPill v={v} /></td>
-                  <td className="py-3 px-4 whitespace-nowrap"><TerminationPill v={v} /></td>
-                  <td className="py-3 px-4 whitespace-nowrap"><WafPill v={v} /></td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    <BackendPill v={v} />
-                    {v.backend.services.some((s) => s.reco) && <span className="ml-1 text-xs text-content-muted">{t('house.recos', { count: v.backend.services.filter((s) => s.reco).length })}</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* One card per domain — the shared list row of Domains (TlsDomainCard → DataViewListItem); the table is gone */}
+      {shown.length > 0 && <div className="space-y-3" data-testid="tls-domain-cards">{shown.map((v) => <TlsDomainCard key={v.domain.id} v={v} />)}</div>}
     </div>
   );
 }
