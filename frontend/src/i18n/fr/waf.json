@@ -46,7 +46,8 @@
       "standaloneDispatcher": "Servi par le Dispatcher {{name}}, sans Master devant",
       "unassigned": "Aucune instance ne le sert",
       "open": "Page TLS"
-    }
+    },
+    "dispatcherMeta": "Sur le Dispatcher {{name}}"
   },
   "detail": {
     "openInstance": "Ouvrir la fiche de l'instance",

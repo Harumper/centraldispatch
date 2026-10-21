@@ -118,8 +118,8 @@ describe('WafDispatcherRow (U1)', () => {
     expect(input).toHaveAccessibleName('waf:domains.toggle');
     expect(blog.getByTestId('waf-domain-switch').className).toBe("w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600");
     expect(screen.getByText('blog.example.test').parentElement).toHaveClass('pl-6', 'text-sm', 'text-cyan-400', 'font-mono');
-    // lot D: the list rows' card (DataViewListItem's shell), the accent border from the real state (running → success)
-    expect(screen.getByTestId('waf-row-i1')).toHaveClass('bg-surface-secondary', 'rounded-xl', 'border', 'hover:border-border-secondary', 'transition-colors', 'cursor-pointer', 'border-success-border');
+    // Domains' card language (lib/cardHealth): the lateral stripe from the real state — running and blocking → green
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('bg-surface-secondary', 'rounded-xl', 'border', 'hover:border-border-secondary', 'transition-colors', 'cursor-pointer', 'border-l-4', '!border-l-green-500');
     const user = userEvent.setup();
     await user.click(input); // the switch only marks the line dirty
     expect(input).toBeChecked();
@@ -183,8 +183,9 @@ describe('WafDispatcherRow (U1)', () => {
     expect(screen.queryByTestId('waf-group-header')).toBeNull();
     const bar = screen.getByTestId('waf-single-bar');
     expect([...bar.children].map((c) => (c as HTMLElement).dataset.col)).toEqual(['dispatcher', 'waf', 'mode', 'level', 'status', 'routes', 'actions']);
-    expect(within(bar).getByRole('link', { name: /beta$/ })).toHaveAttribute('href', '/waf/i1');
-    expect(within(bar).getByTestId('waf-single-domain')).toHaveTextContent('beta.example.test');
+    // the domain is the identity; « beta » repeats « beta.example.test » → the Dispatcher's name is not shown again
+    expect(within(bar).getByRole('link', { name: /beta\.example\.test$/ })).toHaveAttribute('href', '/waf/i1');
+    expect(within(bar).queryByTestId('waf-single-dispatcher')).toBeNull();
     expect(within(bar).getByTestId('waf-domain-mode')).toHaveValue('BLOCK');
     expect(within(bar).getByText('waf.statusRunning')).toBeInTheDocument();
     expect(within(bar).getByRole('link', { name: 'waf:overview.openInstance' })).toBeInTheDocument();
@@ -217,5 +218,19 @@ describe('WafDispatcherRow (U1)', () => {
     renderRow(base, running);
     await userEvent.setup().click(screen.getByRole('link', { name: 'waf:overview.openInstance' }));
     expect(at()).toBe('/containers/i1');
+  });
+  it('convergence — a one-domain card keeps the Dispatcher\'s name only when it says something more; the stripe follows the state (detection → yellow, degraded → red, no WAF → gray)', () => {
+    const vip = { ...base, name: 'client_vip', domains: [{ ...base.domains![0], name: 'osteopatheanimalier-nantes.fr' }] } as unknown as TraefikInstance;
+    const a = renderRow(vip, running);
+    expect(screen.getByTestId('waf-single-dispatcher')).toHaveTextContent('waf:overview.dispatcherMeta');
+    a.unmount();
+    const b = renderRow({ ...base, domains: [{ ...base.domains![0], wafMode: 'DETECT' }] } as unknown as TraefikInstance, running);
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-yellow-500');
+    b.unmount();
+    const c = renderRow(base, { data: { status: 'STOPPED' }, isLoading: false, isError: false } as unknown as UseQueryResult<WafStatusData>);
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-red-500');
+    c.unmount();
+    renderRow({ ...base, wafEnabled: false, domains: [{ ...base.domains![0], wafEnabled: false }] } as unknown as TraefikInstance);
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-gray-500/60');
   });
 });
