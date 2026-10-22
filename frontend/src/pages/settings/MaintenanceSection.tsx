@@ -12,6 +12,7 @@ import SettingsSection, { SettingsStack } from '../../components/settings/Settin
 import FormGrid, { FormRow } from '../../components/settings/FormGrid';
 import SaveBar from '../../components/settings/SaveBar';
 import { INPUT_CLASS_FORM } from '../../lib/ui';
+import { isCron } from '../../lib/settingsValidation';
 
 const inputClass = `${INPUT_CLASS_FORM} max-w-xs`;
 
@@ -40,12 +41,13 @@ interface FieldProps {
   id: string;
   label: string;
   hint?: string;
+  error?: string | null;
   children: React.ReactNode;
 }
 
 /** A row of the grid — a real label for its control (`id`). */
-function Field({ id, label, hint, children }: FieldProps) {
-  return <FormRow id={id} label={label} hint={hint}>{children}</FormRow>;
+function Field({ id, label, hint, error, children }: FieldProps) {
+  return <FormRow id={id} label={label} hint={hint} error={error}>{children}</FormRow>;
 }
 
 export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }) {
@@ -80,9 +82,13 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
   if (!form) return <div className="text-content-muted">{t('common:loading')}</div>;
 
   // The ONE save of this instance's groups sits in its LAST shown section (render order below)
+  // The crons PRE-checked before a save (the server refuses an impossible one too): the backup's was the dangerous one
+  const cronError = (g: MaintGroup, v: string) => (show(g) && !isCron(v) ? t('settings:maintenance.cronInvalid') : null);
+  const backupCronError = cronError('backups', form.autoBackupSchedule);
+  const certCronError = cronError('certs', form.certCheckSchedule);
   const lastShown = (['backups', 'localDns', 'certs', 'backendProbe', 'logs', 'emergency', 'health'] as MaintGroup[]).filter(show).pop();
   const bar = (
-    <SaveBar dirty={dirty} pending={saveMut.isPending} onSave={() => saveMut.mutate(pickGroupFields(form, shown))}
+    <SaveBar dirty={dirty} pending={saveMut.isPending} disabled={!!(backupCronError || certCronError)} onSave={() => saveMut.mutate(pickGroupFields(form, shown))}
       onReset={() => { if (settings) { setForm(emptyForm(settings)); setDirty(false); } }} />
   );
   const footer = (g: MaintGroup) => (g === lastShown ? bar : undefined);
@@ -104,7 +110,7 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
             <span className="text-sm text-content-primary">{form.autoBackupEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
           </label>
         </Field>
-        <Field id="maint-backups-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.backups.scheduleHint')}>
+        <Field id="maint-backups-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.backups.scheduleHint')} error={backupCronError}>
           <input id="maint-backups-schedule" type="text" value={form.autoBackupSchedule}
             onChange={(e) => update('autoBackupSchedule', e.target.value)}
             placeholder="0 2 * * *" className={inputClass} />
@@ -147,7 +153,7 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
             <span className="text-sm text-content-primary">{form.certCheckEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
           </label>
         </Field>
-        <Field id="maint-certs-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.certs.scheduleHint')}>
+        <Field id="maint-certs-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.certs.scheduleHint')} error={certCronError}>
           <input id="maint-certs-schedule" type="text" value={form.certCheckSchedule}
             onChange={(e) => update('certCheckSchedule', e.target.value)}
             placeholder="0 5 * * *" className={inputClass} />

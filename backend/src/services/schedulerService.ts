@@ -56,7 +56,11 @@ async function applyDynamicSchedules(): Promise<void> {
   const wantBackup = { enabled: s.autoBackupEnabled, cron: s.autoBackupSchedule };
   if (!currentBackupSchedule || currentBackupSchedule.enabled !== wantBackup.enabled || currentBackupSchedule.cron !== wantBackup.cron) {
     if (backupTask) { backupTask.stop(); backupTask = null; }
-    if (wantBackup.enabled) {
+    // Same guard as the local DNS and certificate sweeps: an impossible cron already stored disables the task cleanly
+    // (said in the logs) instead of throwing from cron.schedule — an unhandled rejection that took the API down.
+    if (wantBackup.enabled && !cron.validate(wantBackup.cron)) {
+      console.log(`Scheduler: Auto-backup disabled (invalid cron "${wantBackup.cron}")`);
+    } else if (wantBackup.enabled) {
       backupTask = cron.schedule(wantBackup.cron, async () => {
         try {
           console.log('[Scheduler] Starting automatic snapshot...');

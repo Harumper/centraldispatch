@@ -53,9 +53,9 @@ router.get('/validation/pre-deploy/:instanceId', async (req, res) => {
 // =============================================
 
 // Get scheduler status
-router.get('/scheduler/status', (req, res) => {
+router.get('/scheduler/status', async (req, res) => {
   try {
-    const status = schedulerService.getSchedulerStatus();
+    const status = await schedulerService.getSchedulerStatus(); // async: without await the client got « {} » and a rejection escaped the catch
     res.json(status);
   } catch (error) {
     console.error('Error getting scheduler status:', error);

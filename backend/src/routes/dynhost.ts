@@ -29,7 +29,7 @@ router.get('/ip', async (req, res) => {
 // Get scheduler status
 router.get('/scheduler/status', async (req, res) => {
   try {
-    const status = getSchedulerStatus();
+    const status = await getSchedulerStatus(); // async: without await the client got « {} » and a rejection escaped the catch
     res.json(status);
   } catch (error) {
     console.error('Error getting scheduler status:', error);

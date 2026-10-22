@@ -3,14 +3,16 @@
  * Zod schema for container-update configuration.
  */
 import { z } from 'zod';
+import cron from 'node-cron';
 
 const Hour = z.number().int().min(0).max(23);
 
-// Very loose cron — matches the regex already used in the route, just wrapped.
+// The route's shape check, plus node-cron's own: an impossible expression is refused, never stored (the scheduler
+// would not be able to run it).
 const CronExpr = z.string().max(128).regex(
   /^\S+( +\S+){4,5}$/,
   'cron must have 5 or 6 space-separated fields'
-);
+).refine((v) => cron.validate(v), 'invalid cron expression');
 
 export const UpdateContainerConfigSchema = z.object({
   enabled: z.boolean().optional(),

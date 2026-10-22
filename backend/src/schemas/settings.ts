@@ -4,15 +4,19 @@
  */
 import { z } from 'zod';
 import net from 'node:net';
+import cron from 'node-cron';
 import { DomainName } from './common.js';
 import { classifyTraefikImage, SUPPORTED_RANGE_LABEL } from '../services/traefik/traefikVersionPolicy.js';
 
 const AcmeChallengeTypeSchema = z.enum(['HTTP', 'DNS']);
 
+// A cron the scheduler can actually run: the shape (5 or 6 fields) AND node-cron's own check — a well-formed but
+// impossible expression (« 99 * * * * ») is refused here, never stored: stored, it made cron.schedule throw (the
+// auto-backup task: an unhandled rejection, the API down and restarting on the same value) or the task silently off.
 const Cron = z.string().min(9).max(64).regex(
   /^\S+( +\S+){4,5}$/,
   'cron must have 5 or 6 space-separated fields'
-);
+).refine((v) => cron.validate(v), 'invalid cron expression');
 
 const Suffix = z.string().min(2).max(40).regex(
   /^\.[a-zA-Z0-9.-]+$/,

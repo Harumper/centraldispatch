@@ -2,7 +2,7 @@
 /** Settings Lot 1 — each MaintenanceSection instance saves ONLY the fields of the groups it renders (no more global "Save all"). */
 import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,7 +18,7 @@ const SETTINGS = {
   emergencyAccessDurationMs: 4 * 3_600_000, globalHealthCheckIntervalSec: 60,
 };
 const api = vi.hoisted(() => ({ getSettings: vi.fn(async () => ({ data: {} })), updateSettings: vi.fn(async (d: Record<string, unknown>) => ({ data: d })) }));
-vi.mock('../../services/api', () => ({ settingsApi: api }));
+vi.mock('../../services/api', () => ({ settingsApi: api, certManagerApi: { check: vi.fn() } }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 /** Field labels are not wired to their inputs (plain <label> + sibling control), so look the control up under the label's Field. */
@@ -68,5 +68,20 @@ describe('MaintenanceSection — save per tab', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
     expect(api.updateSettings.mock.calls[0][0]).toEqual({ localDnsCheckEnabled: true, localDnsCheckSchedule: '0 5 * * *' });
+  });
+
+  it('mini-lot cron — an impossible backup cron (the one that took the API down) or certificate-sweep cron is SAID inline and blocks Save; nothing sent', async () => {
+    renderIt(['backups', 'certs']);
+    await screen.findByTestId('maintenance-backups');
+    const backup = document.getElementById('maint-backups-schedule')!;
+    fireEvent.change(backup, { target: { value: '99 * * * *' } });
+    expect(screen.getByTestId('maint-backups-schedule-error')).toBeInTheDocument();
+    const save = within(screen.getByTestId('settings-save-bar')).getAllByRole('button').pop()!;
+    expect(save).toBeDisabled();
+    fireEvent.change(backup, { target: { value: '0 2 * * *' } });
+    fireEvent.change(document.getElementById('maint-certs-schedule')!, { target: { value: '0 25 * * *' } });
+    expect(screen.getByTestId('maint-certs-schedule-error')).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    expect(api.updateSettings).not.toHaveBeenCalled();
   });
 });
