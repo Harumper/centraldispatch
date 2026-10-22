@@ -53,7 +53,7 @@ function MasterHa({ m, active, isAdmin }: { m: HaMaster; active: boolean; isAdmi
       {confirming && (
         <div role="dialog" aria-label={t('edge.recreate')} className="p-3 rounded-lg bg-warning-bg border border-warning-border flex flex-wrap items-center gap-2" data-testid="confirm-edge-recreate">
           <span className="text-xs text-warning flex-1">{t('edge.confirmText')}</span>
-          <button type="button" className="px-3 py-1 text-sm bg-red-600 text-white rounded-lg disabled:opacity-50" disabled={recreate.isPending} onClick={() => recreate.mutate()}>{t('edge.confirm')}</button>
+          <button type="button" className="px-3 py-1 text-sm btn-danger rounded-lg disabled:opacity-50" disabled={recreate.isPending} onClick={() => recreate.mutate()}>{t('edge.confirm')}</button>
           <button type="button" className="px-3 py-1 text-sm bg-surface-secondary text-content-primary rounded-lg" onClick={() => setConfirming(false)}>{t('cancel')}</button>
         </div>
       )}

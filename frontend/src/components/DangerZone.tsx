@@ -36,7 +36,7 @@ export default function DangerZone({ title, heading, description, action, childr
   const { t } = useTranslation('common');
   const button = (
     <button type="button" onClick={action.onClick} disabled={action.disabled || action.pending} data-testid="danger-zone-action"
-      className="shrink-0 flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+      className="shrink-0 flex items-center gap-2 px-4 py-2 btn-danger rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
       <TrashIcon className="h-4 w-4" /> {action.pending && action.pendingLabel ? action.pendingLabel : action.label}
     </button>
   );

@@ -22,7 +22,7 @@ export default function SwitchConfirm({ direction, onConfirm, onCancel }: { dire
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onConfirm} className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">{t(`master.${direction}.confirm`)}</button>
+        <button type="button" onClick={onConfirm} className="px-4 py-2 btn-danger rounded-lg transition-colors">{t(`master.${direction}.confirm`)}</button>
         <button type="button" onClick={onCancel} className="px-4 py-2 bg-surface-secondary rounded-lg hover:bg-surface-secondary/70 text-content-primary">{t('master.cancel')}</button>
       </div>
     </div>

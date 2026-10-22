@@ -50,6 +50,12 @@
   --color-neutral-border: var(--neutral-border);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
+
+  /* Solid danger fill (destructive confirm buttons): the same in every theme — white on red-600 is 4.83:1, on the
+     red-700 hover 6.47:1, readable on dark, dim and light grounds alike. Dark is unchanged (it was bg-red-600). */
+  --color-danger-solid: var(--color-red-600);
+  --color-danger-solid-hover: var(--color-red-700);
+  --color-on-danger-solid: #ffffff;
 }
 
 /* Status + link values for the two DARK themes: EXACTLY today's look — the classes they replace
@@ -83,6 +89,13 @@
 @utility badge-danger { background-color: var(--color-danger-bg); color: var(--color-danger); }
 @utility badge-info { background-color: var(--color-info-bg); color: var(--color-info); }
 @utility badge-neutral { background-color: var(--color-neutral-bg); color: var(--color-neutral); }
+
+/* THE solid danger button fill (DangerZone, destructive confirmations): `btn-danger` + the page's own padding/shape. */
+@utility btn-danger {
+  background-color: var(--color-danger-solid);
+  color: var(--color-on-danger-solid);
+  &:hover:not(:disabled) { background-color: var(--color-danger-solid-hover); }
+}
 
 /* ============================
    Theme System — CSS Variables
