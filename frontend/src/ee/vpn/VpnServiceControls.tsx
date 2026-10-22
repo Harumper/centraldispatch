@@ -36,7 +36,7 @@ export default function VpnServiceControls({ view }: { view: VpnView }) {
       )}
       <p className="text-xs text-content-muted">{t('service.hint')}</p>
       {view.stackError && (
-        <p role="alert" className="flex items-start gap-2 text-sm text-danger bg-red-500/10 border border-danger-border rounded-lg p-3" data-testid="vpn-stack-error">
+        <p role="alert" className="flex items-start gap-2 text-sm text-danger bg-danger-bg border border-danger-border rounded-lg p-3" data-testid="vpn-stack-error">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /><span>{t('service.failed', { error: view.stackError })}</span>
         </p>
       )}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
+import StatTiles from '../../components/settings/StatTiles';
 
 interface DiffEntry {
   type: string;
@@ -15,9 +16,9 @@ export interface DiffResult {
 }
 
 const COLORS = {
-  added: 'text-green-400',
-  removed: 'text-red-400',
-  modified: 'text-yellow-400',
+  added: 'text-success',
+  removed: 'text-danger',
+  modified: 'text-warning',
   unchanged: 'text-content-muted',
 } as const;
 
@@ -27,14 +28,14 @@ export default function DiffPreview({ diff, onClose }: { diff: DiffResult; onClo
   const { t } = useTranslation(['settings']);
   const visible = diff.entries.filter(e => e.status !== 'unchanged');
   return (
-    <div className="bg-surface-tertiary/50 rounded-lg p-4 border border-border-secondary">
-      <h3 className="text-content-primary font-medium mb-3">{t('settings:diff.title')}</h3>
-      <div className="grid grid-cols-4 gap-3 mb-4">
-        <Stat label={t('settings:diff.added')} value={diff.summary.added} color="text-green-400" />
-        <Stat label={t('settings:diff.removed')} value={diff.summary.removed} color="text-red-400" />
-        <Stat label={t('settings:diff.modified')} value={diff.summary.modified} color="text-yellow-400" />
-        <Stat label={t('settings:diff.unchanged')} value={diff.summary.unchanged} color="text-content-muted" />
-      </div>
+    <div className="rounded-lg border border-border bg-surface-secondary p-4 space-y-4" data-testid="diff-preview">
+      <h3 className="text-sm font-semibold text-content-primary">{t('settings:diff.title')}</h3>
+      <StatTiles items={[
+        { key: 'added', label: t('settings:diff.added'), value: diff.summary.added, tone: 'success' },
+        { key: 'removed', label: t('settings:diff.removed'), value: diff.summary.removed, tone: 'danger' },
+        { key: 'modified', label: t('settings:diff.modified'), value: diff.summary.modified, tone: 'warning' },
+        { key: 'unchanged', label: t('settings:diff.unchanged'), value: diff.summary.unchanged },
+      ]} />
 
       {visible.length === 0 ? (
         <p className="text-sm text-content-secondary">{t('settings:diff.none')}</p>
@@ -54,18 +55,9 @@ export default function DiffPreview({ diff, onClose }: { diff: DiffResult; onClo
         </div>
       )}
 
-      <button onClick={onClose} className="mt-3 text-sm text-content-secondary hover:text-content-primary">
+      <button onClick={onClose} className="text-sm text-content-secondary hover:text-content-primary">
         {t('settings:diff.close')}
       </button>
-    </div>
-  );
-}
-
-function Stat({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="bg-surface-tertiary rounded p-3 text-center">
-      <div className={`text-2xl font-bold ${color}`}>{value}</div>
-      <div className="text-xs text-content-secondary">{label}</div>
     </div>
   );
 }

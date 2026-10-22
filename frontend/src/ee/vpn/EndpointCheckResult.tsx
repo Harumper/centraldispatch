@@ -11,7 +11,7 @@ export default function EndpointCheckResult({ result }: { result: EndpointCheck 
   const vars = { host: result.host, resolved: result.resolved.join(', '), publicIp: result.publicIp ?? '?' };
   return (
     <p role={ok ? undefined : 'alert'} data-testid="vpn-endpoint-check"
-      className={`flex items-start gap-2 text-xs rounded-lg p-3 border ${ok ? 'text-success bg-green-500/10 border-success-border' : 'text-warning bg-amber-500/10 border-warning-border'}`}>
+      className={`flex items-start gap-2 text-xs rounded-lg p-3 border ${ok ? 'text-success bg-success-bg border-success-border' : 'text-warning bg-warning-bg border-warning-border'}`}>
       <Icon className="h-4 w-4 shrink-0" /><span>{t(`endpointCheck.${result.verdict}`, vars)}</span>
     </p>
   );

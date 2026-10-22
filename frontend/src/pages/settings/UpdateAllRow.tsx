@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUpCircleIcon } from '@heroicons/react/24/outline';
 import { useConfirm } from '../../hooks/useConfirm';
 import type { AutoUpdatesRun } from './useAutoUpdatesRun';
+import { BTN_PRIMARY } from '../../lib/ui';
 
 interface PendingInstance { instanceId: string; instanceName: string }
 
@@ -34,17 +35,16 @@ export default function UpdateAllRow({ pendingInstances, run, disabled }: Update
   };
 
   return (
-    <div className="flex items-center justify-between py-2 border-t border-border pt-4">
-      <div className="pr-4">
-        <p className="text-content-primary">{t('settings:updates.updateAllTitle')}</p>
-        <p className="text-content-secondary text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm text-content-secondary">
           {nothingToDo
             ? t('settings:updates.updateAllNoPending')
             : t('settings:updates.updateAllPending', { count: names.length, names: names.join(', ') })}
         </p>
       </div>
       <button onClick={handleClick} disabled={disabled || nothingToDo}
-        className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white text-sm disabled:opacity-50 whitespace-nowrap">
+        className={`${BTN_PRIMARY} text-sm inline-flex items-center gap-1 whitespace-nowrap`}>
         <ArrowUpCircleIcon className="h-4 w-4" />
         {run.isPending
           ? (run.progressLabel ?? t('settings:updates.updating'))

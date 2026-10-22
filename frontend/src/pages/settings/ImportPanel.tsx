@@ -9,6 +9,8 @@ import type { AxiosError, AxiosResponse } from 'axios';
 import type { TraefikInstance } from '../../types';
 import DiffPreview, { type DiffResult } from './DiffPreview';
 import ImportPreview, { type PreviewResult } from './ImportPreview';
+import FormGrid, { FormRow } from '../../components/settings/FormGrid';
+import { BTN_PRIMARY, BTN_SECONDARY, INPUT_CLASS_FORM } from '../../lib/ui';
 
 interface Props {
   traefikInstances?: TraefikInstance[];
@@ -68,33 +70,30 @@ export default function ImportPanel({ traefikInstances }: Props) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <label className="block text-sm text-content-secondary mb-2">{t('settings:importExport.instanceOptional')}</label>
-        <select value={selectedTraefik} onChange={e => setSelectedTraefik(e.target.value)}
-          className="w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500">
-          <option value="">{t('settings:importExport.allInstances')}</option>
-          {traefikInstances?.map(t => <option key={t.id} value={t.id}>{t.name} ({t.role})</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label className="block text-sm text-content-secondary mb-2">{t('settings:importExport.configLabel')}</label>
-        <textarea value={config} onChange={e => setConfig(e.target.value)} rows={10}
-          placeholder={t('settings:importExport.configPlaceholder')}
-          className="w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-3 text-content-primary font-mono text-sm focus:ring-2 focus:ring-primary-500 placeholder-content-muted" />
-      </div>
+      <FormGrid>
+        <FormRow id="import-instance" label={t('settings:importExport.instanceOptional')}>
+          <select id="import-instance" value={selectedTraefik} onChange={e => setSelectedTraefik(e.target.value)} className={`${INPUT_CLASS_FORM} max-w-sm`}>
+            <option value="">{t('settings:importExport.allInstances')}</option>
+            {traefikInstances?.map(t => <option key={t.id} value={t.id}>{t.name} ({t.role})</option>)}
+          </select>
+        </FormRow>
+        <FormRow id="import-config" label={t('settings:importExport.configLabel')}>
+          <textarea id="import-config" value={config} onChange={e => setConfig(e.target.value)} rows={10}
+            placeholder={t('settings:importExport.configPlaceholder')} className={`${INPUT_CLASS_FORM} font-mono placeholder-content-muted`} />
+        </FormRow>
+      </FormGrid>
 
       <div className="flex gap-3 flex-wrap">
         <button onClick={() => previewMut.mutate()} disabled={disabled || previewMut.isPending}
-          className="flex items-center px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
+          className={`${BTN_SECONDARY} inline-flex items-center`}>
           <DocumentTextIcon className="h-4 w-4 mr-2" />{previewMut.isPending ? t('settings:importExport.analyzing') : t('settings:importExport.preview')}
         </button>
         <button onClick={() => diffMut.mutate()} disabled={disabled || diffMut.isPending}
-          className="flex items-center px-4 py-2 bg-surface-tertiary hover:bg-surface-tertiary disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
+          className={`${BTN_SECONDARY} inline-flex items-center`}>
           <DocumentTextIcon className="h-4 w-4 mr-2" />{diffMut.isPending ? t('settings:importExport.comparing') : t('settings:importExport.diffVsCurrent')}
         </button>
         <button onClick={() => importMut.mutate()} disabled={disabled || importMut.isPending}
-          className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
+          className={`${BTN_PRIMARY} inline-flex items-center`}>
           <ArrowUpTrayIcon className="h-4 w-4 mr-2" />{importMut.isPending ? t('settings:importExport.importing') : t('settings:importExport.import')}
         </button>
       </div>

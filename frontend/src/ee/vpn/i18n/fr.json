@@ -44,7 +44,8 @@
     "otherZones": "Autres zones :",
     "portSource": "Défini dans le .env (VPN_PUBLIC_PORT / VPN_LISTEN_PORT)",
     "portInfo": "Port UDP {{publicPort}} — défini dans le .env (VPN_LISTEN_PORT) ; redirigez-le sur votre box vers cet hôte.",
-    "portInfoRemap": "Les machines contactent le port UDP {{publicPort}} (VPN_PUBLIC_PORT) ; votre box doit le rediriger vers le port {{listenPort}} de cet hôte (VPN_LISTEN_PORT). Les deux sont définis dans le .env."
+    "portInfoRemap": "Les machines contactent le port UDP {{publicPort}} (VPN_PUBLIC_PORT) ; votre box doit le rediriger vers le port {{listenPort}} de cet hôte (VPN_LISTEN_PORT). Les deux sont définis dans le .env.",
+    "title": "Configuration"
   },
   "prerequisite": "Prérequis : redirigez le port UDP {{port}} de votre box/pare-feu vers cet hôte, sinon les machines hors de votre réseau ne pourront pas rejoindre le VPN.",
   "preflight": {
@@ -171,6 +172,8 @@
     "starting": "Démarrage…",
     "stopping": "Arrêt…",
     "hint": "CentralDispatch crée et démarre lui-même ses deux conteneurs VPN (nœud VPN + relais d'enrôlement) — aucune commande docker à taper. L'arrêt les retire ; le choix est conservé aux redémarrages.",
-    "failed": "Le service VPN n'a pas pu démarrer : {{error}}"
-  }
+    "failed": "Le service VPN n'a pas pu démarrer : {{error}}",
+    "title": "Service VPN"
+  },
+  "unavailable": "Configuration VPN illisible : réservée aux administrateurs, ou module indisponible."
 }

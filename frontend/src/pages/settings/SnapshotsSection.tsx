@@ -6,11 +6,13 @@ import toast from 'react-hot-toast';
 import { snapshotApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
 import {
-  ArchiveBoxIcon, ArrowPathIcon, TrashIcon, PlusIcon,
+  ArrowPathIcon, TrashIcon, PlusIcon,
   ArrowDownTrayIcon, ArrowUpTrayIcon, LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { formatDateTime } from '../../utils/formatDate';
+import SettingsSection from '../../components/settings/SettingsSection';
+import { BTN_PRIMARY, BTN_SECONDARY, INPUT_CLASS_FORM } from '../../lib/ui';
 
 type SnapshotLevel = 'metadata' | 'config' | 'full';
 
@@ -52,7 +54,7 @@ function formatBytes(n: number): string {
 const LEVEL_BADGES: Record<string, { label: string; cls: string; icon?: boolean }> = {
   full: { label: 'full', cls: 'badge-danger', icon: true },
   config: { label: 'config', cls: 'badge-warning' },
-  metadata: { label: 'metadata', cls: 'bg-sky-500/20 text-sky-300' },
+  metadata: { label: 'metadata', cls: 'badge-info' },
 };
 
 export default function SnapshotsSection() {
@@ -160,16 +162,13 @@ export default function SnapshotsSection() {
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-content-primary flex items-center">
-          <ArchiveBoxIcon className="h-5 w-5 mr-2" />{t('settings:snapshots.title')}
-        </h2>
-        <div className="flex items-center gap-2">
+    <SettingsSection title={t('settings:snapshots.title')} help={t('settings:snapshots.intro')} testId="snapshots"
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
           <select
-            value={createLevel}
+            value={createLevel} aria-label={t('settings:snapshots.levelLabel')}
             onChange={(e) => setCreateLevel(e.target.value as SnapshotLevel)}
-            className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary text-sm focus:outline-none focus:border-primary-500"
+            className={`${INPUT_CLASS_FORM} w-auto`}
           >
             <option value="full">{t('settings:snapshots.levelFull')}</option>
             <option value="config">{t('settings:snapshots.levelConfig')}</option>
@@ -178,7 +177,7 @@ export default function SnapshotsSection() {
           <button
             onClick={() => createMut.mutate(createLevel)}
             disabled={createMut.isPending}
-            className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary text-content-primary rounded-lg transition-colors"
+            className={`${BTN_PRIMARY} text-sm inline-flex items-center`}
           >
             <PlusIcon className="h-4 w-4 mr-2" />
             {createMut.isPending ? t('common:creating') : t('common:create')}
@@ -186,7 +185,7 @@ export default function SnapshotsSection() {
           <button
             onClick={handleUpload}
             disabled={uploadMut.isPending}
-            className="flex items-center px-3 py-2 bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors text-sm"
+            className={`${BTN_SECONDARY} text-sm inline-flex items-center`}
             title={t('settings:snapshots.uploadTitle')}
           >
             <ArrowUpTrayIcon className="h-4 w-4 mr-1.5" />
@@ -194,15 +193,12 @@ export default function SnapshotsSection() {
           </button>
           <input ref={fileInput} type="file" accept=".tar.gz,application/gzip" className="hidden" onChange={onFilePicked} />
         </div>
-      </div>
-      <p className="text-sm text-content-secondary mb-4">
-        {t('settings:snapshots.intro')}
-      </p>
+      }>
 
       {isLoading ? (
         <div className="text-content-muted py-8 text-center">{t('common:loading')}</div>
       ) : !snapshots || snapshots.length === 0 ? (
-        <div className="text-content-muted py-8 text-center bg-surface-tertiary/30 rounded-lg">
+        <div className="text-content-muted py-8 text-center rounded-lg border border-dashed border-border">
           {t('settings:snapshots.empty')}
         </div>
       ) : (
@@ -210,7 +206,7 @@ export default function SnapshotsSection() {
           {snapshots.map((s) => {
             const badge = LEVEL_BADGES[s.level] || LEVEL_BADGES.full;
             return (
-              <div key={s.name} className="flex items-center gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg">
+              <div key={s.name} className="flex flex-wrap items-center gap-3 p-4 bg-surface-secondary border border-border rounded-lg" data-testid="snapshot-row">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className={`text-xs px-2 py-0.5 rounded font-medium flex items-center gap-1 ${badge.cls}`}>
@@ -226,22 +222,23 @@ export default function SnapshotsSection() {
                 </div>
                 <button
                   onClick={() => handleDownload(s.name)}
-                  className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors"
-                  title={t('settings:snapshots.downloadTitle')}
+                  className={`${BTN_SECONDARY} text-sm inline-flex items-center`}
+                  title={t('settings:snapshots.downloadTitle')} aria-label={t('settings:snapshots.downloadTitle')}
                 >
                   <ArrowDownTrayIcon className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => handleRestore(s)}
                   disabled={restoreMut.isPending}
-                  className="flex items-center px-3 py-1.5 text-sm bg-surface-tertiary hover:bg-surface-tertiary/80 text-content-primary rounded-lg transition-colors"
+                  className={`${BTN_SECONDARY} text-sm inline-flex items-center`}
                 >
                   <ArrowPathIcon className="h-4 w-4 mr-1.5" />{t('settings:snapshots.restore')}
                 </button>
                 <button
                   onClick={() => handleDelete(s.name)}
                   disabled={deleteMut.isPending}
-                  className="flex items-center px-3 py-1.5 text-sm text-red-400 hover:bg-danger-bg rounded-lg transition-colors"
+                  className="flex items-center px-3 py-1.5 text-sm text-danger hover:bg-danger-bg rounded-lg transition-colors"
+                  aria-label={t('common:delete')} title={t('common:delete')}
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>
@@ -250,6 +247,6 @@ export default function SnapshotsSection() {
           })}
         </div>
       )}
-    </div>
+    </SettingsSection>
   );
 }

@@ -3,13 +3,17 @@
  * Settings → VPN (opt-in module, lazy-loaded). The CentralDispatch VPN lets the Traefik
  * instances reach machines OUTSIDE the local network. This section sets the VPN range and
  * the public NAME (the ports are infra, in the .env, shown read-only); the first save generates the authority (CA) and the CD node.
+ * Settings socle: SettingsSections, the label / control grid, tokens. Its own action row stays (the first save is an
+ * « Activate », possible without an edit) — same routes, same payloads.
  */
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { ShieldCheckIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
-import { INPUT_CLASS, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
+import { ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { INPUT_CLASS_FORM, BTN_PRIMARY, BTN_SECONDARY } from '../../lib/ui';
+import SettingsSection, { SettingsStack } from '../../components/settings/SettingsSection';
+import FormGrid, { FormRow } from '../../components/settings/FormGrid';
 import { vpnApi, type VpnPreflight, type EndpointCheck } from './vpnApi';
 import EndpointCheckResult from './EndpointCheckResult';
 import VpnStatusCard from './VpnStatusCard';
@@ -20,10 +24,10 @@ type ApiError = { response?: { data?: { error?: string; preflight?: VpnPreflight
 function PreflightResult({ result }: { result: VpnPreflight }) {
   const { t } = useTranslation('vpn');
   if (result.valid) {
-    return <p className="text-xs text-green-400" data-testid="vpn-preflight-ok">{t(result.hostRoutesChecked ? 'preflight.ok' : 'preflight.okDockerOnly')}</p>;
+    return <p className="text-xs text-success" data-testid="vpn-preflight-ok">{t(result.hostRoutesChecked ? 'preflight.ok' : 'preflight.okDockerOnly')}</p>;
   }
   return (
-    <div role="alert" className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3 space-y-1" data-testid="vpn-preflight-ko">
+    <div role="alert" className="text-xs text-warning bg-warning-bg border border-warning-border rounded-lg p-3 space-y-1" data-testid="vpn-preflight-ko">
       {result.problem && <p>{t(`preflight.problem.${result.problem}`)}</p>}
       {result.conflicts.map((c) => (
         <p key={`${c.source}-${c.cidr}`}>{t(`preflight.conflict.${c.source}`, { name: c.name, cidr: c.cidr })}</p>
@@ -35,7 +39,7 @@ function PreflightResult({ result }: { result: VpnPreflight }) {
 export default function VpnSettingsSection() {
   const { t } = useTranslation(['vpn', 'common']);
   const queryClient = useQueryClient();
-  const { data: view, isLoading } = useQuery({ queryKey: ['vpn'], queryFn: vpnApi.get });
+  const { data: view, isLoading, isError } = useQuery({ queryKey: ['vpn'], queryFn: vpnApi.get });
   const [cidr, setCidr] = useState('');
   const [endpoint, setEndpoint] = useState('');
   const [preflight, setPreflight] = useState<VpnPreflight | null>(null);
@@ -66,55 +70,51 @@ export default function VpnSettingsSection() {
     onError: () => toast.error(t('vpn:toasts.reloadFailed')),
   });
 
+  // Settings socle: an unreadable configuration (rights, module) is SAID — never an endless « loading »
+  if (isError) return <SettingsSection title={t('vpn:title')} testId="vpn-unavailable"><p className="text-sm text-content-muted">{t('vpn:unavailable')}</p></SettingsSection>;
   if (isLoading || !view) return <p className="text-sm text-content-muted">{t('common:loading')}</p>;
 
   return (
-    <div className="space-y-6" data-testid="vpn-settings">
-      <div>
-        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-2 flex items-center gap-2">
-          <ShieldCheckIcon className="h-4 w-4" /> {t('vpn:title')}
-        </h3>
-        <p className="text-sm text-content-muted">{t('vpn:intro')}</p>
-      </div>
+    <div data-testid="vpn-settings"><SettingsStack>
+      <SettingsSection title={t('vpn:title')} help={t('vpn:intro')} testId="vpn-status-section">
+        <VpnStatusCard view={view} />
+      </SettingsSection>
 
-      <VpnStatusCard view={view} />
-
-      <div className="space-y-4">
-        <div>
-          <label htmlFor="vpn-cidr" className="block text-sm text-content-secondary mb-1">{t('vpn:form.range')}</label>
-          <div className="flex gap-2">
-            <input id="vpn-cidr" className={`${INPUT_CLASS} disabled:opacity-60`} value={cidr} placeholder="10.88.0.0/16" disabled={view.rangeLocked}
+      <SettingsSection title={t('vpn:form.title')} testId="vpn-form-section">
+      <FormGrid>
+        <FormRow id="vpn-cidr" label={t('vpn:form.range')}>
+          <div className="flex flex-wrap gap-2">
+            <input id="vpn-cidr" className={`${INPUT_CLASS_FORM} font-mono flex-1 min-w-[10rem] disabled:opacity-60`} value={cidr} placeholder="10.88.0.0/16" disabled={view.rangeLocked}
               onChange={(e) => { setCidr(e.target.value); setPreflight(null); }} />
             <button type="button" className={BTN_SECONDARY} onClick={() => check.mutate()} disabled={view.rangeLocked || check.isPending || !cidr.trim()}>
               {t('vpn:form.check')}
             </button>
           </div>
-          <p className="text-xs text-content-muted mt-1" data-testid={view.rangeLocked ? 'vpn-range-locked' : undefined}>
+          <p className="text-xs text-content-muted" data-testid={view.rangeLocked ? 'vpn-range-locked' : undefined}>
             {view.rangeLocked ? t('vpn:form.rangeLocked', { count: view.remoteBackendCount }) : t('vpn:form.rangeHint')}
           </p>
-          {preflight && <div className="mt-2"><PreflightResult result={preflight} /></div>}
-        </div>
+          {preflight && <PreflightResult result={preflight} />}
+        </FormRow>
 
-        <div>
-          <label htmlFor="vpn-endpoint" className="block text-sm text-content-secondary mb-1">{t('vpn:form.endpoint')}</label>
-          <div className="flex gap-2">
-            <input id="vpn-endpoint" className={INPUT_CLASS} value={endpoint} placeholder={view.suggestedHost ?? 'vpn.example.com'}
+        <FormRow id="vpn-endpoint" label={t('vpn:form.endpoint')}>
+          <div className="flex flex-wrap gap-2">
+            <input id="vpn-endpoint" className={`${INPUT_CLASS_FORM} font-mono flex-1 min-w-[10rem]`} value={endpoint} placeholder={view.suggestedHost ?? 'vpn.example.com'}
               onChange={(e) => { setEndpoint(e.target.value); setEndpointCheck(null); }} />
             {/* The port is infra (.env), never typed: read-only, so it cannot drift from the real one. */}
             <span className="shrink-0 self-center font-mono text-sm text-content-secondary" data-testid="vpn-public-port" title={t('vpn:form.portSource')}>:{view.publicPort}</span>
             <button type="button" className={BTN_SECONDARY} disabled={!/^[A-Za-z0-9.-]+$/.test(endpoint.trim()) || checkEp.isPending}
               onClick={() => checkEp.mutate(endpoint.trim())}>{t('vpn:form.checkEndpoint')}</button>
           </div>
-          <p className="text-xs text-content-muted mt-1">{t('vpn:form.endpointHint')}</p>
-          <p className="text-xs text-content-muted mt-1" data-testid="vpn-port-info">
+          <p className="text-xs text-content-muted">{t('vpn:form.endpointHint')}</p>
+          <p className="text-xs text-content-muted" data-testid="vpn-port-info">
             {t(view.publicPort === view.listenPort ? 'vpn:form.portInfo' : 'vpn:form.portInfoRemap', { publicPort: view.publicPort, listenPort: view.listenPort })}
           </p>
-          {endpointCheck && <div className="mt-2"><EndpointCheckResult result={endpointCheck} /></div>}
+          {endpointCheck && <EndpointCheckResult result={endpointCheck} />}
           {view.remoteBackendCount > 0 && endpoint.trim() !== (view.publicHost ?? '') && (
-            <p className="text-xs text-warning mt-1" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
+            <p className="text-xs text-warning" data-testid="vpn-endpoint-warning">{t('vpn:form.endpointChangeWarning', { count: view.remoteBackendCount })}</p>
           )}
           {view.suggestedHost && endpoint.trim() !== view.suggestedHost && (
-            <div className="mt-2 text-xs text-content-muted space-y-1" data-testid="vpn-endpoint-suggestion">
+            <div className="text-xs text-content-muted space-y-1" data-testid="vpn-endpoint-suggestion">
               <button type="button" className="text-link hover:underline" onClick={() => applyEndpoint(view.suggestedHost!)}>
                 {t('vpn:form.useSuggested', { endpoint: view.suggestedHost })}
               </button>
@@ -128,9 +128,10 @@ export default function VpnSettingsSection() {
               )}
             </div>
           )}
-        </div>
+        </FormRow>
+      </FormGrid>
 
-        <div role="note" className="flex items-start gap-2 text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3">
+        <div role="note" className="flex items-start gap-2 text-xs text-warning bg-warning-bg border border-warning-border rounded-lg p-3">
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
           <span>{t(view.publicPort === view.listenPort ? 'vpn:prerequisite' : 'vpn:prerequisiteRemap', { port: view.listenPort, publicPort: view.publicPort, listenPort: view.listenPort })}</span>
         </div>
@@ -146,8 +147,8 @@ export default function VpnSettingsSection() {
           )}
         </div>
         {!view.initialized && <p className="text-xs text-content-muted">{t('vpn:form.activateHint')}</p>}
-        {view.initialized && <VpnServiceControls view={view} />}
-      </div>
-    </div>
+      </SettingsSection>
+      {view.initialized && <SettingsSection title={t('vpn:service.title')} testId="vpn-service-section"><VpnServiceControls view={view} /></SettingsSection>}
+    </SettingsStack></div>
   );
 }

@@ -44,7 +44,8 @@
     "otherZones": "Other zones:",
     "portSource": "Defined in the .env (VPN_PUBLIC_PORT / VPN_LISTEN_PORT)",
     "portInfo": "UDP port {{publicPort}} — defined in the .env (VPN_LISTEN_PORT); forward it on your router to this host.",
-    "portInfoRemap": "Machines dial UDP port {{publicPort}} (VPN_PUBLIC_PORT); your router must map it to port {{listenPort}} on this host (VPN_LISTEN_PORT). Both are defined in the .env."
+    "portInfoRemap": "Machines dial UDP port {{publicPort}} (VPN_PUBLIC_PORT); your router must map it to port {{listenPort}} on this host (VPN_LISTEN_PORT). Both are defined in the .env.",
+    "title": "Configuration"
   },
   "prerequisite": "Prerequisite: forward UDP port {{port}} from your router/firewall to this host, otherwise machines outside your network cannot join the VPN.",
   "preflight": {
@@ -171,6 +172,8 @@
     "starting": "Starting…",
     "stopping": "Stopping…",
     "hint": "CentralDispatch creates and starts its two VPN containers (VPN node + enrollment relay) itself — no docker command to type. Stopping removes them; the choice is kept across restarts.",
-    "failed": "The VPN service could not start: {{error}}"
-  }
+    "failed": "The VPN service could not start: {{error}}",
+    "title": "VPN service"
+  },
+  "unavailable": "The VPN configuration cannot be read: administrators only, or the module is unavailable."
 }

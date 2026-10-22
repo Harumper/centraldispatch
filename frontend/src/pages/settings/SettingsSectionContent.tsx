@@ -6,7 +6,6 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import type { ReactNode } from 'react';
 import GeneralTab from './GeneralTab';
 import CertificatesPointer from './CertificatesPointer';
 import ContainerUpdatesSection from './ContainerUpdatesSection';
@@ -32,16 +31,14 @@ import { tlsSettingsPath, type SettingsSectionKey } from '../../lib/settingsSect
 const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
 const HaStatusSection = eeLazy('masterHa', 'HaStatusSection'); // lot UI-4c (Pro, when the edition carries Master HA)
 
-/** A view not on the settings socle yet: the page card it always had (the socle's views bring their own SettingsSections). */
-const Card = ({ children }: { children: ReactNode }) => <div className="bg-surface-secondary rounded-xl border border-border p-5 sm:p-8" data-testid="settings-legacy-card">{children}</div>;
 
 /** System: the application and its state (ex-General), container updates, Traefik image (ex-Containers), Master HA (Pro). */
 function SystemView({ subsection }: { subsection?: string }) {
   const { t } = useTranslation(['settings', 'common']);
   const features = useFeatures();
   if (subsection === 'overview') return <GeneralTab />;
-  if (subsection === 'updates') return <Card><ContainerUpdatesSection /></Card>;
-  if (subsection === 'traefik-image') return <Card><TraefikImageSection /></Card>;
+  if (subsection === 'updates') return <ContainerUpdatesSection />;
+  if (subsection === 'traefik-image') return <TraefikImageSection />;
   // settings socle: the HA view brings its own SettingsSection, and says its loading / error / inactive state itself
   if (subsection === 'ha' && features.masterHa) return <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}><HaStatusSection /></Suspense>;
   return null;
@@ -80,9 +77,9 @@ function MonitoringView({ subsection }: { subsection?: string }) {
 
 /** Data: import / export, snapshots, backups and logs. */
 function DataSectionView({ subsection }: { subsection?: string }) {
-  if (subsection === 'import-export') return <Card><ImportExportSection /></Card>;
-  if (subsection === 'snapshots') return <Card><SnapshotsSection /></Card>;
-  if (subsection === 'backups') return <Card><MaintenanceSection groups={['backups', 'logs']} /></Card>;
+  if (subsection === 'import-export') return <ImportExportSection />;
+  if (subsection === 'snapshots') return <SnapshotsSection />;
+  if (subsection === 'backups') return <MaintenanceSection groups={['backups', 'logs']} />;
   return null;
 }
 
@@ -98,9 +95,9 @@ export default function SettingsSectionContent({ section, subsection }: { sectio
     case 'monitoring': return <MonitoringView subsection={subsection} />;
     // The VPN module off (or not reported yet): nothing — the deep link keeps its place until the features load.
     case 'vpn': return features.vpn ? (
-      <Card><Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
+      <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
         <VpnSettingsSection />
-      </Suspense></Card>
+      </Suspense>
     ) : null;
   }
 }

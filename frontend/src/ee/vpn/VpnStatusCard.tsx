@@ -6,7 +6,7 @@ import type { VpnView } from './vpnApi';
 
 type Tone = 'ok' | 'bad' | 'unknown';
 const ICON = { ok: CheckCircleIcon, bad: XCircleIcon, unknown: QuestionMarkCircleIcon };
-const COLOR = { ok: 'text-green-400', bad: 'text-red-400', unknown: 'text-content-muted' };
+const COLOR = { ok: 'text-success', bad: 'text-danger', unknown: 'text-content-muted' };
 
 function Row({ label, value, tone, hint }: { label: string; value: string; tone: Tone; hint?: string }) {
   const Icon = ICON[tone];

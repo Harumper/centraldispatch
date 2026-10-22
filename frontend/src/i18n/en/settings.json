@@ -145,7 +145,8 @@
     "updating": "Updating…",
     "updateAllConfirmTitle": "Update all ({{count}})",
     "updateAllConfirmLabel": "Update {{count}} instance(s)",
-    "updateAllConfirmMessage": "This will update {{count}} instance(s) reported as update-available by the last check:\n{{list}}\n\nContainers are recreated one at a time (sequential): each instance goes down briefly while its container is pulled, stopped and recreated (health check + rollback on failure). Instances already up to date are not touched.\n\nThis manual action ignores the master switch, per-instance opt-in and the maintenance window. Traefik only — WAF sidecars are not updated here (they follow their dispatcher redeploy)."
+    "updateAllConfirmMessage": "This will update {{count}} instance(s) reported as update-available by the last check:\n{{list}}\n\nContainers are recreated one at a time (sequential): each instance goes down briefly while its container is pulled, stopped and recreated (health check + rollback on failure). Instances already up to date are not touched.\n\nThis manual action ignores the master switch, per-instance opt-in and the maintenance window. Traefik only — WAF sidecars are not updated here (they follow their dispatcher redeploy).",
+    "windowRange": "Time range"
   },
   "importExport": {
     "traefikInstance": "Traefik Instance",
@@ -516,7 +517,8 @@
     "confirmDeleteMessage": "Permanently delete \"{{name}}\"?",
     "dbNotEmptyTitle": "Database is not empty",
     "dbNotEmptyMessage": "The database already contains {{instances}} instance(s), {{domains}} domain(s), {{services}} service(s) and {{routes}} route(s).\n\nA restore is designed for an EMPTY database (disaster recovery / migration). Continuing merges \"{{name}}\" into the existing data: missing records are created, existing ones are kept, which can leave an inconsistent state.\n\nContinue anyway?",
-    "restoreAnyway": "Restore anyway"
+    "restoreAnyway": "Restore anyway",
+    "levelLabel": "Snapshot level"
   },
   "certManager": {
     "title": "Cert-manager",

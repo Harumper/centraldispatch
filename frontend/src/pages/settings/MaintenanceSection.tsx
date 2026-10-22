@@ -4,56 +4,49 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { settingsApi } from '../../services/api';
-import {
-  ArchiveBoxIcon, ClockIcon, BoltIcon, ShieldCheckIcon,
-} from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import type { AppSettings } from '../../types/models';
 import { emptyForm, pickGroupFields, ALL_GROUPS, type FormState, type MaintGroup } from './maintenanceFields';
 import CertSweepNow from './CertSweepNow';
+import SettingsSection, { SettingsStack } from '../../components/settings/SettingsSection';
+import FormGrid, { FormRow } from '../../components/settings/FormGrid';
+import SaveBar from '../../components/settings/SaveBar';
+import { INPUT_CLASS_FORM } from '../../lib/ui';
 
-const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-3 py-2 text-content-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary-500';
+const inputClass = `${INPUT_CLASS_FORM} max-w-xs`;
 
 
 
 interface SectionProps {
   title: string;
-  Icon: React.ComponentType<{ className?: string }>;
   description?: string;
   children: React.ReactNode;
+  /** The save bar, in the LAST shown section (one save for the groups this instance shows). */
+  footer?: React.ReactNode;
+  testId?: string;
 }
 
-function Section({ title, Icon, description, children }: SectionProps) {
+/** Settings socle: each maintenance group is a SettingsSection with the label / control grid. */
+function Section({ title, description, children, footer, testId }: SectionProps) {
   return (
-    <div className="space-y-4 p-6 bg-surface-tertiary/30 border border-border rounded-xl">
-      <div className="flex items-center gap-3">
-        <Icon className="h-5 w-5 text-link" />
-        <div>
-          <h3 className="text-base font-semibold text-content-primary">{title}</h3>
-          {description && <p className="text-xs text-content-secondary mt-0.5">{description}</p>}
-        </div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{children}</div>
-    </div>
+    <SettingsSection title={title} help={description} testId={testId}>
+      <FormGrid>{children}</FormGrid>
+      {footer}
+    </SettingsSection>
   );
 }
 
 interface FieldProps {
+  id: string;
   label: string;
   hint?: string;
   children: React.ReactNode;
 }
 
-function Field({ label, hint, children }: FieldProps) {
-  return (
-    <div>
-      <label className="block text-sm text-content-secondary mb-1">{label}</label>
-      {children}
-      {hint && <p className="text-xs text-content-muted mt-1">{hint}</p>}
-    </div>
-  );
+/** A row of the grid — a real label for its control (`id`). */
+function Field({ id, label, hint, children }: FieldProps) {
+  return <FormRow id={id} label={label} hint={hint}>{children}</FormRow>;
 }
-
 
 export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }) {
   const { t } = useTranslation(['settings', 'common']);
@@ -86,31 +79,38 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
 
   if (!form) return <div className="text-content-muted">{t('common:loading')}</div>;
 
+  // The ONE save of this instance's groups sits in its LAST shown section (render order below)
+  const lastShown = (['backups', 'localDns', 'certs', 'backendProbe', 'logs', 'emergency', 'health'] as MaintGroup[]).filter(show).pop();
+  const bar = (
+    <SaveBar dirty={dirty} pending={saveMut.isPending} onSave={() => saveMut.mutate(pickGroupFields(form, shown))}
+      onReset={() => { if (settings) { setForm(emptyForm(settings)); setDirty(false); } }} />
+  );
+  const footer = (g: MaintGroup) => (g === lastShown ? bar : undefined);
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm({ ...form, [key]: value });
     setDirty(true);
   };
 
   return (
-    <div className="space-y-6">
+    <SettingsStack>
       {show('backups') && (
-      <Section title={t('settings:maintenance.backups.title')} Icon={ArchiveBoxIcon}
+      <Section testId="maintenance-backups" footer={footer('backups')} title={t('settings:maintenance.backups.title')}
         description={t('settings:maintenance.backups.desc')}>
-        <Field label={t('settings:maintenance.enabled')}>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form.autoBackupEnabled}
+        <Field id="maint-backups-enabled" label={t('settings:maintenance.enabled')}>
+          <label className="flex items-center gap-2 cursor-pointer pt-2">
+            <input id="maint-backups-enabled" type="checkbox" checked={form.autoBackupEnabled}
               onChange={(e) => update('autoBackupEnabled', e.target.checked)}
               className="rounded border-border-secondary" />
             <span className="text-sm text-content-primary">{form.autoBackupEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
           </label>
         </Field>
-        <Field label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.backups.scheduleHint')}>
-          <input type="text" value={form.autoBackupSchedule}
+        <Field id="maint-backups-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.backups.scheduleHint')}>
+          <input id="maint-backups-schedule" type="text" value={form.autoBackupSchedule}
             onChange={(e) => update('autoBackupSchedule', e.target.value)}
             placeholder="0 2 * * *" className={inputClass} />
         </Field>
-        <Field label={t('settings:maintenance.backups.maxSnapshots')} hint={t('settings:maintenance.backups.maxSnapshotsHint')}>
-          <input type="number" min={1} max={1000} value={form.maxSnapshots}
+        <Field id="maint-backups-max" label={t('settings:maintenance.backups.maxSnapshots')} hint={t('settings:maintenance.backups.maxSnapshotsHint')}>
+          <input id="maint-backups-max" type="number" min={1} max={1000} value={form.maxSnapshots}
             onChange={(e) => update('maxSnapshots', parseInt(e.target.value) || 10)}
             className={inputClass} />
         </Field>
@@ -118,18 +118,18 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       )}
 
       {show('localDns') && (
-      <Section title={t('settings:maintenance.localDns.title')} Icon={BoltIcon}
+      <Section testId="maintenance-localDns" footer={footer('localDns')} title={t('settings:maintenance.localDns.title')}
         description={t('settings:maintenance.localDns.desc')}>
-        <Field label={t('settings:maintenance.enabled')}>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form.localDnsCheckEnabled}
+        <Field id="maint-localdns-enabled" label={t('settings:maintenance.enabled')}>
+          <label className="flex items-center gap-2 cursor-pointer pt-2">
+            <input id="maint-localdns-enabled" type="checkbox" checked={form.localDnsCheckEnabled}
               onChange={(e) => update('localDnsCheckEnabled', e.target.checked)}
               className="rounded border-border-secondary" />
             <span className="text-sm text-content-primary">{form.localDnsCheckEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
           </label>
         </Field>
-        <Field label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.localDns.scheduleHint')}>
-          <input type="text" value={form.localDnsCheckSchedule}
+        <Field id="maint-localdns-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.localDns.scheduleHint')}>
+          <input id="maint-localdns-schedule" type="text" value={form.localDnsCheckSchedule}
             onChange={(e) => update('localDnsCheckSchedule', e.target.value)}
             placeholder="0 4 * * *" className={inputClass} />
         </Field>
@@ -137,23 +137,23 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       )}
 
       {show('certs') && (
-      <Section title={t('settings:maintenance.certs.title')} Icon={ShieldCheckIcon}
+      <Section testId="maintenance-certs" footer={footer('certs')} title={t('settings:maintenance.certs.title')}
         description={t('settings:maintenance.certs.desc')}>
-        <Field label={t('settings:maintenance.enabled')}>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form.certCheckEnabled}
+        <Field id="maint-certs-enabled" label={t('settings:maintenance.enabled')}>
+          <label className="flex items-center gap-2 cursor-pointer pt-2">
+            <input id="maint-certs-enabled" type="checkbox" checked={form.certCheckEnabled}
               onChange={(e) => update('certCheckEnabled', e.target.checked)}
               className="rounded border-border-secondary" />
             <span className="text-sm text-content-primary">{form.certCheckEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
           </label>
         </Field>
-        <Field label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.certs.scheduleHint')}>
-          <input type="text" value={form.certCheckSchedule}
+        <Field id="maint-certs-schedule" label={t('settings:maintenance.scheduleCron')} hint={t('settings:maintenance.certs.scheduleHint')}>
+          <input id="maint-certs-schedule" type="text" value={form.certCheckSchedule}
             onChange={(e) => update('certCheckSchedule', e.target.value)}
             placeholder="0 5 * * *" className={inputClass} />
         </Field>
-        <Field label={t('settings:maintenance.certs.warnDays')} hint={t('settings:maintenance.certs.warnDaysHint')}>
-          <input type="number" min={1} max={90} value={form.certExpiryWarnDays}
+        <Field id="maint-certs-warn" label={t('settings:maintenance.certs.warnDays')} hint={t('settings:maintenance.certs.warnDaysHint')}>
+          <input id="maint-certs-warn" type="number" min={1} max={90} value={form.certExpiryWarnDays}
             onChange={(e) => update('certExpiryWarnDays', parseInt(e.target.value) || 14)}
             className={inputClass} />
         </Field>
@@ -163,37 +163,37 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       )}
 
       {show('backendProbe') && (
-      <Section title={t('settings:maintenance.backendProbe.title')} Icon={ShieldCheckIcon}
+      <Section testId="maintenance-backendProbe" footer={footer('backendProbe')} title={t('settings:maintenance.backendProbe.title')}
         description={t('settings:maintenance.backendProbe.desc')}>
-        <Field label={t('settings:maintenance.enabled')} hint={t('settings:maintenance.backendProbe.scheduleHint')}>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={form.backendProbeEnabled} onChange={(e) => update('backendProbeEnabled', e.target.checked)}
+        <Field id="maint-probe-enabled" label={t('settings:maintenance.enabled')} hint={t('settings:maintenance.backendProbe.scheduleHint')}>
+          <label className="flex items-center gap-2 cursor-pointer pt-2">
+            <input id="maint-probe-enabled" type="checkbox" checked={form.backendProbeEnabled} onChange={(e) => update('backendProbeEnabled', e.target.checked)}
               className="rounded border-border-secondary" data-testid="backend-probe-enabled" />
             <span className="text-sm text-content-primary">{form.backendProbeEnabled ? t('settings:maintenance.on') : t('settings:maintenance.off')}</span>
           </label>
         </Field>
-        <Field label={t('settings:maintenance.backendProbe.freshDays')} hint={t('settings:maintenance.backendProbe.freshDaysHint')}>
-          <input type="number" min={1} max={90} value={form.backendProbeFreshDays} data-testid="backend-probe-fresh-days"
+        <Field id="maint-probe-fresh" label={t('settings:maintenance.backendProbe.freshDays')} hint={t('settings:maintenance.backendProbe.freshDaysHint')}>
+          <input id="maint-probe-fresh" type="number" min={1} max={90} value={form.backendProbeFreshDays} data-testid="backend-probe-fresh-days"
             onChange={(e) => update('backendProbeFreshDays', parseInt(e.target.value) || 7)} className={inputClass} />
         </Field>
       </Section>
       )}
 
       {show('logs') && (
-      <Section title={t('settings:maintenance.logs.title')} Icon={ClockIcon}
+      <Section testId="maintenance-logs" footer={footer('logs')} title={t('settings:maintenance.logs.title')}
         description={t('settings:maintenance.logs.desc')}>
-        <Field label={t('settings:maintenance.logs.audit')}>
-          <input type="number" min={1} max={3650} value={form.auditLogRetentionDays}
+        <Field id="maint-logs-audit" label={t('settings:maintenance.logs.audit')}>
+          <input id="maint-logs-audit" type="number" min={1} max={3650} value={form.auditLogRetentionDays}
             onChange={(e) => update('auditLogRetentionDays', parseInt(e.target.value) || 90)}
             className={inputClass} />
         </Field>
-        <Field label={t('settings:maintenance.logs.notif')}>
-          <input type="number" min={1} max={3650} value={form.notifLogRetentionDays}
+        <Field id="maint-logs-notif" label={t('settings:maintenance.logs.notif')}>
+          <input id="maint-logs-notif" type="number" min={1} max={3650} value={form.notifLogRetentionDays}
             onChange={(e) => update('notifLogRetentionDays', parseInt(e.target.value) || 30)}
             className={inputClass} />
         </Field>
-        <Field label={t('settings:maintenance.logs.archived')} hint={t('settings:maintenance.logs.archivedHint')}>
-          <input type="number" min={1} max={3650} value={form.archivedServicePurgeDays}
+        <Field id="maint-logs-archived" label={t('settings:maintenance.logs.archived')} hint={t('settings:maintenance.logs.archivedHint')}>
+          <input id="maint-logs-archived" type="number" min={1} max={3650} value={form.archivedServicePurgeDays}
             onChange={(e) => update('archivedServicePurgeDays', parseInt(e.target.value) || 30)}
             className={inputClass} />
         </Field>
@@ -201,9 +201,9 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       )}
 
       {show('emergency') && (
-      <Section title={t('settings:maintenance.emergency.title')} Icon={BoltIcon}>
-        <Field label={t('settings:maintenance.emergency.duration')} hint={t('settings:maintenance.emergency.durationHint')}>
-          <input type="number" min={1} max={1440}
+      <Section testId="maintenance-emergency" footer={footer('emergency')} title={t('settings:maintenance.emergency.title')}>
+        <Field id="maint-emergency" label={t('settings:maintenance.emergency.duration')} hint={t('settings:maintenance.emergency.durationHint')}>
+          <input id="maint-emergency" type="number" min={1} max={1440}
             value={Math.round(form.emergencyAccessDurationMs / 60_000)}
             onChange={(e) => update('emergencyAccessDurationMs', (parseInt(e.target.value) || 240) * 60_000)}
             className={inputClass} />
@@ -212,9 +212,9 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       )}
 
       {show('health') && (
-      <Section title={t('settings:maintenance.health.title')} Icon={BoltIcon}>
-        <Field label={t('settings:maintenance.health.interval')} hint={t('settings:maintenance.health.intervalHint')}>
-          <input type="number" min={10} max={3600}
+      <Section testId="maintenance-health" footer={footer('health')} title={t('settings:maintenance.health.title')}>
+        <Field id="maint-health" label={t('settings:maintenance.health.interval')} hint={t('settings:maintenance.health.intervalHint')}>
+          <input id="maint-health" type="number" min={10} max={3600}
             value={form.globalHealthCheckIntervalSec}
             onChange={(e) => update('globalHealthCheckIntervalSec', parseInt(e.target.value) || 60)}
             className={inputClass} />
@@ -222,20 +222,6 @@ export default function MaintenanceSection({ groups }: { groups?: MaintGroup[] }
       </Section>
       )}
 
-      <div className="flex justify-end gap-2 sticky bottom-4 bg-surface-secondary/95 backdrop-blur-sm p-3 rounded-xl border border-border shadow-lg">
-        <button
-          type="button"
-          onClick={() => { if (settings) { setForm(emptyForm(settings)); setDirty(false); } }}
-          disabled={!dirty}
-          className="px-4 py-2 text-sm text-content-secondary hover:text-content-primary disabled:opacity-50"
-        >{t('settings:reset')}</button>
-        <button
-          type="button"
-          onClick={() => saveMut.mutate(pickGroupFields(form, shown))}
-          disabled={!dirty || saveMut.isPending}
-          className="px-4 py-2 text-sm bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50"
-        >{saveMut.isPending ? t('common:saving') : t('common:save')}</button>
-      </div>
-    </div>
+    </SettingsStack>
   );
 }

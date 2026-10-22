@@ -145,7 +145,8 @@
     "updating": "Mise à jour…",
     "updateAllConfirmTitle": "Tout mettre à jour ({{count}})",
     "updateAllConfirmLabel": "Mettre à jour {{count}} instance(s)",
-    "updateAllConfirmMessage": "Ceci mettra à jour {{count}} instance(s) signalée(s) comme ayant une mise à jour disponible lors de la dernière vérification :\n{{list}}\n\nLes conteneurs sont recréés un par un (séquentiel) : chaque instance s'arrête brièvement le temps que son conteneur soit tiré, arrêté et recréé (contrôle de santé + retour arrière en cas d'échec). Les instances déjà à jour ne sont pas touchées.\n\nCette action manuelle ignore l'interrupteur général, l'opt-in par instance et la fenêtre de maintenance. Traefik seulement — les sidecars WAF ne sont pas mis à jour ici (ils suivent le redéploiement de leur dispatcher)."
+    "updateAllConfirmMessage": "Ceci mettra à jour {{count}} instance(s) signalée(s) comme ayant une mise à jour disponible lors de la dernière vérification :\n{{list}}\n\nLes conteneurs sont recréés un par un (séquentiel) : chaque instance s'arrête brièvement le temps que son conteneur soit tiré, arrêté et recréé (contrôle de santé + retour arrière en cas d'échec). Les instances déjà à jour ne sont pas touchées.\n\nCette action manuelle ignore l'interrupteur général, l'opt-in par instance et la fenêtre de maintenance. Traefik seulement — les sidecars WAF ne sont pas mis à jour ici (ils suivent le redéploiement de leur dispatcher).",
+    "windowRange": "Plage horaire"
   },
   "importExport": {
     "traefikInstance": "Instance Traefik",
@@ -516,7 +517,8 @@
     "confirmDeleteMessage": "Supprimer définitivement « {{name}} » ?",
     "dbNotEmptyTitle": "La base de données n'est pas vide",
     "dbNotEmptyMessage": "La base contient déjà {{instances}} instance(s), {{domains}} domaine(s), {{services}} service(s) et {{routes}} route(s).\n\nUne restauration est conçue pour une base VIDE (reprise après sinistre / migration). Continuer fusionne « {{name}} » dans les données existantes : les enregistrements manquants sont créés, les existants conservés, ce qui peut laisser un état incohérent.\n\nContinuer quand même ?",
-    "restoreAnyway": "Restaurer quand même"
+    "restoreAnyway": "Restaurer quand même",
+    "levelLabel": "Niveau du snapshot"
   },
   "certManager": {
     "title": "Cert-manager",

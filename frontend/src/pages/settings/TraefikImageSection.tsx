@@ -3,15 +3,16 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useTranslation, Trans } from 'react-i18next';
-import { ArrowPathIcon, CubeIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { settingsApi, traefikApi } from '../../services/api';
 import type { AppSettings } from '../../types/models';
 import { classifyTraefikImage, type TraefikImagePolicy } from '../../lib/traefikImagePolicy';
-import { BTN_PRIMARY } from '../../lib/ui';
+import { BTN_SECONDARY, INPUT_CLASS_FORM } from '../../lib/ui';
+import SettingsSection from '../../components/settings/SettingsSection';
+import FormGrid, { FormRow } from '../../components/settings/FormGrid';
+import SaveBar from '../../components/settings/SaveBar';
 
 interface TraefikVersion { tag: string; image: string }
-
-const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
 
 export default function TraefikImageSection() {
   const { t } = useTranslation(['settings', 'common']);
@@ -57,70 +58,40 @@ export default function TraefikImageSection() {
   });
 
   const effective = image.trim() || defaultImage;
+  // Settings socle: unsaved while the field differs from what is stored (same save, same payload)
+  const dirty = !!appSettings && image.trim() !== (appSettings.traefikImage || '');
 
   return (
-    <div>
-      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
-        <CubeIcon className="h-4 w-4" /> {t('settings:traefikImage.title')}
-      </h3>
-      <div className="bg-surface-secondary border border-border rounded-xl p-5 space-y-4">
-        <p className="text-xs text-content-muted">
-          <Trans i18nKey="settings:traefikImage.description" values={{ image: defaultImage }}
-            components={{ code: <code className="text-content-secondary" /> }} />
-        </p>
-        {policy && (
-          <p className="text-xs text-content-muted" data-testid="traefik-range">
-            {t('settings:traefikImage.supportedRange', { min: policy.minVersion, below: `v${policy.belowMajor}` })}
-          </p>
-        )}
-
-        <div className="flex gap-2 items-end">
-          <div className="flex-1">
-            <label className="block text-xs text-content-secondary mb-1">{t('settings:traefikImage.imageTag')}</label>
-            <input
-              type="text" value={image} onChange={(e) => setImage(e.target.value)}
-              placeholder={defaultImage} className={inputClass}
-            />
+    <SettingsSection title={t('settings:traefikImage.title')} testId="traefik-image"
+      help={<Trans i18nKey="settings:traefikImage.description" values={{ image: defaultImage }} components={{ code: <code className="text-content-primary" /> }} />}>
+      {policy && <p className="text-xs text-content-muted" data-testid="traefik-range">{t('settings:traefikImage.supportedRange', { min: policy.minVersion, below: `v${policy.belowMajor}` })}</p>}
+      <FormGrid>
+        <FormRow id="traefik-image-tag" label={t('settings:traefikImage.imageTag')}
+          hint={<>{t('settings:traefikImage.effective')} <code className="text-content-secondary">{effective}</code></>}>
+          <div className="flex flex-wrap gap-2">
+            <input id="traefik-image-tag" type="text" value={image} onChange={(e) => setImage(e.target.value)} placeholder={defaultImage} className={`${INPUT_CLASS_FORM} font-mono flex-1 min-w-[12rem]`} />
+            <button type="button" onClick={() => loadVersions.mutate()} disabled={loadVersions.isPending} className={`${BTN_SECONDARY} text-sm inline-flex items-center gap-2 whitespace-nowrap`}>
+              <ArrowPathIcon className={`h-4 w-4 ${loadVersions.isPending ? 'animate-spin' : ''}`} />{t('settings:traefikImage.availableVersions')}
+            </button>
           </div>
-          <button
-            type="button" onClick={() => loadVersions.mutate()} disabled={loadVersions.isPending}
-            className="px-4 py-2 bg-surface-tertiary border border-border rounded-lg hover:bg-surface-tertiary/80 transition-colors text-content-secondary flex items-center gap-2 whitespace-nowrap"
-          >
-            <ArrowPathIcon className={`h-4 w-4 ${loadVersions.isPending ? 'animate-spin' : ''}`} />
-            {t('settings:traefikImage.availableVersions')}
-          </button>
-        </div>
-
+        </FormRow>
         {versions && (
-          <div>
-            <label className="block text-xs text-content-secondary mb-1">{t('settings:traefikImage.chooseVersion')}</label>
-            <select value={image} onChange={(e) => setImage(e.target.value)} className={inputClass}>
+          <FormRow id="traefik-image-version" label={t('settings:traefikImage.chooseVersion')}>
+            <select id="traefik-image-version" value={image} onChange={(e) => setImage(e.target.value)} className={`${INPUT_CLASS_FORM} max-w-sm`}>
               <option value="">{t('settings:traefikImage.defaultOption', { image: defaultImage })}</option>
-              {versions.map((v) => (
-                <option key={v.tag} value={v.image}>{v.image}</option>
-              ))}
+              {versions.map((v) => (<option key={v.tag} value={v.image}>{v.image}</option>))}
             </select>
-          </div>
+          </FormRow>
         )}
-
-        {(verdict === 'custom' || verdict === 'outOfRange') && (
-          <div role="alert" data-testid={`traefik-image-${verdict}`}
-            className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${verdict === 'custom' ? 'border-amber-500/40 bg-amber-500/10 text-warning' : 'border-red-500/40 bg-red-500/10 text-danger'}`}>
-            <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
-            <span>{verdict === 'custom' ? t('settings:traefikImage.customWarning') : t('settings:traefikImage.outOfRange', { min: policy?.minVersion, below: `v${policy?.belowMajor}` })}</span>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-content-muted">{t('settings:traefikImage.effective')} <code className="text-content-secondary">{effective}</code></span>
-          <button
-            type="button" onClick={() => save.mutate()} disabled={save.isPending || verdict === 'outOfRange'}
-            className={BTN_PRIMARY}
-          >
-            {save.isPending ? t('common:saving') : t('common:save')}
-          </button>
+      </FormGrid>
+      {(verdict === 'custom' || verdict === 'outOfRange') && (
+        <div role="alert" data-testid={`traefik-image-${verdict}`}
+          className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${verdict === 'custom' ? 'border-warning-border bg-warning-bg text-warning' : 'border-danger-border bg-danger-bg text-danger'}`}>
+          <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
+          <span>{verdict === 'custom' ? t('settings:traefikImage.customWarning') : t('settings:traefikImage.outOfRange', { min: policy?.minVersion, below: `v${policy?.belowMajor}` })}</span>
         </div>
-      </div>
-    </div>
+      )}
+      <SaveBar dirty={dirty} pending={save.isPending} disabled={verdict === 'outOfRange'} onSave={() => save.mutate()} onReset={() => setImage(appSettings?.traefikImage || '')} />
+    </SettingsSection>
   );
 }
