@@ -7,7 +7,6 @@ import WafDispatcherRow, { WAF_ROW_GRID } from './WafDispatcherRow';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { DataViewHeader, ListPage } from '../../components/DataView';
 import WafImpossibleSection from './WafImpossibleSection';
-import { isInternalDispatcher } from '../../lib/wafEligibility';
 
 /**
  * /waf — centralized WAF overview: every dispatcher with its domains and REAL
@@ -20,9 +19,9 @@ export default function WafOverview() {
   const { t } = useTranslation('waf');
   // C2: instances, per-dispatcher runtime state and the counters come from the
   // hook shared with the dashboard tile (one classification, one cache).
-  const { instances, dispatchers, statuses, counts, isLoading } = useWafSummary();
-  // Form B: a row per INTERNAL Dispatcher (the WAF's hop); a Dispatcher without a Master has none — its domains are in « WAF impossible »
-  const units = dispatchers.filter(isInternalDispatcher);
+  // Form B: a row per INTERNAL Dispatcher (the WAF's hop) — the same units the counters classify; a Dispatcher without a
+  // Master has none — its domains are in « WAF impossible »
+  const { instances, units, statuses, counts, isLoading } = useWafSummary();
   // Quick controls: unsaved edits on any domain line → the browser warns before leaving.
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const onDirtyChange = useCallback((id: string, d: boolean) => setDirty((prev) => {

@@ -7,13 +7,14 @@ import { MemoryRouter } from 'react-router-dom';
 import WafStatTile from './WafStatTile';
 
 const instances = [
-  { id: 'a', name: 'allo', role: 'DISPATCHER', wafEnabled: true },
-  { id: 'b', name: 'beta', role: 'DISPATCHER', wafEnabled: true },
-  { id: 'c', name: 'gamma', role: 'DISPATCHER', wafEnabled: true },
-  { id: 'd', name: 'delta', role: 'DISPATCHER', wafEnabled: false },
+  { id: 'a', parentId: 'm', name: 'allo', role: 'DISPATCHER', wafEnabled: true },
+  { id: 'b', parentId: 'm', name: 'beta', role: 'DISPATCHER', wafEnabled: true },
+  { id: 'c', parentId: 'm', name: 'gamma', role: 'DISPATCHER', wafEnabled: true },
+  { id: 'd', parentId: 'm', name: 'delta', role: 'DISPATCHER', wafEnabled: false },
   { id: 'm', name: 'master', role: 'MASTER', wafEnabled: false },
+  { id: 's', parentId: null, name: 'solo', role: 'DISPATCHER', wafEnabled: true }, // form B: no Master → no WAF unit, never counted (its status not even asked)
 ];
-const STATUS: Record<string, string> = { a: 'RUNNING', b: 'STOPPED', c: 'NOT_DEPLOYED' };
+const STATUS: Record<string, string> = { a: 'RUNNING', b: 'STOPPED', c: 'NOT_DEPLOYED', s: 'RUNNING' };
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstances: async () => ({ data: instances }),

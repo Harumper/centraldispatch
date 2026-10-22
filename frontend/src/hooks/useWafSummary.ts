@@ -7,12 +7,15 @@
  *  degraded  — wafEnabled but container STOPPED / NOT_FOUND / status error
  *  toDeploy  — wafEnabled, container NOT_DEPLOYED (or state still loading)
  *  inactive  — WAF not enabled on the dispatcher
+ * Form B: only the WAF UNITS are classified — the internal Dispatchers (behind a Master), exactly the rows of the /waf
+ * list. A Dispatcher without a Master has no WAF hop: no row, so no counter either (its domains are « WAF impossible »).
  */
 import { useQuery } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 import { traefikApi } from '../services/api';
 import { useWafStatuses } from './useWafStatus';
 import type { TraefikInstance } from '../types';
+import { isInternalDispatcher } from '../lib/wafEligibility';
 
 export interface WafCounts { running: number; degraded: number; toDeploy: number; inactive: number }
 
@@ -24,17 +27,18 @@ export function useWafSummary() {
   const dispatchers = (instances || [])
     .filter(i => i.role === 'DISPATCHER')
     .sort((a, b) => a.name.localeCompare(b.name));
-  // Real state only for WAF-enabled dispatchers — one getWafStatus each (shared cache with the badges).
-  const wafEnabledIds = dispatchers.filter(d => d.wafEnabled).map(d => d.id);
+  const units = dispatchers.filter(isInternalDispatcher);
+  // Real state only for WAF-enabled units — one getWafStatus each (shared cache with the badges).
+  const wafEnabledIds = units.filter(d => d.wafEnabled).map(d => d.id);
   const statuses = useWafStatuses(wafEnabledIds);
 
   const counts: WafCounts = { running: 0, degraded: 0, toDeploy: 0, inactive: 0 };
-  for (const d of dispatchers) {
+  for (const d of units) {
     if (!d.wafEnabled) { counts.inactive++; continue; }
     const s = statuses.get(d.id);
     if (s?.data?.status === 'RUNNING') counts.running++;
     else if (s?.data?.status === 'STOPPED' || s?.data?.status === 'NOT_FOUND' || s?.isError) counts.degraded++;
     else counts.toDeploy++; // NOT_DEPLOYED (or still loading): intent recorded, container not up
   }
-  return { instances, dispatchers, statuses, counts, isLoading };
+  return { instances, dispatchers, units, statuses, counts, isLoading };
 }

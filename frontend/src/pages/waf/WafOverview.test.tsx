@@ -74,4 +74,13 @@ describe('WafOverview layout contract', () => {
     expect(lines[1].querySelector('a')).toHaveAttribute('href', '/certificates/domain/d8');
     expect(screen.getByTestId('waf-counters')).toBeInTheDocument(); // the containers' counter is kept
   });
+  it('form B — the header counters count exactly the rows: the Dispatcher without a Master (solo) is not « inactive »', async () => {
+    renderPage();
+    await screen.findByTestId('waf-row-a');
+    const rows = ['a', 'b', 's'].filter((id) => screen.queryByTestId(`waf-row-${id}`)).length;
+    const counted = ['running', 'degraded', 'toDeploy', 'inactive'].reduce((n, k) => n + Number(screen.getByTestId(`waf-counter-${k}`).textContent!.trim().split(' ')[0]), 0);
+    expect(counted).toBe(rows);
+    expect(screen.getByTestId('waf-counter-inactive')).toHaveTextContent(/^1 /); // beta only — not solo
+    expect(screen.getByTestId('waf-counter-running')).toHaveTextContent(/^1 /);
+  });
 });
