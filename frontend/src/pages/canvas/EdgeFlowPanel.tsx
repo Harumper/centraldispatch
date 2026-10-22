@@ -21,7 +21,7 @@ export default function EdgeFlowPanel({ selection, windowId, onClose }: Props) {
         <div className="min-w-0">
           <p className="text-xs text-content-muted flex items-center gap-1"><ArrowsRightLeftIcon className="h-3.5 w-3.5" />{t('canvas:flow.title')} · {selection.instanceName}</p>
           <h3 className="text-content-primary font-semibold truncate" title={selection.title}>{selection.title}</h3>
-          <p className="text-[11px] text-content-muted font-mono truncate" title={selection.subtitle}>{selection.subtitle}</p>
+          <p className="text-[0.6875rem] text-content-muted font-mono truncate" title={selection.subtitle}>{selection.subtitle}</p>
         </div>
         <button type="button" onClick={onClose} aria-label={t('canvas:stats.close')} className="text-content-secondary hover:text-content-primary p-1"><XMarkIcon className="h-4 w-4" /></button>
       </div>

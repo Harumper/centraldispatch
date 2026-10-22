@@ -59,7 +59,7 @@ export default function NodeStatsPanel({ selection, windowId, onClose, onRecreat
                   <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:stats.blockRead')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatBytes(s.blockReadBytes)}</dd></div>
                   <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:stats.blockWrite')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatBytes(s.blockWriteBytes)}</dd></div>
                 </dl>
-                <p className="text-[11px] text-content-muted">{t('canvas:stats.refresh')}{s.pids !== null ? ` · ${t('canvas:stats.pids', { count: s.pids })}` : ''}</p>
+                <p className="text-[0.6875rem] text-content-muted">{t('canvas:stats.refresh')}{s.pids !== null ? ` · ${t('canvas:stats.pids', { count: s.pids })}` : ''}</p>
               </div>
             )}
           </>

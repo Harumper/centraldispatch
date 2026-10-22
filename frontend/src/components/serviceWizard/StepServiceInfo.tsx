@@ -83,7 +83,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
       {!service.loadBalancer && (
         <div data-tour="service-backend">
           <label className="block text-sm text-content-secondary mb-1">{t('services:wizardInfo.backendServers')} *</label>
-          <div className="grid grid-cols-[1fr_100px_120px] gap-2 items-center">
+          <div className="grid grid-cols-[1fr_6.25rem_7.5rem] gap-2 items-center">
             <BackendInput
               value={{ backendId: backends[0].backendId, host: backends[0].host, ephemeral: backends[0].ephemeral }}
               onChange={(v) => updateBackend(0, v)}
@@ -127,7 +127,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
             <label className="block text-sm text-content-secondary mb-2">{t('services:wizardInfo.backendServers')} *</label>
             <div className="space-y-2">
               {backends.map((backend, index) => (
-                <div key={index} className="grid grid-cols-[1fr_80px_100px_60px_40px] gap-2 items-center">
+                <div key={index} className="grid grid-cols-[1fr_5rem_6.25rem_3.75rem_2.5rem] gap-2 items-center">
                   <BackendInput
                     value={{ backendId: backend.backendId, host: backend.host, ephemeral: backend.ephemeral }}
                     onChange={(v) => updateBackend(index, v)}

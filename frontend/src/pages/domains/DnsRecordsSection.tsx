@@ -80,7 +80,7 @@ export default function DnsRecordsSection({ zone, onRemoveZone }: Props) {
 
       {showAdd && (
         <div className="mb-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg space-y-3">
-          <div className="grid grid-cols-[1fr_100px_2fr_80px] gap-2">
+          <div className="grid grid-cols-[1fr_6.25rem_2fr_5rem] gap-2">
             <input type="text" value={draft.subdomain} onChange={(e) => setDraft({ ...draft, subdomain: e.target.value })} placeholder={t('domains:dnsRecords.subdomainPlaceholder')} className={inputClass} />
             <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} className={inputClass}>
               {RECORD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}

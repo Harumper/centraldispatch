@@ -234,7 +234,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
                 {testDynhostMutation.isPending ? t('domains:dynhost.testing') : t('domains:dynhost.testUpdate')}
               </button>
               <button type="button" onClick={async () => { if (await confirm({ title: t('domains:dynhost.deleteDynhost'), message: t('domains:dynhost.deleteConfirmMessage'), confirmLabel: t('common:delete'), variant: 'danger' })) deleteDynhostMutation.mutate(domain.id); }}
-                className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">{t('common:delete')}</button>
+                className="px-4 py-2 btn-danger rounded-lg transition-colors">{t('common:delete')}</button>
             </>
           )}
         </div>

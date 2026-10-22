@@ -28,7 +28,7 @@ export default function WafRoutingErrorBanner({ message, onRetry, retryPending }
         </div>
       </div>
       <button onClick={onRetry} disabled={retryPending}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm flex-shrink-0 disabled:opacity-50 transition-colors">
+        className="flex items-center gap-1.5 px-3 py-1.5 btn-danger rounded-lg text-sm flex-shrink-0 disabled:opacity-50 transition-colors">
         <ArrowPathIcon className={`h-4 w-4 ${retryPending ? 'animate-spin' : ''}`} />
         {t('banner.retry')}
       </button>

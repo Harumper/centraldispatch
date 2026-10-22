@@ -94,7 +94,7 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
             <input id="reset-custom" type="text" value={custom} onChange={(e) => setCustom(e.target.value)} autoComplete="off" className={INPUT} />
           </div>
           <div className="flex gap-3">
-            <button type="submit" disabled={reset.isPending} className="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white disabled:opacity-50">{t(initial ? 'users:security.confirmSet' : 'users:security.confirmReset')}</button>
+            <button type="submit" disabled={reset.isPending} className="px-4 py-2 btn-danger rounded-lg transition-colors disabled:opacity-50">{t(initial ? 'users:security.confirmSet' : 'users:security.confirmReset')}</button>
             <button type="button" onClick={() => { setResetting(false); setCustom(''); }} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('users:security.cancel')}</button>
           </div>
         </form>

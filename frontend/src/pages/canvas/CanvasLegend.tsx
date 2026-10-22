@@ -57,7 +57,7 @@ export default function CanvasLegend({ open, onClose, certLayer = false }: Props
           <li className="flex items-center gap-2"><span className="inline-block w-8 h-0.5 rounded" style={{ backgroundColor: EDGE_DOWN_COLOR }} /><span className="text-content-secondary">{t('canvas:edgeStates.down')}</span></li>
           <li className="flex items-center gap-2"><span className="inline-block w-8 h-0.5 rounded" style={{ backgroundColor: EDGE_UNKNOWN_COLOR }} /><span className="text-content-secondary">{t('canvas:edgeStates.unknown')}</span></li>
         </ul>
-        <p className="text-[11px] text-content-muted mb-3">{t('canvas:legendAnimation')}</p>
+        <p className="text-[0.6875rem] text-content-muted mb-3">{t('canvas:legendAnimation')}</p>
         <p className="text-xs font-medium text-content-secondary mb-2 pt-3 border-t border-border">{t('canvas:legendNodeStates')}</p>
         <ul className="space-y-1.5 text-xs">
           {NODE_STATES.map(({ key, swatch }) => (

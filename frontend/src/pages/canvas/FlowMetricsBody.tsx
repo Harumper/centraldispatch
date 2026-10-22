@@ -33,7 +33,7 @@ export default function FlowMetricsBody({ selection }: { selection: EdgeFlowSele
             {rates
               ? <p className="text-2xl font-mono text-content-primary" data-testid="flow-rate">{formatRate(rates.reqPerSec)} <span className="text-sm text-content-muted">req/s</span></p>
               : <p className="text-content-muted text-sm" data-testid="flow-measuring">{t('canvas:flow.measuring')}</p>}
-            <p className="text-[11px] text-content-muted">{t('canvas:flow.total', { count: flow.requestsTotal })}</p>
+            <p className="text-[0.6875rem] text-content-muted">{t('canvas:flow.total', { count: flow.requestsTotal })}</p>
           </div>
           <div>
             <p className="text-xs text-content-secondary mb-1">{t('canvas:flow.codes')}</p>
@@ -45,7 +45,7 @@ export default function FlowMetricsBody({ selection }: { selection: EdgeFlowSele
                 <div key={c} className="bg-surface-tertiary/50 rounded p-1.5 text-center">
                   <dt className="text-content-secondary flex items-center justify-center gap-1"><span className={`inline-block h-2 w-2 rounded-full ${CLASS_COLOR[c]}`} />{c}</dt>
                   <dd className="font-mono font-semibold text-content-primary">{percentOf(flow.byClass[c], flow.requestsTotal)} %</dd>
-                  {rates && <dd className="font-mono text-[10px] text-content-muted">{formatRate(rates.byClassPerSec[c])}/s</dd>}
+                  {rates && <dd className="font-mono text-[0.625rem] text-content-muted">{formatRate(rates.byClassPerSec[c])}/s</dd>}
                 </div>
               ))}
             </dl>
@@ -55,7 +55,7 @@ export default function FlowMetricsBody({ selection }: { selection: EdgeFlowSele
             <div className="bg-surface-tertiary/50 rounded p-2"><dt className="text-content-secondary">{t('canvas:flow.p95Latency')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{formatMs(flow.p95Ms)}</dd></div>
             {flow.openConnections !== null && <div className="bg-surface-tertiary/50 rounded p-2 col-span-2"><dt className="text-content-secondary">{t('canvas:flow.openConnections')}</dt><dd className="font-mono font-semibold text-sm text-content-primary">{flow.openConnections}</dd></div>}
           </dl>
-          <p className="text-[11px] text-content-muted">{t('canvas:flow.refresh')}{rates ? ` · ${t('canvas:flow.window', { count: rates.windowSec })}` : ''}</p>
+          <p className="text-[0.6875rem] text-content-muted">{t('canvas:flow.refresh')}{rates ? ` · ${t('canvas:flow.window', { count: rates.windowSec })}` : ''}</p>
         </div>
       )}
     </>

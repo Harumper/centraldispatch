@@ -157,7 +157,7 @@ export default function UserDetail() {
               <CheckCircleIcon className="h-4 w-4" /> {t('users:approve')}
             </button>
             <button onClick={() => rejectMutation.mutate()} disabled={rejectMutation.isPending}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
+              className="px-4 py-2 btn-danger rounded-lg disabled:opacity-50 flex items-center gap-2">
               <XCircleIcon className="h-4 w-4" /> {t('users:reject')}
             </button>
           </div>

@@ -104,7 +104,7 @@ export default function StrictVerifyForm({ service, onRefresh, prefill }: { serv
         <div className="rounded-lg border border-danger-border bg-danger-bg p-3 space-y-2" data-testid="strict-failures">
           <p className="text-sm text-danger">{t(refusal.noOverride ? 'strict.failsNoOverride' : 'strict.failsTitle')}</p>
           <ul className="text-xs text-danger list-disc pl-5">{refusal.failures.map((f) => <li key={f.target}>{f.target} : {f.reason}</li>)}</ul>
-          {!refusal.noOverride && <button type="button" onClick={() => save.mutate({ confirm: true })} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-lg text-white text-xs" data-testid="strict-confirm">{t('strict.applyAnyway')}</button>}
+          {!refusal.noOverride && <button type="button" onClick={() => save.mutate({ confirm: true })} className="px-3 py-1.5 btn-danger rounded-lg text-xs" data-testid="strict-confirm">{t('strict.applyAnyway')}</button>}
         </div>
       )}
       {refusal && 'unreachable' in refusal && (

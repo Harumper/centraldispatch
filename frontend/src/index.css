@@ -201,8 +201,8 @@
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
 ::-webkit-scrollbar-track {
@@ -233,7 +233,7 @@
 }
 
 /* Guided tour shell (driver.js popover in the app's colours; see onboarding/tourShell.ts) */
-.driver-popover.cd-tour { background: var(--color-surface-secondary); color: var(--color-content-primary); border: 1px solid var(--color-border); border-radius: 0.75rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); max-width: 22rem; padding: 1rem 1.1rem; }
+.driver-popover.cd-tour { background: var(--color-surface-secondary); color: var(--color-content-primary); border: 1px solid var(--color-border); border-radius: 0.75rem; box-shadow: 0 0.625rem 1.875rem rgb(0 0 0 / 0.45); max-width: 22rem; padding: 1rem 1.1rem; }
 .driver-popover.cd-tour .driver-popover-title { font-size: 0.95rem; font-weight: 600; }
 .driver-popover.cd-tour .driver-popover-description { font-size: 0.85rem; color: var(--color-content-secondary); line-height: 1.45; }
 .driver-popover.cd-tour .driver-popover-footer { gap: 0.5rem; margin-top: 0.9rem; }

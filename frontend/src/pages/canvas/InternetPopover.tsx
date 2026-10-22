@@ -66,7 +66,7 @@ export default function InternetPopover({ windowId, onClose }: Props) {
           <span className="text-content-secondary">{t('canvas:internetPopover.localLabel')}</span>
           <span className={`font-semibold ${TIER_STYLE[tier].text}`}>{online && local?.latencyMs !== null && local !== undefined ? `${local.latencyMs}ms` : '—'}</span>
         </div>
-        <p className="text-[11px] text-content-muted">{t('canvas:internetNode.latencyHint')}</p>
+        <p className="text-[0.6875rem] text-content-muted">{t('canvas:internetNode.latencyHint')}</p>
 
         <p className="text-xs text-content-secondary font-medium pt-1">{t('canvas:internetPopover.worldTitle')}</p>
         {!configured ? (

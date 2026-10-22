@@ -163,7 +163,7 @@ describe('wizard walk-through — payload equality with the legacy page', () => 
     await userEvent.selectOptions(screen.getByDisplayValue('Round-Robin'), 'WEIGHTED');
     const addRow = screen.getByRole('button', { name: 'services:backends.addBackend' });
     await userEvent.click(addRow); await userEvent.click(addRow);
-    const rows = container.querySelectorAll('.grid.grid-cols-\\[1fr_80px_100px_60px_40px\\]');
+    const rows = container.querySelectorAll('.grid.grid-cols-\\[1fr_5rem_6\\.25rem_3\\.75rem_2\\.5rem\\]');
     expect(rows).toHaveLength(3);
     const r0 = within(rows[0] as HTMLElement), r1 = within(rows[1] as HTMLElement);
     setNumber(r0.getByPlaceholderText('Port'), '8080');
@@ -197,7 +197,7 @@ describe('wizard walk-through — payload equality with the legacy page', () => 
   it('Quick IP one-off, https + skip TLS verify, GET monitoring, no domain → step 2 is free, no route', async () => {
     const { container } = renderPage();
     await userEvent.type(nameInput(), 'idrac');
-    await typeHost(container.querySelector('.grid.grid-cols-\\[1fr_100px_120px\\] button')!, '10.0.0.9');
+    await typeHost(container.querySelector('.grid.grid-cols-\\[1fr_6\\.25rem_7\\.5rem\\] button')!, '10.0.0.9');
     setNumber(screen.getByPlaceholderText('Port'), '443');
     await userEvent.selectOptions(screen.getByDisplayValue('http'), 'https');
     await userEvent.click(screen.getByRole('checkbox', { name: /services:general.skipTlsVerify/ }));
@@ -223,7 +223,7 @@ describe('wizard walk-through — payload equality with the legacy page', () => 
     const lb = screen.getByLabelText('services:wizardInfo.enableLoadBalancer');
     await userEvent.click(lb);
     await userEvent.click(screen.getByRole('button', { name: 'services:backends.addBackend' }));
-    const rows = container.querySelectorAll('.grid.grid-cols-\\[1fr_80px_100px_60px_40px\\]');
+    const rows = container.querySelectorAll('.grid.grid-cols-\\[1fr_5rem_6\\.25rem_3\\.75rem_2\\.5rem\\]');
     await typeHost(rows[1].querySelector('button')!, '10.0.0.7');
     await userEvent.click(lb);
     await next(); await next(); await create();

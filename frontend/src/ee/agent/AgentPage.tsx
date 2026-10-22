@@ -99,7 +99,7 @@ export default function AgentPage() {
       icon={<div className="p-3 rounded-xl bg-primary-500/20"><ShieldCheckIcon className="h-7 w-7 text-link" /></div>}
       badges={<span className={`text-xs px-2 py-0.5 rounded ${HEALTH_STYLE[agent.health]}`} data-testid="agent-health">{t(`agent:health.${agent.health}`)}</span>}
       actions={isAdmin && !agent.revokedAt && (
-        <button type="button" onClick={askRevoke} className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors text-white">
+        <button type="button" onClick={askRevoke} className="inline-flex items-center gap-2 px-4 py-2 btn-danger rounded-lg transition-colors">
           <NoSymbolIcon className="h-4 w-4" />{t('agent:revoke.button')}
         </button>
       )}>

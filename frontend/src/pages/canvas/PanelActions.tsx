@@ -31,7 +31,7 @@ export function ContainerActions({ selection, onRecreate, recreateDisabled = fal
   }
   return (
     <div className="border-t border-border p-4 space-y-2" data-testid="panel-actions">
-      <p className="text-[11px] uppercase tracking-wide text-content-muted">{t('canvas:actions.title')}</p>
+      <p className="text-[0.6875rem] uppercase tracking-wide text-content-muted">{t('canvas:actions.title')}</p>
       <div className="flex flex-wrap gap-2">
         <Link to={links.page} className={LINK_CLASS}><ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />{t('canvas:actions.openPage')}</Link>
         <Link to={links.logs} className={LINK_CLASS}><CommandLineIcon className="h-3.5 w-3.5" />{t('canvas:actions.logs')}</Link>
@@ -57,7 +57,7 @@ export function FlowLinks({ selection }: { selection: EdgeFlowSelection }) {
   if (links.length === 0 || client) return null; // the linked admin pages are not a client's
   return (
     <div className="border-t border-border p-4 space-y-2" data-testid="panel-links">
-      <p className="text-[11px] uppercase tracking-wide text-content-muted">{t('canvas:actions.links')}</p>
+      <p className="text-[0.6875rem] uppercase tracking-wide text-content-muted">{t('canvas:actions.links')}</p>
       <div className="flex flex-wrap gap-2">
         {links.map(l => { const Icon = LINK_ICON[l.key]; return <Link key={l.key} to={l.href} className={LINK_CLASS}><Icon className="h-3.5 w-3.5" />{t(`canvas:actions.${l.key}`)}</Link>; })}
       </div>

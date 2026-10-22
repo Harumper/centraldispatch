@@ -19,7 +19,7 @@ export default function FailingBanner({ status, onShow, exclude }: { status: Cer
         {failing[0]?.lastError && <p className="text-xs text-danger [overflow-wrap:anywhere]">{failing[0].names} — {failing[0].lastError}</p>}
         {failing[0]?.nextAttemptAt && <p className="text-xs text-content-muted">{t('detail.nextAttempt', { at: formatDateTime(failing[0].nextAttemptAt) })}</p>}
       </div>
-      <button type="button" onClick={onShow} className="px-3 py-1 text-sm bg-red-600 hover:bg-red-700 text-white rounded-lg">{t('failing.show')}</button>
+      <button type="button" onClick={onShow} className="px-3 py-1 text-sm btn-danger rounded-lg">{t('failing.show')}</button>
     </div>
   );
 }
