@@ -25,7 +25,8 @@ describe('GlobalpingSection', () => {
   it('admin only; prefilled from settings; the stored token is NEVER displayed, only its presence', async () => {
     useAuthStore.setState({ user: { id: 'u2', email: 'o@b.c', role: 'OPERATOR' } } as never);
     const operator = wrap();
-    expect(operator.container.firstChild).toBeNull();
+    expect(screen.getByTestId('globalping-admin-only')).toHaveTextContent('settings:adminOnly'); // settings socle: said, never a blank view
+    expect(screen.queryByLabelText('settings:globalping.target')).toBeNull();
     operator.unmount();
     useAuthStore.setState({ user: { id: 'u1', email: 'a@b.c', role: 'ADMIN' } } as never);
     wrap();
@@ -37,11 +38,14 @@ describe('GlobalpingSection', () => {
   it('save: sends enable + target, the token ONLY when typed; clear sends ""', async () => {
     wrap();
     await waitFor(() => expect(screen.getByLabelText('settings:globalping.target')).toHaveValue('cd.example'));
+    expect(screen.getByRole('button', { name: 'common:save' })).toBeDisabled(); // settings socle: nothing changed, nothing to save
+    await userEvent.clear(screen.getByLabelText('settings:globalping.target'));
+    await userEvent.type(screen.getByLabelText('settings:globalping.target'), 'cd2.example');
     await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
-    expect(api.settingsApi.updateSettings).toHaveBeenCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'HTTP' });
+    expect(api.settingsApi.updateSettings).toHaveBeenCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd2.example', globalpingMode: 'HTTP' });
     await userEvent.type(screen.getByLabelText('settings:globalping.token'), 'gp_new');
     await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
-    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'HTTP', globalpingToken: 'gp_new' });
+    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd2.example', globalpingMode: 'HTTP', globalpingToken: 'gp_new' });
     await userEvent.click(screen.getByRole('button', { name: 'settings:globalping.tokenClear' }));
     expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingToken: '' });
   });
@@ -54,8 +58,7 @@ describe('GlobalpingSection', () => {
     wrap();
     await waitFor(() => expect(screen.getByLabelText('settings:globalping.mode')).toHaveValue('PING'));
     await userEvent.selectOptions(screen.getByLabelText('settings:globalping.mode'), 'HTTP');
-    await userEvent.selectOptions(screen.getByLabelText('settings:globalping.mode'), 'PING');
     await userEvent.click(screen.getByRole('button', { name: 'common:save' }));
-    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'PING' });
+    expect(api.settingsApi.updateSettings).toHaveBeenLastCalledWith({ globalpingEnabled: true, globalpingTarget: 'cd.example', globalpingMode: 'HTTP' });
   });
 });

@@ -76,7 +76,7 @@ describe('Layout — contextual settings sidebar', () => {
     expect(screen.getByTestId('settings-nav-certificates-engine')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('settings-nav-certificates')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.queryByTestId('settings-subnav-system')).toBeNull();
-    expect(screen.getByTestId('settings-nav-monitoring')).not.toHaveAttribute('aria-expanded'); // a short section has nothing to unfold
+    expect(screen.queryByTestId('settings-subnav-monitoring')).toBeNull(); // another section stays folded (Monitoring has sub-views since the settings socle)
   });
 
   it('a click on another section unfolds it alone', async () => {

@@ -41,6 +41,17 @@
       "importExport": "Import / export",
       "snapshots": "Snapshots",
       "backups": "Backups and logs"
+    },
+    "auth": {
+      "methods": "Sign-in methods",
+      "sso": "Keycloak SSO",
+      "emergency": "Emergency access",
+      "roles": "Roles"
+    },
+    "monitoring": {
+      "health": "Health checks",
+      "metrics": "Metrics (Prometheus)",
+      "external": "External probes (Globalping)"
     }
   },
   "certSections": {
@@ -284,7 +295,8 @@
       "envTitle": "In the server's .env",
       "envSecretPlaceholder": "<paste the secret from the client's Credentials tab>",
       "envRestart": "Restart the API after editing .env (the variables are read at start); then test above."
-    }
+    },
+    "guideToggle": "Setup guide"
   },
   "globalping": {
     "title": "World latency — Globalping",
@@ -416,12 +428,14 @@
     "emergency": {
       "title": "Emergency access",
       "duration": "Emergency access duration (minutes)",
-      "durationHint": "How long the emergency account stays enabled after 'enable-emergency' is run on the server."
+      "durationHint": "How long the emergency account stays enabled after 'enable-emergency' is run on the server.",
+      "help": "A rescue account is enabled on the server (\"enable-emergency\"); only its duration is set here."
     },
     "health": {
       "title": "Health checks",
       "interval": "Global health-check interval (sec)",
-      "intervalHint": "Default interval for services without their own health-check interval."
+      "intervalHint": "Default interval for services without their own health-check interval.",
+      "help": "Applies to the services without their own interval."
     },
     "saved": "Settings saved",
     "saveFailed": "Failed to save",
@@ -524,7 +538,20 @@
   },
   "access": {
     "usersHint": "Accounts, their roles and access are managed on the page",
-    "usersLink": "Users"
+    "usersLink": "Users",
+    "methods": {
+      "title": "Sign-in methods",
+      "help": "They are set in the server's .env file; the application never edits it.",
+      "local": "Local password",
+      "on": "On",
+      "off": "Off",
+      "delegation": "delegated perimeters are set from each user's page (Pro)."
+    },
+    "roles": {
+      "title": "Roles",
+      "help": "Read only: the roles the server knows.",
+      "loadFailed": "Could not read the roles."
+    }
   },
   "dnsCredentials": {
     "title": "DNS Credentials",
@@ -556,10 +583,15 @@
       "index": "Remote backends reached through the VPN."
     },
     "auth": {
-      "index": "How people sign in, and the emergency access."
+      "methods": "The sign-in methods the server offers, and where they are set.",
+      "sso": "Single sign-on through Keycloak: test it, and the setup guide.",
+      "emergency": "The rescue account, enabled on the server when access is lost.",
+      "roles": "What each role may do; a role is given on a user's page."
     },
     "monitoring": {
-      "index": "Health checks, metrics and external probes."
+      "health": "The services' default health-check frequency.",
+      "metrics": "Let Prometheus discover the Traefik instances.",
+      "external": "World latency measured by Globalping (third-party service, off by default)."
     },
     "data": {
       "importExport": "Export or re-import the configuration.",
@@ -567,5 +599,10 @@
       "backups": "Scheduled backups and log retention."
     }
   },
-  "unsaved": "Unsaved changes"
+  "unsaved": "Unsaved changes",
+  "adminOnly": "Administrators only.",
+  "monitoringCerts": {
+    "text": "The certificates surveillance (sweep, backend probe) is set in",
+    "link": "TLS / SSL"
+  }
 }

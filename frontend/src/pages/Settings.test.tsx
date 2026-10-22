@@ -24,6 +24,9 @@ vi.mock('./settings/TraefikImageSection', () => stub('traefik-image'));
 vi.mock('./settings/PrometheusSdSection', () => stub('prometheus'));
 vi.mock('./settings/KeycloakSection', () => stub('keycloak'));
 vi.mock('./settings/GlobalpingSection', () => stub('globalping'));
+vi.mock('./settings/MaintenanceGroupSection', () => ({ default: ({ group, extra }: { group: string; extra?: React.ReactNode }) => <div data-testid={`maintenance-${group}`}>{extra}</div> }));
+vi.mock('./settings/access/AccessMethodsSection', () => stub('access-methods'));
+vi.mock('./settings/access/RolesSection', () => stub('access-roles'));
 vi.mock('./settings/ImportExportSection', () => stub('import-export'));
 vi.mock('./settings/SnapshotsSection', () => stub('snapshots'));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
@@ -101,12 +104,21 @@ describe('Settings composition — one short view per sub-section', () => {
   });
 
   it.each([
-    ['auth', ['keycloak', 'maintenance-emergency', 'access-users-link']],
-    ['monitoring', ['prometheus', 'globalping', 'maintenance-health']],
-  ])('short section %s stays one view with its historical content', (section, ids) => {
-    renderAt(`/settings/${section}`);
-    present(...ids);
-    if (section === 'auth') expect(screen.getByTestId('access-users-link').querySelector('a')).toHaveAttribute('href', '/users');
+    ['auth/methods', 'access-methods'], ['auth/sso', 'keycloak'], ['auth/emergency', 'maintenance-emergency'], ['auth/roles', 'access-roles'],
+    ['monitoring/health', 'maintenance-health'], ['monitoring/metrics', 'prometheus'], ['monitoring/external', 'globalping'],
+  ])('settings socle lot 3 — Access and Monitoring split in short views: %s shows %s alone', (path, id) => {
+    renderAt(`/settings/${path}`);
+    expect(screen.getByTestId(id)).toBeInTheDocument();
+    for (const other of ['access-methods', 'keycloak', 'maintenance-emergency', 'access-roles', 'maintenance-health', 'prometheus', 'globalping'].filter((o) => o !== id)) expect(screen.queryByTestId(other)).toBeNull();
+  });
+
+  it('settings socle lot 3 — entering Access opens Sign-in methods, Monitoring opens Health checks (the core setting) — certificates monitoring only POINTED at (it stays in TLS)', () => {
+    const a = renderAt('/settings/monitoring');
+    expect(screen.getByTestId('maintenance-health')).toBeInTheDocument();
+    expect(screen.getByTestId('monitoring-certs-link').querySelector('a')).toHaveAttribute('href', '/certificates?view=settings&sub=monitoring');
+    a.unmount();
+    renderAt('/settings/auth');
+    expect(screen.getByTestId('access-methods')).toBeInTheDocument();
   });
 
   it('gating per sub-section: Consumers (delegation) and HA (masterHa) only with their Pro module', async () => {

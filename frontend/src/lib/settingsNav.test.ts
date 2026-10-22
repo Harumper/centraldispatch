@@ -29,7 +29,8 @@ describe('settings sections', () => {
     expect(visibleSubsections('system', { masterHa: true }).map((s) => s.key)).toContain('ha');
     expect(visibleSubsections('certificates', {}).map((s) => s.key)).toEqual(['emission', 'engine', 'master-tls', 'monitoring']);
     expect(visibleSubsections('certificates', { delegation: true }).map((s) => s.key)).toContain('consumers');
-    expect(visibleSubsections('monitoring', {})).toEqual([]);
+    expect(visibleSubsections('monitoring', {}).map((s) => s.key)).toEqual(['health', 'metrics', 'external']); // settings socle lot 3: the core setting first
+    expect(visibleSubsections('auth', {}).map((s) => s.key)).toEqual(['methods', 'sso', 'emergency', 'roles']);
     for (const s of SETTINGS_SECTIONS) expect(s.subsections?.[0]?.feature).toBeUndefined();
   });
   it('lot 3 anchors map to their sub-section (Certificates only)', () => {

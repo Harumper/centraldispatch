@@ -41,6 +41,17 @@
       "importExport": "Import / export",
       "snapshots": "Snapshots",
       "backups": "Sauvegardes et journaux"
+    },
+    "auth": {
+      "methods": "Méthodes de connexion",
+      "sso": "SSO Keycloak",
+      "emergency": "Accès d'urgence",
+      "roles": "Rôles"
+    },
+    "monitoring": {
+      "health": "Contrôles de santé",
+      "metrics": "Métriques (Prometheus)",
+      "external": "Sondes externes (Globalping)"
     }
   },
   "certSections": {
@@ -284,7 +295,8 @@
       "envTitle": "Dans le .env du serveur",
       "envSecretPlaceholder": "<collez le secret depuis l'onglet Credentials du client>",
       "envRestart": "Redémarrez l'API après modification du .env (les variables sont lues au démarrage) ; puis testez ci-dessus."
-    }
+    },
+    "guideToggle": "Guide de mise en place"
   },
   "globalping": {
     "title": "Latence mondiale — Globalping",
@@ -416,12 +428,14 @@
     "emergency": {
       "title": "Accès d'urgence",
       "duration": "Durée de l'accès d'urgence (minutes)",
-      "durationHint": "Durée pendant laquelle le compte d'urgence reste actif après l'exécution de « enable-emergency » sur le serveur."
+      "durationHint": "Durée pendant laquelle le compte d'urgence reste actif après l'exécution de « enable-emergency » sur le serveur.",
+      "help": "Un compte de secours s'active sur le serveur (« enable-emergency ») ; seule sa durée se règle ici."
     },
     "health": {
       "title": "Contrôles de santé",
       "interval": "Intervalle global des contrôles de santé (s)",
-      "intervalHint": "Intervalle par défaut pour les services sans intervalle propre."
+      "intervalHint": "Intervalle par défaut pour les services sans intervalle propre.",
+      "help": "S'applique aux services qui n'ont pas leur propre intervalle."
     },
     "saved": "Réglages enregistrés",
     "saveFailed": "Échec de l'enregistrement",
@@ -524,7 +538,20 @@
   },
   "access": {
     "usersHint": "Les comptes, leurs rôles et leurs accès se gèrent dans la page",
-    "usersLink": "Utilisateurs"
+    "usersLink": "Utilisateurs",
+    "methods": {
+      "title": "Méthodes de connexion",
+      "help": "Elles se règlent dans le fichier .env du serveur ; l'application ne le modifie jamais.",
+      "local": "Mot de passe local",
+      "on": "Activé",
+      "off": "Désactivé",
+      "delegation": "les périmètres délégués se règlent depuis la fiche de chaque utilisateur (Pro)."
+    },
+    "roles": {
+      "title": "Rôles",
+      "help": "En lecture : les rôles connus du serveur.",
+      "loadFailed": "Impossible de lire les rôles."
+    }
   },
   "dnsCredentials": {
     "title": "Identifiants DNS",
@@ -556,10 +583,15 @@
       "index": "Les backends distants joints par le VPN."
     },
     "auth": {
-      "index": "Comment on se connecte, et l'accès de secours."
+      "methods": "Les façons de se connecter que le serveur propose, et où elles se règlent.",
+      "sso": "L'authentification unique par Keycloak : tester, et le guide de mise en place.",
+      "emergency": "Le compte de secours, activé sur le serveur en cas de perte d'accès.",
+      "roles": "Ce que chaque rôle peut faire ; un rôle s'attribue sur la fiche d'un utilisateur."
     },
     "monitoring": {
-      "index": "Les contrôles de santé, les métriques et les sondes externes."
+      "health": "La fréquence par défaut des contrôles de santé des services.",
+      "metrics": "Faire découvrir les instances Traefik par Prometheus.",
+      "external": "La latence mondiale mesurée par Globalping (service tiers, désactivé par défaut)."
     },
     "data": {
       "importExport": "Exporter ou réimporter la configuration.",
@@ -567,5 +599,10 @@
       "backups": "Les sauvegardes planifiées et la rétention des journaux."
     }
   },
-  "unsaved": "Modifications non enregistrées"
+  "unsaved": "Modifications non enregistrées",
+  "adminOnly": "Réservé aux administrateurs.",
+  "monitoringCerts": {
+    "text": "La surveillance des certificats (balayage, sonde des backends) se règle dans",
+    "link": "TLS / SSL"
+  }
 }

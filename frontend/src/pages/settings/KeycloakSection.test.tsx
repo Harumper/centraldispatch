@@ -41,10 +41,10 @@ beforeEach(() => {
 });
 
 describe('KeycloakSection', () => {
-  it('admins only: a non-admin renders nothing and loads nothing', () => {
+  it('admins only: a non-admin gets « administrators only » (never a blank view) and loads nothing', () => {
     useAuthStore.setState({ user: { id: 'u2', email: 'o@b.c', role: 'OPERATOR' } } as never);
-    const { container } = renderSection();
-    expect(container.firstChild).toBeNull();
+    renderSection();
+    expect(screen.getByTestId('keycloak-admin-only')).toHaveTextContent('settings:adminOnly');
     expect(api.keycloakAdminApi.config).not.toHaveBeenCalled();
   });
   it('opens with the status badge and the guide, WITHOUT calling the diagnostic', async () => {

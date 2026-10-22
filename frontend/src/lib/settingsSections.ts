@@ -42,8 +42,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   ] },
   { key: 'dns', icon: GlobeAltIcon, group: 'app', subsections: [{ key: 'server', i18n: 'server' }, { key: 'local-zones', i18n: 'localZones' }] },
   { key: 'vpn', icon: LockClosedIcon, group: 'app', feature: 'vpn' },
-  { key: 'auth', icon: KeyIcon, group: 'app' },
-  { key: 'monitoring', icon: SignalIcon, group: 'app' },
+  // Settings socle (lot 3): Access and Monitoring split in short views — the core setting first
+  { key: 'auth', icon: KeyIcon, group: 'app', subsections: [
+    { key: 'methods', i18n: 'methods' }, { key: 'sso', i18n: 'sso' }, { key: 'emergency', i18n: 'emergency' }, { key: 'roles', i18n: 'roles' },
+  ] },
+  { key: 'monitoring', icon: SignalIcon, group: 'app', subsections: [
+    { key: 'health', i18n: 'health' }, { key: 'metrics', i18n: 'metrics' }, { key: 'external', i18n: 'external' },
+  ] },
   { key: 'data', icon: CircleStackIcon, group: 'app', subsections: [
     { key: 'import-export', i18n: 'importExport' }, { key: 'snapshots', i18n: 'snapshots' }, { key: 'backups', i18n: 'backups' },
   ] },

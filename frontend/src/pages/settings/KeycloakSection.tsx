@@ -2,16 +2,18 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon, KeyIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useAuthStore } from '../../stores/authStore';
 import { authApi } from '../../services/api';
 import { keycloakAdminApi, type KeycloakCheck } from '../../services/keycloakAdmin';
 import KeycloakGuide from './KeycloakGuide';
+import SettingsSection from '../../components/settings/SettingsSection';
+import { BTN_PRIMARY } from '../../lib/ui';
 
 const STATUS_STYLE = {
-  ok: { Icon: CheckCircleIcon, cls: 'text-emerald-400' },
-  warning: { Icon: ExclamationTriangleIcon, cls: 'text-amber-400' },
-  fail: { Icon: XCircleIcon, cls: 'text-red-400' },
+  ok: { Icon: CheckCircleIcon, cls: 'text-success' },
+  warning: { Icon: ExclamationTriangleIcon, cls: 'text-warning' },
+  fail: { Icon: XCircleIcon, cls: 'text-danger' },
 } as const;
 
 function CheckRow({ check }: { check: KeycloakCheck }) {
@@ -34,6 +36,7 @@ function CheckRow({ check }: { check: KeycloakCheck }) {
  * ON-DEMAND diagnostic (K2 — nothing calls Keycloak when the page opens), and the prefilled
  * guide. When Keycloak is off, the same guide is the "add SSO later" path: fill .env,
  * restart, then test here — the app never edits .env.
+ * Settings socle: its own view (Access › SSO), a SettingsSection; the guide folds once Keycloak is usable.
  */
 export default function KeycloakSection() {
   const { t } = useTranslation(['settings']);
@@ -45,38 +48,36 @@ export default function KeycloakSection() {
     mutationFn: keycloakAdminApi.diagnose,
     onError: () => toast.error(t('settings:keycloak.testFailed')),
   });
-  if (!isAdmin || !config.data) return null;
+  if (!isAdmin) return <SettingsSection title={t('settings:keycloak.title')} testId="keycloak-admin-only"><p className="text-sm text-content-muted">{t('settings:adminOnly')}</p></SettingsSection>;
+  if (!config.data) return <p className="text-sm text-content-muted">{t('common:loading')}</p>;
 
   const enabled = config.data.enabled;
   const usable = providers.data?.keycloak === true;
   const badge = !enabled
     ? { text: t('settings:keycloak.status.disabled'), cls: 'badge-neutral' }
     : usable
-      ? { text: t('settings:keycloak.status.usable'), cls: 'bg-emerald-500/20 text-emerald-300' }
+      ? { text: t('settings:keycloak.status.usable'), cls: 'badge-success' }
       : { text: t('settings:keycloak.status.unavailable'), cls: 'badge-warning' };
 
   return (
-    <div>
-      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
-        <KeyIcon className="h-4 w-4" /> {t('settings:keycloak.title')}
-        <span className={`text-xs px-2 py-0.5 rounded normal-case tracking-normal ${badge.cls}`} data-testid="keycloak-status">{badge.text}</span>
-      </h3>
-      <div className="space-y-5">
-        <p className="text-xs text-content-muted">{t(enabled ? 'settings:keycloak.introEnabled' : 'settings:keycloak.introDisabled')}</p>
-        <div>
-          <button type="button" onClick={() => diagnose.mutate()} disabled={diagnose.isPending}
-            className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white text-sm flex items-center gap-2 disabled:opacity-50">
-            <ArrowPathIcon className={`h-4 w-4 ${diagnose.isPending ? 'animate-spin' : ''}`} />
-            {diagnose.isPending ? t('settings:keycloak.testing') : t('settings:keycloak.test')}
-          </button>
-          {diagnose.data && (
-            <ul className="mt-3 divide-y divide-border rounded-lg border border-border px-4" data-testid="keycloak-results">
-              {diagnose.data.checks.map((c) => <CheckRow key={c.id} check={c} />)}
-            </ul>
-          )}
-        </div>
-        <KeycloakGuide config={config.data} />
+    <SettingsSection title={t('settings:keycloak.title')} help={t(enabled ? 'settings:keycloak.introEnabled' : 'settings:keycloak.introDisabled')} testId="keycloak"
+      actions={<span className={`text-xs px-2 py-0.5 rounded ${badge.cls}`} data-testid="keycloak-status">{badge.text}</span>}>
+      <div>
+        <button type="button" onClick={() => diagnose.mutate()} disabled={diagnose.isPending} className={`${BTN_PRIMARY} text-sm inline-flex items-center gap-2`}>
+          <ArrowPathIcon className={`h-4 w-4 ${diagnose.isPending ? 'animate-spin' : ''}`} />
+          {diagnose.isPending ? t('settings:keycloak.testing') : t('settings:keycloak.test')}
+        </button>
+        {diagnose.data && (
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border px-4" data-testid="keycloak-results">
+            {diagnose.data.checks.map((c) => <CheckRow key={c.id} check={c} />)}
+          </ul>
+        )}
       </div>
-    </div>
+      {/* The setup guide: open while Keycloak is not usable, folded once it is */}
+      <details open={!usable} className="rounded-lg border border-border" data-testid="keycloak-guide-fold">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-content-secondary hover:text-content-primary">{t('settings:keycloak.guideToggle')}</summary>
+        <div className="px-4 pb-4"><KeycloakGuide config={config.data} /></div>
+      </details>
+    </SettingsSection>
   );
 }

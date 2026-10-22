@@ -43,14 +43,14 @@ const landsOn = (path: string, section: string, sub = '-') => {
 const tls = (sub: string) => tlsSettingsPath(sub);
 
 const LINKS: { from: string; link: string; to: string; section: string; sub?: string; ee?: boolean }[] = [
-  { from: './canvas/InternetPopover.tsx', link: '/settings?tab=monitoring', to: '/settings/monitoring', section: 'monitoring' },
+  { from: './canvas/InternetPopover.tsx', link: '/settings?tab=monitoring', to: '/settings/monitoring/health', section: 'monitoring', sub: 'health' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=dns', to: '/settings/dns/server', section: 'dns', sub: 'server' },
   { from: './setup/StepDone.tsx', link: '/settings?tab=data', to: '/settings/data/import-export', section: 'data', sub: 'import-export' },
   { from: '../ee/vpn/RemoteBackendWizard.tsx', link: '/settings?tab=vpn', to: '/settings/vpn', section: 'vpn', ee: true },
   { from: './containers/InstanceAcmeCard.tsx', link: '"/settings/certificates/emission"', to: tls('emission'), section: 'certificates', sub: 'emission' }, // T4
   { from: './domains/wizard/StepChallenge.tsx', link: '"/settings"', to: '/settings/system/overview', section: 'system', sub: 'overview' },
   { from: '../components/Layout.tsx', link: "'/settings'", to: '/settings/system/overview', section: 'system', sub: 'overview' },
-  { from: './Users.tsx', link: '"/settings/auth"', to: '/settings/auth', section: 'auth' },
+  { from: './Users.tsx', link: '"/settings/auth"', to: '/settings/auth/methods', section: 'auth', sub: 'methods' },
 ];
 
 describe('settings deep links', () => {
@@ -110,7 +110,7 @@ describe('settings deep links', () => {
     ['/settings/containers', '/settings/system/updates', 'system', 'updates'],
     ['/settings?tab=advanced', tls('master-tls'), 'certificates', 'master-tls'],
     ['/settings/advanced', tls('master-tls'), 'certificates', 'master-tls'],
-    ['/settings?tab=auth', '/settings/auth', 'auth', '-'],
+    ['/settings?tab=auth', '/settings/auth/methods', 'auth', 'methods'],
   ])('lot 4 — the former %s lands on %s', (from, to, section, sub) => {
     follow(from);
     landsOn(to, section, sub);
@@ -156,7 +156,7 @@ describe('settings deep links', () => {
     ['/settings/nope', '/settings/system/overview', 'system', 'overview'],
     ['/settings', '/settings/system/overview', 'system', 'overview'],
     ['/settings/dns/nope', '/settings/dns/server', 'dns', 'server'],
-    ['/settings/monitoring/whatever', '/settings/monitoring', 'monitoring', '-'],
+    ['/settings/monitoring/whatever', '/settings/monitoring/health', 'monitoring', 'health'],
   ])('%s falls back to %s', (from, to, section, sub) => {
     follow(from);
     landsOn(to, section, sub);

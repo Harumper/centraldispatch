@@ -3,15 +3,17 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useTranslation, Trans } from 'react-i18next';
-import { SignalIcon } from '@heroicons/react/24/outline';
 import { settingsApi, traefikApi } from '../../services/api';
 import type { AppSettings, TraefikInstance } from '../../types/models';
 import CopyButton from '../../components/CopyButton';
+import SettingsSection from '../../components/settings/SettingsSection';
+import FormGrid, { FormRow } from '../../components/settings/FormGrid';
+import SaveBar from '../../components/settings/SaveBar';
+import { INPUT_CLASS_FORM } from '../../lib/ui';
 
 // The API is only reachable through the UI's origin (nginx proxies /prometheus-sd and
 // /metrics), so Prometheus scrapes the UI port, not a separate API port.
 const uiPort = (): string => (window.location.port ? `:${window.location.port}` : '');
-const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
 
 export default function PrometheusSdSection() {
   const { t } = useTranslation(['settings', 'common']);
@@ -30,6 +32,8 @@ export default function PrometheusSdSection() {
   useEffect(() => {
     if (appSettings) setHost(appSettings.metricsScrapeHost || '');
   }, [appSettings]);
+  // Settings socle: the save is tied to the field — unsaved while it differs from what is stored
+  const dirty = !!appSettings && host.trim() !== (appSettings.metricsScrapeHost || '');
 
   const save = useMutation({
     mutationFn: () => settingsApi.updateSettings({ metricsScrapeHost: host.trim() || null }),
@@ -61,47 +65,24 @@ export default function PrometheusSdSection() {
       credentials: "<METRICS_TOKEN>"`;
 
   return (
-    <div>
-      <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
-        <SignalIcon className="h-4 w-4" /> {t('settings:prometheusSd.title')}
-      </h3>
-      <div className="bg-surface-secondary border border-border rounded-xl p-5 space-y-4">
-        <p className="text-xs text-content-muted">
-          <Trans i18nKey="settings:prometheusSd.description" values={{ count: discovered }}
-            components={{ code: <code className="text-content-secondary" />, strong: <strong /> }} />
-        </p>
-
-        <div className="flex gap-2 items-end">
-          <div className="flex-1">
-            <label className="block text-xs text-content-secondary mb-1">
-              {t('settings:prometheusSd.hostLabel')}
-            </label>
-            <input
-              type="text" value={host} onChange={(e) => setHost(e.target.value)}
-              placeholder="10.0.20.10" className={inputClass}
-            />
-          </div>
-          <button
-            type="button" onClick={() => save.mutate()} disabled={save.isPending}
-            className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white whitespace-nowrap"
-          >
-            {save.isPending ? t('common:saving') : t('common:save')}
-          </button>
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="block text-xs text-content-secondary">{t('settings:prometheusSd.blockLabel')}</label>
-            <CopyButton text={snippet} label={t('settings:prometheusSd.copy')} successMessage={t('settings:prometheusSd.copied')} />
-          </div>
-          <pre className="bg-surface-tertiary border border-border rounded-lg p-3 text-xs text-content-secondary overflow-x-auto whitespace-pre">{snippet}</pre>
-          <p className="text-xs text-content-muted mt-1">
-            {/* The placeholder carries angle brackets: escape it for the Trans HTML parser, then unescape for display. */}
+    <SettingsSection title={t('settings:prometheusSd.title')} testId="prometheus"
+      help={<Trans i18nKey="settings:prometheusSd.description" values={{ count: discovered }}
+        components={{ code: <code className="text-content-primary" />, strong: <strong /> }} />}>
+      <FormGrid>
+        <FormRow id="prometheus-host" label={t('settings:prometheusSd.hostLabel')}>
+          <input id="prometheus-host" type="text" value={host} onChange={(e) => setHost(e.target.value)} placeholder="10.0.20.10" className={`${INPUT_CLASS_FORM} font-mono max-w-sm`} />
+        </FormRow>
+        <FormRow id="prometheus-block" label={t('settings:prometheusSd.blockLabel')}
+          hint={/* The placeholder carries angle brackets: escape it for the Trans HTML parser, then unescape for display. */
             <Trans i18nKey="settings:prometheusSd.afterAdd" values={{ token: '<METRICS_TOKEN>' }}
-              tOptions={{ interpolation: { escapeValue: true } }} shouldUnescape components={{ code: <code /> }} />
-          </p>
-        </div>
-      </div>
-    </div>
+              tOptions={{ interpolation: { escapeValue: true } }} shouldUnescape components={{ code: <code /> }} />}>
+          <div className="relative">
+            <pre id="prometheus-block" className="bg-surface-tertiary border border-border rounded-lg p-3 pr-12 text-xs text-content-secondary overflow-x-auto whitespace-pre">{snippet}</pre>
+            <div className="absolute top-1 right-1"><CopyButton text={snippet} label={t('settings:prometheusSd.copy')} successMessage={t('settings:prometheusSd.copied')} /></div>
+          </div>
+        </FormRow>
+      </FormGrid>
+      <SaveBar dirty={dirty} pending={save.isPending} onSave={() => save.mutate()} onReset={() => setHost(appSettings?.metricsScrapeHost || '')} />
+    </SettingsSection>
   );
 }
