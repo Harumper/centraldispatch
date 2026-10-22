@@ -16,6 +16,22 @@ interface ConfigPreviewModalProps {
   inline?: boolean;
 }
 
+/**
+ * One configuration file: its name as a header, its content in a viewer of BOUNDED height (relative units) that
+ * scrolls inside — several files stay scannable instead of one endless page.
+ */
+function ConfigFile({ name, hint, content }: { name: string; hint: string; content: string }) {
+  return (
+    <section className="rounded-lg border border-border overflow-hidden" data-testid={`config-file-${name}`}>
+      <header className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2 bg-surface-tertiary border-b border-border">
+        <h3 className="font-mono text-sm font-medium text-content-primary">{name}</h3>
+        <span className="text-xs text-content-muted">{hint}</span>
+      </header>
+      <pre className="max-h-[clamp(16rem,55vh,40rem)] overflow-auto bg-surface-primary p-4 text-sm text-content-secondary font-mono" data-testid={`config-file-${name}-body`}>{content}</pre>
+    </section>
+  );
+}
+
 export default function ConfigPreviewModal({
   instance,
   configPreview,
@@ -34,25 +50,15 @@ export default function ConfigPreviewModal({
           </button>
         </div>
       )}
-      <div className={inline ? 'flex-1 min-h-0 overflow-y-auto' : 'p-6'} data-testid={inline ? 'config-preview-viewer' : undefined}>
+      <div className={inline ? '' : 'p-6'} data-testid={inline ? 'config-preview-viewer' : undefined}>
         {configLoading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500" />
           </div>
         ) : configPreview ? (
           <div className="space-y-6">
-            <div>
-              <h3 className="text-sm font-medium text-content-secondary mb-2">traefik.yml</h3>
-              <pre className="bg-surface-primary rounded-lg p-4 overflow-x-auto text-sm text-content-secondary font-mono">
-                {configPreview.staticConfig}
-              </pre>
-            </div>
-            <div>
-              <h3 className="text-sm font-medium text-content-secondary mb-2">dynamic.yml</h3>
-              <pre className="bg-surface-primary rounded-lg p-4 overflow-x-auto text-sm text-content-secondary font-mono">
-                {configPreview.dynamicConfig}
-              </pre>
-            </div>
+            <ConfigFile name="traefik.yml" hint={t('containers:detail.staticConfigHint')} content={configPreview.staticConfig} />
+            <ConfigFile name="dynamic.yml" hint={t('containers:detail.dynamicConfigHint')} content={configPreview.dynamicConfig} />
           </div>
         ) : (
           <p className="text-center text-content-secondary">{t('containers:detail.configLoadFailed')}</p>

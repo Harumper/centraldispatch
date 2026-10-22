@@ -249,7 +249,9 @@
     "updateStartFailed": "Failed to start update",
     "recreateStartFailed": "Failed to start recreate",
     "clickToLoadPreview": "Click tab to load config preview",
-    "configTitle": "Config — {{name}}"
+    "configTitle": "Config — {{name}}",
+    "staticConfigHint": "Static configuration, read at start-up",
+    "dynamicConfigHint": "Dynamic configuration, hot-reloaded"
   },
   "entryPoints": {
     "titleFor": "Entry Points — {{name}}",

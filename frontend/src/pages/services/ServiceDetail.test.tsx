@@ -53,7 +53,7 @@ describe('ServiceDetail layout contract', () => {
     expect(badge('ONLINE')).toHaveClass('badge-success');
     expect(badge('production')).toHaveClass('badge-danger');
     expect(screen.getByRole('button', { name: /services:healthCheck/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['services:tabs.general', 'services:tabs.backends', 'services:tabs.routes']); // lot A: archive in the bottom danger zone
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['services:tabs.general', 'services:tabs.backends', 'services:tabs.routes', 'common:dangerZone']); // the archive: its own LAST tab
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     const backBtn = screen.getByRole('button', { name: /common:back/ });
     expect(backBtn.textContent!.trim()).toBe('common:back'); // "Back" alone, no "Services" suffix
@@ -69,11 +69,13 @@ describe('ServiceDetail layout contract', () => {
     expect(screen.getByRole('tab', { name: 'services:tabs.general' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('archive from the bottom danger zone (no « Advanced » tab): confirm → DELETE → back to the list; health check calls the API', async () => {
+  it('archive from its dedicated « Danger zone » tab: confirm → DELETE → back to the list; health check calls the API', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'nas' });
     await userEvent.click(screen.getByRole('button', { name: /services:healthCheck/ }));
     await waitFor(() => expect(state.checkHealth).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /services:archive$/ })).toBeNull(); // not on another tab
+    await userEvent.click(screen.getByRole('tab', { name: 'common:dangerZone' }));
     await userEvent.click(screen.getByRole('button', { name: /services:archive$/ }));
     const dialog = await screen.findByRole('dialog');
     const dialogButtons = dialog.querySelectorAll('button');

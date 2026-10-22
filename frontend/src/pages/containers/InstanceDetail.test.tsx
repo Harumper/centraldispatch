@@ -57,7 +57,8 @@ describe('InstanceDetail layout contract', () => {
     expect(badge('DISPATCHER')).toHaveClass('bg-blue-500/20');
     expect(badge('RUNNING')).toHaveClass('badge-success');
     for (const name of ['containers:stop', 'containers:deploy', 'containers:update', 'containers:actions.autoUpdateOff']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview']); // lot A: deletion in the bottom danger zone
+    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview', 'common:dangerZone']); // the deletion: its own LAST tab
+    expect(screen.queryByTestId('danger-zone')).toBeNull(); // never on another tab
     expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
   });
@@ -70,7 +71,7 @@ describe('InstanceDetail layout contract', () => {
     expect(container.querySelector('.p-3.rounded-xl.bg-surface-tertiary')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'containers:start' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'containers:stop' })).toBeNull();
-    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advancedYaml']);
+    expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.logs', 'containers:tabs.configPreview', 'containers:tabs.advancedYaml', 'common:dangerZone']);
   });
 
   it('Lot 3: `?tab=entrypoints` opens that tab (canvas deep link)', async () => {
@@ -114,10 +115,11 @@ describe('InstanceDetail layout contract', () => {
     await waitFor(() => expect(screen.queryByTestId('static-drift')).toBeNull());
   });
 
-  it('lot A — delete from the bottom danger zone (no tab): leaves for the list ONLY once the API confirmed; a refusal keeps the page', async () => {
+  it('delete from its dedicated « Danger zone » tab: leaves for the list ONLY once the API confirmed; a refusal keeps the page', async () => {
     state.deleteInstance.mockRejectedValueOnce({ response: { status: 409, data: { error: 'still used' } } });
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
+    await userEvent.click(screen.getByRole('tab', { name: 'common:dangerZone' }));
     const zone = screen.getByTestId('danger-zone');
     const confirmIt = async () => { await userEvent.click(within(zone).getByTestId('danger-zone-action')); const d = await screen.findByRole('dialog'); const b = d.querySelectorAll('button'); await userEvent.click(b[b.length - 1]); };
     await confirmIt();
@@ -132,10 +134,11 @@ describe('InstanceDetail layout contract', () => {
     state.instance = { ...base, domains: [{ id: 'd1', name: 'a.example.net' }] };
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'beta' });
+    await userEvent.click(screen.getByRole('tab', { name: 'common:dangerZone' }));
     expect(screen.getByTestId('danger-zone-action')).toBeDisabled();
   });
 
-  it('lot F — Logs and Config preview fill the window; the configuration form keeps its natural height', async () => {
+  it('the log viewer fills the window; the config preview bounds EACH file (relative max height, scroll inside); the form keeps its natural height', async () => {
     const a = renderPage('/containers/i1?tab=logs');
     await screen.findByTestId('logs-viewer');
     expect(a.container.firstElementChild).toHaveClass('h-full', 'flex', 'flex-col');
@@ -143,7 +146,8 @@ describe('InstanceDetail layout contract', () => {
     a.unmount();
     const p = renderPage('/containers/i1?tab=preview');
     await screen.findByRole('heading', { level: 1, name: 'beta' });
-    expect(p.container.firstElementChild).toHaveClass('h-full');
+    expect(p.container.firstElementChild).not.toHaveClass('h-full');
+    expect(screen.queryByTestId('danger-zone')).toBeNull();
     p.unmount();
     const b = renderPage('/containers/i1?tab=config');
     await screen.findByRole('heading', { level: 1, name: 'beta' });

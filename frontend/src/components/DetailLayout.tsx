@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 
 export interface DetailTab {
   key: string;
@@ -36,7 +36,10 @@ export interface DetailLayoutProps {
   tabs?: { items: DetailTab[]; active: string; onChange: (key: string) => void };
   /** Full height: the content fills the window down to its bottom (viewer panels — logs, previews); forms keep their natural height. */
   fill?: boolean;
-  /** Bottom of the page, under the tabbed content, whatever the tab — the ONE place deletion lives (a <DangerZone>). */
+  /**
+   * The ONE place deletion lives (a <DangerZone>). With tabs: its own LAST tab « Danger zone » (DANGER_TAB), the same on
+   * every tabbed detail page — never shown on the other tabs. Without tabs (the user page): at the bottom of its view.
+   */
   dangerZone?: ReactNode;
   /** true (default): children inside the content card; false: the page owns its cards. */
   card?: boolean;
@@ -46,6 +49,9 @@ export interface DetailLayoutProps {
   notFound?: { label: string };
   children?: ReactNode;
 }
+
+/** The key of the dedicated danger-zone tab DetailLayout appends (the page's `tabs.onChange` receives it). */
+export const DANGER_TAB = 'danger';
 
 const MAX_WIDTH = { '3xl': 'max-w-3xl', '5xl': 'max-w-5xl', '6xl': 'max-w-6xl', '7xl': 'max-w-7xl' } as const;
 /** Responsive page padding shared by every page container (C1). */
@@ -59,6 +65,7 @@ export const PAGE_PADDING = 'p-4 sm:p-8';
  */
 export default function DetailLayout({ back, icon, title, subtitle, badges, actions, belowHeader, links, tabs, fill, dangerZone, card = true, maxWidth = '7xl', loading, notFound, children }: DetailLayoutProps) {
   const { t } = useTranslation('common');
+  const onDangerTab = !!dangerZone && !!tabs && tabs.active === DANGER_TAB;
   if (loading) {
     return (
       <div className={`${PAGE_PADDING} flex justify-center py-24`}>
@@ -114,7 +121,7 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
 
       {tabs && (
         <div className="flex gap-2 mb-8 pb-4 border-b border-border/50 overflow-x-auto shrink-0" role="tablist">
-          {tabs.items.map(({ key, label, icon: Icon }) => (
+          {[...tabs.items, ...(dangerZone ? [{ key: DANGER_TAB, label: t('common:dangerZone'), icon: ExclamationTriangleIcon }] : [])].map(({ key, label, icon: Icon }) => (
             <button key={key} role="tab" aria-selected={tabs.active === key} onClick={() => tabs.onChange(key)}
               className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 tabs.active === key ? 'bg-primary-600 text-white' : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary'
@@ -126,11 +133,12 @@ export default function DetailLayout({ back, icon, title, subtitle, badges, acti
         </div>
       )}
 
-      {card
+      {/* On the danger tab: the zone alone (the page's own panels all answer to other tabs; its dialogs still mount) */}
+      {onDangerTab ? <>{dangerZone}{children}</> : card
         ? <div className={`bg-surface-secondary rounded-xl border border-border p-8${fill ? ' flex-1 min-h-[24rem] flex flex-col' : ''}`}>{children}</div>
         : children}
 
-      {dangerZone && <div className="mt-8 shrink-0">{dangerZone}</div>}
+      {dangerZone && !tabs && <div className="mt-8 shrink-0">{dangerZone}</div>}
     </div>
   );
 }

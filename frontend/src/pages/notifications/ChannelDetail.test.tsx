@@ -50,20 +50,21 @@ describe('ChannelDetail layout contract', () => {
     expect(badge('common:status.active')).toHaveClass('badge-success');
     expect(screen.getByRole('button', { name: /notifications:testNotification/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['notifications:tabs.general', 'notifications:tabs.configuration', 'notifications:tabs.events', 'notifications:tabs.logs']); // lot A: no « Advanced » tab — the danger zone sits at the bottom
-    expect(screen.getByTestId('danger-zone')).toBeInTheDocument();
+    expect(tabs.map(t => t.textContent)).toEqual(['notifications:tabs.general', 'notifications:tabs.configuration', 'notifications:tabs.events', 'notifications:tabs.logs', 'common:dangerZone']); // the deletion: its own LAST tab
+    expect(screen.queryByTestId('danger-zone')).toBeNull(); // never on another tab
     expect(tabs[0].className).toContain('bg-primary-600 text-white');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     expect(screen.getByRole('button', { name: /common:back/ }).textContent!.trim()).toBe('common:back');
   });
 
-  it('disabled channel shows the Disabled badge; test action calls the API; delete from the bottom danger zone → list', async () => {
+  it('disabled channel shows the Disabled badge; test action calls the API; delete from its « Danger zone » tab → list', async () => {
     api.channel = { ...api.channel, enabled: false };
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'Ops Slack' });
     expect(screen.getAllByText('common:disabled').length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole('button', { name: /notifications:testNotification/ }));
     await waitFor(() => expect(api.testChannel).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('tab', { name: 'common:dangerZone' }));
     await userEvent.click(screen.getByRole('button', { name: /common:delete/ }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(dialog.querySelectorAll('button')[dialog.querySelectorAll('button').length - 1]);

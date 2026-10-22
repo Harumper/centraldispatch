@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Pins the DetailLayout contract: the classes every migrated detail page relies on, and the tab a11y roles. */
+import '../i18n';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import DangerZone from './DangerZone';
 import userEvent from '@testing-library/user-event';
-import DetailLayout from './DetailLayout';
+import DetailLayout, { DANGER_TAB } from './DetailLayout';
 
 const Icon = ({ className }: { className?: string }) => <svg className={className} data-testid="tab-icon" />;
 const base = {
@@ -62,19 +63,30 @@ describe('DetailLayout', () => {
     for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap');
   });
 
-  it('lot A — « More / Links » zone under the header (real links), the danger zone at the bottom whatever the tab, after the content', () => {
+  it('« More / Links » zone under the header (real links), above the tabs; no links → no zone', () => {
     const { rerender } = render(<MemoryRouter><DetailLayout {...base} links={[{ label: 'master', to: '/containers/m', testId: 'link-m' }, { label: 'WAF', to: '/waf/m' }]}
-      tabs={{ items: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], active: 'a', onChange: vi.fn() }}
-      dangerZone={<DangerZone heading="Delete it" action={{ label: 'Delete', onClick: vi.fn() }} />}><p>content</p></DetailLayout></MemoryRouter>);
+      tabs={{ items: [{ key: 'a', label: 'A' }], active: 'a', onChange: vi.fn() }}><p>content</p></DetailLayout></MemoryRouter>);
     const nav = screen.getByTestId('detail-links');
     expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/containers/m', '/waf/m']);
-    expect(nav.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above the tabs
-    const zone = screen.getByTestId('danger-zone');
-    expect(screen.getByText('content').compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // under the content
-    rerender(<MemoryRouter><DetailLayout {...base} tabs={{ items: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], active: 'b', onChange: vi.fn() }}
-      dangerZone={<DangerZone heading="Delete it" action={{ label: 'Delete', onClick: vi.fn() }} />}><p>other</p></DetailLayout></MemoryRouter>);
-    expect(screen.getByTestId('danger-zone')).toBeInTheDocument(); // not tied to a tab
-    expect(screen.queryByTestId('detail-links')).toBeNull(); // no links → no zone
+    expect(nav.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(<MemoryRouter><DetailLayout {...base} tabs={{ items: [{ key: 'a', label: 'A' }], active: 'a', onChange: vi.fn() }}><p>c</p></DetailLayout></MemoryRouter>);
+    expect(screen.queryByTestId('detail-links')).toBeNull();
+  });
+
+  it('the danger zone is its OWN LAST tab « Danger zone »: never shown on another tab, alone when that tab is active; without tabs, at the bottom of the view', async () => {
+    const onChange = vi.fn();
+    const zone = <DangerZone heading="Delete it" action={{ label: 'Delete', onClick: vi.fn() }} />;
+    const { rerender } = render(<DetailLayout {...base} tabs={{ items: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], active: 'a', onChange }} dangerZone={zone}><p>content</p></DetailLayout>);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['A', 'B', 'Danger zone']);
+    expect(screen.queryByTestId('danger-zone')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Danger zone' }));
+    expect(onChange).toHaveBeenCalledWith(DANGER_TAB);
+    rerender(<DetailLayout {...base} tabs={{ items: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], active: DANGER_TAB, onChange }} dangerZone={zone}><p>content</p></DetailLayout>);
+    expect(screen.getByTestId('danger-zone')).toBeInTheDocument();
+    expect(screen.getByText('content').closest('.p-8')).toBeNull(); // no content card on that tab (the page's panels answer to their own tabs; its dialogs still mount)
+    rerender(<DetailLayout {...base} dangerZone={zone}><p>single view</p></DetailLayout>);
+    expect(screen.getByText('single view').compareDocumentPosition(screen.getByTestId('danger-zone')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the user page: at the bottom
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
   it('lot A — fill: the page takes its given height and the card the rest (flex-1, a rem floor, never px); off by default', () => {

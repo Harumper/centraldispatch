@@ -227,7 +227,7 @@ export default function InstanceDetail() {
       dangerZone={<DangerZone heading={t('containers:deleteInstance')}
         description={hasDomains ? t('containers:danger.detachDomainsFirst') : t('containers:danger.deleteDescription')}
         action={{ label: t('containers:deleteInstance'), onClick: handleDelete, disabled: hasDomains, pending: deleteMutation.isPending }} />}
-      fill={activeTab === 'logs' || activeTab === 'preview'} // viewers fill the window; the forms keep their natural height
+      fill={activeTab === 'logs'} // the log viewer fills the window; the config preview bounds each file's viewer itself (scroll inside)
       tabs={{ items: tabItems, active: activeTab, onChange: (key) => { setActiveTab(key as TabKey); if (key === 'preview') loadPreview(); } }}
     >
       {activeTab === 'config' && (

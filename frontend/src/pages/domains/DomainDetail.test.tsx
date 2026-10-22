@@ -52,7 +52,7 @@ describe('DomainDetail layout contract', () => {
     expect(screen.getByRole('button', { name: 'domains:localCheck.label: domains:localCheck.TXT_MISSING' })).toHaveClass('badge-warning');
     expect(screen.getByRole('button', { name: /domains:detail.export/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['domains:tabs.general', 'domains:tabs.certificate', 'domains:tabs.waf', 'domains:tabs.dynhost', 'domains:tabs.dns', 'domains:tabs.routes']); // lot A: the « Settings » tab held only the deletion — gone, it is the bottom danger zone
+    expect(tabs.map(t => t.textContent)).toEqual(['domains:tabs.general', 'domains:tabs.certificate', 'domains:tabs.waf', 'domains:tabs.dynhost', 'domains:tabs.dns', 'domains:tabs.routes', 'common:dangerZone']); // the deletion: its own LAST tab
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.bg-surface-secondary.rounded-xl.border.border-border.p-8')).not.toBeNull();
     await userEvent.click(tabs[4]);
@@ -73,7 +73,8 @@ describe('DomainDetail layout contract', () => {
 
   it('U2: deleting lists the cascade (routes, DNS records, DynHost) and the kept local zone before confirming', async () => {
     renderPage();
-    await screen.findAllByRole('tab'); // the deletion is in the bottom danger zone, whatever the tab
+    await screen.findAllByRole('tab');
+    await userEvent.click(screen.getByRole('tab', { name: 'common:dangerZone' })); // the deletion: its dedicated tab
     await userEvent.click(await screen.findByRole('button', { name: /domains:settings.deleteDomain/ }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('2 domains:detail.impactRoutes domains:detail.effectRoutesDeleted');

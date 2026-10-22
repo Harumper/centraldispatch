@@ -249,7 +249,9 @@
     "updateStartFailed": "Échec du lancement de la mise à jour",
     "recreateStartFailed": "Échec du lancement de la recréation",
     "clickToLoadPreview": "Cliquez sur l'onglet pour charger l'aperçu de la configuration",
-    "configTitle": "Config — {{name}}"
+    "configTitle": "Config — {{name}}",
+    "staticConfigHint": "Configuration statique, lue au démarrage",
+    "dynamicConfigHint": "Configuration dynamique, rechargée à chaud"
   },
   "entryPoints": {
     "titleFor": "Points d'entrée — {{name}}",

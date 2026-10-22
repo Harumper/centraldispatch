@@ -34,11 +34,11 @@ const renderPage = () => render(
     </Routes></MemoryRouter></ConfirmProvider>
   </QueryClientProvider>,
 );
-/** Lot A: the danger zone is at the bottom of the page, whatever the tab — nothing to open. */
-const openAdvanced = async () => { await screen.findByTestId('backend-location'); expect(screen.queryByRole('tab', { name: /Advanced/ })).toBeNull(); };
+/** The deletion lives in its dedicated LAST tab « Danger zone ». */
+const openAdvanced = async () => { await screen.findByTestId('backend-location'); await userEvent.click(screen.getByRole('tab', { name: 'Danger zone' })); };
 beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('en'); state.vpn = true; });
 
-describe('BackendDetail — one delete, in the bottom danger zone', () => {
+describe('BackendDetail — one delete, in its « Danger zone » tab', () => {
   it('remote backend with services attached: delete BLOCKED, the services listed by name, each opening its page', async () => {
     state.backend = { ...remote, services: attached };
     renderPage(); await openAdvanced();
