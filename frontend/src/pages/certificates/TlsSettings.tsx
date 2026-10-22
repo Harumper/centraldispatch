@@ -9,13 +9,13 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import CertificatesSection from '../settings/CertificatesSection';
 import { useFeatures } from '../../hooks/useFeatures';
-import { subsectionLabelKey, visibleSubsections } from '../../lib/settingsSections';
+import { subsectionLabelKey, visibleTlsSettingsViews } from '../../lib/settingsSections';
 
 export default function TlsSettings() {
   const { t } = useTranslation(['settings', 'certificates']);
   const features = useFeatures();
   const [params, setParams] = useSearchParams();
-  const subs = visibleSubsections('certificates', features);
+  const subs = visibleTlsSettingsViews(features);
   const active = subs.find((s) => s.key === params.get('sub'))?.key ?? subs[0]?.key;
   return (
     <div className="space-y-4" data-testid="tls-settings">

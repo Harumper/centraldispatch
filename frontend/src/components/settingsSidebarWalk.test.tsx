@@ -51,9 +51,9 @@ describe('settings — walked through the real sidebar and routes', () => {
         expect([where(), view()]).toEqual([`/settings/${s.key}/${sub.key}`, `${s.key}/${sub.key}`]);
       }
     }
-    // Maison TLS: Certificates is managed in the TLS home — its entry leads there (its « Settings » view)
+    // Settings socle lot 4: Certificates is an EXPLICIT entry in the settings (« managed in TLS / SSL » + a link) — no silent leave
     await user.click(screen.getByTestId('settings-nav-certificates'));
-    expect(where()).toBe('/certificates?view=settings');
-    expect(screen.getByTestId('tls-home')).toBeInTheDocument();
+    expect(where()).toBe('/settings/certificates');
+    expect(view()).toBe('certificates/-');
   });
 });

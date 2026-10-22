@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useFeatures } from '../hooks/useFeatures';
 import { SETTINGS_GROUPS, sectionLabelKey, settingsPath, subsectionLabelKey, subsectionPath, visibleSections, type SettingsSectionKey } from '../lib/settingsSections';
-import { DNS_CREDENTIALS_PATH } from '../lib/dnsCredentialsPaths';
 import { settingsReturnPath } from '../lib/settingsReturn';
 
 const LINK = 'flex items-center px-4 py-2 rounded-lg transition-colors';
@@ -26,8 +25,7 @@ export default function SettingsSidebarNav() {
   const [query, setQuery] = useState('');
   const sections = visibleSections(features, query, (k) => t(k));
   // Lot 5's DNS credentials sub-page belongs to Certificates → Emission.
-  const activeSub = (key: SettingsSectionKey, sub: string) => under(pathname, subsectionPath(key, sub))
-    || (key === 'certificates' && sub === 'emission' && under(pathname, DNS_CREDENTIALS_PATH));
+  const activeSub = (key: SettingsSectionKey, sub: string) => under(pathname, subsectionPath(key, sub));
 
   return (
     <nav className="flex-1 px-4 py-3 space-y-3 overflow-y-auto" aria-label={t('settings:nav.label')} data-testid="settings-nav">

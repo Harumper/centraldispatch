@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import GeneralTab from './GeneralTab';
-import CertificatesSection from './CertificatesSection';
+import CertificatesPointer from './CertificatesPointer';
 import ContainerUpdatesSection from './ContainerUpdatesSection';
 import ImportExportSection from './ImportExportSection';
 import SnapshotsSection from './SnapshotsSection';
@@ -37,11 +37,13 @@ const Card = ({ children }: { children: ReactNode }) => <div className="bg-surfa
 
 /** System: the application and its state (ex-General), container updates, Traefik image (ex-Containers), Master HA (Pro). */
 function SystemView({ subsection }: { subsection?: string }) {
+  const { t } = useTranslation(['settings', 'common']);
   const features = useFeatures();
   if (subsection === 'overview') return <GeneralTab />;
   if (subsection === 'updates') return <Card><ContainerUpdatesSection /></Card>;
   if (subsection === 'traefik-image') return <Card><TraefikImageSection /></Card>;
-  if (subsection === 'ha' && features.masterHa) return <Card><Suspense fallback={null}><HaStatusSection /></Suspense></Card>;
+  // settings socle: the HA view brings its own SettingsSection, and says its loading / error / inactive state itself
+  if (subsection === 'ha' && features.masterHa) return <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}><HaStatusSection /></Suspense>;
   return null;
 }
 
@@ -89,7 +91,7 @@ export default function SettingsSectionContent({ section, subsection }: { sectio
   const features = useFeatures();
   switch (section) {
     case 'system': return <SystemView subsection={subsection} />;
-    case 'certificates': return <Card><CertificatesSection subsection={subsection} /></Card>;
+    case 'certificates': return <CertificatesPointer />; // explicit entry: managed in TLS / SSL
     case 'dns': return <DnsView subsection={subsection} />;
     case 'data': return <DataSectionView subsection={subsection} />;
     case 'auth': return <AuthView subsection={subsection} />;

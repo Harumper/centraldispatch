@@ -70,34 +70,35 @@ describe('Layout — contextual settings sidebar', () => {
   });
 
   it('accordion: only the active section unfolds its sub-sections, the current one marked', () => {
-    renderAt('/settings/certificates/engine');
-    const subs = screen.getByTestId('settings-subnav-certificates');
-    expect(within(subs).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/settings/certificates/emission', '/settings/certificates/engine', '/settings/certificates/master-tls', '/settings/certificates/monitoring']);
-    expect(screen.getByTestId('settings-nav-certificates-engine')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('settings-nav-certificates')).toHaveAttribute('aria-expanded', 'true');
+    renderAt('/settings/dns/local-zones');
+    const subs = screen.getByTestId('settings-subnav-dns');
+    expect(within(subs).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/settings/dns/server', '/settings/dns/local-zones']);
+    expect(screen.getByTestId('settings-nav-dns-local-zones')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('settings-nav-dns')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('settings-nav-certificates')).not.toHaveAttribute('aria-expanded'); // settings socle: an explicit entry, nothing to unfold
     expect(screen.queryByTestId('settings-subnav-system')).toBeNull();
     expect(screen.queryByTestId('settings-subnav-monitoring')).toBeNull(); // another section stays folded (Monitoring has sub-views since the settings socle)
   });
 
   it('a click on another section unfolds it alone', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/certificates/engine');
+    renderAt('/settings/dns/server');
     await user.click(screen.getByTestId('settings-nav-system'));
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/system');
     expect(screen.getByTestId('settings-subnav-system')).toBeInTheDocument();
-    expect(screen.queryByTestId('settings-subnav-certificates')).toBeNull();
+    expect(screen.queryByTestId('settings-subnav-dns')).toBeNull();
   });
 
-  it('lot 5 sub-page (DNS credentials) keeps Certificates → Emission unfolded and marked', () => {
+  it('lot 5 sub-page (DNS credentials) keeps the Certificates entry marked (settings socle: no sub-items any more)', () => {
     renderAt('/settings/certificates/dns-credentials/k1');
-    expect(screen.getByTestId('settings-nav-certificates-emission')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('settings-nav-certificates')).toHaveAttribute('aria-current', 'page');
   });
 
   it('search on a sub-section label unfolds its section to show where it is', async () => {
     const user = userEvent.setup();
     renderAt('/settings/system/overview');
-    await user.type(screen.getByRole('searchbox'), 'masterTls');
-    expect(within(screen.getByTestId('settings-subnav-certificates')).getAllByRole('link').map((l) => l.textContent)).toEqual(['settings:subsections.certificates.masterTls']);
+    await user.type(screen.getByRole('searchbox'), 'localZones');
+    expect(within(screen.getByTestId('settings-subnav-dns')).getAllByRole('link').map((l) => l.textContent)).toEqual(['settings:subsections.dns.localZones']);
   });
 
   it('lot 2 — the user menu leads to the personal page /account; the settings no longer list Account', () => {

@@ -21,8 +21,10 @@ export default function Settings() {
   const features = useFeatures();
   if (section === undefined) return <Navigate to={legacySettingsTarget(search)} replace />;
   if (!isSettingsSection(section)) return <Navigate to={settingsTarget(section)} replace />; // lot 2: /settings/account → /account
-  // Maison TLS: Certificates is managed in the TLS home — its sub-section (or a lot 3 #cert-<key> anchor) kept.
-  if (section === 'certificates') return <Navigate to={tlsSettingsPath(subsection ?? legacyAnchorSubsection(section, hash))} replace />;
+  // Maison TLS: Certificates is managed in the TLS home. Settings socle: a bare /settings/certificates is an EXPLICIT entry
+  // (« managed in TLS / SSL » + links); its former sub-sections and lot 3 #cert-<key> anchors still lead there (no dead link).
+  const tlsSub = section === 'certificates' ? subsection ?? legacyAnchorSubsection(section, hash) : null;
+  if (tlsSub) return <Navigate to={tlsSettingsPath(tlsSub)} replace />;
 
   const all = sectionOf(section).subsections ?? [];
   if (all.length === 0 && subsection !== undefined) return <Navigate to={settingsPath(section)} replace />;

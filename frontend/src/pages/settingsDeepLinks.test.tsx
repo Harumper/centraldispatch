@@ -70,7 +70,7 @@ describe('settings deep links', () => {
       const targets = subs.length ? subs.map((x) => [subsectionPath(s.key, x.key), x.key]) : [[settingsPath(s.key), '-']];
       for (const [path, sub] of targets) {
         const r = follow(path);
-        landsOn(s.key === 'certificates' ? tls(sub) : path, s.key, sub); // Certificates → the TLS home's Settings view
+        landsOn(path, s.key, sub); // settings socle lot 4: Certificates too is an entry of its own (explicit, in the settings)
         r.unmount();
       }
     }
@@ -124,15 +124,18 @@ describe('settings deep links', () => {
     landsOn(tls(sub), 'certificates', sub);
   });
 
-  it('maison TLS — the legacy ?tab=certificates still lands on the TLS home\'s Settings view', () => {
+  it('settings socle lot 4 — the legacy ?tab=certificates lands on the explicit Certificates entry (in the settings)', () => {
     follow('/settings?tab=certificates');
-    landsOn(tlsSettingsPath(null), 'certificates', '-');
+    landsOn('/settings/certificates', 'certificates', '-');
   });
 
-  it('maison TLS — /settings/certificates (and any sub-section) leads to the TLS home; the DNS credentials pages stay', () => {
+  it('settings socle lot 4 — /settings/certificates is the explicit entry; its former sub-sections still lead to the TLS home (no dead link); the DNS credentials pages stay', () => {
     const a = follow('/settings/certificates');
-    landsOn(tlsSettingsPath(null), 'certificates', '-');
+    landsOn('/settings/certificates', 'certificates', '-');
     a.unmount();
+    const b = follow('/settings/certificates/engine');
+    landsOn(tls('engine'), 'certificates', 'engine');
+    b.unmount();
     follow('/settings/certificates/dns-credentials');
     expect(screen.getByTestId('page-list')).toBeInTheDocument();
   });

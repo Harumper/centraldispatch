@@ -604,5 +604,12 @@
   "monitoringCerts": {
     "text": "The certificates surveillance (sweep, backend probe) is set in",
     "link": "TLS / SSL"
+  },
+  "certificatesPointer": {
+    "title": "Managed in TLS / SSL",
+    "help": "Certificates (issuance, engine, the Master's TLS source, monitoring) are set on the TLS / SSL page, which gathers everything TLS.",
+    "open": "Open the TLS settings",
+    "dnsCredentials": "The DNS issuance credentials stay here:",
+    "dnsCredentialsLink": "DNS credentials"
   }
 }

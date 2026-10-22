@@ -19,12 +19,25 @@
     "line": "Hôte de secours {{name}} — {{state}}, dernière synchro : {{sync}}",
     "online": "en ligne",
     "offline": "hors ligne",
-    "revoked": "révoqué"
+    "revoked": "révoqué",
+    "facts": "hôte {{host}}, agent {{agent}}, vu {{seen}}"
   },
   "canvas": {
     "edge": "Edge HAProxy",
     "drift": "dérive",
     "standby": "hôte de secours",
     "mirror": "miroir"
+  },
+  "loading": "Lecture de l'état de la haute disponibilité…",
+  "error": "Impossible de lire l'état de la haute disponibilité (droits, module ou serveur).",
+  "retry": "Réessayer",
+  "badgeOn": "Active",
+  "badgeOff": "Inactive",
+  "since": "depuis {{date}}",
+  "prereq": {
+    "title": "Prérequis (activation en CLI : masterHa enable)",
+    "tls": "Source TLS du Master : fichiers de CentralDispatch",
+    "replicas": "Au moins 2 réplicas du Master",
+    "subnet": "Sous-réseau de l'edge défini"
   }
 }

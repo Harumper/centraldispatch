@@ -58,4 +58,34 @@ describe('HaStatusSection (lot UI-4c)', () => {
     expect(await screen.findByTestId('ha-admin-only')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Recreate the edge…' })).toBeNull();
   });
+
+  it('settings socle — never a blank page: loading said, then an error said with a retry (403 / 404 / 500)', async () => {
+    let fail!: (e: unknown) => void;
+    api.status.mockReturnValueOnce(new Promise((_, rej) => { fail = rej; }));
+    renderIt();
+    expect(screen.getByRole('status')).toHaveTextContent('high-availability');
+    fail({ response: { status: 403 } });
+    expect(await screen.findByTestId('ha-error')).toBeInTheDocument();
+    api.status.mockResolvedValue(on);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('ha-badge')).toHaveTextContent('Active');
+  });
+
+  it('settings socle — inactive is an INTENTIONAL status: the three prerequisites ticked or not, the CLI command named', async () => {
+    api.status.mockResolvedValue({ ...on, active: false, masterReplicas: 1, edgeSubnet: null, rolling: null, masters: [] });
+    renderIt();
+    expect(await screen.findByTestId('ha-badge')).toHaveTextContent('Inactive');
+    expect(screen.getByTestId('ha-prereq-tls')).toHaveAttribute('data-ok', 'true');
+    expect(screen.getByTestId('ha-prereq-replicas')).toHaveAttribute('data-ok', 'false');
+    expect(screen.getByTestId('ha-prereq-subnet')).toHaveAttribute('data-ok', 'false');
+    expect(screen.getByTestId('ha-status')).toHaveTextContent('masterHa enable');
+  });
+
+  it('settings socle — a standby host says its host, agent and last contact when known; tokens, no raw yellow', async () => {
+    api.status.mockResolvedValue({ ...on, masters: [{ ...on.masters[0], standby: [{ ...on.masters[0].standby[0], host: '10.0.0.9', agentVersion: '1.4.0', lastSeenAt: '2026-10-21T08:00:00Z' }] }] });
+    renderIt();
+    expect(await screen.findByTestId('ha-standby-facts')).toHaveTextContent('10.0.0.9');
+    expect(screen.getByTestId('ha-standby-facts')).toHaveTextContent('1.4.0');
+    expect(screen.getByTestId('ha-status').innerHTML).not.toMatch(/text-yellow|bg-yellow|text-purple/);
+  });
 });

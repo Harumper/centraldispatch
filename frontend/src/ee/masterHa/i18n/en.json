@@ -19,12 +19,25 @@
     "line": "Standby host {{name}} — {{state}}, last sync: {{sync}}",
     "online": "online",
     "offline": "offline",
-    "revoked": "revoked"
+    "revoked": "revoked",
+    "facts": "host {{host}}, agent {{agent}}, seen {{seen}}"
   },
   "canvas": {
     "edge": "HAProxy edge",
     "drift": "drift",
     "standby": "standby host",
     "mirror": "mirror"
+  },
+  "loading": "Reading the high-availability state…",
+  "error": "Could not read the high-availability state (rights, module or server).",
+  "retry": "Retry",
+  "badgeOn": "Active",
+  "badgeOff": "Inactive",
+  "since": "since {{date}}",
+  "prereq": {
+    "title": "Prerequisites (turned on from the CLI: masterHa enable)",
+    "tls": "The Master's TLS source: CentralDispatch's files",
+    "replicas": "At least 2 Master replicas",
+    "subnet": "An edge subnet set"
   }
 }

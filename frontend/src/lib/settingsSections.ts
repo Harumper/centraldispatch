@@ -36,10 +36,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     { key: 'overview', i18n: 'overview' }, { key: 'updates', i18n: 'updates' },
     { key: 'traefik-image', i18n: 'traefikImage' }, { key: 'ha', i18n: 'ha', feature: 'masterHa' },
   ] },
-  { key: 'certificates', icon: ShieldCheckIcon, group: 'app', subsections: [
-    { key: 'emission', i18n: 'emission' }, { key: 'engine', i18n: 'engine' }, { key: 'master-tls', i18n: 'masterTls' },
-    { key: 'monitoring', i18n: 'monitoring' }, { key: 'consumers', i18n: 'consumers', feature: 'delegation' },
-  ] },
+  // Settings socle (lot 4): managed in the TLS home — an explicit entry here, no sub-items (they are TLS_SETTINGS_VIEWS)
+  { key: 'certificates', icon: ShieldCheckIcon, group: 'app' },
   { key: 'dns', icon: GlobeAltIcon, group: 'app', subsections: [{ key: 'server', i18n: 'server' }, { key: 'local-zones', i18n: 'localZones' }] },
   { key: 'vpn', icon: LockClosedIcon, group: 'app', feature: 'vpn' },
   // Settings socle (lot 3): Access and Monitoring split in short views — the core setting first
@@ -52,6 +50,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { key: 'data', icon: CircleStackIcon, group: 'app', subsections: [
     { key: 'import-export', i18n: 'importExport' }, { key: 'snapshots', i18n: 'snapshots' }, { key: 'backups', i18n: 'backups' },
   ] },
+];
+
+/** The TLS home's « Settings » views (the former Settings → Certificates sub-sections), in order — the first never gated. */
+export const TLS_SETTINGS_VIEWS: readonly SettingsSubsection[] = [
+  { key: 'emission', i18n: 'emission' }, { key: 'engine', i18n: 'engine' }, { key: 'master-tls', i18n: 'masterTls' },
+  { key: 'monitoring', i18n: 'monitoring' }, { key: 'consumers', i18n: 'consumers', feature: 'delegation' },
 ];
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['app'];
@@ -75,6 +79,8 @@ const enabled = (features: SettingsFeatures, feature?: SettingsFeature) => !feat
 /** A section's sub-sections the edition carries (empty for a single-view section). */
 export const visibleSubsections = (key: SettingsSectionKey, features: SettingsFeatures): SettingsSubsection[] =>
   (sectionOf(key).subsections ?? []).filter((s) => enabled(features, s.feature));
+/** The TLS home's settings views the edition carries. */
+export const visibleTlsSettingsViews = (features: SettingsFeatures): SettingsSubsection[] => TLS_SETTINGS_VIEWS.filter((s) => enabled(features, s.feature));
 
 /**
  * Where the former tabs went (their old links keep working): lot 2 the account → `/account`; lot 4 General

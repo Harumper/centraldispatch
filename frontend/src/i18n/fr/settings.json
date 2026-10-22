@@ -604,5 +604,12 @@
   "monitoringCerts": {
     "text": "La surveillance des certificats (balayage, sonde des backends) se règle dans",
     "link": "TLS / SSL"
+  },
+  "certificatesPointer": {
+    "title": "Géré dans TLS / SSL",
+    "help": "Les certificats (émission, moteur, source TLS du Master, surveillance) se règlent dans la page TLS / SSL, qui réunit tout ce qui touche au TLS.",
+    "open": "Ouvrir les réglages TLS",
+    "dnsCredentials": "Les identifiants DNS d'émission restent ici :",
+    "dnsCredentialsLink": "Identifiants DNS"
   }
 }
