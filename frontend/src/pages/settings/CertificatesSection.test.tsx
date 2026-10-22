@@ -12,7 +12,6 @@ const { stub } = vi.hoisted(() => ({ stub: (id: string) => ({ default: () => <di
 vi.mock('./AcmeSection', () => stub('acme'));
 vi.mock('./certManager/CertManagerSection', () => stub('cert-manager'));
 vi.mock('./certManager/MasterTlsPanel', () => stub('master-tls'));
-vi.mock('./DnsCredentialsEntry', () => stub('dns-credentials-entry'));
 vi.mock('./MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 const features = vi.hoisted(() => ({ ready: true, delegation: false }));
@@ -28,10 +27,11 @@ describe('Settings → Certificates sub-sections', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
-  it('Emission = ACME + the DNS credentials entry (lot 5), nothing else', () => {
+  it('Emission = ACME only (the DNS credentials are their own sub-view now), nothing else', () => {
     render(<CertificatesSection subsection="emission" />);
     const v = screen.getByTestId('cert-emission');
-    expect([within(v).getByTestId('acme'), within(v).getByTestId('dns-credentials-entry')]).toHaveLength(2);
+    expect(within(v).getByTestId('acme')).toBeInTheDocument();
+    expect(within(v).queryByTestId('dns-credentials-entry')).toBeNull();
     expect(screen.queryByTestId('cert-manager')).toBeNull();
   });
 

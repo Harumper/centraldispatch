@@ -56,7 +56,6 @@ describe('DNS credentials — new home and redirects', () => {
     ['/src/pages/ovhCredentials/OvhGridItem.tsx', 'dnsCredentialPath(c.id)'],
     ['/src/pages/ovhCredentials/OvhCredentialNew.tsx', 'navigate(newId ? dnsCredentialPath(newId) : DNS_CREDENTIALS_PATH)'],
     ['/src/pages/ovhCredentials/OvhCredentialDetail.tsx', 'navigate(DNS_CREDENTIALS_PATH)'],
-    ['/src/pages/settings/DnsCredentialsEntry.tsx', 'to={DNS_CREDENTIALS_PATH}'],
   ])('%s links to the new home (%s)', (file, marker) => {
     expect(SOURCES[file], `source not found: ${file}`).toContain(marker);
   });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Settings refonte — the section registry (redirects, sub-sections and their gating, search) and the "back" target. */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { legacyAnchorSubsection, legacySettingsTarget, visibleSections, visibleSubsections, visibleTlsSettingsViews, SETTINGS_SECTIONS } from './settingsSections';
+import { legacyAnchorSubsection, legacySettingsTarget, visibleSections, visibleSubsections, SETTINGS_SECTIONS } from './settingsSections';
 import { isSettingsPath, rememberReturnPath, settingsReturnPath, RETURN_PATH_KEY } from './settingsReturn';
 
 const LABELS: Record<string, string> = {
@@ -27,10 +27,9 @@ describe('settings sections', () => {
   it('sub-sections per section, gated per sub-section (HA: masterHa, Consumers: delegation); the first is never gated', () => {
     expect(visibleSubsections('system', {}).map((s) => s.key)).toEqual(['overview', 'updates', 'traefik-image']);
     expect(visibleSubsections('system', { masterHa: true }).map((s) => s.key)).toContain('ha');
-    // settings socle lot 4: Certificates is an explicit entry (managed in TLS) — its views are the TLS home's
-    expect(visibleSubsections('certificates', {})).toEqual([]);
-    expect(visibleTlsSettingsViews({}).map((s) => s.key)).toEqual(['emission', 'engine', 'master-tls', 'monitoring']);
-    expect(visibleTlsSettingsViews({ delegation: true }).map((s) => s.key)).toContain('consumers');
+    // global TLS settings are back home: Settings › Certificates, the DNS credentials their own view
+    expect(visibleSubsections('certificates', {}).map((s) => s.key)).toEqual(['emission', 'dns-credentials', 'engine', 'master-tls', 'monitoring']);
+    expect(visibleSubsections('certificates', { delegation: true }).map((s) => s.key)).toContain('consumers');
     expect(visibleSubsections('monitoring', {}).map((s) => s.key)).toEqual(['health', 'metrics', 'external']); // settings socle lot 3: the core setting first
     expect(visibleSubsections('auth', {}).map((s) => s.key)).toEqual(['methods', 'sso', 'emergency', 'roles']);
     for (const s of SETTINGS_SECTIONS) expect(s.subsections?.[0]?.feature).toBeUndefined();
@@ -41,7 +40,7 @@ describe('settings sections', () => {
   it('search: case- and accent-insensitive on section AND sub-section labels; a sub-section match keeps only the matching ones', () => {
     expect(search('donnees')).toEqual([['data', ['import-export', 'snapshots', 'backups']]]);
     expect(search('systeme')[0][0]).toBe('system');
-    expect(search('source tls')).toEqual([]); // the TLS views are no longer settings sub-sections (they live in the TLS home)
+    expect(search('source tls')).toEqual([['certificates', ['master-tls']]]);
     expect(search('IMAGE')).toEqual([['system', ['traefik-image']]]);
     expect(search('vpn')).toEqual([]); // gated even when it matches
     expect(search('zzz')).toEqual([]);

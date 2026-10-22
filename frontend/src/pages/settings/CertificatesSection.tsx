@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Settings refonte — Certificates, one SHORT view per sub-section (`/settings/certificates/<sub>`, chosen in the
- * sidebar; it replaced lot 3's in-page anchors): Emission (ACME, hub, delegation, DNS credentials), Engine
+ * sidebar; it replaced lot 3's in-page anchors): Emission (ACME, hub, delegation; the DNS credentials are their own
+ * sub-view, the list page /settings/certificates/dns-credentials), Engine
  * (cert-manager), the Master's TLS source (marked as a sensitive operation — its preflight and explicit
  * confirmation unchanged), Monitoring (daily sweep), Consumers (Pro, delegation).
  */
@@ -12,7 +13,6 @@ import AcmeSection from './AcmeSection';
 import CertManagerSection from './certManager/CertManagerSection';
 import MasterTlsPanel from './certManager/MasterTlsPanel';
 import MaintenanceSection from './MaintenanceSection';
-import DnsCredentialsEntry from './DnsCredentialsEntry';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
 
@@ -25,8 +25,6 @@ export default function CertificatesSection({ subsection }: { subsection?: strin
     case 'emission': return (
       <div className="space-y-8" data-testid="cert-emission">
         <AcmeSection />
-        {/* Lot 5: the DNS credentials (DNS-01 emission) live here — entry point to their sub-page */}
-        <DnsCredentialsEntry />
       </div>
     );
     case 'engine': return <div data-testid="cert-engine"><CertManagerSection /></div>;

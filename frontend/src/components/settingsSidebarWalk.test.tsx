@@ -42,18 +42,16 @@ describe('settings — walked through the real sidebar and routes', () => {
   it('every section, then every one of its sub-sections, renders on click', async () => {
     const user = userEvent.setup();
     mountSettingsRoutes('/settings', () => <Layout />);
-    for (const s of SETTINGS_SECTIONS.filter((x) => x.key !== 'certificates')) {
+    for (const s of SETTINGS_SECTIONS) {
       await user.click(screen.getByTestId(`settings-nav-${s.key}`));
       const subs = s.subsections ?? [];
       expect(view()).toBe(`${s.key}/${subs[0]?.key ?? '-'}`);
       for (const sub of subs) {
         await user.click(within(screen.getByTestId(`settings-subnav-${s.key}`)).getByTestId(`settings-nav-${s.key}-${sub.key}`));
+        if (s.key === 'certificates' && sub.key === 'dns-credentials') { expect(where()).toBe('/settings/certificates/dns-credentials'); continue; } // the credentials list page
         expect([where(), view()]).toEqual([`/settings/${s.key}/${sub.key}`, `${s.key}/${sub.key}`]);
       }
     }
-    // Settings socle lot 4: Certificates is an EXPLICIT entry in the settings (« managed in TLS / SSL » + a link) — no silent leave
-    await user.click(screen.getByTestId('settings-nav-certificates'));
-    expect(where()).toBe('/settings/certificates');
-    expect(view()).toBe('certificates/-');
+    // the global TLS settings are walked like any section above (Certificates' views render in the settings)
   });
 });

@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import GeneralTab from './GeneralTab';
-import CertificatesPointer from './CertificatesPointer';
+import CertificatesSection from './CertificatesSection';
 import ContainerUpdatesSection from './ContainerUpdatesSection';
 import ImportExportSection from './ImportExportSection';
 import SnapshotsSection from './SnapshotsSection';
@@ -25,7 +25,7 @@ import AccessMethodsSection from './access/AccessMethodsSection';
 import RolesSection from './access/RolesSection';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
-import { tlsSettingsPath, type SettingsSectionKey } from '../../lib/settingsSections';
+import { certSettingsPath, type SettingsSectionKey } from '../../lib/settingsSections';
 
 // Opt-in VPN module: its code is only fetched when the server reports the feature.
 const VpnSettingsSection = eeLazy('vpn', 'VpnSettingsSection');
@@ -67,7 +67,7 @@ function MonitoringView({ subsection }: { subsection?: string }) {
     <MaintenanceGroupSection group="health" extra={
       // The certificates' surveillance stays in the TLS home (one page per subject) — only pointed at from here
       <p className="text-xs text-content-muted" data-testid="monitoring-certs-link">{t('settings:monitoringCerts.text')}{' '}
-        <Link to={tlsSettingsPath('monitoring')} className="text-link hover:text-link-hover">{t('settings:monitoringCerts.link')}</Link></p>
+        <Link to={certSettingsPath('monitoring')} className="text-link hover:text-link-hover">{t('settings:monitoringCerts.link')}</Link></p>
     } />
   );
   if (subsection === 'metrics') return <PrometheusSdSection />;
@@ -88,7 +88,15 @@ export default function SettingsSectionContent({ section, subsection }: { sectio
   const features = useFeatures();
   switch (section) {
     case 'system': return <SystemView subsection={subsection} />;
-    case 'certificates': return <CertificatesPointer />; // explicit entry: managed in TLS / SSL
+    case 'certificates': return (
+      <div className="space-y-4">
+        {/* The global TLS settings live here; the per-domain side stays on the TLS page — one home each, linked */}
+        <p className="flex justify-end text-sm" data-testid="cert-settings-to-tls">
+          <Link to="/certificates" className="text-link hover:text-link-hover">{t('settings:certificatesToTls')} →</Link>
+        </p>
+        <CertificatesSection subsection={subsection} />
+      </div>
+    );
     case 'dns': return <DnsView subsection={subsection} />;
     case 'data': return <DataSectionView subsection={subsection} />;
     case 'auth': return <AuthView subsection={subsection} />;

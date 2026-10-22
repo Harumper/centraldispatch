@@ -260,7 +260,8 @@
     "zoneMissing": "Not in the account: {{warning}}",
     "zoneFailed": "Zone check failed",
     "notions": "Three distinct credentials: the hub (Settings) issues delegated domains, an emission credential issues this domain directly, the DynHost credential only updates the A record.",
-    "verifyNeedsCredential": "Pick an issuance credential first."
+    "verifyNeedsCredential": "Pick an issuance credential first.",
+    "manageCredentials": "Manage the DNS credentials"
   },
   "acmeLogs": {
     "title": "Recent ACME activity",

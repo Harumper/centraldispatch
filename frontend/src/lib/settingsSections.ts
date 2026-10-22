@@ -36,8 +36,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     { key: 'overview', i18n: 'overview' }, { key: 'updates', i18n: 'updates' },
     { key: 'traefik-image', i18n: 'traefikImage' }, { key: 'ha', i18n: 'ha', feature: 'masterHa' },
   ] },
-  // Settings socle (lot 4): managed in the TLS home — an explicit entry here, no sub-items (they are TLS_SETTINGS_VIEWS)
-  { key: 'certificates', icon: ShieldCheckIcon, group: 'app' },
+  // Global TLS settings live HERE (the TLS page keeps the per-domain / operational side, and links back)
+  { key: 'certificates', icon: ShieldCheckIcon, group: 'app', subsections: [
+    { key: 'emission', i18n: 'emission' }, { key: 'dns-credentials', i18n: 'dnsCredentials' }, { key: 'engine', i18n: 'engine' },
+    { key: 'master-tls', i18n: 'masterTls' }, { key: 'monitoring', i18n: 'monitoring' }, { key: 'consumers', i18n: 'consumers', feature: 'delegation' },
+  ] },
   { key: 'dns', icon: GlobeAltIcon, group: 'app', subsections: [{ key: 'server', i18n: 'server' }, { key: 'local-zones', i18n: 'localZones' }] },
   { key: 'vpn', icon: LockClosedIcon, group: 'app', feature: 'vpn' },
   // Settings socle (lot 3): Access and Monitoring split in short views — the core setting first
@@ -52,20 +55,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   ] },
 ];
 
-/** The TLS home's « Settings » views (the former Settings → Certificates sub-sections), in order — the first never gated. */
-export const TLS_SETTINGS_VIEWS: readonly SettingsSubsection[] = [
-  { key: 'emission', i18n: 'emission' }, { key: 'engine', i18n: 'engine' }, { key: 'master-tls', i18n: 'masterTls' },
-  { key: 'monitoring', i18n: 'monitoring' }, { key: 'consumers', i18n: 'consumers', feature: 'delegation' },
-];
-
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['app'];
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionKey = 'system';
 /** Lot 2 — the personal page (account, password, language, theme), out of the settings. */
 export const ACCOUNT_PATH = '/account';
 
 export const settingsPath = (key: SettingsSectionKey) => `/settings/${key}`;
-/** Maison TLS — Settings → Certificates moved into the TLS home's « Settings » view (one management surface). */
-export const tlsSettingsPath = (sub?: string | null) => `/certificates?view=settings${sub ? `&sub=${sub}` : ''}`;
+/** Settings › Certificates (global TLS settings), a sub-view or its first one. */
+export const certSettingsPath = (sub?: string | null) => `/settings/certificates${sub ? `/${sub}` : ''}`;
 export const subsectionPath = (key: SettingsSectionKey, sub: string) => `/settings/${key}/${sub}`;
 export const isSettingsSection = (key: string | null | undefined): key is SettingsSectionKey =>
   SETTINGS_SECTIONS.some((s) => s.key === key);
@@ -79,8 +76,6 @@ const enabled = (features: SettingsFeatures, feature?: SettingsFeature) => !feat
 /** A section's sub-sections the edition carries (empty for a single-view section). */
 export const visibleSubsections = (key: SettingsSectionKey, features: SettingsFeatures): SettingsSubsection[] =>
   (sectionOf(key).subsections ?? []).filter((s) => enabled(features, s.feature));
-/** The TLS home's settings views the edition carries. */
-export const visibleTlsSettingsViews = (features: SettingsFeatures): SettingsSubsection[] => TLS_SETTINGS_VIEWS.filter((s) => enabled(features, s.feature));
 
 /**
  * Where the former tabs went (their old links keep working): lot 2 the account → `/account`; lot 4 General

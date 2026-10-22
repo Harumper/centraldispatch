@@ -260,7 +260,8 @@
     "zoneMissing": "Absente du compte : {{warning}}",
     "zoneFailed": "Échec de la vérification de zone",
     "notions": "Trois credentials distincts : le hub (Paramètres) émet les domaines délégués, un credential d'émission émet ce domaine directement, le credential DynHost ne met à jour que l'enregistrement A.",
-    "verifyNeedsCredential": "Choisissez d'abord un credential d'émission."
+    "verifyNeedsCredential": "Choisissez d'abord un credential d'émission.",
+    "manageCredentials": "Gérer les identifiants DNS"
   },
   "acmeLogs": {
     "title": "Activité ACME récente",

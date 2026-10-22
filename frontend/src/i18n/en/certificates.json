@@ -257,7 +257,8 @@
       "wildcardsHelp": "The wildcard names added to the DNS-01 certificate, saved with the rest of the form.",
       "terminationHelp": "Where the public TLS ends for this domain.",
       "unsaved": "Unsaved changes",
-      "immediate": "Immediate action: applies right away, without waiting for « Save »."
+      "immediate": "Immediate action: applies right away, without waiting for « Save ».",
+      "globalEmission": "Global issuance policy"
     },
     "cert": {
       "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",
@@ -277,7 +278,8 @@
     "openDomain": "Open the domain",
     "unsavedTitle": "Unsaved changes",
     "unsavedText": "The Termination tab has unsaved changes. Leaving the page discards them.",
-    "unsavedConfirm": "Leave without saving"
+    "unsavedConfirm": "Leave without saving",
+    "globalSettings": "Global settings"
   },
   "redundant": {
     "label": "redundant · covered by {{cover}}",

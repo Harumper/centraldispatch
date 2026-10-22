@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Settings from './Settings';
 import CertificatesSection from './settings/CertificatesSection';
 
@@ -14,7 +14,6 @@ vi.mock('./settings/GeneralTab', () => stub('general'));
 vi.mock('./settings/AcmeSection', () => stub('acme'));
 vi.mock('./settings/certManager/CertManagerSection', () => stub('cert-manager'));
 vi.mock('./settings/certManager/MasterTlsPanel', () => stub('master-tls'));
-vi.mock('./settings/DnsCredentialsEntry', () => stub('dns-credentials-entry'));
 vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
 vi.mock('./settings/LocalZonesSection', () => stub('local-zones'));
 vi.mock('./settings/LocalDnsMonitoringSection', () => stub('local-dns-monitoring'));
@@ -34,7 +33,6 @@ const features = vi.hoisted(() => ({ ready: true, vpn: false, delegation: false,
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
 vi.mock('../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> })); // lot UI-4a: the Pro screens stubbed by name
 
-function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname + l.search}</div>; }
 const renderAt = (url: string) => render(
   <MemoryRouter initialEntries={[url]}>
     <Routes>
@@ -86,16 +84,10 @@ describe('Settings composition — one short view per sub-section', () => {
     only(...ids);
   });
 
-  it('maison TLS: /settings/certificates/<sub> leads to the TLS home\'s Settings view, its sub-section kept', () => {
-    render(
-      <MemoryRouter initialEntries={['/settings/certificates/engine']}>
-        <Routes>
-          <Route path="/settings/:section/:subsection" element={<Settings />} />
-          <Route path="/certificates" element={<Where />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByTestId('where')).toHaveTextContent('/certificates?view=settings&sub=engine');
+  it('global TLS settings back home: /settings/certificates/<sub> renders IN the settings (no leave to the TLS page), with a link to the domains in TLS', () => {
+    renderAt('/settings/certificates/engine');
+    expect(screen.getByTestId('cert-engine')).toBeInTheDocument();
+    expect(screen.getByTestId('cert-settings-to-tls').querySelector('a')).toHaveAttribute('href', '/certificates');
   });
 
   it('DNS server: its panel only (the Technitium UI link now sits in its Resolution section — DnsSettingsSection.test)', () => {
@@ -115,7 +107,7 @@ describe('Settings composition — one short view per sub-section', () => {
   it('settings socle lot 3 — entering Access opens Sign-in methods, Monitoring opens Health checks (the core setting) — certificates monitoring only POINTED at (it stays in TLS)', () => {
     const a = renderAt('/settings/monitoring');
     expect(screen.getByTestId('maintenance-health')).toBeInTheDocument();
-    expect(screen.getByTestId('monitoring-certs-link').querySelector('a')).toHaveAttribute('href', '/certificates?view=settings&sub=monitoring');
+    expect(screen.getByTestId('monitoring-certs-link').querySelector('a')).toHaveAttribute('href', '/settings/certificates/monitoring');
     a.unmount();
     renderAt('/settings/auth');
     expect(screen.getByTestId('access-methods')).toBeInTheDocument();

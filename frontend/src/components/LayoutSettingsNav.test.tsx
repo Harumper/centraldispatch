@@ -75,7 +75,7 @@ describe('Layout — contextual settings sidebar', () => {
     expect(within(subs).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/settings/dns/server', '/settings/dns/local-zones']);
     expect(screen.getByTestId('settings-nav-dns-local-zones')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('settings-nav-dns')).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('settings-nav-certificates')).not.toHaveAttribute('aria-expanded'); // settings socle: an explicit entry, nothing to unfold
+    expect(screen.getByTestId('settings-nav-certificates')).toHaveAttribute('aria-expanded', 'false'); // Certificates has its sub-views again (folded while another section is active)
     expect(screen.queryByTestId('settings-subnav-system')).toBeNull();
     expect(screen.queryByTestId('settings-subnav-monitoring')).toBeNull(); // another section stays folded (Monitoring has sub-views since the settings socle)
   });

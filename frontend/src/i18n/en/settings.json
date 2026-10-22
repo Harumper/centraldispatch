@@ -28,6 +28,7 @@
     },
     "certificates": {
       "emission": "Emission",
+      "dnsCredentials": "DNS credentials",
       "engine": "Engine",
       "masterTls": "Master TLS source",
       "monitoring": "Monitoring",
@@ -575,7 +576,12 @@
       "ha": "Several Masters behind an edge, to hold the public ports without interruption."
     },
     "certificates": {
-      "index": "Certificates are managed on the TLS / SSL page."
+      "emission": "The ACME account, server, delegation hub and DNS propagation, common to every domain.",
+      "dnsCredentials": "The DNS accounts (OVH, Cloudflare) issuing the DNS-01 certificates.",
+      "engine": "The certificate engine (cd-certs): its state and recreation.",
+      "masterTls": "Where the Master gets its certificates from — a sensitive operation.",
+      "monitoring": "The scheduled check of the served certificates and the backends' TLS probe.",
+      "consumers": "The agents and clients receiving certificates (Pro)."
     },
     "dns": {
       "server": "Internal resolution and the local network's split-DNS.",
@@ -605,13 +611,7 @@
   "adminOnly": "Administrators only.",
   "monitoringCerts": {
     "text": "The certificates surveillance (sweep, backend probe) is set in",
-    "link": "TLS / SSL"
+    "link": "Settings › Certificates › Monitoring"
   },
-  "certificatesPointer": {
-    "title": "Managed in TLS / SSL",
-    "help": "Certificates (issuance, engine, the Master's TLS source, monitoring) are set on the TLS / SSL page, which gathers everything TLS.",
-    "open": "Open the TLS settings",
-    "dnsCredentials": "The DNS issuance credentials stay here:",
-    "dnsCredentialsLink": "DNS credentials"
-  }
+  "certificatesToTls": "See the domains in TLS / SSL"
 }

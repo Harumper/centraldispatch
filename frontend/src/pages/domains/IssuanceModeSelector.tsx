@@ -11,7 +11,9 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { Link } from 'react-router-dom';
 import { ovhApi, domainApi } from '../../services/api';
+import { DNS_CREDENTIALS_PATH } from '../../lib/dnsCredentialsPaths';
 import type { OvhCredential, CertMode } from '../../types/models';
 
 export interface DirectZoneCheck { name: string; mode: 'direct'; provider: string; zone: string | null; inAccount: boolean; warning: string | null }
@@ -74,6 +76,7 @@ export default function IssuanceModeSelector({ domainName, certMode, locked = fa
             </button>
           </div>
           {immediateHint && <p className="text-xs text-content-muted" data-testid={`${idPrefix}-immediate`}>{immediateHint}</p>}
+          {compact && <Link to={DNS_CREDENTIALS_PATH} className="inline-block text-xs text-link hover:text-link-hover" data-testid={`${idPrefix}-manage-credentials`}>{t('domains:issuance.manageCredentials')} →</Link>}
           {credentials && credentials.length === 0 && <p className="text-xs text-warning">{t('domains:issuance.noCredentials')}</p>}
           {check && check.inAccount && <p role="status" className="flex items-center gap-1 text-xs text-success"><CheckCircleIcon className="h-4 w-4" />{t('domains:issuance.zoneOk', { zone: check.zone, provider: check.provider })}</p>}
           {check && !check.inAccount && <p role="alert" className="flex items-center gap-1 text-xs text-warning"><ExclamationTriangleIcon className="h-4 w-4" />{t('domains:issuance.zoneMissing', { warning: check.warning ?? '' })}</p>}

@@ -257,7 +257,8 @@
       "wildcardsHelp": "Les noms wildcard ajoutés au certificat DNS-01, enregistrés avec le reste du formulaire.",
       "terminationHelp": "Où le TLS public se termine pour ce domaine.",
       "unsaved": "Modifications non enregistrées",
-      "immediate": "Action immédiate : s'applique tout de suite, sans attendre « Enregistrer »."
+      "immediate": "Action immédiate : s'applique tout de suite, sans attendre « Enregistrer ».",
+      "globalEmission": "Politique d'émission globale"
     },
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
@@ -277,7 +278,8 @@
     "openDomain": "Ouvrir le domaine",
     "unsavedTitle": "Modifications non enregistrées",
     "unsavedText": "L'onglet Terminaison a des modifications non enregistrées. Quitter la page les abandonne.",
-    "unsavedConfirm": "Quitter sans enregistrer"
+    "unsavedConfirm": "Quitter sans enregistrer",
+    "globalSettings": "Réglages globaux"
   },
   "redundant": {
     "label": "redondant · couvert par {{cover}}",

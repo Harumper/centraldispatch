@@ -17,6 +17,7 @@ vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventor
 // Maison TLS: the inventory is the « Certificates » view of the TLS / SSL page (« By domain » is the default).
 const renderIt = (url = '/certificates?view=certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
 const rows = async () => screen.findAllByTestId('cert-inventory-row');
+function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname}</div>; }
 
 describe('Certificates (lot UI-1)', () => {
   beforeEach(() => { api.inventory.mockReset(); doms.list = []; });
@@ -39,11 +40,12 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByTestId('cran-handover')).toBeNull();
   });
 
-  it('maison TLS C3: the certificates\' configuration is the page\'s own « Settings » view (no detour to Settings any more)', async () => {
+  it('the global TLS settings: a « Global settings » link to Settings › Certificates (no settings view in the TLS page any more)', async () => {
     api.inventory.mockResolvedValue([]);
     renderIt();
     expect(screen.queryByTestId('cert-configure-link')).toBeNull();
-    expect(screen.getByTestId('tls-view-settings')).toBeInTheDocument();
+    expect(screen.queryByTestId('tls-view-settings')).toBeNull(); // the global TLS settings live in Settings › Certificates
+    expect(screen.getByTestId('tls-global-settings')).toHaveAttribute('href', '/settings/certificates');
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
   });
   it('shell of the list pages: icon tile + title; the name search filters client-side (no new API call); the table is bounded in its own scroller', async () => {
@@ -113,7 +115,7 @@ describe('Certificates (lot UI-1)', () => {
     renderIt();
     await screen.findByTestId('cert-inventory-empty');
     expect(screen.queryByRole('group', { name: 'Actions' })).toBeNull();
-    expect(screen.getByTestId('tls-view-settings')).toBeInTheDocument();
+    expect(screen.getByTestId('tls-global-settings')).toBeInTheDocument(); // the configuration: Settings › Certificates
     expect(screen.getByTestId('cert-search')).toBeInTheDocument();
     for (const l of ['State', 'Expiry', 'TLS termination', 'Owner', 'Sort']) expect(screen.getByLabelText(l)).toBeInTheDocument(); // no filter removed
   });
@@ -172,5 +174,15 @@ describe('Certificates (lot UI-1)', () => {
     api.inventory.mockClear(); // the redundancy hook's own (sort: name) query aside, the list opens filtered
     renderIt('/certificates?state=FAILING');
     await waitFor(() => expect(api.inventory).toHaveBeenCalledWith({ sort: 'expiry', state: ['FAILING'] }));
+  });
+
+  it('no dead link: the former ?view=settings[&sub=] redirects to Settings › Certificates, its sub-view kept', async () => {
+    api.inventory.mockResolvedValue([]);
+    for (const [url, to] of [['/certificates?view=settings&sub=engine', '/settings/certificates/engine'], ['/certificates?view=settings', '/settings/certificates']]) {
+      const r = render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Routes><Route path="/certificates" element={<Certificates />} /><Route path="/settings/*" element={<Where />} /></Routes></QueryClientProvider></MemoryRouter>);
+      expect(await screen.findByTestId('where')).toHaveTextContent(to);
+      r.unmount();
+    }
   });
 });

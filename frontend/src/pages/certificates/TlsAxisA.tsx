@@ -7,6 +7,8 @@
  */
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { certSettingsPath } from '../../lib/settingsSections';
 import { useTranslation } from 'react-i18next';
 import { settingsApi } from '../../services/api';
 import { useAcmeStatus } from '../../hooks/useAcmeStatus';
@@ -51,7 +53,8 @@ export default function TlsAxisA({ v, onDirtyChange }: { v: DomainTls; onDirtyCh
 
   return (
     <form onSubmit={submit} className="space-y-6" data-testid="tls-axis-a">
-      <Section id="emission" title={t('certificates:house.axisA.emission')} help={t('certificates:house.axisA.emissionHelp')}>
+      <Section id="emission" title={t('certificates:house.axisA.emission')} help={t('certificates:house.axisA.emissionHelp')}
+        extra={<Link to={certSettingsPath('emission')} className="ml-auto text-xs text-link hover:text-link-hover" data-testid="tls-global-emission">{t('certificates:house.axisA.globalEmission')} →</Link>}>
         <label className="block max-w-sm space-y-1">
           <span className="block text-xs text-content-secondary">{t('domains:certificate.certificateType')}</span>
           <select value={f.formData.certificateType} onChange={(e) => f.setFormData({ ...f.formData, certificateType: e.target.value as CertificateType })} className={SELECT} data-testid="tls-cert-type">

@@ -139,5 +139,11 @@ describe('axis A in the TLS home', () => {
     expect(card.querySelector('.truncate')).toBeNull();
     expect(card).toHaveTextContent('domains:certMode.HTTP_PER_HOST.desc');
   });
+
+  it('cross links to the global settings: « Global issuance policy » → Settings › Certificates › Emission; direct issuance → the DNS credentials list', async () => {
+    renderIt(domain({ acmeCredentialId: ' ' }));
+    expect(await screen.findByTestId('tls-global-emission')).toHaveAttribute('href', '/settings/certificates/emission');
+    expect(screen.getByTestId('tls-issuance-manage-credentials')).toHaveAttribute('href', '/settings/certificates/dns-credentials');
+  });
 });
 
