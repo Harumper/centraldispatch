@@ -18,6 +18,7 @@ import JobStatus from '../../certificates/JobStatus';
 import PreflightView from './PreflightView';
 import SwitchConfirm from './SwitchConfirm';
 import AcmeImportPanel from './AcmeImportPanel';
+import { BTN_PRIMARY } from '../../../lib/ui';
 
 function Refused({ r }: { r: SwitchRefusal }) {
   const { t } = useTranslation('certificates');
@@ -35,14 +36,12 @@ export default function MasterTlsPanel() {
   const refusal = data[direction];
   const steps = (job.job?.result as { steps?: string[] } | undefined)?.steps;
   return (
-    <section className="space-y-4" data-testid="master-tls">
-      <div>
-        <h3 className="text-base font-semibold text-content-primary">{t('master.title')}</h3>
-        <p className="text-sm text-content-secondary" data-testid="master-source">{t(`master.source.${data.masterTlsSource}`)}</p>
-      </div>
+    <div className="space-y-4" data-testid="master-tls">
+      {/* settings socle: the view's SettingsSection carries the title (CertificatesSection) */}
+      <p className="text-sm text-content-secondary" data-testid="master-source">{t(`master.source.${data.masterTlsSource}`)}</p>
       {direction === 'enable' && <PreflightView p={data.preflight} />}
       {!isAdmin && (
-        <p className="flex items-center gap-2 text-sm text-yellow-300" data-testid="master-admin-only">
+        <p className="flex items-center gap-2 text-sm text-warning" data-testid="master-admin-only">
           <ShieldExclamationIcon className="h-4 w-4 flex-shrink-0" />{t('master.adminOnly')}
         </p>
       )}
@@ -51,7 +50,7 @@ export default function MasterTlsPanel() {
           {refusal && refusal.code !== 'ALREADY' && <Refused r={refusal} />}
           {!confirming && (
             <button type="button" disabled={!!refusal || job.busy} onClick={() => setConfirming(true)} data-testid={`master-${direction}`}
-              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50 disabled:cursor-not-allowed">
+              className={`${BTN_PRIMARY} disabled:cursor-not-allowed`}>
               {t(`master.${direction}.action`)}
             </button>
           )}
@@ -64,6 +63,6 @@ export default function MasterTlsPanel() {
           <AcmeImportPanel />
         </div>
       )}
-    </section>
+    </div>
   );
 }

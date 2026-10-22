@@ -41,9 +41,10 @@ describe('Settings → Certificates sub-sections', () => {
     expect(screen.queryByTestId('acme')).toBeNull();
   });
 
-  it('the Master TLS source is marked as a sensitive operation (danger zone around the unchanged panel)', () => {
+  it('the Master TLS source is a settings section marked as a sensitive operation, around the unchanged panel', () => {
     render(<CertificatesSection subsection="master-tls" />);
     const zone = screen.getByTestId('cert-sensitive');
+    expect(within(zone).getByRole('heading', { level: 2 })).toHaveTextContent('certificates:master.title');
     expect(zone).toHaveTextContent('settings:certSections.sensitive.badge');
     expect(zone).toHaveTextContent('settings:certSections.sensitive.text');
     expect(within(zone).getByTestId('master-tls')).toBeInTheDocument();

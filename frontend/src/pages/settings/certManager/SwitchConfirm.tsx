@@ -11,11 +11,11 @@ export default function SwitchConfirm({ direction, onConfirm, onCancel }: { dire
   const { t } = useTranslation('certificates');
   const steps = t(`master.${direction}.steps`, { returnObjects: true }) as string[];
   return (
-    <div role="dialog" aria-labelledby={`confirm-${direction}`} className="p-4 rounded-lg bg-surface-tertiary border border-yellow-500/40 space-y-3" data-testid={`confirm-${direction}`}>
+    <div role="dialog" aria-labelledby={`confirm-${direction}`} className="p-4 rounded-lg bg-surface-tertiary border border-warning-border space-y-3" data-testid={`confirm-${direction}`}>
       <h4 id={`confirm-${direction}`} className="font-medium text-content-primary">{t(`master.${direction}.confirmTitle`)}</h4>
       <ol className="list-decimal ps-5 space-y-1 text-sm text-content-secondary">{steps.map((s) => <li key={s}>{s}</li>)}</ol>
       {direction === 'enable' && (
-        <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-sm text-yellow-200" data-testid="discipline-reminder">
+        <div className="p-3 rounded-lg bg-warning-bg border border-warning-border text-sm text-warning" data-testid="discipline-reminder">
           <p className="flex items-center gap-2 font-medium"><ExclamationTriangleIcon className="h-4 w-4" />{t('master.enable.reminderTitle')}</p>
           <ul className="list-disc ps-5 mt-1"><li>{t('master.enable.reminderSnapshot')}</li><li>{t('master.enable.reminderSmoke')}</li></ul>
           <p className="text-xs text-content-muted mt-1">{t('master.enable.reminderNote')}</p>

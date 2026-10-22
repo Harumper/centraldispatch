@@ -2,7 +2,7 @@
 /** Lot 2 ACME: the emission credential is explicit, the hub zone is saved with it, and a change warns about the Master redeploy. */
 import '../../i18n'; // real locales: the EN strings below come from settings.json
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,6 +25,9 @@ const renderIt = (s = settings) => render(
   </QueryClientProvider>
 );
 
+/** Settings socle: the section's SaveBar — its Save is the bar's last button. */
+const save = () => within(screen.getByTestId('settings-save-bar')).getAllByRole('button').pop()!;
+
 describe('AcmeHubSettings', () => {
   beforeEach(() => { api.updateSettings.mockClear(); toast.mockClear(); toast.success.mockClear(); });
 
@@ -37,7 +40,7 @@ describe('AcmeHubSettings', () => {
     expect(select.value).toBe('c1');
     expect(screen.getByLabelText(/Hub zone/)).toHaveValue('example.net');
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: /Save Emission Settings/ })).toBeDisabled();
+    expect(save()).toBeDisabled();
   });
 
   it('changing the credential warns about the Master redeploy and saves both fields', async () => {
@@ -46,7 +49,7 @@ describe('AcmeHubSettings', () => {
     await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(4));
     await userEvent.selectOptions(select, 'c2');
     expect(screen.getByRole('alert')).toHaveTextContent(/redeployed/);
-    await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));
+    await userEvent.click(save());
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ acmeCredentialId: 'c2', acmeDelegationZone: 'example.net' }));
     expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/redeploy the Master/));
   });
@@ -57,7 +60,7 @@ describe('AcmeHubSettings', () => {
     const zone = await screen.findByLabelText(/Hub zone/);
     await userEvent.clear(zone);
     await userEvent.type(zone, 'other.fr');
-    await userEvent.click(screen.getByRole('button', { name: /Save Emission Settings/ }));
+    await userEvent.click(save());
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/could not be verified.*timeout/), expect.anything()));
   });
 });

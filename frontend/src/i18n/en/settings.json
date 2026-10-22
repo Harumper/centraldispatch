@@ -331,11 +331,12 @@
     "propagationHelp": "DNS-01 propagation (advanced): how long Traefik waits before checking the TXT record, and which resolvers it asks.",
     "delayLabel": "Delay Before Check (seconds)",
     "resolversLabel": "DNS Resolvers",
-    "savePropagation": "Save Propagation Settings",
     "emailUpdated": "ACME email updated successfully",
     "emailUpdateFailed": "Failed to update ACME email",
     "dnsUpdated": "DNS-01 propagation settings updated",
-    "updateFailed": "Failed to update settings"
+    "updateFailed": "Failed to update settings",
+    "accountTitle": "ACME account",
+    "propagationTitle": "Propagation (advanced)"
   },
   "acmeSummary": {
     "dns01": "DNS-01 (wildcard)",
@@ -359,7 +360,6 @@
     "openInstances": "Open instances",
     "current": "Current:",
     "noneSelected": "No emission credential selected",
-    "save": "Save Emission Settings",
     "savedUnverified": "Saved, but the hub zone could not be verified against the DNS provider ({{reason}}). Check it manually.",
     "saved": "ACME emission settings saved — redeploy the Master to apply",
     "saveFailed": "Failed to save ACME emission settings"
@@ -373,9 +373,9 @@
     "customUrlAria": "Custom ACME directory URL",
     "current": "Current:",
     "stagingWarning": "Certificates will be issued by the Let's Encrypt <strong>test CA</strong>, NOT recognised by browsers. Use it for testing only. Your production certificates will be re-issued against staging as long as this setting is active. Switch back to Production after your tests, then recreate the Master.",
-    "save": "Save ACME server",
     "saved": "ACME server saved — recreate the Master to apply (static config change)",
-    "saveFailed": "Failed to save the ACME server"
+    "saveFailed": "Failed to save the ACME server",
+    "title": "Certificate authority"
   },
   "maintenance": {
     "on": "On",

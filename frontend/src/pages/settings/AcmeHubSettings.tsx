@@ -1,26 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { ExclamationTriangleIcon, KeyIcon } from '@heroicons/react/24/outline';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { settingsApi, ovhApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
 import type { OvhCredential, AppSettings } from '../../types/models';
+import { INPUT_CLASS_FORM } from '../../lib/ui';
+import SettingsSection from '../../components/settings/SettingsSection';
+import FormGrid, { FormRow } from '../../components/settings/FormGrid';
+import SaveBar from '../../components/settings/SaveBar';
 
-interface AcmeHubSettingsProps { appSettings?: AppSettings }
-
-const inputClass = 'w-full bg-surface-tertiary border border-border-secondary rounded-lg px-4 py-2 text-content-primary focus:ring-2 focus:ring-primary-500';
+/** `lead`: what the page says first in this section (AcmeSection: the DNS-01 state). */
+interface AcmeHubSettingsProps { appSettings?: AppSettings; lead?: ReactNode }
 
 /**
  * Lot 2 ACME — the EMISSION credential and the hub zone, always shown in
  * DNS mode. This credential's provider variables are injected into the Master and issue
  * every certificate; the hub zone is where the `_acme-challenge` CNAME
  * delegations point. Both are baked into the Master container: a change takes
- * effect only after it is redeployed.
+ * effect only after it is redeployed. Settings socle: its own SettingsSection, FormGrid rows and SaveBar (same payload).
  */
-export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
+export default function AcmeHubSettings({ appSettings, lead }: AcmeHubSettingsProps) {
   const { t } = useTranslation(['settings', 'common']);
   const queryClient = useQueryClient();
   const [credentialId, setCredentialId] = useState('');
@@ -64,55 +67,42 @@ export default function AcmeHubSettings({ appSettings }: AcmeHubSettingsProps) {
   const selected = credentials?.find((c) => c.id === credentialId);
   const changed = credentialId !== (appSettings?.acmeCredentialId || '') || zone.trim() !== (appSettings?.acmeDelegationZone || '');
 
-  return (
-    <div className="bg-surface-tertiary/50 rounded-lg p-4 space-y-4" data-testid="acme-hub-settings">
-      <div>
-        <label className="block text-sm text-content-secondary mb-1 flex items-center" htmlFor="acme-credential">
-          <KeyIcon className="h-4 w-4 mr-1" />{t('settings:acmeHub.emissionLabel')}
-        </label>
-        <p className="text-xs text-content-muted mb-2">
-          <Trans i18nKey="settings:acmeHub.emissionHelp" components={{ strong: <strong />, code: <code /> }} />
-        </p>
-        <select id="acme-credential" value={credentialId} className={inputClass}
-          onChange={(e) => { setCredentialId(e.target.value); setDirty(true); }}>
-          <option value="">{t('settings:acmeHub.selectPlaceholder')}</option>
-          {/* L2: any provider can be the hub — its lego variables are injected into the emitter. */}
-          {credentials?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.provider === 'CLOUDFLARE' ? 'Cloudflare' : c.endpoint ?? 'ovh-eu'})</option>)}
-        </select>
-        {(!credentials || credentials.length === 0) && (
-          <p className="text-xs text-yellow-400 mt-1">{t('settings:acmeHub.noCredentials')}</p>
-        )}
-      </div>
+  const reset = () => { setCredentialId(appSettings?.acmeCredentialId || ''); setZone(appSettings?.acmeDelegationZone || ''); setDirty(false); };
 
-      <div>
-        <label className="block text-sm text-content-secondary mb-1" htmlFor="acme-zone">{t('settings:acmeHub.zoneLabel')}</label>
-        <p className="text-xs text-content-muted mb-2">
-          <Trans i18nKey="settings:acmeHub.zoneHelp" components={{ code: <code /> }} />
-        </p>
-        <input id="acme-zone" type="text" value={zone} list="acme-zone-suggestions" placeholder="hub.example.com" className={inputClass}
-          onChange={(e) => { setZone(e.target.value); setDirty(true); }} disabled={!credentialId} />
-        <datalist id="acme-zone-suggestions">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
-      </div>
+  return (
+    <SettingsSection title={t('settings:acmeSection.dns01ModeLabel')} help={t('settings:acmeSection.perDomainHelp')} testId="acme-hub-settings">
+      {lead}
+      <FormGrid>
+        <FormRow id="acme-credential" label={t('settings:acmeHub.emissionLabel')}
+          hint={<Trans i18nKey="settings:acmeHub.emissionHelp" components={{ strong: <strong />, code: <code /> }} />}>
+          <select id="acme-credential" value={credentialId} className={INPUT_CLASS_FORM}
+            onChange={(e) => { setCredentialId(e.target.value); setDirty(true); }}>
+            <option value="">{t('settings:acmeHub.selectPlaceholder')}</option>
+            {/* L2: any provider can be the hub — its lego variables are injected into the emitter. */}
+            {credentials?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.provider === 'CLOUDFLARE' ? 'Cloudflare' : c.endpoint ?? 'ovh-eu'})</option>)}
+          </select>
+          {(!credentials || credentials.length === 0) && <p className="text-xs text-warning">{t('settings:acmeHub.noCredentials')}</p>}
+          <p className="text-xs text-content-muted">
+            {selected ? <>{t('settings:acmeHub.current')} <span className="text-content-primary">{selected.name}</span> · {selected.endpoint}</> : t('settings:acmeHub.noneSelected')}
+          </p>
+        </FormRow>
+        <FormRow id="acme-zone" label={t('settings:acmeHub.zoneLabel')} hint={<Trans i18nKey="settings:acmeHub.zoneHelp" components={{ code: <code /> }} />}>
+          <input id="acme-zone" type="text" value={zone} list="acme-zone-suggestions" placeholder="hub.example.com" className={INPUT_CLASS_FORM}
+            onChange={(e) => { setZone(e.target.value); setDirty(true); }} disabled={!credentialId} />
+          <datalist id="acme-zone-suggestions">{zones?.map((z) => <option key={z} value={z} />)}</datalist>
+        </FormRow>
+      </FormGrid>
 
       {changed && (
-        <div role="alert" className="flex items-start gap-2 text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-3">
-          <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm text-warning">
+          <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
           <span>
             {t('settings:acmeHub.redeployWarning')}{' '}
-            <Link to="/containers" className="underline text-amber-200">{t('settings:acmeHub.openInstances')}</Link>
+            <Link to="/containers" className="underline">{t('settings:acmeHub.openInstances')}</Link>
           </span>
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-xs text-content-muted">
-          {selected ? <>{t('settings:acmeHub.current')} <span className="text-content-primary">{selected.name}</span> · {selected.endpoint}</> : t('settings:acmeHub.noneSelected')}
-        </span>
-        <button onClick={() => save.mutate()} disabled={!changed || save.isPending || !credentialId}
-          className="px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary disabled:text-content-muted text-content-primary rounded-lg transition-colors">
-          {save.isPending ? t('common:saving') : t('settings:acmeHub.save')}
-        </button>
-      </div>
-    </div>
+      <SaveBar dirty={changed} pending={save.isPending} disabled={!credentialId} onSave={() => save.mutate()} onReset={reset} />
+    </SettingsSection>
   );
 }

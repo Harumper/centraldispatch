@@ -11,7 +11,7 @@ export default function CertJobsList({ jobs }: { jobs: CertJob[] }) {
   const { t } = useTranslation(['settings', 'certificates']);
   if (!jobs.length) return null;
   return (
-    <div className="mt-6">
+    <div>
       <h3 className="text-sm font-medium text-content-secondary mb-2">{t('settings:certManager.jobs')}</h3>
       <ul className="space-y-1 text-sm">
         {jobs.slice(0, 10).map((j) => (
@@ -21,7 +21,7 @@ export default function CertJobsList({ jobs }: { jobs: CertJob[] }) {
             <span className="text-content-muted text-xs">{formatDateTime(j.createdAt)}</span>
             {seconds(j) !== null && <span className="text-content-muted text-xs">{t('certificates:jobs.took', { count: seconds(j)! })}</span>}
             {j.requestedBy && <span className="text-content-muted text-xs">{t('certificates:jobs.by', { who: j.requestedBy })}</span>}
-            {j.error && <span className="text-red-400 text-xs [overflow-wrap:anywhere]">{j.error}</span>}
+            {j.error && <span className="text-danger text-xs [overflow-wrap:anywhere]">{j.error}</span>}
           </li>
         ))}
       </ul>

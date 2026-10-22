@@ -331,11 +331,12 @@
     "propagationHelp": "Propagation DNS-01 (avancé) : combien de temps Traefik attend avant de vérifier l'enregistrement TXT, et quels résolveurs il interroge.",
     "delayLabel": "Délai avant vérification (secondes)",
     "resolversLabel": "Résolveurs DNS",
-    "savePropagation": "Enregistrer la propagation",
     "emailUpdated": "Email ACME mis à jour",
     "emailUpdateFailed": "Échec de la mise à jour de l'email ACME",
     "dnsUpdated": "Réglages de propagation DNS-01 mis à jour",
-    "updateFailed": "Échec de la mise à jour des réglages"
+    "updateFailed": "Échec de la mise à jour des réglages",
+    "accountTitle": "Compte ACME",
+    "propagationTitle": "Propagation (avancé)"
   },
   "acmeSummary": {
     "dns01": "DNS-01 (wildcard)",
@@ -359,7 +360,6 @@
     "openInstances": "Ouvrir les instances",
     "current": "Actuel :",
     "noneSelected": "Aucun identifiant d'émission choisi",
-    "save": "Enregistrer l'émission",
     "savedUnverified": "Enregistré, mais la zone hub n'a pas pu être vérifiée auprès du fournisseur DNS ({{reason}}). Vérifiez-la manuellement.",
     "saved": "Réglages d'émission ACME enregistrés — redéployez le Master pour appliquer",
     "saveFailed": "Échec de l'enregistrement des réglages d'émission ACME"
@@ -373,9 +373,9 @@
     "customUrlAria": "URL de l'annuaire ACME personnalisé",
     "current": "Actuel :",
     "stagingWarning": "Les certificats seront émis par la <strong>CA de test</strong> Let's Encrypt, NON reconnue par les navigateurs. À utiliser pour les tests seulement. Vos certificats de production seront réémis contre staging tant que ce réglage est actif. Repassez en Production après vos tests, puis recréez le Master.",
-    "save": "Enregistrer le serveur ACME",
     "saved": "Serveur ACME enregistré — recréez le Master pour appliquer (changement de config statique)",
-    "saveFailed": "Échec de l'enregistrement du serveur ACME"
+    "saveFailed": "Échec de l'enregistrement du serveur ACME",
+    "title": "Autorité de certification"
   },
   "maintenance": {
     "on": "Activé",

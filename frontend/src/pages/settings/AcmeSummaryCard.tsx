@@ -16,7 +16,7 @@ export default function AcmeSummaryCard({ status }: { status?: AcmeStatus }) {
     [t('settings:acmeSummary.hubZone'), status.acmeDelegationZone || t('settings:acmeSummary.notConfigured')],
   ];
   return (
-    <dl className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" data-testid="acme-summary">
+    <dl className="grid grid-cols-2 md:grid-cols-5 gap-3" data-testid="acme-summary">
       {rows.map(([label, value]) => (
         <div key={label} className="bg-surface-tertiary rounded-lg p-3">
           <dt className="text-xs text-content-muted mb-1">{label}</dt>

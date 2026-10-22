@@ -28,6 +28,9 @@ describe('CertManagerSection (lot CM)', () => {
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByTestId('cert-job')).toHaveTextContent('Done');
     expect(screen.getByTestId('cert-job')).toHaveTextContent('Renewal');
+    // settings socle: the counters are StatTiles — the failing one still opens the failing certificates
+    expect(screen.getByTestId('stat-managed')).toHaveTextContent('1/1');
+    expect(screen.getByTestId('stat-failing')).toHaveAttribute('href', '/certificates?state=FAILING');
   });
   it('a reported drift offers the explicit recreate; a silent cert-manager shows Down', async () => {
     api.status.state.driftReason = 'differs';
@@ -38,5 +41,6 @@ describe('CertManagerSection (lot CM)', () => {
     api.status.alive = false;
     renderIt();
     await waitFor(() => expect(screen.getByTestId('cert-manager-status')).toHaveTextContent('Down'));
+    expect(screen.getByTestId('cert-manager-status')).toHaveClass('badge-danger');
   });
 });

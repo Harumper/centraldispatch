@@ -6,7 +6,7 @@ import type { Preflight } from '../../../services/certManagerApi';
 
 function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   const Icon = ok ? CheckCircleIcon : XCircleIcon;
-  return <li className="flex items-start gap-2"><Icon className={`h-4 w-4 flex-shrink-0 mt-0.5 ${ok ? 'text-green-400' : 'text-red-400'}`} /><span>{children}</span></li>;
+  return <li className="flex items-start gap-2"><Icon className={`h-4 w-4 flex-shrink-0 mt-0.5 ${ok ? 'text-success' : 'text-danger'}`} /><span>{children}</span></li>;
 }
 
 export default function PreflightView({ p }: { p: Preflight }) {
@@ -22,7 +22,7 @@ export default function PreflightView({ p }: { p: Preflight }) {
         {t('master.pf.coverage', { served: p.served, required: p.required })}
         {p.uncovered.length > 0 && <span className="block text-danger [overflow-wrap:anywhere]">{t('master.pf.uncovered', { count: p.uncovered.length, names: p.uncovered.slice(0, 8).join(', ') })}</span>}
       </Check>
-      {p.expiringSoon.length > 0 && <li className="text-yellow-300 text-xs">{t('master.pf.expiringSoon', { count: p.expiringSoon.length })}</li>}
+      {p.expiringSoon.length > 0 && <li className="text-warning text-xs">{t('master.pf.expiringSoon', { count: p.expiringSoon.length })}</li>}
     </ul>
   );
 }
